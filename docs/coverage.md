@@ -2252,7 +2252,7 @@ Replay, coverage and recompression, in `explorer2`:
 ```sh
 cd ~/projects/openrsc/fastrsc/.worktrees/explorer2
 J=<scratch>/cov/jacoco/lib    # JaCoCo 0.8.16's agent and CLI
-JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+0 \
+JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+100000004 \
 RREC_OPTS="-Xmx4g -javaagent:$J/jacocoagent.jar=destfile=<out>/<batch>.exec,includes=com.openrsc.*,inclnolocationclasses=true,append=false" \
 harness/build/install/rrec/bin/rrec verify --target ~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar \
     --jobs 3 --log-dir <out>/logs <scratch>/rec/<world>/<run>...
@@ -2264,7 +2264,7 @@ harness/build/install/rrec/bin/rrec recompress \
     --out ~/projects/openrsc/fastrsc-corpus/b62470c93-b5794460b-explorer.zst/<world> <scratch>/rec/<world>
 # fastrsc: build, then replay with the reference beside it for the dumps
 flock /tmp/headless-bot-java-build.lock ./gradlew :server:fatJar :harness:installDist
-JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+0 RREC_OPTS=-Xmx1536m harness/build/install/rrec/bin/rrec verify \
+JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+100000004 RREC_OPTS=-Xmx1536m harness/build/install/rrec/bin/rrec verify \
     --target server/build/libs/fastrsc-server.jar --reference ~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar \
     --jobs 4 --log-dir <out>/logs ~/projects/openrsc/fastrsc-corpus/b62470c93-b5794460b-explorer.zst/<world>
 ```
@@ -2661,7 +2661,7 @@ JaCoCo 0.8.16 (`org.jacoco:jacoco:0.8.16` from Maven Central), JDK 27.
 
 ```sh
 # coverage of a corpus: replay it under the agent
-JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+0 \
+JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+100000004 \
 RREC_OPTS="-Xmx1536m -javaagent:<jacoco>/lib/jacocoagent.jar=destfile=<out>/exit.exec,includes=com.openrsc.*,inclnolocationclasses=true,append=false" \
 harness/build/install/rrec/bin/rrec verify --target ~/projects/openrsc/fastrsc-corpus/jars/ce5a5ce4c.jar \
     --jobs 1 --log-dir <out>/logs ~/projects/openrsc/fastrsc-corpus/ce5a5ce4c-78edf7901-exit.zst

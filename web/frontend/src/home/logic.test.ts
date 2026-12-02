@@ -166,7 +166,7 @@ void test("a system's launcher, and the world a realm's page opens on", () => {
     );
     assert.equal(
         launcherFor("windows"),
-        "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip",
+        "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe",
     );
     assert.equal(launcherFor(null), null);
     const ws = [world(1, 5, 40), world(2, 300, 200), world(3, null, null, false)];

@@ -125,8 +125,7 @@ jobs:
 
       # The launcher's packages and runtimes: its own entry point, tools/launcher/package, which cross-builds all four
       # systems on Linux x64 (jlink from each target's jmods) and refuses on any other. Skipped until the launcher is in
-      # this repository. TODO: native packages (jpackage's exe/msi on Windows, dmg on macOS) need an entry point of the
-      # launcher's that runs there.
+      # this repository.
       - name: Launcher packages
         if: runner.os == 'Linux' && hashFiles('tools/launcher/package') != ''
         env:
@@ -139,12 +138,38 @@ jobs:
           tools/launcher/package
           cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* dist/
 
+      # The Windows installer, made by jpackage here, on Windows: the zip's app (the same jar, modules and jlink options as
+      # tools/launcher/package), installed for the user alone (no administrator), with a Start menu entry and a desktop
+      # shortcut. The upgrade id is the app's for good, so each release's installer replaces the one before. jpackage
+      # makes it with the WiX Toolset and its UI and Util extensions, pinned. Unsigned, as the zip: SmartScreen asks once.
+      - name: Launcher installer (Windows)
+        if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
+        env:
+          WIX_VERSION: 5.0.2
+        run: |
+          dotnet tool install --global wix --version "$WIX_VERSION"
+          export PATH="$PATH:$USERPROFILE/.dotnet/tools"
+          wix extension add --global "WixToolset.UI.wixext/$WIX_VERSION" "WixToolset.Util.wixext/$WIX_VERSION"
+          ./gradlew :launcher:jar
+          jar=launcher/build/libs/fastrsc-launcher.jar
+          version=$(unzip -p "$jar" META-INF/MANIFEST.MF | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
+          modules=$(sed -n 's/^MODULES=//p' tools/launcher/package)
+          mkdir -p "$RUNNER_TEMP/installer-in" "$RUNNER_TEMP/installer-out"
+          cp "$jar" "$RUNNER_TEMP/installer-in/"
+          "$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" \
+            --input "$RUNNER_TEMP/installer-in" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main \
+            --add-modules "$modules" \
+            --jlink-options "--strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6" \
+            --win-per-user-install --win-menu --win-menu-group FastRSC --win-shortcut \
+            --win-upgrade-uuid c97142f6-3224-488e-8a94-8d182e085b05 \
+            --dest "$RUNNER_TEMP/installer-out"
+          cp "$RUNNER_TEMP/installer-out/FastRSC-$version.exe" dist/fastrsc-launcher-windows-x64.exe
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.target }}
           path: dist/
-          # Windows builds nothing here yet: rsc-c's Windows client is cross-built on Linux.
-          if-no-files-found: ${{ runner.os == 'Windows' && 'ignore' || 'error' }}
+          if-no-files-found: error
 
   draft:
     name: Attest and draft the release

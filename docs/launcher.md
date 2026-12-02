@@ -260,7 +260,7 @@ built and attested on GitHub's own runners, then signed at home (§6.4). Nothing
 |---|---|
 | `release.json` | the manifest (§6.2) |
 | `release.json.sig` | its signature (§6.3) |
-| `fastrsc-launcher-linux-x64.tar.gz`, `fastrsc-launcher-windows-x64.zip`, `fastrsc-launcher-macos-arm64.zip`, `fastrsc-launcher-macos-x64.zip` | the launcher for each system, with its runtime (§7): what a player downloads first. Stable names: the play page links `releases/latest/download/<name>` (`LAUNCHERS` in `web/frontend/src/home/logic.ts`; macOS links the arm64 one) |
+| `fastrsc-launcher-linux-x64.tar.gz`, `fastrsc-launcher-windows-x64.zip`, `fastrsc-launcher-windows-x64.exe`, `fastrsc-launcher-macos-arm64.zip`, `fastrsc-launcher-macos-x64.zip` | the launcher for each system, with its runtime (§7), and Windows' installer: what a player downloads first. Stable names: the play page links `releases/latest/download/<name>` (`LAUNCHERS` in `web/frontend/src/home/logic.ts`; Windows links the installer, macOS the arm64 zip) |
 | every other | a file the manifest names, by its asset address and SHA-256 |
 
 - **Every release is a new tag, and a published release never changes** (GitHub's immutable releases); the newest one
@@ -373,7 +373,13 @@ pages stripped, zip-6. Its notices ride in it (`legal/`, and the JDK's `NOTICE` 
 **One script builds all four on Linux x64**, the release's on GitHub's ubuntu-latest runner (§6.4) and a local one alike:
 `tools/launcher/package [<target>...]`, after `./gradlew :launcher:jar`, with no secret. `$JAR`, `$OUT` and `$CACHE` name
 the jar, the output folder and the downloads' cache (`$FASTRSC_DATA/launcher-jdks`, `$FASTRSC_DATA` defaulting to
-`~/projects/openrsc/fastrsc-data`). No exe installer, msi or dmg: the packages are the app folders, zipped.
+`~/projects/openrsc/fastrsc-data`). The packages are the app folders, zipped.
+
+**Windows also gets an installer,** `fastrsc-launcher-windows-x64.exe`, which jpackage makes on the release's Windows
+runner (`release.yml`, "Launcher installer (Windows)") with the WiX Toolset: the same jar, modules and jlink options as
+the zip, installed for the user alone (no administrator), with a Start menu entry and a desktop shortcut, and a fixed
+upgrade id, so a later installer replaces the earlier install. It is what the play page links for Windows; the zip stays
+for those who would rather unpack it. Neither carries an icon of its own yet. No msi or dmg.
 
 | Target | Package | Runtime zip | What is in it |
 |---|---|---|---|

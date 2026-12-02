@@ -99,7 +99,7 @@ reference comes first because everything else is measured against it.
    Temurin 27, under the build lock:
 
    ```sh
-   JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+0 flock /tmp/headless-bot-java-build.lock \
+   JAVA_HOME=~/.asdf/installs/java/temurin-27.0.1+100000004 flock /tmp/headless-bot-java-build.lock \
      ~/.gradle/wrapper/dists/gradle-9.9.1-bin/*/gradle-9.9.1/bin/gradle -p <reference> :server:embeddedJar
    ```
 

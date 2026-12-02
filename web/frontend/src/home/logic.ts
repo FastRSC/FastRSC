@@ -205,7 +205,7 @@ export function detectOs(ua: string): Os | null {
  */
 export const LAUNCHERS: Record<Os, string> = {
     linux: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
-    windows: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip",
+    windows: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe",
     macos: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip",
 };
 
