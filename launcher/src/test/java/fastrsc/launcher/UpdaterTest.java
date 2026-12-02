@@ -57,6 +57,7 @@ class UpdaterTest {
         List<String> cmd = Updater.handOver(places, "1.0.0", List.of(pub), java, new String[] {"--site", "x"});
         assertEquals(List.of("/j/bin/java", "-cp", jar.toString(), Main.class.getName(), "--site", "x"), cmd);
         assertNull(Updater.handOver(places, "2.0.0", List.of(pub), java, new String[0]), "not newer");
+        assertFalse(Updater.restart(places, "2.0.0", List.of(pub), java, new String[0]), "nothing newer: no restart");
         assertNull(Updater.handOver(places, "1.0.0", List.of(ReleaseTool.keygen(dir.resolve("other.ed25519"))), java, new String[0]),
                 "a release its keys do not trust");
         Files.writeString(jar, "a changed launcher");

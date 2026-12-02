@@ -353,7 +353,10 @@ whose `file`s are anywhere writes the files, the manifest and its signature into
 
 - **The package's launcher is the bootstrap.** A fetched release naming a newer launcher has its jar and its runtime
   installed into the data folder (`launcher/<version>/`, `runtimes/<id>-<sha>/`), each checked against the manifest, and
-  `launcher/next.properties` written last. The status line says `Updated to 1.0.1: start the launcher again to use it.`
+  `launcher/next.properties` written last. Then the launcher restarts into it at once (`Updater.restart`): the newer
+  jar on its runtime, started as a handed-over launcher with the same arguments, and this one ends. Clients already
+  running carry on: each is a process of its own, its login written and its input closed at its start, its output in
+  a file. Should the restart fail, the status line says `Updated to 0.2.0: start the launcher again to use it.`
 - **At the next start** the bootstrap checks the saved release's signature against its own keys again and the jar's
   SHA-256 against it, and starts the newer jar on the newer runtime in a process of its own (`Updater.handOver`). The
   handed-over launcher does not hand over again. Anything wrong, and the bootstrap runs itself.

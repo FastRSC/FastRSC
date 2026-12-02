@@ -96,9 +96,34 @@ final class Updater {
      * the saved release names, that release signed by one of {@code trusted}.
      */
     static List<String> handOver(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args) {
+        return System.getenv(HANDED_OVER) != null ? null : newerLauncher(places, own, trusted, ownJava, args);
+    }
+
+    /**
+     * A running launcher's restart into the newer one it has just installed: started, with this launcher's arguments, as
+     * a handed-over launcher; true when it started, and this launcher should end. Its clients run on: each is a process
+     * of its own, its login written and its input closed at its start, its output in a file (Launch.start).
+     */
+    static boolean restart(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args) {
+        List<String> cmd = newerLauncher(places, own, trusted, ownJava, args);
+        if (cmd == null) {
+            return false;
+        }
+        try {
+            ProcessBuilder b = new ProcessBuilder(cmd).inheritIO();
+            b.environment().put(HANDED_OVER, own);
+            b.start();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** The command that runs the newer launcher installed and checked, as {@link #handOver} describes; null for none. */
+    private static List<String> newerLauncher(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args) {
         try {
             Path next = places.data().resolve("launcher/next.properties");
-            if (System.getenv(HANDED_OVER) != null || !Files.isRegularFile(next)) {
+            if (!Files.isRegularFile(next)) {
                 return null;
             }
             Properties p = new Properties();

@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -86,9 +87,15 @@ final class Window {
     private List<SiteApi.World> worlds = List.of();
     private Release release;
     private final Properties settings = new Properties();
+    private final BooleanSupplier restart;
 
-    Window(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label) {
+    /**
+     * {@code restart} starts the newer launcher just installed, true when it did, and this one then ends
+     * ({@link Updater#restart}).
+     */
+    Window(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, BooleanSupplier restart) {
         this.api = api;
+        this.restart = restart;
         this.places = places;
         this.trusted = trusted;
         this.clientJava = clientJava;
@@ -331,6 +338,9 @@ final class Window {
             work.submit(() -> {
                 try {
                     if (Updater.install(r, Main.VERSION, places, new Installer(api, places.clients()))) {
+                        if (restart.getAsBoolean()) {
+                            System.exit(0);
+                        }
                         say("Updated to " + r.launcher().version() + ": start the launcher again to use it.");
                     }
                 } catch (IOException e) {

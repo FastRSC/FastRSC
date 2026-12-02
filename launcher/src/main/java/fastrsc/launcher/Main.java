@@ -67,7 +67,8 @@ public final class Main {
                     // the default look stays
                 }
             }
-            new Window(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel()).show();
+            new Window(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel(),
+                    () -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), args)).show();
         });
     }
 
