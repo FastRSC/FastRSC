@@ -72,7 +72,8 @@ class SiteEndpoints {
      * the password login is taken, how many characters a user may have logged in at once ({@code onlineLimit}, the
      * sign-up policy's default), and each realm in the map's order with its card's {@code label} ({@code
      * site.realm.<key>.label}, null unset) and its conf's facts: {@code tickMs} ({@code game_tick}), {@code skills} (how
-     * many its characters have) and its experience rates.
+     * many its characters have), {@code modes} (the iron man modes its characters may play: 1 Ironman, 2 Ultimate, 3
+     * Hardcore) and its experience rates.
      */
     @GetMapping("/api/site")
     ResponseEntity<Map<String, Object>> site() {
@@ -97,6 +98,7 @@ class SiteEndpoints {
                 f.put("label", site.realmLabels().get(m.key()));
                 f.put("tickMs", r.tickMs());
                 f.put("skills", r.skills());
+                f.put("modes", r.ironMan() ? List.of(1, 2, 3) : List.of());
                 f.put("combatXpRate", r.combatXpRate());
                 f.put("skillingXpRate", r.skillingXpRate());
                 realms.add(f);
@@ -259,7 +261,7 @@ class SiteEndpoints {
      * A page of a realm's hiscores ({@link Users#hiscores}), for anyone: {@code table} {@code overall}, {@code
      * skill:<index>}, {@code npc:<id>} or {@code npcs} (every NPC's kills); {@code mode} 0 (every character), or the
      * iron man mode 1, 2 or 3; {@code page} from 1; {@code name} the page that name is on. {@code {"rows": [{"rank",
-     * "account", "level", "value", "iron"}], "total", "page", "pages", "perPage", "found", "modes", "skills"}}, {@code
+     * "account", "level", "value", "iron"}], "total", "page", "pages", "perPage", "found"}}, {@code
      * value} whole experience or kills. 404 for a realm the map does not serve, 400 for a table or mode it cannot read.
      */
     @GetMapping("/api/hiscores/{realm}")
@@ -285,8 +287,6 @@ class SiteEndpoints {
         o.put("pages", h.pages());
         o.put("perPage", Users.HISCORE_PAGE);
         o.put("found", h.found());
-        o.put("modes", h.modes());
-        o.put("skills", h.skills());
         return ok(o);
     }
 

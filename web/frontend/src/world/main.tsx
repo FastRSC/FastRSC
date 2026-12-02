@@ -4,6 +4,7 @@ import {fetchRealms, realmOf} from "./realms";
 import {fetchStaffStatusRetrying, type StaffStatus} from "./worldApi";
 import "leaflet/dist/leaflet.css";
 import "@livemap/livemap.css";
+import "../font.css";
 import "./world.css";
 import {noteOpenedRoots} from "@livemap";
 

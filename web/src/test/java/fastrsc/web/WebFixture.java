@@ -76,11 +76,22 @@ final class WebFixture implements AutoCloseable {
         this(dir, new LinkedHashMap<>(Map.of("authentic", List.of(1))), extraSettings);
     }
 
+    /** One realm whose characters may be iron men: its conf spawns the tutorial's Iron Man ({@code spawn_iron_man_npcs}). */
+    static WebFixture ironMen(Path dir, String... extraSettings) throws Exception {
+        return new WebFixture(dir, new LinkedHashMap<>(Map.of("authentic", List.of(1))),
+                "custom_features:\n\tspawn_iron_man_npcs: true\n", extraSettings);
+    }
+
     /**
      * As above, over {@code realms} instead: each realm key's stand-in bake and worlds (none of them up), in the
      * order given; one realm of world 1 alone is the fixture above.
      */
     WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, String... extraSettings) throws Exception {
+        this(dir, realms, "", extraSettings);
+    }
+
+    private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, String conf, String... extraSettings)
+            throws Exception {
         this.dir = dir;
         Database.Config db = TestPostgres.scratch("web test");
         String name = TestPostgres.name(db);
@@ -88,7 +99,7 @@ final class WebFixture implements AutoCloseable {
         link = new Link(port);
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("connections.conf"), "");
-        Files.writeString(root.resolve("empty.conf"), "");
+        Files.writeString(root.resolve("empty.conf"), conf);
         Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
         boolean one = realms.size() == 1;
         List<String> deployment = new ArrayList<>(List.of(

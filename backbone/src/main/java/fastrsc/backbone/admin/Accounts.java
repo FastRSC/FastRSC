@@ -100,16 +100,18 @@ public final class Accounts {
      * combat_level_non_melee_mask}), -1 where the conf divides good and evil skills, which no combat level is
      * modelled for; its experience rates ({@code combat_exp_rate}, {@code skilling_exp_rate}); its game tick ({@code
      * game_tick}, ms); how many skills its characters have ({@code SkillTable.of(conf).count()}); and how many players a
-     * world of it takes ({@code max_players}).
+     * world of it takes ({@code max_players}); and whether its characters may be iron men, by the tutorial's Iron Man
+     * ({@code spawn_iron_man_npcs}, IronMan.java:74) or the character design screen ({@code character_creation_mode} 1,
+     * PlayerAppearanceUpdater.java:115-117), either of which offers all three modes.
      */
     public record RealmRules(boolean canContainMod, boolean canEqualGlobal, int combatMask, double combatXpRate,
-            double skillingXpRate, int tickMs, int skills, int maxPlayers) {
+            double skillingXpRate, int tickMs, int skills, int maxPlayers, boolean ironMan) {
         /**
          * Upstream's defaults (ServerConfiguration.java:528-529): neither name flag; every skill in the combat level; 1x;
          * a 640 ms tick (ServerConfiguration.java:408); the authentic eighteen skills; 2,000 players
-         * (ServerConfiguration.java:435).
+         * (ServerConfiguration.java:435); no iron men (ServerConfiguration.java:468, 578).
          */
-        public static final RealmRules DEFAULT = new RealmRules(false, false, 7, 1, 1, 640, 18, 2000);
+        public static final RealmRules DEFAULT = new RealmRules(false, false, 7, 1, 1, 640, 18, 2000, false);
     }
 
     /** The realm's rules, its conf's ({@link RealmRules}); upstream's defaults for a realm the deployment does not name. */

@@ -110,12 +110,13 @@ export function Hiscores({realms, realm, search}: {realms: Realm[]; realm: strin
     const page = data.data ?? shown?.page ?? null;
     const coming = page == null && data.error == null;
     const site = useSite();
-    // The realm's skills from the site's facts, so the list is whole from the first paint.
-    const skills = hiscoreTables(site?.realms.find((r) => r.realm === key)?.skills ?? page?.skills ?? 18);
+    // The realm's skills and iron man modes from the site's facts, so the list and the modes are whole from the first paint.
+    const facts = site?.realms.find((r) => r.realm === key);
+    const skills = hiscoreTables(facts?.skills ?? 18);
     const all = [...skills, ...NPC_CHOICES];
     const chosen = all.find((c) => c.key === q.table) ?? skills[0];
     const npc = isNpcTable(data.data ? q.table : (shown?.table ?? q.table));
-    const modes = page?.modes ?? [];
+    const modes = facts?.modes ?? [];
     const choice = (c: HiscoreChoice) => (
         <button
             type="button"
@@ -136,21 +137,15 @@ export function Hiscores({realms, realm, search}: {realms: Realm[]; realm: strin
                 <h1>
                     <PageIcon name="trophy" /> Hiscores
                 </h1>
-                <RealmSwitch
-                    realms={realms}
-                    shown={key}
-                    href={(r) => hiscoresHref(r, {...q, page: 1, name: wanted, mode: 0})}
-                    className="hs-realms"
-                />
-                <span className="spacer" />
-                {/* All and one mode, the fewest a realm with modes offers: on a phone, the row its modes will take. */}
-                {coming && (
-                    <div className="seg hs-modes" aria-hidden>
-                        {[40, 68].map((w, i) => (
-                            <Sk key={i} w={w} className="sk-ctl" />
-                        ))}
-                    </div>
+                {realms.length > 1 && (
+                    <RealmSwitch
+                        realms={realms}
+                        shown={key}
+                        href={(r) => hiscoresHref(r, {...q, page: 1, name: wanted, mode: 0})}
+                        className="hs-realms"
+                    />
                 )}
+                <span className="spacer" />
                 {modes.length > 0 && (
                     <div className="seg hs-modes" role="radiogroup" aria-label="Mode">
                         {[0, ...modes].map((m) => (

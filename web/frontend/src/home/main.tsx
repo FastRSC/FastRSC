@@ -2,6 +2,7 @@ import {createRoot} from "react-dom/client";
 import {setAssetRoot} from "@world3d/api";
 import "@world3d/ui/tokens.css";
 import "@world3d/ui/overlay.css";
+import "../font.css";
 import "./home.css";
 import {fetchRealms} from "./api";
 import {App} from "./App";

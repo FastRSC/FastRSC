@@ -164,10 +164,6 @@ export interface HiscorePage {
     perPage: number;
     /** The searched name's rank; null for none, or not in the table. */
     found: number | null;
-    /** The iron man modes the realm's characters play. */
-    modes: number[];
-    /** How many skills the realm counts. */
-    skills: number;
 }
 
 /** A hiscores table, as `/api/hiscores/{realm}` takes it. */
@@ -275,6 +271,8 @@ export interface SiteRealm {
     label: string | null;
     tickMs: number;
     skills: number;
+    /** The iron man modes the realm's characters may play (1 Ironman, 2 Ultimate, 3 Hardcore). */
+    modes: number[];
     combatXpRate: number;
     skillingXpRate: number;
 }

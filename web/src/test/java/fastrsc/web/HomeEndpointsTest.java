@@ -107,9 +107,18 @@ class HomeEndpointsTest {
         assertEquals("Authentic", realm.path("label").asString());
         assertEquals(640, realm.path("tickMs").asInt(), "the conf's game_tick");
         assertEquals(18, realm.path("skills").asInt());
+        assertEquals("[]", realm.path("modes").toString(), "a conf that makes no iron men");
         assertEquals(1.0, realm.path("combatXpRate").asDouble());
         assertEquals(100, site.path("onlineLimit").asInt(), "the sign-up policy's default online limit");
         f.operator.accounts().users().setPolicy(42, null, null, null);
         assertEquals(42, WebFixture.MAPPER.readTree(f.get("/api/site").body()).path("onlineLimit").asInt(), "as it stands, not a constant");
+    }
+
+    @Test
+    void aRealmWhoseConfMakesIronMenOffersEveryMode() throws Exception {
+        f = WebFixture.ironMen(dir);
+        f.start();
+        JsonNode realm = WebFixture.MAPPER.readTree(f.get("/api/site").body()).path("realms").get(0);
+        assertEquals("[1,2,3]", realm.path("modes").toString(), "Ironman, Ultimate and Hardcore, played or not");
     }
 }

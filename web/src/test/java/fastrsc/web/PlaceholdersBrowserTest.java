@@ -61,10 +61,10 @@ class PlaceholdersBrowserTest {
 
     @Test
     void eachReadStillToComeIsAPlaceholderWhereItsContentLands() throws Exception {
-        f = new WebFixture(dir);
+        f = WebFixture.ironMen(dir);
         StaffEndpointsTest.character(f, "Wren");
         StaffEndpointsTest.character(f, "Kestrel");
-        // An iron man in the realm, so its hiscores have modes to offer.
+        // A realm that makes iron men, so its hiscores offer the modes, and an iron man in it.
         f.query("UPDATE characters SET iron_mode = 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Kestrel')"
                 + " RETURNING id");
         String mine = f.query("SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
@@ -91,8 +91,9 @@ class PlaceholdersBrowserTest {
             browser.waitFor("document.querySelectorAll('.hs-rows[aria-busy=true] .hs-row .sk').length > 0");
             assertEquals(21, browser.eval("document.querySelectorAll('.hs-rows .hs-row').length").asInt(),
                     "a page of rows to come");
-            assertTrue(browser.eval("document.querySelector('.hs-head .hs-modes .sk') != null"
-                    + " && document.querySelectorAll('.hs-pager .sk').length > 0").asBoolean(), "the modes and the pager to come");
+            assertTrue(browser.eval("document.querySelectorAll('.hs-head .hs-modes button').length === 4").asBoolean(),
+                    "the realm's modes from the site's facts, whole before the rows");
+            assertTrue(browser.eval("document.querySelectorAll('.hs-pager .sk').length > 0").asBoolean(), "the pager to come");
             String[] still = {".hs-table", ".hs-thead", ".hs-rows", ".hs-pager", ".hs-head"};
             Map<String, String> before = boxes(still);
             shot(width + "-hiscores-loading");

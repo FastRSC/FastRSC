@@ -45,9 +45,6 @@ public final class Users {
     /** Upstream's Transfer iron man mode, which no hiscores list (IronmanMode.java:8, HiscoresController.php:156). */
     private static final int IRON_TRANSFER = 4;
 
-    /** The authentic skills' count, a realm's while it has no character. */
-    private static final int DEFAULT_SKILLS = 18;
-
     /** How far back a session may have begun for {@link #realmStats} to count it: 30 days. */
     private static final long RECENT_LOOKBACK_MS = 30L * 86_400_000L;
 
@@ -516,11 +513,9 @@ public final class Users {
     /**
      * A page of a hiscores table: its rows, how many rows the table has (those whose name holds the search, with one),
      * the page shown (1 up) and how many there are, and the rank of the name searched for when a row is it exactly
-     * (null otherwise). {@code modes} are the iron man
-     * modes the realm's characters play (1 Ironman, 2 Ultimate, 3 Hardcore), {@code skills} how many skills it counts.
+     * (null otherwise).
      */
-    public record HiscorePage(List<HiscoreRow> rows, int total, int page, int pages, Integer found, List<Integer> modes,
-            int skills) {}
+    public record HiscorePage(List<HiscoreRow> rows, int total, int page, int pages, Integer found) {}
 
     /** A hiscores page's rows (rsc.vet's, HiscoresController.php:161, paginate(21)). */
     public static final int HISCORE_PAGE = 21;
@@ -619,23 +614,8 @@ public final class Users {
                     }
                 }
             }
-            List<Integer> modes = new ArrayList<>();
-            int skills = DEFAULT_SKILLS;
-            try (PreparedStatement p = c.prepareStatement("SELECT coalesce(max(cardinality(ch.skill_xp)), ?),"
-                    + " coalesce(array_agg(DISTINCT ch.iron_mode ORDER BY ch.iron_mode) FILTER (WHERE ch.iron_mode IN (1, 2, 3)), '{}')"
-                    + " FROM characters ch JOIN realms r ON r.id = ch.realm WHERE r.name = ?")) {
-                p.setInt(1, DEFAULT_SKILLS);
-                p.setString(2, realm);
-                try (ResultSet rs = p.executeQuery()) {
-                    rs.next();
-                    skills = rs.getInt(1);
-                    for (Integer m : (Integer[]) rs.getArray(2).getArray()) {
-                        modes.add(m);
-                    }
-                }
-            }
             int pages = Math.max(1, (total + HISCORE_PAGE - 1) / HISCORE_PAGE);
-            return new HiscorePage(List.copyOf(rows), total, at, pages, found, List.copyOf(modes), skills);
+            return new HiscorePage(List.copyOf(rows), total, at, pages, found);
         });
     }
 

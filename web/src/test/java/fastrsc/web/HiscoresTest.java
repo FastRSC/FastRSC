@@ -108,8 +108,6 @@ class HiscoresTest {
         assertEquals(5, overall.path("total").asInt());
         assertEquals(1, overall.path("pages").asInt());
         assertEquals(21, overall.path("perPage").asInt());
-        assertEquals(18, overall.path("skills").asInt());
-        assertEquals(0, overall.path("modes").size(), "no iron man here: " + overall.path("modes"));
     }
 
     @Test
@@ -130,7 +128,7 @@ class HiscoresTest {
     }
 
     @Test
-    void aModeTakesThatIronManModeAndTheRealmSaysWhichItHas() throws Exception {
+    void aModeTakesThatIronManMode() throws Exception {
         f = new WebFixture(dir);
         f.start();
         for (String n : List.of("Iron", "Hardcore")) {
@@ -143,7 +141,6 @@ class HiscoresTest {
         JsonNode iron = get("?mode=1");
         assertEquals(List.of("Iron"), names(iron));
         assertEquals(1, iron.path("rows").get(0).path("iron").asInt());
-        assertEquals("[1,3]", iron.path("modes").toString());
         assertEquals(List.of("Hardcore"), names(get("?mode=3")));
         assertEquals(List.of(), names(get("?mode=2")));
     }
