@@ -66,7 +66,8 @@ tasks.test {
     inputs.file(rendered)
     inputs.files(rootProject.fileTree(rootProject.projectDir) {
         include("**/src/main/java/**/*.java", "**/src/test/java/**/*.java", "docs/content-port.md")
-        exclude("**/build/**", ".worktrees/**", "tools/deviations/**")
+        // Build outputs, the website's among them (web/frontend/target: Node.js and the renderer's copied sources).
+        exclude("**/build/**", "**/target/**", "**/node_modules/**", ".worktrees/**", "tools/deviations/**")
     })
     val classes: FileCollection = scanned
     inputs.files(classes).withPropertyName("checkResultClasses")

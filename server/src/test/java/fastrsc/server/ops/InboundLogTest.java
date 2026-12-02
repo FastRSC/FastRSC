@@ -87,7 +87,8 @@ class InboundLogTest {
             sent++;
             if (i % 100 == 99) {
                 log.tickEnd(0);
-                Thread.sleep(0, 1);
+                // In step with the writer, however slow the machine: what is lost to a writer behind is the next test's.
+                log.flush();
             }
         }
         log.close();
@@ -103,7 +104,7 @@ class InboundLogTest {
                 new PrintStream(bytes, true, StandardCharsets.UTF_8)));
         String shown = bytes.toString(StandardCharsets.UTF_8);
         assertTrue(shown.contains("w1001") && shown.contains(" bob (#42, index 1) ") && shown.contains("5 packets"), shown);
-        assertTrue(sent > writer.lostPackets(), "most written");
+        assertEquals(0, writer.lostPackets(), "every packet of " + sent + " written");
     }
 
     @Test
