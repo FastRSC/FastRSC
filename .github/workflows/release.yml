@@ -229,8 +229,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # No title or notes: the owner writes them on the draft; tools/sign-release publishes it as it finds it.
         run: |
           case "$TAG" in v*) ;; *) echo "the tag must start with v: $TAG" >&2; exit 1 ;; esac
-          gh release create "$TAG" dist/* --repo "$REPO" --draft --target "$GITHUB_SHA" --title "$TAG" \
-            --notes "Unsigned until signed at home. Built and attested by $RUN from $GITHUB_SHA."
+          gh release create "$TAG" dist/* --repo "$REPO" --draft --target "$GITHUB_SHA" --notes ""
