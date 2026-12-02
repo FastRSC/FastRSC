@@ -325,7 +325,9 @@ key <the first 8 bytes of SHA-256(the 32-byte raw public key), lowercase hex>
 
 1. **GitHub's runners** build every client from `clients/` and the launcher's jar; on ubuntu-latest,
    `tools/launcher/package fetch` and `tools/launcher/package` build every system's launcher package and runtime (§7).
-   Each file is attested and uploaded to a draft release under its stable name.
+   Each file is attested and uploaded to a draft release under its stable name. The launcher's version is the tag's
+   (`v0.1.0` builds `0.1.0`; the workflow refuses a tag that is not `v<major>.<minor>.<patch>`), set at build time
+   (`-PlauncherVersion`); a build outside a release is `0`, older than any release.
 2. **At home, `tools/sign-release`** checks the draft and writes the manifest with the launcher's `ReleaseTool`, nothing
    typed by hand:
 

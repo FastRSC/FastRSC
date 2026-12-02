@@ -5,7 +5,9 @@ plugins {
     java
 }
 
-version = "1.0.0"
+// A release's version, from its tag (.github/workflows/release.yml sets launcherVersion); a build of no release is 0, older
+// than every release, so it takes the newest.
+version = providers.gradleProperty("launcherVersion").getOrElse("0")
 
 java {
     toolchain {
