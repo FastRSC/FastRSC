@@ -1736,14 +1736,14 @@ body {
         flex: 1;
         justify-content: center;
     }
-    /* The realm switch (and the modes) fill the head's row. */
+    /* The modes fill what the title and the realm switch leave of the head's row. */
     .hs-head .spacer {
         display: none;
     }
-    .hs-head .seg {
+    .hs-head .hs-modes {
         flex: 1;
     }
-    .hs-head .seg > * {
+    .hs-head .hs-modes > * {
         flex: 1;
         justify-content: center;
     }

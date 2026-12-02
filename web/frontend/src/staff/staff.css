@@ -293,6 +293,11 @@
     .st-page {
         padding: 16px 16px 24px;
     }
+    /* Two to a row, whatever their values' widths: the facts to come take the rows the facts will. */
+    .st-facts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .st-thead,
     .st-row {
         gap: 8px;

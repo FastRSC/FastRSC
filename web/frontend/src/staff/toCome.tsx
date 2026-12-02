@@ -1,4 +1,5 @@
 import type {World} from "../home/api";
+import {boot} from "../home/boot";
 import type {StaffRoute} from "../home/router";
 import {nameWidth, Sk, skRows} from "../home/Skeleton";
 import {WorldsStrip} from "./Worlds";
@@ -104,20 +105,18 @@ export function HeaderToCome({sanctions}: {sanctions: SanctionsToCome}) {
                 </div>
             )}
             <div className="st-facts">
-                {[
-                    [56, 104],
-                    [48, 40],
-                    [96, 16],
-                ].map(([label, value], i) => (
-                    <div key={i}>
-                        <small>
-                            <Sk w={label} />
-                        </small>
-                        <b>
-                            <Sk w={value} />
-                        </b>
-                    </div>
-                ))}
+                {[[56, 104], [48, 40], ...((boot()?.site.gamePasswords ?? true) ? [[96, 16]] : [])].map(
+                    ([label, value], i) => (
+                        <div key={i}>
+                            <small>
+                                <Sk w={label} />
+                            </small>
+                            <b>
+                                <Sk w={value} />
+                            </b>
+                        </div>
+                    ),
+                )}
             </div>
         </section>
     );
