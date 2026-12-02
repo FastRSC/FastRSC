@@ -41,17 +41,11 @@ optional: a suite whose input is missing is skipped, not failed.
   the build.
 - **Test JVMs:** one per test task by default; `-Pfastrsc.testForks=<n>` runs more side by side.
 
-**The website** (`:web`, `:web:frontend`) is built against a checkout of
-[rsc-map-renderer](https://github.com/swazrgb/rsc-map-renderer), whose live map and viewer it uses:
-
-```sh
-git clone --recurse-submodules https://github.com/swazrgb/rsc-map-renderer.git ../rsc-map-renderer
-./gradlew -Pfastrsc.mapRenderer=../rsc-map-renderer :web:build
-```
-
-The checkout's directory must be named `rsc-map-renderer` (Gradle names the included build after it), and be recent
-enough to hold the modules the website uses, such as `map-bake`. Without `-Pfastrsc.mapRenderer` the website is left
-out of the build. Gradle downloads Node.js for the pages itself.
+**The website** (`:web`, `:web:frontend`) uses the live map and viewer of
+[rsc-map-renderer](https://github.com/swazrgb/rsc-map-renderer), which this repository carries in `rsc-map-renderer/`
+and builds as an included build: `./gradlew :web:build` needs nothing else. `-Pfastrsc.mapRenderer=<dir>` builds
+against another checkout of it instead, in a directory named `rsc-map-renderer` (Gradle names the included build after
+it). Gradle downloads Node.js for the pages itself.
 `:web:browserTest` runs the pages in a headless Chromium (`CHROMIUM` names the browser).
 
 **The clients** build with their own tasks (`clients/README.md`, "Building"): `:clients:desktop:jar`,
