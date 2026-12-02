@@ -1,0 +1,92 @@
+package fastrsc.server.net;
+
+/**
+ * One client connection, as the network threads and the game thread share it: the accept ordinal, the
+ * bytes handled so far, whether it has closed, and the outbound path. The world's view of the
+ * connection (its pre-login state, its player) lives on the game thread, not here.
+ */
+public interface Connection {
+
+    /** The accept ordinal on this boot, from 0. */
+    int ordinal();
+
+    /** The client's port, which the harness names the connection by. */
+    int clientPort();
+
+    /** The client's IP address, as text ({@code InetAddress.getHostAddress}). */
+    String hostAddress();
+
+    /** Wire bytes of every packet decoded and queued to the world so far. */
+    long bytesHandled();
+
+    /** Whether the read side has ended and the world has been told. */
+    boolean closed();
+
+    /** Hands bytes to the writer, in order. Game thread. */
+    void write(byte[] bytes);
+
+    /**
+     * Hands the first {@code length} bytes of {@code buf} to the writer, in order with every other write, and gives
+     * {@code buf} to {@code sent} once they are written and it is no longer read; on any thread. Game thread.
+     */
+    default void write(byte[] buf, int length, java.util.function.Consumer<byte[]> sent) {
+        write(java.util.Arrays.copyOf(buf, length));
+        sent.accept(buf);
+    }
+
+    /** Bytes handed to the writer so far, read on the game thread or after it handed them. */
+    long bytesWritten();
+
+    /** Whether the server asked to close the connection, or it has ended. */
+    boolean closing();
+
+    /**
+     * Upstream's {@code Channel.close()}: what was written before goes as far as the kernel takes it at once, the rest is
+     * dropped, and the connection ends, as Netty 4.1.33's {@code AbstractChannel.AbstractUnsafe.close} fails what the
+     * outbound buffer still holds. Game thread.
+     */
+    void close();
+
+    /**
+     * Closes once everything written before is out: the logout's {@code writeAndFlush(...).addListener(CLOSE)}
+     * (ActionSender.java:1146), which waits on a peer however slow. Game thread.
+     */
+    void closeAfterWrites();
+
+    /** Marks whether a player is in the world on this connection; a packet read from now on is a player's. */
+    void joined(boolean joined);
+
+    /** The player the connection now carries, which the transport names in what it logs of it. */
+    default void named(String player) {}
+
+    /**
+     * An ISAAC family's player joins: its inbound frames are ISAAC-decoded from the next on, under the family's check
+     * ({@link FrameDecoder#authentic}).
+     */
+    void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.protocol.Codecs.OpcodeCheck check);
+
+    /** A family without ISAAC joins: its inbound frames are its framing's from the next on ({@link FrameDecoder#plain}). */
+    void plain(fastrsc.server.protocol.Codecs.Framing framing);
+
+    /** The decoder's {@code authenticClient} as it stands ({@link FrameDecoder#client}). */
+    FrameDecoder.Client client();
+
+    /**
+     * Whether the connection is a channel of a bot transport link (docs/bot-transport.md): admitted with no per-IP
+     * connection count or session id, logged in by a login token alone, its player counted against the host's bot cap
+     * rather than {@code max_players_per_ip}, a deliberate deviation (design §2, D-bot-transport).
+     */
+    default boolean botChannel() {
+        return false;
+    }
+
+    /** Whether the connection came over WebSocket. */
+    default boolean webSocket() {
+        return false;
+    }
+
+    /** What a WebSocket's opening said of the client ({@link Wire.Handshake}); null for TCP, or before it opened. */
+    default Wire.Handshake handshake() {
+        return null;
+    }
+}

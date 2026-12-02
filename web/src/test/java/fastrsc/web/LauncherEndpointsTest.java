@@ -1,0 +1,406 @@
+package fastrsc.web;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import fastrsc.launcher.SignIn;
+import fastrsc.server.login.LoginTokens;
+import java.net.URI;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The launcher's and runners' routes (docs/launcher.md §4): off unless the settings turn them on; a launcher or a runner
+ * signed in by a device code whose user code its user types and approves, the code hardened against guessing; either
+ * session's one token, a login token's shape, opening the launcher's routes and nothing of the website's own; the
+ * user's sessions listed and revoked, website sessions too, and every launcher's and runner's session ended by "log out
+ * everywhere" and a ban. The launcher's own sign-in ({@link SignIn}) runs against the website here too.
+ */
+class LauncherEndpointsTest {
+
+    @TempDir
+    Path dir;
+
+    private WebFixture f;
+
+    @AfterEach
+    void down() {
+        if (f != null) {
+            f.close();
+        }
+    }
+
+    private void start(String... settings) throws Exception {
+        Files.writeString(dir.resolve("launcher.txt"), "# world, address\n1 wss://fastrsc.example/ws/1\n");
+        List<String> all = new java.util.ArrayList<>(List.of("site.launcher = true", "site.launcher_addresses = launcher.txt",
+                "site.public_url = https://fastrsc.example"));
+        all.addAll(List.of(settings));
+        if (all.stream().noneMatch(l -> l.startsWith("site.rate_limit_writes"))) {
+            // the address's limit is RateLimit's, tested there; these tests make many calls from one address
+            all.addAll(List.of("site.rate_limit_writes = 1000", "site.rate_limit_reads = 1000"));
+        }
+        f = new WebFixture(dir, all.toArray(String[]::new));
+        f.start();
+        f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) SELECT 1, id, 'Authentic 1', 0,"
+                + " false, now(), now() FROM realms WHERE name = 'authentic' RETURNING number");
+    }
+
+    /** A device code of kind {@code kind} called {@code label}: its device code and its user code. */
+    private String[] device(String kind, String label) throws Exception {
+        HttpResponse<String> d = f.send("POST", "/api/launcher/device", WebFixture.MAPPER.writeValueAsString(Map.of("kind", kind,
+                "label", label)));
+        assertEquals(200, d.statusCode(), d.body());
+        return new String[] {json(d).path("deviceCode").asString(), json(d).path("userCode").asString()};
+    }
+
+    private HttpResponse<String> link(String cookie, String userCode, boolean approve) throws Exception {
+        return f.send("POST", "/api/launcher/link", WebFixture.MAPPER.writeValueAsString(Map.of("userCode", userCode, "approve", approve)),
+                "Cookie", cookie);
+    }
+
+    private HttpResponse<String> poll(String deviceCode) throws Exception {
+        f.query("UPDATE launcher_grants SET polled_ms = 0 RETURNING 1");
+        return f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + deviceCode + "\"}");
+    }
+
+    /** A launcher of the cookie's user signed in, its code typed and approved: its session's token. */
+    private String launcher(String cookie) throws Exception {
+        String[] d = device("launcher", "box");
+        assertEquals(200, link(cookie, d[1], false).statusCode());
+        assertEquals(200, link(cookie, d[1], true).statusCode());
+        HttpResponse<String> r = poll(d[0]);
+        assertEquals(200, r.statusCode(), r.body());
+        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        return WebFixture.MAPPER.readTree(r.body()).path("token").asString();
+    }
+
+    private HttpResponse<String> me(String token) throws Exception {
+        return f.get("/api/launcher/me", "Authorization", "Bearer " + token);
+    }
+
+    private long count(String sql) throws Exception {
+        return Long.parseLong(f.query("SELECT count(*) FROM " + sql).getFirst());
+    }
+
+    private JsonNode json(HttpResponse<String> r) throws Exception {
+        return WebFixture.MAPPER.readTree(r.body());
+    }
+
+    @Test
+    void off_unless_the_settings_turn_it_on() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        assertEquals(404, f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + "c".repeat(43) + "\"}").statusCode());
+        assertEquals(404, f.send("POST", "/api/launcher/device", "{\"label\":\"box\"}").statusCode());
+        assertEquals(404, f.send("POST", "/api/launcher/link", "{\"userCode\":\"BCDF-GHJK\"}", "Cookie", cookie).statusCode());
+        assertEquals(404, me("A".repeat(20)).statusCode());
+        assertEquals(404, f.send("POST", "/api/me/launchers/1/revoke", "{}", "Cookie", cookie).statusCode());
+        assertEquals(404, f.get("/link", "Cookie", cookie).statusCode(), "no page");
+    }
+
+    @Test
+    void a_launcher_is_signed_in_by_the_code_its_user_types_and_approves() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        assertEquals(400, f.send("POST", "/api/launcher/device", "{\"kind\":\"launcher\",\"label\":\"" + "x".repeat(65) + "\"}")
+                .statusCode(), "a label too long");
+        for (String hidden : List.of("box\u202Eexe.cmd", "a\u200Bb", "a\u2066b\u2069", "a\u2028b", "a\u0007b")) {
+            assertEquals(400, f.send("POST", "/api/launcher/device", WebFixture.MAPPER.writeValueAsString(Map.of("kind", "launcher",
+                    "label", hidden))).statusCode(), "an invisible or bidirectional character: " + hidden.codePoints().boxed().toList());
+        }
+        assertEquals(400, f.send("POST", "/api/launcher/device", "{\"kind\":\"admin\",\"label\":\"box\"}").statusCode(), "a kind");
+
+        String[] d = device("launcher", "box");
+        assertEquals("authorization_pending", json(poll(d[0])).path("error").asString());
+        HttpResponse<String> look = link(cookie, " " + d[1].toLowerCase().replace("-", " - ") + " ", false);
+        assertEquals(200, look.statusCode(), look.body());
+        assertEquals("127.0.0.1", json(look).path("ip").asString(), "the address that asked");
+        assertTrue(json(look).path("ageSeconds").asLong() >= 0 && json(look).path("ageSeconds").asLong() < 60, look.body());
+        assertEquals("authorization_pending", json(poll(d[0])).path("error").asString(), "a look approves nothing");
+        assertEquals(200, link(cookie, d[1], true).statusCode());
+        HttpResponse<String> taken = poll(d[0]);
+        assertEquals(200, taken.statusCode(), taken.body());
+        String token = json(taken).path("token").asString();
+        assertTrue(LoginTokens.shaped(token), "a login token's shape: every client sends it as its password, unchanged");
+        assertEquals("box", json(taken).path("session").path("label").asString());
+        assertEquals("expired_token", json(poll(d[0])).path("error").asString(), "once");
+        assertEquals(0, count("launcher_grants"));
+        assertEquals(List.of("launcher " + HexFormat.of().formatHex(LoginTokens.digest(token)) + " true true box"),
+                f.query("SELECT kind, encode(token_hash, 'hex'), account_id IS NULL, realm IS NULL, label FROM login_tokens"),
+                "kept as its SHA-256 alone, of every account and every realm");
+        assertEquals(90, Long.parseLong(f.query("SELECT idle_ms / 86400000 FROM login_tokens").getFirst()), "90 days unused");
+
+        assertEquals(401, f.get("/api/me", "Authorization", "Bearer " + token).statusCode(), "no website session");
+        assertEquals(401, f.get("/api/me/sessions", "Authorization", "Bearer " + token).statusCode(), "nor the user's sessions");
+        assertEquals(401, f.send("POST", "/api/me/logout-everywhere", "{}", "Authorization", "Bearer " + token).statusCode());
+        assertEquals(401, f.send("POST", "/api/launcher/link", "{}", "Authorization", "Bearer " + token).statusCode(),
+                "nor another sign-in's approval");
+        assertEquals(401, me("B".repeat(20)).statusCode());
+        assertEquals(401, f.get("/api/launcher/me").statusCode());
+        assertEquals(400, f.send("POST", "/api/launcher/token", "{\"code\":\"" + "c".repeat(43) + "\",\"verifier\":\"" + "v".repeat(43)
+                + "\"}").statusCode(), "no other way in");
+    }
+
+    @Test
+    void a_code_cannot_be_guessed_while_it_waits() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String[] d = device("launcher", "box");
+        HttpResponse<String> unknown = link(cookie, "BCDF-GHJK".equals(d[1]) ? "BCDF-GHJL" : "BCDF-GHJK", false);
+        assertEquals(404, unknown.statusCode());
+        f.query("UPDATE launcher_grants SET expires_ms = 0 RETURNING 1");
+        HttpResponse<String> lapsed = link(cookie, d[1], false);
+        assertEquals(404, lapsed.statusCode());
+        assertEquals(json(unknown).path("message").asString(), json(lapsed).path("message").asString(), "no word of which");
+
+        String[] e = device("launcher", "box");
+        for (int i = 0; i < 5; i++) {
+            assertEquals(200, link(cookie, e[1], false).statusCode(), "look " + (i + 1));
+        }
+        assertEquals(404, link(cookie, e[1], false).statusCode(), "a code looked up too often is spent");
+        assertEquals("expired_token", json(poll(e[0])).path("error").asString());
+
+        String kestrel = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
+        String[] g = device("runner", "vps-1");
+        List<java.util.concurrent.CompletableFuture<Integer>> guesses = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            String guess = "ZZZZ-ZZZ" + "BCDFGHJKLMNPQRSTVWXZ".charAt(i);
+            guesses.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return link(kestrel, guess, false).statusCode();
+                } catch (Exception x) {
+                    throw new IllegalStateException(x);
+                }
+            }));
+        }
+        List<Integer> answers = guesses.stream().map(java.util.concurrent.CompletableFuture::join).sorted().toList();
+        assertEquals(java.util.Collections.nCopies(10, 404), answers.subList(0, 10), "guessing at once: " + answers);
+        assertEquals(java.util.Collections.nCopies(10, 429), answers.subList(10, 20), "never past ten: " + answers);
+        HttpResponse<String> barred = link(kestrel, g[1], false);
+        assertEquals(429, barred.statusCode(), "a user who guessed too often is turned away, the right code too: " + barred.body());
+        assertTrue(json(barred).path("message").asString().startsWith("too many codes tried"), barred.body());
+        assertEquals(200, link(cookie, g[1], false).statusCode(), "another user is not");
+    }
+
+    @Test
+    void the_session_reads_the_users_characters_and_the_worlds() throws Exception {
+        start();
+        long wren = PlayTokenTest.character(f, "Wren", "authentic");
+        PlayTokenTest.character(f, "Kestrel", "authentic");
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String token = launcher(cookie);
+
+        HttpResponse<String> r = me(token);
+        assertEquals(200, r.statusCode(), r.body());
+        JsonNode me = json(r);
+        assertEquals(1, me.path("characters").size(), "the user's own characters alone");
+        assertEquals("Wren", me.path("characters").get(0).path("account").asString());
+        assertEquals(wren, me.path("characters").get(0).path("id").asLong());
+        assertEquals("authentic", me.path("characters").get(0).path("realm").asString());
+        assertEquals("wss://fastrsc.example/ws/1", me.path("worlds").get(0).path("address").asString());
+        assertEquals("authentic", me.path("worlds").get(0).path("realm").asString());
+        assertEquals("launcher", me.path("session").path("kind").asString());
+        String user = "(SELECT user_id FROM accounts WHERE username = 'Wren')";
+        assertEquals(f.query("SELECT label FROM users WHERE id = " + user).getFirst(), me.path("user").path("name").asString(),
+                "with no provider login, the user's label");
+        f.query("INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms) SELECT " + user
+                + ", 'discord', '42', 'wren_', 'Wren the Bold', 0 RETURNING 1");
+        assertEquals("Wren the Bold", json(me(token)).path("user").path("name").asString(), "the name the website shows the user");
+        assertTrue(Long.parseLong(f.query("SELECT last_used_ms FROM login_tokens").getFirst()) > 0, "its use is kept");
+
+        assertEquals(200, f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie).statusCode());
+        assertEquals(200, me(token).statusCode(), "a website logout leaves the launcher signed in");
+    }
+
+    @Test
+    void a_runner_is_signed_in_by_a_device_code_its_user_approves() throws Exception {
+        start();
+        HttpResponse<String> d = f.send("POST", "/api/launcher/device", "{\"label\":\"vps-1\"}");
+        assertEquals(200, d.statusCode(), d.body());
+        JsonNode device = json(d);
+        String deviceCode = device.path("deviceCode").asString();
+        String userCode = device.path("userCode").asString();
+        assertTrue(userCode.matches("[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}"), userCode);
+        assertEquals("https://fastrsc.example/link", device.path("verificationUri").asString(), "no code in the address");
+        assertEquals(5, device.path("interval").asInt());
+        String poll = "{\"deviceCode\":\"" + deviceCode + "\"}";
+
+        assertEquals("authorization_pending", json(f.send("POST", "/api/launcher/token", poll)).path("error").asString());
+        assertEquals("slow_down", json(f.send("POST", "/api/launcher/token", poll)).path("error").asString(), "before its interval");
+
+        assertEquals(401, f.send("POST", "/api/launcher/link", "{\"userCode\":\"" + userCode + "\"}").statusCode(), "signed out");
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        assertEquals(404, f.send("POST", "/api/launcher/link", "{\"userCode\":\"BCDF-GHJK\"}", "Cookie", cookie).statusCode());
+        HttpResponse<String> look = f.send("POST", "/api/launcher/link", "{\"userCode\":\"" + userCode.toLowerCase().replace("-", "")
+                + "\"}", "Cookie", cookie);
+        assertEquals(200, look.statusCode(), look.body());
+        assertEquals("vps-1", json(look).path("label").asString(), "any case, the dash optional");
+        f.query("UPDATE launcher_grants SET polled_ms = 0 RETURNING 1");
+        assertEquals("authorization_pending", json(f.send("POST", "/api/launcher/token", poll)).path("error").asString(),
+                "a look approves nothing");
+        assertEquals(200, f.send("POST", "/api/launcher/link", "{\"userCode\":\"" + userCode + "\",\"approve\":true}", "Cookie", cookie)
+                .statusCode());
+        assertEquals(404, f.send("POST", "/api/launcher/link", "{\"userCode\":\"" + userCode + "\",\"approve\":true}", "Cookie", cookie)
+                .statusCode(), "once");
+
+        f.query("UPDATE launcher_grants SET polled_ms = 0 RETURNING 1");
+        HttpResponse<String> taken = f.send("POST", "/api/launcher/token", poll);
+        assertEquals(200, taken.statusCode(), taken.body());
+        String token = json(taken).path("token").asString();
+        assertTrue(LoginTokens.shaped(token));
+        assertEquals("runner", json(me(token)).path("session").path("kind").asString());
+        assertEquals("expired_token", json(f.send("POST", "/api/launcher/token", poll)).path("error").asString(), "spent");
+        assertEquals("expired_token", json(f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + "x".repeat(43) + "\"}"))
+                .path("error").asString());
+    }
+
+    @Test
+    void a_sign_in_refused_on_the_website_stops_its_poll() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String[] d = device("launcher", "box");
+        assertEquals(401, f.send("POST", "/api/launcher/deny", "{\"userCode\":\"" + d[1] + "\"}").statusCode(), "signed out");
+        assertEquals(403, f.send("POST", "/api/launcher/deny", "{}", "Cookie", cookie, "Origin", "https://elsewhere.example")
+                .statusCode(), "another site's page");
+        assertEquals(200, link(cookie, d[1], false).statusCode());
+        assertEquals(200, f.send("POST", "/api/launcher/deny", "{\"userCode\":\"" + d[1].toLowerCase() + "\"}", "Cookie", cookie)
+                .statusCode());
+        assertEquals("access_denied", json(poll(d[0])).path("error").asString());
+        assertEquals("expired_token", json(poll(d[0])).path("error").asString(), "once");
+        assertEquals(404, link(cookie, d[1], true).statusCode(), "spent: nothing left to approve");
+        assertEquals(404, f.send("POST", "/api/launcher/deny", "{\"userCode\":\"" + d[1] + "\"}", "Cookie", cookie).statusCode());
+        assertEquals(0, count("login_tokens"));
+    }
+
+    @Test
+    void launchers_behind_one_address_sign_in_side_by_side() throws Exception {
+        start("site.rate_limit_writes = 20");
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        List<String[]> codes = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            codes.add(device("launcher", "box-" + i));
+        }
+        // Each polls 8 times, at its interval (the test moves its clock): 24 polls, past the address's 20 writes a minute.
+        List<java.util.concurrent.CompletableFuture<List<String>>> polls = new java.util.ArrayList<>();
+        for (String[] d : codes) {
+            polls.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                List<String> answers = new java.util.ArrayList<>();
+                try {
+                    for (int i = 0; i < 8; i++) {
+                        f.query("UPDATE launcher_grants SET polled_ms = 0 WHERE user_code = '" + d[1].replace("-", "") + "' RETURNING 1");
+                        answers.add(json(f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + d[0] + "\"}")).path("error").asString());
+                    }
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+                return answers;
+            }));
+        }
+        for (var p : polls) {
+            assertEquals(java.util.Collections.nCopies(8, "authorization_pending"), p.join(), "never the address's limit");
+        }
+        for (String[] d : codes) {
+            assertEquals(200, link(cookie, d[1], true).statusCode());
+            assertEquals(200, poll(d[0]).statusCode(), "each signed in");
+        }
+        assertEquals(3, count("login_tokens"));
+        String[] r = device("runner", "r");
+        assertEquals("authorization_pending", json(f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + r[0] + "\"}"))
+                .path("error").asString());
+        assertEquals("slow_down", json(f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + r[0] + "\"}"))
+                .path("error").asString(), "each code is still held to its interval");
+    }
+
+    @Test
+    void a_user_lists_and_revokes_their_sessions() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String other = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String first = launcher(cookie);
+        String second = launcher(cookie);
+
+        HttpResponse<String> list = f.get("/api/me/sessions", "Cookie", cookie);
+        assertEquals(200, list.statusCode(), list.body());
+        JsonNode body = json(list);
+        assertEquals(2, body.path("sessions").size(), "both website sessions");
+        JsonNode launchers = body.path("launchers");
+        assertEquals(2, launchers.size());
+        assertEquals("box", launchers.get(0).path("label").asString());
+        assertEquals("launcher", launchers.get(0).path("kind").asString());
+        assertEquals("127.0.0.1", launchers.get(0).path("lastIp").asString());
+        long id = launchers.get(0).path("id").asLong();
+
+        String kestrel = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
+        assertEquals(404, f.send("POST", "/api/me/launchers/" + id + "/revoke", "{}", "Cookie", kestrel).statusCode(), "another's");
+        assertEquals(200, f.send("POST", "/api/me/launchers/" + id + "/revoke", "{}", "Cookie", cookie).statusCode());
+        assertEquals(1, count("login_tokens"));
+        String left = me(first).statusCode() == 200 ? first : second;
+        assertEquals(401, me(left.equals(first) ? second : first).statusCode(), "the revoked one");
+
+        assertEquals(403, f.send("POST", "/api/launcher/signout", null, "Authorization", "Bearer " + left).statusCode(),
+                "a write carries JSON");
+        assertEquals(200, f.send("POST", "/api/launcher/signout", "{}", "Authorization", "Bearer " + left).statusCode());
+        assertEquals(401, me(left).statusCode(), "the launcher's own sign-out");
+
+        String otherId = json(f.get("/api/me/sessions", "Cookie", other)).path("current").asString();
+        assertEquals(404, f.send("POST", "/api/me/sessions/" + otherId + "/revoke", "{}", "Cookie", kestrel).statusCode(), "another's");
+        assertEquals(200, f.send("POST", "/api/me/sessions/" + otherId + "/revoke", "{}", "Cookie", cookie).statusCode());
+        assertEquals(401, f.get("/api/me", "Cookie", other).statusCode(), "a website session revoked");
+        assertEquals(200, f.get("/api/me", "Cookie", cookie).statusCode());
+
+        launcher(cookie);
+        assertEquals(200, f.send("POST", "/api/me/logout-everywhere", "{}", "Cookie", cookie).statusCode());
+        assertEquals(0, count("login_tokens"), "log out everywhere ends every launcher's session");
+
+        String again = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String token = launcher(again);
+        f.operator.accounts().ban("Wren", 60, "operator");
+        assertEquals(0, count("login_tokens"), "and so does a ban");
+        assertEquals(401, me(token).statusCode());
+    }
+
+    @Test
+    void the_approval_pages_are_a_signed_in_users() throws Exception {
+        start();
+        for (String page : List.of("/link")) {
+            HttpResponse<String> out = f.get(page);
+            assertEquals(302, out.statusCode(), page);
+            assertTrue(out.headers().firstValue("Location").orElse("").startsWith("/login?return="), page);
+        }
+    }
+
+    @Test
+    void the_launchers_own_sign_in_runs_against_the_website() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        URI site = URI.create("http://127.0.0.1:" + f.web.port());
+        String[] shown = new String[1];
+        SignIn.Result in = SignIn.signIn(site, "box", code -> shown[0] = code, page -> {
+            // The browser: the page the launcher opened, which carries no code, the code typed there, and Approve.
+            try {
+                assertEquals(site.resolve("/link"), page);
+                assertEquals(200, link(cookie, shown[0], false).statusCode());
+                assertEquals(200, link(cookie, shown[0], true).statusCode());
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        }, Duration.ofSeconds(30));
+        assertEquals("box", in.label());
+        assertEquals(200, me(in.token()).statusCode());
+        assertEquals("launcher", json(me(in.token())).path("session").path("kind").asString());
+
+        assertThrows(java.io.IOException.class, () -> SignIn.signIn(site, "box", code -> {}, page -> {}, Duration.ofMillis(200)),
+                "not approved in time");
+    }
+}

@@ -1,0 +1,161 @@
+package fastrsc.web;
+
+import com.sun.net.httpserver.HttpServer;
+import fastrsc.backbone.Database;
+import fastrsc.backbone.admin.Accounts;
+import fastrsc.backbone.admin.Operator;
+import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.web.map.MapService;
+import fastrsc.web.map.MapSettings;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import openrsc.mapbake.BakedTree;
+
+/**
+ * What web/frontend's browser checks ({@code e2e/}) run the website over: a scratch database behind a link they can cut
+ * ({@link WebFixture.Link}), its staff account and a player's ({@link WebFixture#PASSWORD} both), a realm of a real bake
+ * with one world fed by {@code e2e/fakes.py}, the website's settings for it in {@code <dir>/web.properties}, and a
+ * control port taking the fakes' {@code /fake/down}, {@code /fake/up} and {@code /fake/revoke} posts: the database cut
+ * and mended, and every session ended by a password change. With {@code --serve} it runs the website too, in process;
+ * without, a check runs {@code fastrsc-web.jar} on the settings itself. Runs until stopped.
+ *
+ * <pre>
+ * java --enable-native-access=ALL-UNNAMED -cp "$(cat web/build/e2e/classpath.txt)" fastrsc.web.E2eHost
+ *     --dir &lt;dir&gt; --bake &lt;bake dir&gt; [--realm kimchi] [--world 1001] [--feed 48372] [--listen 48371] [--control 48373] [--serve]
+ * </pre>
+ */
+final class E2eHost {
+
+    static final String STAFF = "Kestrel";
+    static final String PLAYER = "Wren";
+
+    private E2eHost() {}
+
+    public static void main(String[] args) throws Exception {
+        Map<String, String> o = options(args);
+        Path dir = Files.createDirectories(Path.of(required(o, "--dir")).toAbsolutePath());
+        Path bake = Path.of(required(o, "--bake")).toAbsolutePath();
+        String realm = o.getOrDefault("--realm", "kimchi");
+        int world = Integer.parseInt(o.getOrDefault("--world", "1001"));
+        int feed = Integer.parseInt(o.getOrDefault("--feed", "48372"));
+        int listen = Integer.parseInt(o.getOrDefault("--listen", "48371"));
+        int control = Integer.parseInt(o.getOrDefault("--control", "48373"));
+
+        Database.Config db = TestPostgres.scratch("web e2e");
+        String name = TestPostgres.name(db);
+        int port = Integer.parseInt(TestPostgres.host().substring(TestPostgres.host().lastIndexOf(':') + 1));
+        WebFixture.Link link = new WebFixture.Link(port);
+        Path root = Files.createDirectories(dir.resolve("root"));
+        Files.writeString(root.resolve("connections.conf"), "");
+        Files.writeString(root.resolve("empty.conf"), "");
+        Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
+        String deployment = String.join("\n",
+                "database.user = " + TestPostgres.USER,
+                "database.pool = 2",
+                "realms = authentic",
+                "world.1.name = Authentic 1",
+                "world.1.realm = authentic",
+                "world.1.data_root = root",
+                "world.1.conf = empty.conf",
+                "admin.scratch = scratch",
+                "");
+        Path operatorProperties = dir.resolve("operator.properties");
+        Files.writeString(operatorProperties, "database.url = " + db.url() + "\n" + deployment);
+        Path webProperties = dir.resolve("web.properties");
+        Files.writeString(webProperties, String.join("\n",
+                "database.url = jdbc:postgresql://127.0.0.1:" + link.port() + "/" + name,
+                deployment,
+                "map.listen = 127.0.0.1:" + listen,
+                "map.feed_token_file = feed-token",
+                "map.realms = " + realm,
+                "map.realm." + realm + ".bake_dir = " + bake,
+                "map.realm." + realm + ".worlds = " + world + "=127.0.0.1:" + feed,
+                "map.session_cookie = " + WebFixture.COOKIE,
+                ""));
+        Operator operator = Operator.open(operatorProperties, Files.createDirectories(dir.resolve("operator-scratch")));
+        Accounts accounts = operator.accounts();
+        accounts.create(STAFF, WebFixture.PASSWORD, "0.0.0.0");
+        accounts.setGroup(STAFF, "Moderator", false);
+        accounts.create(PLAYER, WebFixture.PASSWORD, "0.0.0.0");
+
+        HttpServer fake = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), control), 4);
+        fake.createContext("/fake/", ex -> {
+            String what = ex.getRequestURI().getPath().substring("/fake/".length());
+            int status = 204;
+            try {
+                switch (what) {
+                    case "down" -> link.cut();
+                    case "up" -> link.mend();
+                    case "revoke" -> {
+                        accounts.setPassword(STAFF, WebFixture.PASSWORD);
+                        accounts.setPassword(PLAYER, WebFixture.PASSWORD);
+                    }
+                    default -> status = 404;
+                }
+            } catch (RuntimeException e) {
+                status = 500;
+                System.err.println("e2e host: /fake/" + what + " failed: " + e);
+            }
+            ex.sendResponseHeaders(status, -1);
+            ex.close();
+        });
+        fake.start();
+
+        List<AutoCloseable> open = new ArrayList<>();
+        open.add(() -> fake.stop(0));
+        open.add(operator);
+        open.add(link);
+        if (o.containsKey("--serve")) {
+            WebSettings s = WebSettings.load(webProperties);
+            List<MapService.RealmData> realms = new ArrayList<>();
+            for (MapSettings.Realm r : s.map().realms()) {
+                realms.add(new MapService.RealmData(r, BakedTree.open(r.bakeDir())));
+            }
+            open.addFirst(WebMain.start(s, realms, List.of()));
+        }
+        CountDownLatch stopped = new CountDownLatch(1);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            for (AutoCloseable c : open) {
+                try {
+                    c.close();
+                } catch (Exception e) {
+                    // stopping anyway
+                }
+            }
+            stopped.countDown();
+        }));
+        System.out.println("e2e host ready: " + webProperties + "; staff " + STAFF + ", player " + PLAYER + ", password "
+                + WebFixture.PASSWORD + "; control http://127.0.0.1:" + control
+                + (o.containsKey("--serve") ? "; the website http://127.0.0.1:" + listen + "/map" : ""));
+        stopped.await();
+    }
+
+    private static Map<String, String> options(String[] args) {
+        Map<String, String> o = new LinkedHashMap<>();
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equals("--serve")) {
+                o.put(args[i], "");
+            } else if (args[i].startsWith("--") && i + 1 < args.length) {
+                o.put(args[i], args[++i]);
+            } else {
+                throw new IllegalArgumentException("unknown argument " + args[i]);
+            }
+        }
+        return o;
+    }
+
+    private static String required(Map<String, String> o, String key) {
+        String v = o.get(key);
+        if (v == null) {
+            throw new IllegalArgumentException(key + " is required");
+        }
+        return v;
+    }
+}

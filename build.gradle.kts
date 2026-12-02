@@ -1,0 +1,65 @@
+import fastrsc.gradle.PathProperty
+
+// Test JVMs per test task, side by side: -Pfastrsc.testForks, -Pfastrsc.testForks.<project> for one project, or
+// -Pfastrsc.testForks.<project>.<task> for one task (1 by default, since the box's memory is shared; a build-pool builder
+// sets more, in .pool-gradle.properties). Each JVM starts its own embedded Postgres and its worlds on free ports, so the
+// classes split freely. Gradle deals a task's classes to its JVMs in turn, up front, so a project of a few long classes
+// among many short ones needs more JVMs than its share (and gradle/long-test-classes.txt, below).
+// -Pfastrsc.testJvmArgs=<options>: more options for the test JVMs and the world JVMs their tests start
+// (fastrsc.childJvmArgs).
+subprojects {
+    fun prop(key: String) = providers.gradleProperty(key)
+    val module = name
+    val forks = prop("fastrsc.testForks.$module").orElse(prop("fastrsc.testForks")).map(String::toInt).getOrElse(1)
+    val extra = prop("fastrsc.testJvmArgs").map { it.split(' ').filter(String::isNotBlank) }.getOrElse(emptyList())
+    tasks.withType<Test>().configureEach {
+        val own = prop("fastrsc.testForks.$module.$name").map(String::toInt).orNull
+        if (this.name == "test" || this.name == "cabbageTest") {
+            maxParallelForks = own ?: forks
+            jvmArgs(extra)
+            systemProperty("fastrsc.childJvmArgs", extra.joinToString(" "))
+        } else if (own != null) {
+            maxParallelForks = own
+        }
+    }
+}
+
+// The long classes gradle/long-test-classes.txt names for a test task come first in its testClassesDirs, which Gradle
+// reads in order: a copy of the test classes split into those (first/) and the rest (rest/). The JVMs load the classes
+// from the classpath as before.
+val longClasses = providers.fileContents(layout.projectDirectory.file("gradle/long-test-classes.txt")).asText.get().lines()
+    .map { it.substringBefore('#').trim() }.filter(String::isNotEmpty)
+    .map { it.split(Regex("\\s+")) }.groupBy({ it[0] }, { it[1].replace('.', '/') + ".class" })
+for ((path, first) in longClasses) {
+    val taskName = path.substringAfterLast(':')
+    project(path.substringBeforeLast(':')) {
+        val dir = layout.buildDirectory.dir("test-order/$taskName")
+        val order = tasks.register<Sync>("${taskName}Order") {
+            val classes = project.the<SourceSetContainer>()["test"].output.classesDirs
+            into(dir)
+            into("first") { from(classes) { include(first) } }
+            into("rest") { from(classes) { exclude(first) } }
+            doLast {
+                val missing = first.filterNot { dir.get().file("first/$it").asFile.isFile }
+                check(missing.isEmpty()) { "gradle/long-test-classes.txt names $path classes that are gone: $missing" }
+            }
+        }
+        // After the project's own script, whose registration of a task may set its testClassesDirs.
+        afterEvaluate {
+            tasks.named<Test>(taskName) {
+                testClassesDirs = files(dir.map { it.dir("first") }, dir.map { it.dir("rest") }).builtBy(order)
+            }
+        }
+    }
+}
+
+// The data root the world-booting suites of these projects read (-Pfastrsc.dataRoot=<dir>): its files by their paths
+// inside it are the tests' input (buildSrc's PathProperty), so a copy of it elsewhere hits the same cached results.
+for (p in listOf(":server", ":content-api", ":harness", ":backbone")) {
+    project(p) {
+        val dataRoot = providers.gradleProperty("fastrsc.dataRoot").orNull?.let(::file)
+        tasks.withType<Test>().matching { it.name != "differentialTest" }.configureEach {
+            PathProperty.declare(this, "fastrsc.dataRoot", dataRoot, null) { withPathSensitivity(PathSensitivity.RELATIVE) }
+        }
+    }
+}

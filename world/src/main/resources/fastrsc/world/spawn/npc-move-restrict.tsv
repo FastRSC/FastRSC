@@ -1,0 +1,103 @@
+# NPC types Jagex restricted to one floor kind: 1 outdoors only, 2 indoors only, indoors being a tile whose ground
+# overlay is a floor of type 2 (TileDef's third field; rscsundae's indoor surface). Source 2001: Jagex's build-110 config
+# (config46.jag npc.txt move_restrict), the type matched to upstream's by id and name ("2001-renamed": the Zanaris staff,
+# upstream's names with "Fairy" before them); recordings: a later type whose NPCs, idle in 10,034 recordings, stepped
+# from the forbidden kind and arrived on it at most once in 10,000 while walking on the other. Evidence: the idle ticks
+# on the allowed kind and the steps from it, the idle ticks on the forbidden kind, the steps from it and the steps that
+# arrived on it, three recordings (R- ids). An NPC of such a type never steps onto the forbidden kind on an idle walk or a retreat,
+# a deliberate deviation (design §2, U246).
+# id	restrict	source	name	allowedTicks	allowedSteps	forbiddenTicks	forbiddenSteps	arrivals	recordings
+0	1	2001	Unicorn	525329	367893	2797	0	0	R-793d2464,R-61821e83,R-f90ead65
+2	1	2001	Sheep	2240197	1133627	0	0	0	R-0e984bfe,R-61821e83,R-87420bcc
+5	2	2001	Hans	51210	14066	0	0	0	R-c8864773,R-93d480ae,R-3ff90da4
+6	1	2001	cow	5557524	2141865	0	0	0	R-8cf840b9,R-8bb90ba1,R-f24a5fb3
+7	2	2001	cook	27989	7916	0	0	0	R-c8864773,R-1bfcf7ec,R-a166663b
+8	1	2001	Bear	157101	68146	0	0	0	R-56b9d34d,R-c26edf3b,R-c2178128
+9	2	2001	Priest	24048	6639	0	0	0	R-c8864773,R-bd578f3c,R-ca44b588
+12	2	2001	Bartender	42385	10133	0	0	0	R-31895151,R-61821e83,R-28f33a17
+13	1	2001	Camel	340485	130183	0	0	0	R-998fcc15,R-72bf1669,R-27f902a5
+17	2	2001	Traiborn the wizard	1194	218	0	0	0	R-0a4b289e,R-0c72e609,R-e91c5aca
+18	2	2001	Captain Rovin	3185	1021	0	0	0	R-f40e9d8c,R-d3348ec0,R-437a8edb
+20	2	2001	Reldo	17261	5136	0	0	0	R-f40e9d8c,R-78528d21,R-2d1ba734
+21	1	2001	mugger	168489	66807	37774	0	0	R-cd232aae,R-0614b7d4,R-3f83ea4c
+28	1	2001	Tramp	34168	6468	0	0	0	R-61821e83,R-0da6990b,R-31895151
+44	2	2001	Bartender	6717	1186	0	0	0	R-d2716add,R-9e05b534,R-cdd0d1e9
+51	2	2001	Shopkeeper	70219	14036	0	0	0	R-31895151,R-28f33a17,R-61821e83
+54	2	2001	Aubury	47531	7174	0	0	0	R-ca44b588,R-7ac68968,R-04e044e0
+55	2	2001	Shopkeeper	53237	8904	0	0	0	R-c8864773,R-93d480ae,R-a957dbcf
+56	2	2001	shopkeeper	60402	16464	0	0	0	R-61821e83,R-28f33a17,R-31895151
+58	2	2001	lowe	49173	10612	0	0	0	R-2982fec8,R-31895151,R-025b3dbf
+59	2	2001	Thessalia	126023	25928	0	0	0	R-61821e83,R-e93ae319,R-512b97cb
+69	2	2001	Zaff	150962	34602	0	0	0	R-512b97cb,R-e93ae319,R-2fe5057b
+82	2	2001	Shop Assistant	67007	17529	0	0	0	R-31895151,R-28f33a17,R-61821e83
+83	2	2001	Shop Assistant	57240	8939	0	0	0	R-c8864773,R-93d480ae,R-a957dbcf
+85	2	2001	Louie Legs	121703	23544	0	0	0	R-998fcc15,R-00fc0b6c,R-7655b931
+87	2	2001	Shopkeeper	116275	28849	0	0	0	R-998fcc15,R-00fc0b6c,R-17a4a8b4
+88	2	2001	Shop Assistant	110353	22462	0	0	0	R-998fcc15,R-00fc0b6c,R-17a4a8b4
+89	1	2001	Highwayman	49906	30031	0	0	0	R-8cf840b9,R-1db87b44,R-8bb90ba1
+90	2	2001	Kebab Seller	202233	38605	0	0	0	R-998fcc15,R-27f902a5,R-175a3b2c
+95	2	2001	Banker	6285842	1242682	76	12	14	R-1a7e17c7,R-40a4acbb,R-e7b0bcad
+98	2	2001	Dr Harlow	6830	1234	0	0	0	R-d2716add,R-9e05b534,R-0a2955db
+101	2	2001	Cassie	54483	17804	0	0	0	R-db79839a,R-b23b0105,R-11270cfc
+103	2	2001	Ranael	103846	24694	0	0	0	R-998fcc15,R-00fc0b6c,R-7655b931
+105	2	2001	Shopkeeper	58685	14535	0	0	0	R-db79839a,R-b23b0105,R-11270cfc
+106	2	2001	Shop Assistant	60849	16461	0	0	0	R-db79839a,R-b23b0105,R-11270cfc
+115	2	2001	Flynn	54343	10149	0	0	0	R-db79839a,R-de236d8c,R-ef8087e2
+117	2	2001	Wizard Mizgog	1731	310	0	0	0	R-0a4b289e,R-172b704f,R-0c72e609
+121	2	2001	Joe	144154	33281	0	0	0	R-3ad08dd1,R-f6849ba2,R-737cc854
+123	2	2001	Lady Keli	115949	37701	0	0	0	R-3ad08dd1,R-26ad0877,R-737cc854
+127	1	2001	Jailguard	606847	217605	0	0	0	R-b3b1bb35,R-f6849ba2,R-737cc854
+129	2	2001	Wydin	20796	4631	0	0	0	R-cd232aae,R-4f484bf6,R-b1a71d24
+130	2	2001	shop assistant	68705	18146	0	0	0	R-61821e83,R-28f33a17,R-31895151
+131	2	2001	Brian	19865	5555	0	0	0	R-b1a71d24,R-4f484bf6,R-138ac1af
+132	2	2001	squire	10737	3125	0	0	0	R-5eacb8b6,R-f45ceaf3,R-64a34af7
+133	2	2001	Head chef	2174	575	0	0	0	R-2d1ba734,R-9d775234,R-97a16f88
+141	2	2001	Wayne	52924	13092	0	0	0	R-64a34af7,R-a7b19e25,R-93d480ae
+142	2	2001	Barmaid	107995	32307	0	0	0	R-db79839a,R-ef8087e2,R-b23b0105
+144	2	2001	Doric	9156	2064	0	0	0	R-c26edf3b,R-f0afa1be,R-4822120d
+145	2	2001	Shopkeeper	7059	1738	0	0	0	R-768dbe69,R-ca44b588,R-5f82ad00
+146	2	2001	Shop Assistant	7194	1744	0	0	0	R-768dbe69,R-ca44b588,R-5f82ad00
+148	2	2001	Hetty	3907	1003	0	0	0	R-5f82ad00,R-63436455,R-cd232aae
+149	2	2001	Betty	16559	3758	0	0	0	R-b1a71d24,R-4f484bf6,R-4fc2e808
+150	2	2001	Bartender	11453	3544	0	0	0	R-4f484bf6,R-b1a71d24,R-373c62c6
+155	2	2001	Herquin	26650	6843	0	0	0	R-833422b7,R-8c996702,R-c2ca5cbd
+156	2	2001	Rommik	6158	1576	0	0	0	R-768dbe69,R-ca44b588,R-5f82ad00
+157	2	2001	Grum	16339	3682	0	0	0	R-b1a71d24,R-138ac1af,R-4fc2e808
+160	2	2001	Thrander	52523	11802	0	0	0	R-7ac68968,R-04e044e0,R-2982fec8
+165	2	2001	Zambo	10813	1563	0	0	0	R-a9b00343,R-98da4996,R-57d38bc1
+167	2	2001	Gerrant	24681	6407	0	0	0	R-cd232aae,R-4f484bf6,R-b1a71d24
+168	2	2001	Shopkeeper	4276	1048	0	0	0	R-4aa173f0,R-b1a71d24,R-e8e57fb5
+169	2	2001	Shop Assistant	4636	1149	0	0	0	R-4aa173f0,R-b1a71d24,R-e8e57fb5
+172	2	2001	Tanner	96625	19291	0	0	0	R-998fcc15,R-175a3b2c,R-27f902a5
+173	2	2001	Dommik	10224	2327	0	0	0	R-998fcc15,R-00fc0b6c,R-2bd565b8
+183	2	2001	Scavvo	494	99	0	0	0	R-373c62c6,R-2d1ba734,R-40db5608
+185	2	2001	Shopkeeper	535351	147541	0	0	0	R-1a7e17c7,R-c7966e2b,R-b6cae66f
+186	2	2001	Shop Assistant	495428	125740	0	0	0	R-1a7e17c7,R-c7966e2b,R-b6cae66f
+187	2	2001	Oziach	2511	515	0	0	0	R-b57fa286,R-2531c31d,R-b1a71d24
+188	1	2001	Bear	91283	55333	0	0	0	R-62c3a0e0,R-d8dae19d,R-4072fca1
+208	2	2001	Adventurer	0	0	11776	0	0	R-162e2bee,R-2422793c,R-a166663b
+213	2	2001	Monk of entrana	16622	3292	0	0	0	R-084b431e,R-1cf7d175,R-fc1d4401
+215	2	2001	Monk of entrana	0	0	0	0	0	-
+217	1	2001	cow	2876	1125	0	0	0	R-ba97a9ce,R-022e621c,R-1e1401c1
+222	2	2001-renamed	Fairy Shopkeeper	6047	1823	0	0	0	R-035dbafb,R-ba97a9ce,R-cb2e9140
+223	2	2001-renamed	Fairy Shop Assistant	6297	1691	0	0	0	R-035dbafb,R-ba97a9ce,R-cb2e9140
+224	2	2001-renamed	Fairy banker	13285	2924	0	0	0	R-035dbafb,R-ba97a9ce,R-c87dd800
+229	2	2001-renamed	Fairy Ladder attendant	0	0	527	0	0	R-ba97a9ce,R-022e621c,R-1e1401c1
+231	2	2001	Master Crafter	150355	29240	0	0	0	R-8cf840b9,R-8bb90ba1,R-f24a5fb3
+232	1	2001	Bandit	106217	37190	0	0	0	R-1f9bdc6e,R-4072fca1,R-39752388
+233	2	2001	Noterazzo	116104	26880	0	0	0	R-1f9bdc6e,R-4072fca1,R-b6cae66f
+235	2	2001	Fat Tony	144933	39676	0	0	0	R-1f9bdc6e,R-4072fca1,R-b6cae66f
+239	1	2001	White wolf sentry	16537	4684	0	0	0	R-7f4d0048,R-dfbc6e2a,R-b74fc050
+248	1	2001	White wolf	61199	16144	0	0	0	R-7f4d0048,R-64f3612a,R-48893558
+249	1	2001	Pack leader	8865	2153	0	0	0	R-7f4d0048,R-48893558,R-dfbc6e2a
+262	1	recordings	Guard Dog	541236	130758	13552	1	5	R-12cca876,R-feabe247,R-3f83ea4c
+377	2	recordings	Jeremy Servil	12959	1925	14593	0	0	R-837a1842,R-989f5bd3,R-4693a8f9
+381	1	recordings	local	34709	7708	43060	1	0	R-837a1842,R-989f5bd3,R-dc0edc72
+462	1	recordings	Platform Fisherman	11192	2913	4795	0	0	R-f21fde77,R-ca09164d,R-842680c5
+463	1	recordings	Platform Fisherman	5578	1923	5258	0	0	R-f21fde77,R-ca09164d,R-842680c5
+502	2	recordings	Mourner	20934	4393	67450	0	0	R-feabe247,R-98c58b63,R-b939caed
+592	1	recordings	Gnome local	301731	88589	142142	0	0	R-128846ca,R-d8ef3b0d,R-e8e57fb5
+644	1	recordings	Souless	9410	1647	54327	0	0	R-0dd6d2d0,R-5a1e83cd,R-83587341
+714	2	recordings	Gertrude	49177	10084	106637	0	0	R-7b9e9ab7,R-2fe5057b,R-e93ae319
+747	2	recordings	Guard	75297	16697	33795	0	0	R-1db87b44,R-3742cd16,R-8f86ccc2
+763	1	recordings	Poison Salesman	19209	4551	11848	0	0	R-1ef4fe83,R-4fc2e808,R-52203848

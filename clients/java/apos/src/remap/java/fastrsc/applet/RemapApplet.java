@@ -1,0 +1,127 @@
+package fastrsc.applet;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.SimpleRemapper;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+
+/**
+ * A jar's classes with every reference to {@code java.applet} turned to {@code fastrsc.applet} ({@link Applet}), its
+ * other entries as they are: {@code RemapApplet <in.jar> <out.jar>}. The names alone change, so the code does what it
+ * did; a class that never named {@code java.applet} is copied byte for byte.
+ *
+ * <p>In Jagex's game class ({@code client}), each {@code new Socket(InetAddress, int)}, the game's connection, becomes
+ * {@code LauncherLogin.socket(InetAddress, int)} (APOS's {@code com.aposbot.LauncherLogin}), which opens the launcher's
+ * WebSocket where it names one and that TCP socket otherwise.
+ */
+public final class RemapApplet {
+
+    private static final SimpleRemapper REMAP = new SimpleRemapper(Map.of(
+            "java/applet/Applet", "fastrsc/applet/Applet",
+            "java/applet/AppletStub", "fastrsc/applet/AppletStub",
+            "java/applet/AppletContext", "fastrsc/applet/AppletContext",
+            "java/applet/AudioClip", "fastrsc/applet/AudioClip"));
+
+    private RemapApplet() {}
+
+    public static void main(String[] args) throws IOException {
+        Path in = Path.of(args[0]);
+        Path out = Path.of(args[1]);
+        Files.createDirectories(out.toAbsolutePath().getParent());
+        int changed = 0;
+        try (ZipFile zip = new ZipFile(in.toFile()); OutputStream o = Files.newOutputStream(out);
+                ZipOutputStream z = new ZipOutputStream(o)) {
+            for (ZipEntry e : java.util.Collections.list(zip.entries())) {
+                byte[] bytes;
+                try (InputStream s = zip.getInputStream(e)) {
+                    bytes = s.readAllBytes();
+                }
+                if (e.getName().endsWith(".class") && contains(bytes, "java/applet/")) {
+                    ClassReader r = new ClassReader(bytes);
+                    ClassWriter w = new ClassWriter(0);
+                    r.accept(new ClassRemapper(w, REMAP), 0);
+                    bytes = w.toByteArray();
+                    changed++;
+                }
+                if (e.getName().equals(GAME_CLASS + ".class")) {
+                    bytes = gameSocket(bytes);
+                }
+                ZipEntry copy = new ZipEntry(e.getName());
+                copy.setTime(e.getTime());
+                z.putNextEntry(copy);
+                z.write(bytes);
+                z.closeEntry();
+            }
+        }
+        System.out.println(in.getFileName() + ": " + changed + " classes off java.applet");
+    }
+
+    private static final String GAME_CLASS = "client";
+
+    /** {@code bytes}, a class, with its {@code new Socket(InetAddress, int)} calls made {@code LauncherLogin.socket}. */
+    static byte[] gameSocket(byte[] bytes) {
+        ClassNode c = new ClassNode();
+        new ClassReader(bytes).accept(c, 0);
+        int rewritten = 0;
+        for (MethodNode m : c.methods) {
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (i.getOpcode() != Opcodes.NEW || !((TypeInsnNode) i).desc.equals("java/net/Socket")
+                        || i.getNext() == null || i.getNext().getOpcode() != Opcodes.DUP) {
+                    continue;
+                }
+                // The arguments between the new and its constructor push and pop only their own values.
+                AbstractInsnNode init = i.getNext().getNext();
+                while (init != null && !(init.getOpcode() == Opcodes.INVOKESPECIAL
+                        && ((MethodInsnNode) init).owner.equals("java/net/Socket") && ((MethodInsnNode) init).name.equals("<init>"))) {
+                    init = init.getNext();
+                }
+                if (init == null || !((MethodInsnNode) init).desc.equals("(Ljava/net/InetAddress;I)V")) {
+                    continue;
+                }
+                AbstractInsnNode next = i.getNext().getNext();
+                m.instructions.remove(i.getNext());
+                m.instructions.remove(i);
+                m.instructions.set(init, new MethodInsnNode(Opcodes.INVOKESTATIC, "com/aposbot/LauncherLogin", "socket",
+                        "(Ljava/net/InetAddress;I)Ljava/net/Socket;", false));
+                rewritten++;
+                i = next;
+            }
+        }
+        if (rewritten == 0) {
+            throw new IllegalStateException(GAME_CLASS + " opens no new Socket(InetAddress, int)");
+        }
+        ClassWriter w = new ClassWriter(0);
+        c.accept(w);
+        System.out.println(GAME_CLASS + ": " + rewritten + " game sockets opened by LauncherLogin.socket");
+        return w.toByteArray();
+    }
+
+    private static boolean contains(byte[] bytes, String s) {
+        byte[] n = s.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        outer:
+        for (int i = 0; i + n.length <= bytes.length; i++) {
+            for (int j = 0; j < n.length; j++) {
+                if (bytes[i + j] != n[j]) {
+                    continue outer;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+}

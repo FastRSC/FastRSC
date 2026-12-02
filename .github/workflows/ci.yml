@@ -1,0 +1,118 @@
+# The build and its tests on GitHub's runners, with nothing that is not public: no data root, no recordings, no secrets.
+# What the tests need that a runner does not have, they skip (README.md, "Building"): the suites that boot a world (no
+# -Pfastrsc.dataRoot), the ones that read upstream's checkout or the reference server's schema, the rscplus archives'
+# oracle and the differential tests against the reference's jar.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The website builds against rsc-map-renderer's live map and viewer, from its public repository.
+  RENDERER_REPOSITORY: swazrgb/rsc-map-renderer
+  RENDERER_REF: master
+
+jobs:
+  build:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build
+        run: ./gradlew build --continue -Pfastrsc.testForks=2
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
+          if-no-files-found: ignore
+
+  web:
+    name: Website, its pages and their tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: fastrsc
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.RENDERER_REPOSITORY }}
+          ref: ${{ env.RENDERER_REF }}
+          path: rsc-map-renderer
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: fastrsc/.tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # :web:check runs the module's tests and, through :web:frontend:check, the pages' npm ci, lint, type check and
+      # unit tests (node --test); :web:build bundles the pages into the jar.
+      - name: Build
+        working-directory: fastrsc
+        run: ./gradlew -Pfastrsc.mapRenderer=../rsc-map-renderer :web:build --continue
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-test-reports
+          path: fastrsc/web/build/reports/
+          if-no-files-found: ignore
+
+  browser:
+    name: Browser tests (headless Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: fastrsc
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.RENDERER_REPOSITORY }}
+          ref: ${{ env.RENDERER_REF }}
+          path: rsc-map-renderer
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: fastrsc/.tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # The runner image's Google Chrome; its sandbox needs user namespaces, which Ubuntu 24.04's AppArmor withholds.
+      - name: Browser tests
+        working-directory: fastrsc
+        env:
+          CHROMIUM: google-chrome
+          CHROMIUM_FLAGS: --no-sandbox
+        run: ./gradlew -Pfastrsc.mapRenderer=../rsc-map-renderer :web:browserTest
+      - name: Captures and reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-captures
+          path: |
+            fastrsc/web/build/browser/
+            fastrsc/web/build/reports/
+          if-no-files-found: ignore

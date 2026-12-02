@@ -1,0 +1,207 @@
+# Where upstream is inauthentic
+
+Every place found where OpenRSC upstream (`273e630b6`) differs from what Jagex's own RuneScape
+Classic servers did, as recordings of those servers prove: protocol bytes, game text, message
+types, and the gameplay the recordings pin down. It is a report for upstream. fastrsc keeps
+upstream's behaviour and text (design §2, user decision), except the system-update timer (P7)
+and the Temple of Ikov guardians (G8), which follow Jagex.
+
+This file is generated: `:authentic-replays:report` builds it from the verdicts reviewed by hand
+(`tools/authentic-replays/review/verdicts-*.tsv`) and the evidence the other tasks extract, through
+`review/upstream-inauthentic.md.in`. Every entry is also a row of `upstream-inauthentic.tsv` beside
+this file.
+
+## 0. How to read it
+
+- **The recordings.** 10,034 rscplus recordings of Jagex's servers, client revision 235, recorded
+  2018-05-26 to 2018-08-06, 2,499 hours, from the public archives `Open-RSC/rscplus-replays` and
+  `RSCPlus/rscplus-supplemental-replays`. `docs/authentic-replays.md` describes them and the
+  reader.
+- **Proof.** Each entry gives how often the recordings show it and in how many recordings, and up
+  to three of them: the archive, the recording's path as published there, the time from the
+  recording's start and the index of the packet in the recording's decoded server stream (the
+  login response is packet 0). `:authentic-replays:dump -Preplay=<dir>` prints a recording with
+  both, e.g. `S1206` for server packet 1206.
+- **Full outputs.** The tasks' complete outputs, too big for this file, are in
+  `~/projects/openrsc/fastrsc-data/authentic-report/`: `dialogue.tsv` (every text with
+  its class and proof), `dialogue-review.tsv` (each text not matched verbatim, with upstream's call
+  sites and the context), `dialogue-types.tsv` and `message-types.tsv` (§6), `protocol.md`,
+  `shops.md` and `experience.md` with their TSVs.
+- **Upstream lines** are at `273e630b6`: `S/` is `server/src/com/openrsc/server/`, `P/` is
+  `server/plugins/com/openrsc/server/plugins/`, `conf/` is `server/conf/server/`.
+- **Verdicts.** *Clear*: Jagex consistently does X, upstream's code on that path does Y. *Probable*:
+  strong evidence, with the caveat stated. *Can't tell*: the note says why.
+- **Categories.** Protocol; text (case, spacing, punctuation, wording, colour); missing message
+  (upstream sends nothing there); channel (the same words, but said by someone else or sent as a
+  message instead of chat); message type (the type byte of a server message); gameplay.
+- **Kinds of text.** NPC chat and player dialogue are SEND_UPDATE_NPC and SEND_UPDATE_PLAYERS
+  chat; a server message is SEND_SERVER_MESSAGE, type 0 GAME or 3 QUEST; a message box is
+  SEND_BOX; a menu option is an SEND_OPTIONS_MENU_OPEN entry. A leading `@xxx@` is a colour code;
+  in a message box `%` is a line break.
+- **Privacy.** Only game text is quoted: NPC lines, the player character's scripted lines, server
+  messages, boxes and menus. Nothing a player typed. Recording paths are cited as the archives
+  publish them.
+
+## 1. Summary
+
+<!-- summary -->
+
+The candidates came from `docs/authentic-replays.md` §7.1 (69 near matches, 47 template-near
+matches, 203 missing texts and 10 message-type differences) and from four checks added for this
+report: texts the old classifier accepted as a template but no single upstream call site produces
+(63); texts it called exact only because a custom plugin or a command has the words (7); texts it
+called exact although a variant differing only in case, spacing or punctuation sits in another
+authentic handler (560, §9); and the type of every server message against the helper upstream
+sends it with (§6). §8 lists the candidates that dropped out and why.
+
+### The ten most clear-cut
+
+Clear entries outside the protocol, by how often the recordings show them:
+
+<!-- preview -->
+
+## 2. Protocol
+
+Each is a byte difference a 235 client receives; none breaks the client. `docs/authentic-replays.md`
+§5.2 has the analysis behind each.
+
+<!-- entries protocol -->
+
+## 3. Text: case, spacing, punctuation, wording, colour
+
+<!-- entries text -->
+
+## 4. Missing messages
+
+Texts Jagex sends where upstream's handler for the same action sends nothing, often because the
+handler lacks the branch (a failure, a state check) the text belongs to.
+
+<!-- entries missing -->
+
+## 5. Channel
+
+The same words, sent another way: Jagex has an NPC say what upstream sends as a message, or the
+player say what upstream gives the NPC.
+
+<!-- entries channel -->
+
+## 6. Message type
+
+Upstream's helpers fix the type byte of a server message: `Functions.mes` sends QUEST (3),
+`RuneScript.mes`, `mes(npc, ...)` and `Player.message` send GAME (0), `playerServerMessage` sends
+its argument (`S/plugins/Functions.java:173-205`, `S/plugins/RuneScript.java:213-233`,
+`S/model/entity/player/Player.java:2350-2358`). In the 235 client the type decides the chat tab a
+message is filed under.
+
+**The finding behind most of this section:** 357 of the 389 authentic plugin files import `Functions.*` and send
+their script messages through `Functions.mes`, so as QUEST, but Jagex sends almost all of those
+lines as GAME. By helper, for the texts whose upstream literals all go through one helper:
+
+<!-- helpers -->
+
+So `Functions.mes` would agree with Jagex far more often sending GAME, as `RuneScript.mes` does;
+the few QUEST lines Jagex does send would then be the differences to fix one by one. The
+remaining differences are `player.message` lines Jagex sends as QUEST.
+
+Reviewed one by one, where the type came up with a text:
+
+<!-- entries type -->
+
+By rule, every server message:
+
+Every server message whose exact upstream literal sits in a call with a known type was compared
+(`DialogueReview`). These are not reviewed one by one; the verdict is a rule. *Clear*: Jagex sent
+one type every time, every upstream literal of the text routes to one other type, and no literal of
+it sits where its route is unknown. *Probable*: the types differ, but Jagex varied, a literal's
+route is unknown, or upstream builds the text by concatenation. *Can't tell*: the types overlap.
+The full listing, `~/projects/openrsc/fastrsc-data/authentic-report/message-types.tsv`,
+has every difference with its upstream sites and proof, the clear ones numbered R1, R2, ... by
+frequency, and the agreement counts at its head. The 25 most frequent clear ones are below and in
+the TSV beside this file.
+
+<!-- types -->
+
+## 7. Gameplay
+
+<!-- entries gameplay -->
+
+Checked and agreeing, so not entries:
+
+- **Shops** (`Shops`): 89 of the 93 distinct shops seen (by the NPC talked to and the base items)
+  match their upstream definition in general flag, sell and buy modifiers, stock sensitivity,
+  items, order and base stock. 1,172 of the 1,174 one-item trades cost or paid what upstream's
+  price formula gives for that item at that stock (`S/model/Shop.java:213-224`, `:259-273`,
+  `:329-357`); the other two are the Dwarven Mine sell modifier above.
+- **Experience per action** (`Experience`): every (skill, item gained or lost) pair seen at least
+  three times that an upstream definition names agrees: 163 pairs, 65,208 gains (woodcutting,
+  mining, fishing, cooking, smelting, crafting, herblaw, fletching). Pickpocketing and stall
+  thieving give the experience of upstream's `Pickpocket` and `Stall` tables
+  (`P/authentic/skills/thieving/Thieving.java:723-844`), the workman none in both. Experience
+  written in plugin code elsewhere was not compared (§10).
+- **Kill experience** agrees for all but the NPCs of the two entries above: the formula without
+  the magic-and-prayer term and the truncation gives Jagex's value for 168,307 of 168,349 kills.
+- **Timing:** the gathering latencies (woodcutting, mining, prospecting, fishing, pickpocketing)
+  and both combat rhythms match upstream's delays (`docs/authentic-replays.md` §7.2); fly fishing
+  at 3 ticks in three recordings from two nights is a lead, not a rule.
+
+## 8. Candidates that dropped out
+
+<!-- dropped -->
+
+## 9. Method and limits
+
+- **Finding candidates.** `Dialogue` collects every distinct text of the five kinds and classes it
+  against every string literal in upstream (§7.1 of `docs/authentic-replays.md`). `Sources` then
+  reads upstream's Java as call sites: each literal with the text call it is an argument of and the
+  channel and type that call sends, concatenations and `String.format`s as shapes with holes, the
+  message files and the certers' table. `DialogueReview` writes, for every text not matched
+  verbatim, what upstream's call sites say about it and what the player was doing (`Context`: the
+  last client action with its target's name, the last NPC to speak, the menu option chosen).
+- **Exact matches that prove nothing.** A text matched only by a literal in a custom plugin, an
+  admin command or the 115 generator's word list, or only by an item or NPC name, does not show
+  that the authentic code path sends it; those were reviewed like the near matches. One such:
+  Jagex's player says "That's right" in Biohazard where upstream's line is "That's right.", hidden
+  by a custom plugin's "That's right".
+- **Exact matches on another path.** 560 texts have an exact upstream literal and also a variant
+  differing only in case, spacing or punctuation in another authentic handler; the code path taken
+  may be the variant's. They were triaged, not reviewed one by one: an NPC line or menu whose
+  speaker's NPC the exact literal's file handles (1,040 of 1,259 with an NPC) was taken as on the
+  exact path, and the server messages were checked against the action before them. Two turned out
+  to be on the variant's path: burying ordinary bones (161,238 times, the most frequent text entry)
+  and the keyed doors.
+- **Reviewing.** Every near, template-near, missing and unverified template text was traced to the
+  upstream handler its context points to (the object, NPC or item id), the code read, and the bytes
+  upstream sends there compared. The near matches and the channel differences were reviewed by the
+  author of this report; the rest by review agents briefed with the same evidence, each verdict
+  with its references and note, and spot-checked.
+- **Limits.** The recordings are ten weeks of 2018: content Jagex changed earlier, or never
+  recorded, is not covered. A text seen once is cited as seen once. A "missing" message means
+  upstream's handler for that context sends nothing; the context comes from the last client action
+  within 30 seconds and is occasionally unrelated, which is why some are probable. NPC chat
+  includes NPCs talking to other players.
+
+## 10. Next round
+
+- **Gameplay that needs statistics**, from `docs/authentic-replays.md` §6 and §8 item 4: drop
+  tables and respawn times (the bot sessions hold tens of thousands of kills of one NPC type),
+  gathering and thieving success rates, hit chance and damage, fatigue per action, ground-item
+  lifetimes, NPC roaming and retreat. Each needs its sample size and a test before it can be an
+  entry. The missing failure branches of §4 (the Waterfall rope, the jungle map, the tall reeds,
+  the gnome ball pass) are where a rate is known to differ, being zero upstream.
+- **Experience written in plugin code** rather than definitions (agility obstacles, pickpocketing,
+  bone burying, spells, quest rewards) is listed by message in `experience.md` (§0, full
+  outputs) but was compared only where §7 says.
+- **Template matches made by another handler.** A text the old classifier accepted because some
+  shape matches it was not reviewed unless the shape came from another file. The workman's loot
+  (§4) shows the gap: it matched the stall-thieving line. Checking each shape's handler against the
+  text's context would find more of these.
+- **The reverse direction.** This report starts from what Jagex sent. Messages upstream sends
+  where Jagex sends nothing (its empty message after the Shantay jail door,
+  `P/authentic/defaults/DoorAction.java:274`, say) need a corpus of upstream's own output for the
+  same actions, which the record/replay harness can produce.
+- **Dialogue order:** consecutive lines of one conversation against the order of the literals in
+  the plugin's control flow.
+- **The message types** decided by rule (§6): the probable and can't-tell ones by hand, and the
+  QUEST lines Jagex does send through what upstream has as `mes`.
+- **The archives' 98 packed files** (zip, 7z, tar.gz; `docs/authentic-replays.md` §2.1), not read
+  yet.

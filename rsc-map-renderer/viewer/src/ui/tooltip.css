@@ -1,0 +1,85 @@
+/*
+ * A tip, and a click's confirmation, in the overlay's panel look. The fallbacks are the dark tokens, for a page that
+ * loads none. Its place in the stack: over every control, panel, window and menu (up to 3000), under a modal (4000).
+ */
+.ov-tip {
+    z-index: 3500;
+    box-sizing: border-box;
+    max-width: min(280px, calc(100vw - 16px));
+    max-height: min(320px, calc(100dvh - 16px));
+    overflow: auto;
+    padding: 4px 8px;
+    border: 1px solid var(--ov-line-strong, rgb(255 255 255 / 0.18));
+    border-radius: var(--ov-r-ctl, 6px);
+    background: var(--ov-raised, #1a1f27);
+    box-shadow: var(--ov-shadow-1, 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25));
+    color: var(--ov-text, #e8ebef);
+    font: 400 var(--ov-fs-meta, 12px) / 1.4
+        var(--ov-num, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    /* A tip's \n starts a line: several facts, one a line. */
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    /* The pointer passes through it to what it covers. */
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
+    animation: ov-tip-in var(--ov-t-fast, 120ms) var(--ov-ease-out, ease-out);
+}
+
+/* One the pointer moves into, to select its text or press what it holds. */
+.ov-tip.interactive {
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: auto;
+    pointer-events: auto;
+}
+
+.ov-tip.wide {
+    max-width: min(420px, calc(100vw - 16px));
+    max-height: min(420px, calc(100dvh - 16px));
+}
+
+.ov-tip:focus {
+    outline: none;
+}
+
+/* A tip's own heading, over its lines. */
+.ov-tip .tip-head {
+    font-weight: 600;
+}
+
+.ov-tip ul {
+    margin: 2px 0 0;
+    padding-left: 14px;
+    color: var(--ov-text-2, #a9b2be);
+}
+
+/* A click's confirmation: shown a moment where the eye is, never in the pointer's way. */
+.ov-tip.flash {
+    font-weight: 600;
+    white-space: nowrap;
+    animation: ov-tip-flash 1200ms ease-out forwards;
+}
+
+@keyframes ov-tip-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes ov-tip-flash {
+    0% {
+        opacity: 0;
+        translate: 0 4px;
+    }
+    12%,
+    70% {
+        opacity: 1;
+        translate: 0 0;
+    }
+    100% {
+        opacity: 0;
+    }
+}

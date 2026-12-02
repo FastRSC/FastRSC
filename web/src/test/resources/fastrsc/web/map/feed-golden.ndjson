@@ -1,0 +1,17 @@
+{"e":"hello","d":{"world":1,"realm":"authentic","name":"1","interval":1,"tickMs":640,"columns":["key","id","x","z","name","dir","inCombat","hp","maxHp","combatLvl","appearance","skulled","dmg","dmgTick","msg","msgTick","bubble","bubbleTick","flags","group|amount","noted","worn"],"flags":{"wilderness":1,"optedOut":2,"hiddenStaff":4,"dialogue":8,"named":16,"publicItem":32}}}
+{"e":"tick","d":{"tick":100,"full":true,"players":{"u":[[0,0,120,648,"Alpha",4,null,7,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10],[1,0,125,650,"Bravo",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10],[2,0,220,300,"Wilder",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,1,10],[3,0,122,648,"Hider",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,2,10],[4,0,124,648,"Staff",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,4,3]]},"npcs":{"u":[[0,11,126,649,"Man",0,null,7,7,9],[1,11,230,310,"Man",0,null,7,7,9,null,null,null,null,null,null,null,null,1]]},"ground":{"u":[[0,10,130,650,null,null,null,null,null,null,null,null,null,null,null,null,null,null,32,25]]}}}
+{"e":"tick","d":{"tick":101}}
+{"e":"tick","d":{"tick":102,"players":{"p":[[0,2,121]]}}}
+{"e":"tick","d":{"tick":103,"players":{"p":[[1,7,7,12,3,13,103,14,"hello",15,103,18,8]]},"npcs":{"p":[[0,2,127,14,"Welcome, alpha!",15,103,18,24]]}}}
+{"e":"tick","d":{"tick":104,"ground":{"u":[[1,20,131,651,null,null,null,null,null,null,null,null,null,null,null,null,null,null,32,1,1]]}}}
+{"e":"tick","d":{"tick":105,"ground":{"p":[[1,19,2]]}}}
+{"e":"tick","d":{"tick":106,"players":{"r":[1]},"npcs":{"r":[0]},"ground":{"r":[1]}}}
+{"e":"tick","d":{"tick":107,"players":{"u":[[1,0,126,650,"Delta",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10,null,"0:6:1"]],"p":[[3,2,123,5,2],[4,3,649,5,4]]},"npcs":{"p":[[1,2,231,5,2]]}}}
+{"e":"tick","d":{"tick":108,"players":{"p":[[3,2,124]]}}}
+{"e":"tick","d":{"tick":109,"ground":{"u":[[2,10,132,652,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,3]]}}}
+{"e":"tick","d":{"tick":110,"ground":{"p":[[2,18,32]]}}}
+{"e":"tick","d":{"tick":111,"players":{"p":[[0,21,"3:1:1"]]}}}
+{"e":"tick","d":{"tick":112,"players":{"p":[[0,14,"Hi all",15,112]]},"chat":[{"k":"public","f":"Alpha","i":0,"m":"Hi all"},{"k":"private","f":"Alpha","i":0,"t":"Charlie","m":"psst"},{"k":"global","f":"Alpha","i":0,"m":"to everyone"},{"k":"clan","f":"Alpha","i":0,"t":"Clan","m":"clan \"line\""}]}}
+{"e":"tick","d":{"tick":113,"players":{"p":[[0,2,128,3,656]]},"bubbles":[[121,648,0,0,121,648],[133,653,1,2,124,648]]}}
+{"e":"tick","d":{"tick":114,"ticks":[[113,4321,12,1464,6]]}}
+{"e":"tick","d":{"tick":117,"ticks":[[114,650123,0,null,6],[115,2000,0,0,7],[116,3000,1,2,7]],"memory":[[114,307200,524288,0,0,null],[116,286720,524288,3,4,1]]}}

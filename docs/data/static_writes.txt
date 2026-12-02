@@ -1,0 +1,354 @@
+## src/com/openrsc/server/Server.java:75 serversList [MUTABLE?]
+    src/com/openrsc/server/Server.java:571: serversList.put(this.getName(), this);
+    src/com/openrsc/server/Server.java:655: serversList.remove(this.getName());
+## src/com/openrsc/server/event/rsc/PluginTask.java:26 tasksMap [MUTABLE?]
+    src/com/openrsc/server/event/rsc/PluginTask.java:107: tasksMap.put(threadName, this);
+    src/com/openrsc/server/event/rsc/PluginTask.java:120: tasksMap.remove(thread.getName());
+## src/com/openrsc/server/event/rsc/impl/projectile/RangeUtils.java:57 ALLOWED_PROJECTILES [MUTABLE?]
+    src/com/openrsc/server/event/rsc/impl/projectile/RangeUtils.java:89: ALLOWED_PROJECTILES = ImmutableMap.copyOf(allowedProjectilesMap);
+## src/com/openrsc/server/database/DatabaseType.java:11 byType [MUTABLE?]
+    src/com/openrsc/server/database/DatabaseType.java:16: if (byType.put(type.getType(), type) != null) {
+## src/com/openrsc/server/database/queries/QueriesManager.java:19 QUERIES [MUTABLE?]
+    src/com/openrsc/server/database/queries/QueriesManager.java:118: QUERIES.put(key, value);
+## src/com/openrsc/server/database/struct/UsernameChangeType.java:26 byId [MUTABLE?]
+    src/com/openrsc/server/database/struct/UsernameChangeType.java:30: if (byId.put(changeType.id(), changeType) != null) {
+## src/com/openrsc/server/constants/AppearanceId.java:293 byId [MUTABLE?]
+    src/com/openrsc/server/constants/AppearanceId.java:297: if (byId.put(appearance.id(), appearance) != null) {
+## src/com/openrsc/server/constants/AppearanceId38.java:130 byId [MUTABLE?]
+    src/com/openrsc/server/constants/AppearanceId38.java:134: if (byId.put(appearance.id(), appearance) != null) {
+## src/com/openrsc/server/constants/BoundaryId.java:225 byId [MUTABLE?]
+    src/com/openrsc/server/constants/BoundaryId.java:229: if (byId.put(boundary.id(), boundary) != null) {
+## src/com/openrsc/server/constants/ItemId.java:1663 byId [MUTABLE?]
+    src/com/openrsc/server/constants/ItemId.java:1668: if (byId.put(item.id(), item) != null) {
+## src/com/openrsc/server/constants/ItemId.java:1664 byName [MUTABLE?]
+    src/com/openrsc/server/constants/ItemId.java:1671: if (byName.put(sanitizeName(item.name()), item) != null) {
+## src/com/openrsc/server/constants/NpcId.java:843 byId [MUTABLE?]
+    src/com/openrsc/server/constants/NpcId.java:847: if (byId.put(npc.id(), npc) != null) {
+## src/com/openrsc/server/constants/NpcId.java:844 byName [MUTABLE?]
+    src/com/openrsc/server/constants/NpcId.java:850: if (byName.put(sanitizeName(npc.name()), npc) != null) {
+## src/com/openrsc/server/constants/SceneryId.java:1319 byId [MUTABLE?]
+    src/com/openrsc/server/constants/SceneryId.java:1323: if (byId.put(scenery.id(), scenery) != null) {
+## src/com/openrsc/server/constants/Skill.java:7 nameMap [MUTABLE?]
+    src/com/openrsc/server/constants/Skill.java:39: nameMap.put(Skills.NONE, new Skill(Skills.NONE, -1));
+    src/com/openrsc/server/constants/Skill.java:99: nameMap.put(name, new Skill(name, id));
+## src/com/openrsc/server/constants/custom/AuctionOptions.java:17 byId [MUTABLE?]
+    src/com/openrsc/server/constants/custom/AuctionOptions.java:21: if (byId.put(option.id(), option) != null) {
+## src/com/openrsc/server/constants/custom/ClanOptions.java:20 byId [MUTABLE?]
+    src/com/openrsc/server/constants/custom/ClanOptions.java:24: if (byId.put(option.id(), option) != null) {
+## src/com/openrsc/server/constants/custom/InterfaceOptions.java:25 byId [MUTABLE?]
+    src/com/openrsc/server/constants/custom/InterfaceOptions.java:29: if (byId.put(option.id(), option) != null) {
+## src/com/openrsc/server/constants/custom/PartyOptions.java:21 byId [MUTABLE?]
+    src/com/openrsc/server/constants/custom/PartyOptions.java:25: if (byId.put(option.id(), option) != null) {
+## src/com/openrsc/server/constants/custom/PointsOptions.java:31 byId [MUTABLE?]
+    src/com/openrsc/server/constants/custom/PointsOptions.java:35: if (byId.put(option.id(), option) != null) {
+## src/com/openrsc/server/model/Point.java:14 wildernessLocations [NONFINAL]
+    src/com/openrsc/server/model/Point.java:18: wildernessLocations.add(new WildernessLocation(WildState.MEMBERS_WILD, 195, 3206, 234, 3258));
+    src/com/openrsc/server/model/Point.java:20: wildernessLocations.add(new WildernessLocation(WildState.MEMBERS_WILD, 129, 180, 163, 219));
+    src/com/openrsc/server/model/Point.java:22: wildernessLocations.add(new WildernessLocation(WildState.MEMBERS_WILD, 243, 2988, 283, 3020));
+## src/com/openrsc/server/model/entity/player/Group.java:20 GROUP_NAMES [MUTABLE?]
+    src/com/openrsc/server/model/entity/player/Group.java:23: GROUP_NAMES.put(OWNER, "Owner");
+    src/com/openrsc/server/model/entity/player/Group.java:24: GROUP_NAMES.put(ADMIN, "Admin");
+    src/com/openrsc/server/model/entity/player/Group.java:25: GROUP_NAMES.put(SUPER_MOD, "Super Moderator");
+    src/com/openrsc/server/model/entity/player/Group.java:26: GROUP_NAMES.put(MOD, "Moderator");
+    src/com/openrsc/server/model/entity/player/Group.java:27: GROUP_NAMES.put(DEV, "Developer");
+    src/com/openrsc/server/model/entity/player/Group.java:28: GROUP_NAMES.put(EVENT, "Event");
+    src/com/openrsc/server/model/entity/player/Group.java:29: GROUP_NAMES.put(PLAYER_MOD, "Player Moderator");
+    src/com/openrsc/server/model/entity/player/Group.java:30: GROUP_NAMES.put(TESTER, "Tester");
+    src/com/openrsc/server/model/entity/player/Group.java:31: GROUP_NAMES.put(USER, "User");
+## src/com/openrsc/server/model/world/Areas.java:7 areas [NONFINAL]
+    src/com/openrsc/server/model/world/Areas.java:21: areas.put(area.getName().toLowerCase(), area);
+## src/com/openrsc/server/util/FastMath.java:7 trigTable256 [NONFINAL]
+    src/com/openrsc/server/util/FastMath.java:14: FastMath.trigTable256[i] = (int) (32768.0D * Math.sin(0.02454369D * (double) i));
+    src/com/openrsc/server/util/FastMath.java:15: FastMath.trigTable256[256 + i] = (int) (32768.0D * Math.cos((double) i * 0.02454369D));
+## src/com/openrsc/server/util/FastMath.java:8 trigTable1024 [NONFINAL]
+    src/com/openrsc/server/util/FastMath.java:19: FastMath.trigTable1024[i] = (int) (Math.sin((double) i * 0.00613592315D) * 32768.0D);
+    src/com/openrsc/server/util/FastMath.java:20: FastMath.trigTable1024[i + 1024] = (int) (Math.cos((double) i * 0.00613592315D) * 32768.0D);
+## src/com/openrsc/server/util/FastMath.java:9 trigTable_256 [NONFINAL]
+    src/com/openrsc/server/util/FastMath.java:24: FastMath.trigTable_256[i] = (int) (Math.sin(0.02454369D * (double) i) * 32768.0D);
+    src/com/openrsc/server/util/FastMath.java:25: FastMath.trigTable_256[256 + i] = (int) (Math.cos((double) i * 0.02454369D) * 32768.0D);
+## src/com/openrsc/server/util/FastMath.java:10 trigTable_1024 [NONFINAL]
+    src/com/openrsc/server/util/FastMath.java:29: FastMath.trigTable_1024[i] = (int) (Math.sin((double) i * 0.00613592315D) * 32768.0D);
+    src/com/openrsc/server/util/FastMath.java:30: FastMath.trigTable_1024[1024 + i] = (int) (Math.cos((double) i * 0.00613592315D) * 32768.0D);
+## src/com/openrsc/server/util/MessageFilter.java:23 badwords [NONFINAL]
+    src/com/openrsc/server/util/MessageFilter.java:31: badwords = new ArrayList<String>();
+    src/com/openrsc/server/util/MessageFilter.java:45: badwords.add(line);
+    src/com/openrsc/server/util/MessageFilter.java:97: badwords.sort((s1, s2) -> s2.length() - s1.length());
+    src/com/openrsc/server/util/MessageFilter.java:104: return badwords.add(badword.toLowerCase());
+    src/com/openrsc/server/util/MessageFilter.java:108: return badwords.remove(oldbadword.toLowerCase());
+## src/com/openrsc/server/util/MessageFilter.java:24 goodwords [NONFINAL]
+    src/com/openrsc/server/util/MessageFilter.java:32: goodwords = new ArrayList<String>();
+    src/com/openrsc/server/util/MessageFilter.java:64: goodwords.add(line);
+    src/com/openrsc/server/util/MessageFilter.java:96: goodwords.sort((s1, s2) -> s2.length() - s1.length());
+    src/com/openrsc/server/util/MessageFilter.java:112: return goodwords.add(goodword.toLowerCase());
+    src/com/openrsc/server/util/MessageFilter.java:116: return goodwords.remove(oldgoodword.toLowerCase());
+## src/com/openrsc/server/util/MessageFilter.java:25 alertwords [NONFINAL]
+    src/com/openrsc/server/util/MessageFilter.java:33: alertwords = new ArrayList<String>();
+    src/com/openrsc/server/util/MessageFilter.java:83: alertwords.add(line);
+    src/com/openrsc/server/util/MessageFilter.java:98: alertwords.sort((s1, s2) -> s2.length() - s1.length());
+    src/com/openrsc/server/util/MessageFilter.java:120: return alertwords.add(alertword.toLowerCase());
+    src/com/openrsc/server/util/MessageFilter.java:124: return alertwords.remove(oldalertword.toLowerCase());
+## src/com/openrsc/server/util/PidShuffler.java:6 random [NONFINAL]
+    src/com/openrsc/server/util/PidShuffler.java:19: if (random == null) random = new Random();
+## src/com/openrsc/server/util/PidShuffler.java:8 pidProcessingOrder [NONFINAL]
+    src/com/openrsc/server/util/PidShuffler.java:11: pidProcessingOrder = new int[EntityList.DEFAULT_CAPACITY];
+    src/com/openrsc/server/util/PidShuffler.java:13: pidProcessingOrder[i] = i;
+## src/com/openrsc/server/util/languages/PreferredLanguage.java:27 byLocale [MUTABLE?]
+    src/com/openrsc/server/util/languages/PreferredLanguage.java:31: if (byLocale.put(lang.getLocaleName(), lang) != null) {
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:23 colors [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:39: colors.clear();
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:40: colors.add(Color.GREEN);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:41: colors.add(Color.WHITE);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:42: colors.add(Color.RED);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:43: colors.add(Color.PINK);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:44: colors.add(Color.CYAN);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:45: colors.add(Color.MAGENTA);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:46: colors.add(Color.YELLOW);
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:24 words [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:368: words.clear();
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:372: words.add(line);
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:29 prerenderedSleepwordsSize [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:135: prerenderedSleepwordsSize = prerenderedSleepwords.size();
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:30 prerenderedSleepwordsSpecialSize [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:184: prerenderedSleepwordsSpecialSize = prerenderedSleepwordsSpecial.size();
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:31 usingPrerenderedSleepwords [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:138: usingPrerenderedSleepwords = true;
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:32 usingPrerenderedSleepwordsSpecial [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:187: usingPrerenderedSleepwordsSpecial = true;
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:33 prerenderedSleepwords [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:124: prerenderedSleepwords.add(
+## src/com/openrsc/server/util/rsc/CaptchaGenerator.java:34 prerenderedSleepwordsSpecial [NONFINAL]
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:173: prerenderedSleepwordsSpecial.add(
+## src/com/openrsc/server/util/rsc/DataConversions.java:45 sha512 [NONFINAL]
+    src/com/openrsc/server/util/rsc/DataConversions.java:56: sha512 = MessageDigest.getInstance("SHA-512");
+## src/com/openrsc/server/util/rsc/DataConversions.java:46 rand [NONFINAL]
+    src/com/openrsc/server/model/entity/npc/NpcBehavior.java:160: int rand = DataConversions.random(0, 1);
+    src/com/openrsc/server/util/rsc/CaptchaGenerator.java:65: int rand = DataConversions.random(0, prerenderedSleepwordsSize - 1);
+    plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/TouristTrap.java:512: int rand = DataConversions.random(0, 3);
+    plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/TouristTrap.java:2012: int rand = DataConversions.random(0, 3);
+    plugins/com/openrsc/server/plugins/authentic/npcs/barbarian/Oracle.java:63: int rand = DataConversions.random(0, 7);
+    plugins/com/openrsc/server/plugins/authentic/misc/ExitPortal.java:120: rand = DataConversions.random(1,level1Portals.size()) - 1;
+    plugins/com/openrsc/server/plugins/authentic/misc/ExitPortal.java:124: rand = DataConversions.random(1,level2Portals.size()) - 1;
+    plugins/com/openrsc/server/plugins/authentic/misc/ExitPortal.java:128: rand = DataConversions.random(1,level3Portals.size()) - 1;
+    plugins/com/openrsc/server/plugins/authentic/skills/mining/Mining.java:339: int rand = DataConversions.random(0, 100);
+    plugins/com/openrsc/server/plugins/authentic/itemactions/Eating.java:291: int rand = DataConversions.random(0, 31);
+    plugins/com/openrsc/server/plugins/authentic/itemactions/Drinkables.java:529: int rand = DataConversions.random(0, 25000);
+## src/com/openrsc/server/util/rsc/MessageType.java:14 map [MUTABLE?]
+    src/com/openrsc/server/util/rsc/MessageType.java:21: map = new MessageType[cap];
+    src/com/openrsc/server/util/rsc/MessageType.java:24: map[t.getRsID()] = t;
+## src/com/openrsc/server/util/rsc/StringEncryption.java:37 specialCharacterMap [MUTABLE?]
+    src/com/openrsc/server/util/rsc/StringEncryption.java:73: specialCharacterMap.put(specialCharacters[i], (char)(i - 128));
+## src/com/openrsc/server/util/rsc/StringEncryption.java:57 cipherBlock [MUTABLE?]
+    src/com/openrsc/server/util/rsc/StringEncryption.java:83: cipherBlock[initPos] = builderValue;
+## src/com/openrsc/server/util/rsc/StringEncryption.java:58 cipherDictionary [NONFINAL]
+    src/com/openrsc/server/util/rsc/StringEncryption.java:122: cipherDictionary[cipherDictIndex] = cipherDictIndexTemp;
+    src/com/openrsc/server/util/rsc/StringEncryption.java:130: cipherDictionary = newCipherDict;
+    src/com/openrsc/server/util/rsc/StringEncryption.java:133: cipherDictionary[cipherDictIndex] = ~initPos;
+## src/com/openrsc/server/util/rsc/StringEncryption.java:63 chatBuffer [MUTABLE?]
+    src/com/openrsc/server/util/rsc/StringEncryption.java:340: chatBuffer[messageIndex] = specialCharacterMap.getOrDefault(c, '?');
+    src/com/openrsc/server/util/rsc/StringEncryption.java:342: chatBuffer[messageIndex] = c;
+## src/com/openrsc/server/util/rsc/StringUtil.java:19 badwordsJag [NONFINAL]
+    src/com/openrsc/server/util/rsc/StringUtil.java:410: badwordsJag = new String[lines.size()];
+    src/com/openrsc/server/util/rsc/StringUtil.java:414: badwordsJag[badwordCount++] = line;
+    src/com/openrsc/server/util/rsc/StringUtil.java:419: badwordsJag = new String[0];
+## src/com/openrsc/server/util/rsc/StringUtil.java:20 goodwordsJag [NONFINAL]
+    src/com/openrsc/server/util/rsc/StringUtil.java:426: goodwordsJag = new String[lines.size()];
+    src/com/openrsc/server/util/rsc/StringUtil.java:430: goodwordsJag[goodwordCount++] = line;
+    src/com/openrsc/server/util/rsc/StringUtil.java:435: goodwordsJag = new String[0];
+## src/com/openrsc/server/util/rsc/StringUtil.java:33 characterLookupTable [NONFINAL]
+    src/com/openrsc/server/util/rsc/StringUtil.java:37: StringUtil.characterLookupTable[i] = (char) i;
+## src/com/openrsc/server/avatargenerator/AvatarGenerator.java:26 spriteTree [MUTABLE?]
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:681: spriteTree.put(subspace.getName(), entries);
+## src/com/openrsc/server/avatargenerator/AvatarGenerator.java:27 sprites [MUTABLE?]
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:1308: sprites[id] = Sprite.unpack(data);
+## src/com/openrsc/server/avatargenerator/AvatarGenerator.java:29 animations [MUTABLE?]
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:38: animations.add(new AnimationDef("head1", "player", 1, 13, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:39: animations.add(new AnimationDef("body1", "player", 2, 6, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:40: animations.add(new AnimationDef("legs1", "player", 3, 15, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:41: animations.add(new AnimationDef("fhead1", "player", 1, 13, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:42: animations.add(new AnimationDef("fbody1", "player", 2, 10, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:43: animations.add(new AnimationDef("head2", "player", 1, 13, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:44: animations.add(new AnimationDef("head3", "player", 1, 13, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:45: animations.add(new AnimationDef("head4", "player", 1, 13, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:46: animations.add(new AnimationDef("chefshat", "equipment", 16777215, 0, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:47: animations.add(new AnimationDef("apron", "equipment", 16777215, 0, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:48: animations.add(new AnimationDef("apron", "equipment", 9789488, 0, true, false, 0));
+    src/com/openrsc/server/avatargenerator/AvatarGenerator.java:49: animations.add(new AnimationDef("boots", "equipment", 5592405, 0, true, false, 0));
+    ... 496 more
+## src/com/openrsc/server/external/Gauntlets.java:16 byId [MUTABLE?]
+    src/com/openrsc/server/external/Gauntlets.java:19: if (byId.put(enchantment.id(), enchantment) != null) {
+## src/com/openrsc/server/net/Packet.java:9 nextPacketNumber [NONFINAL]
+    src/com/openrsc/server/net/Packet.java:229: return nextPacketNumber++;
+## src/com/openrsc/server/net/PacketBuilder.java:14 BIT_MASK_OUT [MUTABLE?]
+    src/com/openrsc/server/net/PacketBuilder.java:21: BIT_MASK_OUT[i] = (1 << i) - 1;
+## src/com/openrsc/server/net/rsc/Crypto.java:43 publicKey [NONFINAL]
+    src/com/openrsc/server/net/rsc/Crypto.java:123: publicKey = (RSAPublicKey)KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(pemParser("client.pem")));
+## src/com/openrsc/server/net/rsc/Crypto.java:44 privateKey [NONFINAL]
+    src/com/openrsc/server/net/rsc/Crypto.java:124: privateKey = (RSAPrivateKey)KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(pemParser("server.pem")));
+## src/com/openrsc/server/net/rsc/PayloadProcessorManager.java:18 payloadProcessors [NONFINAL]
+    src/com/openrsc/server/net/rsc/PayloadProcessorManager.java:143: payloadProcessors.put(opcode, payloadProcessor);
+## src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:30 opcodes [MUTABLE?]
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:53: opcodes.put(14, OpcodeIn.HEARTBEAT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:54: opcodes.put(53, OpcodeIn.WALK_TO_ENTITY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:55: opcodes.put(39, OpcodeIn.WALK_TO_POINT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:56: opcodes.put(177, OpcodeIn.CONFIRM_LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:57: opcodes.put(160, OpcodeIn.LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:58: opcodes.put(131, OpcodeIn.COMBAT_STYLE_CHANGED);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:59: opcodes.put(223, OpcodeIn.QUESTION_DIALOG_ANSWER);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:60: opcodes.put(141, OpcodeIn.PLAYER_APPEARANCE_CHANGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:61: opcodes.put(121, OpcodeIn.SOCIAL_ADD_IGNORE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:62: opcodes.put(42, OpcodeIn.SOCIAL_ADD_FRIEND);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:63: opcodes.put(103, OpcodeIn.SOCIAL_SEND_PRIVATE_MESSAGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload196Parser.java:64: opcodes.put(7, OpcodeIn.SOCIAL_REMOVE_FRIEND);
+    ... 57 more
+## src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:29 opcodes [MUTABLE?]
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:56: opcodes.put(76, OpcodeIn.HEARTBEAT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:57: opcodes.put(230, OpcodeIn.WALK_TO_ENTITY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:58: opcodes.put(21, OpcodeIn.WALK_TO_POINT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:59: opcodes.put(190, OpcodeIn.CONFIRM_LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:60: opcodes.put(168, OpcodeIn.LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:61: opcodes.put(119, OpcodeIn.COMBAT_STYLE_CHANGED);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:62: opcodes.put(203, OpcodeIn.QUESTION_DIALOG_ANSWER);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:63: opcodes.put(16, OpcodeIn.PLAYER_APPEARANCE_CHANGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:64: opcodes.put(241, OpcodeIn.SOCIAL_ADD_IGNORE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:65: opcodes.put(204, OpcodeIn.SOCIAL_ADD_FRIEND);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:66: opcodes.put(225, OpcodeIn.SOCIAL_SEND_PRIVATE_MESSAGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload198Parser.java:67: opcodes.put(179, OpcodeIn.SOCIAL_REMOVE_FRIEND);
+    ... 57 more
+## src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:32 opcodes [MUTABLE?]
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:55: opcodes.put(1, OpcodeIn.SHOP_CLOSE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:56: opcodes.put(76, OpcodeIn.SHOP_BUY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:57: opcodes.put(139, OpcodeIn.SHOP_SELL);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:58: opcodes.put(64, OpcodeIn.BANK_CLOSE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:59: opcodes.put(152, OpcodeIn.BANK_WITHDRAW);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:60: opcodes.put(179, OpcodeIn.BANK_DEPOSIT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:61: opcodes.put(79, OpcodeIn.CAST_ON_GROUND_ITEM);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:62: opcodes.put(199, OpcodeIn.GROUND_ITEM_USE_ITEM);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:63: opcodes.put(43, OpcodeIn.GROUND_ITEM_TAKE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:64: opcodes.put(151, OpcodeIn.INTERACT_WITH_BOUNDARY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:65: opcodes.put(50, OpcodeIn.INTERACT_WITH_BOUNDARY2);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload199Parser.java:66: opcodes.put(185, OpcodeIn.CAST_ON_BOUNDARY);
+    ... 56 more
+## src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:32 opcodes201 [MUTABLE?]
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:94: opcodes201.put(186, OpcodeIn.HEARTBEAT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:95: opcodes201.put(226, OpcodeIn.WALK_TO_ENTITY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:96: opcodes201.put(211, OpcodeIn.WALK_TO_POINT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:97: opcodes201.put(104, OpcodeIn.CONFIRM_LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:98: opcodes201.put(3, OpcodeIn.LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:99: opcodes201.put(74, OpcodeIn.COMBAT_STYLE_CHANGED);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:100: opcodes201.put(189, OpcodeIn.QUESTION_DIALOG_ANSWER);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:101: opcodes201.put(238, OpcodeIn.PLAYER_APPEARANCE_CHANGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:102: opcodes201.put(254, OpcodeIn.SOCIAL_ADD_IGNORE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:103: opcodes201.put(232, OpcodeIn.SOCIAL_ADD_FRIEND);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:104: opcodes201.put(59, OpcodeIn.SOCIAL_SEND_PRIVATE_MESSAGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload201Parser.java:105: opcodes201.put(52, OpcodeIn.SOCIAL_REMOVE_FRIEND);
+    ... 57 more
+## src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:35 opcodes [MUTABLE?]
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:58: opcodes.put(153, OpcodeIn.HEARTBEAT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:59: opcodes.put(246, OpcodeIn.WALK_TO_ENTITY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:60: opcodes.put(132, OpcodeIn.WALK_TO_POINT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:61: opcodes.put(39, OpcodeIn.CONFIRM_LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:62: opcodes.put(129, OpcodeIn.LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:63: opcodes.put(41, OpcodeIn.COMBAT_STYLE_CHANGED);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:64: opcodes.put(154, OpcodeIn.QUESTION_DIALOG_ANSWER);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:65: opcodes.put(218, OpcodeIn.PLAYER_APPEARANCE_CHANGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:66: opcodes.put(25, OpcodeIn.SOCIAL_ADD_IGNORE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:67: opcodes.put(168, OpcodeIn.SOCIAL_ADD_FRIEND);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:68: opcodes.put(254, OpcodeIn.SOCIAL_SEND_PRIVATE_MESSAGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload202Parser.java:69: opcodes.put(52, OpcodeIn.SOCIAL_REMOVE_FRIEND);
+    ... 57 more
+## src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:31 opcodes203 [MUTABLE?]
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:658: opcodes203.put(67, OpcodeIn.HEARTBEAT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:659: opcodes203.put(16, OpcodeIn.WALK_TO_ENTITY);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:660: opcodes203.put(187, OpcodeIn.WALK_TO_POINT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:661: opcodes203.put(31, OpcodeIn.CONFIRM_LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:662: opcodes203.put(102, OpcodeIn.LOGOUT);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:663: opcodes203.put(59, OpcodeIn.BLINK);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:664: opcodes203.put(29, OpcodeIn.COMBAT_STYLE_CHANGED);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:665: opcodes203.put(116, OpcodeIn.QUESTION_DIALOG_ANSWER);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:666: opcodes203.put(235, OpcodeIn.PLAYER_APPEARANCE_CHANGE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:667: opcodes203.put(132, OpcodeIn.SOCIAL_ADD_IGNORE);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:668: opcodes203.put(195, OpcodeIn.SOCIAL_ADD_FRIEND);
+    src/com/openrsc/server/net/rsc/parsers/impl/Payload203Parser.java:669: opcodes203.put(218, OpcodeIn.SOCIAL_SEND_PRIVATE_MESSAGE);
+    ... 58 more
+## src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:52 staffs [NONFINAL]
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:66: staffs.put(ItemId.FIRE_RUNE.id(), new Item[]{new Item(ItemId.STAFF_OF_FIRE.id()), new Item(ItemId.BATTLESTAFF_OF_FIRE.id()), new Item(ItemId
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:67: staffs.put(ItemId.WATER_RUNE.id(), new Item[]{new Item(ItemId.STAFF_OF_WATER.id()), new Item(ItemId.BATTLESTAFF_OF_WATER.id()), new Item(Ite
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:68: staffs.put(ItemId.AIR_RUNE.id(), new Item[]{new Item(ItemId.STAFF_OF_AIR.id()), new Item(ItemId.BATTLESTAFF_OF_AIR.id()), new Item(ItemId.EN
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:69: staffs.put(ItemId.EARTH_RUNE.id(), new Item[]{new Item(ItemId.STAFF_OF_EARTH.id()), new Item(ItemId.BATTLESTAFF_OF_EARTH.id()), new Item(Ite
+## src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:58 elementalRunes [MUTABLE?]
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:73: elementalRunes[0] = ItemId.AIR_RUNE.id();
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:74: elementalRunes[1] = ItemId.WATER_RUNE.id();
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:75: elementalRunes[2] = ItemId.EARTH_RUNE.id();
+    src/com/openrsc/server/net/rsc/handlers/SpellHandler.java:76: elementalRunes[3] = ItemId.FIRE_RUNE.id();
+## plugins/com/openrsc/server/plugins/shared/constants/Quest.java:13 nameMap [MUTABLE?]
+    plugins/com/openrsc/server/plugins/shared/constants/Quest.java:70: nameMap.put(Quests.NONE, new Quest(Quests.NONE, -1, QuestReward.NONE));
+    plugins/com/openrsc/server/plugins/shared/constants/Quest.java:139: nameMap.clear();
+    plugins/com/openrsc/server/plugins/shared/constants/Quest.java:140: nameMap.put(Quests.NONE, new Quest(Quests.NONE, -1, QuestReward.NONE));
+    plugins/com/openrsc/server/plugins/shared/constants/Quest.java:156: nameMap.put(name, new Quest(name, id, reward));
+## plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:25 DOOR_LOCATION [MUTABLE?]
+    plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:33: DOOR_LOCATION = new Point(115, 532);
+## plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:26 DEATH_HOUSE_MAX [MUTABLE?]
+    plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:34: DEATH_HOUSE_MAX = new Point(117, 535);
+## plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:27 DEATH_HOUSE_MIN [MUTABLE?]
+    plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:35: DEATH_HOUSE_MIN = new Point(114, 532);
+## plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:28 DEATH_ISLAND_COORDS [MUTABLE?]
+    plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:36: DEATH_ISLAND_COORDS = new Point(975, 169);
+## plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:29 DEATH_FARMHOUSE_MAX [MUTABLE?]
+    plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:37: DEATH_FARMHOUSE_MAX = new Point(976, 166);
+## plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:30 DEATH_FARMHOUSE_MIN [MUTABLE?]
+    plugins/com/openrsc/server/plugins/custom/minigames/micetomeetyou/Death.java:38: DEATH_FARMHOUSE_MIN = new Point(973, 162);
+## plugins/com/openrsc/server/plugins/custom/misc/Present.java:21 cabbagePresentDrops [NONFINAL]
+    plugins/com/openrsc/server/plugins/custom/misc/Present.java:25: cabbagePresentDrops = new DropTable();
+## plugins/com/openrsc/server/plugins/custom/misc/Present.java:22 openRSCPresentDrops [NONFINAL]
+    plugins/com/openrsc/server/plugins/custom/misc/Present.java:270: openRSCPresentDrops = new DropTable();
+## plugins/com/openrsc/server/plugins/authentic/minigames/gnomeball/GnomeField.java:10 instance [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/minigames/gnomeball/GnomeField.java:18: instance = new GnomeField();
+## plugins/com/openrsc/server/plugins/authentic/quests/members/HerosQuest.java:38 gripReturnEvent [MUTABLE?]
+    plugins/com/openrsc/server/plugins/authentic/quests/members/HerosQuest.java:673: gripReturnEvent.set(new SingleEvent(player.getWorld(), null,
+    plugins/com/openrsc/server/plugins/authentic/quests/members/HerosQuest.java:734: gripReturnEvent.set(null);
+## plugins/com/openrsc/server/plugins/authentic/quests/members/SheepHerder.java:42 npcEventMap [MUTABLE?]
+    plugins/com/openrsc/server/plugins/authentic/quests/members/SheepHerder.java:293: npcEventMap.remove(plagueSheep);
+    plugins/com/openrsc/server/plugins/authentic/quests/members/SheepHerder.java:303: npcEventMap.put(plagueSheep, npcEvent);
+## plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:35 protoDartSmithRates [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:287: protoDartSmithRates = new double[maxLevelToCalcFor];
+    plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:290: protoDartSmithRates[level] = Formulae.interp(61, 245, level);
+## plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:36 protoDartFletchRates [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:294: protoDartFletchRates = new double[maxLevelToCalcFor];
+    plugins/com/openrsc/server/plugins/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:297: protoDartFletchRates[level] = Formulae.interp(61, 254, level);
+## plugins/com/openrsc/server/plugins/authentic/quests/members/legendsquest/mechanism/LegendsQuestHolyWater.java:21 playerEventMap [MUTABLE?]
+    plugins/com/openrsc/server/plugins/authentic/quests/members/legendsquest/mechanism/LegendsQuestHolyWater.java:119: playerEventMap.remove(player);
+    plugins/com/openrsc/server/plugins/authentic/quests/members/legendsquest/mechanism/LegendsQuestHolyWater.java:129: playerEventMap.put(player, playerEvent);
+## plugins/com/openrsc/server/plugins/authentic/commands/Admins.java:60 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Admins.java:93: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Admins.java:61 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Admins.java:96: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Development.java:37 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Development.java:53: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Development.java:38 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Development.java:56: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Development.java:44 abortFlag [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Development.java:605: abortFlag = false;
+    plugins/com/openrsc/server/plugins/authentic/commands/Development.java:634: abortFlag = false;
+    plugins/com/openrsc/server/plugins/authentic/commands/Development.java:643: private void setAbortFlag() { abortFlag = true; }
+## plugins/com/openrsc/server/plugins/authentic/commands/Event.java:37 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Event.java:135: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Event.java:38 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Event.java:138: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Moderator.java:44 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Moderator.java:56: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/Moderator.java:45 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/Moderator.java:59: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/PlayerModerator.java:34 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/PlayerModerator.java:47: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/PlayerModerator.java:35 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/PlayerModerator.java:50: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/RegularPlayer.java:43 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/RegularPlayer.java:52: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/RegularPlayer.java:44 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/RegularPlayer.java:55: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/SuperModerator.java:34 messagePrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/SuperModerator.java:44: messagePrefix = config().MESSAGE_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/commands/SuperModerator.java:35 badSyntaxPrefix [NONFINAL]
+    plugins/com/openrsc/server/plugins/authentic/commands/SuperModerator.java:47: badSyntaxPrefix = config().BAD_SYNTAX_PREFIX;
+## plugins/com/openrsc/server/plugins/authentic/skills/fletching/Fletching.java:49 arrowHeads [MUTABLE?]
+    plugins/com/openrsc/server/plugins/authentic/skills/fletching/Fletching.java:267: arrowHeads = ci.getInventory().get(

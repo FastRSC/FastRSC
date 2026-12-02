@@ -1,0 +1,230 @@
+import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer
+
+// The website's JVM (docs/deploy.md, The website): the world map (fastrsc.web.map) over rsc-map-renderer's live map and
+// bake libraries, from the build settings.gradle.kts includes, with fastrsc's accounts in the same process.
+plugins {
+    `java-library`
+    alias(map.plugins.shadow)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(27)
+    }
+}
+
+dependencies {
+    implementation(project(":backbone"))
+    // The map's libraries, without the BOM they enforce on themselves: here the BOM only recommends, so that it moves
+    // none of backbone's versions (below).
+    for (library in listOf("openrsc.bot:live-map", "openrsc.bot:map-bake")) {
+        implementation(library) {
+            exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
+        }
+    }
+    implementation(platform(map.spring.boot.bom))
+    implementation(map.jackson.databind)
+    runtimeOnly(map.logback.classic)
+
+    testImplementation(testFixtures(project(":backbone")))
+    // The launcher's sign-in, run against the website (LauncherSignInTest).
+    testImplementation(project(":launcher"))
+    // The live map's stream client on a fake socket, a viewer of the map's tests.
+    testImplementation((testFixtures("openrsc.bot:live-map") as ModuleDependency).apply {
+        exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
+    })
+    // JUnit and SnakeYAML at the BOM's versions.
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.yaml:snakeyaml")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// What backbone runs on, at backbone's own versions, which the BOM would otherwise move (sqlite-jdbc is upstream's, and
+// mysql-connector-j older than the BOM's): checkBackboneVersions keeps these equal to backbone's.
+dependencies {
+    constraints {
+        for (pin in listOf(
+            "org.postgresql:postgresql:42.7.10",
+            "com.zaxxer:HikariCP:7.0.2",
+            "org.xerial:sqlite-jdbc:3.34.0",
+            "com.mysql:mysql-connector-j:9.4.0",
+            "org.bouncycastle:bcpg-jdk18on:1.80.2",
+        )) {
+            implementation(pin.substringBeforeLast(':')) { version { strictly(pin.substringAfterLast(':')) } }
+        }
+    }
+}
+
+// The map's logging is logback's; backbone's no-op binding would take SLF4J's lines instead. The map only serves bakes
+// made ahead of time (map-bake): the libraries that bake them, and the bot's navigation, stay out of what it runs on.
+configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath") }.configureEach {
+    exclude(group = "org.slf4j", module = "slf4j-nop")
+    for (bakeOnly in listOf("world3d-bake", "map2d", "client-render", "nav")) {
+        exclude(group = "openrsc.bot", module = bakeOnly)
+    }
+}
+
+// Backbone's runtime classpath as backbone resolves it on its own, against which this one is checked.
+val backbone = configurations.dependencyScope("backbone")
+val backboneRuntime = configurations.resolvable("backboneRuntime") {
+    extendsFrom(backbone.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+    }
+}
+dependencies {
+    "backbone"(project(":backbone"))
+}
+
+val checkBackboneVersions = tasks.register("checkBackboneVersions") {
+    description = "Fails when this module runs any of backbone's dependencies at another version than backbone does."
+    group = "verification"
+    // The map's newer versions of what both run, each checked to change nothing backbone reads of it.
+    val newerAllowed = setOf(
+        // 1.28.0 to world's 1.18: both read only Jagex archives' bzip2 (BZip2CompressorInputStream), unchanged between.
+        "org.apache.commons:commons-compress",
+    )
+    val ours = configurations.runtimeClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
+        .map { fastrsc.gradle.ModuleVersions.of(it) }
+    val theirs = backboneRuntime.flatMap { it.incoming.resolutionResult.rootComponent }
+        .map { fastrsc.gradle.ModuleVersions.of(it) }
+    inputs.property("ours", ours)
+    inputs.property("theirs", theirs)
+    val marker = layout.buildDirectory.file("checkBackboneVersions.txt")
+    outputs.file(marker)
+    doLast {
+        val a = ours.get()
+        val b = theirs.get()
+        val moved = b.filter { (module, v) -> a[module] != null && a[module] != v && module !in newerAllowed }
+            .map { (module, v) -> "$module: backbone runs $v, web ${a[module]}" }
+        check(moved.isEmpty()) { "web moves backbone's dependencies:\n  " + moved.joinToString("\n  ") }
+        marker.get().asFile.writeText(b.keys.filter { it in a }.sorted().joinToString("\n") + "\n")
+    }
+}
+tasks.check { dependsOn(checkBackboneVersions) }
+
+// The website's pages (web/frontend), in the jar under fastrsc/web/pages/<page>/, which WebMain.PAGES serves; their
+// lint, types and tests are this module's checks too.
+val pages = configurations.dependencyScope("pages")
+val pageFiles = configurations.resolvable("pageFiles") { extendsFrom(pages.get()) }
+dependencies {
+    "pages"(project(":web:frontend", "pages"))
+}
+tasks.processResources {
+    from(pageFiles) { into("fastrsc/web/pages") }
+}
+tasks.check { dependsOn(":web:frontend:check") }
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    // Spring binds request parameters and bodies by the names of what they annotate.
+    options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing", "-parameters"))
+}
+
+/** GoldenFramesTest's `-Dfastrsc.web.feedWireGolden`: the page decoder's golden file, in the checkout. */
+abstract class FeedWireGolden : CommandLineArgumentProvider {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val file: RegularFileProperty
+
+    override fun asArguments() = listOf("-Dfastrsc.web.feedWireGolden=" + file.get().asFile.absolutePath)
+}
+
+val renderer = rootDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).normalize()
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("512m")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    jvmArgumentProviders.add(objects.newInstance<FeedWireGolden>().apply {
+        file = renderer.resolve("live-map-web/src/feedWire.golden.json")
+    })
+}
+
+tasks.test {
+    useJUnitPlatform { excludeTags("browser") }
+    // A *Bench is a measurement run by hand (mapBench), not a check.
+    exclude("**/*Bench.class")
+}
+
+// The map's benches (WorldMapCostBench, WorldMapSocketBench) over a recorded feed: each -Pfastrsc.map.<key> is the
+// bench's -Dfastrsc.map.<key>, recording=<file> and from, to, viewers and dump as their Javadoc says.
+tasks.register<Test>("mapBench") {
+    description = "The world map's benches over a recorded feed (-Pfastrsc.map.recording)."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    include("**/*Bench.class")
+    for (key in listOf("recording", "from", "to", "viewers", "dump")) {
+        providers.gradleProperty("fastrsc.map.$key").orNull?.let { systemProperty("fastrsc.map.$key", it) }
+    }
+    outputs.upToDateWhen { false }
+}
+
+// The pages in a headless Chromium against the website (StaffPageBrowserTest): CHROMIUM names the browser, CHROMIUM_FLAGS
+// adds flags to it; each step's capture goes to build/browser/.
+val browserTest = tasks.register<Test>("browserTest") {
+    description = "The website's pages in a headless Chromium, against the website over a scratch database."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("browser") }
+    val chromium = providers.environmentVariable("CHROMIUM").getOrElse("chromium")
+    val flags = providers.environmentVariable("CHROMIUM_FLAGS").getOrElse("")
+    environment("CHROMIUM", chromium)
+    environment("CHROMIUM_FLAGS", flags)
+    inputs.property("chromium", chromium)
+    inputs.property("chromiumFlags", flags)
+    outputs.dir(layout.buildDirectory.dir("browser")).withPropertyName("captures")
+}
+
+// The test classpath in build/e2e/classpath.txt, which web/frontend's browser checks run E2eHost on (e2e/jank.mjs): a
+// local build's paths, so it is built with the build pool off (BUILD_POOL=off).
+tasks.register("e2eClasspath") {
+    description = "Writes the test classpath for E2eHost, what the world map's browser checks run the website over."
+    val classpath = sourceSets.test.get().runtimeClasspath
+    inputs.files(classpath).withPropertyName("classpath")
+    val out = layout.buildDirectory.file("e2e/classpath.txt")
+    outputs.file(out)
+    doLast { out.get().asFile.writeText(classpath.files.joinToString(File.pathSeparator) + "\n") }
+}
+
+// The website's JVM as one jar (deploy/fastrsc-web.service): this module, backbone with the server, the map's libraries
+// and every dependency. Spring's modules each list what they contribute in files of the same name, which the merged jar
+// holds one of: each is the modules' lists joined.
+tasks.shadowJar {
+    archiveFileName = "fastrsc-web.jar"
+    manifest {
+        attributes(
+            "Main-Class" to "fastrsc.web.WebMain",
+            "Multi-Release" to "true",
+        )
+    }
+    val springLists = listOf(
+        "META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+        "META-INF/spring/org.springframework.boot.actuate.autoconfigure.web.ManagementContextConfiguration.imports",
+        "META-INF/spring.handlers",
+        "META-INF/spring.schemas",
+    )
+    val springProperties = listOf(
+        "META-INF/spring.factories",
+        "META-INF/spring/aot.factories",
+        "META-INF/spring-autoconfigure-metadata.properties",
+    )
+    filesMatching(listOf("META-INF/services/**") + springLists + springProperties) {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+    mergeServiceFiles()
+    springLists.forEach { append(it) }
+    transform(PropertiesFileTransformer::class.java) {
+        paths.addAll(springProperties)
+        mergeStrategy = PropertiesFileTransformer.MergeStrategy.Append
+    }
+    exclude("module-info.class", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+}
+
+tasks.assemble { dependsOn(tasks.shadowJar) }

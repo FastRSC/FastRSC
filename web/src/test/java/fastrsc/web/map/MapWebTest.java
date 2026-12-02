@@ -1,0 +1,540 @@
+package fastrsc.web.map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.WebSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import openrsc.livemap.live.WorldWire;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The map's stream socket and the game client's page, served over HTTP as the service serves them. */
+class MapWebTest {
+
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
+
+    @TempDir
+    Path dir;
+
+    private final HttpClient http = HttpClient.newHttpClient();
+    private @Nullable ConfigurableApplicationContext context;
+    private final FeedWorld world1 = new FeedWorld(1);
+    private @Nullable WorldHub hub;
+    private @Nullable StaffAuth auth;
+
+    @AfterEach
+    void stop() {
+        if (context != null) {
+            context.close();
+        }
+    }
+
+    private static final StaffLogins NO_STAFF = new FakeSessions();
+
+    private Properties settings() throws Exception {
+        Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
+        Properties p = new Properties();
+        p.setProperty("data_root", "root");
+        p.setProperty("realm_conf", "authentic.conf");
+        p.setProperty("client_cache", "cache");
+        p.setProperty("bake_dir", "bake");
+        p.setProperty("feed_token_file", "token");
+        p.setProperty("worlds", "1=127.0.0.1:44001, 2=127.0.0.1:44002");
+        return p;
+    }
+
+    private Properties withPlay() throws Exception {
+        Files.createDirectories(dir.resolve("client/teavm"));
+        Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
+        Files.writeString(dir.resolve("client/index.html"), "<script>server = location.search</script>\n");
+        Files.createDirectories(dir.resolve("client/pack"));
+        Files.writeString(dir.resolve("client/pack/a.orsc"), "pack\n");
+        Files.writeString(dir.resolve("web.txt"), """
+            # The web client
+            2 wss://game.example.org:43492/
+            # 3: no WebSocket listener
+            1001 wss://game.example.org:43501/
+            """);
+        Properties p = settings();
+        p.setProperty("play_client", "client");
+        p.setProperty("play_addresses", "web.txt");
+        return p;
+    }
+
+    /** Serves a hub of worlds 1 and 2 as the service does; the port it listens on. */
+    private int start(Properties p) throws Exception {
+        return start(p, NO_STAFF);
+    }
+
+    /** {@link #start(Properties)} with the logins {@code logins} takes. */
+    private int start(Properties p, StaffLogins logins) throws Exception {
+        MapSettings settings = MapSettings.of(p, dir);
+        hub = new WorldHub(List.of(world1, new FeedWorld(2)), ViewScope.PUBLIC, MAPPER);
+        StaffAuth auth = new StaffAuth(logins, System::currentTimeMillis, token -> {});
+        this.auth = auth;
+        MapStream stream = new MapStream(hub, auth, MAPPER, settings.clientAddress());
+        System.setProperty("org.springframework.boot.logging.LoggingSystem", "none");
+        SpringApplication app = new SpringApplication(App.class);
+        app.setRegisterShutdownHook(false);
+        app.addInitializers(ctx -> {
+            var beans = ctx.getBeanFactory();
+            beans.registerSingleton("mapSettings", settings);
+            beans.registerSingleton("worldHub", hub);
+            beans.registerSingleton("mapStream", stream);
+        });
+        context = app.run(
+                "--server.address=127.0.0.1",
+                "--server.port=0",
+                "--spring.main.banner-mode=off",
+                "--spring.main.log-startup-info=false");
+        return ((WebServerApplicationContext) context).getWebServer().getPort();
+    }
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @EnableWebSocket
+    @Import(MapWeb.class)
+    static class App {}
+
+    /** The world of the first chat history a socket opened on {@code path} is sent: the world it was seeded. */
+    private int seeded(int port, String path) throws Exception {
+        BlockingQueue<String> frames = new LinkedBlockingQueue<>();
+        StringBuilder part = new StringBuilder();
+        WebSocket ws = http.newWebSocketBuilder()
+                .buildAsync(URI.create("ws://127.0.0.1:" + port + path), new WebSocket.Listener() {
+                    @Override
+                    public @Nullable CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+                        part.append(data);
+                        if (last) {
+                            frames.add(part.toString());
+                            part.setLength(0);
+                        }
+                        w.request(1);
+                        return null;
+                    }
+                })
+                .get(5, TimeUnit.SECONDS);
+        try {
+            while (true) {
+                String f = frames.poll(5, TimeUnit.SECONDS);
+                assertNotNull(f, "expected a chat history on " + path);
+                JsonNode n = MAPPER.readTree(f);
+                if (n.get("e").asString().equals("chat-history")) {
+                    return n.get("d").get("world").asInt();
+                }
+            }
+        } finally {
+            ws.abort();
+        }
+    }
+
+    /**
+     * A login that is not staff's, its cookie on the socket's handshake, is sent its own character's row in the
+     * wilderness and the chat that reached that character; an anonymous socket beside it neither.
+     */
+    @Test
+    void anOwnersSocketIsSentItsCharacterAndWhatItWasSent() throws Exception {
+        StaffLogins owner = new FakeSessions().player("wren", "pw", List.of("Alpha"));
+        int port = start(settings(), owner);
+        StaffAuth.Session session = java.util.Objects.requireNonNull(java.util.Objects.requireNonNull(auth)
+                .login("wren", "pw", "127.0.0.1", null)
+                .session());
+        WorldHub h = java.util.Objects.requireNonNull(hub);
+        String columns = MAPPER.writeValueAsString(FeedWorld.COLUMNS);
+        h.publish(
+                world1,
+                world1.apply(
+                        MAPPER.readTree("{\"e\":\"hello\",\"d\":{\"world\":1,\"realm\":\"r\","
+                                + "\"name\":\"W1\",\"interval\":1,\"columns\":" + columns + "}}"),
+                        0));
+        // Alpha in the wilderness, Bravo in Lumbridge.
+        h.publish(
+                world1,
+                world1.apply(
+                        MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":1,\"full\":true,"
+                                + "\"players\":{\"u\":[[1,0,200,300,\"Alpha\",2,null,10,10,3,\"look\"],"
+                                + "[2,0,120,650,\"Bravo\",2,null,10,10,3,\"look\"]]}}}"),
+                        640));
+        Socket mine = new Socket();
+        Socket anyone = new Socket();
+        WebSocket a = http.newWebSocketBuilder()
+                .header("Cookie", StaffAuth.COOKIE + "=" + session.token())
+                .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), mine)
+                .get(5, TimeUnit.SECONDS);
+        WebSocket b = http.newWebSocketBuilder()
+                .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), anyone)
+                .get(5, TimeUnit.SECONDS);
+        try {
+            for (Socket s : List.of(mine, anyone)) {
+                while (!"chat-history".equals(s.events.poll(5, TimeUnit.SECONDS))) {
+                    // Its seed first.
+                }
+            }
+            h.publish(
+                    world1,
+                    world1.apply(
+                            MAPPER.readTree(
+                                    "{\"e\":\"tick\",\"d\":{\"tick\":2,\"chat\":[{\"k\":\"private\",\"f\":\"Bravo\",\"i\":2,\"t\":\"Alpha\",\"m\":\"to"
+                                            + " alpha\",\"h\":[1]},{\"k\":\"public\",\"f\":\"Bravo\",\"i\":2,\"m\":\"not"
+                                            + " heard\",\"h\":[2]}]}}"),
+                            1280));
+            Heard mine1 = heard(mine);
+            assertEquals(List.of("to alpha"), mine1.lines(), "the owner is sent the line its character was");
+            assertTrue(mine1.names().contains("Alpha"), "and its character, in the wilderness: " + mine1.names());
+            Heard anyone1 = heard(anyone);
+            assertEquals(List.of(), anyone1.lines(), "the anonymous socket: no chat");
+            assertEquals(1, anyone1.names().size(), "and Bravo alone: " + anyone1.names());
+            assertFalse(anyone1.names().contains("Alpha"));
+        } finally {
+            a.abort();
+            b.abort();
+        }
+    }
+
+    /** The chat lines a socket was sent, and the names of the players it holds. */
+    private record Heard(List<String> lines, List<String> names) {}
+
+    private static Heard heard(Socket s) throws InterruptedException {
+        WorldWire.Decoder d = new WorldWire.Decoder();
+        List<String> lines = new java.util.ArrayList<>();
+        for (byte[] f; (f = s.binary.poll(1, TimeUnit.SECONDS)) != null; ) {
+            if (d.decode(f) instanceof WorldWire.Tick t) {
+                t.chat().forEach(c -> lines.add(c.text()));
+            }
+        }
+        List<String> names = new java.util.ArrayList<>();
+        for (List<@Nullable Object> row : d.rows("players").values()) {
+            names.add(String.valueOf(row.get(WorldWire.NAME)));
+        }
+        java.util.Collections.sort(names);
+        return new Heard(lines, names);
+    }
+
+    /**
+     * An account's sockets are capped, over all its sessions: the one past {@link MapStream#MAX_PER_ACCOUNT} is closed as
+     * it opens (1008). Another account's, and the anonymous ones, are counted apart.
+     */
+    @Test
+    void anAccountsSocketsAreCapped() throws Exception {
+        StaffLogins two = new FakeSessions()
+                .player("wren", "pw", List.of("Wren"))
+                .player("kite", "pw", List.of("Kite"));
+        int port = start(settings(), two);
+        StaffAuth a = java.util.Objects.requireNonNull(auth);
+        String[] wren = {
+            java.util.Objects.requireNonNull(a.login("wren", "pw", "127.0.0.1", null).session()).token(),
+            java.util.Objects.requireNonNull(a.login("wren", "pw", "127.0.0.1", null).session()).token()
+        };
+        String kite = java.util.Objects.requireNonNull(a.login("kite", "pw", "127.0.0.1", null).session()).token();
+        List<WebSocket> open = new java.util.ArrayList<>();
+        try {
+            for (int i = 0; i < MapStream.MAX_PER_ACCOUNT; i++) {
+                Capped c = capped(port, wren[i % 2], open);
+                assertEquals("session", c.events.poll(5, TimeUnit.SECONDS), "socket " + i);
+                assertEquals(1, c.closed.getCount(), "socket " + i + " stays open");
+            }
+            Capped over = capped(port, wren[0], open);
+            assertTrue(over.closed.await(5, TimeUnit.SECONDS), "the one past the cap is closed");
+            assertEquals(1008, over.code);
+            Capped other = capped(port, kite, open);
+            assertEquals("session", other.events.poll(5, TimeUnit.SECONDS), "another account's");
+            Capped anonymous = capped(port, null, open);
+            assertEquals("session", anonymous.events.poll(5, TimeUnit.SECONDS), "an anonymous one");
+            assertEquals(1, other.closed.getCount());
+            assertEquals(1, anonymous.closed.getCount());
+        } finally {
+            open.forEach(WebSocket::abort);
+        }
+    }
+
+    /** A socket's text frames' events, and its close. */
+    private static final class Capped implements WebSocket.Listener {
+        final BlockingQueue<String> events = new LinkedBlockingQueue<>();
+        final java.util.concurrent.CountDownLatch closed = new java.util.concurrent.CountDownLatch(1);
+        volatile int code;
+        private final StringBuilder text = new StringBuilder();
+
+        @Override
+        public @Nullable CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+            text.append(data);
+            if (last) {
+                events.add(MAPPER.readTree(text.toString()).get("e").asString());
+                text.setLength(0);
+            }
+            w.request(1);
+            return null;
+        }
+
+        @Override
+        public @Nullable CompletionStage<?> onBinary(WebSocket w, java.nio.ByteBuffer data, boolean last) {
+            w.request(1);
+            return null;
+        }
+
+        @Override
+        public @Nullable CompletionStage<?> onClose(WebSocket w, int statusCode, String reason) {
+            code = statusCode;
+            closed.countDown();
+            return null;
+        }
+    }
+
+    private Capped capped(int port, @Nullable String token, List<WebSocket> open) throws Exception {
+        Capped c = new Capped();
+        WebSocket.Builder b = http.newWebSocketBuilder();
+        if (token != null) {
+            b.header("Cookie", StaffAuth.COOKIE + "=" + token);
+        }
+        open.add(b.buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), c).get(5, TimeUnit.SECONDS));
+        return c;
+    }
+
+    @Test
+    void aSocketWatchesTheWorldItsUrlNamesFromItsFirstFrame() throws Exception {
+        int port = start(settings());
+        assertEquals(2, seeded(port, "/api/ws?world=2"), "a reconnect names the world picked");
+        assertEquals(1, seeded(port, "/api/ws"));
+        assertEquals(1, seeded(port, "/api/ws?world=9"), "a world the realm has not");
+        assertEquals(1, seeded(port, "/api/ws?world=two"));
+    }
+
+    /** A socket's binary frames, each whole, and its text frames' events. */
+    private static final class Socket implements WebSocket.Listener {
+        final BlockingQueue<byte[]> binary = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> events = new LinkedBlockingQueue<>();
+        /** Its text frames whole. */
+        final BlockingQueue<String> texts = new LinkedBlockingQueue<>();
+
+        private final java.io.ByteArrayOutputStream part = new java.io.ByteArrayOutputStream();
+        private final StringBuilder text = new StringBuilder();
+
+        @Override
+        public @Nullable CompletionStage<?> onBinary(WebSocket w, java.nio.ByteBuffer data, boolean last) {
+            byte[] b = new byte[data.remaining()];
+            data.get(b);
+            part.writeBytes(b);
+            if (last) {
+                binary.add(part.toByteArray());
+                part.reset();
+            }
+            w.request(1);
+            return null;
+        }
+
+        @Override
+        public @Nullable CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+            text.append(data);
+            if (last) {
+                events.add(MAPPER.readTree(text.toString()).get("e").asString());
+                texts.add(text.toString());
+                text.setLength(0);
+            }
+            w.request(1);
+            return null;
+        }
+    }
+
+    /**
+     * Several anonymous sockets watch a world through a run of ticks: every socket is sent every frame whole, each
+     * decodes, and each holds the same world after each, so a frame one encoding sends to every viewer reaches each.
+     */
+    @Test
+    void everySocketReadsEveryFrameItSharesWithTheOthers() throws Exception {
+        int port = start(settings());
+        WorldHub h = hub;
+        assertNotNull(h);
+        List<Socket> sockets = new java.util.ArrayList<>();
+        List<WebSocket> open = new java.util.ArrayList<>();
+        List<byte[]> hellos = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Socket s = new Socket();
+            open.add(http.newWebSocketBuilder()
+                    .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws?world=1"), s)
+                    .get(5, TimeUnit.SECONDS));
+            sockets.add(s);
+            byte[] hello = s.binary.poll(5, TimeUnit.SECONDS);
+            assertNotNull(hello);
+            hellos.add(hello);
+            assertEquals(
+                    new openrsc.livemap.live.WorldWire.Hello(openrsc.livemap.live.WorldWire.FORMAT, 1, null, null, 1),
+                    new openrsc.livemap.live.WorldWire.Decoder().decode(hello),
+                    "a socket's first binary frame is a hello naming the format");
+            assertNotNull(s.binary.poll(5, TimeUnit.SECONDS), "a seed");
+        }
+        try {
+            List<String> golden = GoldenFramesTest.golden();
+            for (String line : golden) {
+                h.publish(world1, world1.apply(MAPPER.readTree(line), 0));
+            }
+            StringBuilder rows = new StringBuilder();
+            for (int i = 0; i < 30; i++) {
+                rows.append(i == 0 ? "" : ",")
+                        .append("[" + (10 + i) + ",0," + (120 + i) + ",650,\"P" + i + "\",2,null,10,10,3,\"look" + i
+                                + "\",null,null,null,null,null,null,null,null,10]");
+            }
+            h.publish(
+                    world1,
+                    world1.apply(
+                            MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":200,\"players\":{\"u\":[" + rows + "]}}}"),
+                            0));
+            for (int t = 201; t < 240; t++) {
+                StringBuilder p = new StringBuilder();
+                for (int i = 0; i < 30; i++) {
+                    p.append(i == 0 ? "" : ",").append("[" + (10 + i) + ",2," + (120 + i + (t % 2)) + "]");
+                }
+                h.publish(
+                        world1,
+                        world1.apply(
+                                MAPPER.readTree(
+                                        "{\"e\":\"tick\",\"d\":{\"tick\":" + t + ",\"players\":{\"p\":[" + p + "]}}}"),
+                                0));
+            }
+            List<Map<Long, List<@Nullable Object>>> held = new java.util.ArrayList<>();
+            for (int k = 0; k < sockets.size(); k++) {
+                Socket s = sockets.get(k);
+                openrsc.livemap.live.WorldWire.Decoder d = new openrsc.livemap.live.WorldWire.Decoder();
+                // The frames are of the format the socket's hello names, as the page reads them.
+                d.decode(hellos.get(k));
+                int frames = 0;
+                for (byte[] f; (f = s.binary.poll(2, TimeUnit.SECONDS)) != null; ) {
+                    d.decode(f);
+                    frames++;
+                }
+                assertTrue(frames >= 40, "every tick's frame reached the socket: " + frames);
+                held.add(new java.util.TreeMap<>(d.rows("players")));
+                assertEquals(
+                        1,
+                        s.events.stream().filter("snapshot"::equals).count(),
+                        "no socket was dropped and joined again");
+            }
+            for (Map<Long, List<@Nullable Object>> m : held) {
+                assertEquals(held.getFirst(), m, "every socket holds the same world");
+            }
+            assertTrue(
+                    held.getFirst().size() >= 30,
+                    "the players outside the wilderness: " + held.getFirst().size());
+        } finally {
+            open.forEach(WebSocket::abort);
+        }
+    }
+
+    /** The {@code Sec-WebSocket-Extensions} a handshake offering what a browser offers is answered with; "" for none. */
+    private static String negotiatedExtensions(int port) throws Exception {
+        try (java.net.Socket s = new java.net.Socket(java.net.InetAddress.getLoopbackAddress(), port)) {
+            s.setSoTimeout(5_000);
+            String req = "GET /api/ws HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\nUpgrade: websocket\r\n"
+                    + "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                    + "Sec-WebSocket-Version: 13\r\n"
+                    + "Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits\r\n\r\n";
+            s.getOutputStream().write(req.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            s.getOutputStream().flush();
+            java.io.BufferedReader in = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(s.getInputStream(), java.nio.charset.StandardCharsets.US_ASCII));
+            String status = in.readLine();
+            assertTrue(status != null && status.contains(" 101 "), "the upgrade: " + status);
+            String extensions = "";
+            for (String h; (h = in.readLine()) != null && !h.isEmpty(); ) {
+                if (h.toLowerCase(java.util.Locale.ROOT).startsWith("sec-websocket-extensions:")) {
+                    extensions = h.substring(h.indexOf(':') + 1).strip();
+                }
+            }
+            return extensions;
+        }
+    }
+
+    @Test
+    void aBrowsersDeflateOfferIsDeclinedForTheFramesComeDeflated() throws Exception {
+        assertEquals("", negotiatedExtensions(start(settings())));
+    }
+
+    private HttpResponse<String> get(int port, String path) throws Exception {
+        return http.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void thePlayPageListsTheRealmsWorldsWithAGameSocketAndServesTheClient() throws Exception {
+        Properties p = withPlay();
+        String realm = MapSettings.of(p, dir).realms().getFirst().name();
+        int port = start(p);
+        HttpResponse<String> worlds = get(port, "/api/play");
+        assertEquals(200, worlds.statusCode());
+        assertEquals(
+                MAPPER.readTree("[{\"world\": 2, \"name\": \"2\", \"realm\": \"" + realm
+                        + "\", \"server\": \"wss://game.example.org:43492/\"}]"),
+                MAPPER.readTree(worlds.body()),
+                "world 1 has no game socket, and 1001 is another realm's");
+        for (String old : List.of("/play?world=2", "/play/?world=2")) {
+            HttpResponse<String> bare = get(port, old);
+            assertEquals(302, bare.statusCode(), old);
+            assertEquals("/play/web?world=2", bare.headers().firstValue("Location").orElse(""), old);
+        }
+        HttpResponse<String> frame = get(port, "/play/web/frame?world=2");
+        assertEquals(200, frame.statusCode());
+        assertTrue(frame.body().contains("/play/web/client/teavm/classes.js"), frame.body());
+        assertEquals("SAMEORIGIN", frame.headers().firstValue("X-Frame-Options").orElse(""));
+        assertEquals(
+                "function main() {}\n",
+                get(port, "/play/web/client/teavm/classes.js").body());
+        assertEquals("pack\n", get(port, "/play/web/client/pack/a.orsc").body());
+        for (String outside : List.of(
+                "/play/web/client/../token", "/play/web/client/%2e%2e/token", "/play/web/client/..%2Ftoken",
+                "/play/web/client/../../token", "/play/web/client/index.html", "/play/web/client/teavm/../index.html",
+                "/play/web/client/teavm/..%2Findex.html")) {
+            HttpResponse<String> r = get(port, outside);
+            assertTrue(r.statusCode() >= 400, outside + ": " + r.statusCode());
+            assertFalse(r.body().contains("t".repeat(40)), outside);
+            assertFalse(r.body().contains("location.search"), outside);
+        }
+    }
+
+    @Test
+    void aWorldBehindTheWebsitesProxyIsAPathOnItsOrigin() throws Exception {
+        Properties p = withPlay();
+        Files.writeString(dir.resolve("web.txt"), "1 /ws/1\n2 /ws/2\n");
+        int port = start(p);
+        HttpResponse<String> worlds = get(port, "/api/play");
+        var listed = MAPPER.readTree(worlds.body());
+        assertEquals(2, listed.size());
+        assertEquals("/ws/1", listed.get(0).get("server").asString());
+        assertEquals("/ws/2", listed.get(1).get("server").asString());
+    }
+
+    @Test
+    void withoutAClientThereIsNoPlayPage() throws Exception {
+        int port = start(settings());
+        for (String path : List.of(
+                "/play", "/play/", "/play/web", "/play/web/frame", "/api/play", "/play/web/client/teavm/classes.js")) {
+            assertEquals(404, get(port, path).statusCode(), path);
+        }
+    }
+}

@@ -1,0 +1,41 @@
+/*
+ * While a map holds its page (`html.map-page`): never scrolled or zoomed as a page, its root fixed to the edges of
+ * what the screen shows, so nothing sizes to a viewport unit, which some mobile browsers take as the height with the
+ * toolbar hidden. The maps take every touch themselves, pinches included; panels scroll vertically within
+ * themselves; controls take a tap at once.
+ */
+html.map-page,
+html.map-page body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+/* Nothing in the page's flow: whatever a map draws, the document has nothing to scroll to. */
+html.map-page body {
+    position: fixed;
+    inset: 0;
+}
+.map-page .leaflet-container,
+.map-page #world3d-view {
+    touch-action: none;
+}
+.map-page .ov .panel-body,
+.map-page .fw-body {
+    touch-action: pan-y;
+}
+.map-page button,
+.map-page a,
+.map-page [role="button"],
+.map-page [role="option"],
+.map-page [role="radio"] {
+    touch-action: manipulation;
+}
+/* At 16px a focused field is not zoomed into. */
+@media (pointer: coarse) {
+    .map-page input,
+    .map-page select,
+    .map-page textarea {
+        font-size: max(16px, 1em);
+    }
+}

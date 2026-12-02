@@ -1,0 +1,327 @@
+/*
+ * The inspector's look, in the overlay's (overlay.css): its header and rows, a player's equipment, inventory and bank
+ * tabs, a pile of ground items, a thing's ways on, beside it or floating at a click, and the card beside or under the
+ * search's results in a grid's start region.
+ */
+.ov .kv dd {
+    padding-right: 8px;
+    overflow-wrap: anywhere;
+}
+
+/* A value a click copies; nothing else wears the copy cursor. */
+.ov .copyable {
+    cursor: copy;
+}
+
+/* A label and its value on one line, every row the same height: the labels' column one width on every card. */
+.ov .kv {
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 8px;
+    margin: 0 var(--card-pad) 6px;
+}
+/* Compact: rows 3 px apart, a long value wrapping under itself in the value column. */
+.ov .kv dt,
+.ov .kv dd {
+    display: block;
+    min-height: 0;
+    padding: 1.5px 0;
+    line-height: 17px;
+}
+/* A finger's target stays a row tall: padding that reaches into the rows around, with no space shown. */
+@media (pointer: coarse) {
+    .ov .kv dd {
+        margin: -5px 0;
+        padding: 6.5px 0;
+    }
+}
+.ov .kv dt {
+    padding-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* A long name takes a second line beside the portrait, which is as tall as both, then is cut. */
+.ov .insp-hero h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+/* A transport's ways on, each its own block under a rule. */
+.ov .kv.insp-route {
+    border-top: 1px solid var(--line, rgba(240, 246, 252, 0.1));
+    padding-top: 6px;
+}
+.ov .kv button.link {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* A lit backdrop, so a dark sprite (a black dragon) reads on the dark panel as well as a light one. */
+.ov .insp-hero .portrait {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 8px;
+    background: radial-gradient(circle at 50% 42%, #5a626e, #2a3039 75%);
+}
+.ov .insp-hero .portrait canvas {
+    display: block;
+    image-rendering: pixelated;
+}
+.ov .insp-hero .portrait .silhouette {
+    width: 64px;
+    height: 64px;
+    fill: rgb(255 255 255 / 0.14);
+}
+/* A sprite to come: its slot breathing, as the card's other slots do while theirs come. */
+.ov .insp-hero .portrait-waiting {
+    animation: portrait-waiting 1.4s ease-in-out infinite;
+}
+@keyframes portrait-waiting {
+    50% {
+        opacity: 0.7;
+    }
+}
+.ov .insp-hero {
+    align-items: center;
+}
+
+.ov .insp-back {
+    margin: 8px 8px 0;
+    gap: 4px;
+    color: var(--ov-text-2);
+}
+
+/* The card's parts keep to its pad, its slot grids filling the width between. */
+.ov [data-control="inspector"] {
+    & .panel-head {
+        padding-left: var(--card-pad);
+    }
+    & .insp-hero {
+        padding: var(--card-pad) var(--card-pad) 10px;
+    }
+    & .slot-grid.insp-slots,
+    & .slot-grid.bank-slots,
+    & .insp-bank .bank-tools {
+        padding-inline: var(--card-pad);
+    }
+    & .actions {
+        padding: 8px var(--card-pad) var(--card-pad);
+    }
+}
+
+/* A tile's ground items, the most valuable first. */
+.ov .insp-pile {
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 8px;
+}
+.ov .insp-pile .pile-row {
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+}
+.ov .insp-pile .pile-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 32px;
+    flex: none;
+    image-rendering: pixelated;
+}
+.ov .noted {
+    margin-left: 6px;
+    padding: 0 4px;
+    border: 1px solid var(--ov-line);
+    border-radius: 4px;
+    color: var(--ov-text-2);
+    font-size: 10px;
+}
+
+/*
+ * Every card is one width, whatever it is of and whatever it shows: going from one pick to another never moves its
+ * edge. It is the width of a row of five slots (slots.css) inside the card's pad and its 1 px border. What is longer
+ * than its room wraps (a value, under itself in the value column) or is cut (a label, the line under the name). The
+ * phone's sheet stays full width, its slots growing to fill it.
+ */
+.ov {
+    --card-pad: 12px;
+    --ov-card-w: calc(5 * var(--slot-w) + 4 * var(--slot-gap) + 2 * var(--card-pad) + 2px);
+}
+.ov .r-start:has(> [data-control="inspector"]) {
+    width: var(--ov-card-w);
+    max-width: 40vw;
+}
+
+/*
+ * The search's results and the inspector of what is picked from them, side by side where there is room: each its own
+ * height, top-aligned, the inspector sized as it is alone. Where there is not, they stack, the results folded to
+ * their summary while something is selected, so the inspector has the height; a click on the summary unfolds them.
+ */
+@media (min-width: 1100px) {
+    /* As tall as the region, so each panel's own max height is the region's. */
+    .ov .r-start:has(> .search-panel + [data-control="inspector"]) {
+        height: 100%;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: var(--ov-gap);
+        width: auto;
+        min-width: 0;
+        max-width: none;
+    }
+    .ov .r-start:has(> .search-panel + [data-control="inspector"]) > .search-panel {
+        width: var(--ov-start-w);
+        flex: none;
+        max-height: 100%;
+    }
+    .ov .r-start:has(> .search-panel + [data-control="inspector"]) > [data-control="inspector"] {
+        flex: none;
+        width: var(--ov-card-w);
+        max-height: 100%;
+    }
+}
+@media (max-width: 1099px) {
+    .ov .search-panel.folded {
+        min-height: 0;
+        flex: none;
+        cursor: pointer;
+    }
+    .ov .search-panel.folded .wsearch-results > :not(.wsearch-summary) {
+        display: none;
+    }
+    .ov .search-panel.folded .wsearch-summary::after {
+        content: " · show";
+        color: var(--ov-text-3);
+    }
+}
+
+/* The inspector's follow toggle, lit while the camera follows. */
+.ov .panel-head .follow-toggle.on {
+    color: var(--ov-accent-text);
+    background: var(--ov-selected);
+}
+
+/* A thing's ways on: what to do, where it lands and its fare, and what it needs beneath. */
+.ov .insp-routes {
+    list-style: none;
+    margin: 0 var(--card-pad) 8px;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.ov .insp-routes .route-fare,
+.ov .insp-routes .route-needs {
+    padding-left: 14px;
+    color: var(--ov-text-2);
+}
+
+.ov .insp-routes .route-row {
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.ov .insp-routes .route-row:hover,
+.ov .insp-routes .route-row.on {
+    background: var(--ov-selected);
+}
+
+/* A thing's ways on beside it, over the map. */
+.ov .route-card {
+    position: fixed;
+    max-width: 320px;
+    pointer-events: auto;
+    padding: 6px 0 0;
+}
+
+.ov .route-card .insp-routes {
+    margin: 0 8px 6px;
+}
+
+/* A player's card: its tabs under the header, the header itself never moving between them. */
+.ov .insp-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 var(--card-pad) 6px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.ov .insp-tabs .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    color: var(--ov-text-2);
+}
+.ov .insp-tabs .tab.on {
+    color: var(--ov-text);
+}
+.ov .insp-tab-meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    line-height: 1;
+}
+.ov .insp-tab-meta .mono + .mono {
+    margin-left: 6px;
+}
+.ov .insp-tab-meta .unit,
+.ov .insp-section .unit {
+    color: var(--ov-text-3);
+}
+
+/* The inventory's heading: its name, and how many of its slots are used. */
+.ov .insp-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 4px var(--card-pad) 4px;
+    line-height: 1;
+}
+.ov .insp-section .mono {
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 400;
+}
+
+/* The player's tab and the bank's, one over the other: the player's sets the height, the bank fills it. */
+.ov .insp-panes {
+    position: relative;
+}
+.ov .insp-pane.away {
+    visibility: hidden;
+}
+.ov .insp-pane-over {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* A value to come, its row held at its height. */
+.ov .kv .value-waiting {
+    display: inline-block;
+    width: 3ch;
+    height: 0.8em;
+    border-radius: 3px;
+    background: var(--ov-line-strong);
+    vertical-align: middle;
+}

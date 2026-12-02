@@ -1,0 +1,650 @@
+/*
+ * The world map's page: its two views fill the screen, stacked, the one not shown faded out in place; the overlay
+ * (viewer/src/ui/overlay.css) lays every control over them. Colours and type come from the overlay's tokens.
+ */
+html,
+body,
+#root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--ov-surface-solid);
+    color: var(--ov-text);
+    font: var(--ov-fs-body) / 1.45 var(--ov-font);
+}
+
+.world-app {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+}
+
+#stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #10101a;
+}
+
+.world-app #map,
+.world-app #world3d-view {
+    position: absolute;
+    inset: 0;
+    transition:
+        opacity 180ms var(--ov-ease-out),
+        visibility 0s;
+}
+
+/*
+ * The page's layers, bottom to top: the map views; what is shown by a thing on the map (its ways on); the page's
+ * controls; what opens from a control; and the toasts.
+ */
+.world-app {
+    --z-map: 0;
+    --z-map-card: 5;
+    --z-chrome: 10;
+    --z-popovers: 20;
+    --z-toasts: 30;
+}
+
+.world-app #map,
+.world-app .leaflet-container {
+    z-index: var(--z-map);
+    background: #10101a;
+}
+
+.world-app #world3d-view {
+    z-index: calc(var(--z-map) + 1);
+    background: #10101a;
+}
+
+/* The view not shown fades out where it is, keeping its size, so it shows again in its place at once. */
+.world-app .view-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 180ms var(--ov-ease-in),
+        visibility 0s 180ms;
+}
+
+.world-app .stage-error {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 16px 18px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    background: var(--ov-surface);
+    color: var(--ov-danger);
+    transform: translate(-50%, -50%);
+}
+
+.ov-grid {
+    z-index: var(--z-chrome);
+}
+
+/* What is shown by a thing on the map: over the map, under every control. */
+.ov.map-card-layer {
+    z-index: var(--z-map-card);
+}
+
+.ov .topbar {
+    position: relative;
+}
+
+/* A floor or a realm's later build: a thin bar along the top bar's foot. */
+.ov .topbar-progress {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    pointer-events: none;
+}
+
+.ov .topbar-progress i {
+    display: block;
+    height: 100%;
+    background: var(--ov-accent);
+    transition: width 0.2s ease-out;
+}
+
+/* The brand leads home, to the website's home page. */
+/* The site's top bar is the map's: its links and the user's menu at the map's full width, the map's own controls between. */
+.ov .r-top .hm-nav {
+    margin-right: 4px;
+}
+
+/* The world button and the user's link never squeezed under their labels: the search field gives way instead. */
+.ov .r-top .world-btn,
+.ov .r-top .hm-login,
+.ov .r-top .hm-user {
+    flex: none;
+}
+
+/* Too narrow for all of it: the world by its number (its panel names the realm), the user by their initial. */
+@media (max-width: 1023px) {
+    .ov .r-top .world-btn .realm,
+    .ov .r-top .hm-me {
+        display: none;
+    }
+}
+
+/* A phone: the site's tab bar at the foot, the map above it. */
+@media (max-width: 719px) {
+    .world-app {
+        bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (max-width: 1099px) {
+    .ov .brand {
+        display: none;
+    }
+}
+
+/* The search field in the top bar: the Pages widget's input, worn as an overlay field. */
+.ov .field.search .wsearch {
+    position: static;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font: inherit;
+}
+
+/*
+ * The exact toggle at the field's end, the clear button coming and going in its own place before it: typing moves
+ * neither.
+ */
+.ov .field.search .wsearch-field {
+    --clear-at: 24px;
+}
+
+.ov .field.search .wsearch-field input {
+    height: calc(var(--ov-ctl-h) - 2px);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+}
+
+.ov .field.search .wsearch-exact {
+    right: 0;
+}
+@media (pointer: coarse) {
+    .ov .field.search .wsearch-field {
+        --clear-at: 36px;
+        --clear-reserve: 72px;
+    }
+}
+
+.ov .field.search .wsearch-field input::placeholder {
+    color: var(--ov-text-3);
+}
+
+@media (max-width: 719px) {
+    .ov .field.search {
+        flex: 1 1 auto;
+        width: auto;
+    }
+}
+
+/* The search's results, drawn into the start slot or the sheet. */
+.ov .search-panel {
+    min-height: 120px;
+}
+
+.ov .search-panel .wsearch-results {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.ov .search-panel .wsearch-list {
+    max-height: none;
+    flex: 1;
+}
+
+.ov .panel-filter {
+    padding: 6px 14px;
+}
+
+/* The Players panel: its filter over the rows, which scroll on their own. */
+.ov [data-control="players-panel"] .panel-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+}
+.ov .player-rows {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ov-line-strong) transparent;
+}
+
+.ov .account-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+}
+
+.ov .staff-name {
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ov .toasts {
+    position: relative;
+    z-index: var(--z-toasts);
+}
+
+/* What opens from a control (the panels) over the rest of the controls. */
+.ov .panel {
+    z-index: var(--z-popovers);
+}
+
+/*
+ * The centre's loader and toasts lie in its grid area themselves, the region no box of its own: a column opening
+ * beside it moves nothing while neither shows.
+ */
+.ov .r-center {
+    display: contents;
+}
+.ov .r-center > .loader {
+    grid-area: center;
+    justify-self: center;
+}
+.ov .r-center > .toasts {
+    grid-area: center;
+    align-self: end;
+}
+
+/*
+ * The bottom bar: the chat box at the map's bottom left, under the start column as much as the centre's, and the tick
+ * graph at its bottom right, beside the rail, under the end column too; where both do not fit on one line, the tick
+ * graph goes above the chat box, still at the right. Each column's panels stop above what of the bar is under them,
+ * and a margin (--ov-start-reserve, --ov-end-reserve, kept by the page).
+ */
+.ov-grid > .r-start[data-region="start"] {
+    max-height: calc(100% - var(--ov-start-reserve, 0px));
+}
+
+.ov-grid > .r-end[data-region="end"] {
+    max-height: calc(100% - var(--ov-end-reserve, 0px));
+}
+
+.ov-grid > .r-bottom {
+    grid-column: start-start / end-end;
+    grid-row: center;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    /* Wrapped in reverse, the start of the cross axis is the bottom: the lines and their items sit on it. */
+    align-content: flex-start;
+    align-items: flex-start;
+    gap: var(--ov-gap);
+    pointer-events: none;
+}
+
+.ov-grid > .r-bottom > * {
+    pointer-events: auto;
+}
+
+@media (max-width: 719px) {
+    .ov-grid > .r-bottom {
+        grid-area: center;
+    }
+}
+
+.ov-grid > .r-bottom > .r-tick {
+    position: relative;
+    margin-left: auto;
+    max-width: 100%;
+}
+
+/* The game's chat box, as the runner's map draws it. */
+.ov #chatlog {
+    position: relative;
+    z-index: auto;
+    flex: 0 1 498px;
+    min-width: min(220px, 100%);
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: var(--ov-r-panel);
+}
+
+.ov #chatlog.collapsed {
+    flex: none;
+    min-width: 0;
+}
+
+/*
+ * Whole lines: rows are 12px tall and sit on the box's bottom padding (2px), and lines scrolled up show through its top
+ * padding too, so whole rows over that padding start the box at a row's top and never cut a line's glyphs. Twelve
+ * lines; four on a phone.
+ */
+.ov #chatlog {
+    --chat-lines: 12;
+}
+
+/* Its lines' height from the first frame, before any have come: the box never grows as they do. */
+.ov #chatlog .rsc-chat-msgs {
+    flex: 0 1 auto;
+    min-height: 0;
+    height: calc(var(--chat-lines) * 12px + 2px);
+    /* Clear of the box's rounded corner. */
+    padding-left: 8px;
+    /* A glyph standing a pixel over its 12px line fades at the top edge rather than being cut. */
+    mask-image: linear-gradient(to bottom, transparent 0, #000 3px);
+}
+
+@media (max-width: 719px) {
+    .ov #chatlog {
+        --chat-lines: 4;
+    }
+}
+
+.ov #chatlog .rsc-row.distant {
+    opacity: 0.5;
+}
+
+/* Every tab's label whole, a phone's too. */
+.ov #chatlog .rsc-tab {
+    flex: 1 1 auto;
+    padding: 3px 4px;
+    overflow: visible;
+}
+
+/* Local is a switch, set apart from the tabs by a rule. */
+.ov #chatlog .chat-local {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    margin-left: 4px;
+    padding: 0 2px 0 8px;
+    border: 0;
+    border-left: 1px solid var(--ov-line-strong);
+    border-radius: 0;
+    background: none;
+    color: var(--ov-text-2);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.ov #chatlog .chat-local[aria-checked="true"] {
+    color: var(--ov-text);
+}
+
+.ov #chatlog .chat-local .switch {
+    width: 24px;
+    height: 14px;
+    border-radius: 7px;
+}
+
+.ov #chatlog .chat-local .switch::after {
+    width: 10px;
+    height: 10px;
+}
+
+.ov #chatlog .chat-local .switch.on::after {
+    transform: translateX(10px);
+}
+
+.ov .tick-graph {
+    position: relative;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-1);
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+
+.ov .tick-graph.chip {
+    height: 28px;
+    gap: 6px;
+    padding: 0 8px 0 6px;
+    cursor: pointer;
+}
+
+/* The figure's place as wide as its widest ("12.4", "123"), blank or not: the chip never changes width. */
+.ov .tick-graph.chip .mono {
+    min-width: 4ch;
+    color: var(--ov-text);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.ov .tick-graph .unit {
+    color: var(--ov-text-3);
+}
+
+.ov .tick-graph-mini {
+    width: 48px;
+    height: 16px;
+}
+
+.ov .tick-graph.open {
+    max-width: 100%;
+    container: tick-graph / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 248px;
+    padding: 4px 8px 8px;
+}
+
+.ov .tick-graph.open header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+}
+
+/* "Tick" and its budget on one baseline, the pair centred in the header with the fold button. */
+.ov .tick-graph-title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.ov .tick-graph.open header b {
+    color: var(--ov-text);
+    font-size: var(--ov-fs-body);
+}
+
+/* The header's tip: each count's label and its figure on a line, the figures right-aligned. */
+.ov-tip .tick-counts {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    gap: 0 12px;
+}
+
+.ov-tip .tick-counts > :nth-child(odd) {
+    color: var(--ov-text-2);
+}
+
+/* As wide as a count of millions, so the tip keeps its size as the counts change each tick. */
+.ov-tip .tick-counts > :nth-child(even) {
+    min-width: 9ch;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.ov .tick-graph.open header .btn {
+    height: 28px;
+    min-width: 28px;
+    width: 28px;
+    margin-right: -4px;
+}
+
+.ov .tick-graph .spacer {
+    flex: 1;
+}
+
+.ov .tick-graph-plot {
+    display: block;
+    width: 100%;
+    height: 82px;
+    touch-action: none;
+}
+
+/*
+ * Each figure whole on one line, the line held from the first frame whatever its figures say: a narrow panel drops the
+ * least of them (below) rather than wrapping.
+ */
+.ov .tick-graph-read {
+    display: flex;
+    align-items: baseline;
+    gap: 0 8px;
+    min-width: 0;
+    min-height: 1lh;
+    overflow: hidden;
+}
+
+.ov .tick-graph-read > * {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.ov .tick-graph-read .now {
+    color: var(--ov-text);
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+}
+
+/* The last tick's figure in a place as wide as its widest, so what follows it never moves as it changes. */
+.ov .tick-graph-read .now > span:first-child {
+    display: inline-block;
+    min-width: 4ch;
+    text-align: right;
+}
+
+.ov .tick-graph-read .share {
+    min-width: 5ch;
+}
+
+.ov .tick-graph-read .spread {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ov .tick-graph-read .now .unit {
+    font-size: var(--ov-fs-meta);
+    font-weight: 400;
+}
+
+.ov .tick-graph-read .share {
+    color: var(--ov-accent-text);
+}
+
+.ov .tick-graph-read.meta span:empty {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .ov .tick-graph.chip {
+        height: 36px;
+    }
+}
+
+/* A panel narrower than its figures: the window's spread and the allocation go first. */
+@container tick-graph (max-width: 219px) {
+    .ov .tick-graph-read .spread,
+    .ov .tick-graph-read .alloc {
+        display: none;
+    }
+}
+
+/* The fog tuner (?fog-tune): under the top bar on the right, clear of the map's buttons. */
+.ov .fog-tune {
+    position: absolute;
+    top: 60px;
+    right: 64px;
+    z-index: 40;
+    width: min(300px, calc(100% - 32px));
+}
+.ov[data-layout="narrow"] .fog-tune {
+    right: 16px;
+}
+.ov .fog-tune-body {
+    display: grid;
+    gap: 6px;
+    padding: 10px 14px;
+    max-height: calc(var(--vh-px, 100dvh) - 200px);
+    overflow-y: auto;
+}
+.ov .fog-tune-row {
+    display: grid;
+    grid-template-columns: 88px 1fr 64px;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--ov-fs-meta);
+}
+.ov .fog-tune-row input[type="range"] {
+    width: 100%;
+    min-width: 0;
+}
+.ov .fog-tune-row input[type="color"] {
+    width: 100%;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: none;
+}
+.ov .fog-tune-value {
+    text-align: right;
+    white-space: nowrap;
+}
+.ov .fog-tune-value .unit {
+    margin-left: 2px;
+}
+.ov .fog-tune-foot {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    padding: 8px 14px;
+}
+
+/* The world's player count in a place as wide as three figures, held while it is to come and as it changes. */
+.ov .world-btn .count {
+    min-width: 3ch;
+}
+
+/* The players' figures: one width, so a count or a place changing moves nothing beside it. */
+.ov .list-row .meta {
+    font-variant-numeric: tabular-nums;
+}
+
+/* The world list: under the world button, over the map and its panels. */
+.ov-grid > .r-worlds {
+    position: fixed;
+    top: calc(var(--worlds-top) + var(--ov-gap));
+    left: min(var(--worlds-left), max(var(--ov-edge), calc(100vw - var(--ov-start-w) - var(--ov-edge))));
+    width: var(--ov-start-w);
+    max-width: calc(100vw - 2 * var(--ov-edge));
+    max-height: calc(100dvh - var(--worlds-top) - 2 * var(--ov-gap));
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    z-index: 1;
+}
+.ov-grid > .r-worlds > .panel {
+    min-height: 0;
+    max-height: 100%;
+}

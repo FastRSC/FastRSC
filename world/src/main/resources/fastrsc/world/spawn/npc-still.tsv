@@ -1,0 +1,22 @@
+# Spawns whose NPC Jagex's recordings show never stepping: the rscplus recordings' idle NPC stays (2 to 13 tiles from
+# the recording's player, 50 ticks from any fight), each NPC's stay in view one row, in 10,034 recordings. One line per
+# upstream spawn (NpcLocs.json): type id, upstream's start x and y, then the evidence: idle ticks of the stays on the
+# tile Jagex's NPC stood on, the steps in them, the stays, the recordings and three of them, and fastrsc's idle step
+# share at the spawn with upstream's box (WalkSim, seeds 1 and 2, 10,000 ticks, no players). The tile is the spawn's
+# start, moved to Jagex's by npc-spawn-tiles.tsv (U248). Spawns U246's floor restriction holds still on that tile are
+# not listed. A world spawn of that type starting on that start stands on its start, its box that tile alone,
+# a deliberate deviation (design §2, U245).
+471	664	464	10245	0	194	103	R-86ff44eb,R-bf4fdb54,R-e984056f	0.283
+475	666	3526	6486	0	112	27	R-ac9b8efe,R-f122eab6,R-9287385e	0.210
+484	624	616	19274	0	350	76	R-c10355d2,R-0904f1ef,R-76853a3f	0.358
+487	629	613	15247	0	302	54	R-768dbe69,R-76853a3f,R-0904f1ef	0.210
+505	340	657	5964	0	67	30	R-768dbe69,R-ca44b588,R-5f82ad00	0.234
+506	344	657	4975	0	51	24	R-768dbe69,R-ca44b588,R-5f82ad00	0.306
+513	597	756	108473	0	270	77	R-e7b0bcad,R-97905710,R-3471f078	0.159
+569	390	754	9541	0	99	45	R-828a0c47,R-145b9aff,R-504d83a3	0.215
+622	399	846	409951	0	247	106	R-1c1a40ef,R-aecbb94f,R-7552bd47	0.309
+670	83	3639	11103	0	205	10	R-ded04e82,R-73c712cd,R-9c8c4007	0.293
+715	126	504	56571	0	959	315	R-31895151,R-28f33a17,R-d2d6240e	0.327
+742	481	389	19586	0	159	29	R-1db87b44,R-3742cd16,R-00ace63b	0.239
+781	123	506	55141	0	976	315	R-31895151,R-28f33a17,R-d2d6240e	0.134
+792	452	3376	11522	0	154	98	R-561ba342,R-3bbd5b41,R-6caaa432	0.207

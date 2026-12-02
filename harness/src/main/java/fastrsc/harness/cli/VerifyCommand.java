@@ -1,0 +1,158 @@
+package fastrsc.harness.cli;
+
+import fastrsc.harness.replay.Failures;
+import fastrsc.harness.replay.ReplayDriver;
+import fastrsc.harness.replay.Verifier;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CompletionService;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** {@code rrec verify}: each recording replayed into a fresh server of the target jar, several at once. */
+final class VerifyCommand {
+
+    /**
+     * The reference's {@code Recorder.DIGEST} reads this at class init: it keeps a digest per tick, and
+     * the running hashes behind it, without recording.
+     */
+    static final Map<String, String> TARGET_PROPERTIES = Map.of("openrsc.record.digest", "true");
+
+    /**
+     * With {@code --live-view}, fastrsc's {@code Embedded.LIVE_VIEW_PROPERTY}: its worlds run the view without the self-checks
+     * of the test capability, on the per-epoch caches a live world serves from.
+     */
+    static final Map<String, String> LIVE_VIEW_PROPERTIES = Map.of("openrsc.record.digest", "true", "fastrsc.view.live", "true");
+
+    private VerifyCommand() {}
+
+    static int run(List<String> argv, PrintStream out, PrintStream err) throws IOException {
+        Args args = new Args(argv,
+                Set.of("target", "data-root", "jobs", "out", "log-dir", "reference", "shuffle", "tick-timeout", "read-timeout"),
+                Set.of("no-data-check", "no-dump", "fresh-loaders", "live-view"));
+        Path target = Path.of(args.required("target"));
+        if (!Files.isRegularFile(target)) {
+            throw new Args.UsageException("no target jar at " + target);
+        }
+        List<Path> roots = args.all("data-root").stream().map(Path::of).toList();
+        for (Path r : roots) {
+            if (!Files.isDirectory(r)) {
+                throw new Args.UsageException("no data root at " + r);
+            }
+        }
+        List<Path> files = new ArrayList<>(Rrec.recordings(args.positionals()));
+        if (args.option("shuffle") != null) {
+            Collections.shuffle(files, new Random(args.number("shuffle", 0)));
+        }
+        int jobs = (int) Math.max(1, args.number("jobs", Math.min(files.size(), 2)));
+        if (jobs > 1 && System.getProperty(Verifier.COVERAGE) != null) {
+            throw new Args.UsageException("-D" + Verifier.COVERAGE + " splits the agent's data by replay: --jobs 1");
+        }
+        Path logDir = args.path("log-dir") != null ? args.path("log-dir")
+                : Path.of(System.getProperty("java.io.tmpdir"), "rrec-logs-" + System.getProperty("user.name"),
+                        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "-" + ProcessHandle.current().pid());
+        Files.createDirectories(logDir);
+        ReplayDriver.Options defaults = ReplayDriver.Options.defaults();
+        ReplayDriver.Options options = new ReplayDriver.Options(
+                args.number("tick-timeout", defaults.tickTimeoutMs()),
+                args.number("read-timeout", defaults.readTimeoutMs()),
+                defaults.acceptTimeoutMs(),
+                defaults.quietMs(),
+                defaults.normalisers());
+        Verifier.Config config = new Verifier.Config(target, roots, args.path("out"), logDir, args.path("reference"),
+                !args.flag("no-data-check"), !args.flag("no-dump"), options,
+                args.flag("live-view") ? LIVE_VIEW_PROPERTIES : TARGET_PROPERTIES, args.flag("fresh-loaders"));
+        out.printf("verify %d recording(s) against %s, %d at a time; server logs in %s%n", files.size(), target, jobs, logDir);
+
+        Map<Verifier.Status, Integer> totals = new EnumMap<>(Verifier.Status.class);
+        int uncovered = 0;
+        int unsaved = 0;
+        PrintStream savedOut = System.out;
+        PrintStream savedErr = System.err;
+        OutputStream serverOutput = Files.newOutputStream(logDir.resolve("stdout.log"));
+        PrintStream servers = new PrintStream(serverOutput, true);
+        // The servers print to the JVM's stdout from their own threads; keep that out of the report.
+        System.setOut(servers);
+        System.setErr(servers);
+        ExecutorService pool = Executors.newFixedThreadPool(jobs);
+        Verifier verifier = new Verifier(config);
+        if (verifier.storeUrl() != null) {
+            out.println("the worlds keep their rows on an embedded Postgres, " + verifier.storeUrl());
+        }
+        try {
+            CompletionService<Verifier.FileResult> done = new ExecutorCompletionService<>(pool);
+            for (Path f : files) {
+                done.submit(() -> verifier.verify(f));
+            }
+            for (int i = 0; i < files.size(); i++) {
+                Verifier.FileResult r = done.take().get();
+                totals.merge(r.status(), 1, Integer::sum);
+                boolean replayed = r.status() == Verifier.Status.CLEAN || r.status() == Verifier.Status.DIVERGED;
+                if (replayed && !r.confCovered()) {
+                    uncovered++;
+                }
+                if (replayed && !r.savedCompared()) {
+                    unsaved++;
+                }
+                out.println(r.line());
+                if (r.report() != null) {
+                    out.println(r.report().text());
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            err.println("rrec: interrupted");
+            return 1;
+        } catch (ExecutionException e) {
+            err.println("rrec: " + Failures.describe(e.getCause()));
+            return 1;
+        } finally {
+            try {
+                verifier.close();
+            } finally {
+                pool.shutdownNow();
+                System.setOut(savedOut);
+                System.setErr(savedErr);
+                servers.close();
+            }
+        }
+        out.println("total: " + totals);
+        if (Boolean.getBoolean(fastrsc.harness.replay.ReplayDriver.WORLD_FEED)
+                || Boolean.getBoolean(fastrsc.harness.replay.ReplayDriver.WORLD_FEED_WATCH)) {
+            out.println("world feed: listening in " + fastrsc.harness.replay.ReplayDriver.FEEDS_LISTENING.get() + " replay(s), silent in "
+                    + fastrsc.harness.replay.ReplayDriver.FEEDS_SILENT.get());
+        }
+        if (Boolean.getBoolean(fastrsc.harness.replay.ReplayDriver.WORLD_FEED_WATCH)) {
+            long[] w = fastrsc.harness.replay.ReplayDriver.watched();
+            out.println("world feed watched: " + w[0] + " details frame(s) of " + w[1] + " frame(s) read");
+        }
+        List<String> leftovers = verifier.leftovers();
+        if (!leftovers.isEmpty()) {
+            out.println("warning: the target left threads running past stop(), interrupted as their loaders closed: "
+                    + String.join("; ", leftovers));
+        }
+        if (uncovered > 0) {
+            out.println("warning: " + uncovered + " recording(s) carry no confs in META: each booted conf.base from disk under its"
+                    + " recorded settings, so its conf is not covered");
+        }
+        if (unsaved > 0) {
+            out.println("warning: SAVED not compared for " + unsaved + " recording(s): their saved characters went unchecked;"
+                    + " each line or report says why");
+        }
+        return totals.keySet().stream().allMatch(s -> s == Verifier.Status.CLEAN) ? 0 : 1;
+    }
+}

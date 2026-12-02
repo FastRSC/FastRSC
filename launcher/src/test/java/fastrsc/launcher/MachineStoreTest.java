@@ -1,0 +1,89 @@
+package fastrsc.launcher;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The machine token on disk (docs/launcher.md §5.1): its owner's alone, one site's, and where each system keeps it. */
+class MachineStoreTest {
+
+    @TempDir
+    Path dir;
+
+    @Test
+    void the_token_is_kept_for_its_owner_and_its_site_alone() throws Exception {
+        Path file = dir.resolve("config/fastrsc/launcher.properties");
+        MachineStore store = new MachineStore(file);
+        assertNull(store.load("https://fastrsc.example"));
+        MachineStore.Machine m = new MachineStore.Machine("https://fastrsc.example", "t".repeat(43), 7, "box");
+        store.save(m);
+        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+        assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.getParent())));
+        assertEquals(m, store.load("https://fastrsc.example"));
+        assertNull(store.load("http://127.0.0.1:43620"), "another site's sign-in is none");
+        store.save(new MachineStore.Machine("https://fastrsc.example", "u".repeat(43), 8, "box"));
+        assertEquals(8, store.load("https://fastrsc.example").id());
+        try (var left = Files.list(file.getParent())) {
+            assertEquals(1, left.count(), "no temporary file is left beside it");
+        }
+        store.clear();
+        assertNull(store.load("https://fastrsc.example"));
+    }
+
+    @Test
+    void each_system_keeps_it_where_its_users_settings_go() {
+        Places linux = Places.of(Map.of(), "Linux", "amd64", "/h/u", null);
+        assertEquals(Path.of("/h/u/.config/fastrsc/launcher.properties"), linux.machineFile());
+        assertEquals(Path.of("/h/u/.local/share/fastrsc/clients"), linux.clients());
+        assertEquals(Path.of("/x/fastrsc/launcher.properties"),
+                Places.of(Map.of("XDG_CONFIG_HOME", "/x"), "Linux", "aarch64", "/h/u", null).machineFile());
+        Places mac = Places.of(Map.of(), "Mac OS X", "aarch64", "/Users/u", null);
+        assertEquals(Path.of("/Users/u/Library/Application Support/fastrsc/launcher.properties"), mac.machineFile());
+        assertEquals("arm64", mac.arch());
+        Places win = Places.of(Map.of("APPDATA", "/r", "LOCALAPPDATA", "/l"), "Windows 11", "amd64", "/u", null);
+        assertEquals(Path.of("/r/fastrsc/launcher.properties"), win.machineFile());
+        assertEquals(Path.of("/l/fastrsc/clients"), win.clients());
+        assertEquals("windows", win.os());
+    }
+
+    @Test
+    void a_client_gets_its_login_on_its_standard_input_alone() {
+        SiteApi.Login login = new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://fastrsc.example/ws/1");
+        assertEquals("address=wss://fastrsc.example/ws/1\naccount=Wren\ntoken=Abcdefghij0123456789\n", Launch.ticket(login));
+        Release.Client c = new Release.Client("java", "Java client", "1", null, "Open_RSC_Client.jar", java.util.List.of(),
+                java.util.List.of(), Release.Client.INSTALL);
+        var cmd = Launch.command(c, Path.of("/i"), Path.of("/j/java"));
+        assertEquals(java.util.List.of("/j/java", "-jar", "/i/Open_RSC_Client.jar", "--launcher"), cmd, "no secret in the arguments");
+    }
+
+    @Test
+    void a_native_client_is_its_program_or_its_windows_build() throws Exception {
+        Release.Client c = new Release.Client("plutonium", "Plutonium", "1", null, "plutonium", java.util.List.of(),
+                java.util.List.of(), Release.Client.INSTALL);
+        Path unix = Files.createDirectories(dir.resolve("unix"));
+        Files.writeString(unix.resolve("plutonium"), "");
+        assertEquals(java.util.List.of(unix.resolve("plutonium").toString(), "--launcher"), Launch.command(c, unix, null));
+        Path windows = Files.createDirectories(dir.resolve("windows"));
+        Files.writeString(windows.resolve("plutonium.exe"), "");
+        assertEquals(java.util.List.of(windows.resolve("plutonium.exe").toString(), "--launcher"), Launch.command(c, windows, null));
+    }
+
+    @Test
+    void a_client_runs_in_its_install_or_in_a_folder_of_the_accounts_own() throws Exception {
+        Path install = dir.resolve("clients/idlersc/v3");
+        Release.Client shared = new Release.Client("java", "Java client", "v3", null, "Open_RSC_Client.jar",
+                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL);
+        assertEquals(install, Launch.workdir(shared, install, dir.resolve("instances"), "Wren"));
+        Release.Client own = new Release.Client("idlersc", "IdleRSC", "v3", null, "IdleRSC.jar", java.util.List.of(),
+                java.util.List.of(), Release.Client.ACCOUNT);
+        Path w = Launch.workdir(own, install, dir.resolve("instances"), "Mr Wren");
+        assertEquals(dir.resolve("instances/idlersc/mr_wren"), w);
+        assertEquals(true, Files.isDirectory(w));
+    }
+}

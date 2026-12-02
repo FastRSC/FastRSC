@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>FastRSC</title>
+        <meta name="color-scheme" content="dark light" />
+        <!-- Painted before any stylesheet: the page's surface, so the first frame is never the browser's white. -->
+        <style>
+            html,
+            body {
+                margin: 0;
+                background: #12161c;
+            }
+            @media (prefers-color-scheme: light) {
+                html,
+                body {
+                    background: #fafaf7;
+                }
+            }
+        </style>
+        <link rel="preload" href="/api/realms" as="fetch" crossorigin />
+        <link rel="preload" href="/api/worlds" as="fetch" crossorigin />
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module" src="./main.tsx"></script>
+    </body>
+</html>

@@ -1,0 +1,148 @@
+package com.openrsc.client.model;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+
+public class Sprite {
+
+    private int[] pixels;
+
+    private int width;
+    private int height;
+
+    /**
+     * WARNING: packageName, id, xShift, yShift, something1, something2 are lost
+     * when loading from img.
+     **/
+    private String packageName = "unknown";
+
+    private int id = -1;
+
+    private boolean requiresShift;
+    private int xShift = 0;
+    private int yShift = 0;
+
+    private int something1 = 0;
+    private int something2 = 0;
+
+    public Sprite() {
+        pixels = new int[0];
+        width = 0;
+        height = 0;
+    }
+
+    public Sprite(int[] pixels, int width, int height) {
+        this.pixels = pixels;
+        this.width = width;
+        this.height = height;
+    }
+
+    /**
+     * Create a new sprite from raw data packed into the given ByteBuffer
+     */
+    public static Sprite unpack(ByteBuffer in) throws IOException {
+        if (in.remaining() < 25) {
+            throw new IOException("Provided buffer too short - Headers missing");
+        }
+        int width = in.getInt();
+        int height = in.getInt();
+
+        boolean requiresShift = in.get() == 1;
+        int xShift = in.getInt();
+        int yShift = in.getInt();
+
+        int something1 = in.getInt();
+        int something2 = in.getInt();
+
+        int[] pixels = new int[width * height];
+        if (in.remaining() < (pixels.length * 4)) {
+            throw new IOException("Provided buffer too short - Pixels missing");
+        }
+        for (int c = 0; c < pixels.length; c++) {
+            pixels[c] = in.getInt();
+        }
+
+        Sprite sprite = new Sprite(pixels, width, height);
+        sprite.setRequiresShift(requiresShift);
+        sprite.setShift(xShift, yShift);
+        sprite.setSomething(something1, something2);
+
+        return sprite;
+    }
+
+    public void setSomething(int something1, int something2) {
+        this.something1 = something1;
+        this.something2 = something2;
+    }
+
+    public int getSomething1() {
+        return something1;
+    }
+
+    public int getSomething2() {
+        return something2;
+    }
+
+    public void setShift(int xShift, int yShift) {
+        this.xShift = xShift;
+        this.yShift = yShift;
+    }
+
+    public void setRequiresShift(boolean requiresShift) {
+        this.requiresShift = requiresShift;
+    }
+
+    public boolean requiresShift() {
+        return requiresShift;
+    }
+
+    public int getXShift() {
+        return xShift;
+    }
+
+    public void setXShift(int value) {
+        this.xShift = value;
+    }
+
+    public int getYShift() {
+        return yShift;
+    }
+
+    public void setYShift(int value) {
+        this.yShift = value;
+    }
+
+    public int[] getPixels() {
+        return pixels;
+    }
+
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
+    }
+
+    @Override
+    public String toString() {
+        return "id = " + id + "; package = " + packageName;
+    }
+
+    // returns pink and black checkerboard pattern found in source games
+    public static Sprite getUnknownSprite(int width, int height) {
+        int[] pixelArray = new int[width * height];
+        int squareSize = width / 6;
+        int i = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if ((y / squareSize) % 2 == 0) {
+                    pixelArray[i++] = (x / squareSize) % 2 == 0 ? 1 : 0xFF00FF;
+                } else {
+                    pixelArray[i++] = (x / squareSize) % 2 == 0 ? 0xFF00FF : 1;
+                }
+            }
+        }
+        return new Sprite(pixelArray, width, height);
+    }
+}

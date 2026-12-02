@@ -1,0 +1,118 @@
+.w3d-toolbar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    gap: 6px;
+    z-index: 1000000;
+    background: rgba(16, 16, 26, 0.8);
+    padding: 6px 8px;
+    border-radius: 6px;
+    align-items: center;
+    font-size: 13px;
+    user-select: none;
+}
+
+.w3d-toggle {
+    margin-left: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.w3d-status {
+    margin-left: 8px;
+    opacity: 0.8;
+}
+
+.w3d-compass {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 1000000;
+    cursor: pointer;
+}
+
+/* The view's own camera rail, over its right edge, from its top to its foot. */
+.w3d-rail {
+    z-index: 1000000;
+    --ov-top-h: 0px;
+    --ov-foot-h: 0px;
+}
+
+.w3d-compass-hosted {
+    display: flex;
+    cursor: pointer;
+}
+
+/* A thin bar across the top while the view builds its first frame unseen. */
+.w3d-loading {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 1000000;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+}
+
+.w3d-loading-bar {
+    height: 100%;
+    background: #58a6ff;
+    transition: width 0.2s ease-out;
+}
+
+.w3d-menu-entry {
+    cursor: pointer;
+    line-height: 15px;
+}
+
+.w3d-card-close {
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+/* A phone: the toolbar is one row that scrolls sideways, clear of the compass. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+    .w3d-toolbar {
+        right: 102px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        white-space: nowrap;
+        touch-action: pan-x;
+    }
+
+    .w3d-toolbar > * {
+        flex: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .w3d-toolbar button,
+    .w3d-toggle {
+        min-height: 40px;
+        font-size: 15px;
+    }
+
+    .w3d-toggle input {
+        width: 20px;
+        height: 20px;
+    }
+
+    .w3d-menu-entry {
+        line-height: 36px;
+        font-size: 15px;
+    }
+
+    .w3d-card-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        margin: -12px -12px -12px 0;
+        font-size: 18px;
+    }
+}

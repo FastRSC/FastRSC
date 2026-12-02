@@ -1,0 +1,197 @@
+/* No specificity, so a window's own class sets its size limits whichever sheet loads last. */
+:where(.fw) {
+    position: fixed;
+    /* So a stored size is the size drawn, border included. */
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(var(--vh-px, 100dvh) - 16px);
+    background: var(--ov-surface, rgba(13, 17, 23, 0.97));
+    -webkit-backdrop-filter: var(--ov-blur, none);
+    backdrop-filter: var(--ov-blur, none);
+    border: 1px solid var(--ov-line, #30363d);
+    border-radius: var(--ov-r-panel, 6px);
+    box-shadow: var(--ov-shadow-2, 0 4px 14px rgba(0, 0, 0, 0.5));
+    font: var(--ov-fs-meta, 12px) / 1.45 var(--ov-font, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ov-text, #c9d1d9);
+    overflow: hidden;
+    transition:
+        box-shadow 120ms,
+        border-color 120ms;
+}
+
+.fw.fw-active {
+    border-color: var(--ov-line-strong, #444c56);
+}
+
+.fw:focus {
+    outline: none;
+}
+
+.fw.fw-collapsed {
+    max-height: none;
+}
+
+.fw-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 30px;
+    padding: 0 4px 0 12px;
+    border-bottom: 1px solid var(--ov-line, #30363d);
+    cursor: grab;
+    user-select: none;
+    /* The pointer handlers own the drag. */
+    touch-action: none;
+}
+
+.fw.fw-gesture .fw-head {
+    cursor: grabbing;
+}
+
+.fw-collapsed .fw-head {
+    border-bottom: none;
+}
+
+.fw-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: var(--ov-fs-label, 11px);
+    font-weight: 600;
+    color: var(--ov-text-3, #8b949e);
+}
+
+.fw-active .fw-title {
+    color: var(--ov-text-2, #e6edf3);
+}
+
+/* Two classes, so a host's global `button` rule cannot restyle them. */
+.fw .fw-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: var(--ov-r-ctl, 4px);
+    color: var(--ov-text-2, #8b949e);
+    font: 14px/1 var(--ov-font, system-ui, sans-serif);
+    cursor: pointer;
+}
+
+.fw .fw-btn:hover {
+    background: var(--ov-hover, #30363d);
+    color: var(--ov-text, #e6edf3);
+}
+
+.fw .fw-btn.active {
+    color: var(--ov-accent-text, #58a6ff);
+}
+
+.fw .fw-close {
+    font-size: 15px;
+}
+
+.fw .fw-close:hover {
+    background: var(--ov-hover, #da3633);
+    color: var(--ov-danger, #fff);
+}
+
+.fw .fw-btn:focus-visible {
+    outline: 1px solid var(--ov-focus, #58a6ff);
+    outline-offset: -1px;
+}
+
+.fw-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fw-body[hidden] {
+    display: none;
+}
+
+.fw-grip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+    touch-action: none;
+    background: linear-gradient(
+        135deg,
+        transparent 0 55%,
+        var(--ov-line-strong, #484f58) 55% 62%,
+        transparent 62% 72%,
+        var(--ov-line-strong, #484f58) 72% 79%,
+        transparent 79% 89%,
+        var(--ov-line-strong, #484f58) 89% 96%,
+        transparent 96%
+    );
+    opacity: 0.7;
+}
+
+.fw-grip:hover,
+.fw.fw-gesture .fw-grip {
+    opacity: 1;
+}
+
+/* A phone: every window is a sheet across the bottom of the screen; dragging and resizing are off. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+    .fw {
+        top: auto !important;
+        right: 0;
+        bottom: 0;
+        left: 0 !important;
+        width: auto !important;
+        min-width: 0;
+        height: auto !important;
+        max-width: none !important;
+        max-height: calc(var(--vh-px, 100dvh) * 0.7) !important;
+        padding-bottom: env(safe-area-inset-bottom);
+        border-radius: 10px 10px 0 0;
+    }
+
+    .fw-head {
+        cursor: default;
+    }
+
+    .fw-grip {
+        display: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .fw-head {
+        height: 44px;
+    }
+
+    .fw-title {
+        font-size: 11px;
+    }
+
+    .fw .fw-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+    }
+
+    .fw .fw-close {
+        font-size: 22px;
+    }
+}

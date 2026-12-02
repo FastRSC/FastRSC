@@ -1,0 +1,2759 @@
+package fastrsc.server;
+
+import fastrsc.server.digest.Digest;
+import fastrsc.server.login.Logins;
+import fastrsc.server.login.PreLogin;
+import fastrsc.server.login.RsaKeys;
+import fastrsc.server.login.Session;
+import fastrsc.server.login.SkillTable;
+import fastrsc.server.protocol.Out;
+import fastrsc.server.model.GameWorld;
+import fastrsc.server.model.Npc;
+import fastrsc.server.model.player.Player;
+import fastrsc.server.net.Connection;
+import fastrsc.server.net.NetEvent;
+import fastrsc.server.net.SocketTransport;
+import fastrsc.server.net.Transport;
+import fastrsc.server.persist.LoginHistory;
+import fastrsc.server.npc.NpcAi;
+import fastrsc.server.npc.NpcStatRestore;
+import fastrsc.server.protocol.ServerConfigs;
+import fastrsc.server.rng.Purpose;
+import fastrsc.server.rng.Stream;
+import fastrsc.server.rng.Streams;
+import fastrsc.world.ImageKey;
+import fastrsc.world.WorldImage;
+import fastrsc.world.config.ConfSettings;
+import fastrsc.world.config.ConfigParser;
+import fastrsc.world.config.ServerConfig;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.Month;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/**
+ * One world: its boot, its game thread and its tick. The game thread owns the world; every other
+ * thread reaches it through {@link #inbox}, drained between ticks.
+ */
+public final class GameServer implements AutoCloseable {
+
+    /** Images built in this class loader, by what they depend on: worlds of one realm share one. */
+    private static final Map<String, WorldImage> IMAGES = new ConcurrentHashMap<>();
+    /** How often the packet filter forgets the hosts whose attempts have aged out. */
+    private static final int FILTER_SWEEP_TICKS = 100;
+    /** How long a stop waits for the auction house's operations still asked for, before its final saves. */
+    private static final long STOP_AUCTION_WAIT_MS = 10_000;
+
+    private final ServerConfig config;
+    private final Settings settings;
+    private final GameWorld world;
+    private final NpcAi npcAi;
+    private final NpcStatRestore statRestore;
+    private final Digest digest = new Digest();
+    private final PreLogin preLogin;
+    private final Transport transport;
+    /** The bot transport, with {@code bot_transport}; else null. */
+    private final fastrsc.server.net.BotTransport botTransport;
+    /** The WebSocket port; -1 when none listens. */
+    private final int webSocketPort;
+    private final Inbox inbox = new Inbox();
+    /**
+     * Whether the live driver ticks this world, which hands the game thread a tick every tick and a login pass every 50 ms,
+     * and no pcap log is kept: a read for a player then waits in the inbox for them, not waking the game thread itself.
+     */
+    private volatile boolean quietReads;
+    /** Each connection's frames with no player, as its IO thread reads them; until it closes. */
+    private final java.util.concurrent.ConcurrentHashMap<Connection, fastrsc.server.net.PreLoginGate> gates =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Thread gameThread;
+    /** The world list's tables, which only {@link #admit} and {@link #depart} change. */
+    private final Roster roster = new Roster();
+    private final List<Player> players = roster.players;
+    private final Player[] playerSlots = roster.slots;
+    private final fastrsc.server.model.PlayersByHash byHash = roster.byHash;
+    private final List<fastrsc.server.social.Peer> peers = roster.peers;
+    private final Map<Player, Session> sessionOf = roster.sessionOf;
+    private final ServerLog log;
+    private fastrsc.server.tick.LiveTicks liveTicks;
+    /** The live ticks' durations on the game thread. */
+    private final fastrsc.server.tick.TickTimes tickTimes = new fastrsc.server.tick.TickTimes(1 << 16);
+    /** Bytes the update phase has handed to the connections' writers since boot; game thread. */
+    private long flushed;
+    private final fastrsc.server.persist.WorldStore store;
+    private final WorldHost host;
+    /** The world's socials across the deployment, or this world's own. */
+    private final fastrsc.server.social.Backbone backbone;
+    /** The auction house, on a world with {@code spawn_auction_npcs} (World.java:150); else null. */
+    private final fastrsc.server.market.Market market;
+    private final Logins logins;
+    /** {@code RSCPacketFilter}: its rates on game time, its bans and mutes on wall time. */
+    private final fastrsc.server.net.PacketFilter filter;
+    /** How the store's and the hashing's work comes back: waited for in lockstep and test mode, queued live. */
+    private final Handoff handoff;
+    private final AccountPlay accountPlay;
+    /** The store's and the hashing's workers off the game thread, live; null when the game thread waits for them. */
+    private final java.util.concurrent.ExecutorService workers;
+    /** Live: the login executor's 50 ms passes (LoginExecutor.java:84). */
+    private java.util.concurrent.ScheduledExecutorService loginPasses;
+    private final java.util.concurrent.atomic.AtomicBoolean loginPassQueued = new java.util.concurrent.atomic.AtomicBoolean();
+    private final RsaKeys keys;
+    private final byte[] configFrame;
+    private final fastrsc.server.login.WorldEntry worldEntry;
+    private final fastrsc.server.view.ViewUpdater viewUpdater;
+    private final fastrsc.server.player.PlayerTick playerTick;
+    private final fastrsc.server.combat.Combat combat;
+    private final fastrsc.server.npc.NpcDeath npcDeath;
+    private final Countdown countdown;
+    /**
+     * {@code want_pcap_logging}: each session recorded (net.Pcap). Not under the test capability, whose replays compare bytes
+     * and would only fill their disks with recordings.
+     */
+    private final boolean recordSessions;
+    /** The players from each host {@code max_players_per_ip} counts: this world's, or its realm's. */
+    private final WorldHost.PlayersPerIp playersPerIp;
+    /** What the metrics endpoint shows of this world; registered while its live ticks run. */
+    private final fastrsc.server.ops.WorldMetrics metrics;
+    /** The world's feed for the map service, with {@code world_feed}; else null. */
+    private final fastrsc.server.feed.WorldFeed worldFeed;
+
+    /** The digest of the last finished tick (INIT's until one has), and the RNG rows of its span. */
+    private volatile byte[] lastDigest;
+    private List<Streams.Row> lastRows = List.of();
+    private volatile boolean stopping;
+    private boolean fenced;
+
+    /** Host gate: total bytes each client port has written, and the ports that closed. */
+    private final Map<Integer, Long> wrote = new ConcurrentHashMap<>();
+    private final Map<Integer, Boolean> closing = new ConcurrentHashMap<>();
+    /** The tick being run's fences by client port, and the last finished tick's: {start, end, closing}. */
+    private Map<Integer, long[]> fencing = new HashMap<>();
+    private volatile Map<Integer, long[]> fences = Map.of();
+
+    private record Command(Callable<?> work, CompletableFuture<Object> done) {}
+
+    /** A logged-out player's connection, and the tick its close is forced at. */
+    private record LogoutClose(long tick, Connection connection) {}
+
+    /** The logouts' forced closes to come, in the order of their ticks; game thread. */
+    private final java.util.ArrayDeque<LogoutClose> logoutCloses = new java.util.ArrayDeque<>();
+
+    private GameServer(WorldHost host, ServerConfig config, Settings settings, WorldImage image, Path dataRoot, ServerLog log)
+            throws IOException {
+        this.host = host;
+        this.config = config;
+        this.settings = settings;
+        this.log = log;
+        Streams streams = settings.bootSeed().map(Streams::seeded).orElseGet(Streams::secret);
+        long booted = System.currentTimeMillis();
+        long origin = settings.clockOrigin().orElseGet(() -> alignedHour(booted));
+        this.world = new GameWorld(config, image, streams, origin, settings.durationTick());
+        world.respawnPopulation = settings.respawnPopulation();
+        world.itemRespawnPercent = settings.itemRespawnPercent();
+        world.uncappedExperience = settings.uncappedExperience();
+        world.playerCount = () -> byIndex().size();
+        // Lockstep or a set origin steps the wall clock from the origin; a live world's is the host's.
+        if (settings.clockOrigin().isEmpty() && !settings.lockstep()) {
+            world.clock = fastrsc.server.tick.GameClock.live(world.gameTick, world::tick, System::currentTimeMillis);
+        }
+        this.metrics = new fastrsc.server.ops.WorldMetrics(host.worldNumber(config.game().worldNumber()), host.realm(),
+                config.game().serverName());
+        world.metrics = metrics;
+        if (!settings.testCapability()) {
+            Settings.Crash c = settings.crash();
+            crashReports = new fastrsc.server.ops.CrashReports(c.dir().orElse(log.path().resolveSibling("crashes")),
+                    c.capMb() * 1024L * 1024L, config.game().serverName(), host.realm(), log::line, System::currentTimeMillis);
+            if (!settings.lockstep()) {
+                unwatch = fastrsc.server.ops.CarrierWatch.watch(log::line, crashReports.dir(), c.capMb() * 1024L * 1024L, host.realm());
+            }
+            Settings.Inbound in = settings.inbound();
+            fastrsc.server.ops.InboundLogWriter writer = null;
+            if (in.logDir().isPresent()) {
+                try {
+                    writer = new fastrsc.server.ops.InboundLogWriter(in.logDir().get(), in.logMb() * 1024L * 1024L,
+                            config.game().serverName(), INBOUND_CHUNKS, fastrsc.server.ops.InboundRecords.segment(
+                                    host.worldNumber(config.game().worldNumber()), inboundConfig(), config.game().serverName(), host.realm()),
+                            log::line);
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException("the inbound log's directory " + in.logDir().get(), e);
+                }
+            }
+            world.inbound = new fastrsc.server.ops.InboundLog(in.ringMb() * 1024 * 1024, writer);
+        }
+        if (settings.auditLog()) {
+            world.audit = fastrsc.server.audit.AuditLog.open(world, log.path().resolveSibling("audit"), config.game().serverName(),
+                    host.worldNumber(config.game().worldNumber()), settings.auditMovements(), log::line);
+            if (world.audit.movements()) {
+                world.events.audit = world.audit;
+            }
+            fastrsc.server.audit.AuditLog audit = world.audit;
+            metrics.audit(() -> new long[] {audit.lines(), audit.bytes(), audit.failures()});
+        }
+        this.recordSessions = config.game().wantPcapLogging() && !settings.testCapability();
+        world.notBuilt = new NotBuilt(settings.notBuilt(), line -> {
+            metrics.notBuiltContained();
+            log.line(line);
+        }, line -> {
+            metrics.unreachableContained();
+            log.line(line);
+        }, log::trace);
+        // Server's constructor and start (Server.java:285, :437): the Discord service where the conf wants it, its sender started.
+        if (fastrsc.server.ops.DiscordWebhooks.wanted(config.discord())) {
+            world.opsEvents = new fastrsc.server.ops.DiscordWebhooks(config.discord(), config.game().serverName(), dataRoot, log::line);
+        }
+        if (!config.discord().monitorIp().equals("localhost")) {
+            log.line("monitor_ip is unsupported: this server has no offline monitor (Server.java:799-860) and never probes "
+                    + config.discord().monitorIp());
+        }
+        // Server's constructor (Server.java:314): the word lists from the working directory, the data root here; a
+        // deployment's from its store, once its backbone follows the bus (below).
+        world.wordFilter = new fastrsc.server.player.WordFilter(dataRoot, config, log::line, e -> world.opsEvents.accept(e));
+        fastrsc.server.persist.WordListStore words = host.wordLists(dataRoot, log::line);
+        if (words == null) {
+            world.wordFilter.load();
+        }
+        log.line("not_built: " + settings.notBuilt().name().toLowerCase(java.util.Locale.ROOT));
+        // The digest and what feeds it run only under the test capability (design §5).
+        if (!settings.testCapability()) {
+            streams.untracked();
+            world.scenery.off();
+        }
+        world.populate();
+        Stream pluginOrder = streams.stream(Purpose.PLUGIN_ORDER, 0);
+        List<fastrsc.server.action.Content.Plugin> plugins = new ArrayList<>();
+        for (PluginCensus.Instance i : PluginCensus.instances(dataRoot.resolve("plugins.jar"))) {
+            plugins.add(fastrsc.server.action.Content.Plugin.drawn(i, pluginOrder));
+        }
+        this.npcAi = new NpcAi(world);
+        this.statRestore = new NpcStatRestore(world);
+        world.npcRegistered = statRestore::spawned;
+        // Upstream decides the month once, as it loads the config (ServerConfiguration.java:756).
+        boolean prideMonth = config.events().prideMonth()
+                && Instant.ofEpochMilli(world.wallTime()).atZone(ZoneId.systemDefault()).getMonth() == Month.JUNE;
+        this.keys = RsaKeys.load(dataRoot);
+        this.configFrame = ServerConfigs.frame(config, prideMonth, keys.exponent(), keys.modulus());
+        this.viewUpdater = new fastrsc.server.view.ViewUpdater(world);
+        viewUpdater.checkPacked(settings.testCapability());
+        world.events.checkStops(settings.testCapability());
+        world.checkNpcLookups = settings.testCapability();
+        this.worldEntry = new fastrsc.server.login.WorldEntry(world, viewUpdater);
+        this.store = host.store(config, settings, dataRoot, world::wallTime);
+        store.auditBarrier(world.audit);
+        // Test mode completes saves and loads at tick boundaries (design §7); a live world never waits for them.
+        if (settings.lockstep() || settings.testCapability()) {
+            this.workers = null;
+            this.handoff = Handoff.waiting(world.notBuilt);
+        } else {
+            this.workers = java.util.concurrent.Executors.newThreadPerTaskExecutor(
+                    Thread.ofVirtual().name(config.game().serverName() + " : worker ", 0).factory());
+            this.handoff = Handoff.queued(inbox::add, workers);
+        }
+        // setGroupID (Player.java:1985-1988, content-api Player.java:702-706).
+        this.accountPlay = new AccountPlay(c -> store.changeAccount(c, null).thenApply(fastrsc.server.persist.CharacterStore.ChangeOutcome::made), handoff, log::line, p -> {
+            p.appearanceChanged = true;
+            world.socialsChanged.accept(p.usernameHash);
+        });
+        this.logins = new Logins(world, store, handoff, SkillTable.of(config), settings.autoCreate(), settings.autoCreateGroup(),
+                settings.autoCreateX(), settings.autoCreateY(), new Logins.OnlineCheck() {
+                    @Override
+                    public boolean online(long usernameHash) {
+                        return byHash.get(usernameHash) != null;
+                    }
+
+                    @Override
+                    public int count() {
+                        return players.size();
+                    }
+
+                    @Override
+                    public boolean atIndex(int index) {
+                        return playerSlots[index] != null;
+                    }
+                });
+        logins.onDeparture(this::depart);
+        logins.onSessionLost(this::sessionLost);
+        logins.log = log::line;
+        world.staffSwitches = settings.staffCommands();
+        world.gameLogs = store.gameLogs() == null ? fastrsc.server.persist.GameLogWriter.none()
+                : new fastrsc.server.persist.GameLogWriter(store.gameLogs(), settings.gameLogs(), log::line);
+        world.loginHistory = store.loginHistory() == null ? LoginHistory.none()
+                : new LoginHistory(store.loginHistory(), this::historySnapshot, log::line);
+        // The feed reads the world at the tick's cleanup and hands it to its own thread (design §5); it changes nothing.
+        if (settings.worldFeed().isPresent()) {
+            this.worldFeed = fastrsc.server.feed.WorldFeed.open(settings.worldFeed().get(), new fastrsc.server.feed.WorldFeed.Identity(
+                    host.worldNumber(config.game().worldNumber()), host.realm(), config.game().serverName(),
+                    settings.worldFeed().get().interval()), world.gameTick, log::line);
+            world.feed = worldFeed.recorder(world);
+            world.gameLogs.tap = world.feed::logged;
+        } else {
+            this.worldFeed = null;
+        }
+        world.sql = new SqlLane(handoff, store, world.events, log::line);
+        world.sql.notBuilt = world.notBuilt;
+        this.countdown = new Countdown(world, this::byIndex, inbox::add);
+        world.countdown = countdown;
+        world.unregisterPlayer = p -> {
+            if (!p.removed && !p.logoutQueued && p.index >= 0 && playerSlots[p.index] == p) {
+                // Content's World.unregisterPlayer follows a kick or a ban, whose request gave the end.
+                p.requestTaken();
+                if (p.logoutEnd == null) {
+                    p.logoutEnd = LoginHistory.End.KICKED;
+                }
+                p.unregistering = true;
+                processLogout(p);
+            }
+        };
+        settings.sleepwords().check(dataRoot, settings.testCapability());
+        world.sleep = new fastrsc.server.player.Sleep(world, dataRoot, players, settings.sleepwords());
+        this.playerTick = new fastrsc.server.player.PlayerTick(world, settings, worldEntry, i -> playerSlots[i],
+                p -> !p.removed && playerSlots[p.index] == p, this::autosave);
+        this.combat = playerTick.combat();
+        logins.poison = combat.poison;
+        fastrsc.server.player.Packets packets = playerTick.packets();
+        fastrsc.server.action.Content.find().ifPresent(c -> packets.triggers(c.triggers(new fastrsc.server.action.Content.Engine(world,
+                settings, packets.items(), combat, playerTick.actions(), worldEntry, i -> playerSlots[i], this::byIndex, List.copyOf(plugins),
+                packets.natives(), dataRoot, packets.shops(), packets.spells(), packets.clans(), packets.globalChat(), packets.chat()))));
+        this.market = config.custom().spawnAuctionNpcs()
+                ? new fastrsc.server.market.Market(world, packets.items(), store, this::byIndex, this::autosave, handoff, logins,
+                        settings.lockstep() || settings.testCapability(), settings.staffCommands().auctionDelete(),
+                        settings.auctionMaxListings(), settings.auctionMaxListingsPerItem()) : null;
+        world.market = market;
+        world.saveTogether = this::autosaveTogether;
+        world.link = logins::link;
+        packets.parties = new fastrsc.server.player.Parties(world, this::byIndex, i -> playerSlots[i]);
+        world.removeFromParty = packets.parties::removePlayer;
+        world.acceptPartyInvite = packets.parties::accept;
+        world.onlinePlayer = byHash::get;
+        world.firstOnlineByIndex = hash -> byHash.firstByIndex(hash, byIndex());
+        packets.rsa = keys::decrypt;
+        packets.jagWords = fastrsc.server.protocol.JagWords.load(dataRoot);
+        world.resetCombat = combat::resetCombatEvent;
+        fastrsc.server.player.Crowns crowns = new fastrsc.server.player.Crowns(world, packets.items());
+        npcAi.wire(playerTick.actions().movement, combat, playerTick.actions()::resetAll, crowns);
+        combat.shatter = crowns::shatter;
+        world.npcRespawned = statRestore::respawned;
+        world.npcStatSet = statRestore::resyncStat;
+        world.npcRetreat = npcAi::retreat;
+        world.npcMoveToAdjacentTile = npcAi::moveToAdjacentTile;
+        world.saveMaxSkill = logins::saveMaxSkill;
+        world.queueSave = p -> logins.queueSave(p, false);
+        world.saveCache = logins::saveCache;
+        world.bankPins = logins;
+        world.security = logins;
+        // The socials: this world's own, or the deployment's (design §8).
+        if (host.clanTables() != null) {
+            packets.clans().keepIn(host.clanTables(), log::line);
+        }
+        fastrsc.server.player.Friends friends = packets.friends();
+        this.backbone = host.backbone(store.accounts().join(), hash -> {
+            Player p = byHash.get(hash);
+            return p == null ? null : friends.peer(p);
+        }, () -> peers, friends);
+        backbone.log(log::line);
+        world.socialsChanged = backbone::socialsChanged;
+        world.staffElsewhere = backbone::staffElsewhere;
+        backbone.staffReceiver(this::staffOrder);
+        if (market != null) {
+            backbone.auctionReceiver(market::received);
+        }
+        friends.wire(backbone, this::byIndex, settings.testCapability());
+        backbone.checkMarks(settings.testCapability());
+        worldEntry.friends = friends;
+        logins.accountWritten = backbone::put;
+        world.staffIndex = staffIndex(store);
+        world.staffRules = store.staffRules().join();
+        logins.characterMade = (row, ip) -> {
+            world.staffIndex.put(new fastrsc.server.persist.StaffIndex.Entry(row.id(), row.username(), row.groupId(), 0, row.lastIp(), ip,
+                    row.lastLogin(), total(row.maxLevel()), null, null));
+            backbone.staffElsewhere(new fastrsc.server.social.StaffOrder.CharacterMade(row.id(), row.username(), row.groupId(), row.lastIp(),
+                    ip, row.lastLogin(), total(row.maxLevel()), host.realm()));
+        };
+        logins.characterSaved = this::indexed;
+        logins.account = backbone::account;
+        world.nameChanged = (formerName, newName, keptFormerName, released) -> {
+            friends.renamed(formerName, newName, released);
+            fastrsc.server.social.Backbone.Account was = backbone.account(formerName);
+            backbone.renamed(formerName, new fastrsc.server.social.Backbone.Account(newName, keptFormerName, was == null ? 10 : was.groupId()));
+        };
+        world.account = backbone::account;
+        world.onlineElsewhere = hash -> {
+            fastrsc.server.social.Peer peer = backbone.online(hash);
+            return peer != null && peer.world() != null;
+        };
+        logins.privateBlockLoaded = friends::privateBlockChanged;
+        logins.joinable = this::validateJoin;
+        logins.stopped = () -> fatal != null;
+        logins.unbuildable = (p, e) -> failFast("the save row of " + p.username + " cannot be built", e, logins.goesWith(p));
+        world.globalChatEligible = friends::becameEligibleForGlobalChat;
+        // After the content's registry is in: the deaths hand their kills to it.
+        fastrsc.server.npc.NpcDeath npcDeath = new fastrsc.server.npc.NpcDeath(world, packets.triggers(),
+                new fastrsc.server.player.Experience(world), new fastrsc.server.npc.NpcDeath.Players() {
+                    @Override
+                    public Player online(long usernameHash) {
+                        return byHash.get(usernameHash);
+                    }
+
+                    @Override
+                    public boolean equipped(Player p, int id) {
+                        return packets.equipped(p, id);
+                    }
+
+                    @Override
+                    public Player offline(long usernameHash) {
+                        return new Player(Logins.hashToUsername(usernameHash), usernameHash, SkillTable.of(config).count(), 0);
+                    }
+
+                    @Override
+                    public boolean give(Player p, int id, int amount, boolean noted) {
+                        return packets.items().inventoryAdd(p, id, amount, noted, true);
+                    }
+                });
+        this.npcDeath = npcDeath;
+        fastrsc.server.player.Death death = new fastrsc.server.player.Death(world, packets.items(), worldEntry, combat,
+                playerTick.actions(), () -> players);
+        death.duelDrop = packets::duelDropOnDeath;
+        death.tutorialSkip = packets::skipTutorial;
+        combat.deaths = (killed, killer) -> {
+            if (killed instanceof Npc n) {
+                npcDeath.killedBy(n, killer);
+            } else {
+                death.killedBy((Player) killed, killer);
+            }
+        };
+        this.filter = new fastrsc.server.net.PacketFilter(config, world::gameTime, world::wallTime, log::line);
+        filter.maxConnectionsPerIp = () -> world.maxConnectionsPerIp.getAsInt();
+        filter.maxConnectionsPerSecond = () -> world.maxConnectionsPerSecond.getAsInt();
+        filter.loginReadsPerSecond = settings.loginReadsPerSecond();
+        fastrsc.server.persist.IpSanctionList listed = host.ipSanctions(dataRoot, log::line);
+        if (listed == null) {
+            filter.load(dataRoot);
+        } else {
+            // The store sends every world each change as it commits, this one too, with the kind's version: a world booting
+            // meanwhile reads it or is told, and every world ends at the kind's latest change.
+            filter.loadShared(listed.held(false, world.wallTime()), listed.held(true, world.wallTime()), new fastrsc.server.net.PacketFilter.Shared() {
+                @Override
+                public void changed(fastrsc.server.social.StaffOrder.IpSanctioned o) {
+                    world.sql.write(listed.change(o), o.mute() ? "an IP mute" : "an IP ban");
+                }
+
+                @Override
+                public void told(fastrsc.server.social.StaffOrder o) {
+                    java.util.concurrent.CompletableFuture<Void> f = switch (o) {
+                        case fastrsc.server.social.StaffOrder.IpSanctionsCleared c -> listed.cleared(c.mute());
+                        case fastrsc.server.social.StaffOrder.IpSanctionsReloaded r -> listed.reloaded(r.mute());
+                        default -> throw new IllegalArgumentException("not an IP sanctions order: " + o);
+                    };
+                    world.sql.write(f, "an IP sanction");
+                }
+
+                @Override
+                public java.util.concurrent.CompletableFuture<Long> stored(boolean mute, String host) {
+                    return listed.stored(mute, host);
+                }
+            });
+        }
+        if (words != null) {
+            // The store sends every world each change as it commits, this one too, with the kind's version: a world booting
+            // meanwhile reads it or is told.
+            java.util.Map<fastrsc.server.player.WordFilter.Kind, fastrsc.server.player.WordFilter.Stored> lists =
+                    new java.util.EnumMap<>(fastrsc.server.player.WordFilter.Kind.class);
+            for (fastrsc.server.player.WordFilter.Kind k : fastrsc.server.player.WordFilter.Kind.values()) {
+                lists.put(k, words.held(k));
+            }
+            world.wordFilter.loadShared(lists, host.worldNumber(config.game().worldNumber()), world::wallTime,
+                    (kind, removed, added, issuer) -> world.sql.writeAnswered(words.change(kind, removed, added, issuer), e -> {
+                        if (e != null) {
+                            log.line("could not write a chat filter list's change: " + e);
+                            world.wordFilter.unsynced(kind, removed, added);
+                        }
+                    }));
+        }
+        // World.getPlayers(hostAddress)'s channels (RSCPacketFilter.java:541-542): the players online from the host.
+        filter.loggedInConnections = address -> {
+            java.util.Set<Connection> out = new java.util.HashSet<>();
+            for (Player p : players) {
+                Session s = sessionOf.get(p);
+                if (s != null && address.equals(p.loginIp)) {
+                    out.add(s.connection);
+                }
+            }
+            return out;
+        };
+        logins.filter = filter;
+        logins.addresses = settings.clientAddresses();
+        filter.publicOnly = settings.clientAddresses().publicOnly();
+        world.publicClientsOnly = settings.clientAddresses().publicOnly();
+        this.playersPerIp = host.playersPerIp(config.game().maxPlayersPerIp(), filter::playersCount);
+        filter.loggedInCounted = playersPerIp::changed;
+        logins.playersOnIp = playersPerIp::count;
+        world.packetFilter = filter;
+        this.preLogin = new PreLogin(world, configFrame, s -> logins.submit(s, keys), s -> {
+            // channelUnregistered: the player is asked to leave once any fight ends (RSCConnectionHandler.java:137-151).
+            if (s.player != null) {
+                s.player.connectionClosed = true;
+                s.player.unregister(Player.Force.WAIT_UNTIL_COMBAT_ENDS, LoginHistory.End.CONNECTION_LOST, null);
+            }
+        }, (s, f) -> {
+            // Recorded as the decoder hands it on, before the handler's checks (RSCProtocolDecoder.java:344-352).
+            if (s.player.pcap != null) {
+                s.player.pcap.received(f.opcode(), f.payload());
+            }
+            // A player's packet past the packet filter's rate closes its connection, the packet dropped
+            // (RSCConnectionHandler.java:110-115).
+            if (!filter.shouldAllowPacket(s.connection, s.connection.hostAddress(), true)) {
+                log.line("Packet " + f.opcode() + " with size " + f.length() + " not allowed for player " + s.player.username + " with IP "
+                        + s.connection.hostAddress() + ", closing channel");
+                s.connection.close();
+                return;
+            }
+            // addToPacketQueue: any packet refreshes the client activity time (reference Player.java:2412-2414), and one
+            // that finds more than packet_limit waiting is dropped (Player.java:2401-2411).
+            s.player.lastClientActivity = world.gameTime();
+            if (s.player.incoming.size() <= config.game().packetLimit()) {
+                s.player.incoming.add(f);
+            }
+        }, filter, !handoff.waits());
+        playerTick.dropConnection = p -> {
+            Session s = sessionOf.get(p);
+            if (s != null) {
+                s.connection.close();
+            }
+        };
+        computeDigest();
+        SocketTransport sockets = new SocketTransport(settings.testCapability(), log::line);
+        sockets.trust(settings.clientAddresses());
+        sockets.bindTo(settings.bindAddress().orElse(null));
+        if (settings.clientAddresses().publicOnly() && settings.bindAddress().isEmpty()) {
+            // A port bound to every interface takes connections that pass no proxy: from the LAN or the box, where an
+            // operator-local account's name plays unrecorded. Told, not refused: a deliberate deviation (design §2, D-public-clients).
+            log.line("WARNING public_clients_only is on and bind_address is unset: the game, WebSocket and bot transport ports"
+                    + " bind every interface; set bind_address to the address the proxy reaches them at, 127.0.0.1 behind one on the box");
+        }
+        this.transport = sockets;
+        transport.start(config.game().serverPort(), this::received);
+        metrics.connections(sockets::openByWire);
+        this.botTransport = settings.botTransport().enabled() ? botTransport(sockets) : null;
+        this.webSocketPort = config.game().wantFeatureWebsockets() ? listenWebSocket(sockets, config) : -1;
+        if (botTransport != null && settings.botTransport().port() != 0) {
+            int bots = botTransport.listen(settings.bindAddress().orElse(null), settings.botTransport().port());
+            log.line("the bot transport listens on port " + bots + (world.tls == null ? ", in the clear from loopback alone" : ""));
+        }
+        if (botTransport != null && !settings.botTransport().compression()) {
+            log.line("bot_transport_compression: off: no bot link is compressed, and links from every host are taken uncompressed");
+        }
+        this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
+        countdown.register();
+    }
+
+    /**
+     * Boots a world from {@code dataRoot}, upstream's working directory: {@code connections.conf}, then
+     * {@code conf} (relative to the data root, or absolute), then {@code overrides} on top; its store and its socials'
+     * reach are {@code host}'s.
+     */
+    public static GameServer boot(WorldHost host, Path dataRoot, String conf, Map<String, String> overrides, Path logDir)
+            throws IOException {
+        ConfSettings raw = confs(dataRoot, conf, overrides);
+        ServerConfig config = ConfigParser.parse(raw, dataRoot, conf + " + " + overrides.size() + " override(s)");
+        Settings settings = Settings.read(raw, config.game().gameTick(), host.hostsStore());
+        String imageId = dataRoot.toAbsolutePath().normalize() + "|" + ImageKey.of(config);
+        WorldImage image = IMAGES.get(imageId);
+        if (image == null) {
+            image = WorldImage.build(dataRoot, config);
+            IMAGES.put(imageId, image);
+        }
+        ServerLog log = new ServerLog(logDir, config.game().serverName());
+        return new GameServer(host, config, settings, image, dataRoot, log);
+    }
+
+    /** What a world boots from: {@code connections.conf}, then {@code conf} (relative to the data root, or absolute), then {@code overrides}. */
+    public static ConfSettings confs(Path dataRoot, String conf, Map<String, String> overrides) throws IOException {
+        Path confPath = Path.of(conf).isAbsolute() ? Path.of(conf) : dataRoot.resolve(conf);
+        return ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(confPath).override(overrides);
+    }
+
+    /** The hour the server boots in, a lockstep world's clock origin when none is given (reference Server.java:160-165). */
+    static long alignedHour(long wallMs) {
+        return wallMs - Math.floorMod(wallMs, 3_600_000L);
+    }
+
+    public ServerConfig config() {
+        return config;
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    /** The view's self-checks, on with the test capability; a host turns them off to run the view as a live world does. */
+    public void viewChecks(boolean on) {
+        viewUpdater.checkPacked(on);
+        log.line("the view's self-checks " + (on ? "on" : "off"));
+    }
+
+    public int port() {
+        return transport.port();
+    }
+
+    /** The WebSocket port; -1 when none listens. */
+    public int webSocketPort() {
+        return webSocketPort;
+    }
+
+    /** The world feed, with {@code world_feed}; else null. */
+    public fastrsc.server.feed.WorldFeed worldFeed() {
+        return worldFeed;
+    }
+
+    /**
+     * {@code want_feature_websockets}' listener on {@code ws_server_port} (Server.java:477-493, :544-561), whose every
+     * connection is a WebSocket one. Upstream's accepts without a certificate and closes each connection at its first
+     * bytes, which no player can use (RSCMultiPortDecoder.java:55, Server.java:491-493); here it does not start, and says
+     * why, a deliberate deviation (design §2, U57).
+     */
+    private int listenWebSocket(SocketTransport sockets, ServerConfig config) {
+        int port = config.game().wsServerPort();
+        String cert = config.database().sslServerCertPath().trim();
+        String key = config.database().sslServerKeyPath().trim();
+        if (cert.isEmpty() || key.isEmpty()) {
+            log.line("ERROR: the WebSocket listener on port " + port + " is not started: want_feature_websockets needs "
+                    + (cert.isEmpty() ? key.isEmpty() ? "ssl_server_cert_path and ssl_server_key_path" : "ssl_server_cert_path"
+                            : "ssl_server_key_path"));
+            return -1;
+        }
+        try {
+            fastrsc.server.net.Tls tls = fastrsc.server.net.Tls.load(Path.of(cert), Path.of(key));
+            world.tls = tls;
+            return sockets.listen(port, new fastrsc.server.net.WebSocketWire(tls, new fastrsc.server.net.WebSocketWire.Options(
+                    settings.wsServerPath(), java.util.Set.copyOf(settings.clientAddresses().headers()),
+                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null)));
+        } catch (IOException | java.security.GeneralSecurityException e) {
+            log.line("ERROR: the WebSocket listener on port " + port + " is not started: " + e);
+            return -1;
+        }
+    }
+
+    /**
+     * The bot transport (docs/bot-transport.md): its links on the WebSocket port's subprotocol and on
+     * {@code bot_transport_port}, each channel a connection of the world's own.
+     * A deliberate deviation (design §2, D-bot-transport).
+     */
+    private fastrsc.server.net.BotTransport botTransport(SocketTransport sockets) {
+        fastrsc.server.net.BotTransport b = new fastrsc.server.net.BotTransport(settings.botTransport(), this::received,
+                sockets::takeOrdinal, log::line, new fastrsc.server.net.BotTransport.Hooks() {
+                    public int world() {
+                        return host.worldNumber(config.game().worldNumber());
+                    }
+
+                    public byte[] configFrame() {
+                        return configFrame;
+                    }
+
+                    public void reattach(Connection c, java.util.function.Consumer<Boolean> done) {
+                        inbox.add((Runnable) () -> {
+                            boolean ok = false;
+                            try {
+                                ok = GameServer.this.reattach(c);
+                            } catch (RuntimeException e) {
+                                log.line("the reattach of " + c + " failed: " + e);
+                                log.trace(e);
+                            }
+                            done.accept(ok);
+                        });
+                    }
+                }, () -> world.tls == null ? null : world.tls.get(), settings.clientAddresses()::trusts);
+        b.publicClientsOnly(settings.clientAddresses().publicOnly());
+        sockets.botLinks(b::takeWebSocket);
+        metrics.botLinks(b::linkTotals);
+        return b;
+    }
+
+    /**
+     * A bot channel's player, held after its link was lost or stalled on a link the server has not seen die, taken up by
+     * an open on another link (docs/bot-transport.md §3.10): the windows a fresh login cannot show ended as the game ends
+     * them for a player who walks away, what was waiting for the old client dropped, then the full login state as a join
+     * sends it, the views emptied so the next update sends everything in range as new, and a sleeping player its sleep
+     * screen again. Combat, prayers, poison, the walk queue and every event run on. False for a player leaving or gone.
+     * A deliberate deviation (design §2, D-bot-reattach).
+     */
+    private boolean reattach(Connection c) {
+        Session s = preLogin.session(c);
+        Player p = s == null ? null : s.player;
+        if (p == null || s.closed || !p.loggedIn || p.unregistering || p.logoutQueued || p.saving) {
+            return false;
+        }
+        fastrsc.server.action.Actions actions = playerTick.actions();
+        if (p.trade.recipient != null || p.trade.active) {
+            p.trade.resetAll();
+        }
+        if (!p.duel.dueling() && (p.duel.recipient != null || p.duel.active)) {
+            p.duel.resetAll();
+        }
+        if (p.menuHandler != null) {
+            actions.resetMenuHandler(p);
+        }
+        if (p.accessingBank) {
+            actions.resetBank(p);
+        }
+        if (p.shop != null) {
+            actions.resetShop(p);
+        }
+        p.out.dropFrame();
+        p.out.discard();
+        p.view.reset();
+        p.out.raw(configFrame);
+        worldEntry.send(p);
+        if (p.sleeping) {
+            world.sleep.resend(p);
+        }
+        p.lastClientActivity = world.gameTime();
+        log.line("reattach name=" + p.username + " ip=" + c.hostAddress() + " index=" + p.index);
+        return true;
+    }
+
+    /** The world's log file, once every line logged so far is in it; off the game thread, which never waits on the disk. */
+    public String logFile() {
+        log.drain();
+        return log.path().toString();
+    }
+
+    /** What the transport reads, on its IO threads: to the inbox, but a frame with no player that changes nothing. */
+    private void received(NetEvent e) {
+        if (e instanceof NetEvent.Read r && !r.frame().joined()
+                && !gates.computeIfAbsent(r.connection(), c -> new fastrsc.server.net.PreLoginGate()).passes(r.frame())) {
+            return;
+        }
+        if (e instanceof NetEvent.Closed c) {
+            gates.remove(c.connection());
+        }
+        // A read for a player only queues its packet for the player's tick (PreLogin.on), so it is handled at the next
+        // item the game thread is woken for, which it comes before: the tick it lands on is the same.
+        if (quietReads && e instanceof NetEvent.Read r && r.frame().joined()) {
+            inbox.addQuietly(e);
+        } else {
+            inbox.add(e);
+        }
+    }
+
+    // ---- the game thread ----
+
+    private void loop() {
+        try {
+            while (!stopping) {
+                Object item = inbox.take();
+                do {
+                    handle(item);
+                } while (!stopping && (item = inbox.poll()) != null);
+                if (preLogin.pending()) {
+                    preLogin.run(false);
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Throwable t) {
+            log.line("game thread died: " + t);
+            log.trace(t);
+            crashReport("game-thread-died", "the game thread died", t, null);
+        }
+    }
+
+    private void handle(Object item) {
+        switch (item) {
+            case NetEvent e -> preLogin.on(e);
+            case Runnable completion -> {
+                // Work done off the game thread, applied between ticks; a failure is logged, as upstream's login
+                // executor logs whatever its pass throws, an Error too, and runs the next (LoginExecutor.java:56-73).
+                try {
+                    completion.run();
+                } catch (Throwable e) {
+                    log.line("Error executing login executor run(): " + e);
+                    log.trace(e);
+                }
+            }
+            case Command c -> {
+                try {
+                    c.done().complete(c.work().call());
+                } catch (Throwable t) {
+                    log.trace(t);
+                    c.done().completeExceptionally(t);
+                }
+            }
+            default -> throw new IllegalStateException("unknown inbox item " + item);
+        }
+    }
+
+    /** Runs {@code work} on the game thread between ticks and waits for it. */
+    public <T> T call(Callable<T> work, long timeoutMs) throws TimeoutException {
+        CompletableFuture<Object> done = new CompletableFuture<>();
+        inbox.add(new Command(work, done));
+        try {
+            @SuppressWarnings("unchecked")
+            T t = (T) done.get(timeoutMs, TimeUnit.MILLISECONDS);
+            return t;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted", e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("failed on the game thread: " + e.getCause(), e.getCause());
+        }
+    }
+
+    // ---- the tick ----
+
+    /**
+     * One tick, in the reference's phase order (Server.java:939-1036 at the reference; upstream
+     * Server.java:704-758).
+     */
+    private Void tick() {
+        if (fatal != null) {
+            return null;
+        }
+        fastrsc.server.tick.TickEvent timing = new fastrsc.server.tick.TickEvent();
+        boolean timed = timing.isEnabled();
+        if (timed) {
+            timing.start();
+        }
+        // A fenced world may write nothing more (design §8): it stops, saving nobody.
+        if (host.fenced()) {
+            if (!fenced) {
+                fenced = true;
+                log.line("fenced: another boot holds this world, or it was declared down; stopping without saving anyone");
+                // Then the process exits, its other worlds stopping with their saves, for its supervisor to boot the realm
+                // again: only a new instance can take the world's number back, and a JVM that lost it may have lost the
+                // others' too.
+                Thread.ofPlatform().name(config.game().serverName() + " : fenced").start(() -> {
+                    try {
+                        halt();
+                    } finally {
+                        exit.accept(FENCED_STATUS);
+                    }
+                });
+            }
+            return null;
+        }
+        // With want_custom_walking_speed, Server.run moves everyone on each poll that runs no tick (Server.java:782-791):
+        // it polls every 10 ms (:344) and a tick takes one poll in every game tick, so (game tick - 1) / 10 polls fall
+        // between two ticks, all run here as the tick comes due (reference Server.customWalkPolls). Game time stands
+        // still between ticks, so the first steps whoever is due and the rest run the behaviours and walk-to actions.
+        if (config.game().wantCustomWalkSpeed()) {
+            for (int poll = (config.game().gameTick() - 1) / 10; poll > 0; poll--) {
+                try {
+                    for (Player p : byIndex()) {
+                        playerTick.customWalk(p);
+                    }
+                    npcAi.customWalk();
+                } catch (UnsupportedOperationException e) {
+                    world.notBuilt.contain(e, "the world", "a walking poll");
+                } catch (RuntimeException e) {
+                    // The poll sits inside run()'s catch: what throws ends the poll, logged (Server.java:793-795).
+                    log.line("Exception in Server run(): " + e);
+                }
+            }
+        }
+        // The SQL pool's work asked for in the tick, done before the next (SqlLane).
+        world.sql.runBetweenTicks();
+        // What other worlds sent, applied first between ticks (design §8); nothing for a world on its own.
+        backbone.tickBoundary();
+        world.wordFilter.boundary();
+        // Between ticks: the auction house first, so a save at this boundary sees what it did (reference Server.java:940-944).
+        if (market != null) {
+            market.process();
+        }
+        preLogin.run(true);
+        if (world.tick() % FILTER_SWEEP_TICKS == 0) {
+            filter.sweep();
+        }
+        accountChanges();
+        logins.runBetweenTicks();
+        List<Logins.Join> joins = logins.takeJoins();
+        preLogin.tickStart();
+        fence(false);
+        if (timed) {
+            timing.between = timing.split();
+        }
+
+        // Phase 1, the events with no player: the NPCs' stat restoration (boot's events), then what
+        // was queued since in insertion order, then the held joins, "Login Player" events queued
+        // between ticks (LoginRequest.java:154-170, reference LockstepGate.ticked).
+        statRestore.process();
+        while (!logoutCloses.isEmpty() && logoutCloses.peek().tick() <= world.tick()) {
+            logoutCloses.poll().connection().close();
+        }
+        world.events.runNonPlayer();
+        for (Logins.Join j : joins) {
+            join(j);
+        }
+        if (timed) {
+            timing.events = timing.split();
+        }
+        npcAi.process();
+        if (timed) {
+            timing.npcAi = timing.split();
+        }
+        // Phase 4: players in PID order, then the reshuffle (reference Server.java:962-971).
+        if (world.shufflePidOrder.getAsBoolean()) {
+            for (int pid : world.pid.order()) {
+                Player p = playerSlots[pid];
+                if (p != null) {
+                    playerTick.process(p);
+                }
+            }
+            if (world.tick() % world.shufflePidOrderInterval.getAsInt() == 0) {
+                world.pid.shuffle(world.streams);
+            }
+        } else {
+            for (Player p : byIndex()) {
+                playerTick.process(p);
+            }
+        }
+        if (timed) {
+            timing.playerTicks = timing.split();
+        }
+        // Phase 5, pidless catching (GameStateUpdater.java:1400-1412): once every player has moved, a PvP
+        // attack's walk-to tried again, so the later player in PID order can still catch the earlier one.
+        if (world.pidlessCatching.getAsBoolean()) {
+            for (Player p : byIndex()) {
+                fastrsc.server.action.WalkToAction a = p.walkToAction;
+                if (a != null && a.isPvPAttack() && a.shouldExecute()) {
+                    playerTick.guard(p, "pidless catching", a::execute, false);
+                }
+            }
+        }
+        // Phase 5b, Jagex's shop cycle after every player's actions, a deliberate deviation (design §2, U243), where
+        // upstream restocks each shop on its own event in phase 1 (PluginHandler.java:107-114, ShopRestockEvent.java).
+        try {
+            world.shopCycle();
+        } catch (RuntimeException e) {
+            log.line("Exception in the shop cycle: " + e);
+            log.trace(e);
+        }
+        playerTick.processGlobalMessages(byIndex());
+        if (timed) {
+            timing.global = timing.split();
+        }
+        // Phase 7, logouts, each player's guarded as upstream's are (Server.java:731-733).
+        for (Player p : byIndex()) {
+            playerTick.guard(p, "logout processing", () -> processLogout(p), false);
+        }
+        if (timed) {
+            timing.logouts = timing.split();
+        }
+        long flushedBefore = flushed;
+        viewUpdater.startUpdates();
+        if (botTransport != null) {
+            botTransport.tickStarted();
+        }
+        SocketTransport.holdWakes();
+        try {
+            updates();
+        } finally {
+            SocketTransport.wakeHeld();
+            if (botTransport != null) {
+                botTransport.flushPoint();
+            }
+        }
+        int[] scenery = viewUpdater.sceneryCounts();
+        if (timed) {
+            timing.updates = timing.split();
+            timing.flushed = flushed - flushedBefore;
+            timing.scenerySettled = scenery[0];
+            timing.sceneryCell = scenery[1];
+            timing.sceneryRegions = scenery[2];
+            timing.sceneryObjects = scenery[3];
+        }
+        // Phase 9, cleanup: Mob.resetAfterUpdate for players and NPCs (GameStateUpdater.java:1285-1291, Mob.java:950-955). The
+        // world feed copies what changed first, its update flags still set.
+        fastrsc.server.feed.FeedRecorder feed = world.feed;
+        boolean sampled = feed != null && feed.begin(world.tick());
+        for (Player p : players) {
+            if (sampled) {
+                feed.player(p);
+            } else if (feed != null) {
+                feed.skipped(p);
+            }
+            p.hasMoved = false;
+            p.spriteChanged = false;
+            p.appearanceChanged = false;
+            p.teleporting = false;
+            p.chat = null;
+            p.pluginChat = false;
+            p.projectile = null;
+            p.damageUpdate = fastrsc.server.model.Mob.NO_DAMAGE;
+            p.actionBubble = -1;
+            p.hpUpdate = -1;
+        }
+        for (int i = 0; i < world.npcCount; i++) {
+            Npc n = world.npcs[i];
+            if (sampled) {
+                feed.npc(i, n);
+            }
+            if (n != null) {
+                n.hasMoved = false;
+                n.spriteChanged = false;
+                n.teleporting = false;
+                n.damageUpdate = fastrsc.server.model.Mob.NO_DAMAGE;
+                n.chat = null;
+                n.pluginChat = false;
+                n.projectile = null;
+            }
+        }
+        if (sampled) {
+            feed.end();
+        }
+        world.events.cleanup();
+        // Phase 10, the combat "vacuum" (Server.java:741-756): an NPC whose combat event stopped while it kept an opponent.
+        for (int i = 0; i < world.npcCount; i++) {
+            Npc n = world.npcs[i];
+            if (n != null && n.combatEvent != null && !n.combatEvent.running() && n.opponent != null) {
+                // Possibly not who killed it: a ranged or magic kill, say (Server.java:749-751).
+                if (n.level[Npc.HITS] <= 0) {
+                    npcDeath.killedBy(n, n.opponent);
+                }
+                combat.resetCombatEvent(n);
+            }
+        }
+        fence(true);
+        inboundTickEnd();
+        checkMembership();
+        computeDigest();
+        if (timed) {
+            timing.cleanup = timing.split();
+            timing.tick = world.tick();
+            timing.players = players.size();
+            timing.npcs = world.npcCount;
+            timing.finish();
+        }
+        // After the tick, before it advances (Server.java:765-770).
+        countdown.afterTick();
+        world.advanceTick();
+        logins.tickDone();
+        return null;
+    }
+
+    /** Phase 8, the update packets, in world-list order (reference Server.java:986-993). */
+    private void updates() {
+        for (Player p : byIndex()) {
+            // A closed channel takes no more packets (Player.java:2547-2549).
+            if (p.logoutQueued) {
+                continue;
+            }
+            try {
+                viewUpdater.sendUpdatePackets(p);
+                // The time-outs run for every player, a deliberate deviation (design §2, U122): upstream's 233 to 235
+                // client changing its appearance gets the keepalive alone (GameStateUpdater.java:63-76), so while the
+                // screen is open it is neither saved nor timed out.
+                fastrsc.server.player.PlayerEvents.updateTimeouts(world, p, this::periodicSave, playerTick.packets().triggers());
+            } catch (RuntimeException e) {
+                if (e instanceof UnsupportedOperationException u) {
+                    world.notBuilt.contain(u, NotBuilt.who(p), "the view update");
+                }
+                // One player's failure is its own: logged, the player forced out, the packet being built lost, the
+                // rest of the tick run (GameStateUpdater.java:88-91).
+                metrics.engineException();
+                log.line("Exception during GameStateUpdater sendUpdatePackets: " + e);
+                log.trace(e);
+                p.out.dropFrame();
+                p.unregister(Player.Force.FORCED, LoginHistory.End.ERROR, "the view update failed");
+            }
+            flush(p, sessionOf.get(p));
+        }
+    }
+
+    /**
+     * A host's fences (record/replay §10.3), under the test capability: each connection's bytes handed to its writer as
+     * the tick starts, after the between-ticks pass, and as it ends, with whether the server has asked to close it.
+     */
+    private void fence(boolean end) {
+        if (!settings.testCapability()) {
+            return;
+        }
+        if (!end) {
+            fencing = new HashMap<>();
+        }
+        for (Connection c : transport.hostConnections()) {
+            long[] f = fencing.computeIfAbsent(c.clientPort(), port -> new long[3]);
+            f[end ? 1 : 0] = c.bytesWritten();
+            f[2] = c.closing() ? 1 : 0;
+        }
+        if (end) {
+            fences = fencing;
+        }
+    }
+
+    /** {@code Player.processLogout}, then {@code World.unregisterPlayer} for a player that logs out this tick. */
+    private void processLogout(Player p) {
+        if (!playerTick.processLogout(p)) {
+            return;
+        }
+        p.logoutMs = world.wallTime();
+        endRecording(p);
+        Session s = sessionOf.get(p);
+        // World.unregisterPlayer: the IP's count of players down, and the connection's packet times dropped
+        // (World.java:893, :907).
+        filter.removeLoggedInPlayer(p.loginIp, p.usernameHash);
+        filter.removePlayerConnection(s.connection);
+        s.connection.write(p.out.take());
+        s.connection.closeAfterWrites();
+        // The "Free channel memory" event, a DelayedEvent of 2500 ms (World.java:895-916, DelayedEvent.java:16), closes the
+        // channel then (Player.java:811-816), dropping what a client further behind has still to take.
+        logoutCloses.add(new LogoutClose(world.tick() + (long) Math.ceil(2500.0 / config.game().gameTick()), s.connection));
+        if (p.sessionLost) {
+            // Another world holds the session: the player leaves unsaved, its account free here.
+            logins.historyClosed(p, null);
+            depart(p);
+            logins.leftUnsaved(p);
+        } else {
+            p.saving = true;
+            logins.queueSave(p, true);
+        }
+    }
+
+    /**
+     * What the login history keeps of a character as a row holds it, on the history's thread: the tile, the combat level
+     * and the total of the max levels, the coins carried and banked, the wealth at the items' default prices (worn,
+     * carried and banked, a noted item at its item's), and {@code total_played} (game ms).
+     */
+    private LoginHistory.Snapshot historySnapshot(fastrsc.server.persist.CharacterRow row) {
+        Integer combat;
+        try {
+            combat = fastrsc.server.view.ViewUpdater.combatLevel(world, row.maxLevel());
+        } catch (UnsupportedOperationException e) {
+            combat = null;
+        }
+        long coins = 0;
+        long wealth = 0;
+        for (List<fastrsc.server.persist.CharacterRow.Slot> slots : List.of(row.inventory(), row.equipment(), row.bank())) {
+            for (fastrsc.server.persist.CharacterRow.Slot slot : slots) {
+                if (slot.id() == COINS) {
+                    coins += slot.amount();
+                }
+                fastrsc.world.defs.ItemDef d = world.image.definitions().item(slot.id());
+                if (d != null) {
+                    wealth += (long) d.defaultPrice() * slot.amount();
+                }
+            }
+        }
+        Long played = row.cache().get("total_played") instanceof Long l ? l : null;
+        return new LoginHistory.Snapshot(row.x(), row.y(), combat,
+                LoginHistory.total(row.maxLevel()), coins, wealth, played);
+    }
+
+    /** {@code ItemId.COINS}. */
+    private static final int COINS = 10;
+
+    /** The store's staff index, or none from a store that keeps none. */
+    private static fastrsc.server.persist.StaffIndex staffIndex(fastrsc.server.persist.CharacterStore store) {
+        try {
+            return new fastrsc.server.persist.StaffIndex(store.staffIndex().join());
+        } catch (java.util.concurrent.CompletionException e) {
+            if (e.getCause() instanceof UnsupportedOperationException) {
+                return new fastrsc.server.persist.StaffIndex(List.of());
+            }
+            throw e;
+        }
+    }
+
+    private static int total(int[] maxLevels) {
+        int t = 0;
+        for (int m : maxLevels) {
+            t += m;
+        }
+        return t;
+    }
+
+    /**
+     * The player as its row stands once its login is stamped or a save of it commits: the staff index then reads what
+     * upstream's players table and its two mute keys would hold (World.java:678, GameDatabase.java:805). A character the
+     * index does not hold yet, made with its account after this world's boot and its CharacterMade not applied here yet,
+     * is put in, and the other worlds are told of it.
+     */
+    private void indexed(Player p) {
+        fastrsc.server.persist.StaffIndex.Entry e = world.staffIndex.byId(p.databaseId);
+        long loginDate = p.loginIp != null ? p.loginStamp : p.lastLogin;
+        String loginIp = p.recordedIp();
+        if (e == null) {
+            e = new fastrsc.server.persist.StaffIndex.Entry(p.databaseId, p.username, p.groupId, 0, loginIp, "0.0.0.0", loginDate,
+                    p.totalLevel(), null, null);
+            world.staffIndex.put(e);
+            backbone.staffElsewhere(new fastrsc.server.social.StaffOrder.CharacterMade(p.databaseId, p.username, p.groupId, loginIp,
+                    "0.0.0.0", loginDate, p.totalLevel(), host.realm()));
+        } else if (!e.username.equals(p.username)) {
+            world.staffIndex.renamed(p.databaseId, p.username);
+        }
+        e.groupId = p.groupId;
+        e.loginDate = loginDate;
+        e.loginIp = loginIp;
+        e.totalLevel = p.totalLevel();
+        e.muteExpires = cacheValue(p.cache.get("mute_expires"));
+        e.globalMute = cacheValue(p.cache.get("global_mute"));
+    }
+
+    /** A cache value as a save writes it (GameDatabase.java:1009-1020): its type and its text; null for none. */
+    private static fastrsc.server.persist.StaffIndex.CacheValue cacheValue(Object v) {
+        if (v == null) {
+            return null;
+        }
+        int type = switch (v) {
+            case Integer i -> 0;
+            case Boolean b -> 2;
+            case Long l -> 3;
+            default -> 1;
+        };
+        return new fastrsc.server.persist.StaffIndex.CacheValue(type, String.valueOf(v));
+    }
+
+    /** {@code World.unregisterPlayer}'s export (World.java:884-890): the session's recording written out and closed. */
+    private void endRecording(Player p) {
+        if (p.pcap == null) {
+            return;
+        }
+        p.out.recorder = null;
+        p.pcap.close();
+        log.line("Wrote out pcap for " + p.username + " at " + p.pcap.file());
+        p.pcap = null;
+    }
+
+    /**
+     * {@code Player.save()}: none while one is already queued (reference Player.java:2759-2769). Asked for by a trade, a
+     * duel, the bank or the auction house, so the save that takes it, this one or the one already queued, is durable.
+     */
+    private void autosave(Player p) {
+        p.durableSave = true;
+        if (p.saving) {
+            p.saveAgain = true;
+            return;
+        }
+        p.saving = true;
+        logins.queueSave(p, false);
+    }
+
+    /** {@code Player.save()} of both at a trade's or a duel's end, which commit together ({@code Logins.together}). */
+    private void autosaveTogether(Player a, Player b) {
+        logins.together(a, b);
+        autosave(a);
+        autosave(b);
+    }
+
+    /** The autosave interval's {@code Player.save()} (GameStateUpdater.java:101-139): a save the store may commit lazily. */
+    private void periodicSave(Player p) {
+        if (p.saving) {
+            return;
+        }
+        p.saving = true;
+        logins.queuePeriodicSave(p);
+    }
+
+    /**
+     * {@code World.getPlayers()}: the players in the world list, by server index, as a list that stays as it was made
+     * when the world list changes; made again only after a player joined or left.
+     */
+    private List<Player> byIndex() {
+        return roster.byIndex();
+    }
+
+    /**
+     * {@code processOutgoingPackets}: the player's frames for this tick, and in lockstep an empty 248 once
+     * they held a view update (reference Player.java:2585-2620).
+     */
+    private void flush(Player p, Session s) {
+        if (p.out.isEmpty()) {
+            return;
+        }
+        boolean bundle = p.out.sentViewUpdate();
+        if (bundle && settings.lockstep()) {
+            p.send(new fastrsc.server.protocol.Outbound.TickEnd());
+        }
+        byte[] bytes = p.out.lend();
+        int length = p.out.lent();
+        flushed += length;
+        s.connection.write(bytes, length, p.out.giveBack);
+    }
+
+    /**
+     * One held join: the player admitted to the world in one step, or not at all (docs/item-integrity.md §15.4).
+     * Upstream's "Login Player" event (LoginRequest.java:144-158) runs inside the event's catch, which logs what it throws
+     * and stops that event (GameTickEvent.java:57-64), and its {@code sendLogin} registers the player and catches what the
+     * rest of it throws (ActionSender.java:2067, :2166-2168), so upstream leaves a player whose join throws in the world
+     * with the login packets sent before the throw and none after. Here every read of the join that can throw on what
+     * the character holds is made first, on the plain data: one that throws publishes nothing, the claim let go unsaved
+     * and the connection closed; any other throw takes the player out at once with a final save of what it is then.
+     * Both are a deliberate deviation (design §2, U161).
+     * A refusal of the port ({@link NotBuilt}) is contained the same way, and stops the tick where refusals stop.
+     * A login whose connection closed before its join is an admission not made ({@link #notAdmitted}).
+     */
+    private void join(Logins.Join j) {
+        Player p = j.player();
+        if (j.session().closed) {
+            notAdmitted(j, "its connection closed first");
+            return;
+        }
+        try {
+            lifecycleFault.accept("admit:validate");
+            validateJoin(p, j.session().connection.hostAddress());
+        } catch (RuntimeException e) {
+            notAdmitted(j, "its join could not be made: " + e);
+            j.session().connection.close();
+            joinFailed(p, e);
+            return;
+        }
+        admitting = p;
+        lostWhileAdmitting = false;
+        try {
+            publish(j);
+        } catch (RuntimeException e) {
+            // Every read that throws on what the row holds was made in the validation. Whatever else throws, the player
+            // leaves at once through the departure, which takes it out of whatever it was put in, with a final save of
+            // what it is now: its join may have changed it (a worn item it no longer meets the levels for taken off).
+            p.out.dropFrame();
+            p.out.discard();
+            p.logoutMs = world.wallTime();
+            p.logoutEnd = LoginHistory.End.ERROR;
+            p.logoutDetail = "the join failed";
+            endRecording(p);
+            Session s = j.session();
+            filter.removeLoggedInPlayer(s.connection.hostAddress(), p.usernameHash);
+            filter.removePlayerConnection(s.connection);
+            s.connection.close();
+            logins.departAtOnce(p);
+            joinFailed(p, e);
+            return;
+        } finally {
+            admitting = null;
+        }
+        if (lostWhileAdmitting) {
+            sessionLost(p, false);
+        }
+    }
+
+    /** The player whose admission is being published, and whether its session was lost meanwhile. */
+    private Player admitting;
+    private boolean lostWhileAdmitting;
+
+    private void joinFailed(Player p, RuntimeException e) {
+        if (e instanceof UnsupportedOperationException u) {
+            world.notBuilt.contain(u, NotBuilt.who(p), "its login");
+        }
+        metrics.engineException();
+        log.line("Exception during the login of player " + p.username + ", closing its session: " + e);
+        log.trace(e);
+    }
+
+    /**
+     * Every read of the join that throws on what the character holds, made on the plain data before anything is
+     * published: the typed cache values the registration and the login packets read (World.java:686-694,
+     * ActionSender.java:2066-2161) and the paths the port refuses.
+     */
+    private void validateJoin(Player p, String ip) {
+        fastrsc.server.player.PlayerEvents.validate(p);
+        worldEntry.validate(p);
+        if (filter.isHostIpMuted(ip) || filter.isHostIpMuted(p.lastIp)) {
+            var _ = fastrsc.server.player.Mutes.muteExpires(p);
+        }
+    }
+
+    /**
+     * For a test, a step of admission or departure reached, which may throw as a fault there would: {@code admit:validate},
+     * {@code admit:tables}, {@code admit:connection}, {@code admit:region}, {@code admit:presence}, {@code admit:events},
+     * {@code admit:entry}, {@code admit:after}, {@code depart:unpublish}.
+     */
+    java.util.function.Consumer<String> lifecycleFault = step -> {};
+
+    /**
+     * A login answered as a success whose admission is not made: its membership gone and its events with it, its host's
+     * count of players down, its claim let go unsaved. Upstream's channel closed before {@code loadingComplete} attached
+     * the player (LoginPacketHandler.java:552-554), so {@code channelUnregistered} never unregisters it
+     * (RSCConnectionHandler.java:144-150), and the join registers a player with no connection, in the world and seen
+     * until the client activity time-out logs it out 30 s on (GameStateUpdater.java:116-118); here it never joins,
+     * a deliberate deviation (design §2, D-closed-before-join).
+     */
+    private void notAdmitted(Logins.Join j, String why) {
+        Player p = j.player();
+        p.membership.ended();
+        world.events.stopPlayer(p);
+        filter.removeLoggedInPlayer(j.session().connection.hostAddress(), p.usernameHash);
+        kicksBeforeJoin.remove(p.usernameHash);
+        log.line("login name=" + p.username + " not joined: " + why);
+        logins.notAdmitted(p);
+    }
+
+    /**
+     * {@code loadingComplete} (LoginPacketHandler.java:546-566 for a custom client, :208-231 for a 235 one, :290-313 for
+     * 196 to 203) and {@code World.registerPlayer} (World.java:672-699), in their order: the player in the world list and
+     * its region, then a custom client's server configs open world entry. An authentic client's ciphers are set first,
+     * both from its login block's keys, and it gets no configs.
+     */
+    private void publish(Logins.Join j) {
+        Player p = j.player();
+        Session s = j.session();
+        int index = roster.freeSlot();
+        lifecycleFault.accept("admit:tables");
+        roster.put(p, index, s, playerTick.packets().friends().peer(p));
+        p.membership.admitted();
+        logins.fence().admitted(p);
+        playerTick.packets().friends().entered(p);
+        // A change of the account committed after its claim read it, which this world took while the player was not yet
+        // here: the join takes the later of the two (docs/account-changes.md §4.6).
+        fastrsc.server.persist.CharacterStore.AccountState later = accountsSeen.get(p.username.toLowerCase(java.util.Locale.ROOT));
+        if (later != null) {
+            accountPlay.taken(p, later);
+        }
+        Long kicked = kicksBeforeJoin.remove(p.usernameHash);
+        if (kicked != null && kicked == store.epochOf(p.usernameHash)) {
+            p.unregister(Player.Force.FORCED, kickEnd(later), null);
+        }
+        metrics.joined(p.profile.family());
+        if (world.inbound != null) {
+            world.inbound.player(world.tick(), world.wallTime(), index, p.databaseId, p.username, p.profile.family().ordinal());
+        }
+        log.line("login name=" + p.username + " ip=" + s.connection.hostAddress() + (settings.clientAddresses().publicOnly()
+                && !fastrsc.server.net.ClientAddresses.isPublic(s.connection.hostAddress()) ? " operator-local" : "") + " client="
+                + p.profile.family().name().toLowerCase(java.util.Locale.ROOT) + " version=" + p.clientVersion + " index=" + index
+                + " online=" + players.size());
+        if (world.loginHistory.keeps()) {
+            p.history = world.loginHistory.next(world.wallTime());
+            world.loginHistory.add(new LoginHistory.Opened(p.history, p.databaseId, p.username, j.client(),
+                    j.reconnect(), p.loginResponse, j.row()));
+        }
+        lifecycleFault.accept("admit:connection");
+        // The login path that ran decides (LoginPacketHandler.java:145, :557): an ISAAC family's keys seed both ciphers, a
+        // family below 178 frames by its version (:377-395, :445-462), and the custom one's player is sent the server configs.
+        fastrsc.server.protocol.ClientProfile.Family family = p.profile.family();
+        fastrsc.server.protocol.Codecs.Framing framing = fastrsc.server.protocol.Codecs.framing(family);
+        if (framing == fastrsc.server.protocol.Codecs.Framing.ISAAC) {
+            s.connection.authentic(new fastrsc.server.protocol.Isaac(p.isaacKeys), fastrsc.server.protocol.Codecs.opcodeCheck(family));
+            p.out.authentic(new fastrsc.server.protocol.Isaac(p.isaacKeys), family);
+        } else if (framing != fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
+            s.connection.plain(framing);
+            p.out.plain(framing, fastrsc.server.protocol.Codecs.generator(family, world));
+        }
+        s.connection.joined(true);
+        s.connection.named(p.username);
+        if (recordSessions) {
+            // initializePcapLogger as the login completes (LoginPacketHandler.java:52-71).
+            p.pcap = fastrsc.server.net.Pcap.start(log.path().getParent(), config.game().serverName(), p.username, p.loginResponse,
+                    p.clientVersion, family == fastrsc.server.protocol.ClientProfile.Family.CUSTOM, config.game().worldNumber(),
+                    s.connection.hostAddress(), log::line);
+            p.out.recorder = p.pcap;
+        }
+        if (framing == fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
+            p.out.raw(configFrame);
+            if (p.pcap != null) {
+                p.pcap.sent(configFrame[2] & 0xFF, configFrame, 3, configFrame.length - 3);
+            }
+        }
+        firstLogin(p);
+        p.busy = false;
+        // registerPlayer writes the login on the account: the clock's seconds (Query.java:15), the wall time,
+        // and the client's IP (World.java:678, PlayerOnlineFlagQuery.java:16-21).
+        p.loginStamp = world.wallTime() / 1000;
+        p.loginIp = s.connection.hostAddress();
+        // Past the logins' test an address not public under public_clients_only is an operator-local account's: its address
+        // is written on the account nowhere, so no match, sanction or webclient-only test sees it, a
+        // deliberate deviation (design §2, D-public-clients).
+        p.operatorLocal = settings.clientAddresses().publicOnly() && !fastrsc.server.net.ClientAddresses.isPublic(p.loginIp);
+        logins.stampLogin(p);
+        indexed(p);
+        lifecycleFault.accept("admit:region");
+        world.regions.moved(p);
+        lifecycleFault.accept("admit:presence");
+        p.announced = true;
+        playerTick.packets().friends().loggedIn(p);
+        lifecycleFault.accept("admit:events");
+        fastrsc.server.player.PlayerEvents.registered(world, p);
+        lifecycleFault.accept("admit:entry");
+        worldEntry.send(p);
+        lifecycleFault.accept("admit:after");
+        fastrsc.server.player.PlayerEvents.joined(world, p, combat, playerTick.packets().items());
+        // A login only, never a bot channel's reattach: the crossing the save caught the player part-way through, run on.
+        world.crossingAtLogin.accept(p);
+        releasedNameExplanation(p);
+        ipMute(p, p.recordedIp());
+    }
+
+    /**
+     * The players online whose address a lifted IP mute of {@code hold}, its key, held: an IPv6 one's whole /56, each player
+     * counted by its /64, a deliberate deviation (design §2, D-ipv6-sanction-prefix).
+     */
+    static List<Player> heldOnline(String hold, Iterable<Player> players) {
+        List<Player> out = new java.util.ArrayList<>();
+        for (Player p : players) {
+            if (fastrsc.server.net.ClientAddresses.sameHold(hold, p.loginIp)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A staff order from another world or an account tool, at this world's tick boundary: a ban's kick as the banning
+     * world gives its own player (GameDatabase.java:467-469), a mute's cache value as {@code setMuteExpires} stores it
+     * (Player.java:1358-1366), for the staff index a character made elsewhere and a name changed elsewhere, and an IP
+     * ban or mute as the filter of the world it was made on has it (RSCPacketFilter.java:198-323).
+     */
+    private void staffOrder(fastrsc.server.social.StaffOrder o) {
+        switch (o) {
+            case fastrsc.server.social.StaffOrder.AccountChanged a -> accountChangedElsewhere(a);
+            case fastrsc.server.social.StaffOrder.RenameParked r -> renameParked(r);
+            case fastrsc.server.social.StaffOrder.Told t -> {
+                Player p = byHash.get(Logins.usernameToHash(t.username()));
+                if (p != null && !p.removed) {
+                    for (String line : t.lines()) {
+                        p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 0, line));
+                    }
+                }
+            }
+            case fastrsc.server.social.StaffOrder.CharacterMade m -> {
+                // This realm's character is the one its name finds; another realm's only stands for an identity the index
+                // has no character of yet (docs/account-changes.md §4.8).
+                if (world.staffIndex.byId(m.id()) == null
+                        && (m.realm().equals(host.realm()) || world.staffIndex.lowerEquals(m.username()) == null)) {
+                    world.staffIndex.put(new fastrsc.server.persist.StaffIndex.Entry(m.id(), m.username(), m.groupId(), 0, m.loginIp(),
+                            m.creationIp(), m.loginDate(), m.totalLevel(), null, null));
+                }
+            }
+            case fastrsc.server.social.StaffOrder.IpSanctioned i -> {
+                if (filter.sanctionedElsewhere(i) && i.mute() && i.until() == 0 && i.world() != host.worldNumber(config.game().worldNumber())) {
+                    // ::ipmute's lift of the mutes of the IP's players online (SuperModerator.java:666-668, narrowed to the
+                    // IP by U109), which the world that lifted it made at the command.
+                    for (Player p : heldOnline(i.host(), players)) {
+                        accountPlay.lift(p);
+                    }
+                }
+            }
+            case fastrsc.server.social.StaffOrder.IpSanctionsCleared c -> filter.clearedElsewhere(c);
+            case fastrsc.server.social.StaffOrder.IpSanctionsReloaded r -> filter.reloadedElsewhere(r);
+            case fastrsc.server.social.StaffOrder.FilterWordsChanged f -> world.wordFilter.changedElsewhere(f);
+        }
+    }
+
+    /**
+     * The play's account state compared with what this world last knew stored, at each tick boundary: what a command,
+     * the engine or a setting changed in play (a group, a mute key) is an account change, written at once and told to
+     * every other world, where upstream writes it at the player's next save (PlayerService.java:82-108,
+     * docs/account-changes.md §4.2): a deliberate deviation (design §2, D-account-state-at-once). The play already holds
+     * it, as upstream's does; the store's answer changes nothing it sees.
+     */
+    private void accountChanges() {
+        for (Player p : List.copyOf(players)) {
+            accountPlay.change(p);
+        }
+        renamesAfterJoins();
+    }
+
+    /**
+     * An account change another world or a tool made, at this world's boundary: its player here takes the state into its
+     * play, as upstream's world sets its own player's group and mute keys (Player.java:1985-1988, :1358-1366), unless a
+     * change of its own play is still being written, after which the latest state applies; a kick of the session this
+     * world holds unregisters it; and for an account not online here, the staff index takes the account's fields.
+     */
+    private void accountChangedElsewhere(fastrsc.server.social.StaffOrder.AccountChanged a) {
+        fastrsc.server.persist.CharacterStore.AccountState s = a.state();
+        if (a.previousName() != null) {
+            accountsSeen.remove(a.previousName().toLowerCase(java.util.Locale.ROOT));
+        }
+        accountsSeen.put(s.username().toLowerCase(java.util.Locale.ROOT), s);
+        if (a.previousName() != null && a.world() != host.worldNumber(config.game().worldNumber())) {
+            // UsernameChange.doChangeUsername's socials (UsernameChange.java:46-73), for this world's players, on every world
+            // but the one that renamed, which has made them.
+            playerTick.packets().friends().renamed(a.previousName(), s.username(), s.formerName().equals("$" + a.previousName()));
+        }
+        long hash = Logins.usernameToHash(s.username());
+        Player p = byHash.get(hash);
+        if (p != null) {
+            if (a.kick()) {
+                p.unregister(Player.Force.FORCED, a.unregisterLater() ? LoginHistory.End.KICKED : kickEnd(s), null);
+                if (a.unregisterLater()) {
+                    manualUnregister(hash);
+                }
+            }
+            accountPlay.taken(p, s);
+            for (String line : a.lines()) {
+                p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 0, line));
+            }
+            return;
+        }
+        if (a.kick()) {
+            // A kick of the session this world's claim holds, its player not yet joined: the join meets it.
+            kicksBeforeJoin.put(hash, a.heldEpoch());
+        }
+        fastrsc.server.persist.StaffIndex.Entry e = world.staffIndex.lowerEquals(a.previousName() != null ? a.previousName() : s.username());
+        if (e == null) {
+            return;
+        }
+        if (a.previousName() != null) {
+            world.staffIndex.renamed(e.id, s.username());
+        }
+        e.groupId = s.rank();
+        e.banned = s.banned();
+        e.muteExpires = cacheValue(s.keys().get("mute_expires"));
+        e.globalMute = cacheValue(s.keys().get("global_mute"));
+    }
+
+    /**
+     * A rename another world parked with this one, which held the session (docs/account-changes.md §4.9): its player here
+     * at that epoch is told the lines and renamed after its final save, as upstream renames its own player
+     * (Moderator.java:605-617, PlayerService.java:102-105). A claim here at that epoch whose player has not joined yet
+     * keeps it until the join. A session that moved on since, the player gone, relogged or hopped, has the rename asked
+     * again, which parks it where the session is now, or makes it if no world holds it; the world making it moves its
+     * own players' lists, as the issuer's world does for a rename it makes. One the store parks straight back at the
+     * epoch this world asked about, which nothing here holds (a session whose claim's answer was lost, until the store
+     * releases it, or a player's logout still being written), is asked again after {@link #RENAME_BOUNCE_PAUSE_MS}, not
+     * at every delivery.
+     */
+    private void renameParked(fastrsc.server.social.StaffOrder.RenameParked r) {
+        long hash = Logins.usernameToHash(r.rename().oldName());
+        Player p = byHash.get(hash);
+        long epoch = store.epochOf(hash);
+        if (epoch == r.heldEpoch() && p == null) {
+            renamesAsked.remove(r.rename());
+            renamesBeforeJoin.add(r);
+            return;
+        }
+        if (epoch != r.heldEpoch() || p.removed) {
+            Long asked = renamesAsked.get(r.rename());
+            if (asked != null && asked == r.heldEpoch()) {
+                if (renamesBounced.isEmpty()) {
+                    renamesBouncedAt = world.gameTime() + RENAME_BOUNCE_PAUSE_MS;
+                }
+                renamesBounced.add(r);
+                return;
+            }
+            askAgain(r);
+            return;
+        }
+        renamesAsked.remove(r.rename());
+        for (String line : r.lines()) {
+            p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 0, line));
+        }
+        // Made against the character this world holds, whatever the issuer named.
+        fastrsc.server.persist.CharacterStore.Rename n = r.rename();
+        fastrsc.server.persist.CharacterStore.Rename mine = new fastrsc.server.persist.CharacterStore.Rename(p.databaseId, n.oldName(),
+                n.newName(), n.formerName(), n.formerHash(), n.changeType(), n.timeSec(), n.whoChanged(), n.reason());
+        p.usernameChangePending = () -> renamedAtLogout(p, mine, r.issuer());
+    }
+
+    /** The renames parked with a claim here whose player had not joined, each looked at again at every boundary. */
+    private void renamesAfterJoins() {
+        if (!renamesBeforeJoin.isEmpty()) {
+            List<fastrsc.server.social.StaffOrder.RenameParked> waiting = List.copyOf(renamesBeforeJoin);
+            renamesBeforeJoin.clear();
+            waiting.forEach(this::renameParked);
+        }
+        if (!renamesBounced.isEmpty() && world.gameTime() >= renamesBouncedAt) {
+            List<fastrsc.server.social.StaffOrder.RenameParked> due = List.copyOf(renamesBounced);
+            renamesBounced.clear();
+            due.forEach(this::askAgain);
+        }
+    }
+
+    /** {@code r} asked of the store again, which parks it where the session is now or makes it; the epoch it was at kept. */
+    private void askAgain(fastrsc.server.social.StaffOrder.RenameParked r) {
+        renamesAsked.put(r.rename(), r.heldEpoch());
+        // The rename logs its own failure; its future is for a caller that waits on it.
+        var _ = world.sql.rename(r.rename(), fastrsc.server.persist.CharacterStore.Renaming.park(r.lines(), r.issuer()), () -> {}, o -> {
+            if (o != fastrsc.server.persist.CharacterStore.Renamed.PARKED) {
+                renamesAsked.remove(r.rename());
+            }
+            renamedHere(r.rename(), o, r.issuer());
+        });
+    }
+
+    /**
+     * {@code UsernameChange.doChangeUsername} (UsernameChange.java:34-82) for a rename parked here: nothing until the
+     * player's save is its logout's; then the store, the change made at this world's time, and once it is made the
+     * socials of this world's players and its indexes. A player that hopped meanwhile has it parked where it plays now.
+     */
+    private void renamedAtLogout(Player p, fastrsc.server.persist.CharacterStore.Rename r, String issuer) {
+        if (!p.unregistering) {
+            world.log(r.oldName() + " name change attempted to process while still online, aborted.");
+            return;
+        }
+        world.log("Processing name change for " + r.oldName() + " to " + r.newName());
+        fastrsc.server.persist.CharacterStore.Rename now = new fastrsc.server.persist.CharacterStore.Rename(r.characterId(), r.oldName(),
+                r.newName(), r.formerName(), r.formerHash(), r.changeType(), world.wallTime() / 1000, r.whoChanged(), r.reason());
+        var _ = world.sql.rename(now, fastrsc.server.persist.CharacterStore.Renaming.atLogout(store.epochOf(p.usernameHash)), () -> {},
+                o -> renamedHere(now, o, issuer));
+    }
+
+    /**
+     * What this world does once a rename parked with it is made: {@code UsernameChange.doChangeUsername}'s socials of its
+     * players and its staff index (UsernameChange.java:46-73), which no notification does on the world that made it, and
+     * its line to the staff member who asked (:79-81), on whichever world holds them now, upstream's world telling its own
+     * command user: a deliberate deviation (design §2, D-account-target-elsewhere). A rename not made is logged; one
+     * parked again is the new holder's to make.
+     */
+    private void renamedHere(fastrsc.server.persist.CharacterStore.Rename r, fastrsc.server.persist.CharacterStore.Renamed o,
+            String issuer) {
+        switch (o) {
+            case MADE -> {
+                world.nameChanged.renamed(r.oldName(), r.newName(), r.formerName(), r.changeType() == 3);
+                fastrsc.server.persist.StaffIndex.Entry e = world.staffIndex.lowerEquals(r.oldName());
+                if (e != null) {
+                    world.staffIndex.renamed(e.id, r.newName());
+                }
+                if (!issuer.isEmpty()) {
+                    backbone.staffEverywhere(new fastrsc.server.social.StaffOrder.Told(issuer,
+                            List.of("@red@" + r.oldName() + "@whi@ was successfully renamed to @cya@" + r.newName())));
+                }
+            }
+            case PARKED -> {}
+            default -> world.log(r.oldName() + " was not renamed to " + r.newName() + ": " + o);
+        }
+    }
+
+    /**
+     * Upstream's "Manual Unregister Player" event after a {@code ::kick} (Moderator.java:1057-1068): a second on, the
+     * player of {@code hash}, should it still be here, unregistered at once.
+     */
+    private void manualUnregister(long hash) {
+        world.events.add(new fastrsc.server.event.GameEvent(null, "Manual Unregister Player", fastrsc.server.event.GameEvent.Dedup.ALLOW_MULTIPLE,
+                (long) Math.ceil(1000.0 / world.gameTick)) {
+            @Override
+            protected void run() {
+                Player forced = byHash.get(hash);
+                if (forced != null) {
+                    world.unregisterPlayer.accept(forced);
+                }
+                stop();
+            }
+        });
+    }
+
+    /** The renames parked with this world's claims whose players had not joined at their arrival. */
+    private final List<fastrsc.server.social.StaffOrder.RenameParked> renamesBeforeJoin = new ArrayList<>();
+    /** How long a rename the store parked straight back here waits before it is asked again, in game time. */
+    static final long RENAME_BOUNCE_PAUSE_MS = 5_000;
+    /** Each rename this world asked the store again, with the epoch it had been parked here at. */
+    private final Map<fastrsc.server.persist.CharacterStore.Rename, Long> renamesAsked = new HashMap<>();
+    /** The renames the store parked straight back here, asked again once {@link #renamesBouncedAt} has passed. */
+    private final List<fastrsc.server.social.StaffOrder.RenameParked> renamesBounced = new ArrayList<>();
+    private long renamesBouncedAt;
+
+    /** The latest account change this world took of each account another world or a tool changed, by name lowered. */
+    private final java.util.Map<String, fastrsc.server.persist.CharacterStore.AccountState> accountsSeen = new java.util.HashMap<>();
+
+    /** The login history's end of an account change's kick: a ban while the account's state holds one, else a kick. */
+    private LoginHistory.End kickEnd(fastrsc.server.persist.CharacterStore.AccountState s) {
+        return s != null && (s.banned() == -1 || s.banned() > world.wallTime()) ? LoginHistory.End.BANNED
+                : LoginHistory.End.KICKED;
+    }
+
+    /** A kick for each session a claim here took before its player joined, by username hash: the session's epoch. */
+    private final java.util.Map<Long, Long> kicksBeforeJoin = new java.util.HashMap<>();
+
+    /**
+     * {@code sendReleasedNameExplanation} (ActionSender.java:2171-2182), after the login's own lines (LoginRequest.java:149):
+     * a login by a name taken from the account, released or inappropriate, is told the name it has now.
+     */
+    private void releasedNameExplanation(Player p) {
+        String why = switch (p.usernameChangeType) {
+            case 3 -> "@cya@Your account was deemed inactive and the name claimed by someone else.";
+            case 1 -> "@cya@Your account name was deemed inappropriate and has been changed.";
+            default -> null;
+        };
+        if (why == null) {
+            return;
+        }
+        p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 3, why));
+        p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 3, "@cya@Your username is now @ora@" + p.username
+                + "@cya@ but can be changed with @mag@::rename"));
+        p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 3, "@cya@Log in with your new username to stop receiving this message."));
+    }
+
+    /**
+     * The "Login Player" event's last step (LoginRequest.java:150-156): a player unmuted whose current or last IP is
+     * muted takes that mute's end, the current IP's first, as {@code setMuteExpires} stores it in both keys
+     * (Player.java:1358-1361).
+     */
+    private void ipMute(Player p, String currentIp) {
+        boolean current = filter.isHostIpMuted(currentIp);
+        boolean last = filter.isHostIpMuted(p.lastIp);
+        if ((current || last) && fastrsc.server.player.Mutes.muteExpires(p) == 0) {
+            Long until = filter.ipMuteOf(current ? currentIp : p.lastIp);
+            p.cache.put("mute_expires", until);
+            p.cache.put("global_mute", until);
+        }
+    }
+
+    /**
+     * A first login lands on tutorial island, or where players respawn with arrive_lumbridge, and opens the appearance
+     * screen (LoginPacketHandler.java:95-100, :565-568).
+     */
+    private void firstLogin(Player p) {
+        if (p.lastLogin != 0L) {
+            return;
+        }
+        if (config.retro().arriveLumbridge()) {
+            p.x = config.custom().respawnLocationX();
+            p.y = config.custom().respawnLocationY();
+        } else {
+            p.x = 216;
+            p.y = 744;
+        }
+        p.changingAppearance = true;
+    }
+
+    /**
+     * A save refused because another world holds the session (design §8): the player is let go with no further write.
+     * Refused at its logout, the player left the world as its row was taken, and its session ends as lost; refused
+     * before, it is logged out at once, between ticks, its logout's resets and confirm as any forced logout's, and leaves
+     * without the logout's save: it runs no more ticks here, where whatever it did would be lost or held twice.
+     */
+    private void sessionLost(Player p, boolean logout) {
+        if (logout) {
+            // The close went with the save just refused: the session ended as lost, its figures never stored.
+            if (p.closedHistory != null) {
+                world.loginHistory.add(new LoginHistory.Closed(p.closedHistory, p.logoutMs, LoginHistory.End.SESSION_LOST,
+                        "the logout's save was refused: another world holds the session", null, p.x, p.y, p.maxLevel.clone()));
+            }
+            return;
+        }
+        if (p == admitting) {
+            // Lost while its admission publishes it (a store answer within the join, where the game thread waits): it
+            // leaves once it is wholly in the world, so nothing of the admission runs after its departure.
+            lostWhileAdmitting = true;
+            return;
+        }
+        if (!p.membership.inWorld() || p.sessionLost) {
+            return;
+        }
+        p.sessionLost = true;
+        p.unregisterForced(LoginHistory.End.SESSION_LOST);
+        if (!p.logoutQueued) {
+            playerTick.guard(p, "logout processing", () -> processLogout(p), false);
+        }
+    }
+
+    /**
+     * The departure (docs/item-integrity.md §15.4): the player out of every structure of the world at once, its membership
+     * gone, so its events are stopped and no new one is taken. {@code PlayerSaveRequest.logoutSaveSuccess} (reference
+     * PlayerSaveRequest.java:63-79) in its order, at the pass that takes the logout's row rather than at the commit: the
+     * player leaves its region and the world list, which sets its index to -1 (EntityList.java:117-121), as a duel or
+     * trade partner still pointing at it reads it, then its friends are told. Each step takes the player out of what it
+     * is in and does nothing for what it is not, and every step runs whatever one before it threw, so an admission
+     * stopped part way leaves through it too. A departing player's items on the ground keep it as their source until its
+     * final save is answered.
+     */
+    private void depart(Player p) {
+        boolean listed = roster.has(p);
+        boolean announced = p.announced;
+        p.membership.ended();
+        p.loggedIn = false;
+        p.announced = false;
+        RuntimeException first = null;
+        for (Runnable step : new Runnable[] {
+            () -> lifecycleFault.accept("depart:unpublish"),
+            () -> {
+                if (listed && !p.removed) {
+                    metrics.left(p.profile.family());
+                    log.line("logout name=" + p.username + (p.sessionLost ? " unsaved" : "") + " online=" + (players.size() - 1));
+                }
+            },
+            () -> world.events.stopPlayer(p),
+            () -> filter.removeLoggedInPlayer(p.loginIp, p.usernameHash),
+            () -> {
+                p.removed = true;
+                if (!p.departing) {
+                    p.source.gone();
+                }
+            },
+            () -> world.regions.remove(p),
+            () -> {
+                // The friend index holds the player by its index, so it lets it go before the index does.
+                if (listed) {
+                    playerTick.packets().friends().left(p);
+                }
+            },
+            () -> roster.take(p, playerTick.packets().friends().peer(p)),
+            () -> {
+                if (announced) {
+                    playerTick.packets().friends().loggedOut(p);
+                }
+            },
+        }) {
+            try {
+                step.run();
+            } catch (RuntimeException e) {
+                if (first == null) {
+                    first = e;
+                }
+            }
+        }
+        if (first != null) {
+            log.line("ALERT the departure of " + p.username + " threw, its every step run all the same: " + first);
+            log.trace(first);
+        }
+    }
+
+    /**
+     * At each tick's end: every structure of the world agrees on who is in it (docs/item-integrity.md §15.4). A
+     * disagreement is a bug of the lifecycle, and fails fast ({@link #failFast}). A departing player's containers changed
+     * since its final row stop the tick under the test capability; live, where only a write through a reference held
+     * from before the player left can do it, and the write is lost as upstream's is, they are an alert, once a player.
+     */
+    private void checkMembership() {
+        if (!checkMembership) {
+            return;
+        }
+        List<String> changed = new ArrayList<>();
+        List<String> wrong = membershipDisagreements(changed);
+        if (!changed.isEmpty()) {
+            if (settings.testCapability()) {
+                wrong.addAll(changed);
+            } else {
+                for (String c : changed) {
+                    if (alertedChanged.add(c)) {
+                        log.line("ALERT " + c + ": the write is lost");
+                        membershipFailures.add(c);
+                    }
+                }
+            }
+        }
+        if (wrong.isEmpty()) {
+            return;
+        }
+        membershipFailures.addAll(wrong);
+        List<Player> named = new ArrayList<>();
+        for (fastrsc.server.login.Fence.Entry e : logins.fence().entries()) {
+            if (e.hold() != fastrsc.server.login.Fence.Hold.IN_WORLD) {
+                named.add(e.player);
+            }
+        }
+        failFast("the world's structures disagree on who is in it: " + wrong, null, named);
+    }
+
+    /** The changed containers already alerted, live. */
+    private final java.util.Set<String> alertedChanged = new java.util.HashSet<>();
+
+    /** Whether each tick's end checks the membership: on every world but one a test turns it off for. */
+    boolean checkMembership = true;
+    /** What the checks of a live test found, for it to look at. */
+    final List<String> membershipFailures = new ArrayList<>();
+
+    /** What every structure of the world says of who is in it, where they disagree: empty when they agree. */
+    List<String> membershipDisagreements() {
+        List<String> changed = new ArrayList<>();
+        List<String> wrong = membershipDisagreements(changed);
+        wrong.addAll(changed);
+        return wrong;
+    }
+
+    /** {@link #membershipDisagreements()}, a departing player's containers changed since its final row in {@code changed}. */
+    private List<String> membershipDisagreements(List<String> changed) {
+        List<String> wrong = new ArrayList<>(roster.disagreements());
+        wrong.addAll(logins.orphanedFinals());
+        fastrsc.server.player.Friends friends = playerTick.packets().friends();
+        if (friends.indexedCount() != players.size()) {
+            wrong.add(friends.indexedCount() + " in the friend index, " + players.size() + " in the world list");
+        }
+        for (Player p : players) {
+            if (!friends.indexed(p)) {
+                wrong.add(p.username + " not in the friend index at its index");
+            }
+        }
+        for (fastrsc.server.login.Fence.Entry e : logins.fence().entries()) {
+            Player p = e.player;
+            boolean in = roster.has(p);
+            switch (e.hold()) {
+                case LOADED -> {
+                    if (in || p.membership.state() != fastrsc.server.model.player.Membership.State.LOADED) {
+                        wrong.add(p.username + " fenced as loaded, " + p.membership.state() + (in ? ", in the world list" : ""));
+                    }
+                }
+                case IN_WORLD -> {
+                    if (!in || !p.membership.inWorld()) {
+                        wrong.add(p.username + " fenced in the world, " + p.membership.state() + (in ? "" : ", not in the world list"));
+                    }
+                }
+                case DEPARTING -> {
+                    if (in || p.membership.live() || !p.removed || p.region >= 0) {
+                        wrong.add(p.username + " departing, " + p.membership.state() + (in ? ", in the world list" : "")
+                                + (p.region >= 0 ? ", in a region" : ""));
+                    }
+                    if (e.row() != null && !logins.holdsAsRow(p, e.row())) {
+                        changed.add(p.username + " departing, its containers changed since its final row");
+                    }
+                    if (world.events.playerEvents(p).stream().anyMatch(fastrsc.server.event.GameEvent::running)) {
+                        wrong.add(p.username + " departing, with an event running");
+                    }
+                    if (p.trade.active || p.duel.active) {
+                        wrong.add(p.username + " departing, in a trade or a duel");
+                    }
+                }
+            }
+        }
+        for (Player p : players) {
+            if (logins.fence().of(p) == null) {
+                wrong.add(p.username + " in the world, its account not fenced");
+            }
+        }
+        return wrong;
+    }
+
+    private void computeDigest() {
+        if (!settings.testCapability()) {
+            return;
+        }
+        List<Streams.Row> rows = world.streams.drawn(true);
+        long[] hashes = digest.compute(world, players, rows, market);
+        lastRows = rows;
+        lastDigest = Digest.encode(world.tick(), world.wallTime(), hashes, rows);
+    }
+
+    // ---- the host's calls ----
+
+    /** Waits for the reported input (wroteOn, closedOn), then runs one tick; false if it did not finish in time. */
+    public boolean tickOnce(long timeoutMs) throws InterruptedException {
+        requireTestCapability();
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+        if (!awaitInput(deadline)) {
+            return false;
+        }
+        try {
+            call(this::tick, Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
+    private boolean awaitInput(long deadline) throws InterruptedException {
+        while (true) {
+            boolean ready = true;
+            for (Map.Entry<Integer, Long> e : wrote.entrySet()) {
+                Connection c = transport.connectionFrom(transport.port(), e.getKey());
+                if (c == null || (c.bytesHandled() < e.getValue() && !c.closed())) {
+                    ready = false;
+                    break;
+                }
+            }
+            if (ready) {
+                for (Integer port : new ArrayList<>(closing.keySet())) {
+                    Connection c = transport.connectionFrom(transport.port(), port);
+                    if (c == null || !c.closed()) {
+                        ready = false;
+                        break;
+                    }
+                    closing.remove(port);
+                    wrote.remove(port);
+                    // The host is done with it: the system may hand its client port to a later connection.
+                    transport.forget(transport.port(), port);
+                }
+            }
+            if (ready) {
+                return true;
+            }
+            if (System.nanoTime() >= deadline) {
+                return false;
+            }
+            Thread.sleep(0, 200_000);
+        }
+    }
+
+    /** The accept ordinal of the connection from {@code clientPort} to the game port, which every host's client reaches. */
+    public int awaitAccepted(int clientPort, long timeoutMs) throws InterruptedException {
+        requireTestCapability();
+        Connection c = transport.awaitAccepted(transport.port(), clientPort, timeoutMs);
+        return c == null ? -1 : c.ordinal();
+    }
+
+    public void wroteOn(int clientPort, long totalBytes) {
+        requireTestCapability();
+        wrote.put(clientPort, totalBytes);
+    }
+
+    public void closedOn(int clientPort) {
+        requireTestCapability();
+        closing.put(clientPort, true);
+    }
+
+    public byte[] digest() {
+        requireTestCapability();
+        return lastDigest;
+    }
+
+    /**
+     * The last finished tick's fences for the connection from {@code clientPort}: the bytes handed to its writer when the
+     * tick started (after the between-ticks pass) and when it ended, and 1 when the server had asked to close it by the
+     * end, else 0; {@code {-1, -1, 0}} for a port no tick has seen.
+     */
+    public long[] fences(int clientPort) {
+        requireTestCapability();
+        long[] f = fences.get(clientPort);
+        return f == null ? new long[] {-1, -1, 0} : f.clone();
+    }
+
+    public String dump() throws TimeoutException {
+        requireTestCapability();
+        return call(() -> digest.dump(world, players, lastRows, market), 60_000);
+    }
+
+    /**
+     * The saved characters' digests, as the reference's {@code recordTo(null)} writes its SAVED records
+     * (record/replay §10.4, §10.6): every player online saved first, then every stored character loaded
+     * and digested. JSON, by username: the mask of the categories present and their hashes in order.
+     * Bank presets are digested as the reference's SQLite store reads them back, none: its load runs the
+     * query through {@code JDBCDatabase.executeQuery}, which closes the statement before the consumer
+     * reads (JDBCDatabase.java:33-62), and a closed sqlite-jdbc result set answers {@code next()} false
+     * (SqliteGameDatabase.java:168-187). Upstream on MySQL reads them (MySqlGameDatabase.java:746-788), as
+     * this store does.
+     */
+    public String saved() throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            logins.saveNow(byIndex(), (p, e) -> {
+                throw e;
+            });
+            // The game log rows asked for so far written too, which the writer would drain within its second, so the
+            // deployment's rows a harness digests after SAVED are the same on every run.
+            world.gameLogs.flush();
+            StringBuilder out = new StringBuilder("{");
+            for (Player p : logins.offlinePlayers()) {
+                for (int k = 0; k < Player.BANK_PRESETS; k++) {
+                    java.util.Arrays.fill(p.presetInventory[k], null);
+                    java.util.Arrays.fill(p.presetEquipment[k], null);
+                }
+                long[] h = digest.saved(world, p);
+                int mask = 0;
+                StringBuilder hashes = new StringBuilder();
+                for (int c = 0; c < h.length; c++) {
+                    if (h[c] != 0) {
+                        mask |= 1 << c;
+                        hashes.append(hashes.length() == 0 ? "" : ",").append('"').append(String.format("%016x", h[c])).append('"');
+                    }
+                }
+                out.append(out.length() == 1 ? "" : ",").append('"').append(p.username).append("\":{\"mask\":").append(mask)
+                        .append(",\"hashes\":[").append(hashes).append("]}");
+            }
+            return out.append('}').toString();
+        }, 60_000);
+    }
+
+    /** Keys the streams from {@code seed}, every stream from counter 0, then redraws the PID order. */
+    public void seed(long seed) throws TimeoutException {
+        requireTestCapability();
+        call(() -> {
+            world.streams.seed(seed);
+            world.pid.init(world.streams);
+            return null;
+        }, 60_000);
+    }
+
+    /** The host's calls, the digest and the dump exist only under the test capability (design §5). */
+    private void requireTestCapability() {
+        if (!settings.testCapability()) {
+            throw new IllegalStateException("needs test_capability");
+        }
+    }
+
+    /**
+     * Ticks on the live driver from now on, for a world without lockstep. A tick that throws is logged and the
+     * next one follows, as upstream's tick catches what it throws and advances regardless (Server.java:757-770).
+     */
+    public void startLiveTicks() {
+        startLiveTicks(-1, 0);
+    }
+
+    /**
+     * {@link #startLiveTicks()} with this world's ticks at {@code slot} of {@code slots} evenly spaced instants within a
+     * tick ({@code LiveTicks}), {@code slots} 0 for the instant it starts.
+     */
+    public void startLiveTicks(int slot, int slots) {
+        if (settings.lockstep()) {
+            throw new IllegalStateException("a lockstep world ticks only when its host asks");
+        }
+        fastrsc.server.tick.LiveTicks.Ticks driven = new fastrsc.server.tick.LiveTicks.Ticks() {
+            @Override
+            public void tick(long dueNanos) {
+                onGameThread(() -> liveTick(dueNanos));
+            }
+
+            @Override
+            public void skip(long ticks) {
+                metrics.skipped(ticks);
+                onGameThread(() -> {
+                    world.skipTicks(ticks);
+                    return null;
+                });
+            }
+
+            @Override
+            public long currentTick() {
+                return world.tick();
+            }
+
+            @Override
+            public void late(long tick, long slipNanos, long durationNanos) {
+                metrics.late();
+            }
+        };
+        java.util.function.Consumer<String> behind = line -> {
+            log.line(line);
+            // sendMonitoringWarning (Server.java:964-980): each warning to the monitoring webhook too.
+            world.opsEvents.accept(new fastrsc.server.ops.OpsEvent.ServerBehind(java.time.Instant.now(), config.game().serverName(), line));
+        };
+        liveTicks = slots == 0
+                ? new fastrsc.server.tick.LiveTicks(driven, System::nanoTime, config.game().gameTick(), behind)
+                : new fastrsc.server.tick.LiveTicks(driven, System::nanoTime, config.game().gameTick(), slot, slots, behind);
+        // A pcap log stamps each packet with the wall clock as the game thread takes it (Pcap.record).
+        quietReads = !recordSessions;
+        liveTicks.start();
+        metrics.register();
+        loginPasses = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
+                r -> Thread.ofPlatform().name(config.game().serverName() + " : LoginThread").daemon().unstarted(r));
+        loginPasses.scheduleAtFixedRate(() -> {
+            if (loginPassQueued.compareAndSet(false, true)) {
+                inbox.add((Runnable) () -> {
+                    loginPassQueued.set(false);
+                    if (fatal == null) {
+                        logins.runBetweenTicks();
+                    }
+                });
+            }
+        }, 0, 50, TimeUnit.MILLISECONDS);
+    }
+
+    private void onGameThread(Callable<Void> work) {
+        try {
+            call(work, 60_000);
+        } catch (TimeoutException | RuntimeException e) {
+            log.line("live tick: " + e);
+        }
+    }
+
+    private Void liveTick(long dueNanos) {
+        long before = world.tick();
+        fastrsc.server.feed.FeedRecorder feed = world.feed;
+        long allocatedAtStart = feed != null ? THREADS.getCurrentThreadAllocatedBytes() : 0;
+        long start = System.nanoTime();
+        try {
+            tick();
+        } catch (Throwable t) {
+            metrics.engineException();
+            log.line("exception in server tick: " + t);
+            log.trace(t);
+            crashReport("tick-exception", "an exception in the server tick", t, null);
+        }
+        if (world.tick() == before) {
+            world.advanceTick();
+            logins.tickDone();
+        }
+        world.lastTickNanos = System.nanoTime() - start;
+        tickTimes.add(world.lastTickNanos);
+        metrics.tick(world.lastTickNanos, players.size());
+        if (feed != null && feed == world.feed) {
+            long allocated = THREADS.getCurrentThreadAllocatedBytes();
+            feed.timed(before, world.lastTickNanos, start - dueNanos,
+                    allocatedAtStart < 0 || allocated < 0 ? -1 : allocated - allocatedAtStart, players.size());
+        }
+        summary(world.lastTickNanos);
+        return null;
+    }
+
+    /** The game thread's allocation counter, about 20 ns a read; -1 where the JVM keeps none. */
+    private static final com.sun.management.ThreadMXBean THREADS =
+            (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+
+    /** The summary's minute so far: ticks, their total and longest durations, and the counts at its start. Game thread. */
+    private long summaryTicks;
+    private long summaryNanos;
+    private long summaryMax;
+    private long[] summaryFrom = new long[7];
+
+    /** Once a minute of ticks, one line of what the minute held, for an operator grepping the log. */
+    private void summary(long nanos) {
+        summaryTicks++;
+        summaryNanos += nanos;
+        summaryMax = Math.max(summaryMax, nanos);
+        if (summaryTicks < 60_000 / config.game().gameTick()) {
+            return;
+        }
+        long[] now = {metrics.loginsAccepted(), metrics.savedCount(fastrsc.server.ops.WorldMetrics.Saved.WRITTEN),
+                metrics.savedCount(fastrsc.server.ops.WorldMetrics.Saved.UNREACHABLE) + metrics.savedCount(fastrsc.server.ops.WorldMetrics.Saved.FAILED),
+                metrics.notBuiltCount(), metrics.pluginExceptions() + metrics.engineExceptions(), metrics.lateCount(),
+                metrics.skippedCount()};
+        log.line(String.format(java.util.Locale.ROOT, "summary players=%d ticks=%d mean_ms=%.1f max_ms=%.1f late=%d skipped=%d logins=%d"
+                + " saves=%d save_failures=%d not_built=%d exceptions=%d", players.size(), summaryTicks, summaryNanos / 1e6 / summaryTicks,
+                summaryMax / 1e6, now[5] - summaryFrom[5], now[6] - summaryFrom[6], now[0] - summaryFrom[0], now[1] - summaryFrom[1],
+                now[2] - summaryFrom[2], now[3] - summaryFrom[3], now[4] - summaryFrom[4]));
+        summaryFrom = now;
+        summaryTicks = 0;
+        summaryNanos = 0;
+        summaryMax = 0;
+    }
+
+    /** The sessions the pre-login pass holds, for a test; game thread. */
+    int sessionsHeld() {
+        return preLogin.sessionsHeld();
+    }
+
+    /** The world, for a test on the game thread ({@link #call}). */
+    GameWorld world() {
+        return world;
+    }
+
+    /** The player in the world list with this name, ignoring case, or null; for a test on the game thread. */
+    Player online(String username) {
+        for (Player p : players) {
+            if (p.username.equalsIgnoreCase(username)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** The world's store, for a test reading what a request wrote. */
+    fastrsc.server.persist.CharacterStore storeForTest() {
+        return store;
+    }
+
+    /**
+     * A programming bug found in memory (a save row that cannot be built, the world's structures disagreeing on who is in
+     * it): under the test capability the tick stops at once; live, the world fails fast with a controlled stop. It ticks
+     * no more and takes no more packets or logins; every player is written but the ones {@code Logins} holds unwritable
+     * and those whose saves go with theirs, so nothing passed between them is written on one side alone; an alert names
+     * the bug; and the process exits with {@link #FATAL_STATUS} for its supervisor to start the realm again,
+     * a deliberate deviation (design §2, D-fail-fast).
+     */
+    void failFast(String why, Throwable e, List<Player> involved) {
+        if (settings.testCapability()) {
+            throw new IllegalStateException(why, e);
+        }
+        if (fatal != null) {
+            return;
+        }
+        fatal = why;
+        log.line("ALERT stopping the world for a programming bug: " + why + (e == null ? "" : ": " + e));
+        if (e != null) {
+            log.trace(e);
+        }
+        crashReport("fail-fast", why, e, involved);
+        Thread.ofPlatform().name("fail-fast").start(() -> {
+            try {
+                stop(true);
+            } finally {
+                exit.accept(FATAL_STATUS);
+            }
+        });
+    }
+
+    /**
+     * A crash report of {@code why} ({@link fastrsc.server.ops.CrashReports}), on the game thread as the failure leaves
+     * the world: the state of {@code involved} (every player for null) and of their regions, and their last packets; an
+     * alert names its path. Nothing on a world without reports (the test capability's).
+     */
+    private void crashReport(String kind, String why, Throwable e, List<Player> involved) {
+        if (crashReports == null) {
+            return;
+        }
+        if (world.inbound != null) {
+            world.inbound.flush();
+        }
+        String state;
+        String inbound;
+        try {
+            state = crashState(why, involved);
+        } catch (RuntimeException x) {
+            state = "the state could not be read: " + x + "\n";
+        }
+        try {
+            inbound = crashInbound(involved);
+        } catch (RuntimeException x) {
+            inbound = "the packets could not be read: " + x + "\n";
+        }
+        java.nio.file.Path at = crashReports.write(kind, why, e, world.tick(), state, inbound);
+        if (at != null) {
+            log.line("ALERT crash report written: " + at);
+        }
+    }
+
+    private String crashState(String why, List<Player> involved) {
+        StringBuilder b = new StringBuilder();
+        b.append("world ").append(config.game().serverName()).append(" at tick ").append(world.tick()).append(": ").append(players.size())
+                .append(" in the world\n");
+        java.util.Map<fastrsc.server.login.Fence.Hold, Integer> holds = new java.util.EnumMap<>(fastrsc.server.login.Fence.Hold.class);
+        for (fastrsc.server.login.Fence.Entry e : logins.fence().entries()) {
+            holds.merge(e.hold(), 1, Integer::sum);
+        }
+        b.append("fenced: ").append(holds).append("\n");
+        if (involved == null) {
+            return b.toString();
+        }
+        java.util.Set<Integer> regions = new java.util.TreeSet<>();
+        for (Player p : involved) {
+            b.append('\n').append(playerState(p));
+            if (p.region >= 0) {
+                regions.add(p.region);
+            }
+        }
+        for (int r : regions) {
+            b.append("\nregion ").append(r).append(":");
+            for (Player q = world.regions.firstPlayer(r); q != null; q = q.regionNext) {
+                b.append(' ').append(q.username).append('@').append(q.x).append(',').append(q.y);
+            }
+            b.append('\n');
+        }
+        return b.toString();
+    }
+
+    private String playerState(Player p) {
+        StringBuilder b = new StringBuilder();
+        fastrsc.server.login.Fence.Entry e = logins.fence().of(p);
+        b.append("player ").append(p.username).append(" (character ").append(p.databaseId).append(")\n");
+        b.append("  membership ").append(p.membership.state()).append(", fence ").append(e == null ? "none" : e.hold())
+                .append(e == null ? "" : e.asked() ? ", final save with the store" : "")
+                .append(e != null && e.row() != null ? ", final row taken" : "").append('\n');
+        b.append("  index ").append(p.index).append(", at ").append(p.x).append(',').append(p.y).append(", region ").append(p.region)
+                .append(", loggedIn ").append(p.loggedIn).append(", removed ").append(p.removed).append(", departing ").append(p.departing)
+                .append(", logoutQueued ").append(p.logoutQueued).append(", sessionLost ").append(p.sessionLost).append(", saving ")
+                .append(p.saving).append('\n');
+        b.append("  inventory ").append(items(p.inventory)).append('\n');
+        b.append("  equipment ").append(items(java.util.Arrays.asList(p.equipment))).append('\n');
+        b.append("  bank ").append(items(p.bank)).append('\n');
+        b.append("  trade with ").append(p.trade.recipient == null ? "none" : p.trade.recipient.username).append(p.trade.active ? " (open)" : "")
+                .append(", duel with ").append(p.duel.recipient == null ? "none" : p.duel.recipient.username).append(p.duel.active ? " (open)" : "")
+                .append('\n');
+        b.append("  saves go with ");
+        for (Player q : logins.goesWith(p)) {
+            if (q != p) {
+                b.append(q.username).append(' ');
+            }
+        }
+        b.append("\n  events");
+        for (fastrsc.server.event.GameEvent ev : world.events.playerEvents(p)) {
+            b.append(' ').append(ev.name()).append(ev.running() ? "" : " (stopped)").append(';');
+        }
+        b.append("\n  cache ").append(new java.util.TreeMap<>(p.cache)).append('\n');
+        return b.toString();
+    }
+
+    private static String items(List<fastrsc.server.model.player.Item> items) {
+        StringBuilder b = new StringBuilder("[");
+        for (fastrsc.server.model.player.Item it : items) {
+            if (it != null) {
+                b.append(b.length() == 1 ? "" : ", ").append(it.id).append('x').append(it.amount).append(it.noted ? " noted" : "")
+                        .append(it.wielded ? " worn" : "");
+            }
+        }
+        return b.append(']').toString();
+    }
+
+    private String crashInbound(List<Player> involved) {
+        if (world.inbound == null) {
+            return "no packets kept\n";
+        }
+        java.util.Map<Long, Player> by = new java.util.HashMap<>();
+        for (Player p : involved != null ? involved : players) {
+            by.put(p.databaseId, p);
+        }
+        java.util.Map<Long, Integer> families = new java.util.HashMap<>();
+        java.util.Map<Long, String> names = new java.util.HashMap<>();
+        java.util.ArrayDeque<fastrsc.server.ops.InboundRecords.Packet> kept = new java.util.ArrayDeque<>();
+        try {
+            fastrsc.server.ops.InboundRecords.read(new java.io.ByteArrayInputStream(world.inbound.ringBytes()), r -> {
+                if (r instanceof fastrsc.server.ops.InboundRecords.Player q) {
+                    families.put(q.databaseId(), q.family());
+                    names.put(q.databaseId(), q.name());
+                } else if (r instanceof fastrsc.server.ops.InboundRecords.Packet k && (involved == null || by.containsKey(k.databaseId()))) {
+                    kept.add(k);
+                    // Every player's packets are the last ones only, so the report stays small and quick to write.
+                    if (involved == null && kept.size() > EVERYONES_PACKETS) {
+                        kept.removeFirst();
+                    }
+                }
+            });
+        } catch (java.io.IOException e) {
+            return "the ring could not be read: " + e + "\n";
+        }
+        StringBuilder b = new StringBuilder();
+        fastrsc.server.ops.InboundLogWriter writer = world.inbound.writer();
+        b.append(kept.size()).append(" packets from the ring of ").append(world.inbound.capacity() / (1024 * 1024)).append(" MB")
+                .append(involved == null ? ", every player's, the last " + EVERYONES_PACKETS + " at most" : ", of the players involved")
+                .append(writer == null ? "; no log on disk" : "; on disk, " + writer.segment() + " and the segments before it in "
+                        + writer.dir()).append('\n');
+        for (fastrsc.server.ops.InboundRecords.Packet k : kept) {
+            Player p = by.get(k.databaseId());
+            int family = p != null ? p.profile.family().ordinal() : families.getOrDefault(k.databaseId(), -1);
+            String name = p != null ? p.username : names.getOrDefault(k.databaseId(), "#" + k.databaseId());
+            b.append(k.tick()).append(' ').append(name).append(' ').append(fastrsc.server.ops.InboundRecords.show(k, family, inboundConfig()))
+                    .append('\n');
+        }
+        return b.toString();
+    }
+
+    /** The world's flags a reader of its inbound log parses some opcodes by ({@link fastrsc.server.ops.InboundRecords}). */
+    private int inboundConfig() {
+        return (config.bank().wantBankNotes() ? fastrsc.server.ops.InboundRecords.BANK_NOTES : 0)
+                | (config.custom().wantDropX() ? fastrsc.server.ops.InboundRecords.DROP_X : 0)
+                | (config.custom().wantEquipmentTab() ? fastrsc.server.ops.InboundRecords.EQUIPMENT_TAB : 0);
+    }
+
+    /** The inbound log at a tick's end: a new segment's players named in it, and its writer handed what has waited. */
+    private void inboundTickEnd() {
+        if (world.inbound == null) {
+            return;
+        }
+        fastrsc.server.ops.InboundLogWriter w = world.inbound.writer();
+        if (w != null && w.rosterWanted()) {
+            for (Player p : byIndex()) {
+                world.inbound.player(world.tick(), world.wallTime(), p.index, p.databaseId, p.username, p.profile.family().ordinal());
+            }
+        }
+        world.inbound.tickEnd(world.wallTime());
+    }
+
+    /** The chunks the inbound log's game thread and writer share: 64 of 256 KB, 16 MB, about two minutes at Kimchi's rate. */
+    private static final int INBOUND_CHUNKS = 64;
+
+    /** The most of every player's packets a report holds. */
+    private static final int EVERYONES_PACKETS = 20_000;
+
+    /** The world's crash reports; null under the test capability, whose failures stop the tick instead. */
+    private fastrsc.server.ops.CrashReports crashReports;
+    /** Takes the world's log off the carrier watch's, so a world stopped is told nothing more. */
+    private Runnable unwatch;
+
+    /** {@code EX_SOFTWARE}: the exit status of a world that failed fast. */
+    public static final int FATAL_STATUS = 70;
+    /** {@code EX_TEMPFAIL}: the exit status of a process whose world was fenced. */
+    public static final int FENCED_STATUS = 75;
+    /** What the world failed fast for; null while it has not. */
+    private volatile String fatal;
+    /** Where a world that failed fast exits: the process's exit for a world of its own, nothing for an embedded one. */
+    public volatile java.util.function.IntConsumer exit = status -> {};
+
+    /** Whether the world failed fast. */
+    public boolean failedFast() {
+        return fatal != null;
+    }
+
+    /** The player whose admission is being published, for a test's fault hook. */
+    Player admittingForTest() {
+        return admitting;
+    }
+
+    /** {@code p}'s session refused by the store as another world's, as a store answer would, for a test on the game thread. */
+    void loseSessionForTest(Player p) {
+        sessionLost(p, false);
+    }
+
+    /** The players in the world list, for a test on the game thread ({@link #call}). */
+    int onlineCountForTest() {
+        return players.size();
+    }
+
+    /** The world's logins and saves, for a test on the game thread ({@link #call}). */
+    Logins loginsForTest() {
+        return logins;
+    }
+
+    /** The world's combat, for a test on the game thread ({@link #call}). */
+    fastrsc.server.combat.Combat combatForTest() {
+        return combat;
+    }
+
+    /** The world's friends and ignores, for a test on the game thread ({@link #call}). */
+    fastrsc.server.player.Friends friendsForTest() {
+        return playerTick.packets().friends();
+    }
+
+    /** The triggers the world's packets dispatch to, for a test on the game thread ({@link #call}). */
+    fastrsc.server.action.Triggers triggersForTest() {
+        return playerTick.packets().triggers();
+    }
+
+    /** How long the live ticks took on the game thread. */
+    public fastrsc.server.tick.TickTimes tickTimes() {
+        return tickTimes;
+    }
+
+    @Override
+    public void close() {
+        stop(true);
+    }
+
+    /** Stops without saving anyone, as a fenced world must (design §8): what it holds is no longer its to write. */
+    public void halt() {
+        stop(false);
+    }
+
+    /** {@code isShuttingDown}: the world's countdown has run out, so its host is to stop it (Server.java:320-329). */
+    public boolean shuttingDown() {
+        return countdown.shuttingDown();
+    }
+
+    /** {@code isRestarting}: the countdown that ran out was a restart's, so its host is to boot the world again. */
+    public boolean restarting() {
+        return countdown.restarting();
+    }
+
+    /**
+     * {@code ::update}'s countdown on this world, called from outside a command (a stop of the JVM, an operator's tool):
+     * its players shown "The server will be shutting down for updates in …" with {@code reason} after ": % %" when one is
+     * given (Admins.java:891-920, Server.java:169-194), then the shutdown, after which the world's host stops it. Runs on
+     * the game thread between ticks; false, and nothing started, while a countdown runs already or the world is stopping.
+     */
+    @CheckResult
+    public boolean update(int seconds, String reason) throws TimeoutException {
+        if (stopping) {
+            return false;
+        }
+        String message = Countdown.updateMessage(seconds, reason);
+        return call(() -> {
+            if (countdown.timeUntilShutdown() >= 0) {
+                return false;
+            }
+            log.line("Server update requested from outside the game: " + seconds + " s");
+            countdown.shutdownWithMessage(seconds, message);
+            return true;
+        }, 60_000);
+    }
+
+    /**
+     * {@code ::restart}'s countdown on this world (Server.java:1012-1042), called from outside a command: no message, the
+     * system update shown, then the host boots the world again. False while a countdown runs already.
+     */
+    public boolean restart(int seconds) throws TimeoutException {
+        if (stopping) {
+            return false;
+        }
+        return call(() -> countdown.restart(seconds), 60_000);
+    }
+
+    /**
+     * A stop of the JVM with {@code stop_countdown_seconds}: {@link #update} with no reason, unless a countdown runs
+     * already, then a wait until it runs out. False, and no wait, without the setting or without live ticks to run the
+     * countdown.
+     */
+    @CheckResult
+    public boolean countDownToStop() {
+        int seconds = settings.stopCountdownSeconds();
+        if (seconds == 0 || liveTicks == null || stopping) {
+            return false;
+        }
+        try {
+            // False: a countdown runs already, which stops the world as this one would.
+            var _ = update(seconds, "");
+        } catch (TimeoutException | RuntimeException e) {
+            log.line("could not start the stop's countdown: " + e);
+            return false;
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds + 60L);
+        while (!countdown.shuttingDown() && !stopping && System.nanoTime() < deadline) {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return true;
+    }
+
+    private synchronized void stop(boolean save) {
+        countdown.deregister();
+        metrics.deregister();
+        if (liveTicks != null) {
+            liveTicks.stop();
+        }
+        if (loginPasses != null) {
+            loginPasses.shutdownNow();
+        }
+        if (stopping) {
+            return;
+        }
+        try {
+            call(() -> {
+                // Server.stop's unloadPlayers first (Server.java:590, World.java:432-437): everyone still in the world logs
+                // out, its confirm written and its connection closed behind it.
+                for (Player p : save ? byIndex() : List.<Player>of()) {
+                    if (!p.logoutQueued) {
+                        p.logoutEnd = countdown.restarting() ? LoginHistory.End.SERVER_RESTART
+                                : LoginHistory.End.SERVER_STOP;
+                        p.logoutDetail = null;
+                        p.logoutMs = world.wallTime();
+                        playerTick.logoutNow(p);
+                        Session s = sessionOf.get(p);
+                        if (s != null) {
+                            s.connection.write(p.out.take());
+                            s.connection.closeAfterWrites();
+                        }
+                    }
+                }
+                // The clans, the auction house's last pass, then the final save of everyone still online, as the
+                // shutdown's forced unregisters save each (World.java:439-462).
+                if (save) {
+                    playerTick.packets().clans().shutdown();
+                }
+                if (save && market != null) {
+                    // A world failing fast starts no auction house operation: one could write a player held unwritable.
+                    if (fatal == null) {
+                        market.process();
+                    }
+                    market.settleForStop(STOP_AUCTION_WAIT_MS);
+                }
+                List<Player> last = new ArrayList<>();
+                if (save) {
+                    last.addAll(byIndex());
+                    // Those that left the world with their final save not yet answered: their rows as they left.
+                    last.addAll(logins.departingPlayers());
+                }
+                logins.saveAtStop(last);
+                for (Player p : byIndex()) {
+                    endRecording(p);
+                }
+                stopping = true;
+                return null;
+            }, 60_000);
+        } catch (TimeoutException | RuntimeException e) {
+            stopping = true;
+            gameThread.interrupt();
+        }
+        if (botTransport != null) {
+            botTransport.close();
+        }
+        transport.close();
+        if (recordSessions) {
+            fastrsc.server.net.Pcap.drain(10_000);
+        }
+        // Server.stop (Server.java:609-611): what the Discord service still holds sent once more.
+        world.opsEvents.close();
+        if (workers != null) {
+            workers.shutdownNow();
+        }
+        if (world.inbound != null) {
+            world.inbound.close();
+        }
+        world.gameLogs.close();
+        world.loginHistory.close();
+        if (worldFeed != null) {
+            worldFeed.close();
+        }
+        store.close();
+        try {
+            gameThread.join(10_000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (save) {
+            world.audit.close();
+        } else {
+            world.audit.halt();
+        }
+        playersPerIp.close();
+        host.close();
+        if (unwatch != null) {
+            unwatch.run();
+        }
+        log.close();
+    }
+}

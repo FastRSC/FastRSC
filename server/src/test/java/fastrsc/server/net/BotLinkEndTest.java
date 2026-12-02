@@ -1,0 +1,120 @@
+package fastrsc.server.net;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * How a bot link's end is told: one line naming its first cause, its lifetime, channels, bytes and last write; and a writer
+ * that fails for any reason ends the link rather than leave it reading with nothing written.
+ * A deliberate deviation (design §2, D-bot-transport).
+ */
+class BotLinkEndTest {
+
+    private final List<String> lines = new CopyOnWriteArrayList<>();
+    private final CountDownLatch pipeClosed = new CountDownLatch(1);
+    private BotTransport transport;
+
+    private BotLink link(BotLink.Pipe pipe) {
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 15, 64, List.of(), true, 1);
+        transport = new BotTransport(s, e -> {}, () -> 0, lines::add, new BotTransport.Hooks() {
+            public int world() {
+                return 1;
+            }
+
+            public byte[] configFrame() {
+                return new byte[0];
+            }
+
+            public void reattach(Connection c, Consumer<Boolean> done) {
+                done.accept(false);
+            }
+        }, () -> null, a -> false);
+        return new BotLink(transport, pipe, "127.0.0.1", false, false);
+    }
+
+    /** A pipe whose reads wait for its close, then end; its writes go to {@code write}. */
+    private BotLink.Pipe pipe(Consumer<Integer> write) {
+        return new BotLink.Pipe() {
+            public int read(byte[] buf, int off, int len) throws java.io.IOException {
+                try {
+                    pipeClosed.await();
+                } catch (InterruptedException e) {
+                    throw new java.io.InterruptedIOException();
+                }
+                return -1;
+            }
+
+            public void write(byte[] b, int len) {
+                write.accept(len);
+            }
+
+            public void flush() {}
+
+            public void close() {
+                pipeClosed.countDown();
+            }
+        };
+    }
+
+    @AfterEach
+    void close() {
+        transport.close();
+    }
+
+    private String endLine() throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            for (String l : lines) {
+                if (l.contains(" ended after ")) {
+                    return l;
+                }
+            }
+            Thread.sleep(10);
+        }
+        throw new AssertionError("no end line in 5 s: " + lines);
+    }
+
+    @Test
+    void a_writer_that_throws_ends_the_link_and_the_end_line_says_so() throws Exception {
+        BotLink l = link(pipe(n -> {
+            throw new IllegalStateException("a broken encoder");
+        }));
+        l.start();
+        l.control(BotWire.PING, new BotWire.Out(10).uv(1));
+        l.flushPoint();
+        assertTrue(pipeClosed.await(5, TimeUnit.SECONDS), "the link closed");
+        String line = endLine();
+        assertTrue(line.matches("bot link " + l.id + " from 127\\.0\\.0\\.1 ended after \\d+ s: the writer failed:"
+                + " java\\.lang\\.IllegalStateException: a broken encoder;.*"), line);
+        assertEquals(1, lines.stream().filter(x -> x.contains(" ended after ")).count(), "told once");
+    }
+
+    @Test
+    void a_link_killed_names_its_cause_its_channels_and_what_it_wrote() throws Exception {
+        long[] written = new long[1];
+        BotLink l = link(pipe(n -> written[0] += n));
+        l.start();
+        l.control(BotWire.PING, new BotWire.Out(10).uv(1));
+        l.flushPoint();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (l.stats(System.nanoTime()).bytesOut() == 0 && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        BotTransport.LinkStats stats = l.stats(System.nanoTime());
+        assertEquals(written[0], stats.bytesOut());
+        assertEquals(0, stats.writingNanos(), "no write under way");
+        l.kill("nothing read in 45 s");
+        l.kill("a second cause, not told");
+        String line = endLine();
+        assertTrue(line.matches("bot link \\d+ from 127\\.0\\.0\\.1 ended after \\d+ s: nothing read in 45 s; 0 channels, 0 KiB out, 0 KiB in,"
+                + " last write \\d+ ms ago"), line);
+    }
+}

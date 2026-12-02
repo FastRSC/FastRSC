@@ -1,0 +1,106 @@
+import {useSyncExternalStore, type MouseEvent} from "react";
+
+/**
+ * The page's routes, as the website serves them (fastrsc.web.Home.ROUTES, the staff pages among them, the browser client's
+ * page, fastrsc.web.SiteBoot.CLIENT, and the launcher's and runners' sign-in, SiteBoot.LINK): the location's path, moved by the history API
+ * without a reload.
+ */
+export type Route =
+    | {page: "home"}
+    | {page: "worlds"; realm: string}
+    | {page: "lastWorlds"}
+    | {page: "play"; world: number}
+    | {page: "client"}
+    | {page: "characters"; id: number | null}
+    | {page: "account"}
+    | {page: "login"}
+    | {page: "hiscores"; realm: string | null}
+    | {page: "news"}
+    | {page: "welcome"}
+    | {page: "link"}
+    | {page: "info"; path: "/faq" | "/rules"}
+    | {page: "staff"; staff: StaffRoute};
+
+/** A staff page: the search, a player by an account's name or by the user's id, the staff rows, the IP bans and mutes. */
+export type StaffRoute =
+    {view: "search"} | {view: "player"; account: string} | {view: "user"; id: number} | {view: "audit"} | {view: "ips"};
+
+function parseStaff(rest: string): StaffRoute | null {
+    if (rest === "" || rest === "/") return {view: "search"};
+    if (rest === "/audit" || rest === "/audit/") return {view: "audit"};
+    if (rest === "/ips" || rest === "/ips/") return {view: "ips"};
+    const m = /^\/(p|u)\/([^/]+)\/?$/.exec(rest);
+    if (!m) return null;
+    if (m[1] === "p") return {view: "player", account: decodeURIComponent(m[2])};
+    return /^\d+$/.test(m[2]) ? {view: "user", id: Number(m[2])} : null;
+}
+
+export function parse(path: string): Route {
+    if (path === "/faq" || path === "/rules") return {page: "info", path};
+    if (path === "/play/web" || path === "/play/web/") return {page: "client"};
+    if (path === "/staff" || path.startsWith("/staff/")) {
+        const staff = parseStaff(path.slice("/staff".length));
+        return staff ? {page: "staff", staff} : {page: "home"};
+    }
+    if (path === "/link") return {page: "link"};
+    const m = /^\/(worlds|play|characters|account|login|hiscores|news|welcome)(?:\/([^/]+))?\/?$/.exec(path);
+    if (!m) return {page: "home"};
+    const [, page, arg] = m;
+    if (page === "worlds") return arg ? {page: "worlds", realm: decodeURIComponent(arg)} : {page: "lastWorlds"};
+    if (page === "play" && arg && /^\d+$/.test(arg)) return {page: "play", world: Number(arg)};
+    if (page === "characters") return {page: "characters", id: arg && /^\d+$/.test(arg) ? Number(arg) : null};
+    if (page === "account" && !arg) return {page: "account"};
+    if (page === "login" && !arg) return {page: "login"};
+    if (page === "hiscores") return {page: "hiscores", realm: arg ? decodeURIComponent(arg) : null};
+    if (page === "news" && !arg) return {page: "news"};
+    if (page === "welcome" && !arg) return {page: "welcome"};
+    return {page: "home"};
+}
+
+const listeners = new Set<() => void>();
+
+function subscribe(changed: () => void): () => void {
+    listeners.add(changed);
+    addEventListener("popstate", changed);
+    return () => {
+        listeners.delete(changed);
+        removeEventListener("popstate", changed);
+    };
+}
+
+/** The path and query now. */
+export function useLocation(): string {
+    return useSyncExternalStore(subscribe, () => location.pathname + location.search);
+}
+
+export function navigate(to: string, replace = false): void {
+    if (to === location.pathname + location.search + location.hash) return;
+    if (replace) history.replaceState(null, "", to);
+    else history.pushState(null, "", to);
+    for (const l of listeners) l();
+    showHash();
+}
+
+/** The element the address's `#` names, scrolled to once the page has drawn it (a route's content comes a frame late). */
+export function showHash(): void {
+    const id = location.hash.slice(1);
+    if (id === "") return;
+    requestAnimationFrame(() =>
+        requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({block: "start"})),
+    );
+}
+
+/** Whether a link's click is a plain one: not one asking for a new tab or window, nor one already handled. */
+export const plainClick = (e: MouseEvent<HTMLAnchorElement>): boolean =>
+    !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
+/** A link's click as a route change, unless the click asks for a new tab or window. */
+export function follow(e: MouseEvent<HTMLAnchorElement>): void {
+    if (!plainClick(e)) return;
+    const href = e.currentTarget.getAttribute("href");
+    if (!href?.startsWith("/") || href.startsWith("/map") || href.startsWith("/api") || href.startsWith("/play/web")) {
+        return;
+    }
+    e.preventDefault();
+    navigate(href);
+}

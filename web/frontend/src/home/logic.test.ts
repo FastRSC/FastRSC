@@ -1,0 +1,383 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import type {Account, World} from "./api.ts";
+import {
+    afterWelcome,
+    ago,
+    browserName,
+    requestedAgo,
+    codeChars,
+    sinceUse,
+    defaultWorld,
+    lasted,
+    nextAccount,
+    detectOs,
+    filterRows,
+    floorPoint,
+    hiscoreTableOf,
+    hiscoreTableParam,
+    hiscoreTables,
+    launcherFor,
+    pageLinks,
+    playAs,
+    playHref,
+    rows,
+    safeReturn,
+    sanction,
+    skillNames,
+    sortWorlds,
+    nextShots,
+    shotFaded,
+    type Shots,
+    tickHealth,
+    loadText,
+    worldLoad,
+    worldNameExtra,
+} from "./logic.ts";
+
+function world(n: number, players: number | null, p50: number | null, live = true): World {
+    return {
+        world: n,
+        realm: "radium",
+        name: String(n),
+        live,
+        players,
+        full: false,
+        tickMs: 640,
+        tick: p50 == null ? null : {p50Ms: p50, p95Ms: p50 * 2},
+        browser: false,
+    };
+}
+
+void test("a sign-in's request is just now, then minutes ago", () => {
+    assert.equal(requestedAgo(0), "just now");
+    assert.equal(requestedAgo(59), "just now");
+    assert.equal(requestedAgo(60), "1 min ago");
+    assert.equal(requestedAgo(5 * 60 + 30), "5 min ago");
+    assert.equal(requestedAgo(-3), "just now", "a clock behind is now");
+});
+
+void test("worlds sort by players, load or number, the ones down last", () => {
+    const ws = [world(1, 5, 40), world(2, 300, 200), world(3, null, null, false), world(4, 300, 90)];
+    assert.deepEqual(
+        sortWorlds(ws, "players").map((w) => w.world),
+        [2, 4, 1, 3],
+    );
+    assert.deepEqual(
+        sortWorlds(ws, "load").map((w) => w.world),
+        [1, 4, 2, 3],
+    );
+    assert.deepEqual(
+        sortWorlds(ws, "world").map((w) => w.world),
+        [1, 2, 4, 3],
+    );
+});
+
+void test("a tick's health is its median's share of the tick", () => {
+    assert.equal(tickHealth(world(1, 1, 100)), "good");
+    assert.equal(tickHealth(world(1, 1, 200)), "slow");
+    assert.equal(tickHealth(world(1, 1, 400)), "bad");
+    assert.equal(tickHealth(world(1, 1, null)), "none");
+    assert.equal(tickHealth(world(1, null, 10, false)), "none");
+});
+
+const NOW = 1_800_000_000_000;
+
+function account(id: number, name: string, chars: [string, number, number | null, number][]): Account {
+    return {
+        id,
+        name,
+        createdMs: 0,
+        characters: chars.map(([realm, total, world, seen], i) => ({
+            realm,
+            id: id * 10 + i,
+            totalLevel: total,
+            combatLevel: 3,
+            questPoints: 0,
+            online: world == null ? null : {world, worldName: String(world)},
+            lastSeenMs: seen,
+            lastWorld: world ?? null,
+        })),
+    };
+}
+
+void test("characters filter by name and online, and sort online first by last seen", () => {
+    const all = rows([
+        account(1, "Mossy", [["radium", 1204, 2, NOW]]),
+        account(2, "Pebble", [["radium", 140, null, NOW - 60_000]]),
+        account(3, "Moss", [["radium", 612, null, NOW - 7_200_000]]),
+        account(4, "Pebbles", [["radium", 0, null, 0]]),
+    ]);
+    assert.deepEqual(
+        filterRows(all, "", false, "seen").map((c) => c.account),
+        ["Mossy", "Pebble", "Moss", "Pebbles"],
+    );
+    assert.deepEqual(
+        filterRows(all, "peb", false, "name").map((c) => c.account),
+        ["Pebble", "Pebbles"],
+    );
+    assert.deepEqual(
+        filterRows(all, "", true, "level").map((c) => c.account),
+        ["Mossy"],
+    );
+    assert.deepEqual(
+        filterRows(all, "", false, "level").map((c) => c.totalLevel),
+        [1204, 612, 140, 0],
+    );
+});
+
+void test("by last seen, a character never logged in sorts by when its account was made", () => {
+    const fresh = {...account(3, "Fresh", [["radium", 0, null, 0]]), createdMs: NOW - 1000};
+    const all = rows([account(1, "Mossy", [["radium", 1204, null, NOW - 60_000]]), fresh]);
+    assert.deepEqual(
+        filterRows(all, "", false, "seen").map((c) => c.account),
+        ["Fresh", "Mossy"],
+    );
+});
+
+void test("last seen, in the largest whole unit", () => {
+    assert.equal(ago(0, NOW), "—");
+    assert.equal(ago(NOW - 20_000, NOW), "now");
+    assert.equal(ago(NOW - 5 * 60_000, NOW), "5 m");
+    assert.equal(ago(NOW - 3 * 3_600_000, NOW), "3 h");
+    assert.equal(ago(NOW - 12 * 86_400_000, NOW), "12 d");
+    assert.equal(lasted(NOW - 20_000, NOW), "0 m");
+    assert.equal(lasted(NOW - 90 * 60_000, NOW), "1 h");
+});
+
+void test("a character's skills by the world's order, the extra two only where both are", () => {
+    assert.equal(skillNames(18).at(-1), "thieving");
+    assert.deepEqual(skillNames(20).slice(18), ["runecraft", "harvesting"]);
+    assert.deepEqual(skillNames(19).slice(17), ["thieving", null]);
+});
+
+void test("the system a browser says it is", () => {
+    assert.equal(detectOs("Mozilla/5.0 (X11; Linux x86_64)"), "linux");
+    assert.equal(detectOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "windows");
+    assert.equal(detectOs("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)"), "macos");
+    assert.equal(detectOs("Mozilla/5.0 (Linux; Android 14)"), null);
+    assert.equal(detectOs("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"), null);
+});
+
+void test("a system's launcher, and the world a realm's page opens on", () => {
+    assert.equal(
+        launcherFor("linux"),
+        "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
+    );
+    assert.equal(
+        launcherFor("windows"),
+        "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip",
+    );
+    assert.equal(launcherFor(null), null);
+    const ws = [world(1, 5, 40), world(2, 300, 200), world(3, null, null, false)];
+    assert.equal(defaultWorld([1, 2, 3], ws), 2);
+    assert.equal(defaultWorld([3], ws), 3, "none live: the first");
+    assert.equal(defaultWorld([1, 2], null), 1);
+    assert.equal(defaultWorld([], ws), null);
+});
+
+void test("a tile on the ground floor's image, mirrored west to east", () => {
+    const f = {width: 1008, floorHeight: 944};
+    assert.deepEqual(floorPoint(0, 0, f), {x: 1007.5 / 1008, y: 0.5 / 944});
+    assert.deepEqual(floorPoint(1007, 943, f), {x: 0.5 / 1008, y: 943.5 / 944});
+    assert.equal(floorPoint(10, 944, f), null);
+});
+
+void test("a sanction in force, a ban first", () => {
+    const none = {bannedUntil: 0, muteExpires: 0, globalMute: 0};
+    assert.equal(sanction(none, NOW), null);
+    assert.deepEqual(sanction({...none, bannedUntil: -1}, NOW), {kind: "Banned", until: null, reason: null});
+    assert.deepEqual(sanction({...none, bannedUntil: NOW + 1, banReason: "botting"}, NOW), {
+        kind: "Banned",
+        until: NOW + 1,
+        reason: "botting",
+    });
+    assert.deepEqual(sanction({...none, muteExpires: NOW + 1, banReason: "botting"}, NOW), {
+        kind: "Muted",
+        until: NOW + 1,
+        reason: null,
+    });
+    assert.equal(sanction({...none, muteExpires: NOW - 1}, NOW), null);
+});
+
+void test("a card's shots: the shown map's dots refreshed, another box faded in over it, or held", () => {
+    const a = {box: [0, 0, 10, 10], players: [1, 1]};
+    const a2 = {box: [0, 0, 10, 10], players: [2, 2]};
+    const b = {box: [50, 50, 60, 60], players: [55, 55]};
+    const none: Shots = {slots: [null, null], front: 0, fading: false};
+    const first = nextShots(none, a, false);
+    assert.deepEqual(first, {slots: [a, null], front: 0, fading: false}, "the first shot shown at once");
+    assert.deepEqual(nextShots(first, a2, false).slots, [a2, null], "the same box: its dots refreshed");
+    const toB = nextShots(first, b, false);
+    assert.deepEqual(toB, {slots: [a, b], front: 0, fading: true}, "another: the hidden map moved to it");
+    assert.deepEqual(shotFaded(toB), {slots: [a, b], front: 1, fading: false}, "then in front");
+    assert.deepEqual(
+        nextShots(toB, a2, false),
+        {slots: [a2, b], front: 0, fading: false},
+        "the shown box again before the fade: the fade called off, its dots refreshed",
+    );
+    assert.equal(shotFaded(first), first);
+    assert.equal(nextShots(first, b, true), first, "held: another box passed over");
+    assert.deepEqual(nextShots(first, a2, true).slots, [a2, null], "and its own dots still refreshed");
+});
+
+void test("the hiscores' tables: Overall, Fighting, then each skill after hits, the extra two where the realm has them", () => {
+    const authentic = hiscoreTables(18).map((t) => t.label);
+    assert.deepEqual(authentic.slice(0, 4), ["Overall", "Fighting", "Ranged", "Prayer"]);
+    assert.equal(authentic.length, 16);
+    assert.ok(!authentic.includes("Attack") && !authentic.includes("Hits"));
+    assert.deepEqual(hiscoreTables(20).slice(-2), [
+        {key: "skill:18", label: "Runecrafting", skill: "runecraft"},
+        {key: "skill:19", label: "Harvesting", skill: "harvesting"},
+    ]);
+    assert.equal(hiscoreTables(18)[1].key, "skill:3");
+});
+
+void test("page links: the first, the last, and two either side, gaps marked", () => {
+    assert.deepEqual(pageLinks(1, 1), [1]);
+    assert.deepEqual(pageLinks(1, 4), [1, 2, 3, 4]);
+    assert.deepEqual(pageLinks(4, 7), [1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(pageLinks(1, 20), [1, 2, 3, 4, 5, null, 20]);
+    assert.deepEqual(pageLinks(4, 20), [1, 2, 3, 4, 5, null, 20]);
+    assert.deepEqual(pageLinks(5, 20), [1, null, 4, 5, 6, null, 20]);
+    assert.deepEqual(pageLinks(10, 20), [1, null, 9, 10, 11, null, 20]);
+    assert.deepEqual(pageLinks(17, 20), [1, null, 16, 17, 18, 19, 20]);
+    assert.deepEqual(pageLinks(20, 20), [1, null, 16, 17, 18, 19, 20]);
+    for (let p = 1; p <= 200; p++) assert.equal(pageLinks(p, 200).length, 7, `page ${p} of 200`);
+});
+
+void test("a row's Play: the browser client on the world given, as the character", () => {
+    assert.equal(playHref(1002, 21), "/play/web?world=1002&character=21");
+    assert.equal(playHref(null, 21), "/play/web?character=21");
+});
+
+void test("a world's load: its median tick's share of its tick, else the realm's; a whole percentage", () => {
+    const w = world(1, 1, 166.4);
+    assert.equal(loadText(worldLoad(w)), "26%");
+    assert.equal(loadText(worldLoad({...w, tickMs: null}, 430)), "39%", "the realm's tick where the world says none");
+    assert.equal(loadText(worldLoad({...w, tickMs: null})), "—");
+    assert.equal(loadText(worldLoad({...w, tick: null})), "—");
+    assert.equal(tickHealth({...w, tickMs: null}, 320), "bad");
+});
+
+void test("a world's name says only what its realm and number do not", () => {
+    const kimchi = {key: "kimchi", name: "Kimchi"};
+    assert.equal(worldNameExtra("Kimchi 1001", 1001, kimchi), null);
+    assert.equal(worldNameExtra("kimchi-1001", 1001, kimchi), null);
+    assert.equal(worldNameExtra("1001", 1001, kimchi), null);
+    assert.equal(worldNameExtra("Kimchi 1001 PvP", 1001, kimchi), "PvP");
+    assert.equal(worldNameExtra("Members", 1001, kimchi), "Members");
+});
+
+void test("the browser client logs in as the character asked for, else the one seen last", () => {
+    const acc = (id: number, made: number, chars: [string, number, number][]): Account => ({
+        id,
+        name: `A${id}`,
+        createdMs: made,
+        characters: chars.map(([realm, cid, seen]) => ({
+            realm,
+            id: cid,
+            totalLevel: 0,
+            combatLevel: 3,
+            questPoints: 0,
+            online: null,
+            lastSeenMs: seen,
+            lastWorld: null,
+        })),
+    });
+    const accounts = [
+        acc(1, 100, [
+            ["radium", 11, 5000],
+            ["kimchi", 12, 0],
+        ]),
+        acc(2, 200, [
+            ["radium", 21, 0],
+            ["kimchi", 22, 0],
+        ]),
+    ];
+    assert.equal(playAs(accounts, "radium", 21), 21);
+    assert.equal(playAs(accounts, "radium", 22), 11, "another realm's character: the one seen last");
+    assert.equal(playAs(accounts, "radium", null), 11);
+    assert.equal(playAs(accounts, "kimchi", null), 22, "none seen: the newest account's");
+    assert.equal(playAs([], "radium", null), null);
+});
+
+void test("a page to go back to after signing in is a path of the site's own, else none", () => {
+    assert.equal(safeReturn("/play/web?world=1&character=21"), "/play/web?world=1&character=21");
+    assert.equal(safeReturn("/characters#characters"), "/characters#characters");
+    for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "/api/me", "evil.com", "/a b", null]) {
+        assert.equal(safeReturn(bad), null, String(bad));
+    }
+});
+
+void test("the first-character step goes back to the page asked for, else to the characters, the new one shown", () => {
+    assert.equal(afterWelcome("/play/web?world=1", "Fresh One"), "/play/web?world=1");
+    assert.equal(afterWelcome("/characters", "Fresh One"), "/characters?new=Fresh%20One");
+    assert.equal(afterWelcome(null, "Fresh"), "/characters?new=Fresh");
+});
+
+void test("the next account's wait is rounded up, in its largest unit, and none once one can be made", () => {
+    assert.equal(nextAccount(0, NOW), null);
+    assert.equal(nextAccount(NOW, NOW), null);
+    assert.equal(nextAccount(NOW + 1, NOW), "Next in 1 min");
+    assert.equal(nextAccount(NOW + 8 * 60_000 + 1, NOW), "Next in 9 min");
+    assert.equal(nextAccount(NOW + 60 * 60_000, NOW), "Next in 1 h");
+    assert.equal(nextAccount(NOW + 90 * 60_000, NOW), "Next in 2 h");
+    assert.equal(nextAccount(NOW + 30 * 3_600_000, NOW), "Next in 2 d");
+});
+
+void test("a hiscores table's address names it: the skill's or NPC's name, the older t= still read", () => {
+    const npcs = [
+        {id: 254, name: "Ice Queen"},
+        {id: 477, name: "King Black Dragon"},
+    ];
+    const of = (s: string) => hiscoreTableOf(new URLSearchParams(s), npcs);
+    assert.equal(of("skill=ranged"), "skill:4");
+    assert.equal(of("skill=fighting"), "skill:3");
+    assert.equal(of("skill=Runecrafting"), "skill:18");
+    assert.equal(of("npc=Ice_Queen"), "npc:254");
+    assert.equal(of("npc=ice_queen"), "npc:254");
+    assert.equal(of("npc=all"), "npcs");
+    assert.equal(of("t=skill:10"), "skill:10");
+    assert.equal(of("skill=nonsense"), "overall");
+    assert.equal(of(""), "overall");
+    assert.deepEqual(hiscoreTableParam("skill:4", npcs), ["skill", "ranged"]);
+    assert.deepEqual(hiscoreTableParam("skill:3", npcs), ["skill", "fighting"]);
+    assert.deepEqual(hiscoreTableParam("npc:477", npcs), ["npc", "King_Black_Dragon"]);
+    assert.deepEqual(hiscoreTableParam("npcs", npcs), ["npc", "all"]);
+    assert.equal(hiscoreTableParam("overall", npcs), null);
+    for (const t of ["skill:4", "skill:3", "skill:18", "npc:254", "npc:477", "npcs"]) {
+        const p = hiscoreTableParam(t, npcs);
+        assert.ok(p);
+        assert.equal(hiscoreTableOf(new URLSearchParams([p]), npcs), t, t);
+    }
+});
+
+void test("a session's last use and its browser read as the Sessions card shows them", () => {
+    const now = 1_000_000_000;
+    assert.equal(sinceUse(now - 30_000, now), "now");
+    assert.equal(sinceUse(now - 5 * 60_000, now), "5 min");
+    assert.equal(sinceUse(now - 2 * 3_600_000, now), "2 h");
+    assert.equal(sinceUse(now - 26 * 3_600_000, now), "1 d");
+    assert.equal(browserName("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"), "Firefox");
+    assert.equal(
+        browserName("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"),
+        "Chrome",
+    );
+    assert.equal(
+        browserName("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0"),
+        "Edge",
+    );
+    assert.equal(
+        browserName("Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/604.1"),
+        "Safari",
+    );
+    assert.equal(browserName("curl/8.0"), "Browser");
+});
+
+void test("a code pasted or typed loosely is its eight characters in capitals", () => {
+    assert.deepEqual(codeChars("tkpp-zrts"), ["T", "K", "P", "P", "Z", "R", "T", "S"]);
+    assert.deepEqual(codeChars(" TKPP ZRTS "), ["T", "K", "P", "P", "Z", "R", "T", "S"]);
+    assert.deepEqual(codeChars("k"), ["K"]);
+    assert.deepEqual(codeChars("– "), []);
+});

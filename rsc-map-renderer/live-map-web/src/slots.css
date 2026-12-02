@@ -1,0 +1,190 @@
+/*
+ * The inventory's and the bank's slot grids: the game's slots, five to a row, filling the width they are given, each of
+ * the shape that holds the game's sprite inside its border (SLOT_ASPECT) and the sprite at the game's size, in the
+ * overlay's tokens. A slot is at least `--slot-w` wide where a panel sizes itself by it.
+ */
+:root {
+    --slot-w: 50px;
+    --slot-gap: 3px;
+}
+.slot-grid.insp-slots,
+.slot-grid.bank-slots {
+    display: grid;
+    /* Slots give way to a scrollbar rather than spill sideways. */
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--slot-gap);
+    padding: 0 0 10px;
+}
+.slot-grid.insp-slots .slot,
+.slot-grid.bank-slots .slot {
+    position: relative;
+    box-sizing: border-box;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 50 / 35;
+    container-type: inline-size;
+    border: 1px solid var(--ov-line);
+    border-radius: 6px;
+    background: var(--ov-hover);
+    image-rendering: pixelated;
+}
+/*
+ * The game's stack label, top left in its yellow (white from 100K, green from 10M, green in the bank), is 12 px over
+ * its 48 px sprite; a wider slot's grows with it, by whole pixels. Stated here, so a widget needs no page's stylesheet.
+ */
+.slot-grid.insp-slots .slot-count,
+.slot-grid.bank-slots .slot-count,
+.insp-equipment .slot-count {
+    position: absolute;
+    top: 1px;
+    left: 3px;
+    color: #ff0;
+    font-family: sans-serif;
+    font-weight: bold;
+    text-shadow: 1px 1px 0 #000;
+    pointer-events: none;
+    font-size: 12px;
+    font-size: clamp(10px, round(down, 25cqi, 1px), 16px);
+    line-height: 1;
+}
+.slot-grid.insp-slots .slot-count.k,
+.slot-grid.bank-slots .slot-count.k,
+.insp-equipment .slot-count.k {
+    color: #fff;
+}
+.slot-grid.insp-slots .slot-count.m,
+.slot-grid.bank-slots .slot-count.m,
+.insp-equipment .slot-count.m,
+.slot-grid.bank-slots .slot-count.banked {
+    color: #0f0;
+}
+.slot-grid .slot.slot-none,
+.slot-grid .slot.slot-skeleton {
+    opacity: 0.45;
+}
+/* What is to come: the slots it will fill, empty, the grid breathing as one layer while it waits. */
+.slot-grid.slots-loading {
+    animation: slots-loading 1.4s ease-in-out infinite;
+}
+@keyframes slots-loading {
+    50% {
+        opacity: 0.55;
+    }
+}
+.slot-grid.insp-slots .slot.slot-worn {
+    border-color: color-mix(in srgb, var(--ov-danger) 55%, transparent);
+    box-shadow: inset 0 -2px 0 var(--ov-danger);
+}
+.slot-grid.insp-slots .slot.slot-noted {
+    background: color-mix(in srgb, var(--ov-accent) 10%, var(--ov-hover));
+}
+/* The stack a "Use" waits to be used with. */
+.slot-grid.insp-slots .slot.slot-armed {
+    border-color: var(--ov-accent);
+    background: var(--ov-selected);
+}
+
+.insp-bank .bank-tools {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0 0 8px;
+}
+.insp-bank .bank-filter {
+    flex: 1;
+    min-width: 0;
+}
+.insp-bank .bank-tools .bank-filter,
+.insp-bank .bank-tools select {
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-hover);
+    color: var(--ov-text);
+    font: inherit;
+    font-size: var(--ov-fs-meta);
+}
+.insp-bank .bank-grid {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+/* A big bank scrolls in its grid, what is over it staying put; a small one shows its empty slots after it. */
+.slot-grid.bank-slots {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    align-content: start;
+    scrollbar-width: thin;
+}
+.slot-grid.bank-slots.slots-still {
+    overflow-y: hidden;
+}
+/* Why the slots are empty, over them: a bank with nothing in it, or a search that matches nothing. */
+.insp-bank .bank-note {
+    position: absolute;
+    inset: 0 0 10px;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+.insp-bank .bank-note span {
+    padding: 4px 10px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-surface-solid);
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+
+/*
+ * The equipment tab: the custom client's figure of slots on the inventory's first three columns, the same slots, gaps
+ * and left edge as the inventory below it and the rows above.
+ * https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L86-L87
+ */
+.ov .insp-equipment {
+    display: grid;
+    grid-template-columns: repeat(3, calc((100% - 4 * var(--slot-gap)) / 5));
+    gap: var(--slot-gap);
+    justify-content: start;
+    padding: 2px var(--card-pad, 0) 10px;
+}
+.ov .insp-equipment > * {
+    aspect-ratio: 50 / 35;
+}
+.ov .insp-equipment .slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    container-type: inline-size;
+    border: 1px solid var(--ov-line);
+    border-radius: 6px;
+    background: var(--ov-hover);
+    image-rendering: pixelated;
+}
+.ov .insp-equipment .slot.empty {
+    opacity: 0.45;
+}
+/* A slot what is worn leaves no use for: hatched, a ghost of what takes it. */
+.ov .insp-equipment .slot.blocked {
+    opacity: 1;
+    background: repeating-linear-gradient(-45deg, var(--ov-hover) 0 4px, transparent 4px 8px);
+    border-style: dashed;
+}
+.ov .insp-equipment .slot.blocked > div {
+    opacity: 0.28;
+    filter: grayscale(1);
+}

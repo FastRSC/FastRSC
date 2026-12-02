@@ -1,0 +1,92 @@
+package fastrsc.launcher;
+
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Where the launcher keeps things on this machine (docs/launcher.md §5.1), and which system and processor it is on.
+ * {@code config} holds the machine token and the settings; {@code data} the installed clients, the last verified release
+ * and the logs. A home given on the command line holds both, for a test.
+ */
+record Places(Path config, Path data, String os, String arch) {
+
+    static Places of(Map<String, String> env, String osName, String osArch, String userHome, Path home) {
+        String os = os(osName);
+        String arch = arch(osArch);
+        if (home != null) {
+            return new Places(home.resolve("config"), home.resolve("data"), os, arch);
+        }
+        Path h = Path.of(userHome);
+        switch (os) {
+            case "windows": {
+                Path roaming = env.containsKey("APPDATA") ? Path.of(env.get("APPDATA")) : h.resolve("AppData/Roaming");
+                Path local = env.containsKey("LOCALAPPDATA") ? Path.of(env.get("LOCALAPPDATA")) : h.resolve("AppData/Local");
+                return new Places(roaming.resolve("fastrsc"), local.resolve("fastrsc"), os, arch);
+            }
+            case "macos": {
+                Path support = h.resolve("Library/Application Support/fastrsc");
+                return new Places(support, support, os, arch);
+            }
+            default: {
+                String config = env.get("XDG_CONFIG_HOME");
+                String data = env.get("XDG_DATA_HOME");
+                return new Places((config == null || config.isBlank() ? h.resolve(".config") : Path.of(config)).resolve("fastrsc"),
+                        (data == null || data.isBlank() ? h.resolve(".local/share") : Path.of(data)).resolve("fastrsc"), os, arch);
+            }
+        }
+    }
+
+    static Places current(Path home) {
+        return of(System.getenv(), System.getProperty("os.name", ""), System.getProperty("os.arch", ""),
+                System.getProperty("user.home", "."), home);
+    }
+
+    /** The manifest's name of a system: {@code windows}, {@code macos} or {@code linux} (any other Unix too). */
+    static String os(String osName) {
+        String n = osName.toLowerCase(Locale.ROOT);
+        if (n.startsWith("windows")) {
+            return "windows";
+        }
+        if (n.startsWith("mac") || n.startsWith("darwin")) {
+            return "macos";
+        }
+        return "linux";
+    }
+
+    /** The manifest's name of a processor: {@code arm64} or {@code x64}. */
+    static String arch(String osArch) {
+        String a = osArch.toLowerCase(Locale.ROOT);
+        return a.equals("aarch64") || a.equals("arm64") ? "arm64" : "x64";
+    }
+
+    Path machineFile() {
+        return config.resolve("launcher.properties");
+    }
+
+    Path settingsFile() {
+        return config.resolve("settings.properties");
+    }
+
+    Path clients() {
+        return data.resolve("clients");
+    }
+
+    /** The folders of the clients that run in one of their own per account. */
+    Path instances() {
+        return data.resolve("instances");
+    }
+
+    Path logs() {
+        return data.resolve("logs");
+    }
+
+    Path releaseFile() {
+        return data.resolve("release.json");
+    }
+
+    /** The record of the newest release taken (docs/launcher.md §6.2), its serial and its manifest's SHA-256. */
+    Path seenFile() {
+        return data.resolve("release.seen");
+    }
+}

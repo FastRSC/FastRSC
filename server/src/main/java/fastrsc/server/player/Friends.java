@@ -1,0 +1,887 @@
+package fastrsc.server.player;
+
+import fastrsc.server.login.Logins;
+import fastrsc.server.login.WorldEntry;
+import fastrsc.server.model.GameWorld;
+import fastrsc.server.model.player.Player;
+import fastrsc.server.protocol.Outbound;
+import fastrsc.server.social.Backbone;
+import fastrsc.server.social.Notice;
+import fastrsc.server.social.Peer;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Friends, ignores and private messages for the custom client: {@code FriendHandler} (FriendHandler.java:29-219),
+ * {@code Social} (Social.java), the private message in {@code processMessageQueue} (GameStateUpdater.java:1328-1366),
+ * {@code sendFriendList}, {@code sendFriendUpdate} and {@code sendIgnoreList} (ActionSender.java:510-637, :937-953), and
+ * the friend updates of a login, a logout and a privacy change. What reaches a player other than the one acting goes
+ * through the {@link Backbone}; this class applies what the backbone hands back to this world's players.
+ */
+public final class Friends implements Notice.Receiver {
+
+    private static final int MAX_FRIENDS = 100;
+    private static final int MEMBERS_MAX_FRIENDS = 200;
+    /** The global friend's hash (Social.java:152). */
+    private static final long GLOBAL = Long.MIN_VALUE;
+    /** {@code MessageType.QUEST}. */
+    private static final int QUEST = 3;
+    /** {@code MessageType.PRIVATE_SEND}. */
+    private static final int PRIVATE_SEND = 2;
+
+    private final GameWorld world;
+    private final WorldEntry entry;
+    private Supplier<List<Player>> worldList;
+    private final fastrsc.server.social.FriendIndex<Player> index = new fastrsc.server.social.FriendIndex<>();
+    /** Whether each notice's listers are checked against the walk of the world list they stand for: test capability. */
+    private boolean checkIndex;
+    private Backbone backbone;
+    /** Where another world's global chat lines are queued. */
+    GlobalChat globalChat;
+    /** The clans, told of each login and logout here. */
+    Clans clans;
+
+    Friends(GameWorld world, WorldEntry entry) {
+        this.world = world;
+        this.entry = entry;
+    }
+
+    /**
+     * The deployment's socials this world reads and reaches through, and this world's players in world-list order; with
+     * {@code checkIndex}, every notice's players are checked against that list.
+     */
+    public void wire(Backbone b, Supplier<List<Player>> worldList, boolean checkIndex) {
+        this.backbone = b;
+        this.worldList = worldList;
+        this.checkIndex = checkIndex;
+        if (clans != null) {
+            clans.wire(b, worldList);
+        }
+    }
+
+    /** {@code p} joined the world list. */
+    public void entered(Player p) {
+        index.entered(p, p.index, p.friends.keySet());
+        restoreDelayedIgnores(p);
+    }
+
+    /** {@code p} left the world list. */
+    public void left(Player p) {
+        index.left(p, p.index, p.friends.keySet());
+    }
+
+    /** Whether the friend index holds {@code p} at its index, and how many it holds: for the membership check. */
+    public boolean indexed(Player p) {
+        return index.holdsAt(p, p.index);
+    }
+
+    public int indexedCount() {
+        return index.count();
+    }
+
+    /** The deployment's socials this world reads and reaches through. */
+    Backbone backbone() {
+        return backbone;
+    }
+
+    /** This world's player as other players' socials read it: a view of the player, made once. */
+    public Peer peer(Player p) {
+        if (p.peer == null) {
+            p.peer = makePeer(p);
+        }
+        return p.peer;
+    }
+
+    private Peer makePeer(Player p) {
+        return new Peer() {
+            @Override
+            public long usernameHash() {
+                return p.usernameHash;
+            }
+
+            @Override
+            public String username() {
+                return p.username;
+            }
+
+            @Override
+            public String formerName() {
+                return p.formerName;
+            }
+
+            @Override
+            public int blockPrivate() {
+                return p.privacySetting(1);
+            }
+
+            @Override
+            public boolean friendsWith(long usernameHash) {
+                return p.friends.containsKey(usernameHash);
+            }
+
+            @Override
+            public boolean ignoring(long usernameHash) {
+                return p.ignores.contains(usernameHash);
+            }
+
+            @Override
+            public boolean isMod() {
+                return p.isMod();
+            }
+
+            @Override
+            public boolean hasElevatedPrivileges() {
+                return p.hasElevatedPrivileges();
+            }
+
+            @Override
+            public int icon() {
+                return fastrsc.server.view.ViewUpdater.icon(world, p);
+            }
+
+            @Override
+            public int index() {
+                return p.index;
+            }
+
+            @Override
+            public long[] friendHashes() {
+                long[] out = new long[p.friends.size()];
+                int i = 0;
+                for (long h : p.friends.keySet()) {
+                    out[i++] = h;
+                }
+                return out;
+            }
+
+            @Override
+            public long[] ignoreHashes() {
+                long[] out = new long[p.ignores.size()];
+                int i = 0;
+                for (long h : p.ignores) {
+                    out[i++] = h;
+                }
+                return out;
+            }
+        };
+    }
+
+    // ---- the packets ----
+
+    /** The friend and ignore packets: 195 add, 167 remove, 132 add ignore, 241 remove ignore, 194 delayed ignore. */
+    void handle(Player p, fastrsc.server.protocol.Inbound.Op op, String name) {
+        long hash = Logins.usernameToHash(name);
+        boolean global = name.equalsIgnoreCase("Global$")
+                || (name.equalsIgnoreCase("Global") && !world.config.client().charNameCanEqualGlobal());
+        // FriendHandler looks the other player up before it acts (FriendHandler.java:40).
+        Peer affected = backbone.online(hash);
+        switch (op) {
+            case SOCIAL_ADD_FRIEND -> addFriend(p, name, hash, global, affected);
+            case SOCIAL_REMOVE_FRIEND -> removeFriend(p, hash, global, affected);
+            case SOCIAL_ADD_IGNORE -> addIgnore(p, name, hash);
+            case SOCIAL_REMOVE_IGNORE -> {
+                p.ignores.remove(hash);
+                world.socialsChanged.accept(p.usernameHash);
+                if (!p.ignores.contains(hash)) {
+                    dropDelayedIgnore(p, hash);
+                }
+            }
+            case SOCIAL_ADD_DELAYED_IGNORE -> addDelayedIgnore(p, hash);
+            default -> throw new IllegalArgumentException("not a friend packet: " + op);
+        }
+    }
+
+    /** {@code actualFriendListLimit} (FriendHandler.java:23-27): the client's limit, within the world's. */
+    private int maxFriends(Player p) {
+        return Math.min(p.profile.maxFriends(), world.config.game().memberWorld() ? MEMBERS_MAX_FRIENDS : MAX_FRIENDS);
+    }
+
+    /** {@code Social.friendCount}: the global friend counts unless it is blocked (Social.java:94-96). */
+    private int friendCount(Player p) {
+        return entry.blockGlobalFriend(p) ? p.friends.size() - 1 : p.friends.size();
+    }
+
+    private void addFriend(Player p, String name, long hash, boolean global, Peer affected) {
+        if (name.isEmpty()) {
+            return;
+        }
+        if (friendCount(p) >= maxFriends(p)) {
+            Items.message(p, "Friend list is full");
+            sendFriendList(p);
+            return;
+        }
+        var custom = world.config.custom();
+        if (global && (custom.wantGlobalChat() || custom.wantGlobalFriend())) {
+            int req = world.config.game().globalMessageReadingTotalLevelReq();
+            if (p.totalLevel() < req && !p.isPlayerMod()) {
+                Items.message(p, "You need at least " + req + " total level to read Global chat. Your total level is " + p.totalLevel() + ".");
+            } else {
+                addGlobalFriend(p, false);
+            }
+            return;
+        }
+        Backbone.Account account = null;
+        if (hash > 0L) {
+            account = backbone.account(name);
+            if (account == null) {
+                Items.message(p, "Unable to add friend - unknown player.");
+                sendFriendList(p);
+                return;
+            }
+        }
+        if (account == null) {
+            return;
+        }
+        if (p.friends.put(hash, account.username()) == null) {
+            index.added(p, p.index, hash);
+        }
+        world.socialsChanged.accept(p.usernameHash);
+        p.friendFormerNames.put(hash, account.formerName());
+        sendFriendUpdate(p, hash, account.username(), account.formerName());
+        if (affected != null) {
+            boolean blockAll = affected.blockPrivate() == 2;
+            boolean blockNone = affected.blockPrivate() == 0;
+            if (!blockAll && affected.friendsWith(p.usernameHash)) {
+                backbone.send(hash, new Notice.FriendUpdate(p.usernameHash, p.username, p.formerName));
+                sendFriendUpdate(p, hash, account.username(), account.formerName());
+            } else if (blockNone && !affected.friendsWith(p.usernameHash)) {
+                sendFriendUpdate(p, hash, account.username(), account.formerName());
+            }
+        }
+    }
+
+    private void removeFriend(Player p, long hash, boolean global, Peer affected) {
+        if (global) {
+            removeGlobalFriend(p);
+            return;
+        }
+        if (p.friends.remove(hash) != null) {
+            index.removed(p, p.index, hash);
+        }
+        world.socialsChanged.accept(p.usernameHash);
+        p.friendFormerNames.remove(hash);
+        // The player's own block-all decides, and the other side's names for it (FriendHandler.java:104-112).
+        if (affected != null && p.privacySetting(1) != 2 && affected.friendsWith(p.usernameHash)) {
+            backbone.send(hash, new Notice.FriendUpdate(p.usernameHash, null, null));
+        }
+    }
+
+    private void addIgnore(Player p, String name, long hash) {
+        if (name.isEmpty()) {
+            return;
+        }
+        if (p.ignores.size() >= p.profile.maxIgnore()) {
+            Items.message(p, "Ignore list full");
+            sendIgnoreList(p);
+            return;
+        }
+        Backbone.Account enemy = null;
+        if (hash > 0L) {
+            enemy = backbone.account(name);
+            if (enemy == null) {
+                Items.message(p, "Unable to add name - unknown player.");
+                sendIgnoreList(p);
+                return;
+            }
+            if (enemy.groupId() >= 0 && enemy.groupId() <= 3) {
+                Items.message(p, "Staff may not be added to ignore list");
+                sendIgnoreList(p);
+                return;
+            }
+        }
+        if (enemy == null) {
+            return;
+        }
+        // Social.addIgnore appends, so a name ignored twice is listed twice (Social.java:39-42).
+        p.ignores.add(hash);
+        world.socialsChanged.accept(p.usernameHash);
+        p.ignoreFormerHashes.put(hash, Logins.usernameToHash(enemy.formerName()));
+        sendIgnoreList(p);
+    }
+
+    /** The attribute holding the player's waiting delayed ignores, by the ignored name's hash. */
+    private static final String DELAYED_IGNORES = "delayed_ignores";
+    /** The cache key that keeps them across sessions: {@code hash:expiry:adds} entries, the expiry wall time in ms. */
+    private static final String DELAYED_IGNORES_KEPT = "delayed_ignores";
+    private static final long DELAYED_IGNORE_MS = 150000;
+
+    /** A waiting delayed ignore: its event, how many adds of the name it takes off, and when, in wall time. */
+    private static final class DelayedIgnore {
+        fastrsc.server.event.GameEvent event;
+        int adds;
+        long expires;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<Long, DelayedIgnore> waiting(Player p) {
+        return (java.util.Map<Long, DelayedIgnore>) p.attributes.computeIfAbsent(DELAYED_IGNORES,
+                k -> new java.util.TreeMap<Long, DelayedIgnore>());
+    }
+
+    /**
+     * The waiting delayed ignores into {@code cache}, the row's of the player's last save, at its logout or at a stop, when
+     * one waits: a logout or a stop before one runs stores the name ignored, and upstream's store keeps it for good, its
+     * event no longer reaching the account (GameDatabase.java:967-977, U251). The next login takes it off once it is due
+     * ({@link #restoreDelayedIgnores}). Online they are kept in memory alone, the player's cache changed on no tick
+     * upstream's is. A deliberate deviation (design §2, D-delayed-ignore-expires).
+     */
+    public static void keepDelayedIgnores(Player p, java.util.Map<String, Object> cache) {
+        if (!(p.attributes.get(DELAYED_IGNORES) instanceof java.util.Map<?, ?> waiting) || waiting.isEmpty()) {
+            return;
+        }
+        StringBuilder b = new StringBuilder();
+        for (var e : waiting.entrySet()) {
+            DelayedIgnore d = (DelayedIgnore) e.getValue();
+            b.append(b.isEmpty() ? "" : ";").append(e.getKey()).append(':').append(d.expires).append(':').append(d.adds);
+        }
+        cache.put(DELAYED_IGNORES_KEPT, b.toString());
+    }
+
+    /**
+     * At admission, before the ignore list is sent: the cache's kept delayed ignores leave it, each one due coming off, one
+     * listing for each add it stood for, and one still waiting waiting again, in memory, for what is left of its 150 s
+     * (D-delayed-ignore-expires).
+     */
+    private void restoreDelayedIgnores(Player p) {
+        if (!(p.cache.remove(DELAYED_IGNORES_KEPT) instanceof String kept)) {
+            return;
+        }
+        long now = world.wallTime();
+        for (String entry : kept.split(";")) {
+            String[] f = entry.split(":");
+            long hash;
+            long expires;
+            int adds;
+            try {
+                hash = Long.parseLong(f[0]);
+                expires = Long.parseLong(f[1]);
+                adds = Integer.parseInt(f[2]);
+            } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+                // A value set by hand (::setcache) that is not one of these: nothing waits for it.
+                continue;
+            }
+            if (expires <= now) {
+                for (int i = 0; i < adds; i++) {
+                    p.ignores.remove(hash);
+                }
+                world.socialsChanged.accept(p.usernameHash);
+            } else if (p.ignores.contains(hash)) {
+                DelayedIgnore d = new DelayedIgnore();
+                d.adds = adds;
+                d.expires = expires;
+                waiting(p).put(hash, d);
+                arm(p, hash, d, (long) Math.ceil((double) (expires - now) / world.gameTick));
+            }
+        }
+    }
+
+    /**
+     * A name no longer listed: its waiting delayed ignore stops, with nothing to take off. Upstream's runs on and sends the
+     * list 150 s after the add, every 150 s (FriendHandler.java:210-215), so one name after another, each ignored and
+     * taken off, would leave as many waiting. A deliberate deviation (design §2, D-delayed-ignore-once).
+     */
+    private static void dropDelayedIgnore(Player p, long hash) {
+        DelayedIgnore d = waiting(p).remove(hash);
+        if (d != null) {
+            d.event.stop();
+        }
+    }
+
+    /**
+     * 194: ignored at once, and a "Delayed ignore" with no owner 150 s later that takes the name off and sends the list
+     * again. Upstream's never stops (FriendHandler.java:203-216: a {@code DelayedEvent} runs every delay until stopped,
+     * GameTickEvent.java:43-52, and one with no owner is not among the player's events a logout stops,
+     * PlayerSaveRequest.java:61): from then on it takes the name off and sends the whole list every 150 s, a second ignore of
+     * the name included, for as long as the server runs, and each 194 leaves one more. Here it runs once and stops, and a
+     * second 194 of the name while one waits replaces it, the new one taking off every add of the name it stands for, and
+     * a 241 that leaves the name unlisted stops it: one waiting per name listed, at most the ignore list's size.
+     * A deliberate deviation (design §2, D-delayed-ignore-once). Once its player has logged out it stops without a run, a
+     * deliberate deviation (design §2, U251): its run would reach only that session's dropped lists.
+     */
+    private void addDelayedIgnore(Player p, long hash) {
+        if (p.ignores.size() >= p.profile.maxIgnore()) {
+            Items.message(p, "Ignore list full");
+            return;
+        }
+        p.ignores.add(hash);
+        world.socialsChanged.accept(p.usernameHash);
+        p.ignoreFormerHashes.put(hash, 0L);
+        sendIgnoreList(p);
+        DelayedIgnore d = waiting(p).computeIfAbsent(hash, k -> new DelayedIgnore());
+        if (d.event != null) {
+            d.event.stop();
+        }
+        d.adds++;
+        d.expires = world.wallTime() + DELAYED_IGNORE_MS;
+        arm(p, hash, d, (long) Math.ceil((double) DELAYED_IGNORE_MS / world.gameTick));
+    }
+
+    private void arm(Player p, long hash, DelayedIgnore d, long ticks) {
+        d.event = new fastrsc.server.event.GameEvent(null, "Delayed ignore", fastrsc.server.event.GameEvent.Dedup.ALLOW_MULTIPLE, ticks) {
+            @Override
+            protected void run() {
+                stop();
+                if (p.removed) {
+                    return;
+                }
+                waiting(p).remove(hash, d);
+                for (int i = 0; i < d.adds; i++) {
+                    p.ignores.remove(hash);
+                }
+                world.socialsChanged.accept(p.usernameHash);
+                sendIgnoreList(p);
+            }
+        };
+        world.events.add(d.event);
+    }
+
+    /**
+     * {@code Player.addPrivateMessage}: a private message for the player's message queue, at most two waiting
+     * (Player.java:2364-2368), and none past baby mode (FriendHandler.java:193-199).
+     */
+    void queuePrivateMessage(Player p, String message, long friend) {
+        if (p.totalLevel() < world.babyModeLevelThreshold.getAsInt()) {
+            Items.message(p, "Sorry, but someone we banned for breaking our rules is actively throwing a tantrum right now.");
+            Items.message(p, "New accounts are not allowed to speak until they've reached "
+                    + world.babyModeLevelThreshold.getAsInt() + " total level during this time.");
+            return;
+        }
+        if (p.privateMessages.size() < 2) {
+            p.privateMessages.add(new Player.PrivateMessage(message, friend));
+        }
+        world.snapshots.add(p.username, "(Private) " + message, world.wallTime());
+    }
+
+    /** Whether the player with this hash is online and elevated: a muted player may still message staff (FriendHandler.java:163-164). */
+    boolean elevatedOnline(long hash) {
+        Peer friend = backbone.online(hash);
+        return friend != null && friend.hasElevatedPrivileges();
+    }
+
+    /** {@code processMessageQueue}'s private message: one a tick, delivered or refused (GameStateUpdater.java:1331-1366). */
+    public void processMessageQueue(Player p) {
+        if (p.attributes.remove(BLOCK_PENDING) != null && !(p.attributes.get(BLOCK_TOLD) instanceof Integer told && told == p.privacy[1])) {
+            tellPrivateBlock(p, p.index, world.tick());
+        }
+        Player.PrivateMessage pm = p.privateMessages.poll();
+        if (pm == null) {
+            return;
+        }
+        Peer affected = backbone.online(pm.friend());
+        if (affected != null) {
+            switch (delivery(p, affected)) {
+                case NOT_A_FRIEND -> Items.message(p, "Unable to send message - player not on your friendlist.");
+                case DELIVERED -> {
+                    p.send(new Outbound.PrivateMessageSent(Logins.hashToUsername(affected.usernameHash()), pm.message()));
+                    backbone.send(affected.usernameHash(), new Notice.PrivateMessage(p.usernameHash, p.username,
+                            fastrsc.server.view.ViewUpdater.icon(world, p), pm.message(), fastrsc.server.view.ViewUpdater.iconAuthentic(p),
+                            world.config.game().worldNumber()));
+                    if (world.feed != null && world.onlinePlayer.apply(pm.friend()) instanceof Player here) {
+                        world.feed.heardPrivate(here, p.username, Logins.hashToUsername(pm.friend()), pm.message());
+                    }
+                }
+                // A client of 204 or below is told the friend is offline or private; a custom client is not (:1345-1346).
+                case BLOCKED -> {
+                    if (p.profile.legacyPrivateMessageFeedback()) {
+                        offlineOrPrivate(p, pm.friend());
+                    }
+                }
+            }
+            world.gameLog(fastrsc.server.persist.GameLogRow.Table.PRIVATE_MESSAGE_LOGS, p, world.onlinePlayer.apply(pm.friend()), p.username, pm.message(),
+                    Logins.hashToUsername(pm.friend()));
+        } else if (pm.friend() >= 0L && backbone.account(Logins.hashToUsername(pm.friend())) != null) {
+            // An account offline: a client of 204 or below is told so, another that the player is unavailable (:1359-1363).
+            if (p.profile.legacyPrivateMessageFeedback()) {
+                offlineOrPrivate(p, pm.friend());
+            } else {
+                Items.message(p, "Unable to send message - player unavailable.");
+            }
+        }
+    }
+
+    /** {@code playerServerMessage(PRIVATE_SEND, …)} (GameStateUpdater.java:1346, :1360): the friend offline or private. */
+    private static void offlineOrPrivate(Player p, long friend) {
+        p.send(new Outbound.ServerMessage(0, PRIVATE_SEND, "@cya@" + Logins.hashToUsername(friend) + " is offline or has privacy mode enabled"));
+    }
+
+    /**
+     * {@code sendPrivateMessageReceived(player, sender, message, true)} (ActionSender.java:1291-1320), counted like any
+     * private message.
+     */
+    void globalAsPrivate(Player p, Player sender, String message) {
+        if (entry.blockGlobalFriend(p)) {
+            return;
+        }
+        int sent = backbone.nextPrivateMessage();
+        int world = this.world.config.game().worldNumber();
+        p.send(new Outbound.GlobalPrivateMessage(sender.username, fastrsc.server.view.ViewUpdater.icon(this.world, sender),
+                fastrsc.server.view.ViewUpdater.iconAuthentic(sender), message, world, sent));
+    }
+
+    enum Delivery { NOT_A_FRIEND, DELIVERED, BLOCKED }
+
+    /**
+     * Whether a private message from {@code p} reaches {@code to} (GameStateUpdater.java:1339-1343): the sender must have
+     * it as a friend unless a player mod; it then arrives when the recipient blocks none, or has the sender as a friend and
+     * blocks only non-friends, and does not ignore it; a mod's always arrives.
+     */
+    static Delivery delivery(Player p, Peer to) {
+        boolean blockAll = to.blockPrivate() == 2;
+        boolean blockNone = to.blockPrivate() == 0;
+        if (!p.friends.containsKey(to.usernameHash()) && !p.isPlayerMod()) {
+            return Delivery.NOT_A_FRIEND;
+        }
+        if (((to.friendsWith(p.usernameHash) && !blockAll) || blockNone) && !to.ignoring(p.usernameHash) || p.isMod()) {
+            return Delivery.DELIVERED;
+        }
+        return Delivery.BLOCKED;
+    }
+
+    // ---- the global friend (Social.java:141-204) ----
+
+    /** {@code Social.addGlobalFriend}, which content's {@code Social} calls too (Social.java:141-157). */
+    public void addGlobalFriend(Player p, boolean green) {
+        if (!world.config.custom().wantGlobalFriend()) {
+            return;
+        }
+        p.cache.put("setting_block_global_friend", false);
+        var game = world.config.game();
+        if (game.globalMessageReadingTotalLevelReq() == world.globalMessageTotalLevelReq.getAsInt()) {
+            quest(p, (green ? "@gre@" : "@whi@") + "You are now able to see & participate in Global chat features!");
+        } else {
+            quest(p, (green ? "@gre@" : "@whi@") + "You are now able to read \"Global chat\".");
+            quest(p, "@whi@When you reach a total level of " + world.globalMessageTotalLevelReq.getAsInt()
+                    + ", you will be able to send messages to global chat as well.");
+        }
+        quest(p, "@whi@Type @gre@::globalchat@whi@ or @gre@::gc@whi@ for more information.");
+        sendFriendUpdate(p, GLOBAL, "Global$", "");
+    }
+
+    /** {@code Social.removeGlobalFriend}. */
+    private void removeGlobalFriend(Player p) {
+        if (!world.config.custom().wantGlobalFriend()) {
+            return;
+        }
+        p.cache.put("setting_block_global_friend", true);
+        quest(p, "@whi@You will no longer see any Global chat.");
+        quest(p, "@whi@Add @gre@Global$@whi@ as a friend if this was a mistake.");
+        sendFriendUpdate(p, GLOBAL, "Global$", "");
+    }
+
+    /**
+     * {@code Social.messagePlayerTheyJustBecameEligibleForGlobalChat} (Social.java:190-204), after a level that lifts the
+     * total past the reading requirement of a player neither muted nor muted from global chat (Skills.java:278-285).
+     */
+    public void becameEligibleForGlobalChat(Player p) {
+        if (Mutes.isMuted(world, p) || globalMuted(p)) {
+            return;
+        }
+        if (!world.config.custom().wantGlobalFriend()) {
+            Items.message(p, "@gre@You have now met the total level requirement to participate in Global chat!");
+            Items.message(p, "@whi@Use the @gre@::g@whi@ command to send a message to everyone on the server.");
+            return;
+        }
+        if (world.config.game().globalMessageReadingTotalLevelReq() > 0) {
+            addGlobalFriend(p, true);
+        } else {
+            Items.message(p, "@gre@You have now met the total level requirement to participate in Global chat!");
+        }
+    }
+
+    /** {@code Player.isGlobalMuted} (Player.java:2130-2136), on wall time. */
+    private boolean globalMuted(Player p) {
+        if (!p.cache.containsKey("global_mute")) {
+            return false;
+        }
+        if (!(p.cache.get("global_mute") instanceof Long g)) {
+            throw new IllegalArgumentException("Object found, but not a Long: global_mute");
+        }
+        return g - world.wallTime() > 0 || g == -1;
+    }
+
+    private static void quest(Player p, String text) {
+        p.send(new Outbound.ServerMessage(0, QUEST, text));
+    }
+
+    // ---- the lists ----
+
+    /**
+     * {@code sendFriendList} (ActionSender.java:510-573): each friend as its update has it, in hash order, the global friend
+     * left out while blocked; one packet up to 204, an update per friend past it, which is the generator's.
+     */
+    public void sendFriendList(Player p) {
+        List<Outbound.FriendUpdate> list = new java.util.ArrayList<>(p.friends.size());
+        for (Map.Entry<Long, String> e : List.copyOf(p.friends.entrySet())) {
+            Outbound.FriendUpdate u = friendUpdate(p, e.getKey(), e.getValue(), p.friendFormerNames.getOrDefault(e.getKey(), ""));
+            if (u != null) {
+                list.add(u);
+            }
+        }
+        p.send(new Outbound.FriendList(list));
+    }
+
+    /** {@code sendIgnoreList}: each name and former name from its hash, a former name equal to the name left out. */
+    public void sendIgnoreList(Player p) {
+        List<String> names = new java.util.ArrayList<>(p.ignores.size());
+        List<String> formers = new java.util.ArrayList<>(p.ignores.size());
+        for (long hash : p.ignores) {
+            String name = Logins.hashToUsername(hash);
+            String former = Logins.hashToUsername(p.ignoreFormerHashes.get(hash));
+            names.add(name);
+            formers.add(former.equalsIgnoreCase(name) ? "" : former);
+        }
+        p.send(new Outbound.IgnoreList(names, formers));
+    }
+
+    /**
+     * {@code sendFriendUpdate(player, usernameHash, username, formerName)} (ActionSender.java:597-637): the global friend as
+     * online here unless blocked; another as {@code getPlayerOnlineStatus} has it, with this world's name when it shows.
+     * A friend online on another world of the deployment, which upstream never reaches (ActionSender.java:620), shows
+     * online there (4) with that world's name (design §8); an authentic client would be sent its number,
+     * {@code Peer.world().number()}, where upstream sends 99 for this world (ActionSender.java:602-618). On one world
+     * that is 0 or 6 with this world's name, where Jagex sent 4, 5 or 6 with "Classic N" (catalogue P8 in
+     * docs/authentic-replays.md §8).
+     */
+    void sendFriendUpdate(Player p, long hash, String username, String formerName) {
+        Outbound.FriendUpdate u = friendUpdate(p, hash, username, formerName);
+        if (u != null) {
+            p.send(u);
+        }
+    }
+
+    /**
+     * {@code UsernameChange.doChangeUsername}'s socials (UsernameChange.java:46-73): each player online here with the old name
+     * as a friend has it moved to the new one, a released name's former name shown with "$", and is sent the change
+     * (ActionSender.java:908-914); each ignoring it has its ignore moved to the end under the new name, the old kept as its
+     * former, and is sent the change (:920-932). A client before 233 is told in a line too.
+     */
+    public void renamed(String formerName, String newName, boolean released) {
+        long oldHash = Logins.usernameToHash(formerName);
+        long newHash = Logins.usernameToHash(newName);
+        for (Player other : worldList.get()) {
+            if (other.friends.containsKey(oldHash)) {
+                other.friends.remove(oldHash);
+                index.removed(other, other.index, oldHash);
+                other.friendFormerNames.remove(oldHash);
+                if (other.friends.put(newHash, newName) == null) {
+                    index.added(other, other.index, newHash);
+                }
+                world.socialsChanged.accept(other.usernameHash);
+                other.friendFormerNames.put(newHash, released ? "$" + formerName : formerName);
+                Outbound.FriendUpdate u = friendUpdate(other, newHash, newName, formerName);
+                // sendFriendUpdate's name-change form (ActionSender.java:600-635): the former name tested with its case, the
+                // status's lowest bit set.
+                other.send(new Outbound.FriendUpdate(u.name(), formerName.equals(newName) ? "" : formerName, u.onlineStatus() | 1,
+                        u.worldName(), u.worldNumber()));
+                if (other.clientVersion < 233) {
+                    Items.message(other, "@whi@Your friend @red@\"" + formerName + "\"@whi@ was renamed to @cya@\"" + newName + "\"");
+                }
+            }
+            if (other.ignores.contains(oldHash)) {
+                other.ignores.remove(Long.valueOf(oldHash));
+                other.ignores.add(newHash);
+                world.socialsChanged.accept(other.usernameHash);
+                other.ignoreFormerHashes.put(newHash, oldHash);
+                String name = Logins.hashToUsername(newHash);
+                String former = Logins.hashToUsername(oldHash);
+                other.send(new Outbound.IgnoreRenamed(name, former, true));
+                if (other.clientVersion < 233) {
+                    Items.message(other, "@red@\"" + former + "\"@whi@ on your ignore list was renamed to @red@\"" + name + "\"");
+                }
+            }
+        }
+        if (checkIndex) {
+            checkListers(oldHash, index.of(oldHash));
+            checkListers(newHash, index.of(newHash));
+        }
+    }
+
+    /** The update {@link #sendFriendUpdate} sends; null for the global friend while it is blocked. */
+    private Outbound.FriendUpdate friendUpdate(Player p, long hash, String username, String formerName) {
+        int status = 0;
+        String worldName = "";
+        int worldNumber = 0;
+        if (hash == GLOBAL && world.config.custom().wantGlobalFriend()) {
+            if (entry.blockGlobalFriend(p)) {
+                return null;
+            }
+            status = 6;
+            username = "Global$";
+        } else {
+            Peer other = backbone.online(hash);
+            if (other != null) {
+                status = onlineStatus(p, other);
+            }
+            if (status != 0 && other.world() != null) {
+                status = 4;
+                worldName = other.world().name();
+                worldNumber = other.world().number();
+            }
+        }
+        if ((status & 4) != 0 && worldName.isEmpty()) {
+            worldName = world.config.game().serverName();
+        }
+        String former = formerName.equalsIgnoreCase(username) ? "" : formerName;
+        return new Outbound.FriendUpdate(username, former, status, worldName, worldNumber);
+    }
+
+    /** {@code getPlayerOnlineStatus} (ActionSender.java:575-590): online and on this world, 4 and 2, or 0. */
+    static int onlineStatus(Player viewer, Peer other) {
+        boolean blockAll = other.blockPrivate() == 2;
+        boolean blockNone = other.blockPrivate() == 0;
+        return blockNone || (other.friendsWith(viewer.usernameHash) && !blockAll) || viewer.isMod() ? 6 : 0;
+    }
+
+    // ---- what a login, a logout and a privacy change tell others ----
+
+    /** {@code World.registerPlayer}: every player alerted of the login, the new one among them (World.java:680-682). */
+    public void loggedIn(Player p) {
+        backbone.publish(new Notice.LoggedIn(p.usernameHash));
+        if (clans != null) {
+            clans.attach(p);
+        }
+    }
+
+    /** {@code PlayerSaveRequest.updateFriendsLists}, once the player is out of the world list (PlayerSaveRequest.java:75-79). */
+    public void loggedOut(Player p) {
+        backbone.publish(new Notice.LoggedOut(p.usernameHash, p.username, p.formerName));
+        if (clans != null) {
+            clans.unattach(p);
+        }
+    }
+
+    /** The attributes holding the tick of the player's last private-block notice and its value, and a change since. */
+    private static final String BLOCK_TOLD_TICK = "private_block_told_tick";
+    private static final String BLOCK_TOLD = "private_block_told";
+    private static final String BLOCK_PENDING = "private_block_pending";
+
+    /**
+     * {@code setPrivacySetting(PRIVACY_BLOCK_PRIVATE_MESSAGES)}'s friend updates; {@code index} the player's as it stands.
+     * The first change in a tick is told at once, as upstream's; one more in the same tick waits for the player's message
+     * pass, which tells the setting it then has if it is not the one told. Upstream tells every one, each a notice to
+     * every world and a friend update to everyone who has the player as a friend (WorldEntry's
+     * {@code setPrivacySetting}, PlayerSettings.java:46-68), one a packet however fast they come. A deliberate deviation (design §2, D-privacy-notices).
+     */
+    public void privateBlockChanged(Player p, int index) {
+        long tick = world.tick();
+        if (p.attributes.get(BLOCK_TOLD_TICK) instanceof Long told && told == tick) {
+            p.attributes.put(BLOCK_PENDING, true);
+            return;
+        }
+        tellPrivateBlock(p, index, tick);
+    }
+
+    private void tellPrivateBlock(Player p, int index, long tick) {
+        p.attributes.put(BLOCK_TOLD_TICK, tick);
+        p.attributes.put(BLOCK_TOLD, p.privacy[1]);
+        backbone.publish(new Notice.PrivateBlockChanged(p.usernameHash, p.username, p.formerName, index));
+    }
+
+    // ---- Notice.Receiver ----
+
+    @Override
+    public void everyone(Notice n) {
+        if (n instanceof Notice.GlobalMessage g) {
+            globalChat.arrived(g);
+            return;
+        }
+        long about;
+        switch (n) {
+            case Notice.LoggedIn li -> about = li.usernameHash();
+            case Notice.LoggedOut lo -> about = lo.usernameHash();
+            case Notice.PrivateBlockChanged pc -> about = pc.usernameHash();
+            default -> {
+                for (Player other : worldList.get()) {
+                    apply(other, n, null);
+                }
+                return;
+            }
+        }
+        // Applying a notice only queues packets, so who is online stands while it runs: the subject is looked up once.
+        Peer subject = null;
+        if (n instanceof Notice.LoggedIn) {
+            subject = backbone.online(about);
+            // alerted() reads the subject before the player it alerts, so the walk's first player throws on none.
+            if (subject == null && index.count() > 0) {
+                throw new NullPointerException("the login's subject " + about + " is online nowhere");
+            }
+        }
+        // Each case tests the player's friends first, so only the players who list the subject can be reached; each
+        // gets its own packet, so visiting them in world-list order sends what the walk of the whole list sent.
+        fastrsc.server.social.FriendIndex.Listers<Player> listers = index.of(about);
+        if (checkIndex) {
+            checkListers(about, listers);
+        }
+        for (int i = 0; i < listers.size(); i++) {
+            apply(listers.get(i), n, subject);
+        }
+    }
+
+    /** The listers are the world list's players with {@code about} as a friend, in its order. */
+    private void checkListers(long about, fastrsc.server.social.FriendIndex.Listers<Player> listers) {
+        int i = 0;
+        for (Player other : worldList.get()) {
+            if (other.friends.containsKey(about)) {
+                if (i >= listers.size() || listers.get(i) != other) {
+                    throw new IllegalStateException("the friend index of " + about + " lacks " + other.username + " at " + i);
+                }
+                i++;
+            }
+        }
+        if (i != listers.size()) {
+            throw new IllegalStateException("the friend index of " + about + " holds " + listers.size() + " players, the list " + i);
+        }
+    }
+
+    @Override
+    public void one(long to, Notice n) {
+        Player other = world.onlinePlayer.apply(to);
+        if (other != null) {
+            apply(other, n, n instanceof Notice.LoggedIn li ? backbone.online(li.usernameHash()) : null);
+        }
+    }
+
+    /** {@code subject}: for a login, its player as {@link Backbone#online} reads it. */
+    private void apply(Player other, Notice n, Peer subject) {
+        switch (n) {
+            case Notice.LoggedIn li -> alertOfLogin(other, subject);
+            case Notice.LoggedOut lo -> {
+                if (other.friends.containsKey(lo.usernameHash())) {
+                    sendFriendUpdate(other, lo.usernameHash(), lo.username(), lo.formerName());
+                }
+            }
+            case Notice.PrivateBlockChanged pc -> {
+                if (other.friends.containsKey(pc.usernameHash()) && other.index != pc.index()) {
+                    sendFriendUpdate(other, pc.usernameHash(), pc.username(), pc.formerName());
+                }
+            }
+            case Notice.FriendUpdate fu -> {
+                // A remove names the friend as the other side's own list does (FriendHandler.java:108-110).
+                String name = fu.name() != null ? fu.name() : other.friends.get(fu.about());
+                String former = fu.name() != null ? fu.formerName() : other.friendFormerNames.get(fu.about());
+                sendFriendUpdate(other, fu.about(), name, former);
+            }
+            case Notice.PrivateMessage pm -> {
+                int sent = backbone.nextPrivateMessage();
+                other.send(new Outbound.PrivateMessage(pm.fromName(), pm.fromName(), pm.fromIcon(), pm.fromIconAuthentic(), pm.message(),
+                        pm.fromWorld(), sent));
+            }
+            case Notice.GlobalMessage g -> throw new IllegalStateException("a global chat line is queued once, not per player");
+        }
+    }
+
+    /** {@code Social.alertOfLogin} (Social.java:121-133), for {@code other} as the one alerted. */
+    private void alertOfLogin(Player other, Peer p) {
+        if (alerted(other, p)) {
+            sendFriendUpdate(other, p.usernameHash(), p.username(), p.formerName());
+        }
+    }
+
+    /** Whether {@code other} hears of {@code p}'s login: a friend of it that {@code p} does not hide from (Social.java:126-128). */
+    static boolean alerted(Player other, Peer p) {
+        boolean blockAll = p.blockPrivate() == 2;
+        boolean blockNone = p.blockPrivate() == 0;
+        return other.friends.containsKey(p.usernameHash()) && (blockNone || p.friendsWith(other.usernameHash) && !blockAll);
+    }
+}

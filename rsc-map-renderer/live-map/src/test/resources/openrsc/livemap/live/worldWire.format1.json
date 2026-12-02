@@ -1,0 +1,492 @@
+{
+  "frames": [
+    {
+      "hex": "0101011461757468656e74696310576f726c64203101",
+      "hello": {
+        "format": 1,
+        "world": 1,
+        "realm": "authentic",
+        "name": "World 1",
+        "interval": 1
+      },
+      "rows": {
+        "players": [],
+        "npcs": [],
+        "ground": []
+      }
+    },
+    {
+      "hex": "02016400030000b9788805090fba080c416c70686115070301020300000000000000000002080e00150400b97d8a0501153a0c427261766f15070202080e000300b9ac02ac02050b280b01186e6f742c617c746f6b656e000002010bb97e8905050f1a084d616e0f05000bb9e601b6020d0f5e01010f050303000001000a8982018a05800c01330000",
+      "json": {
+        "full": true,
+        "players": {
+          "u": [
+            [
+              0,
+              0,
+              120,
+              648,
+              "Alpha",
+              4,
+              null,
+              7,
+              10,
+              3,
+              "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              10
+            ],
+            [5, 0, 125, 650, "Bravo", 0, null, 10, 10, 3, "|2,8,14,0"],
+            [9, 0, 300, 300, null, 2, null, 5, 5, null, "not,a|token"]
+          ]
+        },
+        "npcs": {
+          "u": [
+            [1, 11, 126, 649, "Man", 2, null, 7, 7, 2],
+            [2, 11, 230, 310, "Man", 6, 1, 7, 7, 2, null, null, 1, 99]
+          ]
+        },
+        "ground": {
+          "u": [
+            [0, 10, 130, 650, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1, 25]
+          ]
+        }
+      },
+      "chat": [],
+      "rows": {
+        "players": [
+          [
+            0,
+            0,
+            120,
+            648,
+            "Alpha",
+            4,
+            null,
+            7,
+            10,
+            3,
+            "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            10
+          ],
+          [5, 0, 125, 650, "Bravo", 0, null, 10, 10, 3, "|2,8,14,0"],
+          [9, 0, 300, 300, null, 2, null, 5, 5, null, "not,a|token"]
+        ],
+        "npcs": [
+          [1, 11, 126, 649, "Man", 2, null, 7, 7, 2],
+          [2, 11, 230, 310, "Man", 6, 1, 7, 7, 2, null, null, 1, 99]
+        ],
+        "ground": [
+          [0, 10, 130, 650, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1, 25]
+        ]
+      }
+    },
+    {
+      "hex": "020065000002000304110d0000020104000800000000",
+      "json": {
+        "players": {
+          "p": [
+            [0, 2, 121, 5, 2],
+            [5, 3, 649, 5, 6]
+          ]
+        },
+        "npcs": {
+          "p": [
+            [1, 2, 127, 3, 650, 5, 3],
+            [2, 2, 229, 3, 309, 5, 7]
+          ]
+        }
+      },
+      "chat": [],
+      "rows": {
+        "players": [
+          [
+            0,
+            0,
+            121,
+            648,
+            "Alpha",
+            2,
+            null,
+            7,
+            10,
+            3,
+            "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            10
+          ],
+          [5, 0, 125, 649, "Bravo", 6, null, 10, 10, 3, "|2,8,14,0"],
+          [9, 0, 300, 300, null, 2, null, 5, 5, null, "not,a|token"]
+        ],
+        "npcs": [
+          [1, 11, 127, 650, "Man", 3, null, 7, 7, 2],
+          [2, 11, 229, 309, "Man", 7, 1, 7, 7, 2, null, null, 1, 99]
+        ],
+        "ground": [
+          [0, 10, 130, 650, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1, 25]
+        ]
+      }
+    },
+    {
+      "hex": "0200660109000200e99003f41c09078405031868656c6c6f2022616c6c220101049201b802190003040506000000000000000007010203044701010201070bb98c018f05090f1a084d616e0f05010180430c0c576f6d616e0119000103148983018b0584080403010080800c003504000c416c70686101000e486920616c6c01010110436861726c69650a70737374030e4e6f626f6479000018746f2065766572796f6e650201010a436c616e18636c616e20226c696e6522",
+      "json": {
+        "players": {
+          "p": [
+            [0, 2, 400, 3, 3700, 6, 1, 7, 4, 11, 1, 12, 3, 13, 102, 14, "hello \"all\"", 15, 102, 18, 1],
+            [5, 2, 126, 3, 648, 5, 0, 8, 12, 9, null, 10, "4,5,6,0,0,0,0,0,0,0,0,7|1,2,3,4", 16, 35, 17, 102]
+          ],
+          "r": [9]
+        },
+        "npcs": {
+          "u": [[7, 11, 140, 655, "Man", 4, null, 7, 7, 2]],
+          "p": [[1, 1, 12, 4, "Woman", 12, 0, 13, 90]],
+          "r": [2]
+        },
+        "ground": {
+          "u": [
+            [
+              3,
+              20,
+              131,
+              651,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              1,
+              1
+            ]
+          ],
+          "p": [[0, 18, null, 19, 26]]
+        }
+      },
+      "chat": [
+        {
+          "kind": "public",
+          "from": "Alpha",
+          "index": 0,
+          "to": null,
+          "text": "Hi all"
+        },
+        {
+          "kind": "private",
+          "from": "Alpha",
+          "index": 0,
+          "to": "Charlie",
+          "text": "psst"
+        },
+        {
+          "kind": "global",
+          "from": "Nobody",
+          "index": -1,
+          "to": null,
+          "text": "to everyone"
+        },
+        {
+          "kind": "clan",
+          "from": "Alpha",
+          "index": 0,
+          "to": "Clan",
+          "text": "clan \"line\""
+        }
+      ],
+      "rows": {
+        "players": [
+          [
+            0,
+            0,
+            400,
+            3700,
+            "Alpha",
+            2,
+            1,
+            4,
+            10,
+            3,
+            "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",
+            1,
+            3,
+            102,
+            "hello \"all\"",
+            102,
+            null,
+            null,
+            1,
+            10
+          ],
+          [
+            5,
+            0,
+            126,
+            648,
+            "Bravo",
+            0,
+            null,
+            10,
+            12,
+            null,
+            "4,5,6,0,0,0,0,0,0,0,0,7|1,2,3,4",
+            null,
+            null,
+            null,
+            null,
+            null,
+            35,
+            102
+          ]
+        ],
+        "npcs": [
+          [1, 12, 127, 650, "Woman", 3, null, 7, 7, 2, null, null, 0, 90],
+          [7, 11, 140, 655, "Man", 4, null, 7, 7, 2]
+        ],
+        "ground": [
+          [
+            0,
+            10,
+            130,
+            650,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            26
+          ],
+          [
+            3,
+            20,
+            131,
+            651,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "hex": "02006700010500b9c801c80109133a10436861726c6965130b0301020300000000000000000002080e00000107000000000000",
+      "json": {
+        "players": {
+          "u": [[5, 0, 200, 200, "Charlie", 4, null, 9, 9, 5, "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0"]]
+        },
+        "npcs": {
+          "r": [7]
+        }
+      },
+      "chat": [],
+      "rows": {
+        "players": [
+          [
+            0,
+            0,
+            400,
+            3700,
+            "Alpha",
+            2,
+            1,
+            4,
+            10,
+            3,
+            "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",
+            1,
+            3,
+            102,
+            "hello \"all\"",
+            102,
+            null,
+            null,
+            1,
+            10
+          ],
+          [5, 0, 200, 200, "Charlie", 4, null, 9, 9, 5, "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0"]
+        ],
+        "npcs": [[1, 12, 127, 650, "Woman", 3, null, 7, 7, 2, null, null, 0, 90]],
+        "ground": [
+          [
+            0,
+            10,
+            130,
+            650,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            26
+          ],
+          [
+            3,
+            20,
+            131,
+            651,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "hex": "02006800000000000000000000",
+      "json": {},
+      "chat": [],
+      "rows": {
+        "players": [
+          [
+            0,
+            0,
+            400,
+            3700,
+            "Alpha",
+            2,
+            1,
+            4,
+            10,
+            3,
+            "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",
+            1,
+            3,
+            102,
+            "hello \"all\"",
+            102,
+            null,
+            null,
+            1,
+            10
+          ],
+          [5, 0, 200, 200, "Charlie", 4, null, 9, 9, 5, "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0"]
+        ],
+        "npcs": [[1, 12, 127, 650, "Woman", 3, null, 7, 7, 2, null, null, 0, 90]],
+        "ground": [
+          [
+            0,
+            10,
+            130,
+            650,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            26
+          ],
+          [
+            3,
+            20,
+            131,
+            651,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

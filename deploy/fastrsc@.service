@@ -1,0 +1,69 @@
+# One realm's JVM: the worlds /etc/fastrsc/<realm>.properties lists (docs/deploy.md).
+#   install -m 644 fastrsc@.service /etc/systemd/system/
+#   systemctl enable --now fastrsc@authentic fastrsc@cabbage
+# /etc/fastrsc/<realm>.env may set FASTRSC_HEAP and FASTRSC_JVM_EXTRA for one realm.
+
+[Unit]
+Description=fastrsc realm %i
+After=network-online.target postgresql.service
+# The worlds ride out Postgres being away (a restart, a crash) and resume once it is back, their saves waiting for it
+# (docs/backbone.md, Outages), so a restart of Postgres does not stop the realm. Stop the realm first for a planned stop
+# of Postgres longer than a few minutes.
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=fastrsc
+Group=fastrsc
+# The data root: upstream's working directory, which the worlds also write (ipbans.txt, ipmutes.txt).
+WorkingDirectory=/srv/fastrsc/server
+Environment=FASTRSC_HEAP=4g
+EnvironmentFile=-/etc/fastrsc/%i.env
+ExecStart=/opt/fastrsc/jdk/bin/java \
+    -Xms${FASTRSC_HEAP} -Xmx${FASTRSC_HEAP} \
+    -XX:+UseZGC -XX:+UseCompactObjectHeaders \
+    --enable-native-access=ALL-UNNAMED \
+    -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/lib/fastrsc/%i.hprof \
+    -Xlog:gc*:file=/var/log/fastrsc/gc/%i.log:time,uptime,level,tags:filecount=10,filesize=20m \
+    -XX:FlightRecorderOptions=repository=/var/lib/fastrsc/jfr-%i \
+    -XX:StartFlightRecording=name=live,settings=default,disk=true,maxage=24h,maxsize=1g,dumponexit=true,filename=/var/log/fastrsc/%i.jfr \
+    -Dlog4j2.loggerContextFactory=org.apache.logging.log4j.simple.SimpleLoggerContextFactory \
+    -Dorg.apache.logging.log4j.simplelog.level=INFO \
+    -Dorg.apache.logging.log4j.simplelog.showdatetime=true \
+    $FASTRSC_JVM_EXTRA \
+    -jar /opt/fastrsc/fastrsc-deployment.jar /etc/fastrsc/%i.properties
+# Each world's log lines reach the journal at their priority (<3> error, <4> warning, <6> info) as well as its file:
+#   journalctl -u fastrsc@%i -p warning
+SyslogIdentifier=fastrsc-%i
+# SIGTERM runs the shutdown hook: every world's update countdown of stop_countdown_seconds (60 in the realm confs) at
+# once, then each world's final saves, last booted first, and its instance marked down. A full world's saves took 10 s in
+# the persistence bench; a world's stop waits at most 60 s for its saves and 10 s for its game thread, so the countdown
+# and five worlds' longest stops fit in 420 s. A longer countdown needs a longer timeout.
+TimeoutStopSec=420
+SuccessExitStatus=143
+# A crashed world's instance stays up until its heartbeat is older than expiry_seconds (30); booting its number again
+# sooner is refused (WorldRunning). Exit 2 is a config the boot refused: restarting would refuse it again. Exit 3 is the
+# daily shutdown's (want_auto_server_shutdown, restart_hour), which upstream leaves to a cron to start again: started
+# again here. ::shutdown and ::update exit 0, and the realm stays down until it is started.
+Restart=on-failure
+RestartSec=40
+RestartPreventExitStatus=2
+RestartForceExitStatus=3
+# Up to 2,000 players a world, five worlds, TCP and WebSocket, plus Postgres.
+LimitNOFILE=65536
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# The data root, the logs (session recordings under /var/log/fastrsc/pcaps when a realm turns want_pcap_logging on), the
+# flight recorder and heap dumps.
+ReadWritePaths=/srv/fastrsc/server /var/log/fastrsc /var/lib/fastrsc
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,334 @@
+package fastrsc.web;
+
+import static fastrsc.web.WebFixture.cookie;
+import static fastrsc.web.WebFixture.setCookie;
+import static fastrsc.web.WebFixture.token;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The website's JVM over a real database: it boots and serves the map's page and its own pages, logs staff in through the admin module in
+ * its own process with each session's start and end in {@code staff_actions}, ends a banned account's session at its
+ * next resolve, and serves the admin API's HTTP surface on loopback only when asked.
+ */
+class WebMainTest {
+
+    @TempDir
+    Path dir;
+
+    private WebFixture f;
+
+    @AfterEach
+    void down() {
+        if (f != null) {
+            f.close();
+        }
+    }
+
+    @Test
+    void itBootsAndServesTheMapsPageAndRealms() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        HttpResponse<String> page = f.get("/map");
+        assertEquals(200, page.statusCode());
+        assertTrue(page.body().contains("<html") || page.body().contains("<!doctype"), page.body());
+        assertEquals("no-store", page.headers().firstValue("Cache-Control").orElse(""));
+        Matcher script = Pattern.compile("src=\"(/map/assets/[^\"]+\\.js)\"").matcher(page.body());
+        assertTrue(script.find(), page.body());
+        HttpResponse<String> js = f.get(script.group(1));
+        assertEquals(200, js.statusCode(), script.group(1));
+        assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
+        JsonNode realms = WebFixture.MAPPER.readTree(f.get("/api/realms").body());
+        assertEquals("authentic", realms.get(0).path("key").asString(), realms.toString());
+        assertNull(Objects.requireNonNull(f.web).http(), "no admin API unless asked for");
+    }
+
+    @Test
+    void theRootIsTheHomePageAndAnOldMapLinkGoesToTheMap() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        for (String path : List.of("/", "/?login=ok", "/worlds/authentic", "/play/1", "/characters", "/characters/12",
+                "/account", "/login", "/index.html")) {
+            HttpResponse<String> page = f.get(path, "Cookie", cookie);
+            assertEquals(200, page.statusCode(), path);
+            assertTrue(page.body().contains("<title>FastRSC</title>"), path + ": " + page.body());
+            assertEquals("no-store", page.headers().firstValue("Cache-Control").orElse(""), path);
+        }
+        Matcher script = Pattern.compile("src=\"(/assets/[^\"]+\\.js)\"").matcher(f.get("/").body());
+        assertTrue(script.find());
+        HttpResponse<String> js = f.get(script.group(1));
+        assertEquals(200, js.statusCode(), script.group(1));
+        assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(404, f.get("/assets/missing.js").statusCode(), "a missing asset is never the page");
+        for (String path : List.of("/nowhere", "/play/x", "/characters/x/y", "/play/web")) {
+            assertEquals(404, f.get(path).statusCode(), path + " is no route of the page's");
+        }
+        HttpResponse<String> link = f.get("/?world=1001&x=122.0&z=648.0&thing=npc:1361");
+        assertEquals(302, link.statusCode());
+        assertEquals("/map?world=1001&x=122.0&z=648.0&thing=npc:1361", location(link), "an old link to the map");
+        assertEquals("no-store", link.headers().firstValue("Cache-Control").orElse(""));
+    }
+
+    @Test
+    void theBrowserClientsPageIsTheHomePagesWhileThereIsAClient() throws Exception {
+        Files.createDirectories(dir.resolve("client/teavm"));
+        Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
+        Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n");
+        f = new WebFixture(dir, "map.play_client = client", "map.play_addresses = web.txt");
+        f.start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        for (String path : List.of("/play/web?world=1", "/play/web/", "/play/web")) {
+            HttpResponse<String> page = f.get(path, "Cookie", cookie);
+            assertEquals(200, page.statusCode(), path);
+            assertTrue(page.body().contains("<title>FastRSC</title>"), path + ": " + page.body());
+            assertTrue(page.body().contains("<script id=\"boot\""), path + ": sent with its boot facts");
+            assertEquals("no-store", page.headers().firstValue("Cache-Control").orElse(""), path);
+        }
+        HttpResponse<String> frame = f.get("/play/web/frame?world=1", "Cookie", cookie);
+        assertEquals(200, frame.statusCode());
+        assertTrue(frame.body().contains("/play/web/client/teavm/classes.js"), frame.body());
+        assertEquals(302, f.get("/play?world=1").statusCode());
+    }
+
+    @Test
+    void theWorldsAreListedAsThePublicMapCountsThem() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        HttpResponse<String> r = f.get("/api/worlds");
+        assertEquals(200, r.statusCode(), r.body());
+        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        JsonNode w = WebFixture.MAPPER.readTree(r.body()).get(0);
+        assertEquals(1, w.path("world").asInt(), r.body());
+        assertEquals("authentic", w.path("realm").asString());
+        assertFalse(w.path("live").asBoolean(), "a feed never up is no live world");
+        assertTrue(w.path("players").isNull(), "and has no count");
+        assertFalse(w.path("full").asBoolean(), "nor is full");
+        assertTrue(w.path("tick").isNull());
+        assertFalse(w.path("browser").asBoolean());
+        HttpResponse<String> shot = f.get("/api/realms/players");
+        assertEquals("no-store", shot.headers().firstValue("Cache-Control").orElse(""),
+                "kept by no browser, whose cache would hold each poll on the one before");
+        JsonNode at = WebFixture.MAPPER.readTree(shot.body()).path("authentic");
+        assertEquals(0, at.path("players").size(), at.toString());
+        assertTrue(at.path("count").isNull(), "no live world, no count");
+        assertTrue(at.path("world").isNull(), "nor a busiest world");
+        JsonNode box = at.path("box");
+        assertTrue(box.size() == 4 && box.get(0).asLong() < box.get(2).asLong() && box.get(1).asLong() < box.get(3).asLong(),
+                "no one about: the realm's own view, " + box);
+    }
+
+    @Test
+    void aRealmsWorldsAreFullAtItsConfsMaxPlayersAndTheWorldListsSlotsAtMost() throws Exception {
+        f = new WebFixture(dir);
+        assertEquals(2000, WebSettings.load(f.webProperties).capacity().fullAt("authentic"), "upstream's default");
+        Files.writeString(f.webProperties, "world.1.overrides = max_players=3\n", java.nio.file.StandardOpenOption.APPEND);
+        assertEquals(3, WebSettings.load(f.webProperties).capacity().fullAt("authentic"));
+        Files.writeString(f.webProperties, "world.1.overrides = max_players=5000\n", java.nio.file.StandardOpenOption.APPEND);
+        assertEquals(2000, WebSettings.load(f.webProperties).capacity().fullAt("authentic"), "the slots");
+    }
+
+    /** A redirect's target, its path and query, however absolute Spring makes it. */
+    private static String location(HttpResponse<?> r) {
+        String l = r.headers().firstValue("Location").orElse("(none)");
+        return l.replaceFirst("^https?://[^/]+", "");
+    }
+
+    @Test
+    void itServesItsPagesAtTheirPathsAndEachRouteBelowThem() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
+        for (String path : List.of("/staff", "/staff/p/Kestrel", "/staff/u/1", "/staff/audit", "/map", "/map/x")) {
+            HttpResponse<String> page = f.get(path, "Cookie", cookie);
+            assertEquals(200, page.statusCode(), path);
+            assertTrue(page.body().contains("<div id=\"root\">"), path + ": " + page.body());
+            assertEquals("no-store", page.headers().firstValue("Cache-Control").orElse(""), path);
+        }
+        String staff = f.get("/staff", "Cookie", cookie).body();
+        assertTrue(staff.contains("<title>FastRSC</title>"), "the staff pages are the site's: " + staff);
+        assertTrue(staff.contains("<script id=\"boot\""), "sent with the site's boot facts: " + staff);
+        assertTrue(f.get("/map").body().contains("<title>world map</title>"));
+        Matcher script = Pattern.compile("src=\"(/assets/[^\"]+\\.js)\"")
+                .matcher(staff);
+        assertTrue(script.find(), staff);
+        HttpResponse<String> js = f.get(script.group(1));
+        assertEquals(200, js.statusCode(), script.group(1));
+        assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(404, f.get("/assets/missing.js").statusCode(), "a missing asset is never the page");
+        assertEquals(404, f.get("/staff/assets/x.js").statusCode(), "the staff pages have no files of their own");
+    }
+
+    @Test
+    void aStaffLoginResolvesAndLogsOutWithItsRows() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        HttpResponse<String> in = f.login("Kestrel");
+        assertEquals(200, in.statusCode(), in.body());
+        String token = token(in);
+        assertTrue(setCookie(in).contains("HttpOnly"), setCookie(in));
+        JsonNode s = f.status(token);
+        assertTrue(s.path("staff").asBoolean(), s.toString());
+        assertEquals("Kestrel", s.path("username").asString());
+        assertTrue(f.hello(cookie(token)).path("staff").asBoolean(), "its socket is staff's");
+
+        assertEquals(401, f.send("POST", "/api/auth/login",
+                "{\"username\":\"Kestrel\",\"password\":\"wrong\"}").statusCode());
+
+        HttpResponse<String> out = f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie(token));
+        assertEquals(200, out.statusCode());
+        assertFalse(f.status(token).path("authed").asBoolean(), "logged out");
+        List<String> rows = f.query("SELECT detail->>'event', coalesce(detail->>'reason', '') FROM staff_actions"
+                + " WHERE action = 'map_session' ORDER BY id");
+        assertEquals(List.of("login ", "end logout"), rows);
+        assertEquals(List.of(), f.query("SELECT id FROM website_sessions"), "the session's row is gone");
+    }
+
+    @Test
+    void aPlayersLoginOwnsItsCharacters() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        JsonNode s = f.status(token(f.login("Wren")));
+        assertTrue(s.path("authed").asBoolean(), s.toString());
+        assertFalse(s.path("staff").asBoolean());
+        assertEquals("[\"Wren\"]", s.path("characters").toString());
+    }
+
+    @Test
+    void aBannedAccountLogsInToTheWebsiteAsAPlayerAndTheGameStillRefusesIt() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        String before = token(f.login("Kestrel"));
+        assertTrue(f.status(before).path("staff").asBoolean());
+        f.operator.accounts().ban("Kestrel", 60, "test");
+        JsonNode after = f.status(before);
+        assertTrue(after.path("authed").asBoolean(), "a ban leaves the website's session: " + after);
+        assertFalse(after.path("staff").asBoolean(), "and takes its staff view");
+        assertEquals("[\"Kestrel\"]", after.path("characters").toString(), "its own characters stay its");
+        JsonNode socket = f.hello(cookie(before));
+        assertTrue(socket.path("authed").asBoolean() && !socket.path("staff").asBoolean(), "its socket is its own: " + socket);
+
+        JsonNode fresh = f.status(token(f.login("Kestrel")));
+        assertTrue(fresh.path("authed").asBoolean(), "a banned account logs in: " + fresh);
+        assertFalse(fresh.path("staff").asBoolean(), "as a player");
+        assertEquals(10, f.operator.accounts().staffActor(before, "10.0.0.1", fastrsc.backbone.admin.Accounts.MapPolicy.of(true))
+                .group(), "its staff reads are a player's: none");
+        assertEquals(List.of(), f.query("SELECT detail->>'reason' FROM staff_actions"
+                + " WHERE action = 'map_session' AND detail->>'event' = 'end'"), "no session ended");
+
+        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "authentic", false);
+        try (fastrsc.backbone.store.PgCharacterStore store =
+                new fastrsc.backbone.store.PgCharacterStore(node, null, 1)) {
+            assertTrue(store.loginData("Kestrel").join().orElseThrow().banned() != 0,
+                    "the game's login reads the ban, and refuses it (Logins)");
+        } finally {
+            node.close();
+        }
+    }
+
+    @Test
+    void aSessionOutlivesARestartOfTheWebsite() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        String token = token(f.login("Kestrel"));
+        f.stop();
+        f.start();
+        assertTrue(f.status(token).path("staff").asBoolean(), "the session is the database's");
+    }
+
+    @Test
+    void aLoginEndsTheBrowsersSessionBeforeAndATokenAnywhereButTheCookieIsNone() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        HttpResponse<String> first = f.login("Kestrel");
+        String before = token(first);
+        String c = setCookie(first);
+        assertTrue(c.contains("HttpOnly") && c.contains("SameSite=Lax") && c.contains("Path=/"), c);
+        assertTrue(c.contains("Max-Age=2592000") || c.contains("Max-Age=259199"), "thirty days: " + c);
+        HttpResponse<String> again = f.send("POST", "/api/auth/login",
+                "{\"username\":\"Wren\",\"password\":\"" + WebFixture.PASSWORD + "\"}", "Cookie", cookie(before));
+        String after = token(again);
+        assertFalse(f.status(before).path("authed").asBoolean(), "the session before is ended");
+        assertEquals("Wren", f.status(after).path("username").asString());
+        assertFalse(WebFixture.MAPPER.readTree(f.get("/api/auth/status?token=" + after).body()).path("authed").asBoolean());
+        assertFalse(WebFixture.MAPPER.readTree(f.get("/api/auth/status", "Authorization", "Bearer " + after).body())
+                .path("authed").asBoolean(), "a token in any header but the cookie is no session");
+    }
+
+    @Test
+    void everySpellingOfAStaffRoutePassesTheGuard() throws Exception {
+        f = new WebFixture(dir);
+        f.start(Probe.class);
+        for (String path : List.of("/api/staff/probe", "/api/st%61ff/probe", "/api/staff;x=1/probe", "/api//staff/probe")) {
+            HttpResponse<String> r = f.get(path);
+            assertTrue(r.statusCode() == 401 || r.statusCode() == 400 || r.statusCode() == 404,
+                    path + " without a session: " + r.statusCode() + " " + r.body());
+            assertFalse(r.body().contains("Kestrel"), path + " served the route: " + r.body());
+        }
+        String token = token(f.login("Kestrel"));
+        HttpResponse<String> in = f.get("/api/st%61ff/probe", "Cookie", cookie(token));
+        assertTrue(in.statusCode() != 200 || in.body().contains("Kestrel"), in.body());
+        assertEquals(200, f.get("/api/staff/probe", "Cookie", cookie(token)).statusCode());
+    }
+
+    @Test
+    void anyAccountLogsInAndAMapsCookieStaysLoggedInUnderTheWebsitesName() throws Exception {
+        f = new WebFixture(dir);
+        f.operator.accounts().create("Kite", WebFixture.PASSWORD, "0.0.0.0");
+        f.operator.accounts().setGroup("Kite", "8", false);
+        f.start();
+        JsonNode pmod = f.status(token(f.login("Kite")));
+        assertTrue(pmod.path("authed").asBoolean(), "a Player Moderator logs in: " + pmod);
+        assertTrue(pmod.path("staff").asBoolean(), "with the staff capabilities of the group: " + pmod);
+        assertTrue(f.status(token(f.login("Wren"))).path("authed").asBoolean(), "and so does a player");
+
+        String token = token(f.login("Kestrel"));
+        HttpResponse<String> old = f.get("/api/auth/status", "Cookie", WebFixture.FORMER_COOKIE + "=" + token);
+        assertTrue(WebFixture.MAPPER.readTree(old.body()).path("staff").asBoolean(), "the map's cookie: " + old.body());
+        List<String> set = old.headers().allValues("Set-Cookie");
+        assertTrue(set.get(0).startsWith(WebFixture.COOKIE + "=" + token + ";"), "moved to the website's: " + set);
+        assertTrue(set.stream().anyMatch(c -> c.startsWith(WebFixture.FORMER_COOKIE + "=;")), "the map's dropped: " + set);
+        assertTrue(f.hello(WebFixture.FORMER_COOKIE + "=" + token).path("staff").asBoolean(), "its socket too");
+    }
+
+    @Test
+    void theAdminApiServesOnLoopbackOnlyWhenAsked() throws Exception {
+        Files.writeString(dir.resolve("admin-secret"), "s".repeat(40) + "\n");
+        f = new WebFixture(dir, "admin.bind = 127.0.0.1", "admin.port = 0", "admin.secret_file = admin-secret");
+        f.start();
+        var api = Objects.requireNonNull(f.web).http();
+        assertNotNull(api, "asked for: served");
+        HttpResponse<String> health = f.http.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + api.address().getPort() + "/v1/accounts/Kestrel"))
+                        .header("Authorization", "Bearer " + "s".repeat(40))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, health.statusCode(), health.body());
+        assertTrue(health.body().contains("Kestrel"), health.body());
+        f.stop();
+
+        String settings = Files.readString(f.webProperties).replace("admin.bind = 127.0.0.1", "admin.bind = 0.0.0.0");
+        Files.writeString(f.webProperties, settings);
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> WebSettings.load(f.webProperties))
+                .getMessage()
+                .startsWith("admin.bind is a loopback address here"));
+    }
+}

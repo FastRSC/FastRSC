@@ -1,0 +1,87 @@
+pluginManagement {
+    // rsc-map-renderer's build logic, for its npm-packages plugin (Node.js and the npm tasks) that the website's pages
+    // build with (web/frontend). A folder without it is refused below, by name.
+    settingsDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).resolve("build-logic")
+        .takeIf { it.isDirectory }?.let { includeBuild(it) }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = "fastrsc"
+
+include(":harness")
+include(":world")
+include(":server")
+
+// The content port: its tools (inventory, codemod, slice survey), the content API with the script
+// runtime, and the content, which is codemod output and the hand edits docs/content-port.md §5.6 lists.
+include(":content-tools")
+project(":content-tools").projectDir = file("tools/content-tools")
+include(":content-api")
+include(":content")
+
+// The rscplus archives of Jagex's own servers, read as an authentic-behaviour oracle (docs/authentic-replays.md).
+include(":authentic-replays")
+project(":authentic-replays").projectDir = file("tools/authentic-replays")
+
+// The deviation register: docs/deviations.tsv rendered as docs/deviations.md, and checked against the code's markers.
+include(":deviations")
+project(":deviations").projectDir = file("tools/deviations")
+
+// Custom-client sessions translated into protocol-235 clients and recorded by the reference itself: the 235 corpus.
+include(":rerecord")
+project(":rerecord").projectDir = file("tools/rerecord")
+
+// The archived sleep word pictures moved two rows down into a data root's sleepwords directory, each proven against the
+// bytes the original servers sent (docs/deploy.md).
+include(":sleepwords")
+project(":sleepwords").projectDir = file("tools/sleepwords")
+
+// Phase 5: Postgres persistence and the cross-world backbone (identities, sessions, messaging, socials),
+// and the importer of upstream databases.
+include(":backbone")
+
+// Phase 6: the load generator and its bench (design §11), off the replay path.
+include(":load")
+
+// The launcher (docs/launcher.md): a jar of its own, on Java 17, with no other module's code.
+include(":launcher")
+
+// The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
+// libraries and compiles its viewer's and live map's pages, built from that build's own folder: the vendored
+// rsc-map-renderer/ (gradle.properties), or another checkout of it, -Pfastrsc.mapRenderer=<a headless-bot-java
+// checkout's rsc-map-renderer>. On the build pool a folder outside this checkout goes along: BUILD_POOL_SHIP=<it>.
+val mapRenderer = settingsDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get())
+require(mapRenderer.resolve("settings.gradle.kts").isFile && mapRenderer.resolve("live-map").isDirectory) {
+    "fastrsc.mapRenderer names $mapRenderer, which is not an rsc-map-renderer checkout"
+}
+includeBuild(mapRenderer)
+// Its versions, for what the web module takes of the map's libraries: the Spring Boot BOM, Jackson, logback and the
+// shadow plugin.
+dependencyResolutionManagement.versionCatalogs.create("map") {
+    from(files(mapRenderer.resolve("gradle/libs.versions.toml")))
+}
+include(":web")
+// The website's pages, built with node, which Gradle downloads from here (npm-packages, rsc-map-renderer's).
+include(":web:frontend")
+dependencyResolutionManagement.repositories.ivy {
+    name = "Node.js"
+    setUrl("https://nodejs.org/dist/")
+    patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+    metadataSources { artifact() }
+    content { includeModule("org.nodejs", "node") }
+}
+
+// The game clients (clients/README.md), built from their vendored sources in place: OpenRSC's desktop client and its
+// browser build (TeaVM), APOS, IdleRSC through its own Gradle build, and rsc-c and Plutonium with their own toolchains
+// (make and C, Go). Nothing else here depends on them.
+for ((client, dir) in listOf("desktop" to "java", "browser" to "java", "apos" to "java", "idlersc" to "java",
+        "rsc-c" to "native", "plutonium" to "go")) {
+    include(":clients:$client")
+    project(":clients:$client").projectDir = file("clients/$dir/$client")
+}

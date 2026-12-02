@@ -1,0 +1,1868 @@
+/*
+ * The home page and the pages it leads to, over the map's tokens and overlay (viewer/src/ui/tokens.css, overlay.css): a
+ * top bar, the realms as live map windows, the world list as a drawer over them, centred pages, and on a phone a tab bar
+ * at the foot instead of the top bar's links.
+ */
+html,
+body {
+    min-height: 100%;
+    margin: 0;
+    background: var(--ov-surface-solid);
+    color: var(--ov-text);
+    font: var(--ov-fs-body) / 1.45 var(--ov-font);
+    -webkit-text-size-adjust: 100%;
+}
+
+.ov.home {
+    --hm-footer-h: 64px;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+/*
+ * Off a phone, the play and hiscores pages one screen high with the footer on it: their tables take what the rest
+ * leaves and scroll inside; on a screen too short for a table's floor the page scrolls.
+ */
+@media (min-width: 720px) {
+    .ov.home.worlds,
+    .ov.home.play,
+    .ov.home.hiscores {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+    }
+    .ov.home.worlds > *,
+    .ov.home.play > *,
+    .ov.home.hiscores > * {
+        flex: none;
+        width: 100%;
+    }
+    .ov.home.worlds > .ch-page,
+    .ov.home.play > .ch-page {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 320px;
+    }
+    .ov.home.hiscores > .hs-page {
+        flex: 1 1 0;
+        min-height: 480px;
+    }
+    .ov.home.hiscores .hs-split {
+        flex: 1;
+        min-height: 0;
+        align-items: stretch;
+    }
+    .ov.home.hiscores .hs-tables {
+        max-height: none;
+    }
+    .ov.home.hiscores .hs-table {
+        min-height: 0;
+    }
+    .ov.home.hiscores .hs-rows {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+    }
+}
+.ov.boot {
+    padding: 24px;
+}
+.ov a {
+    color: inherit;
+    text-decoration: none;
+}
+.ov .num {
+    font-family: var(--ov-num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ov .muted {
+    color: var(--ov-text-3);
+}
+.ov .spacer {
+    flex: 1;
+}
+.ov .grow {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ov .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-sheet);
+    background: var(--ov-raised);
+    overflow: hidden;
+}
+.ov .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 16px;
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+}
+.ov .btn.lg {
+    height: 40px;
+    padding: 0 18px;
+    font-size: var(--ov-fs-title);
+}
+.ov .btn.sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: var(--ov-fs-meta);
+}
+.ov .btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+.ov .btn.primary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ov-accent) 88%, white);
+}
+.ov .btn.danger {
+    border-color: color-mix(in srgb, var(--ov-danger) 40%, transparent);
+    color: var(--ov-danger);
+}
+.ov .discord-btn {
+    border-color: #5865f2;
+    background: #5865f2;
+    color: #fff;
+    font-weight: 600;
+}
+.ov .discord-btn:hover {
+    background: #4752c4;
+}
+@media (pointer: coarse) {
+    .ov .btn.lg {
+        height: 48px;
+    }
+}
+
+/* A realm's name. */
+.ov .realm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ov .realm-tag.big {
+    color: var(--ov-text);
+    font-size: 24px;
+    font-weight: 800;
+}
+.ov .online {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ov-live);
+    font-weight: 600;
+}
+.ov .online .dot,
+.ov .chip .dot {
+    width: 7px;
+    height: 7px;
+}
+.ov .good {
+    color: var(--ov-live);
+}
+.ov .slow {
+    color: var(--ov-warn);
+}
+.ov .bad {
+    color: var(--ov-danger);
+}
+.ov .ok {
+    display: inline-flex;
+    color: var(--ov-live);
+}
+.ov .sanction {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--ov-warn) 45%, transparent);
+    border-radius: var(--ov-r-panel);
+    background: color-mix(in srgb, var(--ov-warn) 12%, transparent);
+}
+.ov .sanction .ov-i,
+.ov .sanction b {
+    color: var(--ov-warn);
+}
+
+/* What lies over a map is drawn in the dark scheme's colours whatever the page's: the map is dark in both. */
+.hm-realm,
+.lg-window,
+.cd-map {
+    --ov-surface: rgb(18 22 28 / 0.92);
+    --ov-raised: #1a1f27;
+    --ov-hover: rgb(255 255 255 / 0.06);
+    --ov-line: rgb(255 255 255 / 0.1);
+    --ov-line-strong: rgb(255 255 255 / 0.18);
+    --ov-text: #e8ebef;
+    --ov-text-2: #a9b2be;
+    --ov-text-3: #8a94a1;
+    --ov-accent-text: #f0c766;
+    --ov-live: #3fb950;
+    color: var(--ov-text);
+}
+
+/* A live window on a realm's ground floor: the floor, its walls, the players as dots, pins over them. */
+.rmap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #0d1420;
+}
+.rmap-floor {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+.rmap-floor img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    filter: saturate(0.7) brightness(0.5) contrast(1.1);
+    user-select: none;
+}
+.rmap-floor img.walls {
+    filter: brightness(0.75);
+    opacity: 0.8;
+}
+.rmap-pin {
+    position: absolute;
+    z-index: 2;
+}
+.me-pin {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transform: translate(-50%, -12px);
+}
+.me-pin b {
+    order: -1;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+    box-shadow: var(--ov-shadow-1);
+}
+.me-pin i {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--ov-accent);
+}
+
+/* Home: the headline, the realms side by side, the small hiscores. */
+.hm-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+.hm-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+}
+.hm-headline {
+    margin: 4px 0 0;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+.hm-headline span {
+    color: var(--ov-accent-text);
+    font-weight: 600;
+}
+.hm-realms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.hm-realm {
+    min-height: 440px;
+    justify-content: flex-end;
+    background: #0d1420;
+}
+.hm-realm:hover .btn.primary {
+    background: color-mix(in srgb, var(--ov-accent) 88%, white);
+}
+.hm-realm:focus-visible {
+    outline: 2px solid var(--ov-accent);
+    outline-offset: 3px;
+}
+.hm-realm .rv::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 30%, rgb(10 13 18 / 0.92));
+    pointer-events: none;
+}
+.hm-realm-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 48px 24px 20px;
+    background: linear-gradient(to top, rgb(13 17 23 / 0.92) 40%, rgb(13 17 23 / 0));
+}
+.hm-realm-name {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+/* The name's box trimmed to its capitals, so the label beside it centres on them, not on the line's leading. */
+.hm-realm-name .realm-tag {
+    color: var(--ov-text);
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+}
+.hm-figs .hm-play {
+    align-self: center;
+    min-width: 120px;
+    margin-left: auto;
+}
+.hm-realm p {
+    max-width: 440px;
+    margin: 0;
+    font-size: var(--ov-fs-title);
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
+}
+.hm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.hm-figs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    min-height: 46px;
+}
+.fig {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.fig b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ov-text);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+.fig-v {
+    display: inline-grid;
+    justify-items: center;
+}
+.fig-v > * {
+    grid-area: 1 / 1;
+}
+.fig-size {
+    visibility: hidden;
+}
+.fig b .dot {
+    width: 8px;
+    height: 8px;
+}
+.ov .fig .dot.down {
+    background: var(--ov-danger);
+    box-shadow: none;
+}
+.hm-offline b {
+    font-size: var(--ov-fs-title);
+}
+.fig small {
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+.hm-realm-name .chip {
+    height: 28px;
+    border: 1px solid var(--ov-line);
+    color: var(--ov-text);
+    font-weight: 600;
+}
+.hm-chips .chip {
+    height: 28px;
+    border: 1px solid var(--ov-line);
+    color: var(--ov-text-2);
+}
+.hm-chips .chip b {
+    min-width: 2ch;
+    color: var(--ov-text);
+}
+.hm-chips .mine {
+    color: var(--ov-accent-text);
+}
+.hm-small-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 16px 6px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.hm-wait {
+    min-height: 60vh;
+}
+
+/* A realm's live view: two shots of its map, one faded in over the other. */
+.rv {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    background: #0d1420;
+    pointer-events: none;
+}
+.rv-shot {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.2s ease-in-out;
+}
+.rv-shot.on {
+    z-index: 1;
+    opacity: 1;
+}
+.ov .rv-map {
+    width: 100%;
+    height: 100%;
+    background: #0d1420;
+}
+
+/* Below the realms: the news. */
+.hm-below {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+.hm-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--ov-accent-text);
+    letter-spacing: 0;
+    text-transform: none;
+}
+.hm-more .ov-i {
+    transform: rotate(-90deg);
+}
+.news {
+    margin: 0;
+    padding: 0 16px 10px;
+    list-style: none;
+}
+.news li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--ov-line);
+}
+.news li:first-child {
+    border-top: 0;
+}
+.news time {
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+    line-height: 1.6;
+}
+.news p {
+    margin: 2px 0 0;
+    color: var(--ov-text-2);
+}
+/* The footer: one line's height, which the characters' section leaves it under the top bar's screen. */
+.hm-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: 6px 16px;
+    min-height: var(--hm-footer-h);
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px 24px 28px;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+    text-align: center;
+}
+
+/* A small page: its sections. */
+.info-sec {
+    padding: 4px 16px 12px;
+    border-top: 1px solid var(--ov-line);
+}
+.info-sec h2 {
+    margin: 10px 0 4px;
+    font-size: var(--ov-fs-body);
+    font-weight: 700;
+}
+.info-sec p {
+    margin: 0;
+    color: var(--ov-text-2);
+}
+.ov .hm-footer a {
+    text-decoration: underline;
+}
+.ov .info-sec a {
+    color: var(--ov-accent-text);
+    text-decoration: underline;
+}
+
+/* The hiscores: the tables at the side, one table of 21 rows, its page links. */
+.hs-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 24px;
+}
+.hs-head {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.hs-head h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.hs-split {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+/* Over the card's own overflow (`.ov .card`): the list scrolls. */
+.ov .hs-tables {
+    max-height: calc(100dvh - var(--ov-top-h) - 120px);
+    padding: 6px;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+.hs-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--ov-r-ctl);
+    background: none;
+    color: var(--ov-text-2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.hs-choice:hover {
+    background: var(--ov-hover);
+    color: var(--ov-text);
+}
+.hs-choice.on {
+    background: var(--ov-selected);
+    color: var(--ov-text);
+    font-weight: 600;
+}
+.hs-ico {
+    display: inline-flex;
+    justify-content: center;
+    width: 18px;
+    color: var(--ov-text-3);
+}
+.hs-sep {
+    margin: 8px 8px 4px;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.ov .hs-select {
+    display: none;
+    position: relative;
+    padding: 0;
+    background: var(--ov-raised);
+}
+.hs-select select {
+    flex: 1;
+    height: 100%;
+    padding: 0 30px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    appearance: none;
+}
+.hs-select .ov-i {
+    position: absolute;
+    right: 8px;
+    color: var(--ov-text-3);
+    pointer-events: none;
+}
+.hs-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+}
+.hs-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--ov-fs-title);
+    font-weight: 700;
+}
+.hs-find {
+    width: 200px;
+    background: var(--ov-surface-solid);
+}
+.hs-find .clearable {
+    flex: 1;
+    min-width: 0;
+}
+.hs-miss {
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+}
+.hs-thead,
+.hs-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 64px 132px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+}
+.hs-thead {
+    height: 30px;
+    border-top: 1px solid var(--ov-line);
+    border-bottom: 1px solid var(--ov-line);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.hs-row {
+    height: 34px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.hs-row.found {
+    background: var(--ov-selected);
+}
+.hs-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.hs-iron {
+    padding: 0 5px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: 4px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+}
+.hs-rows {
+    min-height: calc(21 * 34px);
+}
+.hs-empty {
+    padding: 16px;
+}
+.hs-pager {
+    display: flex;
+    min-height: 51px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px;
+    border-top: 1px solid var(--ov-line);
+}
+.ov .hs-pager .btn,
+.ov .hs-pager .hs-gap {
+    width: calc(max(var(--hs-digits, 1), 2) * 1ch + 20px);
+    justify-content: center;
+    text-align: center;
+}
+.ov .hs-pager .hs-step.next svg {
+    transform: scaleX(-1);
+}
+.ov .hs-pager .hs-step.off {
+    opacity: 0.35;
+    pointer-events: none;
+}
+.ov .hs-pager .btn.on {
+    border-color: var(--ov-accent);
+    color: var(--ov-accent-text);
+}
+
+/* A page: a head row with a way back, then its card. */
+.page-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.page-head h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+}
+.page-head .chip b {
+    color: var(--ov-text);
+}
+
+/*
+ * The browser client's page: the site's top bar as the map's (its links at the bar's full width, the brand only where
+ * there is room for it), and the client's frame filling the rest; the world and character panels over the frame, as the
+ * map's start column is over the map.
+ */
+.cl-page {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+.ov .cl-top {
+    position: relative;
+    z-index: 2;
+    flex: none;
+    height: calc(var(--ov-top-h) + env(safe-area-inset-top, 0px));
+}
+.ov .cl-top .hm-nav {
+    margin-right: 4px;
+}
+.ov .cl-top .world-btn .count {
+    min-width: 3ch;
+}
+.cl-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: #000;
+}
+.cl-stage iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    outline: none;
+}
+/* The frame still to come: over the frame, under the panels after it. */
+.cl-stage > .sk-fill {
+    z-index: 0;
+}
+.ov .cl-worlds,
+.ov .cl-characters {
+    position: absolute;
+    top: var(--ov-gap);
+    left: min(
+        var(--cl-panel-left, var(--ov-edge)),
+        max(var(--ov-edge), calc(100% - var(--ov-start-w) - var(--ov-edge)))
+    );
+    width: var(--ov-start-w);
+    max-width: calc(100% - 2 * var(--ov-edge));
+    max-height: calc(100% - 2 * var(--ov-gap));
+}
+/* The character's name gives way before anything else in the bar. */
+.ov .cl-top .character-btn {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+.ov .cl-top .character-btn b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.char-panel .ch-thead,
+.char-panel .ch-row {
+    grid-template-columns: minmax(0, 1fr) 28px 44px 80px 12px;
+    gap: 10px;
+    padding: 0 14px;
+}
+.char-panel .ch-thead > * {
+    white-space: nowrap;
+}
+.char-panel .ch-rows {
+    overscroll-behavior: contain;
+}
+.char-panel .ch-row {
+    color: inherit;
+    text-decoration: none;
+}
+.char-panel .ch-row > .ov-i {
+    color: var(--ov-text-3);
+    transform: rotate(-90deg);
+}
+@media (max-width: 1099px) {
+    .ov .cl-top .brand {
+        display: none;
+    }
+}
+/* Too narrow for the user's name beside the links and the world: their initial alone, as on the map's bar. */
+@media (max-width: 1023px) {
+    .ov .cl-top .hm-me {
+        display: none;
+    }
+}
+
+/* The play page: the realm's worlds at the side, three big cards for the one picked. */
+.pl-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+/* Signed in, the characters right under it, one gap down. */
+.pl-page:has(+ .ch-page) {
+    padding-bottom: 0;
+}
+.pl-page + .ch-page {
+    padding-top: 12px;
+}
+.ac-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+.pl-card {
+    gap: 12px;
+    padding: 16px;
+}
+.pl-card p {
+    margin: 0;
+}
+.pl-split {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+/* A new account under the worlds, at the foot of the cards beside both, so it keeps to the characters under them. */
+.pl-split.with-new {
+    grid-template-rows: auto 1fr;
+}
+.pl-split.with-new .pl-new {
+    align-self: end;
+}
+.pl-split.with-new .pl-cards {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+}
+/* Three across, the cards and the worlds one height, the new account under the worlds alone. */
+@media (min-width: 1240px) {
+    .pl-split.with-new .pl-cards {
+        grid-row: 1;
+    }
+    .pl-split.with-new .pl-worlds {
+        align-self: stretch;
+    }
+}
+/* Why not under the field only while there is a reason, so the field keeps to the table. */
+.pl-new .ch-new-why:empty {
+    display: none;
+}
+.pl-new .ch-new-why:not(:empty) {
+    margin-top: 4px;
+}
+.pl-new .ch-new .field {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+.pl-worlds {
+    max-height: calc(100dvh - var(--ov-top-h) - 120px);
+}
+/* A launcher's sign-in: one card, its question and two buttons. */
+.la-card {
+    gap: 14px;
+    padding: 20px;
+}
+.ov .la-card .card-title {
+    min-height: 0;
+    padding: 0;
+}
+.la-card p {
+    margin: 0;
+}
+.la-actions {
+    display: flex;
+    gap: 8px;
+}
+/*
+ * The launcher's code typed: one narrow card, its eight boxes in two fours about a fixed dash, Continue below them; the
+ * confirmation in the same card. On a phone the card is the page's width and the boxes share what it leaves.
+ */
+.la-page .lk-card {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+.lk-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.ov .lk-form .card-title {
+    min-height: 0;
+    padding: 0;
+}
+.lk-form p {
+    margin: 0;
+}
+.lk-lead {
+    color: var(--ov-text-2);
+}
+.lk-code {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.lk-box {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 52px;
+    padding: 0;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-raised);
+    color: var(--ov-text);
+    font: 600 24px / 1 var(--ov-mono);
+    text-align: center;
+    text-transform: uppercase;
+    caret-color: var(--ov-accent);
+    outline: none;
+}
+.lk-box:focus-visible,
+.lk-box:focus {
+    border-color: var(--ov-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ov-accent) 35%, transparent);
+}
+.lk-code[aria-describedby] .lk-box {
+    border-color: color-mix(in srgb, var(--ov-danger) 55%, transparent);
+}
+.lk-dash {
+    flex: none;
+    color: var(--ov-text-3);
+    font: 600 24px / 1 var(--ov-mono);
+}
+.lk-error {
+    min-height: 16px;
+    margin-top: -6px !important;
+    color: var(--ov-danger);
+    font-size: var(--ov-fs-meta);
+    line-height: 16px;
+}
+.ov .btn.lk-continue {
+    width: 100%;
+    height: 40px;
+    justify-content: center;
+}
+@keyframes lk-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+.lk-code.shake {
+    animation: lk-shake 320ms var(--ov-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+    .lk-code.shake {
+        animation: none;
+    }
+}
+@media (max-width: 719px) {
+    .lk-code {
+        gap: 4px;
+    }
+    .lk-box {
+        height: 46px;
+        font-size: 20px;
+    }
+}
+/* The first-character step: one card, the characters page's name field in it. */
+.wc-card {
+    gap: 14px;
+    padding: 20px;
+}
+.pl-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+.ov .pl-big {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 20px;
+}
+.ov a.pl-big:hover {
+    border-color: var(--ov-line-strong);
+    background: var(--ov-hover);
+}
+.ov a.pl-big:focus-visible {
+    outline: 2px solid var(--ov-accent);
+    outline-offset: 2px;
+}
+/* A big card's icon beside its title. */
+.pl-big-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.pl-big-head .ov-i {
+    flex: none;
+    color: var(--ov-accent-text);
+}
+.pl-big-head b {
+    font-size: 20px;
+}
+.pl-big > .muted {
+    flex: 1;
+}
+.ov .pl-big .btn {
+    align-self: stretch;
+    justify-content: center;
+}
+.pl-big.off {
+    opacity: 0.6;
+}
+.pl-other {
+    display: flex;
+    align-self: center;
+    gap: 14px;
+}
+.pl-other button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text-2);
+    font: inherit;
+    font-size: var(--ov-fs-meta);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Characters: a new account over one table, its detail at the side. */
+.ch-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-margin-top: var(--ov-top-h);
+    height: calc(100dvh - var(--ov-top-h) - var(--hm-footer-h));
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px 24px;
+}
+.ch-new {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.ch-new-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ch-new .field {
+    width: 240px;
+    background: var(--ov-raised);
+}
+.ch-new .field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    outline: none;
+}
+.ch-new-why {
+    height: 16px;
+    padding-left: 2px;
+    overflow: hidden;
+    color: var(--ov-danger);
+    font-size: var(--ov-fs-meta);
+    line-height: 16px;
+    white-space: nowrap;
+}
+/*
+ * Over the characters, one row as wide as the table: the field at its left edge, why not after Create, the allowance at
+ * its right edge; no line of its own under the field, so the table sits the page's one gap below.
+ */
+.ch-page .ch-new {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+.ch-page .ch-new-row {
+    display: contents;
+}
+.ch-page .ch-new-why {
+    flex: 1;
+    order: 1;
+    min-width: 0;
+    height: auto;
+    padding-left: 4px;
+    text-overflow: ellipsis;
+}
+.ch-page .ch-allow {
+    order: 2;
+}
+.ac-error {
+    flex-basis: 100%;
+    color: var(--ov-danger);
+    font-size: var(--ov-fs-meta);
+    text-align: right;
+}
+.name-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    flex: none;
+}
+.name-field.free .name-mark {
+    color: var(--ov-live);
+}
+.name-field.refused .name-mark,
+.name-field.error .name-mark {
+    color: var(--ov-danger);
+}
+.name-field.refused {
+    border-color: color-mix(in srgb, var(--ov-danger) 55%, transparent);
+}
+.spin {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--ov-text-3);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.ch-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+}
+.ch-page.open .ch-split {
+    grid-template-columns: minmax(0, 1fr) 420px;
+}
+.ch-table {
+    min-height: 0;
+}
+/* The characters brought to the front over the page, which keeps their place (`.ch-held`) under a shade. */
+.ov.home .ch-page.front {
+    position: fixed;
+    inset: 0;
+    padding: 16px;
+    z-index: 50;
+    width: min(1100px, calc(100vw - 48px));
+    max-width: none;
+    height: min(760px, calc(100dvh - 96px));
+    min-height: 0;
+    margin: auto;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-sheet);
+    background: var(--ov-surface-solid);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
+    outline: none;
+}
+.ch-front-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ch-front-head h2 {
+    margin: 0;
+    font-size: var(--ov-fs-title);
+}
+.ch-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgb(0 0 0 / 0.55);
+    animation: ch-shade 0.32s ease both;
+}
+@keyframes ch-shade {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ch-backdrop {
+        animation: none;
+    }
+}
+.ch-held {
+    flex: none;
+}
+.cf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+}
+.cf-find {
+    flex: 1 1 160px;
+    min-width: 0;
+    background: var(--ov-surface-solid);
+}
+.cf-find .clearable {
+    flex: 1;
+    min-width: 0;
+}
+.ov .cf-online.on {
+    border-color: var(--ov-live);
+    background: color-mix(in srgb, var(--ov-live) 14%, transparent);
+}
+.cf-sort {
+    position: relative;
+    padding: 0;
+    background: var(--ov-surface-solid);
+}
+.cf-sort select {
+    height: 100%;
+    padding: 0 30px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    appearance: none;
+}
+.cf-sort .ov-i {
+    position: absolute;
+    right: 8px;
+    color: var(--ov-text-3);
+    pointer-events: none;
+}
+.ch-thead,
+.ch-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px 64px 96px 28px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+}
+.ch-thead {
+    height: 30px;
+    border-top: 1px solid var(--ov-line);
+    border-bottom: 1px solid var(--ov-line);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.ov .r {
+    text-align: right;
+}
+.ch-rows {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+.ch-row {
+    height: 36px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.ch-row:hover {
+    background: var(--ov-hover);
+}
+.ch-row.on {
+    background: var(--ov-selected);
+}
+.ch-row.fresh {
+    box-shadow: inset 3px 0 0 var(--ov-accent);
+    background: color-mix(in srgb, var(--ov-accent) 10%, transparent);
+}
+/* The open link's cells are the row's own, so the row keeps one grid with the Play button in its last column. */
+.ch-open {
+    display: contents;
+    color: inherit;
+    text-decoration: none;
+}
+.ov .ch-play {
+    justify-self: end;
+    width: 28px;
+    height: 24px;
+    padding: 0;
+    justify-content: center;
+}
+.ch-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ch-row .online {
+    justify-content: flex-end;
+    font-size: var(--ov-fs-meta);
+}
+.ch-foot {
+    padding: 8px 16px;
+    border-top: 1px solid var(--ov-line);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-meta);
+}
+.ch-empty {
+    padding: 16px;
+}
+/* Over the card's own overflow (`.ov .card`): the detail scrolls. */
+.ov .ch-panel {
+    min-height: 0;
+    padding: 16px;
+    overflow: auto;
+}
+.ch-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+}
+
+/* A character in full. */
+.cd {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.cd-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 40px;
+}
+/* Online or last seen, on the close button's line: a box of its height, as far over the panel's edge as it is. */
+.ov .cd-head .cd-seen {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    height: var(--ov-ctl-h);
+    margin-top: -4px;
+}
+.ov .cd-head .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 16px;
+}
+.cd-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.cd-title b {
+    overflow: hidden;
+    font-size: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cd-map {
+    position: relative;
+    height: 220px;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    background: #0d1420;
+}
+.cd-open {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+}
+.cd-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--ov-line);
+}
+.cd-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    height: 36px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ov-text-2);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cd-tab:hover {
+    color: var(--ov-text);
+}
+.cd-tab.on {
+    border-bottom-color: var(--ov-accent);
+    color: var(--ov-text);
+}
+.cd-panes {
+    min-height: 360px;
+}
+.cd-pane {
+    display: none;
+    flex-direction: column;
+}
+.cd-pane.on {
+    display: flex;
+}
+.cd-pane.insp-bank.on {
+    height: 420px;
+}
+.cd-equipment {
+    align-items: center;
+}
+.cd-equipment .cd-pane-title {
+    align-self: stretch;
+}
+.cd-pane-title {
+    display: none;
+    margin: 4px 0 8px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Account settings. */
+.ac-card {
+    padding-bottom: 6px;
+}
+.ac-row,
+.ac-hist {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    border-top: 1px solid var(--ov-line);
+}
+.ac-row > .ov-i {
+    color: var(--ov-text-2);
+}
+.ac-pw {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.ac-pw .field {
+    width: 160px;
+    height: 32px;
+    background: var(--ov-surface-solid);
+}
+.ac-foot {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 10px;
+    border-top: 1px solid var(--ov-line);
+}
+.ac-foot .btn {
+    flex: 1;
+}
+.ac-hist {
+    min-height: 36px;
+    font-size: var(--ov-fs-meta);
+}
+.ac-ip {
+    width: 112px;
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+}
+.ac-ago {
+    width: 40px;
+    text-align: right;
+}
+.ac-session > .ov-i {
+    flex: none;
+    color: var(--ov-text-2);
+}
+.ac-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ac-kind {
+    width: 72px;
+}
+.ac-used {
+    width: 48px;
+    text-align: right;
+}
+.ac-revoke {
+    display: flex;
+    justify-content: flex-end;
+    width: 72px;
+}
+
+/* Log in: a realm's map, one card. */
+.lg-page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+.lg-window {
+    min-height: 520px;
+    align-items: center;
+    justify-content: center;
+    background: #0d1420;
+}
+.ov .lg-card {
+    position: relative;
+    z-index: 2;
+    gap: 14px;
+    width: min(420px, calc(100% - 32px));
+    padding: 20px;
+    box-shadow: var(--ov-shadow-2);
+}
+.lg-card .hm-headline {
+    margin: 0;
+    font-size: 22px;
+}
+.lg-outcome {
+    color: var(--ov-warn);
+}
+.lg-invite .field {
+    flex: 1;
+    width: auto;
+}
+
+/*
+ * The three ways to play one under another beside the worlds while the page is under its full width: three across,
+ * their titles wrap and the launcher's button overflows.
+ */
+@media (max-width: 1239px) {
+    .pl-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* Stacked off a phone, each card one row: its title and line, its button at the end, the launcher's others under it. */
+@media (min-width: 720px) and (max-width: 1239px) {
+    .ov .pl-big {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: center;
+        gap: 4px 16px;
+        padding: 14px 16px;
+    }
+    .pl-big > .pl-big-head,
+    .pl-big > .muted {
+        grid-column: 1;
+    }
+    .ov .pl-big .btn {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        min-width: 150px;
+    }
+    .pl-big > .pl-other {
+        grid-column: 2;
+        justify-self: center;
+    }
+    .pl-big-head b {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 1023px) {
+    .hm-realms {
+        grid-template-columns: 1fr;
+    }
+    .hm-realm {
+        min-height: 340px;
+    }
+    .ch-page.open .ch-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ch-page.open .ch-table {
+        display: none;
+    }
+}
+
+/* A phone: the tab bar at the foot, one column, a 16px gutter. */
+@media (max-width: 719px) {
+    .cl-page {
+        bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+    .ov .cl-worlds,
+    .ov .cl-characters {
+        left: var(--ov-edge);
+        right: var(--ov-edge);
+        width: auto;
+    }
+    .ov .cl-top .world-btn .realm,
+    .ov .cl-top .world-btn .count {
+        display: none;
+    }
+    .ov.home {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    /* The client's page stops at the tab bar itself: padding under it would only scroll the empty document. */
+    .ov.home.client {
+        padding-bottom: 0;
+    }
+    .hm-main,
+    .pl-page,
+    .ac-page,
+    .lg-page {
+        gap: 12px;
+        padding: 16px 16px 24px;
+    }
+    .hm-headline {
+        font-size: 22px;
+    }
+    .hm-realm {
+        min-height: 300px;
+    }
+    .hm-realm-text {
+        padding: 16px;
+    }
+    .hm-realm-name .realm-tag {
+        font-size: 26px;
+    }
+    .hm-realm p {
+        font-size: var(--ov-fs-body);
+    }
+    .fig b {
+        font-size: 18px;
+    }
+    .hm-figs {
+        gap: 4px 16px;
+    }
+    .hm-realm-name {
+        flex-wrap: wrap;
+    }
+    .hm-footer {
+        padding: 12px 16px 16px;
+    }
+    .news li {
+        grid-template-columns: 84px minmax(0, 1fr);
+    }
+    .hs-page {
+        padding: 12px 16px 16px;
+    }
+    .hs-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ov .hs-tables {
+        display: none;
+    }
+    .ov .hs-select {
+        display: flex;
+    }
+    /* The realm switch a row of its own, over the back link and the world. */
+    .pl-head {
+        flex-wrap: wrap;
+        row-gap: 12px;
+    }
+    .pl-head .realm-switch {
+        order: -1;
+        flex: 1 0 100%;
+    }
+    .pl-head .realm-switch > * {
+        flex: 1;
+        justify-content: center;
+    }
+    /* The realm switch (and the modes) fill the head's row. */
+    .hs-head .spacer {
+        display: none;
+    }
+    .hs-head .seg {
+        flex: 1;
+    }
+    .hs-head .seg > * {
+        flex: 1;
+        justify-content: center;
+    }
+    .hs-tools {
+        flex-wrap: wrap;
+    }
+    .hs-find {
+        width: 100%;
+    }
+    .hs-thead,
+    .hs-row {
+        grid-template-columns: 40px minmax(0, 1fr) 36px 92px;
+        gap: 8px;
+        padding: 0 12px;
+    }
+    .pl-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    /* The new account after the cards, right over the table. */
+    .pl-split.with-new {
+        grid-template-rows: none;
+    }
+    .pl-split.with-new .pl-cards {
+        grid-column: auto;
+        grid-row: auto;
+    }
+    .pl-new {
+        order: 1;
+        margin-top: 18px;
+    }
+    .pl-worlds {
+        max-height: 260px;
+    }
+    .page-head h1,
+    .ov .realm-tag.big {
+        font-size: 20px;
+    }
+    .ch-page {
+        height: auto;
+        min-height: calc(100dvh - var(--ov-top-h) - 64px);
+        padding: 12px 16px;
+    }
+    .ch-page .ch-new {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+    /* Why not on a line under the field, only while there is a reason. */
+    .ch-page .ch-new-why {
+        flex-basis: 100%;
+        order: 3;
+    }
+    .ch-page .ch-new-why:not(:empty) {
+        margin-top: 4px;
+    }
+    .ch-new .field {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+    .ch-table {
+        height: calc(100dvh - var(--ov-top-h) - 64px - 24px - var(--ov-ctl-h) - 12px);
+    }
+    /* The name on a row of its own, Online and the sort sharing the next. */
+    .cf-find {
+        flex-basis: 100%;
+    }
+    .cf-online,
+    .cf-sort {
+        flex: 1;
+    }
+    .ch-thead {
+        display: none;
+    }
+    .ch-row {
+        /* The Play button's column a phone's tap target wide. */
+        grid-template-columns: minmax(0, 1fr) 26px 40px 48px 44px;
+        gap: 6px;
+        height: 44px;
+        padding: 0 12px;
+    }
+    .ch-page.open {
+        height: auto;
+    }
+    .ov.home .ch-page.front {
+        width: 100vw;
+        height: 100dvh;
+        border: 0;
+        border-radius: 0;
+        overflow: auto;
+    }
+    .ov .ch-panel {
+        overflow: visible;
+    }
+    .cd-tabs {
+        display: none;
+    }
+    .cd-pane,
+    .cd-pane.on {
+        display: flex;
+        margin-bottom: 16px;
+    }
+    .cd-pane.insp-bank,
+    .cd-pane.insp-bank.on {
+        height: 420px;
+    }
+    .cd-pane-title {
+        display: block;
+    }
+    .ac-ip {
+        display: none;
+    }
+    /* Each button as wide as its label needs, so the longer is never cut; one over the other if they do not fit. */
+    .ac-foot {
+        flex-wrap: wrap;
+    }
+    .ac-foot .btn {
+        flex: 1 1 auto;
+    }
+    .lg-window {
+        min-height: 420px;
+    }
+}

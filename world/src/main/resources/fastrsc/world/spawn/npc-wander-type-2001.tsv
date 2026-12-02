@@ -1,0 +1,252 @@
+# Jagex's one wander radius per NPC type (config46.jag npc.txt, build 110), for the types whose 2001 name is upstream's:
+# a world spawn of such a type that no 2001 spawn of its type starts on (U241) and that U245 does not hold still roams
+# its start plus or minus the radius, a deliberate deviation (design §2, U247), where the row says yes: every type but
+# those whose f and R both move away from Jagex's with the square, with 20,000 Jagex ticks or more. Evidence, at
+# those spawns (fastrsc's cells whose ticks are theirs, reweighted to Jagex's, 10,034 recordings, WalkSim seeds 1 and
+# 2, 10,000 ticks, U241, U244, U245 and U246 on): the spawns, Jagex's idle ticks there, f and mean run R; fastrsc's with
+# upstream's box f, R and the log odds ratio of Jagex's f to it; the same with the square; the verdict; three recordings.
+# id	radius	name	use	spawns	Jticks	Jf	JR	upF	upR	upLnOR	sqF	sqR	sqLnOR	verdict	recordings
+0	17	Unicorn	yes	17	70703	0.569	15.73	0.389	6.26	+0.73	0.600	14.49	-0.13	f and R closer to Jagex's	R-793d2464,R-61821e83,R-f90ead65
+1	3	Bob	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-c8864773,R-ca44b588,R-162e2bee
+2	10	Sheep	yes	29	1518290	0.491	9.12	0.461	6.56	+0.12	0.542	9.02	-0.21	f further, R closer to Jagex's	R-0e984bfe,R-61821e83,R-87420bcc
+3	5	Chicken	yes	29	480057	0.307	4.06	0.294	3.87	+0.06	0.311	4.09	-0.02	f and R closer to Jagex's	R-4a75b3e4,R-d8dae19d,R-0081bde6
+4	15	Goblin	yes	117	864763	0.428	7.35	0.308	4.29	+0.52	0.428	7.34	-0.00	f and R closer to Jagex's	R-0e984bfe,R-c2178128,R-56b9d34d
+5	5	Hans	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-c8864773,R-93d480ae,R-3ff90da4
+6	5	cow	yes	29	5422253	0.386	5.45	0.376	4.82	+0.04	0.382	4.88	+0.02	f and R closer to Jagex's	R-8cf840b9,R-8bb90ba1,R-f24a5fb3
+7	5	cook	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-c8864773,R-1bfcf7ec,R-a166663b
+8	12	Bear	yes	18	144872	0.432	8.50	0.322	4.44	+0.47	0.425	6.98	+0.03	f and R closer to Jagex's	R-56b9d34d,R-c26edf3b,R-c2178128
+9	5	Priest	yes	1	24048	0.276	3.94	0.231	2.89	+0.24	0.274	3.63	+0.01	f and R closer to Jagex's	R-c8864773,R-bd578f3c,R-ca44b588
+10	5	Urhney	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-bd578f3c,R-a166663b,R-162e2bee
+11	5	Man	yes	5	59255	0.304	4.00	0.216	2.34	+0.46	0.327	4.07	-0.10	f and R closer to Jagex's	R-e28dc7c8,R-1d47d931,R-1a7e17c7
+12	5	Bartender	yes	1	42385	0.239	3.71	0.091	1.54	+1.14	0.218	3.06	+0.12	f and R closer to Jagex's	R-31895151,R-61821e83,R-28f33a17
+13	5	Camel	yes	28	340235	0.382	5.58	0.362	4.72	+0.09	0.381	4.92	+0.01	f and R closer to Jagex's	R-998fcc15,R-72bf1669,R-27f902a5
+14	4	Gypsy	yes	1	101854	0.332	5.01	0.296	3.57	+0.17	0.333	4.74	-0.00	f and R closer to Jagex's	R-61821e83,R-512b97cb,R-31895151
+15	5	Ghost	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-bd578f3c,R-ca44b588,R-6b7a9f2f
+16	5	Sir Prysin	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-f40e9d8c,R-437a8edb,R-31895151
+17	5	Traiborn the wizard	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-0a4b289e,R-0c72e609,R-e91c5aca
+18	5	Captain Rovin	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-f40e9d8c,R-d3348ec0,R-437a8edb
+19	6	Rat	yes	23	1043003	0.256	3.54	0.280	3.70	-0.12	0.267	3.86	-0.05	f closer to Jagex's, R further	R-1f9bdc6e,R-4fcae26d,R-9024b50e
+20	5	Reldo	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-f40e9d8c,R-78528d21,R-2d1ba734
+21	12	mugger	yes	2	123647	0.392	6.36	0.336	4.85	+0.24	0.382	6.27	+0.04	f and R closer to Jagex's	R-cd232aae,R-0614b7d4,R-3f83ea4c
+22	6	Lesser Demon	yes	16	68753	0.305	4.62	0.293	3.48	+0.06	0.332	4.26	-0.12	f further, R closer to Jagex's	R-6218d9f9,R-8b46169e,R-a9b00343
+23	10	Giant Spider	yes	9	36030	0.327	5.34	0.225	3.01	+0.52	0.336	5.04	-0.04	f and R closer to Jagex's	R-c8864773,R-93d480ae,R-e8d406d2
+24	6	Man	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b30fdeef,R-7bbfbbf5,R-99f511f7
+25	4	Jonny the beard	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-61821e83,R-31895151,R-28f33a17
+26	6	Baraek	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-31895151,R-28f33a17,R-61821e83
+27	4	Katrine	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-34c71b76,R-b30fdeef,R-28f33a17
+28	2	Tramp	no	1	30671	0.192	2.51	0.185	2.36	+0.04	0.210	2.32	-0.11	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-61821e83,R-0da6990b,R-31895151
+29	15	Rat	yes	99	1928356	0.430	7.11	0.343	4.70	+0.37	0.437	7.23	-0.03	f and R closer to Jagex's	R-998fcc15,R-c26edf3b,R-37cf1b9e
+30	4	Romeo	yes	1	76885	0.378	5.54	0.405	5.43	-0.11	0.365	4.78	+0.06	f closer to Jagex's, R further	R-61821e83,R-31895151,R-28f33a17
+31	2	Juliet	yes	1	34072	0.117	1.83	0.249	3.24	-0.92	0.169	2.17	-0.42	f and R closer to Jagex's	R-7b9e9ab7,R-3d6b6dac,R-2fe5057b
+32	5	Father Lawrence	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-f23559de,R-ebf37054,R-b36f12d8
+33	3	Apothecary	yes	1	106523	0.266	3.47	0.225	2.46	+0.23	0.258	3.08	+0.04	f and R closer to Jagex's	R-e93ae319,R-2fe5057b,R-61821e83
+34	8	spider	no	61	2821766	0.289	4.06	0.293	3.88	-0.02	0.330	4.63	-0.19	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-601bbe30,R-5a1e83cd,R-175a3b2c
+35	1	Delrith	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-61821e83,R-0da6990b,R-1b391273
+36	3	Veronica	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-dfa14ff2,R-5cd46073,R-d2716add
+37	5	Weaponsmaster	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b30fdeef,R-8d6c87ce,R-501a91a0
+38	5	Professor Oddenstein	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4205ff35,R-8894ff28,R-792612ec
+39	5	Curator	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-ebf37054,R-f23559de,R-c88852dd
+40	8	skeleton	yes	34	84869	0.301	4.44	0.274	3.59	+0.13	0.307	4.29	-0.02	f and R closer to Jagex's	R-da14d7ee,R-e984056f,R-79ce2f73
+41	8	zombie	yes	23	119296	0.387	5.96	0.322	4.63	+0.28	0.380	5.75	+0.03	f and R closer to Jagex's	R-91604c81,R-4d4d1fd7,R-5738e2ef
+42	5	king	yes	1	21569	0.245	4.45	0.234	3.27	+0.06	0.218	3.81	+0.15	f further, R closer to Jagex's	R-f40e9d8c,R-b4c7f183,R-0a2955db
+43	8	Giant bat	yes	88	1204808	0.259	4.02	0.255	3.43	+0.02	0.294	4.48	-0.17	f further, R closer to Jagex's	R-5a1e83cd,R-5738e2ef,R-566de4d2
+44	5	Bartender	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-d2716add,R-9e05b534,R-cdd0d1e9
+45	8	skeleton	yes	37	68597	0.411	7.09	0.324	4.55	+0.38	0.407	6.48	+0.02	f and R closer to Jagex's	R-4072fca1,R-88d42590,R-2222a54d
+46	8	skeleton	no	28	1259637	0.324	4.54	0.318	4.70	+0.03	0.357	5.89	-0.15	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-5c257314,R-5c8964a1,R-2449f11b
+47	6	Rat	yes	15	82141	0.350	5.30	0.310	4.22	+0.18	0.328	4.76	+0.09	f and R closer to Jagex's	R-8cf840b9,R-cd232aae,R-da14d7ee
+48	3	Horvik the Armourer	yes	1	45800	0.288	3.91	0.344	4.17	-0.26	0.319	3.73	-0.15	f and R closer to Jagex's	R-2982fec8,R-025b3dbf,R-0f7203c4
+49	0	Bear	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-84043d06,R-ce06392b,R-f2edada3
+50	8	skeleton	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-2407ee1a,R-bd578f3c,R-f45ceaf3
+51	3	Shopkeeper	no	1	70219	0.200	2.54	0.184	1.96	+0.10	0.265	3.35	-0.37	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-31895151,R-28f33a17,R-61821e83
+52	9	zombie	yes	2	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2d1ba734,R-5738e2ef,R-566de4d2
+53	8	Ghost	yes	17	42469	0.410	7.12	0.360	5.11	+0.21	0.361	6.40	+0.21	f and R closer to Jagex's	R-d8762c46,R-ad030b88,R-4072fca1
+54	3	Aubury	no	1	47531	0.151	1.96	0.154	1.80	-0.02	0.181	2.16	-0.22	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-ca44b588,R-7ac68968,R-04e044e0
+55	3	Shopkeeper	no	1	45719	0.176	2.31	0.177	2.33	-0.01	0.183	2.37	-0.05	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-c8864773,R-93d480ae,R-a957dbcf
+56	3	shopkeeper	no	1	60402	0.273	3.54	0.265	3.05	+0.04	0.259	3.03	+0.07	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-61821e83,R-28f33a17,R-31895151
+57	3	Darkwizard	yes	12	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-61821e83,R-0da6990b,R-1b391273
+58	3	lowe	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-2982fec8,R-31895151,R-025b3dbf
+59	3	Thessalia	yes	1	126023	0.206	2.78	0.185	2.05	+0.13	0.210	2.65	-0.03	f and R closer to Jagex's	R-61821e83,R-e93ae319,R-512b97cb
+60	3	Darkwizard	yes	8	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-61821e83,R-0da6990b,R-1b391273
+61	3	Giant	yes	14	143326	0.237	3.04	0.290	3.67	-0.28	0.238	2.89	-0.01	f and R closer to Jagex's	R-2b0916ee,R-4628fb87,R-f4238172
+62	15	Goblin	yes	30	134967	0.508	12.18	0.341	5.38	+0.69	0.525	11.96	-0.06	f and R closer to Jagex's	R-c8864773,R-0e984bfe,R-cd232aae
+63	15	farmer	yes	7	98637	0.528	15.88	0.287	4.92	+1.02	0.357	10.08	+0.65	f and R closer to Jagex's	R-61821e83,R-63a4f99a,R-0da6990b
+64	8	Thief	yes	7	218557	0.345	5.98	0.260	3.56	+0.40	0.337	4.91	+0.03	f and R closer to Jagex's	R-0614b7d4,R-3f83ea4c,R-a7b74d80
+65	3	Guard	no	6	101651	0.290	3.81	0.293	3.81	-0.01	0.269	3.68	+0.10	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-1a7e17c7,R-7b9e9ab7,R-c7966e2b
+66	20	Black Knight	yes	11	152206	0.631	14.03	0.395	5.85	+0.96	0.595	13.80	+0.15	f and R closer to Jagex's	R-cbac8a72,R-40a4acbb,R-601bbe30
+67	15	Hobgoblin	yes	21	846852	0.369	6.51	0.314	3.87	+0.24	0.400	5.95	-0.13	f and R closer to Jagex's	R-8cf840b9,R-8bb90ba1,R-f24a5fb3
+68	8	zombie	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-91604c81,R-ebcd62f2,R-bf88ebee
+69	3	Zaff	yes	1	150962	0.229	2.83	0.218	2.43	+0.07	0.236	2.78	-0.04	f and R closer to Jagex's	R-512b97cb,R-e93ae319,R-2fe5057b
+70	12	Scorpion	yes	23	119084	0.519	11.25	0.396	5.91	+0.50	0.514	9.83	+0.02	f and R closer to Jagex's	R-998fcc15,R-47185b7b,R-885e9ef7
+71	3	silk trader	yes	1	20864	0.187	2.75	0.295	4.11	-0.60	0.274	3.39	-0.50	f and R closer to Jagex's	R-27f902a5,R-175a3b2c,R-3f757256
+72	5	Man	no	10	622472	0.243	3.93	0.285	4.05	-0.22	0.304	4.43	-0.31	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-998fcc15,R-00fc0b6c,R-175a3b2c
+73	3	Guide	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	-
+74	10	Giant Spider	yes	3	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4072fca1,R-0bbdd53b,R-44258a65
+75	3	Peksa	no	1	1541539	0.262	3.05	0.253	2.87	+0.05	0.238	2.84	+0.13	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-793d2464,R-f90ead65,R-4ee9d419
+76	13	Barbarian	yes	7	425780	0.283	4.13	0.268	3.48	+0.07	0.295	4.22	-0.06	f and R closer to Jagex's	R-793d2464,R-f90ead65,R-0390d424
+77	3	Fred the farmer	yes	1	186081	0.219	2.72	0.203	2.18	+0.10	0.208	2.48	+0.07	f and R closer to Jagex's	R-0e984bfe,R-87420bcc,R-5f96a6f8
+78	13	Gunthor the Brave	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-f90ead65,R-0390d424,R-4ee9d419
+79	4	Witch	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-27f902a5,R-ded04e82,R-73c712cd
+80	8	Ghost	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-60177b23,R-5cd46073,R-4205ff35
+81	10	Wizard	yes	3	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-80f7d0fc,R-8cf840b9,R-539023e3
+82	3	Shop Assistant	yes	1	67007	0.262	3.19	0.279	2.94	-0.09	0.282	3.19	-0.10	f further, R closer to Jagex's	R-31895151,R-28f33a17,R-61821e83
+83	3	Shop Assistant	yes	1	57240	0.156	2.54	0.205	2.30	-0.33	0.215	2.30	-0.39	f further, R closer to Jagex's	R-c8864773,R-93d480ae,R-a957dbcf
+84	3	Zeke	yes	1	180186	0.218	3.08	0.216	2.51	+0.01	0.245	3.08	-0.15	f further, R closer to Jagex's	R-998fcc15,R-175a3b2c,R-00fc0b6c
+85	3	Louie Legs	yes	1	121703	0.193	2.48	0.182	2.15	+0.07	0.178	2.29	+0.10	f further, R closer to Jagex's	R-998fcc15,R-00fc0b6c,R-7655b931
+86	8	Warrior	yes	2	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-998fcc15,R-00fc0b6c,R-27f902a5
+87	3	Shopkeeper	yes	1	116275	0.248	3.17	0.230	2.80	+0.10	0.220	2.81	+0.16	f further, R closer to Jagex's	R-998fcc15,R-00fc0b6c,R-17a4a8b4
+88	3	Shop Assistant	yes	1	110353	0.204	2.90	0.219	2.70	-0.09	0.209	2.44	-0.03	f closer to Jagex's, R further	R-998fcc15,R-00fc0b6c,R-17a4a8b4
+89	12	Highwayman	yes	2	30456	0.645	18.50	0.436	7.19	+0.85	0.642	14.41	+0.02	f and R closer to Jagex's	R-8cf840b9,R-1db87b44,R-8bb90ba1
+90	3	Kebab Seller	yes	1	202233	0.191	2.60	0.190	2.21	+0.01	0.192	2.49	-0.00	f and R closer to Jagex's	R-998fcc15,R-27f902a5,R-175a3b2c
+91	5	Chicken	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4205ff35,R-cae0d252,R-8894ff28
+92	4	Ernest	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-4205ff35,R-cae0d252,R-c33c0fb4
+93	7	Monk	yes	4	277621	0.393	6.44	0.360	5.05	+0.14	0.416	6.28	-0.10	f and R closer to Jagex's	R-ec3ca9f3,R-8604a920,R-7d4b316c
+94	13	Dwarf	yes	21	87929	0.385	6.08	0.315	4.34	+0.30	0.394	6.55	-0.01	f and R closer to Jagex's	R-14992f9c,R-9f6982eb,R-6a61b64f
+95	2	Banker	yes	42	4021076	0.206	2.48	0.323	3.85	-0.60	0.214	2.43	-0.05	f and R closer to Jagex's	R-1a7e17c7,R-40a4acbb,R-e7b0bcad
+96	5	Count Draynor	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-70d72170,R-d2716add,R-b69545f4
+97	5	Morgan	yes	1	284683	0.246	3.53	0.162	2.11	+0.53	0.249	3.56	-0.02	f and R closer to Jagex's	R-f6849ba2,R-4576a89a,R-b3b1bb35
+98	5	Dr Harlow	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-d2716add,R-9e05b534,R-0a2955db
+99	10	Deadly Red spider	yes	21	501429	0.462	8.24	0.352	4.96	+0.46	0.436	6.79	+0.10	f and R closer to Jagex's	R-da14d7ee,R-bbdc75fd,R-e33586eb
+100	3	Guard	yes	7	63660	0.261	3.26	0.337	4.10	-0.36	0.298	3.46	-0.18	f and R closer to Jagex's	R-cbac8a72,R-3debb153,R-3f729797
+101	4	Cassie	yes	1	54483	0.327	4.22	0.293	3.56	+0.16	0.330	4.13	-0.02	f and R closer to Jagex's	R-db79839a,R-b23b0105,R-11270cfc
+102	20	White Knight	yes	7	412488	0.484	9.46	0.368	5.57	+0.48	0.502	10.70	-0.07	f and R closer to Jagex's	R-64a34af7,R-5eacb8b6,R-d23289bf
+103	4	Ranael	yes	1	103846	0.238	3.16	0.201	2.18	+0.22	0.232	2.72	+0.03	f and R closer to Jagex's	R-998fcc15,R-00fc0b6c,R-7655b931
+104	3	Moss Giant	yes	4	20691	0.306	4.35	0.409	5.30	-0.45	0.306	3.60	+0.00	f and R closer to Jagex's	R-0b30aab8,R-e984056f,R-ac9b8efe
+105	3	Shopkeeper	yes	1	58685	0.248	3.13	0.270	3.43	-0.11	0.275	3.31	-0.14	f further, R closer to Jagex's	R-db79839a,R-b23b0105,R-11270cfc
+106	3	Shop Assistant	yes	1	60849	0.271	3.30	0.282	3.39	-0.06	0.267	3.33	+0.02	f and R closer to Jagex's	R-db79839a,R-b23b0105,R-11270cfc
+107	3	Witch	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-cbac8a72,R-22425f33,R-c099e2fb
+108	3	Black Knight	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-cbac8a72,R-c099e2fb,R-22425f33
+109	3	Greldo	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-cbac8a72,R-c099e2fb,R-22425f33
+110	20	Sir Amik Varze	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-5eacb8b6,R-b5fa2dad,R-cbac8a72
+111	5	Guildmaster	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2d1ba734,R-47185b7b,R-b1a71d24
+112	4	Valaine	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-373c62c6,R-2d1ba734,R-0cfc4ae1
+113	3	Drogo	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-373c62c6,R-6a61b64f
+114	25	Imp	yes	9	169972	0.521	12.50	0.416	6.38	+0.43	0.592	15.02	-0.27	f and R closer to Jagex's	R-793d2464,R-1a7e17c7,R-61821e83
+115	3	Flynn	yes	1	54343	0.187	2.73	0.138	1.75	+0.36	0.183	2.27	+0.03	f and R closer to Jagex's	R-db79839a,R-de236d8c,R-ef8087e2
+116	8	Wyson the gardener	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-ded04e15,R-47185b7b,R-14b4fe94
+117	3	Wizard Mizgog	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-0a4b289e,R-172b704f,R-0c72e609
+118	3	Prince Ali	yes	1	249330	0.239	3.18	0.219	2.46	+0.12	0.221	2.37	+0.11	f closer to Jagex's, R further	R-3ad08dd1,R-26ad0877,R-76e0941f
+119	3	Hassan	yes	1	334844	0.320	3.98	0.379	5.08	-0.26	0.314	3.71	+0.03	f and R closer to Jagex's	R-998fcc15,R-00fc0b6c,R-17a4a8b4
+120	7	Osman	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-998fcc15,R-00fc0b6c,R-27f902a5
+121	3	Joe	no	1	144154	0.231	3.17	0.263	2.98	-0.17	0.303	3.50	-0.37	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-3ad08dd1,R-f6849ba2,R-737cc854
+122	9	Leela	no	1	238245	0.441	6.92	0.386	5.20	+0.23	0.579	9.54	-0.55	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-175a3b2c,R-601bbe30,R-f6849ba2
+123	5	Lady Keli	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-3ad08dd1,R-26ad0877,R-737cc854
+124	5	Ned	yes	1	575032	0.274	3.64	0.240	2.96	+0.17	0.311	4.32	-0.18	f further, R closer to Jagex's	R-601bbe30,R-175a3b2c,R-f6849ba2
+125	3	Aggie	no	1	422235	0.224	2.72	0.225	2.72	-0.01	0.233	2.75	-0.05	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-601bbe30,R-175a3b2c,R-f8b81a03
+127	4	Jailguard	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b3b1bb35,R-f6849ba2,R-737cc854
+128	3	Redbeard Frank	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-4f484bf6,R-373c62c6
+129	3	Wydin	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-cd232aae,R-4f484bf6,R-b1a71d24
+130	3	shop assistant	yes	1	68705	0.264	3.36	0.278	3.19	-0.07	0.281	3.29	-0.08	f further, R closer to Jagex's	R-61821e83,R-28f33a17,R-31895151
+131	3	Brian	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-4f484bf6,R-138ac1af
+132	3	squire	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-5eacb8b6,R-f45ceaf3,R-64a34af7
+133	5	Head chef	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2d1ba734,R-9d775234,R-97a16f88
+134	13	Thurgo	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-5eacb8b6,R-e24ab76c,R-eb83a55f
+135	3	Ice Giant	yes	5	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-d2dc8248,R-05599fae,R-8ea718d5
+136	12	King Scorpion	yes	12	23182	0.488	9.69	0.391	5.59	+0.40	0.498	8.71	-0.04	f and R closer to Jagex's	R-39752388,R-911923f7,R-7db49aca
+137	8	Pirate	yes	12	2146970	0.310	4.29	0.254	3.18	+0.28	0.293	3.73	+0.08	f and R closer to Jagex's	R-32ce9f19,R-2844e3be,R-105f1f1d
+138	20	Sir Vyvin	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-5eacb8b6,R-6ac305d9,R-65bc3f06
+139	5	Monk of Zamorak	yes	4	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-c26edf3b,R-afb20179,R-4df6d509
+140	5	Monk of Zamorak	yes	3	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-c26edf3b,R-4df6d509,R-afb20179
+141	3	Wayne	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-64a34af7,R-a7b19e25,R-93d480ae
+142	4	Barmaid	yes	2	107920	0.299	3.84	0.275	3.38	+0.12	0.291	3.79	+0.04	f and R closer to Jagex's	R-db79839a,R-ef8087e2,R-b23b0105
+143	3	Dwarven shopkeeper	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-6a61b64f,R-ef8087e2,R-b1a71d24
+144	4	Doric	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-c26edf3b,R-f0afa1be,R-4822120d
+145	3	Shopkeeper	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-768dbe69,R-ca44b588,R-5f82ad00
+146	3	Shop Assistant	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-768dbe69,R-ca44b588,R-5f82ad00
+147	3	Guide	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	-
+148	3	Hetty	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-5f82ad00,R-63436455,R-cd232aae
+149	3	Betty	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b1a71d24,R-4f484bf6,R-4fc2e808
+150	5	Bartender	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4f484bf6,R-b1a71d24,R-373c62c6
+151	3	General wartface	yes	1	73025	0.312	3.73	0.280	3.01	+0.15	0.311	3.51	+0.00	f and R closer to Jagex's	R-c26edf3b,R-4df6d509,R-afb20179
+152	3	General Bentnoze	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-c26edf3b,R-4df6d509,R-afb20179
+153	15	Goblin	yes	5	180577	0.563	10.81	0.419	6.01	+0.58	0.550	9.87	+0.05	f and R closer to Jagex's	R-c26edf3b,R-afb20179,R-a5196e75
+154	15	Goblin	no	7	182786	0.431	7.00	0.402	5.56	+0.12	0.514	8.87	-0.33	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-c26edf3b,R-afb20179,R-4df6d509
+155	3	Herquin	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-833422b7,R-8c996702,R-c2ca5cbd
+156	3	Rommik	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-768dbe69,R-ca44b588,R-5f82ad00
+157	3	Grum	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-138ac1af,R-4fc2e808
+158	3	Ice warrior	yes	17	57417	0.254	3.27	0.325	4.22	-0.35	0.257	3.08	-0.02	f and R closer to Jagex's	R-7f4d0048,R-05599fae,R-d2dc8248
+159	4	Warrior	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-f40e9d8c,R-0a2955db,R-78528d21
+160	3	Thrander	yes	1	52523	0.225	2.83	0.203	2.25	+0.13	0.232	2.76	-0.04	f and R closer to Jagex's	R-7ac68968,R-04e044e0,R-2982fec8
+161	1	Border Guard	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-72bf1669,R-c6515de4,R-b1bdcb23
+162	1	Border Guard	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-72bf1669,R-c6515de4,R-b1bdcb23
+163	2	Customs Officer	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-a9b00343,R-57d38bc1,R-98da4996
+164	2	Luthas	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-a9b00343,R-57d38bc1,R-98da4996
+165	2	Zambo	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-a9b00343,R-98da4996,R-57d38bc1
+166	5	Captain Tobias	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-4f484bf6,R-34c71b76
+167	3	Gerrant	yes	1	24681	0.260	3.74	0.245	2.79	+0.08	0.270	3.25	-0.05	f and R closer to Jagex's	R-cd232aae,R-4f484bf6,R-b1a71d24
+168	3	Shopkeeper	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4aa173f0,R-b1a71d24,R-e8e57fb5
+169	3	Shop Assistant	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4aa173f0,R-b1a71d24,R-e8e57fb5
+170	5	Seaman Lorris	yes	1	20036	0.356	4.85	0.328	3.98	+0.12	0.337	4.35	+0.08	f and R closer to Jagex's	R-b1a71d24,R-4f484bf6,R-34c71b76
+171	5	Seaman Thresnor	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4f484bf6,R-b1a71d24,R-cd232aae
+172	4	Tanner	yes	2	96625	0.200	2.66	0.152	1.86	+0.33	0.183	2.25	+0.11	f and R closer to Jagex's	R-998fcc15,R-175a3b2c,R-27f902a5
+173	3	Dommik	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-998fcc15,R-00fc0b6c,R-2bd565b8
+174	7	Abbot Langley	yes	1	96474	0.397	5.86	0.254	3.07	+0.66	0.378	5.51	+0.08	f and R closer to Jagex's	R-ec3ca9f3,R-8604a920,R-1e4945c5
+175	3	Thordur	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	-
+176	7	Brother Jered	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2982fec8,R-0494d0d8,R-c099e2fb
+177	6	Rat	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-8cf840b9,R-8bb90ba1,R-f24a5fb3
+178	8	Ghost	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-373c62c6,R-c1306d32
+179	8	skeleton	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b1a71d24,R-c1306d32,R-373c62c6
+180	8	zombie	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b1a71d24,R-373c62c6,R-c1306d32
+181	6	Lesser Demon	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b1a71d24,R-373c62c6,R-c1306d32
+182	5	Melzar the mad	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-b1a71d24,R-373c62c6,R-c1306d32
+183	2	Scavvo	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-373c62c6,R-2d1ba734,R-40db5608
+184	6	Greater Demon	yes	6	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2422793c,R-e984056f,R-911923f7
+185	3	Shopkeeper	yes	1	535351	0.276	3.33	0.249	2.90	+0.14	0.267	3.16	+0.05	f and R closer to Jagex's	R-1a7e17c7,R-c7966e2b,R-b6cae66f
+186	3	Shop Assistant	yes	1	495428	0.254	3.18	0.261	2.90	-0.04	0.251	3.05	+0.01	f and R closer to Jagex's	R-1a7e17c7,R-c7966e2b,R-b6cae66f
+187	3	Oziach	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b57fa286,R-2531c31d,R-b1a71d24
+188	12	Bear	yes	14	87275	0.610	18.48	0.381	6.22	+0.93	0.619	14.06	-0.05	f and R closer to Jagex's	R-62c3a0e0,R-d8dae19d,R-4072fca1
+189	20	Black Knight	yes	17	78013	0.493	9.31	0.326	4.61	+0.70	0.437	7.46	+0.23	f and R closer to Jagex's	R-cd232aae,R-20999f58,R-982c85fa
+190	20	chaos Dwarf	yes	15	302163	0.378	5.61	0.330	4.18	+0.21	0.364	5.35	+0.06	f and R closer to Jagex's	R-f4238172,R-2b0916ee,R-cd2ab0d8
+191	3	dwarf	yes	2	65957	0.273	3.42	0.250	2.89	+0.12	0.282	3.40	-0.04	f and R closer to Jagex's	R-ab1cc575,R-d037f4bb,R-a5caa20a
+192	15	Wormbrain	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-cd232aae,R-5f82ad00,R-5eacb8b6
+193	5	Klarense	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-4f484bf6,R-138ac1af
+194	5	Ned	yes	2	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-b1a71d24,R-c1306d32,R-373c62c6
+195	8	skeleton	yes	36	7604034	0.250	3.44	0.238	3.01	+0.06	0.259	3.54	-0.05	f and R closer to Jagex's	R-da14d7ee,R-4fcae26d,R-9024b50e
+196	10	Dragon	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-a9b00343,R-b1a71d24,R-c1306d32
+197	3	Oracle	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-cbac8a72,R-c099e2fb,R-61bcd895
+198	5	Duke of Lumbridge	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-4e50c4d9,R-162e2bee,R-a166663b
+199	20	Dark Warrior	yes	9	284311	0.388	7.00	0.313	4.24	+0.33	0.375	5.84	+0.05	f and R closer to Jagex's	R-b530d7d2,R-6a05f1fd,R-63c65d08
+200	5	Druid	yes	13	305039	0.377	5.52	0.399	5.59	-0.09	0.376	5.13	+0.01	f closer to Jagex's, R further	R-4d38c9cf,R-688e3586,R-ad15d176
+201	10	Red Dragon	yes	3	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-39752388,R-39ddf191,R-b011d040
+202	4	Blue Dragon	yes	6	21919	0.331	4.79	0.367	4.74	-0.16	0.332	4.26	-0.00	f closer to Jagex's, R further	R-b3b1bb35,R-60de50e3,R-17276293
+203	4	Baby Blue Dragon	yes	7	96055	0.322	4.36	0.394	4.84	-0.31	0.317	3.92	+0.02	f and R closer to Jagex's	R-ad030b88,R-78756035,R-b3b1bb35
+204	5	Kaqemeex	yes	1	25438	0.396	5.89	0.454	6.09	-0.23	0.322	5.85	+0.32	f further, R closer to Jagex's	R-ad15d176,R-3d97037c,R-0dcbce8c
+205	5	Sanfew	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-688e3586,R-4d38c9cf,R-d9ff9b49
+206	0	Suit of armour	yes	6	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-233af050,R-677255fd,R-e6e54ffd
+207	4	Adventurer	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2422793c,R-162e2bee,R-a166663b
+208	4	Adventurer	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-162e2bee,R-2422793c,R-a166663b
+209	4	Adventurer	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2422793c,R-162e2bee,R-a186609c
+210	4	Adventurer	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-2422793c,R-162e2bee,R-a166663b
+211	13	Leprechaun	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-2422793c,R-136ad9c4,R-93716246
+212	7	Monk of entrana	yes	2	25931	0.353	5.14	0.234	2.66	+0.58	0.340	4.25	+0.05	f and R closer to Jagex's	R-4f484bf6,R-b1a71d24,R-5f82ad00
+213	3	Monk of entrana	yes	2	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-084b431e,R-1cf7d175,R-fc1d4401
+214	8	zombie	yes	5	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-e984056f,R-2422793c,R-c87dd800
+215	3	Monk of entrana	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	-
+216	8	tree spirit	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-2422793c,R-c87dd800,R-1e1401c1
+217	5	cow	yes	3	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-ba97a9ce,R-022e621c,R-1e1401c1
+218	3	Irksol	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-ba97a9ce,R-022e621c,R-7fc0af81
+220	3	Jakut	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-ba97a9ce,R-022e621c,R-7fc0af81
+221	2	Doorman	yes	4	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-ba97a9ce,R-022e621c,R-1e1401c1
+225	2	Giles	yes	1	231880	0.226	2.92	0.196	2.53	+0.18	0.221	2.46	+0.03	f closer to Jagex's, R further	R-4f484bf6,R-175a3b2c,R-76e0941f
+226	2	Miles	yes	1	379997	0.215	2.60	0.172	2.29	+0.28	0.234	2.54	-0.11	f and R closer to Jagex's	R-40a4acbb,R-4f484bf6,R-76e0941f
+227	2	Niles	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-601bbe30,R-175a3b2c,R-4f484bf6
+228	3	Gaius	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-688e3586,R-4d38c9cf,R-d9ff9b49
+230	5	Jatix	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-688e3586,R-4d38c9cf,R-d9ff9b49
+231	3	Master Crafter	no	1	150355	0.194	4.05	0.266	3.42	-0.41	0.283	3.04	-0.49	the recordings favour upstream's box: f and R both further from Jagex's with the square	R-8cf840b9,R-8bb90ba1,R-f24a5fb3
+232	12	Bandit	yes	8	106077	0.350	7.85	0.317	5.15	+0.15	0.376	7.51	-0.11	f and R closer to Jagex's	R-1f9bdc6e,R-4072fca1,R-39752388
+233	12	Noterazzo	yes	1	116104	0.232	3.12	0.233	2.87	-0.01	0.231	2.91	+0.01	f and R closer to Jagex's	R-1f9bdc6e,R-4072fca1,R-b6cae66f
+234	12	Bandit	yes	3	39980	0.498	10.10	0.400	5.81	+0.40	0.558	10.31	-0.24	f and R closer to Jagex's	R-1f9bdc6e,R-4072fca1,R-b6cae66f
+235	5	Fat Tony	yes	1	144933	0.274	3.62	0.239	2.91	+0.18	0.251	3.48	+0.12	f and R closer to Jagex's	R-1f9bdc6e,R-4072fca1,R-b6cae66f
+236	12	Donny the lad	yes	1	108774	0.521	9.99	0.404	5.82	+0.48	0.517	8.96	+0.02	f and R closer to Jagex's	R-1f9bdc6e,R-b6cae66f,R-4072fca1
+237	12	Black Heather	yes	1	155695	0.582	12.29	0.423	5.98	+0.64	0.542	10.03	+0.16	f and R closer to Jagex's	R-1f9bdc6e,R-b6cae66f,R-4072fca1
+238	12	Speedy Keith	yes	1	156824	0.526	9.95	0.387	5.74	+0.56	0.469	8.08	+0.23	f and R closer to Jagex's	R-1f9bdc6e,R-b6cae66f,R-4072fca1
+239	3	White wolf sentry	yes	6	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-7f4d0048,R-dfbc6e2a,R-b74fc050
+240	3	Boy	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-c2e7ac30,R-4d38c9cf,R-bbc281ba
+241	15	Rat	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-bbc281ba
+242	4	Nora T Hag	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-c2e7ac30,R-bbc281ba,R-b9376786
+243	6	Grey wolf	yes	30	123540	0.367	5.63	0.321	4.34	+0.21	0.359	5.03	+0.03	f and R closer to Jagex's	R-88d42590,R-025b3dbf,R-2222a54d
+244	20	shapeshifter	yes	1	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-c2e7ac30,R-4d38c9cf,R-bbc281ba
+245	10	shapeshifter	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-bbc281ba,R-c2e7ac30,R-17276293
+246	12	shapeshifter	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-6218d9f9,R-9c8c4007,R-37c635f1
+247	6	shapeshifter	yes	0	-	-	-	-	-	-	-	-	-	no spawn the rule changes	R-c2e7ac30,R-17276293,R-8edb1eb0
+248	3	White wolf	yes	6	50673	0.266	3.51	0.272	4.40	-0.03	0.224	3.30	+0.22	f further, R closer to Jagex's	R-7f4d0048,R-64f3612a,R-48893558
+249	3	Pack leader	yes	2	-	-	-	-	-	-	-	-	-	under 20,000 idle ticks at its changed spawns: the 2001 radius	R-7f4d0048,R-48893558,R-dfbc6e2a

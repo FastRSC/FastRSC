@@ -1,0 +1,154 @@
+/*
+ * The world list (`WorldList`): dense rows in columns every row shares, on the play page and in the map's world panel.
+ * The map's page has none of the home page's text classes, so the list styles what it uses itself.
+ */
+.wl {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.wl .num {
+    font-family: var(--ov-num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.wl .muted {
+    color: var(--ov-text-3);
+}
+.wl-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+}
+.wl-find {
+    background: var(--ov-surface-solid);
+}
+.wl-find .clearable {
+    flex: 1;
+    min-width: 0;
+}
+.wl-head,
+.wl-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 64px 16px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+}
+.wl-head {
+    flex: none;
+    height: 28px;
+    border-bottom: 1px solid var(--ov-line);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.wl-head button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    text-transform: inherit;
+    cursor: pointer;
+}
+.wl-head button:hover,
+.wl-head button.on {
+    color: var(--ov-text);
+}
+.wl-head button:nth-child(3) {
+    text-align: right;
+}
+.wl-rows {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+.wl-row {
+    height: 40px;
+    border-bottom: 1px solid var(--ov-line);
+    color: inherit;
+    text-decoration: none;
+}
+.wl-row:hover {
+    background: var(--ov-hover);
+}
+.wl-row.on {
+    background: var(--ov-selected);
+}
+.wl-row > .ov-i {
+    color: var(--ov-text-3);
+    transform: rotate(-90deg);
+}
+.wl-n {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.wl-row.off .wl-n {
+    color: var(--ov-text-3);
+}
+.wl-pl {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 22px;
+    padding-left: 8px;
+}
+.wl-pl i {
+    position: absolute;
+    inset: 3px auto 3px 0;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ov-accent) 22%, transparent);
+}
+.wl-pl .num {
+    position: relative;
+    font-weight: 600;
+}
+.wl-t {
+    font-size: var(--ov-fs-meta);
+    text-align: right;
+}
+.wl-t.good {
+    color: var(--ov-live);
+}
+.wl-t.slow {
+    color: var(--ov-warn);
+}
+.wl-t.bad {
+    color: var(--ov-danger);
+}
+.wl-t.none {
+    color: var(--ov-text-3);
+}
+
+/* A world button's panel (`WorldPanel`): the realm switch across the top, over the list. */
+.ov .world-panel .realm-switch {
+    display: flex;
+    margin: 12px 12px 0;
+}
+.ov .world-panel .realm-switch > * {
+    flex: 1;
+    justify-content: center;
+}
+
+@media (max-width: 719px) {
+    .wl-head,
+    .wl-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 52px 12px;
+        gap: 8px;
+        padding: 0 12px;
+    }
+    .wl-row {
+        height: 44px;
+    }
+}

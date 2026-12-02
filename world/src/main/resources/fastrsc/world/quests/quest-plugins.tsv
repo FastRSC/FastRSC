@@ -1,0 +1,63 @@
+# Every quest plugin of the reference's plugins.jar, in the order PluginHandler.initPlugins
+# registers them: the jar's entry order (PluginHandler.java:70-82, PluginJarLoader.java:39-46).
+# fastrsc.world.quests.QuestList applies World.registerQuest's filter (World.java:701-718).
+#
+# Reference: git e3d94fbab0c90092b13daf38c1268b3af65339c0, jar sha256 ecd3a7f13cdd2e844bef400d89d372ce278f9be2c898cdc48bba6e118b3c9646.
+# Extracted by fastrsc.world.reference.QuestExtract (./gradlew :world:extractQuests
+# -Pworld.referenceJar=<jar>): the reference booted on uranium.conf with want_custom_quests on,
+# its World.getQuests() read by reflection, and checked to be every QuestInterface class the
+# plugin loop met, in its order.
+#
+# id	name	members	quest points	plugin class
+0	Black knight's fortress	false	3	com.openrsc.server.plugins.authentic.quests.free.BlackKnightsFortress
+1	Cook's assistant	false	1	com.openrsc.server.plugins.authentic.quests.free.CooksAssistant
+2	Demon slayer	false	3	com.openrsc.server.plugins.authentic.quests.free.DemonSlayer
+3	Doric's quest	false	1	com.openrsc.server.plugins.authentic.quests.free.Dorics
+16	Dragon slayer	false	2	com.openrsc.server.plugins.authentic.quests.free.DragonSlayer
+6	Ernest the chicken	false	4	com.openrsc.server.plugins.authentic.quests.free.ErnestTheChicken
+5	Goblin diplomacy	false	5	com.openrsc.server.plugins.authentic.quests.free.GoblinDiplomacy
+7	Imp catcher	false	1	com.openrsc.server.plugins.authentic.quests.free.ImpCatcher
+13	The Knight's sword	false	1	com.openrsc.server.plugins.authentic.quests.free.KnightsSword
+8	Pirate's treasure	false	2	com.openrsc.server.plugins.authentic.quests.free.PiratesTreasure
+9	Prince Ali rescue	false	3	com.openrsc.server.plugins.authentic.quests.free.PrinceAliRescue
+10	Romeo & Juliet	false	5	com.openrsc.server.plugins.authentic.quests.free.RomeoAndJuliet
+11	Sheep shearer	false	1	com.openrsc.server.plugins.authentic.quests.free.SheepShearer
+12	Shield of Arrav	false	1	com.openrsc.server.plugins.authentic.quests.free.ShieldOfArrav
+4	The restless ghost	false	1	com.openrsc.server.plugins.authentic.quests.free.TheRestlessGhost
+14	Vampire slayer	false	3	com.openrsc.server.plugins.authentic.quests.free.VampireSlayer
+15	Witch's potion	false	1	com.openrsc.server.plugins.authentic.quests.free.WitchesPotion
+37	Biohazard (members)	true	3	com.openrsc.server.plugins.authentic.quests.members.BioHazard
+28	Clock tower (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.ClockTower
+20	Druidic ritual (members)	true	4	com.openrsc.server.plugins.authentic.quests.members.DruidicRitual
+45	Dwarf Cannon (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.DwarfCannon
+23	Family crest (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.FamilyCrest
+30	Fight Arena (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.FightArena
+25	Fishing contest (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.FishingContest
+48	Gertrude's Cat (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.GertrudesCat
+32	The Hazeel Cult (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.HazeelCult
+19	Hero's quest (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.HerosQuest
+38	Jungle potion (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.Jungle_Potion
+18	Lost City (members)	true	3	com.openrsc.server.plugins.authentic.quests.members.LostCity
+21	Merlin's crystal (members)	true	6	com.openrsc.server.plugins.authentic.quests.members.MerlinsCrystal
+26	Monk's friend (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.MonksFriend
+46	Murder Mystery (members)	true	3	com.openrsc.server.plugins.authentic.quests.members.MurderMystery
+42	Observatory quest (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.Observatory
+34	Plague City (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.PlagueCity
+22	Scorpion catcher (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.ScorpionCatcher
+35	Sea Slug (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.SeaSlug
+33	Sheep Herder (members)	true	4	com.openrsc.server.plugins.authentic.quests.members.SheepHerder
+27	Temple of Ikov (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.TempleOfIkov
+29	The Holy Grail (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.TheHolyGrail
+31	Tree Gnome Village (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.TreeGnomeVillage
+24	Tribal totem (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.TribalTotem
+36	Waterfall Quest (members)	true	1	com.openrsc.server.plugins.authentic.quests.members.Waterfall_Quest
+17	Witch's house (members)	true	4	com.openrsc.server.plugins.authentic.quests.members.WitchesHouse
+47	Digsite (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.digsite.DigsiteExpert
+39	Grand tree (members)	true	5	com.openrsc.server.plugins.authentic.quests.members.grandtree.GrandTree
+49	Legend's Quest (members)	true	4	com.openrsc.server.plugins.authentic.quests.members.legendsquest.npcs.LegendsQuestSirRadimusErkle
+40	Shilo village (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.shilovillage.ShiloVillageTombDolmen
+43	Tourist trap (members)	true	2	com.openrsc.server.plugins.authentic.quests.members.touristtrap.TouristTrap
+41	Underground pass (members)	true	5	com.openrsc.server.plugins.authentic.quests.members.undergroundpass.npcs.UndergroundPassKoftik
+44	Watchtower (members)	true	4	com.openrsc.server.plugins.authentic.quests.members.watchtower.WatchTowerDialogues
+51	Peeling the Onion	false	2	com.openrsc.server.plugins.custom.quests.free.PeelingTheOnion
+50	Rune mysteries (members)	true	1	com.openrsc.server.plugins.custom.quests.members.RuneMysteries

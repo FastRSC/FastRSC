@@ -1,0 +1,195 @@
+# A release's files, built here UNSIGNED and attested (keyless, GitHub's build provenance), into a DRAFT release. Nothing
+# here signs and no secret is used: the owner downloads the draft, checks each file's attestation, signs the release
+# manifest away from GitHub, uploads the signature and publishes the draft. Every action is pinned by its commit.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag (v...): made at this run's commit when the draft is published"
+        required: true
+
+permissions: {}
+
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+
+jobs:
+  java:
+    name: Launcher jar, Java and browser clients
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # IdleRSC's own Gradle build runs on Java 21 (clients/java/idlersc); the last Java set up is JAVA_HOME.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.23"
+          cache: false
+      # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS, IdleRSC and
+      # the launcher's jar, which runs on any Java 17 or later; and Plutonium for every system, as Go cross-builds it.
+      - name: Build
+        run: |
+          tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
+            :clients:plutonium:dist)
+          if [ -f launcher/build.gradle.kts ]; then tasks+=(:launcher:jar); fi
+          ./gradlew -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 "${tasks[@]}"
+      - name: Package
+        run: |
+          mkdir -p dist
+          # The desktop client runs beside its Cache folder, as upstream's does.
+          (cd clients/java/desktop/build/libs && zip -qr "$GITHUB_WORKSPACE/dist/client-java.zip" .)
+          (cd clients/openrsc/Client_Base && zip -qr "$GITHUB_WORKSPACE/dist/client-java.zip" Cache)
+          (cd clients/java/browser/build/site && zip -qr "$GITHUB_WORKSPACE/dist/client-browser.zip" .)
+          (cd clients/java/apos/build/apos && zip -qr "$GITHUB_WORKSPACE/dist/client-apos.zip" .)
+          cp clients/java/idlersc/build/dist/client-idlersc.zip clients/go/plutonium/build/dist/plutonium-*.zip dist/
+          if [ -f launcher/build/libs/fastrsc-launcher.jar ]; then cp launcher/build/libs/fastrsc-launcher.jar dist/; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-java
+          path: dist/
+          if-no-files-found: error
+
+  native:
+    name: Native builds (${{ matrix.target }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: macos-latest
+            target: macos-arm64
+          - os: windows-latest
+            target: windows-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Output folder
+        run: mkdir -p dist
+
+      # rsc-c (:clients:rsc-c:dist, which fetches and checks mbedTLS): the Linux client and the Windows one, which its
+      # Makefile.windows cross-builds with mingw-w64, on Linux; both macOS clients on macOS, on SDL2's universal
+      # framework from its release, checked against its SHA-256.
+      - name: rsc-c (Linux and Windows)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libsdl2-dev gcc-mingw-w64-i686 binutils-mingw-w64-i686 make
+          ./gradlew :clients:rsc-c:dist
+          cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
+      - name: rsc-c (macOS)
+        if: runner.os == 'macOS'
+        env:
+          SDL2_DMG: https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg
+          SDL2_SHA256: 4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/SDL2.dmg" "$SDL2_DMG"
+          echo "$SDL2_SHA256  $RUNNER_TEMP/SDL2.dmg" | shasum -a 256 -c
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/sdl2-dmg" "$RUNNER_TEMP/SDL2.dmg"
+          mkdir -p "$RUNNER_TEMP/sdl2"
+          cp -R "$RUNNER_TEMP/sdl2-dmg/SDL2.framework" "$RUNNER_TEMP/sdl2/"
+          hdiutil detach "$RUNNER_TEMP/sdl2-dmg"
+          ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
+          cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
+
+      # The launcher's packages and runtimes: its own entry point, tools/launcher/package, which cross-builds all four
+      # systems on Linux x64 (jlink from each target's jmods) and refuses on any other. Skipped until the launcher is in
+      # this repository. TODO: native packages (jpackage's exe/msi on Windows, dmg on macOS) need an entry point of the
+      # launcher's that runs there.
+      - name: Launcher packages
+        if: runner.os == 'Linux' && hashFiles('tools/launcher/package') != ''
+        env:
+          JAR: ${{ github.workspace }}/launcher/build/libs/fastrsc-launcher.jar
+          CACHE: ${{ runner.temp }}/launcher-jdks
+          OUT: ${{ runner.temp }}/launcher-out
+        run: |
+          ./gradlew :launcher:jar
+          tools/launcher/package fetch
+          tools/launcher/package
+          cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* dist/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/
+          # Windows builds nothing here yet: rsc-c's Windows client is cross-built on Linux.
+          if-no-files-found: ${{ runner.os == 'Windows' && 'ignore' || 'error' }}
+
+  draft:
+    name: Attest and draft the release
+    needs: [java, native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/release-assets.txt
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      # Exactly the assets .github/release-assets.txt names for a build, by their stable names: the launcher's rows
+      # once its jar is built, and nothing else.
+      - name: The assets are the listed ones
+        run: |
+          rows=build
+          if [ -f dist/fastrsc-launcher.jar ]; then rows='build|launcher'; fi
+          awk -v rows="^($rows)$" '!/^#/ && NF >= 4 && $4 ~ rows {print $1}' .github/release-assets.txt | sort > expected
+          (cd dist && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | sort) > built
+          if ! diff -u expected built; then
+            echo "the built files are not the listed release assets (.github/release-assets.txt)" >&2
+            exit 1
+          fi
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$TAG" in v*) ;; *) echo "the tag must start with v: $TAG" >&2; exit 1 ;; esac
+          gh release create "$TAG" dist/* --repo "$REPO" --draft --target "$GITHUB_SHA" --title "$TAG" \
+            --notes "Unsigned until signed at home. Built and attested by $RUN from $GITHUB_SHA."

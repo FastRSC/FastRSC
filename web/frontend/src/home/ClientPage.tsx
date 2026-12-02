@@ -1,0 +1,206 @@
+import {useEffect, useLayoutEffect, useRef, useState, type CSSProperties} from "react";
+import {Icon} from "@world3d/ui/icons";
+import type {Me, Realm, World} from "./api";
+import {CLIENT, FULL} from "./content";
+import {CharacterPanel} from "./CharacterPanel";
+import {playAs, playHref, rows} from "./logic";
+import {navigate} from "./router";
+import {Sk, SkFill} from "./Skeleton";
+import {SiteBrand, SiteNav, SiteTabBar, SiteUser, StaffLink} from "./SiteBar";
+import {WorldPanel} from "./WorldPanel";
+
+/**
+ * The browser client's page (`/play/web?world=<n>`): the site's top bar as the map has it, its world button and panel
+ * after the links, then the character button and panel, a fullscreen button before the user's, and the client in a
+ * frame filling the rest (`/play/web/frame?world=<n>`).
+ * Without a world the world panel is open to pick one. The frame logs the signed-in user's client in as a character of
+ * theirs with a login token: `&character=<id>`, kept across a pick, else the one playAs picks in the world's realm; it
+ * is not drawn until the user is known, so its first load already names the character.
+ */
+export function ClientPage({
+    realms,
+    worlds,
+    world,
+    character,
+    me,
+    signedOut,
+    reloadMe,
+}: {
+    realms: Realm[];
+    worlds: World[] | null;
+    world: number | null;
+    character: number | null;
+    me: Me | null;
+    signedOut: boolean;
+    /** Asks for the user again: the characters' panel shows who is online as it opens. */
+    reloadMe: () => void;
+}) {
+    const [open, setOpen] = useState<"worlds" | "characters" | null>(world == null ? "worlds" : null);
+    const w = worlds?.find((x) => x.world === world) ?? null;
+    const realm = realms.find((r) => world != null && r.worlds.includes(world)) ?? null;
+    const playing = realm && me ? playAs(me.user.accounts, realm.key, character) : character;
+    const as = playing != null ? `&character=${playing}` : "";
+    const hrefOf = (n: number) => `/play/web?world=${n}${as}`;
+    const played = realm && me ? rows(me.user.accounts).find((c) => c.realm === realm.key && c.id === playing) : null;
+    const [full, setFull] = useState(false);
+    // The frame whose page has loaded, by its key: until then the stage is still to come.
+    const [frameIn, setFrameIn] = useState<string | null>(null);
+    const frameKey = `${world}:${playing}`;
+    // A panel open when the frame loads keeps the focus it gave its row.
+    const openRef = useRef(open);
+    useEffect(() => {
+        openRef.current = open;
+    });
+    const stageRef = useRef<HTMLDivElement>(null);
+    const frameRef = useRef<HTMLIFrameElement>(null);
+    const worldRef = useRef<HTMLButtonElement>(null);
+    const characterRef = useRef<HTMLButtonElement>(null);
+    // A panel opens under its button: its left edge the button's, from the stage's.
+    const [panelLeft, setPanelLeft] = useState<number | null>(null);
+    useLayoutEffect(() => {
+        if (open == null) return;
+        const place = () => {
+            const b = (open === "worlds" ? worldRef : characterRef).current?.getBoundingClientRect();
+            const s = stageRef.current?.getBoundingClientRect();
+            setPanelLeft(b && s ? b.left - s.left : null);
+        };
+        place();
+        window.addEventListener("resize", place);
+        return () => window.removeEventListener("resize", place);
+    }, [open]);
+    useEffect(() => {
+        const changed = () => {
+            setFull(document.fullscreenElement != null);
+            frameRef.current?.focus();
+        };
+        document.addEventListener("fullscreenchange", changed);
+        return () => document.removeEventListener("fullscreenchange", changed);
+    }, []);
+    useEffect(() => {
+        if (world == null) return;
+        const was = document.title;
+        document.title = `World ${world}`;
+        return () => {
+            document.title = was;
+        };
+    }, [world]);
+    const pick = (n: number) => {
+        setOpen(null);
+        navigate(hrefOf(n), true);
+    };
+    const pickCharacter = (id: number) => {
+        setOpen(null);
+        navigate(playHref(world, id), true);
+    };
+    return (
+        <div className="cl-page">
+            <header className="topbar surface cl-top">
+                <SiteBrand inApp />
+                <SiteNav tab="play" inApp />
+                <button
+                    ref={worldRef}
+                    type="button"
+                    className={"btn world-btn" + (open === "worlds" ? " open" : "")}
+                    aria-haspopup="dialog"
+                    aria-expanded={open === "worlds"}
+                    data-control="world-button"
+                    onClick={() => setOpen(open === "worlds" ? null : "worlds")}
+                >
+                    <span className={w && !w.live ? "dot off" : "dot"} aria-hidden="true" />
+                    <b>{world != null ? `World ${world}` : "World"}</b>
+                    {realm && <span className="realm">{realm.name}</span>}
+                    <span className="count">
+                        {worlds == null ? (
+                            <Sk w="3ch" />
+                        ) : w?.live && w.players != null ? (
+                            w.full ? (
+                                FULL
+                            ) : (
+                                w.players
+                            )
+                        ) : (
+                            ""
+                        )}
+                    </span>
+                    <Icon name="chev" />
+                </button>
+                {played && (
+                    <button
+                        ref={characterRef}
+                        type="button"
+                        className={"btn world-btn character-btn" + (open === "characters" ? " open" : "")}
+                        aria-haspopup="dialog"
+                        aria-expanded={open === "characters"}
+                        data-control="character-button"
+                        onClick={() => {
+                            if (open !== "characters") reloadMe();
+                            setOpen(open === "characters" ? null : "characters");
+                        }}
+                    >
+                        <b>{played.account}</b>
+                        <Icon name="chev" />
+                    </button>
+                )}
+                <span className="spacer" />
+                {document.fullscreenEnabled && world != null && (
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                            if (document.fullscreenElement) void document.exitFullscreen();
+                            else stageRef.current?.requestFullscreen().catch(() => undefined);
+                        }}
+                    >
+                        {full ? CLIENT.exitFullscreen : CLIENT.fullscreen}
+                    </button>
+                )}
+                {me?.session.staff && <StaffLink on={false} inApp />}
+                <SiteUser me={me} signedOut={signedOut} on={false} inApp />
+            </header>
+            <div
+                className="cl-stage"
+                ref={stageRef}
+                style={panelLeft != null ? ({"--cl-panel-left": `${panelLeft}px`} as CSSProperties) : undefined}
+            >
+                {world != null && me != null && (
+                    // eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the client is this origin's own page, framed by it alone
+                    <iframe
+                        key={frameKey}
+                        ref={frameRef}
+                        aria-label={`World ${world}`}
+                        allow="fullscreen; autoplay"
+                        src={`/play/web/frame?world=${world}${as}`}
+                        onLoad={(e) => {
+                            setFrameIn(frameKey);
+                            if (openRef.current == null) e.currentTarget.focus();
+                        }}
+                    />
+                )}
+                {world != null && me != null && frameIn !== frameKey && <SkFill />}
+                {open === "worlds" && (
+                    <WorldPanel
+                        className="cl-worlds"
+                        realms={realms}
+                        worlds={worlds?.filter((x) => x.browser) ?? null}
+                        watching={world}
+                        href={hrefOf}
+                        onPick={pick}
+                        onClose={() => setOpen(world == null ? "worlds" : null)}
+                    />
+                )}
+                {open === "characters" && me && realm && (
+                    <CharacterPanel
+                        className="cl-characters"
+                        accounts={me.user.accounts}
+                        realm={realm.key}
+                        playing={playing}
+                        href={(id) => playHref(world, id)}
+                        onPick={pickCharacter}
+                        onClose={() => setOpen(null)}
+                    />
+                )}
+            </div>
+            <SiteTabBar tab="play" />
+        </div>
+    );
+}

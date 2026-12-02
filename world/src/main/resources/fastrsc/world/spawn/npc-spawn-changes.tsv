@@ -1,0 +1,24 @@
+# Jagex's spawns upstream lacks, has too many of, or gives the wrong type: one line per change, the kind, type id,
+# upstream's start x and y ('-' for an add), the new type id, Jagex's tile, the box ('-': the tile alone, or Jagex's
+# square where U241 or U247 gives one; else minX,maxX,minY,maxY), then the evidence. The rscplus recordings, 10,034
+# (lead-spawns): an add's tile has that many re-adds in view after a death at the index and type (the respawn), the
+# recordings show that many NPCs of the type at once within the type's radius of it against upstream's spawns of the
+# type within twice the radius, and a source has a spawn of the type on it (2001: Jagex's build-110 maps; rsc-config:
+# a third party's placement from the same captures); a none's box never saw an NPC of its type in that many
+# recordings that saw NPCs within 5 of it, no source has it, and no plugin moves or hides it; a type's tile has that
+# many re-adds of the new type, none of the old type ever in the old box. Kinds:
+#   add: a spawn after every one of the image's, in this order; none: a spawn that keeps its index and never enters
+#   the world; type: a spawn that keeps its index as the new type on the new tile.
+# A world spawn so listed is changed so, a deliberate deviation (design §2, U249).
+# kind	id	sx	sy	newId	x	y	box	readds	at_once	upstream_near	source	recordings
+add	251	-	-	251	175	400	172,178,397,403	2253	7	6	rsc-config	R-b6cae66f,R-8e8e9262,R-07d0647c
+add	76	-	-	76	237	515	-	529	8	7	2001	R-f90ead65,R-4ee9d419,R-b4f09e7d
+add	46	-	-	46	208	415	-	324	4	2	2001	R-5c257314,R-5c8964a1,R-2449f11b
+add	46	-	-	46	204	415	-	224	3	0	2001	R-5c257314,R-5c8964a1,R-2449f11b
+add	234	-	-	234	262	301	-	258	4	3	rsc-config	R-1f9bdc6e,R-b6cae66f,R-4072fca1
+add	62	-	-	62	290	657	-	112	7	4	2001	R-cd232aae,R-5f82ad00,R-8055c2a1
+add	62	-	-	62	290	661	-	117	7	4	2001	R-cd232aae,R-5f82ad00,R-8055c2a1
+add	94	-	-	94	282	503	-	104	4	3	2001	R-9f6982eb,R-14992f9c,R-c099e2fb
+none	23	272	299	-	-	-	-	0	50	-	-	-
+type	63	492	487	319	487	491	-	322	2	0	rsc-config	R-70154552,R-7fe5fb9a,R-19157289
+type	63	493	493	319	488	491	-	298	2	0	rsc-config	R-70154552,R-7fe5fb9a,R-19157289

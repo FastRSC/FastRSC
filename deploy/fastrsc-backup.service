@@ -1,0 +1,20 @@
+# One dump of the deployment's database (fastrsc-backup.sh, docs/deploy.md, Backups). Started by fastrsc-backup.timer.
+[Unit]
+Description=fastrsc: dump the deployment's database
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=fastrsc
+Group=fastrsc
+# FASTRSC_DB, FASTRSC_BACKUP_DIR, FASTRSC_BACKUP_KEEP_DAYS, and libpq's PGHOST, PGUSER, PGPASSFILE.
+EnvironmentFile=-/etc/fastrsc/backup.env
+ExecStart=/opt/fastrsc/bin/fastrsc-backup
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/fastrsc

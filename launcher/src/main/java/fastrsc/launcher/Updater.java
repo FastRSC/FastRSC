@@ -1,0 +1,133 @@
+package fastrsc.launcher;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+
+/**
+ * The launcher updating itself and its runtime (docs/launcher.md §6.5). A release naming a newer launcher has its jar,
+ * and the runtime it names, installed into the data folder, and {@code launcher/next.properties} written last. At the
+ * next start the launcher that was double-clicked (the bootstrap) hands over to it: the newer jar on its runtime, in a
+ * process of its own, once the release saved beside it checks against the bootstrap's own keys again and still names
+ * that jar's SHA-256. The file the user started is never written.
+ */
+final class Updater {
+
+    /** Set in the environment of a launcher handed over to, so it never hands over again. */
+    static final String HANDED_OVER = "FASTRSC_LAUNCHER_HANDED_OVER";
+
+    private Updater() {}
+
+    /** Whether dotted version {@code a} is newer than {@code b}; a version that is not one is never newer. */
+    static boolean newer(String a, String b) {
+        int[] x = parse(a);
+        int[] y = parse(b);
+        if (x == null) {
+            return false;
+        }
+        if (y == null) {
+            return true;
+        }
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? x[i] : 0;
+            int q = i < y.length ? y[i] : 0;
+            if (p != q) {
+                return p > q;
+            }
+        }
+        return false;
+    }
+
+    private static int[] parse(String v) {
+        if (v == null || !v.matches("[0-9]+(\\.[0-9]+){0,3}")) {
+            return null;
+        }
+        String[] parts = v.split("\\.");
+        int[] out = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            out[i] = Integer.parseInt(parts[i]);
+        }
+        return out;
+    }
+
+    /**
+     * {@code release}'s launcher installed when it is newer than {@code own}: its jar, and its runtime for this system;
+     * true when one is ready for the next start.
+     */
+    static boolean install(Release release, String own, Places places, Installer installer) throws IOException {
+        Release.Launcher l = release.launcher();
+        if (l == null || !newer(l.version(), own) || !l.artifact().fits(places.os(), places.arch())) {
+            return false;
+        }
+        Path dir = installer.install(places.data().resolve("launcher").resolve(l.version()), "fastrsc-launcher.jar", l.artifact());
+        Path java = null;
+        if (l.runtime() != null) {
+            Release.Runtime rt = release.runtime(l.runtime(), places.os(), places.arch());
+            if (rt == null) {
+                return false;
+            }
+            java = installer.installRuntime(rt, places.data().resolve("runtimes"));
+        }
+        Properties p = new Properties();
+        p.setProperty("version", l.version());
+        p.setProperty("jar", dir.resolve("fastrsc-launcher.jar").toString());
+        p.setProperty("sha256", l.artifact().sha256());
+        if (java != null) {
+            p.setProperty("java", java.toString());
+        }
+        Path next = places.data().resolve("launcher/next.properties");
+        Path tmp = Files.createTempFile(next.getParent(), ".next", ".tmp");
+        try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+            p.store(w, "fastrsc launcher: the newer launcher the next start hands over to");
+        }
+        Files.move(tmp, next, StandardCopyOption.REPLACE_EXISTING);
+        return true;
+    }
+
+    /**
+     * The command the bootstrap hands over with, or null to run on: a newer launcher installed, its jar's SHA-256 the one
+     * the saved release names, that release signed by one of {@code trusted}.
+     */
+    static List<String> handOver(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args) {
+        try {
+            Path next = places.data().resolve("launcher/next.properties");
+            if (System.getenv(HANDED_OVER) != null || !Files.isRegularFile(next)) {
+                return null;
+            }
+            Properties p = new Properties();
+            try (Reader r = Files.newBufferedReader(next, StandardCharsets.UTF_8)) {
+                p.load(r);
+            }
+            String version = p.getProperty("version");
+            if (!newer(version, own)) {
+                return null;
+            }
+            Release release = Release.verify(Files.readAllBytes(places.releaseFile()),
+                    Files.readString(places.data().resolve(Release.SIGNATURE), StandardCharsets.US_ASCII), trusted,
+                    Release.Seen.read(places.seenFile()));
+            Release.Launcher l = release.launcher();
+            Path jar = Path.of(p.getProperty("jar", ""));
+            if (l == null || !l.version().equals(version) || !l.artifact().sha256().equals(p.getProperty("sha256"))
+                    || !Files.isRegularFile(jar) || !Installer.sha256(jar).equals(l.artifact().sha256())) {
+                return null;
+            }
+            String java = p.getProperty("java");
+            List<String> cmd = new ArrayList<>();
+            cmd.add(java != null && Files.isRegularFile(Path.of(java)) ? java : ownJava.toString());
+            cmd.add("-cp");
+            cmd.add(jar.toString());
+            cmd.add(Main.class.getName());
+            cmd.addAll(List.of(args));
+            return cmd;
+        } catch (IOException | Release.Refused | RuntimeException e) {
+            return null;
+        }
+    }
+}

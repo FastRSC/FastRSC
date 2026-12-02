@@ -1,0 +1,562 @@
+openapi: 3.1.0
+info:
+  title: fastrsc staff API
+  version: "1"
+  description: >-
+    The staff pages' reads (docs/staff-pages.md), served by the website's JVM under /api/staff. Read only. Who is
+    signed in, and which staff capabilities their group holds, is GET /api/me (session.staff, session.capabilities).
+    Every call writes one staff_actions row (action staff_read) naming the operation, its arguments and the rows it
+    answered, a refusal included. Each operation's x-rank is the least rank that may call it under the default rules
+    (StaffRules: player_moderator is group 8 and above it, moderator group 3, super_moderator group 2, admin group 1; a deployment's staff_rules
+    rows move them), and x-capability the capability it needs; fields marked x-rank admin (see_private: addresses and private messages, one threshold) are left out of a
+    lower rank's answer, never sent empty. An operation marked x-built false is planned and not served yet. Every
+    answer is no-store.
+servers:
+  - url: /
+security:
+  - session: []
+paths:
+  /api/staff/search:
+    get:
+      operationId: search
+      x-rank: player_moderator
+      x-capability: search
+      summary: Accounts by name, former name and, for an Admin, address; users by a login's name or their label.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: A name or its start, a former name, a login's name, or (for an Admin) an IP address.
+          schema: {type: string, minLength: 1, maxLength: 64}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      responses:
+        "200":
+          description: >-
+            The accounts matched, exact names first, then by name; and the users matched by a login or their label
+            that none of those accounts is of.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts, users]
+                properties:
+                  accounts:
+                    type: array
+                    items: {$ref: "#/components/schemas/AccountHit"}
+                  users:
+                    type: array
+                    items: {$ref: "#/components/schemas/UserHit"}
+              example:
+                accounts:
+                  - {accountId: 41, name: Wren, group: 10, groupName: Player, matched: name, formerName: null, ip: null,
+                    online: {world: 2, worldName: "2"}, userId: 40}
+                users: []
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/players:
+    get:
+      operationId: player
+      x-rank: player_moderator
+      x-capability: account
+      summary: A player, by an account's name or the user's id; exactly one of the two.
+      parameters:
+        - {name: account, in: query, description: An account's name as it is now; matched without case., schema: {type: string}}
+        - {name: user, in: query, description: The user's id., schema: {type: integer}}
+      responses:
+        "200":
+          description: The user, its logins, and its accounts with their characters.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Player"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/players/activity:
+    get:
+      operationId: playerActivity
+      x-rank: player_moderator
+      x-capability: history
+      summary: The staff rows about the user or any of its accounts, newest first; staff lookups left out.
+      parameters:
+        - $ref: "#/components/parameters/User"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of rows, and the cursor of the next (null at the end).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionPage"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/players/sessions:
+    get:
+      operationId: playerSessions
+      x-rank: moderator
+      x-capability: sessions
+      summary: The user's game sessions (login_sessions), every account's, newest first.
+      parameters:
+        - $ref: "#/components/parameters/User"
+        - $ref: "#/components/parameters/Cursor"
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
+      responses:
+        "200":
+          description: A page of sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessions, cursor]
+                properties:
+                  sessions:
+                    type: array
+                    items: {$ref: "#/components/schemas/GameSession"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/accounts/{name}/characters/{realm}:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+      - name: realm
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      operationId: character
+      x-rank: moderator
+      x-capability: character
+      summary: The account's character in a realm as it was last saved.
+      responses:
+        "200":
+          description: The stored character. An online character's live state is the map socket's.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/StoredCharacter"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/actions:
+    get:
+      operationId: actions
+      x-rank: player_moderator
+      x-capability: audit_own
+      summary: >-
+        The staff audit, newest first; with audit_all (Admin) everyone's, below it only the caller's own, and another
+        issuer refused.
+      parameters:
+        - {name: issuer, in: query, description: An issuer's account name., schema: {type: string}}
+        - {name: account, in: query, description: The account a row is about., schema: {type: string}}
+        - {name: action, in: query, description: "staff_actions.action, e.g. ban, staff_command, staff_read.", schema: {type: string}}
+        - {name: from, in: query, description: "Epoch ms, inclusive.", schema: {type: integer}}
+        - {name: to, in: query, description: "Epoch ms, exclusive.", schema: {type: integer}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of rows.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionPage"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/ips:
+    get:
+      operationId: ips
+      x-rank: super_moderator
+      x-capability: ip_sanctions
+      summary: >-
+        The IP bans and IP mutes held now, as ::viewipbans and ::viewipmutes list them; each changed by PUT
+        /api/staff/ips/ban or /mute (docs/staff-pages.md §4).
+      responses:
+        "200":
+          description: The hosts held, each kind in host order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bans, mutes]
+                properties:
+                  bans: {type: array, items: {$ref: "#/components/schemas/IpHeld"}}
+                  mutes: {type: array, items: {$ref: "#/components/schemas/IpHeld"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/logs:
+    get:
+      operationId: logs
+      x-built: false
+      x-rank: player_moderator
+      x-capability: logs_chat
+      summary: The game log, streamed day by day newest first (StaffReads.logs).
+      description: >-
+        NDJSON: each line is a log line, a {"day": "YYYY-MM-DD"} line as each UTC day's search starts, and a final
+        {"cursor": …} line (null when the range is exhausted) to continue from. A kind below the caller's rank is
+        refused (403): trade, generic and drop need logs_play (Moderator), private see_private (Admin). Ended when the
+        client goes.
+      parameters:
+        - {name: from, in: query, description: "Epoch ms, inclusive; default 24 h before to.", schema: {type: integer}}
+        - {name: to, in: query, description: "Epoch ms, exclusive; default now.", schema: {type: integer}}
+        - {name: actor, in: query, description: A name whose character said or did it., schema: {type: string}}
+        - {name: target, in: query, description: A name whose character it was said or done to., schema: {type: string}}
+        - {name: party, in: query, description: A name as actor or target., schema: {type: string}}
+        - {name: kind, in: query, description: Comma-separated; every kind the caller may read when absent., schema: {type: string}}
+        - {name: world, in: query, schema: {type: integer}}
+        - {name: realm, in: query, schema: {type: string}}
+        - {name: q, in: query, description: Text the message contains., schema: {type: string, maxLength: 100}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: The stream.
+          content:
+            application/x-ndjson:
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/LogLine"}
+                  - type: object
+                    required: [day]
+                    properties: {day: {type: string, format: date}}
+                  - type: object
+                    required: [cursor]
+                    properties: {cursor: {$ref: "#/components/schemas/CursorValue"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/reports:
+    get:
+      operationId: reports
+      x-built: false
+      x-rank: player_moderator
+      x-capability: reports
+      summary: Abuse reports, newest first (StaffReads.reports).
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of reports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reports, cursor]
+                properties:
+                  reports:
+                    type: array
+                    items: {$ref: "#/components/schemas/Report"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/reports/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      operationId: report
+      x-built: false
+      x-rank: player_moderator
+      x-capability: reports
+      summary: One report with its evidence (StaffReads.report).
+      responses:
+        "200":
+          description: >-
+            Upstream's row as it is, both characters' log lines from 5 minutes before to 5 minutes after it (private
+            lines only for an Admin), the trades between the two, and the reported account's sanction history.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [report, lines, trades, sanctions]
+                properties:
+                  report: {$ref: "#/components/schemas/Report"}
+                  lines:
+                    type: array
+                    items: {$ref: "#/components/schemas/LogLine"}
+                  trades:
+                    type: array
+                    items: {$ref: "#/components/schemas/LogLine"}
+                  sanctions:
+                    type: array
+                    items: {$ref: "#/components/schemas/Action"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: fastrsc_session
+      description: The website's session cookie.
+  parameters:
+    Name:
+      name: name
+      in: path
+      required: true
+      description: The account's name, as it is now; matched without case.
+      schema: {type: string, maxLength: 64}
+    User:
+      name: user
+      in: query
+      required: true
+      description: The user's id.
+      schema: {type: integer}
+    Cursor:
+      name: cursor
+      in: query
+      description: The cursor of the page before; the newest page when absent.
+      schema: {$ref: "#/components/schemas/CursorValue"}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+  responses:
+    BadRequest:
+      description: A parameter that does not read.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: rules, message: q is 1 to 64 characters}
+    Unauthorized:
+      description: No live session.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: unauthorized, message: "no session: log in first"}
+    Forbidden:
+      description: The session's group does not hold the operation's capability.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: forbidden, message: "Wren's group (10) may not search"}
+    NotFound:
+      description: No such account, user, character or report.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: not_found, message: no account is named Wrenn}
+    DatabaseUnavailable:
+      description: The database cannot be reached; the map is served meanwhile, the staff routes are not.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: database_unavailable, message: database unavailable}
+  schemas:
+    IpHeld:
+      type: object
+      required: [host, until]
+      properties:
+        host: {type: [string, "null"], description: "null to those below see_private"}
+        until: {type: integer, description: "epoch ms; -1 for good"}
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: {type: string, description: "A kind: rules, unauthorized, forbidden, not_found, database_unavailable, internal."}
+        message: {type: string}
+    CursorValue:
+      type: [string, "null"]
+      description: Opaque; the last row given's.
+    Online:
+      type: [object, "null"]
+      required: [world, worldName]
+      properties:
+        world: {type: integer}
+        worldName: {type: string}
+    AccountHit:
+      type: object
+      required: [accountId, name, group, groupName, matched, online, userId]
+      properties:
+        accountId: {type: integer}
+        name: {type: string}
+        group: {type: integer, description: The rank of the account's user.}
+        groupName: {type: string}
+        matched: {type: string, enum: [name, former_name, creation_ip, last_ip]}
+        formerName: {type: [string, "null"], description: The former name matched.}
+        ip: {type: [string, "null"], x-rank: admin, description: The address matched.}
+        online: {$ref: "#/components/schemas/Online"}
+        userId: {type: integer}
+    Login:
+      type: object
+      required: [provider, username, displayName, linkedMs, lastUsedMs]
+      properties:
+        provider: {type: string}
+        subject: {type: [string, "null"], description: "The provider's id of the person; only with the users capability (Admin)."}
+        username: {type: string}
+        displayName: {type: string}
+        linkedMs: {type: integer}
+        lastUsedMs: {type: integer}
+    UserHit:
+      type: object
+      required: [id, label, rank, groupName, logins, accounts]
+      properties:
+        id: {type: integer}
+        label: {type: string}
+        rank: {type: integer}
+        groupName: {type: string}
+        logins: {type: array, items: {$ref: "#/components/schemas/Login"}}
+        accounts: {type: array, items: {type: string}}
+    Player:
+      type: object
+      required: [id, label, rank, groupName, bannedUntil, muteExpires, globalMute, gamePassword, createdMs, onlineLimit, logins, accounts]
+      properties:
+        id: {type: integer}
+        label: {type: string}
+        rank: {type: integer}
+        groupName: {type: string}
+        bannedUntil: {type: integer, description: "epoch ms; 0 none, -1 for good"}
+        muteExpires: {type: integer, description: "epoch ms; 0 none, -1 for good"}
+        globalMute: {type: integer, description: "epoch ms; 0 none, -1 for good"}
+        gamePassword: {type: boolean}
+        createdMs: {type: integer}
+        onlineLimit:
+          type: object
+          properties: {online: {type: integer}, limit: {type: integer}, override: {type: [integer, "null"]}}
+        logins: {type: array, items: {$ref: "#/components/schemas/Login"}}
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [id, name, createdMs, formerNames, characters]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              createdMs: {type: integer}
+              creationIp: {type: [string, "null"], x-rank: admin}
+              formerNames:
+                type: array
+                items:
+                  type: object
+                  properties: {name: {type: string}, changedMs: {type: integer}, changedBy: {type: string}, reason: {type: string}}
+              characters:
+                type: array
+                items:
+                  type: object
+                  required: [realm, id, totalLevel, combatLevel, questPoints, online, lastSeenMs, lastWorld]
+                  properties:
+                    realm: {type: string}
+                    id: {type: integer}
+                    totalLevel: {type: integer}
+                    combatLevel: {type: integer}
+                    questPoints: {type: integer}
+                    online: {$ref: "#/components/schemas/Online"}
+                    lastSeenMs: {type: integer}
+                    lastWorld: {type: [integer, "null"]}
+                    x: {type: [integer, "null"], description: The stored tile; only with the character capability (Moderator).}
+                    y: {type: [integer, "null"]}
+                    lastIp: {type: [string, "null"], x-rank: admin}
+    StoredCharacter:
+      type: object
+      description: StaffReads.StoredCharacter, the last save.
+      required: [account, realm, id, x, y, fatigue, inventory, equipment, bank, skills, quests, savedAtMs]
+      properties:
+        account: {type: string}
+        realm: {type: string}
+        id: {type: integer}
+        x: {type: integer}
+        y: {type: integer}
+        fatigue: {type: integer}
+        questPoints: {type: integer}
+        combatStyle: {type: integer}
+        inventory: {type: array, items: {type: object}}
+        equipment: {type: array, items: {type: object}}
+        bank: {type: array, items: {type: object}}
+        skills: {type: array, items: {type: object}}
+        quests: {type: array, items: {type: object}}
+        kills: {type: array, items: {type: object}}
+        savedAtMs: {type: integer}
+        lastLoginWs: {type: integer}
+        lastIp: {type: [string, "null"], x-rank: admin}
+    Action:
+      type: object
+      description: A staff_actions row, its detail as the reader may see it (addresses masked below see_private).
+      required: [id, atMs, world, action, detail, cursor]
+      properties:
+        id: {type: integer}
+        atMs: {type: integer}
+        world: {type: integer, description: 0 for the website and the operator's tools.}
+        accountId: {type: [integer, "null"]}
+        account: {type: [string, "null"], description: The account's name now.}
+        userId: {type: [integer, "null"], description: The user the row is about.}
+        version: {type: [integer, "null"]}
+        issuer: {type: [string, "null"]}
+        issuerId: {type: [integer, "null"]}
+        issuerUserId: {type: [integer, "null"]}
+        action: {type: string}
+        detail: {type: [object, "null"]}
+        cursor: {type: string}
+    ActionPage:
+      type: object
+      required: [actions, cursor]
+      properties:
+        actions:
+          type: array
+          items: {$ref: "#/components/schemas/Action"}
+        cursor: {$ref: "#/components/schemas/CursorValue"}
+    GameSession:
+      type: object
+      description: A login_sessions row (V6__login_history) as LoginHistoryReads gives it.
+      required: [id, world, realm, account, username, loginAt, logoutAt, end, client]
+      properties:
+        id: {type: string}
+        world: {type: integer}
+        realm: {type: [string, "null"]}
+        accountId: {type: integer}
+        account: {type: [string, "null"]}
+        characterId: {type: integer}
+        username: {type: string, description: The character's name at the login.}
+        userId: {type: [integer, "null"]}
+        loginAt: {type: integer}
+        logoutAt: {type: [integer, "null"], description: null while the session is open.}
+        durationMs: {type: [integer, "null"]}
+        end: {type: [string, "null"]}
+        endDetail: {type: [string, "null"]}
+        endEstimated: {type: boolean}
+        reconnect: {type: boolean}
+        response: {type: integer}
+        ip: {type: string, x-rank: admin}
+        port: {type: integer, x-rank: admin}
+        forwardedFor: {type: [string, "null"], x-rank: admin}
+        client: {type: object}
+        atLogin: {type: object}
+        atLogout: {type: [object, "null"]}
+    LogLine:
+      type: object
+      required: [at, world, realm, kind, actor]
+      properties:
+        at: {type: integer, description: epoch ms}
+        world: {type: integer}
+        realm: {type: string}
+        kind: {type: string, enum: [chat, private, global, trade, generic, drop, feed]}
+        actor: {type: string}
+        target: {type: [string, "null"]}
+        message: {type: string, description: As said, RSC colour codes kept.}
+    Report:
+      type: object
+      required: [id, at, reporter, reported, reason]
+      properties:
+        id: {type: integer}
+        at: {type: integer}
+        reporter: {type: string}
+        reported: {type: string}
+        reason: {type: integer}
+        world: {type: integer}
+        chatlog: {type: string, description: Upstream's own, as it is.}

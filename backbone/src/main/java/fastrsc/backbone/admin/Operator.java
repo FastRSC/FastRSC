@@ -1,0 +1,179 @@
+package fastrsc.backbone.admin;
+
+import fastrsc.backbone.Database;
+import fastrsc.backbone.Deployment;
+import fastrsc.backbone.DeploymentConfig;
+import fastrsc.backbone.bus.Endpoint;
+import fastrsc.backbone.bus.MemoryBus;
+import fastrsc.backbone.bus.PgBus;
+import fastrsc.backbone.importer.ImportCli;
+import fastrsc.backbone.importer.ImportPolicy;
+import fastrsc.backbone.importer.Importer;
+import fastrsc.backbone.importer.WebsiteExport;
+import fastrsc.server.login.SkillTable;
+import fastrsc.world.config.ServerConfig;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.function.Supplier;
+
+/**
+ * The deployment as the operator's tools open it from a config file, as {@code ImportCli} does: the database, the bus
+ * the running worlds read (Postgres's, unless the config's bus is memory, whose worlds no tool outside their JVM
+ * reaches), the realms declared, each realm's name rules from the first world of it the config lists, and the importer
+ * of website exports, shaped by those worlds and made at its first use.
+ */
+public final class Operator implements AutoCloseable {
+
+    private final DeploymentConfig config;
+    private final Properties raw;
+    private final Deployment deployment;
+    private final Accounts accounts;
+    private Importer importer;
+
+    private Operator(DeploymentConfig config, Properties raw, Path scratch) throws Exception {
+        this.config = config;
+        this.raw = raw;
+        Database db = Database.open(config.database());
+        try {
+            deployment = open(config, db);
+        } catch (RuntimeException e) {
+            db.close();
+            throw e;
+        }
+        Supplier<Importer> importers = this::importer;
+        try {
+            this.accounts = new Accounts(deployment, nameRules(config), importers, WebsiteExport.trusting(WebsiteExport.websiteKeys()),
+                    scratch, System::currentTimeMillis);
+            java.util.List<fastrsc.server.net.ClientAddresses> rules = new java.util.ArrayList<>();
+            for (DeploymentConfig.World w : config.worlds()) {
+                rules.add(fastrsc.server.net.ClientAddresses.read(ImportCli.raw(w)));
+            }
+            this.accounts.addressRules(rules.stream().anyMatch(fastrsc.server.net.ClientAddresses::publicOnly),
+                    name -> rules.stream().anyMatch(r -> r.operatorLocal(name)));
+        } catch (Exception e) {
+            deployment.close();
+            throw e;
+        }
+    }
+
+    private static Deployment open(DeploymentConfig config, Database db) {
+        Endpoint.Bus bus = config.memoryBus() ? new MemoryBus(Endpoint.Mode.STEPPED) : new PgBus(db, Endpoint.Mode.STEPPED, Duration.ofSeconds(1));
+        Deployment d = new Deployment(db, bus, config.expiry(), config.busRetention());
+        for (String realm : config.realms()) {
+            d.defineRealm(realm);
+        }
+        return d;
+    }
+
+    /** The tools' deployment from {@code file}; an export's database is written under {@code scratch} while it is read. */
+    public static Operator open(Path file, Path scratch) throws Exception {
+        return new Operator(DeploymentConfig.read(file), ImportCli.properties(file), scratch);
+    }
+
+    /**
+     * {@link #open(Path, Path)}, a connection waited for {@code connectTimeout} at most, from the pool or the server, rather
+     * than the config's own.
+     */
+    public static Operator open(Path file, Path scratch, Duration connectTimeout) throws Exception {
+        DeploymentConfig c = DeploymentConfig.read(file);
+        Database.Config db = c.database().withTimeouts(connectTimeout, c.database().socketTimeout());
+        return new Operator(new DeploymentConfig(db, c.memoryBus(), c.expiry(), c.heartbeat(), c.busRetention(), c.gameLogRetentionDays(),
+                c.loginHistoryRetentionDays(), c.realms(), c.worlds(), c.imports(), c.metricsListen()), ImportCli.properties(file), scratch);
+    }
+
+    /**
+     * Reads what {@link #open} reads of {@code file} but the database: the config, and each realm's worlds, which shape the
+     * importer and the name rules; throws as {@code open} would.
+     *
+     * @return each realm's rules ({@link Accounts#rules})
+     */
+    public static Map<String, Accounts.RealmRules> check(Path file) throws Exception {
+        DeploymentConfig config = DeploymentConfig.read(file);
+        ImportPolicy.configured(config.imports(), ImportCli.properties(file));
+        ImportCli.realms(config);
+        return nameRules(config);
+    }
+
+    public Accounts accounts() {
+        return accounts;
+    }
+
+    public Deployment deployment() {
+        return deployment;
+    }
+
+    public Properties properties() {
+        return raw;
+    }
+
+    public DeploymentConfig config() {
+        return config;
+    }
+
+    /** The importer the config describes: its realm map and policy, each mapped realm shaped by its first world. */
+    synchronized Importer importer() {
+        if (importer == null) {
+            try {
+                importer = new Importer(deployment, ImportPolicy.configured(config.imports(), raw), ImportCli.realms(config));
+            } catch (Exception e) {
+                throw new IllegalStateException("the importer could not read its realms' worlds: " + e.getMessage(), e);
+            }
+        }
+        return importer;
+    }
+
+    /**
+     * Each realm's rules from the first world of it in the config; a realm with none there takes upstream's defaults
+     * ({@link Accounts.RealmRules#DEFAULT}).
+     */
+    static Map<String, Accounts.RealmRules> nameRules(DeploymentConfig config) throws Exception {
+        Map<String, Accounts.RealmRules> out = new LinkedHashMap<>();
+        for (String realm : config.realms()) {
+            Accounts.RealmRules rules = Accounts.RealmRules.DEFAULT;
+            for (DeploymentConfig.World w : config.worlds()) {
+                if (w.realm().equals(realm)) {
+                    ServerConfig sc = ImportCli.conf(w);
+                    rules = new Accounts.RealmRules(sc.client().charNameCanContainMod(), sc.client().charNameCanEqualGlobal(),
+                            sc.retro().dividedGoodEvil() ? -1 : sc.game().combatLevelNonMeleeMask(), sc.game().combatExpRate(),
+                            sc.game().skillingExpRate(), sc.game().gameTick(), SkillTable.of(sc).count(), sc.game().maxPlayers());
+                    break;
+                }
+            }
+            out.put(realm, rules);
+        }
+        return out;
+    }
+
+    /**
+     * The staff commands' Discord webhooks the deployment's realms name, each with its world's data root: of each realm's
+     * first world's conf, where it wants them ({@code want_discord_staff_commands}), each URL once; {@code log} told of a
+     * conf that does not read.
+     */
+    public Map<String, Path> staffCommandsWebhooks(java.util.function.Consumer<String> log) {
+        Map<String, Path> out = new LinkedHashMap<>();
+        for (String realm : config.realms()) {
+            for (DeploymentConfig.World w : config.worlds()) {
+                if (w.realm().equals(realm)) {
+                    try {
+                        ServerConfig.Discord d = ImportCli.conf(w).discord();
+                        if (d.wantDiscordStaffCommands()) {
+                            out.putIfAbsent(d.discordStaffCommandsWebhookUrl(), w.dataRoot());
+                        }
+                    } catch (Exception e) {
+                        log.accept("world " + w.number() + "'s conf could not be read: " + e.getMessage());
+                    }
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public void close() {
+        deployment.close();
+    }
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="color-scheme" content="dark" />
+        <title>client</title>
+        <style>
+            body {
+                margin: 0;
+                background: #000;
+                color: #a9b2be;
+                font: 13px / 1.45 system-ui, sans-serif;
+            }
+            p {
+                margin: 32px 16px;
+            }
+            /*
+             * The client's canvas takes focus to read the keys: no focus ring around the game. The client stretches its
+             * canvas over the frame (BrowserClientPort.styleCanvasFill) but draws its first frames at 512x346, until a
+             * later tick sizes it to the frame; shown at its own size, centred, those frames are not blown up.
+             */
+            canvas {
+                outline: none;
+                object-fit: none;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            // The client (clients/java/browser's BrowserMain) reads window.OPENRSC and fills this frame with its canvas. The
+            // world comes from the settings by its number alone: a path is a WebSocket on this page's own origin. With a
+            // character (its id), a signed-in user's client logs in as it with a login token the website mints now; the
+            // token is held by the client alone, never in a URL or the page's storage. Without one, or for a viewer the
+            // website mints none for, the client's own login. After a logout the client asks for a new token with
+            // OPENRSC.relogin(callback): callback(account, token), both "" when none is minted; signed out of the website,
+            // the page goes to the sign-in instead, which comes back to it.
+            (function () {
+                function say(text) {
+                    var p = document.createElement("p");
+                    p.textContent = text;
+                    document.body.appendChild(p);
+                }
+                // The sign-in, back to the page the frame is in (the client's page for the frame on its own, as the
+                // sign-in gate sends it).
+                function signIn() {
+                    var page = window.top.location;
+                    var path = page.pathname === "/play/web/frame" ? "/play/web" : page.pathname;
+                    page.href = "/login?return=" + encodeURIComponent(path + page.search);
+                }
+                var q = new URLSearchParams(location.search);
+                var wanted = Number(q.get("world"));
+                var character = Number(q.get("character"));
+                // {account, token}; null when none is minted, "out" when the website has no session.
+                function login() {
+                    if (!(character > 0)) return Promise.resolve(null);
+                    return fetch("/api/play/token", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({world: wanted, character: character}),
+                        cache: "no-store",
+                    })
+                        .then(function (r) {
+                            if (r.status === 401) return "out";
+                            return r.ok ? r.json() : null;
+                        })
+                        .catch(function () {
+                            return null;
+                        });
+                }
+                fetch("/api/play")
+                    .then(function (r) {
+                        if (!r.ok) throw new Error(String(r.status));
+                        return r.json();
+                    })
+                    .then(function (worlds) {
+                        var w = worlds.filter(function (x) {
+                            return x.world === wanted;
+                        })[0];
+                        if (!w) {
+                            say("No such world.");
+                            return;
+                        }
+                        var server =
+                            w.server.charAt(0) === "/"
+                                ? (location.protocol === "https:" ? "wss://" : "ws://") + location.host + w.server
+                                : w.server;
+                        return login().then(function (as) {
+                            if (as === "out") as = null;
+                            window.OPENRSC = {
+                                server: server,
+                                user: as ? as.account : "",
+                                pass: as ? as.token : "",
+                                assets: "/play/web/client/",
+                                relogin: function (callback) {
+                                    login().then(function (again) {
+                                        if (again === "out") signIn();
+                                        else callback(again ? again.account : "", again ? again.token : "");
+                                    });
+                                },
+                            };
+                            var s = document.createElement("script");
+                            s.src = "/play/web/client/teavm/classes.js";
+                            s.onload = function () {
+                                main();
+                                // BrowserMain read the login as main() began: the client holds it from here.
+                                window.OPENRSC.user = "";
+                                window.OPENRSC.pass = "";
+                            };
+                            s.onerror = function () {
+                                say("The client can't be loaded right now.");
+                            };
+                            document.body.appendChild(s);
+                        });
+                    })
+                    .catch(function () {
+                        say("The worlds can't be read right now.");
+                    });
+            })();
+        </script>
+    </body>
+</html>

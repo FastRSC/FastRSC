@@ -1,0 +1,96 @@
+=== old
+kind	WAL after a checkpoint (bytes a save)	FPIs a save	WAL again, pages already dirty	statements a save	dead tuples a save	ms a save (durable)
+nothing changed (the stamp)	20906	2.69	308	2.01	1.00	4.82
+  pages (distinct / FPIs, 200 saves): characters 203/201 sessions 150/150 characters_identity_id_realm_key 110/110 characters_pkey 63/62 1259 6/6 characters_realm 3/3 characters.1 3/3 characters.vm 1/1 sessions.vm 1/1
+the tile only	6740	1.00	342	2.01	1.00	4.33
+  pages (distinct / FPIs, 200 saves): sessions 150/150 characters 9/9 characters.vm 1/1
+one inventory slot's amount	22130	2.90	804	3.01	2.00	4.81
+  pages (distinct / FPIs, 200 saves): character_items 202/202 character_items_pkey 200/200 sessions 150/150 characters 9/9 character_items.vm 1/1 character_items.1 1/1 characters.vm 1/1
+an item eaten (slot 4 of the inventory removed)	29389	3.13	3876	4.56	21.87	4.72
+  pages (distinct / FPIs, 200 saves): character_items 263/239 character_items_pkey 212/208 sessions 150/150 characters 9/9 character_items.1 3/3 character_items.vm 1/1 characters.vm 1/1
+one skill's experience	21369	2.85	577	3.01	2.00	4.42
+  pages (distinct / FPIs, 200 saves): character_skills 200/200 character_skills_pkey 194/194 sessions 150/150 characters 9/9 character_skills.vm 1/1 character_skills.1 1/1 characters.vm 1/1
+a fight (four skills, hits, a kill count, an item eaten)	45611	5.69	3566	6.59	22.87	11.02
+  pages (distinct / FPIs, 200 saves): character_skills 204/202 character_progress 200/200 character_skills_pkey 200/200 character_progress_pkey 196/196 sessions 150/150 character_items_pkey 118/118 character_items 37/36 characters 9/9 character_items.1 3/3 character_skills.1 3/3 character_skills.vm 1/1 character_progress.vm 1/1 character_items.vm 1/1 character_progress.1 1/1 characters.vm 1/1
+one cache key	20187	2.71	581	3.01	2.00	4.48
+  pages (distinct / FPIs, 200 saves): character_cache 200/200 character_cache_pkey 165/165 sessions 150/150 characters 9/9 character_cache.vm 1/1 character_cache.1 1/1 characters.vm 1/1
+one quest stage	15745	1.98	534	3.01	2.00	4.40
+  pages (distinct / FPIs, 200 saves): character_progress 200/200 sessions 150/150 character_progress_pkey 21/21 characters 9/9 character_progress.vm 1/1 characters.vm 1/1 character_progress.1 1/1
+a friend added	30482	3.82	1870	10.48	5.70	4.83
+  pages (distinct / FPIs, 200 saves): identity_friends_pkey 200/200 identities 199/199 identity_friends 192/187 sessions 150/150 characters 9/9 identity_friends.1 3/3 identities.vm 1/1 identity_friends.vm 1/1 characters.vm 1/1
+one bank slot's amount, bank of 40-160	15225	2.02	490	3.01	2.00	4.23
+  pages (distinct / FPIs, 200 saves): character_items 201/201 sessions 150/150 character_items_pkey 28/28 characters 9/9 character_items.vm 1/1 characters.vm 1/1
+a deposit (10 slots out, 10 stacks up), bank of 40-160	27315	3.31	1769	4.02	21.00	4.55
+  pages (distinct / FPIs, 200 saves): character_items 275/273 character_items_pkey 208/208 sessions 150/150 characters 9/9 character_items.1 3/3 character_items.vm 1/1 characters.vm 1/1
+a withdrawal emptying bank slot 5, bank of 40-160	56121	4.37	19724	5.73	89.21	6.87
+  pages (distinct / FPIs, 200 saves): character_items_pkey 427/349 character_items 452/348 sessions 150/150 characters 9/9 character_items.1 3/3 character_items.vm 1/1 characters.vm 1/1
+one bank slot's amount, bank of 1,200	17245	2.72	925	3.01	2.00	4.23
+  pages (distinct / FPIs, 200 saves): character_items 204/204 character_items_pkey 199/199 characters 13/13 sessions 2/2 characters_identity_id_realm_key 2/2 characters_pkey 2/2 characters_realm 2/2 character_items.1 1/1 character_items.vm 1/1 characters.1 1/1 characters.vm 1/1
+a deposit, bank of 1,200	28438	3.08	3251	4.01	21.00	4.25
+  pages (distinct / FPIs, 200 saves): character_items 340/340 character_items_pkey 225/225 characters 21/21 character_items.1 3/3 sessions 2/2 characters_identity_id_realm_key 2/2 characters_pkey 2/2 characters_realm 2/2 characters.1 1/1 characters.vm 1/1 character_items.vm 1/1
+a withdrawal emptying bank slot 5, bank of 1,200	483189	16.44	341550	15.01	1196.00	21.29
+  pages (distinct / FPIs, 200 saves): character_items 3831/2291 character_items_pkey 1889/945 characters 21/21 character_items.1 6/6 sessions 2/2 characters_identity_id_realm_key 2/2 characters_pkey 2/2 characters_realm 2/2 characters.1 1/1 characters.vm 1/1 character_items.vm 1/1
+=== arr
+kind	WAL after a checkpoint (bytes a save)	FPIs a save	WAL again, pages already dirty	statements a save	dead tuples a save	ms a save (durable)
+nothing changed (the stamp)	7600	1.26	191	1.01	1.00	3.81
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+the tile only	7615	1.07	199	1.01	1.00	3.61
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one inventory slot's amount	7616	1.06	675	1.01	1.00	3.66
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+an item eaten (slot 4 of the inventory removed)	7616	1.06	801	1.01	1.00	3.84
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one skill's experience	7616	1.06	267	1.01	1.00	3.38
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+a fight (four skills, hits, a kill count, an item eaten)	7616	1.06	923	1.01	1.00	13.32
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one cache key	7616	1.06	1170	1.01	1.00	3.39
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one quest stage	7616	1.06	1042	1.01	1.00	4.36
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+a friend added	22000	3.08	576	3.01	1.00	3.95
+  pages (distinct / FPIs, 200 saves): account_friends_pkey 200/200 characters 200/200 accounts 197/197 account_friends 3/3 account_friends_hash 3/2 account_friends.vm 1/1 account_friends.1 1/1 characters.vm 1/1
+one bank slot's amount, bank of 40-160	14911	2.07	334	2.01	2.00	3.78
+  pages (distinct / FPIs, 200 saves): characters 200/200 character_banks 199/199 character_banks.vm 1/1 characters.vm 1/1
+a deposit (10 slots out, 10 stacks up), bank of 40-160	14916	2.08	446	2.01	2.00	3.85
+  pages (distinct / FPIs, 200 saves): characters 200/200 character_banks 199/199 character_banks.vm 1/1 characters.vm 1/1
+a withdrawal emptying bank slot 5, bank of 40-160	14920	2.06	1082	2.01	2.00	4.25
+  pages (distinct / FPIs, 200 saves): characters 200/200 character_banks 199/199 character_banks.vm 1/1 characters.vm 1/1
+one bank slot's amount, bank of 1,200	20226	1.54	8994	2.01	2.00	4.78
+  pages (distinct / FPIs, 200 saves): pg_toast_21194 400/200 characters 51/51 character_banks 40/40 pg_toast_21194_index 5/2 characters.vm 1/1 character_banks.vm 1/1 pg_toast_21194.1 1/1 pg_toast_21194.vm 1/1
+a deposit, bank of 1,200	20647	1.57	9006	2.01	2.00	4.64
+  pages (distinct / FPIs, 200 saves): pg_toast_21194 400/200 characters 51/51 character_banks 40/40 pg_toast_21194_index 4/2 characters.vm 1/1 character_banks.vm 1/1 pg_toast_21194.1 1/1 pg_toast_21194.vm 1/1
+a withdrawal emptying bank slot 5, bank of 1,200	20298	1.58	9161	2.01	2.00	4.64
+  pages (distinct / FPIs, 200 saves): pg_toast_21194 400/200 characters 51/51 character_banks 40/40 pg_toast_21194_index 5/2 characters.vm 1/1 character_banks.vm 1/1 pg_toast_21194.1 1/1 pg_toast_21194.vm 1/1 pg_toast_21194_index.1 1/1
+=== rows
+kind	WAL after a checkpoint (bytes a save)	FPIs a save	WAL again, pages already dirty	statements a save	dead tuples a save	ms a save (durable)
+nothing changed (the stamp)	7561	1.21	191	1.01	1.00	4.12
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+the tile only	7577	1.07	199	1.01	1.00	4.00
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one inventory slot's amount	7577	1.06	675	1.01	1.00	7.78
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+an item eaten (slot 4 of the inventory removed)	7577	1.06	800	1.01	1.00	4.00
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one skill's experience	7577	1.06	267	1.01	1.00	3.55
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+a fight (four skills, hits, a kill count, an item eaten)	7577	1.06	923	1.01	1.00	4.00
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one cache key	7577	1.06	1169	1.01	1.00	4.63
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+one quest stage	7577	1.06	1042	1.01	1.00	3.53
+  pages (distinct / FPIs, 200 saves): characters 200/200 characters.vm 1/1
+a friend added	22425	3.09	607	3.01	1.00	4.84
+  pages (distinct / FPIs, 200 saves): account_friends_pkey 200/200 characters 200/200 accounts 196/196 account_friends 5/5 account_friends_hash 3/2 account_friends.vm 1/1 account_friends.1 1/1 characters.vm 1/1
+one bank slot's amount, bank of 40-160	22565	3.10	483	2.01	2.00	4.04
+  pages (distinct / FPIs, 200 saves): bank_slots_pkey 205/203 bank_slots 201/201 characters 200/200 bank_slots.1 1/1 bank_slots.vm 1/1 characters.vm 1/1
+a deposit (10 slots out, 10 stacks up), bank of 40-160	27288	3.41	1877	3.01	11.00	4.27
+  pages (distinct / FPIs, 200 saves): bank_slots 255/246 bank_slots_pkey 222/218 characters 200/200 bank_slots.1 3/3 bank_slots.vm 1/1 characters.vm 1/1
+a withdrawal emptying bank slot 5, bank of 40-160	56197	4.45	18837	4.73	89.21	5.25
+  pages (distinct / FPIs, 200 saves): bank_slots 432/342 bank_slots_pkey 408/332 characters 200/200 bank_slots.1 3/3 bank_slots.vm 1/1 characters.vm 1/1
+one bank slot's amount, bank of 1,200	18285	2.43	442	2.01	2.00	3.70
+  pages (distinct / FPIs, 200 saves): bank_slots 206/206 bank_slots_pkey 199/199 characters 51/51 bank_slots.1 1/1 bank_slots.vm 1/1 characters.vm 1/1
+a deposit, bank of 1,200	23132	2.65	2234	3.01	11.00	8.86
+  pages (distinct / FPIs, 200 saves): bank_slots 266/266 bank_slots_pkey 199/199 characters 51/51 bank_slots.1 1/1 bank_slots.vm 1/1 characters.vm 1/1
+a withdrawal emptying bank slot 5, bank of 1,200	460192	14.77	330207	14.01	1196.00	28.69
+  pages (distinct / FPIs, 200 saves): bank_slots 3284/1958 bank_slots_pkey 1852/926 characters 51/51 bank_slots.1 6/6 bank_slots.vm 1/1 characters.vm 1/1

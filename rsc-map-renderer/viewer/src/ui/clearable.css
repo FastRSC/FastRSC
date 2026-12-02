@@ -1,0 +1,63 @@
+/*
+ * A text field and its clear button. The box takes the field's place in a row, growing as a `flex: 1` field would (a
+ * host narrows it with `flex` of its own); the field fills it and reserves its end for the button, so typing moves
+ * nothing. A host with more at the field's end sets `--clear-reserve` (the whole reserved end) and `--clear-at` (the
+ * button's distance from the end).
+ */
+.clearable {
+    --clear-w: 22px;
+    position: relative;
+    display: inline-flex;
+    flex: 1;
+    min-width: 0;
+}
+:where(.clearable) > input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.clearable > .clearable-x {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--clear-at, 0px);
+    display: grid;
+    place-items: center;
+    width: var(--clear-w);
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ov-r-ctl);
+    background: none;
+    box-shadow: none;
+    color: var(--ov-text-3);
+    cursor: pointer;
+}
+/* The overlay's icon look, for fields outside the overlay. */
+.clearable > .clearable-x > svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+/* Doubled, to outrank a host's `.row button:hover:not(:disabled)`. */
+.clearable > .clearable-x.clearable-x:hover,
+.clearable > .clearable-x.clearable-x:active {
+    background: none;
+    color: var(--ov-text);
+}
+@media (pointer: coarse) {
+    .clearable {
+        --clear-w: 32px;
+    }
+}
+/* Ours stands in for the browser's own clear button, and for the datalist arrow that would sit under it. */
+.clearable > input::-webkit-search-cancel-button,
+.clearable > input::-webkit-search-decoration {
+    display: none;
+    appearance: none;
+}
+.clearable > input::-webkit-calendar-picker-indicator {
+    display: none !important;
+}

@@ -1,0 +1,228 @@
+package fastrsc.backbone.admin;
+
+import java.io.PrintStream;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The operator's user tools (docs/2026-11-27-users-and-accounts.md), beside {@link AccountsCli}, on the same config file:
+ *
+ * <pre>
+ * UsersCli &lt;config.properties&gt; show &lt;user&gt;
+ * UsersCli &lt;config.properties&gt; new &lt;label&gt;
+ * UsersCli &lt;config.properties&gt; link &lt;user&gt; &lt;provider&gt; &lt;subject&gt; [--move]
+ * UsersCli &lt;config.properties&gt; unlink &lt;user&gt; &lt;provider&gt;
+ * UsersCli &lt;config.properties&gt; password &lt;user&gt; [--password-file &lt;file&gt;]
+ * UsersCli &lt;config.properties&gt; group &lt;user&gt; &lt;group id or name&gt; [--owner]
+ * UsersCli &lt;config.properties&gt; online-limit &lt;user&gt; &lt;characters, or default&gt;
+ * UsersCli &lt;config.properties&gt; give &lt;account&gt; &lt;user&gt;
+ * UsersCli &lt;config.properties&gt; policy [--default-online-limit &lt;n&gt;] [--accounts-need-login true|false]
+ *     [--create-burst &lt;n&gt;] [--create-refill-seconds &lt;n&gt;]
+ * </pre>
+ *
+ * A user is named {@code #<id>}, {@code <provider>:<subject>} (a Discord user id: {@code discord:80351110224678912}),
+ * {@code account:<name>}, {@code label:<label>}, or a bare name ({@link Users#resolve}). The bootstrap: {@code show
+ * account:<your staff account>} gives its user's id (each account made before users is a user of its own), {@code link
+ * #<id> discord <your Discord user id>} gives it your Discord login, {@code group discord:<id> Owner --owner} makes you
+ * the Owner if you are not, and {@code give <account> discord:<id>} gathers another account of yours under you. A password is read as {@code AccountsCli} reads one, never from an argument. A refusal prints why and
+ * exits 1; a usage error exits 2. The operator acts as the Owner, and every change is a staff row by "operator".
+ */
+public final class UsersCli {
+
+    private UsersCli() {}
+
+    public static void main(String[] args) throws Exception {
+        int code = run(args, System.out, System.err);
+        if (code != 0) {
+            System.exit(code);
+        }
+    }
+
+    /** The command's exit code: 0 done, 1 refused, 2 a usage error. */
+    public static int run(String[] args, PrintStream out, PrintStream err) throws Exception {
+        if (args.length < 2) {
+            usage(err);
+            return 2;
+        }
+        List<String> pos = new ArrayList<>();
+        java.util.Map<String, String> opts = new java.util.HashMap<>();
+        for (int i = 2; i < args.length; i++) {
+            String s = args[i];
+            switch (s) {
+                case "--move", "--owner" -> opts.put(s, "");
+                case "--password-file", "--default-online-limit", "--accounts-need-login", "--create-burst", "--create-refill-seconds" -> {
+                    if (i + 1 >= args.length) {
+                        err.println(s + " needs a value");
+                        return 2;
+                    }
+                    opts.put(s, args[++i]);
+                }
+                default -> {
+                    if (s.startsWith("--")) {
+                        err.println("no option " + s);
+                        usage(err);
+                        return 2;
+                    }
+                    pos.add(s);
+                }
+            }
+        }
+        String command = args[1];
+        try (Operator op = Operator.open(Path.of(args[0]), Path.of(System.getProperty("java.io.tmpdir")))) {
+            Users users = op.accounts().users();
+            try {
+                switch (command) {
+                    case "show" -> {
+                        need(pos, 1);
+                        print(out, users.user(user(users, pos.get(0))));
+                    }
+                    case "new" -> {
+                        need(pos, 1);
+                        out.println("made user #" + users.create(pos.get(0)));
+                    }
+                    case "link" -> {
+                        need(pos, 3);
+                        long u = user(users, pos.get(0));
+                        users.link(null, u, pos.get(1), pos.get(2), opts.containsKey("--move"));
+                        out.println("linked " + pos.get(1) + " " + pos.get(2) + " to user #" + u + ": it signs in to the website as them");
+                    }
+                    case "unlink" -> {
+                        need(pos, 2);
+                        long u = user(users, pos.get(0));
+                        users.unlink(null, u, pos.get(1));
+                        out.println("unlinked user #" + u + "'s " + pos.get(1) + " login, and ended the sessions it started");
+                    }
+                    case "password" -> {
+                        need(pos, 1);
+                        long u = user(users, pos.get(0));
+                        String file = opts.get("--password-file");
+                        users.setGamePassword(u, AccountsCli.password(file, err), null);
+                        out.println("set user #" + u + "'s game password, which every account of theirs logs in with");
+                    }
+                    case "group" -> {
+                        need(pos, 2);
+                        long u = user(users, pos.get(0));
+                        int before = users.setRank(u, pos.get(1), opts.containsKey("--owner"));
+                        int after = Accounts.group(pos.get(1));
+                        out.println("set user #" + u + " to group " + after + " (" + groupName(after) + ") from " + before
+                                + ", in every realm and every account of theirs");
+                    }
+                    case "online-limit" -> {
+                        need(pos, 2);
+                        long u = user(users, pos.get(0));
+                        Integer n = pos.get(1).equals("default") ? null : Integer.valueOf(pos.get(1));
+                        users.setOnlineLimit(null, u, n);
+                        out.println("user #" + u + " may have " + (n == null ? "the default number of" : n)
+                                + " characters logged in at once, over every realm");
+                    }
+                    case "give" -> {
+                        need(pos, 2);
+                        long u = user(users, pos.get(1));
+                        users.give(pos.get(0), u);
+                        out.println("gave " + pos.get(0) + " to user #" + u + ": it logs in with their game password from now on");
+                    }
+                    case "policy" -> {
+                        need(pos, 0);
+                        String need = opts.get("--accounts-need-login");
+                        if (need != null && !need.equals("true") && !need.equals("false")) {
+                            throw new Usage("--accounts-need-login is true or false");
+                        }
+                        Integer n = number(opts.get("--default-online-limit"));
+                        Integer burst = number(opts.get("--create-burst"));
+                        Integer refill = number(opts.get("--create-refill-seconds"));
+                        Users.Policy p = n == null && need == null && burst == null && refill == null ? users.policy()
+                                : users.setPolicy(n, need == null ? null : Boolean.valueOf(need), burst, refill);
+                        out.println("default online limit " + p.defaultOnlineLimit() + " characters at once; making an account on the"
+                                + " website " + (p.accountsNeedLogin() ? "needs" : "does not need") + " a linked login, "
+                                + p.createBurst() + " at once, then one every " + p.createRefillSeconds() + " s");
+                    }
+                    default -> {
+                        usage(err);
+                        return 2;
+                    }
+                }
+            } catch (Accounts.Refused e) {
+                err.println("refused: " + e.getMessage());
+                return 1;
+            } catch (Usage | NumberFormatException e) {
+                err.println(e.getMessage());
+                usage(err);
+                return 2;
+            }
+        }
+        return 0;
+    }
+
+    private static Integer number(String s) {
+        return s == null ? null : Integer.valueOf(s);
+    }
+
+    private static long user(Users users, String ref) {
+        Long u = users.resolve(ref);
+        if (u == null) {
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user " + ref + " (#<id>, <provider>:<subject>, account:<name>, label:<label>)");
+        }
+        return u;
+    }
+
+    private static String groupName(int group) {
+        return fastrsc.backbone.importer.ImportPolicy.GROUPS.getOrDefault(group, "unknown");
+    }
+
+    private static void print(PrintStream out, Users.User u) {
+        out.println("user #" + u.id() + " " + u.label() + ", made " + Instant.ofEpochMilli(u.createdMs()));
+        out.println("  group " + u.rank() + " (" + u.groupName() + ")" + (u.bannedUntil() != 0 ? ", banned " + until(u.bannedUntil()) : "")
+                + (u.muteExpires() != 0 ? ", muted " + until(u.muteExpires()) : "")
+                + ", game password " + (u.gamePassword() ? "set" : "not set"));
+        out.println("  online " + u.onlineLimit().online() + " of " + u.onlineLimit().limit() + " at once"
+                + (u.onlineLimit().override() == null ? " (the default)" : " (set for them)") + ", " + u.accounts().size()
+                + " accounts, the next on the website " + (u.nextCreateMs() == 0 ? "now" : Instant.ofEpochMilli(u.nextCreateMs()).toString()));
+        for (Users.Login l : u.logins()) {
+            out.println("  login " + l.provider() + " " + l.subject() + (l.username().isEmpty() ? "" : " (" + l.username()
+                    + (l.displayName().isEmpty() ? "" : ", " + l.displayName()) + ")") + ", linked " + Instant.ofEpochMilli(l.linkedMs())
+                    + ", last used " + (l.lastUsedMs() == 0 ? "never" : Instant.ofEpochMilli(l.lastUsedMs()).toString()));
+        }
+        if (u.logins().isEmpty()) {
+            out.println("  no login: signs in to the website with no provider");
+        }
+        for (Users.OwnedAccount a : u.accounts()) {
+            out.println("  account " + a.name() + " (identity " + a.id() + ")" + (a.characters().isEmpty() ? ", no character yet" : ""));
+            for (Users.Character c : a.characters()) {
+                out.println("    " + c.realm() + ": total level " + c.totalLevel() + (c.online() == null ? ", offline"
+                        : ", online on world " + c.online().world()));
+            }
+        }
+    }
+
+    private static String until(long until) {
+        return until == -1 ? "for good" : "until " + Instant.ofEpochMilli(until);
+    }
+
+    private static void need(List<String> pos, int n) {
+        if (pos.size() != n) {
+            throw new Usage("expected " + n + " argument" + (n == 1 ? "" : "s") + ", got " + pos);
+        }
+    }
+
+    private static final class Usage extends RuntimeException {
+        Usage(String why) {
+            super(why, null, false, false);
+        }
+    }
+
+    private static void usage(PrintStream err) {
+        err.println("UsersCli <config.properties> show <user>");
+        err.println("UsersCli <config.properties> new <label>");
+        err.println("UsersCli <config.properties> link <user> <provider> <subject> [--move]");
+        err.println("UsersCli <config.properties> unlink <user> <provider>");
+        err.println("UsersCli <config.properties> password <user> [--password-file <file>]");
+        err.println("UsersCli <config.properties> group <user> <group id or name> [--owner]");
+        err.println("UsersCli <config.properties> online-limit <user> <characters, or default>");
+        err.println("UsersCli <config.properties> give <account> <user>");
+        err.println("UsersCli <config.properties> policy [--default-online-limit <n>] [--accounts-need-login true|false]"
+                + " [--create-burst <n>] [--create-refill-seconds <n>]");
+        err.println("  a user: #<id>, <provider>:<subject> (discord:<Discord user id>), account:<name>, label:<label> or a bare name");
+    }
+}

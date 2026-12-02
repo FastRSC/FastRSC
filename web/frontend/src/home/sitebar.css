@@ -1,0 +1,122 @@
+/*
+ * The site's top bar and a phone's tab bar, on the home page's pages and the map's: the brand, the links to the site's
+ * pages, the staff pages' link for staff, the user's menu or "Log in".
+ */
+.hm-top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+.ov .hm-top.topbar {
+    height: var(--ov-top-h);
+    padding: env(safe-area-inset-top, 0px) 0 0;
+}
+/* The bar's row, lined up with the page's content: its width, its gutter. */
+.hm-top-in {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 8px;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+.ov .site-brand {
+    font-size: 18px;
+}
+.hm-nav {
+    display: flex;
+    align-self: stretch;
+    gap: 2px;
+    margin-left: 8px;
+}
+.hm-nav a,
+.hm-tabs a,
+a.hm-user {
+    text-decoration: none;
+}
+.hm-nav a {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--ov-text-2);
+    font-weight: 500;
+}
+.hm-nav a:hover {
+    color: var(--ov-text);
+}
+.hm-nav a.on {
+    border-bottom-color: var(--ov-accent);
+    color: var(--ov-text);
+}
+.hm-login .ov-i {
+    color: #8b95ff;
+}
+.hm-user {
+    color: var(--ov-text-2);
+}
+.hm-user:hover,
+.hm-user.on {
+    color: var(--ov-text);
+}
+/* The user's slot while who is signed in is still to come: the Log in button's size. */
+.sk.hm-user-wait {
+    width: 92px;
+}
+.hm-me {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hm-tabs {
+    display: none;
+}
+.ov .hm-staff {
+    color: var(--ov-text-2);
+}
+.ov .hm-staff:hover,
+.ov .hm-staff.on {
+    color: var(--ov-text);
+}
+.ov .hm-staff.on .ov-i {
+    color: var(--ov-accent-text);
+}
+
+/* A phone: the links go to a tab bar at the foot of the screen; the user's name to its avatar. */
+@media (max-width: 719px) {
+    .hm-top-in {
+        padding: 0 16px;
+    }
+    .hm-nav,
+    .hm-me,
+    .hm-staff-label {
+        display: none;
+    }
+    .hm-tabs {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 15;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        height: calc(60px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        border-top: 1px solid var(--ov-line);
+    }
+    .hm-tabs a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        color: var(--ov-text-3);
+        font-size: var(--ov-fs-label);
+        font-weight: 600;
+    }
+    .hm-tabs a.on {
+        color: var(--ov-accent-text);
+    }
+}
