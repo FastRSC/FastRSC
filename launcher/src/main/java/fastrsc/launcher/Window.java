@@ -73,6 +73,8 @@ final class Window {
     private final JList<SiteApi.Character> characterList = new JList<>(characterModel);
     private final JComboBox<Release.Client> clientBox = new JComboBox<>();
     private final JButton play = new JButton("Play");
+    /** For a client whose folder the user keeps scripts in and starts from the launcher: APOS, IdleRSC. */
+    private final JButton scripts = new JButton("Script folder");
     private final JLabel status = new JLabel(" ");
     private final JProgressBar bar = new JProgressBar();
     /** The lists, or, while a sign-in waits, the code to type and where. */
@@ -166,6 +168,9 @@ final class Window {
         JPanel actions = Theme.clear(new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0)));
         clientBox.setPreferredSize(new Dimension(180, 32));
         play.setPreferredSize(new Dimension(96, 32));
+        scripts.setPreferredSize(new Dimension(scripts.getPreferredSize().width, 32));
+        scripts.setVisible(false);
+        actions.add(scripts);
         actions.add(clientBox);
         actions.add(play);
         JPanel actionsRow = Theme.clear(new JPanel(new GridBagLayout()));
@@ -219,6 +224,11 @@ final class Window {
             }
         });
         play.addActionListener(e -> play());
+        scripts.addActionListener(e -> openScripts());
+        clientBox.addActionListener(e -> {
+            Release.Client c = (Release.Client) clientBox.getSelectedItem();
+            scripts.setVisible(c != null && c.folder() != null && !c.byHand());
+        });
         frame.setVisible(true);
         // Nothing focused until the keyboard is used, as on the site: no ring on the first control.
         frame.getRootPane().setFocusable(true);
@@ -530,6 +540,40 @@ final class Window {
                 fail(client.name() + " could not start: " + e.getMessage());
             } finally {
                 SwingUtilities.invokeLater(() -> play.setEnabled(true));
+            }
+        });
+    }
+
+    /** The client's folder in {@code ~/FastRSC}, readied as Play readies it (its run script, {@code examples/}), opened. */
+    private void openScripts() {
+        Release.Client client = (Release.Client) clientBox.getSelectedItem();
+        Release r = release;
+        if (client == null || client.folder() == null || r == null) {
+            return;
+        }
+        scripts.setEnabled(false);
+        work.submit(() -> {
+            try {
+                Release.Artifact a = client.artifact(places.os(), places.arch());
+                if (a == null) {
+                    fail(client.name() + " has no build for this system.");
+                    return;
+                }
+                say("Installing " + client.name() + "…");
+                Path dir;
+                try {
+                    dir = new Installer(api, places.clients(), this::progress).install(client, a);
+                } finally {
+                    progress(0, 0);
+                }
+                Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(), null,
+                        places.os().equals("windows"));
+                say(client.name() + "'s folder: " + folder);
+                browse(folder.toUri());
+            } catch (IOException | RuntimeException e) {
+                fail(client.name() + "'s folder could not be made: " + e.getMessage());
+            } finally {
+                SwingUtilities.invokeLater(() -> scripts.setEnabled(true));
             }
         });
     }

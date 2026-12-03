@@ -217,6 +217,8 @@ address (`RateLimit`); the token route by each device code's interval.
   it, which starts the installed program in the script's own folder and gives that folder as the user's: a Java bot by
   `-Dfastrsc.folder=<it>`, Plutonium by its working directory. Nothing else there is touched, and the folder is not
   special: a copy of it anywhere, script and all, runs as its own, so a user can run several, each with its own files.
+  For a bot the launcher starts (APOS, IdleRSC), a **Script folder** button beside the client readies the folder as
+  Play would and opens it, with no character or world needed.
   - **The stock scripts** are in the install, so each bot offers them all as it is; a script of the user's own beside
     them is offered too, and one named as a stock script is used in its place. Their sources are laid out in the
     folder's `examples/` (`Launch.examples`, from the install's `examples` or, Plutonium's, `scripts`), to read and copy
