@@ -50,7 +50,9 @@ jobs:
       - name: JDK 27 is set up
         shell: bash
         run: |
-          "$JAVA_HOME/bin/java" -version 2>&1 | tee /dev/stderr | grep -q 'version "27\.' ||
+          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
+          echo "$v"
+          [[ $v == *'version "27.'* ]] ||
             { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -120,7 +122,9 @@ jobs:
       - name: JDK 27 is set up
         shell: bash
         run: |
-          "$JAVA_HOME/bin/java" -version 2>&1 | tee /dev/stderr | grep -q 'version "27\.' ||
+          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
+          echo "$v"
+          [[ $v == *'version "27.'* ]] ||
             { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Output folder
