@@ -17,7 +17,7 @@ import java.util.Properties;
  * Parses properties files, creates the built-in console, and instantiates the EntryFrame.
  */
 public final class BotLoader {
-	private static final File PROPERTIES_FILE = Paths.get("bot.properties").toFile();
+	private static final File PROPERTIES_FILE = Constants.PATH_USER.resolve("bot.properties").toFile();
 
 	private TextArea cTextArea;
 	private Frame cFrame;

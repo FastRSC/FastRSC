@@ -139,7 +139,8 @@ public final class Operator implements AutoCloseable {
                     rules = new Accounts.RealmRules(sc.client().charNameCanContainMod(), sc.client().charNameCanEqualGlobal(),
                             sc.retro().dividedGoodEvil() ? -1 : sc.game().combatLevelNonMeleeMask(), sc.game().combatExpRate(),
                             sc.game().skillingExpRate(), sc.game().gameTick(), SkillTable.of(sc).count(), sc.game().maxPlayers(),
-                            sc.custom().spawnIronManNpcs() || sc.game().characterCreationMode() == 1);
+                            sc.custom().spawnIronManNpcs() || sc.game().characterCreationMode() == 1,
+                            !sc.custom().wantCustomSprites());
                     break;
                 }
             }

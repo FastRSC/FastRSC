@@ -507,10 +507,17 @@ final class Window {
                 } finally {
                     progress(0, 0);
                 }
-                Path java = runtimeFor(client, r);
                 SiteApi.Login login = new SiteApi.Login(c.account(), m.token(), address);
+                Path java = runtimeFor(client, r);
+                boolean windows = places.os().equals("windows");
+                Path folder = client.folder() == null ? null : Launch.folder(client, dir, java, places.folders(), login, windows);
+                if (client.byHand()) {
+                    say(client.name() + " is ready in " + folder + ": run " + Launch.runScript(client, windows) + " there.");
+                    browse(folder.toUri());
+                    return;
+                }
                 Path log = places.logs().resolve(client.id() + "-" + login.account() + ".log");
-                Launch.start(client, dir, Launch.workdir(client, dir, places.instances(), login.account()), java, login, log);
+                Launch.start(client, dir, Launch.workdir(client, dir, places.instances(), login.account()), java, folder, login, log);
                 say(client.name() + ": " + login.account() + " on world " + w.world() + ".");
             } catch (SiteApi.Failed e) {
                 if (e.status == 401) {
@@ -611,15 +618,19 @@ final class Window {
         }
     }
 
+    /**
+     * The manifest's clients the chosen realm takes: one whose {@code realms} is empty, every realm; one that names
+     * {@code authentic}, a realm whose worlds take the authentic clients.
+     */
     private void showClients() {
-        String realm = realm();
+        SiteApi.Realm realm = realmList.getSelectedValue();
         clientBox.removeAllItems();
         if (release == null) {
             return;
         }
         String keep = settings.getProperty("client");
         for (Release.Client c : release.clients()) {
-            if (c.realms().isEmpty() || c.realms().contains(realm)) {
+            if (c.realms().isEmpty() || realm != null && realm.authentic() && c.realms().contains("authentic")) {
                 clientBox.addItem(c);
                 if (c.id().equals(keep)) {
                     clientBox.setSelectedItem(c);

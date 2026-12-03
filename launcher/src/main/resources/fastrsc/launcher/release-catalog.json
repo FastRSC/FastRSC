@@ -12,10 +12,11 @@
     {"id": "rsc-c", "name": "rsc-c", "runtime": null, "main": "mudclient", "realms": ["authentic"],
      "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]},
     {"id": "idlersc", "name": "IdleRSC", "runtime": "jdk-27", "main": "IdleRSC.jar", "realms": [], "workdir": "account",
-     "assets": ["client-idlersc.zip"]},
+     "folder": "IdleRSC", "examples": "examples", "assets": ["client-idlersc.zip"]},
     {"id": "apos", "name": "APOS", "runtime": "jdk-27", "main": "bot.jar", "realms": ["authentic"],
-     "workdir": "account", "assets": ["client-apos.zip"]},
+     "workdir": "account", "folder": "APOS", "examples": "examples", "assets": ["client-apos.zip"]},
     {"id": "plutonium", "name": "Plutonium", "runtime": null, "main": "plutonium", "realms": [], "workdir": "account",
+     "folder": "Plutonium", "byHand": true, "examples": "scripts",
      "assets": ["plutonium-linux-x64.zip", "plutonium-windows-x64.zip", "plutonium-macos-arm64.zip",
                 "plutonium-macos-x64.zip"]}
   ]

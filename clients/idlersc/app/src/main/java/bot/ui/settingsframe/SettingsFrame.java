@@ -11,7 +11,6 @@ import java.awt.event.ActionListener;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -388,7 +387,7 @@ public class SettingsFrame extends JFrame {
 
   private Theme loadTheme() {
     final Properties p = new Properties();
-    Path accountPath = Paths.get("accounts");
+    Path accountPath = bot.UserFolder.ACCOUNTS;
     try {
       Files.createDirectories(accountPath);
     } catch (Throwable e2) {
@@ -452,7 +451,7 @@ public class SettingsFrame extends JFrame {
   private void loadSettings() {
     // Make sure our accounts folder exists
     final Properties p = new Properties();
-    Path accountPath = Paths.get("accounts");
+    Path accountPath = bot.UserFolder.ACCOUNTS;
     try {
       Files.createDirectories(accountPath);
     } catch (IOException e2) {
@@ -523,7 +522,7 @@ public class SettingsFrame extends JFrame {
     p.put("use-location-walker", auth.getUseLocationWalker());
 
     // Make sure our accounts folder exists
-    Path accountPath = Paths.get("accounts");
+    Path accountPath = bot.UserFolder.ACCOUNTS;
     try {
       Files.createDirectories(accountPath);
     } catch (IOException e2) {

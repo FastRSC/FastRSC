@@ -2,7 +2,8 @@
 // Java 17 to 24, not on this build's 27: `:clients:idlersc:idlersc` runs its `assemble` on a Java 21 toolchain, apart
 // from this build's own `assemble`, as it needs that Java and the network. Its bot is clients/idlersc/app/build/libs/app.jar. Without its Spotless tasks: its compile would otherwise reformat the vendored
 // sources in place (spotlessApply), and Spotless fails on Java 21 there. `:clients:idlersc:dist` zips it as the
-// release's asset, build/dist/client-idlersc.zip: IdleRSC.jar, as upstream names it, beside its licence.
+// release's asset, build/dist/client-idlersc.zip: IdleRSC.jar, as upstream names it, beside its licence and examples/,
+// the stock scripts' sources.
 plugins {
     `java-base`
 }
@@ -31,4 +32,10 @@ tasks.register<Zip>("dist") {
     isReproducibleFileOrder = true
     from(idlersc.file("app/build/libs/app.jar")) { rename { "IdleRSC.jar" } }
     from(idlersc.file("LICENSE"))
+    // The stock scripts' sources (the jar holds them compiled), which the launcher lays out in the user's folder as
+    // examples/.
+    from(idlersc.dir("app/src/main/java")) {
+        include("scripting/**")
+        into("examples")
+    }
 }

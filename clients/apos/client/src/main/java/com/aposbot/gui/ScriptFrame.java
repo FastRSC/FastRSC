@@ -159,6 +159,7 @@ public final class ScriptFrame extends Frame {
 		openScriptsButton.setFont(Constants.UI_FONT);
 		openScriptsButton.addActionListener(e -> {
 			try {
+				java.nio.file.Files.createDirectories(Constants.PATH_SCRIPT_SOURCE);
 				Desktop.getDesktop().open(Constants.PATH_SCRIPT_SOURCE.toFile());
 			} catch (final Exception ex) {
 				ex.printStackTrace();
@@ -338,7 +339,11 @@ public final class ScriptFrame extends Frame {
 
 	private void update() {
 		final java.util.Set<String> files = new java.util.TreeSet<>();
-		for (final Path dir : new Path[]{Constants.PATH_SCRIPT, Constants.PATH_SCRIPT_INSTALLED}) {
+		final Path compiled = com.aposbot.utility.UserScripts.compiled();
+		for (final Path dir : new Path[]{compiled, Constants.PATH_SCRIPT, Constants.PATH_SCRIPT_INSTALLED}) {
+			if (dir == null) {
+				continue;
+			}
 			final String[] names = dir.toFile().list();
 			if (names != null) {
 				files.addAll(java.util.Arrays.asList(names));

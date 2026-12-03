@@ -47,8 +47,9 @@ DOWNLOADS=(
 )
 
 # What the launcher and the clients need: Swing and AWT, java.net.http, JNA's (discord-rpc's) unsafe, SQL and XML for
-# the bot clients, TLS's elliptic curves, the zip file system and every charset.
-MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.net,jdk.accessibility
+# the bot clients, TLS's elliptic curves, the zip file system, every charset, and the compiler, with which APOS and
+# IdleRSC compile their users' script sources.
+MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.net,jdk.accessibility,jdk.compiler
 
 say() { printf '%s\n' "$*" >&2; }
 

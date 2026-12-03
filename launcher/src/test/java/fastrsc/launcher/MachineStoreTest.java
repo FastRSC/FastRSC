@@ -57,7 +57,7 @@ class MachineStoreTest {
         SiteApi.Login login = new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://fastrsc.example/ws/1");
         assertEquals("address=wss://fastrsc.example/ws/1\naccount=Wren\ntoken=Abcdefghij0123456789\n", Launch.ticket(login));
         Release.Client c = new Release.Client("java", "Java client", "1", null, "Open_RSC_Client.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.INSTALL);
+                java.util.List.of(), Release.Client.INSTALL, null, false, null);
         var cmd = Launch.command(c, Path.of("/i"), Path.of("/j/java"));
         assertEquals(java.util.List.of("/j/java", "-jar", "/i/Open_RSC_Client.jar", "--launcher"), cmd, "no secret in the arguments");
     }
@@ -65,7 +65,7 @@ class MachineStoreTest {
     @Test
     void a_native_client_is_its_program_or_its_windows_build() throws Exception {
         Release.Client c = new Release.Client("plutonium", "Plutonium", "1", null, "plutonium", java.util.List.of(),
-                java.util.List.of(), Release.Client.INSTALL);
+                java.util.List.of(), Release.Client.INSTALL, null, false, null);
         Path unix = Files.createDirectories(dir.resolve("unix"));
         Files.writeString(unix.resolve("plutonium"), "");
         assertEquals(java.util.List.of(unix.resolve("plutonium").toString(), "--launcher"), Launch.command(c, unix, null));
@@ -75,13 +75,82 @@ class MachineStoreTest {
     }
 
     @Test
+    void a_client_the_user_runs_by_hand_gets_its_folder_with_the_login_and_nothing_of_theirs_touched() throws Exception {
+        Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", java.util.List.of(),
+                java.util.List.of(), Release.Client.ACCOUNT, "Plutonium", true, "scripts");
+        Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
+        Files.writeString(install.resolve("plutonium"), "");
+        Path folders = dir.resolve("FastRSC");
+        Path mine = Files.createDirectories(folders.resolve("Plutonium/scripts")).resolve("mine.py");
+        Files.writeString(mine, "print('mine')\n");
+        Path f = Launch.folder(c, install, null, folders, new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://a.example/ws/1"), false);
+        Launch.folder(c, install, null, folders, new SiteApi.Login("Robin", "Bcdefghij0123456789A", "wss://a.example/ws/2"), false);
+        assertEquals(folders.resolve("Plutonium"), f);
+        String login = Files.readString(f.resolve(Launch.LOGIN_FILE));
+        assertEquals(true, login.contains("address=wss://a.example/ws/2\ntoken=Bcdefghij0123456789A\naccount=Wren\naccount=Robin\n"), login);
+        assertEquals(false, login.contains("Abcdefghij0123456789\n"), "the old token is gone");
+        assertEquals("print('mine')\n", Files.readString(mine));
+        if (Files.getFileStore(f).supportsFileAttributeView("posix")) {
+            assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(
+                    Files.getPosixFilePermissions(f.resolve(Launch.LOGIN_FILE))));
+        }
+        String run = Files.readString(f.resolve("run-plutonium.sh"));
+        assertEquals(true, run.endsWith("cd \"$dir\" && exec '" + install.resolve("plutonium") + "' \"$@\"\n"), run);
+    }
+
+    @Test
+    void a_java_client_with_a_folder_is_told_it_and_gets_no_login_file() throws Exception {
+        Release.Client c = new Release.Client("apos", "APOS", "v3", "jdk-27", "bot.jar", java.util.List.of(),
+                java.util.List.of(), Release.Client.ACCOUNT, "APOS", false, null);
+        Path install = dir.resolve("clients/apos/v3");
+        Path folders = dir.resolve("FastRSC");
+        Path f = Launch.folder(c, install, Path.of("/j/java"), folders, new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://a.example/ws/1"), false);
+        assertEquals(false, Files.exists(f.resolve(Launch.LOGIN_FILE)));
+        String run = Files.readString(f.resolve("run-apos.sh"));
+        assertEquals(true, run.endsWith("cd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '" + install.resolve("bot.jar") + "' \"$@\"\n"), run);
+        String cmd = Files.readString(f.resolve(Launch.runScript(c, true)).getParent().resolve("run-apos.sh"));
+        Launch.folder(c, install, Path.of("C:/j/javaw.exe"), folders, null, true);
+        String windows = Files.readString(f.resolve("run-apos.cmd"));
+        assertEquals(true, windows.contains("\"-Dfastrsc.folder=%~dp0.\" \"-jar\""), windows);
+        assertEquals(java.util.List.of("/j/java", "-Dfastrsc.folder=" + f, "-jar", install.resolve("bot.jar").toString(), "--launcher"),
+                Launch.command(c, install, Path.of("/j/java"), f));
+        assertEquals(true, cmd.equals(run));
+    }
+
+    @Test
+    void the_stock_scripts_sources_are_laid_out_and_updated_without_undoing_the_users_work() throws Exception {
+        Path v1 = dir.resolve("v1/scripts");
+        Files.createDirectories(v1.resolve("sub"));
+        Files.writeString(v1.resolve("a.py"), "a1");
+        Files.writeString(v1.resolve("b.py"), "b1");
+        Files.writeString(v1.resolve("sub/c.py"), "c1");
+        Path ex = dir.resolve("FastRSC/Plutonium/examples");
+        Launch.examples(v1, ex);
+        assertEquals("a1", Files.readString(ex.resolve("a.py")));
+        assertEquals("c1", Files.readString(ex.resolve("sub/c.py")));
+        Files.writeString(ex.resolve("b.py"), "b mine");
+        Files.writeString(ex.resolve("mine.py"), "mine");
+        Path v2 = Files.createDirectories(dir.resolve("v2/scripts"));
+        Files.writeString(v2.resolve("a.py"), "a2");
+        Files.writeString(v2.resolve("b.py"), "b2");
+        Launch.examples(v2, ex);
+        assertEquals("a2", Files.readString(ex.resolve("a.py")), "an untouched file is the release's");
+        assertEquals("b mine", Files.readString(ex.resolve("b.py")), "an edited file is kept");
+        assertEquals("mine", Files.readString(ex.resolve("mine.py")), "an added file is kept");
+        assertEquals(false, Files.exists(ex.resolve("sub/c.py")), "a dropped file the user left alone goes");
+        Files.writeString(v2.resolve("b.py"), "b3");
+        Launch.examples(v2, ex);
+        assertEquals("b mine", Files.readString(ex.resolve("b.py")), "still the user's");
+    }
+
+    @Test
     void a_client_runs_in_its_install_or_in_a_folder_of_the_accounts_own() throws Exception {
         Path install = dir.resolve("clients/idlersc/v3");
         Release.Client shared = new Release.Client("java", "Java client", "v3", null, "Open_RSC_Client.jar",
-                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL);
+                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL, null, false, null);
         assertEquals(install, Launch.workdir(shared, install, dir.resolve("instances"), "Wren"));
         Release.Client own = new Release.Client("idlersc", "IdleRSC", "v3", null, "IdleRSC.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT);
+                java.util.List.of(), Release.Client.ACCOUNT, null, false, null);
         Path w = Launch.workdir(own, install, dir.resolve("instances"), "Mr Wren");
         assertEquals(dir.resolve("instances/idlersc/mr_wren"), w);
         assertEquals(true, Files.isDirectory(w));

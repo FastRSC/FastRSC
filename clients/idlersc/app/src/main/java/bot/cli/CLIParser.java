@@ -12,7 +12,6 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Properties;
@@ -121,7 +120,7 @@ public class CLIParser {
 
   private static void parseAccountProperties(ParseResult parseResult) {
     final Properties p = new Properties();
-    Path accountPath = Paths.get("accounts");
+    Path accountPath = bot.UserFolder.ACCOUNTS;
     final File file = accountPath.resolve(Main.getAccountProp() + ".properties").toFile();
 
     // Ensure our directory and file exist first

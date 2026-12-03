@@ -1,6 +1,6 @@
 // APOS (clients/apos, read in place): the bot, bot.jar, and its scripts, as its own ant build (build.xml) makes them,
 // from Java 8 sources. `dist` lays out build/apos as the bot runs from: bot.jar beside lib/, the compiled scripts in
-// script/out, and the ids, assets and accounts it reads; `java -jar bot.jar` there.
+// script/out, their sources in examples/, and the ids, assets and accounts it reads; `java -jar bot.jar` there.
 //
 // Jagex's client (lib/rsclassic.jar) is an applet, and Java 26 has no java.applet: bot.jar and rsclassic.jar as `dist`
 // lays them out name fastrsc.applet in its place (src/applet, the same API on a Panel), rewritten by src/remap's
@@ -99,6 +99,8 @@ val dist = tasks.register<Sync>("dist") {
         exclude("lib/rsclassic.jar")
     }
     from(sourceSets["scripts"].output.classesDirs) { into("script/out") }
+    // The stock scripts' sources, which the launcher lays out in the user's folder as examples/.
+    from(apos.dir("script/src/main/java")) { into("examples") }
 }
 
 tasks.assemble { dependsOn(dist) }

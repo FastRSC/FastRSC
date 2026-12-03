@@ -54,8 +54,11 @@ final class SiteApi {
     /** A world as {@code /api/worlds} lists it. */
     record World(int world, String realm, String name, boolean live, int players, boolean full) {}
 
-    /** A realm as {@code /api/site} names it. */
-    record Realm(String key, String label) {}
+    /**
+     * A realm as {@code /api/site} names it: its key, its card's label, and whether its worlds take the authentic clients
+     * (false where unsaid).
+     */
+    record Realm(String key, String label, boolean authentic) {}
 
     /** A login for one client: the account's name, the session's token, and where to connect. */
     record Login(String account, String token, String address) {}
@@ -139,7 +142,8 @@ final class SiteApi {
         Map<String, Object> o = get("/api/site", null);
         List<Realm> out = new java.util.ArrayList<>();
         for (Map<String, Object> r : Json.maps(o, "realms")) {
-            out.add(new Realm(Json.string(r, "realm"), Json.stringOr(r, "label", "")));
+            out.add(new Realm(Json.string(r, "realm"), Json.stringOr(r, "label", ""),
+                    Boolean.TRUE.equals(r.get("authenticClients"))));
         }
         return out;
     }

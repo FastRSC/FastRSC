@@ -13,11 +13,18 @@ import java.util.Random;
 
 public final class Constants {
 	/**
-	 * The folder of bot.jar, which holds what ships with it: assets, lib and the compiled scripts. The paths below it
-	 * stay relative to the working directory, the user's own files: accounts, screenshots, script sources and
-	 * scripts of their own; the two are one folder unless the fastrsc launcher starts it in an account's.
+	 * The folder of bot.jar, which holds what ships with it: assets, lib and the compiled scripts. The user's own
+	 * files, accounts, screenshots, script sources and scripts of their own, are in {@link #PATH_USER}; the two are one
+	 * folder unless the fastrsc launcher starts it.
 	 */
 	public static final Path PATH_INSTALL = install();
+
+	/**
+	 * The folder of the user's own files: the fastrsc launcher's {@code fastrsc.folder} ({@code ~/FastRSC/APOS}), else
+	 * the working directory. What one session writes for itself, the sleep word's image among it, stays in the working
+	 * directory, which the launcher makes one of each account's.
+	 */
+	public static final Path PATH_USER = Paths.get(System.getProperty("fastrsc.folder", ""));
 
 	public static final Path PATH_ASSET = PATH_INSTALL.resolve("assets");
 
@@ -28,11 +35,11 @@ public final class Constants {
 	public static final Path PATH_SLEEP = PATH_ASSET.resolve("sleep");
 
 	public static final Path PATH_LIB = PATH_INSTALL.resolve("lib");
-	public static final Path PATH_ACCOUNT = Paths.get("accounts");
-	public static final Path PATH_SCREENSHOT = Paths.get("screenshots");
-	public static final Path PATH_SCRIPT = Paths.get("script", "out");
-	public static final Path PATH_SCRIPT_INSTALLED = PATH_INSTALL.resolve(PATH_SCRIPT);
-	public static final Path PATH_SCRIPT_SOURCE = Paths.get("script", "src", "main", "java");
+	public static final Path PATH_ACCOUNT = PATH_USER.resolve("accounts");
+	public static final Path PATH_SCREENSHOT = PATH_USER.resolve("screenshots");
+	public static final Path PATH_SCRIPT = PATH_USER.resolve(Paths.get("script", "out"));
+	public static final Path PATH_SCRIPT_INSTALLED = PATH_INSTALL.resolve(Paths.get("script", "out"));
+	public static final Path PATH_SCRIPT_SOURCE = PATH_USER.resolve(Paths.get("script", "src", "main", "java"));
 
 	public static final Image ICON_16 = readImage("icon16.png");
 	public static final Image ICON_22 = readImage("icon22.png");

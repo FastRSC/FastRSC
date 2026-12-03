@@ -378,7 +378,16 @@ func main() {
 		return
 	}
 
-	if launcher && configPath == "" {
+	// Run by hand in the folder the fastrsc launcher made for it, with no account given: its login file is the
+	// launcher's login, as standard input is to -launcher.
+	loginFile := !launcher && user == "" && pass == "" && acctFile == "" && regFile == "" && compilePath == "" && !downloadRSA
+	if loginFile {
+		if _, err := os.Stat(launcherLoginFile); err != nil {
+			loginFile = false
+		}
+	}
+
+	if (launcher || loginFile) && configPath == "" {
 		// an account's own settings, when its folder holds them
 		if _, err := os.Stat("settings.toml"); err == nil {
 			configPath = "settings.toml"
@@ -387,12 +396,17 @@ func main() {
 	parseConfig(configPath)
 
 	var login *launcherLogin
-	if launcher {
+	if launcher || loginFile {
 		if wd, err := os.Getwd(); err == nil {
 			settings.userPath = wd
 		}
 		var err error
-		if login, err = readLauncherLogin(os.Stdin); err != nil {
+		if launcher {
+			login, err = readLauncherLogin(os.Stdin)
+		} else {
+			login, err = readLauncherLoginFile(launcherLoginFile)
+		}
+		if err != nil {
 			fmt.Printf("The launcher's login could not be read: %s\n", err)
 			os.Exit(2)
 		}

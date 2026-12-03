@@ -18,7 +18,6 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
-import org.reflections.Reflections;
 
 public class ScriptSelectorUI {
   private static final Controller controller = Main.getController();
@@ -69,7 +68,8 @@ public class ScriptSelectorUI {
 
   public static void showUI() {
     // Populate the script map if it isn't already populated
-    if (scripts.isEmpty()) populateScripts();
+    // Each time, so a script of the user's added or edited since is offered as it is.
+    populateScripts();
 
     // Set default values
     scriptArgs.setText(scriptArgsPlaceholder);
@@ -572,8 +572,9 @@ public class ScriptSelectorUI {
     String packageToReflect = "scripting";
 
     for (PackageInfo scriptPackage : PackageInfo.values()) {
-      Reflections ref = new Reflections(packageToReflect);
-      ref.getSubTypesOf(scriptPackage.getSuperClass())
+      // The installed scripts and the user's own as they are now (bot.UserFolder).
+      Main.scripts().get(scriptPackage.getType()).stream()
+          .filter(clazz -> clazz.getName().startsWith(packageToReflect + "."))
           .forEach(
               clazz -> {
                 // Reflect the ScriptInfo from the script

@@ -210,6 +210,40 @@ address (`RateLimit`); the token route by each device code's interval.
   code, and every client the launcher starts holds the token in memory anyway.
 - **Never in a URL, a log or an argument:** no address carries a code or the token; the token travels in JSON bodies, the `Authorization` header and a client's stdin; the website logs neither.
 
+- **The bots' own folders:** APOS, IdleRSC and Plutonium, whose scripts, account files and settings their users
+  edit, each name a `folder` in the manifest. The program stays in the launcher's data folder, replaced whole at each
+  release; the user's files are in `~/FastRSC/<folder>` (`APOS`, `IdleRSC`, `Plutonium`), which no update reaches.
+  At each Play the launcher makes the folder if it is missing and writes `run-<id>.sh` (`run-<id>.cmd` on Windows) in
+  it, which starts the installed program in the script's own folder and gives that folder as the user's: a Java bot by
+  `-Dfastrsc.folder=<it>`, Plutonium by its working directory. Nothing else there is touched, and the folder is not
+  special: a copy of it anywhere, script and all, runs as its own, so a user can run several, each with its own files.
+  - **The stock scripts** are in the install, so each bot offers them all as it is; a script of the user's own beside
+    them is offered too, and one named as a stock script is used in its place. Their sources are laid out in the
+    folder's `examples/` (`Launch.examples`, from the install's `examples` or, Plutonium's, `scripts`), to read and copy
+    from: at each Play where the release's differ from what it last laid out there, a file it wrote that the user has
+    not changed (its SHA-256 as `.fastrsc-examples` records it) is replaced, or deleted where the release dropped it;
+    a file the user changed or added is kept. A release skipped or several is no matter: it compares with what it
+    wrote, not with a release.
+  - **Sources compile themselves:** a `.java` file in the folder's scripts is compiled by the bundled runtime, which
+    has the compiler (`jdk.compiler`, about 13 MB), into `.compiled/<sha256>` of the folder, the SHA-256 of the
+    sources, the classpath and the Java: sources as they were are not compiled again, and sessions starting at once
+    each compile apart, the first to finish kept; a compile more than a day old is deleted. Sources that do not compile
+    print their errors to the session's log and leave the scripts as they last compiled. Each looks again before it
+    lists or starts a script, so an edit takes at the next start, no restart of the bot.
+  - **APOS** reads its accounts, `bot.properties`, screenshots and scripts from the folder: sources in
+    `script/src/main/java` (`UserScripts`), compiled ones in `script/out`, both before the installed ones.
+    **IdleRSC** reads its accounts there, and the user's scripts from its `scripts`: sources, classes in their
+    packages' folders (`scripts/scripting/idlescript/My.class`) or jars of them, a script class there before the
+    installed one of its name (`bot.UserFolder`); its script selector lists them as they are each time it opens. Started by the launcher, each runs in a working folder of each account's
+    (`instances/<id>/<account>`), as its sleep word's image, cache and logs are one session's, and is told the folder.
+  - **Plutonium** is run by hand, headless (`byHand` in the manifest): Play readies its folder and opens it, starting
+    nothing. The launcher also writes `fastrsc-login.txt` there: the login of §5.2 as a file, the world's address and
+    the session's token taken from this Play, every `account=` line it held kept and this character's added; 0600 where
+    the system has modes. Run with no account given, Plutonium reads it as `-launcher` reads standard input, and keeps
+    its user's files in its working directory, its own scripts before the installed ones. Anyone who can read the
+    login file can play its characters until the session is signed out.
+  - A launcher that knows neither key runs each in its `workdir` as before, so they are apart from it.
+
 ### 5.2 Handing a client its login
 
 The launcher starts the client with `--launcher` and writes three lines to its standard input, then closes it:
@@ -260,7 +294,7 @@ built and attested on GitHub's own runners, then signed at home (§6.4). Nothing
 |---|---|
 | `release.json` | the manifest (§6.2) |
 | `release.json.sig` | its signature (§6.3) |
-| `fastrsc-launcher-linux-x64.tar.gz`, `fastrsc-launcher-windows-x64.zip`, `fastrsc-launcher-windows-x64.exe`, `fastrsc-launcher-macos-arm64.zip`, `fastrsc-launcher-macos-x64.zip` | the launcher for each system, with its runtime (§7), and Windows' installer: what a player downloads first. Stable names: the play page links `releases/latest/download/<name>` (`LAUNCHERS` in `web/frontend/src/home/logic.ts`; Windows links the installer, macOS the arm64 zip) |
+| `fastrsc-launcher-linux-x64.tar.gz`, `fastrsc-launcher-linux-x64.flatpak`, `fastrsc-launcher-windows-x64.zip`, `fastrsc-launcher-windows-x64.exe`, `fastrsc-launcher-macos-arm64.zip`, `fastrsc-launcher-macos-x64.zip` | the launcher for each system, with its runtime (§7), and Windows' installer: what a player downloads first. Stable names: the play page links `releases/latest/download/<name>` (`LAUNCHERS` in `web/frontend/src/home/logic.ts`; Windows links the installer, macOS the arm64 zip) |
 | every other | a file the manifest names, by its asset address and SHA-256 |
 
 - **Every release is a new tag, and a published release never changes** (GitHub's immutable releases); the newest one
@@ -385,6 +419,13 @@ runner (`release.yml`, "Launcher installer (Windows)") with the WiX Toolset: the
 the zip, installed for the user alone (no administrator), with a Start menu entry and a desktop shortcut, and a fixed
 upgrade id, so a later installer replaces the earlier install. It is what the play page links for Windows; the zip stays
 for those who would rather unpack it. Neither carries an icon of its own yet. No msi or dmg.
+
+**Linux also gets a Flatpak,** `fastrsc-launcher-linux-x64.flatpak` (`io.github.fastrsc.Launcher`), which
+`tools/launcher/flatpak` makes from the Linux app on the release's Linux runner: the app as it is, on the Freedesktop
+runtime (25.08, from Flathub, which the bundle names, so `flatpak install --user` fetches it where it is missing), with
+the network, X11, IPC, sound and the GPU. Inside the sandbox `XDG_DATA_HOME` is `~/.var/app/io.github.fastrsc.Launcher/data`,
+so the data folder, and the updates, clients and runtimes in it, are there; rsc-c takes the runtime's SDL2, and the
+browser opens through Flatpak's portal. Not on Flathub: a bundle on each release, updated by the launcher itself.
 
 | Target | Package | Runtime zip | What is in it |
 |---|---|---|---|

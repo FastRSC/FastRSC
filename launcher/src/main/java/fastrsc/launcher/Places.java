@@ -7,32 +7,35 @@ import java.util.Map;
 /**
  * Where the launcher keeps things on this machine (docs/launcher.md §5.1), and which system and processor it is on.
  * {@code config} holds the machine token and the settings; {@code data} the installed clients, the last verified release
- * and the logs. A home given on the command line holds both, for a test.
+ * and the logs; {@code folders}, {@code ~/FastRSC}, a folder for each client the user runs and edits the files of
+ * ({@link Release.Client#folder}). A home given on the command line holds all three, for a test.
  */
-record Places(Path config, Path data, String os, String arch) {
+record Places(Path config, Path data, Path folders, String os, String arch) {
 
     static Places of(Map<String, String> env, String osName, String osArch, String userHome, Path home) {
         String os = os(osName);
         String arch = arch(osArch);
         if (home != null) {
-            return new Places(home.resolve("config"), home.resolve("data"), os, arch);
+            return new Places(home.resolve("config"), home.resolve("data"), home.resolve("FastRSC"), os, arch);
         }
         Path h = Path.of(userHome);
+        Path folders = h.resolve("FastRSC");
         switch (os) {
             case "windows": {
                 Path roaming = env.containsKey("APPDATA") ? Path.of(env.get("APPDATA")) : h.resolve("AppData/Roaming");
                 Path local = env.containsKey("LOCALAPPDATA") ? Path.of(env.get("LOCALAPPDATA")) : h.resolve("AppData/Local");
-                return new Places(roaming.resolve("fastrsc"), local.resolve("fastrsc"), os, arch);
+                return new Places(roaming.resolve("fastrsc"), local.resolve("fastrsc"), folders, os, arch);
             }
             case "macos": {
                 Path support = h.resolve("Library/Application Support/fastrsc");
-                return new Places(support, support, os, arch);
+                return new Places(support, support, folders, os, arch);
             }
             default: {
                 String config = env.get("XDG_CONFIG_HOME");
                 String data = env.get("XDG_DATA_HOME");
                 return new Places((config == null || config.isBlank() ? h.resolve(".config") : Path.of(config)).resolve("fastrsc"),
-                        (data == null || data.isBlank() ? h.resolve(".local/share") : Path.of(data)).resolve("fastrsc"), os, arch);
+                        (data == null || data.isBlank() ? h.resolve(".local/share") : Path.of(data)).resolve("fastrsc"), folders, os,
+                        arch);
             }
         }
     }

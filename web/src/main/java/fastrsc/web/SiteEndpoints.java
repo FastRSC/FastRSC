@@ -73,7 +73,8 @@ class SiteEndpoints {
      * sign-up policy's default), and each realm in the map's order with its card's {@code label} ({@code
      * site.realm.<key>.label}, null unset) and its conf's facts: {@code tickMs} ({@code game_tick}), {@code skills} (how
      * many its characters have), {@code modes} (the iron man modes its characters may play: 1 Ironman, 2 Ultimate, 3
-     * Hardcore) and its experience rates.
+     * Hardcore), its experience rates, and {@code authenticClients}: whether its worlds take the authentic clients
+     * (the launcher offers rsc-c and APOS there alone).
      */
     @GetMapping("/api/site")
     ResponseEntity<Map<String, Object>> site() {
@@ -101,6 +102,7 @@ class SiteEndpoints {
                 f.put("modes", r.ironMan() ? List.of(1, 2, 3) : List.of());
                 f.put("combatXpRate", r.combatXpRate());
                 f.put("skillingXpRate", r.skillingXpRate());
+                f.put("authenticClients", r.authenticClients());
                 realms.add(f);
             }
             return op.accounts().users().policy().defaultOnlineLimit();

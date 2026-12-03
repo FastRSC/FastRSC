@@ -275,6 +275,8 @@ export interface SiteRealm {
     modes: number[];
     combatXpRate: number;
     skillingXpRate: number;
+    /** Whether the realm's worlds take the authentic clients (its conf has no custom sprites). */
+    authenticClients: boolean;
 }
 export interface SiteFacts {
     providers: Provider[];

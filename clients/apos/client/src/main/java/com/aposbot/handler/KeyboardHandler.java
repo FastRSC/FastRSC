@@ -1,5 +1,6 @@
 package com.aposbot.handler;
 
+import com.aposbot.Constants;
 import com.aposbot._default.IClient;
 
 import javax.imageio.ImageIO;
@@ -206,9 +207,9 @@ public final class KeyboardHandler implements KeyListener {
 		g.dispose();
 		try {
 			if (!Objects.equals(playerName, "")) {
-				directory = "screenshots/" + playerName + "/";
+				directory = Constants.PATH_SCREENSHOT.resolve(playerName) + File.separator;
 			} else {
-				directory = "screenshots/";
+				directory = Constants.PATH_SCREENSHOT + File.separator;
 			}
 			if (!Objects.equals(fileName, "")) {
 				saveLocPath = directory + fileName + "_" + playerName + "_" + playerTime + ".png";
@@ -220,9 +221,9 @@ public final class KeyboardHandler implements KeyListener {
 			boolean newImageExists = Files.exists(Paths.get(saveLocPath));
 			if (newImageExists) {
 				client.displayMessage(
-					"@cya@Screenshot successfully saved to ./APOS/" + saveLocPath);
+					"@cya@Screenshot successfully saved to " + saveLocPath);
 				System.out.println(
-					"Screenshot successfully saved to ./APOS/" + saveLocPath);
+					"Screenshot successfully saved to " + saveLocPath);
 			} else {
 				client.displayMessage(
 					"@red@Error: @cya@Screenshot not detected at ./APOS/" + saveLocPath);

@@ -4,7 +4,8 @@ package main
 // address= the world (a ws:// or wss:// URL, or tcp://host:port), one account= line per character to play, and token=
 // the launcher's session token, which every account logs in with in the password's place. The world's RSA key is read
 // from the world itself. An account file in the accounts directory whose user is one of those characters gives it its
-// script and settings; its password is not used. The token is kept in memory only.
+// script and settings; its password is not used. The token is kept in memory only. Run by hand, Plutonium reads the
+// same lines from the launcher's login file in the folder it runs in.
 
 import (
 	"bufio"
@@ -23,6 +24,19 @@ import (
 
 	"github.com/coder/websocket"
 )
+
+// launcherLoginFile is the login the launcher writes into the folder it makes for Plutonium (~/FastRSC/Plutonium), in
+// standard input's lines, for a run by hand there; the token in it is the launcher's session's, as on standard input.
+const launcherLoginFile = "fastrsc-login.txt"
+
+func readLauncherLoginFile(path string) (*launcherLogin, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return readLauncherLogin(f)
+}
 
 type launcherLogin struct {
 	address  string

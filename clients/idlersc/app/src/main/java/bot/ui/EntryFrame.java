@@ -5,7 +5,6 @@ import bot.cli.ParseResult;
 import bot.ui.settingsframe.SettingsFrame;
 import java.awt.*;
 import java.io.File;
-import java.nio.file.Paths;
 import java.util.*;
 import java.util.Comparator;
 import java.util.List;
@@ -63,7 +62,7 @@ public final class EntryFrame extends JFrame {
   /** Updates the account list with .properties files in the accounts directory */
   private void loadAccounts() {
     try {
-      final File dir = Paths.get("accounts").toFile();
+      final File dir = bot.UserFolder.ACCOUNTS.toFile();
       final String[] account_list = dir.list();
       final List<String> accounts = new ArrayList<>();
       if (account_list != null) {
