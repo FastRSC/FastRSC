@@ -15,7 +15,7 @@
      "folder": "IdleRSC", "examples": "examples", "assets": ["client-idlersc.zip"]},
     {"id": "apos", "name": "APOS", "runtime": "jdk-27", "main": "bot.jar", "realms": ["authentic"],
      "workdir": "account", "folder": "APOS", "examples": "examples", "assets": ["client-apos.zip"]},
-    {"id": "plutonium", "name": "Plutonium", "runtime": null, "main": "plutonium", "realms": [], "workdir": "account",
+    {"id": "plutonium", "name": "Plutonium", "runtime": null, "main": "plutonium", "realms": ["authentic"], "workdir": "account",
      "folder": "Plutonium", "byHand": true, "examples": "scripts",
      "assets": ["plutonium-linux-x64.zip", "plutonium-windows-x64.zip", "plutonium-macos-arm64.zip",
                 "plutonium-macos-x64.zip"]}

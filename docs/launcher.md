@@ -625,7 +625,9 @@ On fastrsc branch `launcher`.
   when the manifest says so, and finds a program's Windows build by its `.exe`. Run through the launcher against
   `LauncherLocalHost --ws` (§14): IdleRSC (in its own folder, `instances/idlersc/wren`) and Plutonium (Linux, and the
   Windows build under Wine) each logged in as `Wren` over `ws://` with the session's token (answer 64), Plutonium with
-  the RSA key read from the world.
+  the RSA key read from the world. Plutonium is for the authentic realm alone (`"realms": ["authentic"]`): it speaks
+  OpenRSC's own protocol (client version 10010) but reads a ground item without the noted byte a bank-notes world adds
+  (`supportBankNotes`).
 - **Milestone 6, APOS and rsc-c** (§9): the same, for the authentic realm alone (`"realms": ["authentic"]`), each
   reading the world's RSA key from the world. The catalog names `client-apos.zip` (`bot.jar`, on the release's runtime,
   `workdir` `account`, as Plutonium's) and `rsc-c-<system>.zip` for the four systems (`mudclient`, native;
