@@ -44,9 +44,10 @@ public class Extension extends client implements IClient {
 
 	public static void initHook() {
 		client.il[237] = "Welcome to @cya@APOS @whi@v3.0.0";
+		client.il[65] = "Please enter your username";
 
-		Extension.modulus = LauncherLogin.active() ? LauncherLogin.modulus() : new BigInteger(Constants.RSAKEY_URANIUM_MEMB);
-		Extension.exponent = LauncherLogin.active() ? LauncherLogin.exponent() : new BigInteger(Constants.RSAEXPONENT_URANIUM_MEMB);
+		Extension.modulus = LauncherLogin.world() ? LauncherLogin.modulus() : new BigInteger(Constants.RSAKEY_URANIUM_MEMB);
+		Extension.exponent = LauncherLogin.world() ? LauncherLogin.exponent() : new BigInteger(Constants.RSAEXPONENT_URANIUM_MEMB);
 
 		instance.addMouseListener(MouseHandler.getInstance());
 		instance.addMouseMotionListener(MouseHandler.getInstance());

@@ -57,7 +57,7 @@ class MachineStoreTest {
         SiteApi.Login login = new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://fastrsc.example/ws/1");
         assertEquals("address=wss://fastrsc.example/ws/1\naccount=Wren\ntoken=Abcdefghij0123456789\n", Launch.ticket(login));
         Release.Client c = new Release.Client("java", "Java client", "1", null, "Open_RSC_Client.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.INSTALL, null, false, null);
+                java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
         var cmd = Launch.command(c, Path.of("/i"), Path.of("/j/java"));
         assertEquals(java.util.List.of("/j/java", "-jar", "/i/Open_RSC_Client.jar", "--launcher"), cmd, "no secret in the arguments");
     }
@@ -65,7 +65,7 @@ class MachineStoreTest {
     @Test
     void a_native_client_is_its_program_or_its_windows_build() throws Exception {
         Release.Client c = new Release.Client("plutonium", "Plutonium", "1", null, "plutonium", java.util.List.of(),
-                java.util.List.of(), Release.Client.INSTALL, null, false, null);
+                java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
         Path unix = Files.createDirectories(dir.resolve("unix"));
         Files.writeString(unix.resolve("plutonium"), "");
         assertEquals(java.util.List.of(unix.resolve("plutonium").toString(), "--launcher"), Launch.command(c, unix, null));
@@ -77,35 +77,51 @@ class MachineStoreTest {
     @Test
     void a_client_the_user_runs_by_hand_gets_its_folder_with_the_login_and_nothing_of_theirs_touched() throws Exception {
         Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "Plutonium", true, "scripts");
+                java.util.List.of(), Release.Client.ACCOUNT, "Plutonium", true, "scripts", "scripts", "plutonium");
         Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
         Files.writeString(install.resolve("plutonium"), "");
         Path folders = dir.resolve("FastRSC");
         Path mine = Files.createDirectories(folders.resolve("Plutonium/scripts")).resolve("mine.py");
         Files.writeString(mine, "print('mine')\n");
-        Path f = Launch.folder(c, install, null, folders, new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://a.example/ws/1"), false);
-        Launch.folder(c, install, null, folders, new SiteApi.Login("Robin", "Bcdefghij0123456789A", "wss://a.example/ws/2"), false);
+        Path f = Launch.folder(c, install, null, folders, new Launch.Logins("Abcdefghij0123456789", "wss://a.example/ws/1",
+                "Wren", java.util.List.of("Wren", "Robin")), false);
+        Path wren = f.resolve("accounts/Wren.toml");
+        String wrenText = Files.readString(wren);
+        assertEquals(true, wrenText.contains("user = \"Wren\"\nautologin = true\nenabled = true\n"), wrenText);
+        assertEquals(false, wrenText.contains("pass ="), "no password: the token is the bot's to read");
+        assertEquals(true, Files.readString(f.resolve("accounts/Robin.toml")).contains("enabled = false\n"));
+        Files.writeString(wren, "[account]\nuser = \"Wren\"\nenabled = false\n");
+        Launch.folder(c, install, null, folders, new Launch.Logins("Bcdefghij0123456789A", null, null,
+                java.util.List.of("Wren", "Robin")), false);
+        assertEquals("[account]\nuser = \"Wren\"\nenabled = false\n", Files.readString(wren), "an account file there is the user's");
         assertEquals(folders.resolve("Plutonium"), f);
         String login = Files.readString(f.resolve(Launch.LOGIN_FILE));
-        assertEquals(true, login.contains("address=wss://a.example/ws/2\ntoken=Bcdefghij0123456789A\naccount=Wren\naccount=Robin\n"), login);
-        assertEquals(false, login.contains("Abcdefghij0123456789\n"), "the old token is gone");
+        assertEquals(true, login.endsWith("address=wss://a.example/ws/1\ntoken-file=" + folders.resolve(Launch.TOKEN_FILE).toAbsolutePath() + "\n"), login);
+        assertEquals(false, login.contains("Abcdefghij0123456789") || login.contains("Bcdefghij0123456789A"), "no secret in the login file");
+        assertEquals("Bcdefghij0123456789A\n", Files.readString(folders.resolve(Launch.TOKEN_FILE)), "the token is the latest");
+        assertEquals(true, Files.isDirectory(f.resolve("scripts")));
         assertEquals("print('mine')\n", Files.readString(mine));
         if (Files.getFileStore(f).supportsFileAttributeView("posix")) {
             assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(
-                    Files.getPosixFilePermissions(f.resolve(Launch.LOGIN_FILE))));
+                    Files.getPosixFilePermissions(folders.resolve(Launch.TOKEN_FILE))));
         }
         String run = Files.readString(f.resolve("run-plutonium.sh"));
         assertEquals(true, run.endsWith("cd \"$dir\" && exec '" + install.resolve("plutonium") + "' \"$@\"\n"), run);
     }
 
     @Test
-    void a_java_client_with_a_folder_is_told_it_and_gets_no_login_file() throws Exception {
+    void a_java_client_with_a_folder_is_told_it_and_its_accounts_made() throws Exception {
         Release.Client c = new Release.Client("apos", "APOS", "v3", "jdk-27", "bot.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "APOS", false, null);
+                java.util.List.of(), Release.Client.ACCOUNT, "APOS", false, null, "script/src/main/java", "apos");
         Path install = dir.resolve("clients/apos/v3");
         Path folders = dir.resolve("FastRSC");
-        Path f = Launch.folder(c, install, Path.of("/j/java"), folders, new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://a.example/ws/1"), false);
-        assertEquals(false, Files.exists(f.resolve(Launch.LOGIN_FILE)));
+        Path f = Launch.folder(c, install, Path.of("/j/java"), folders, null, false);
+        assertEquals(false, Files.exists(f.resolve(Launch.LOGIN_FILE)), "signed out: no login file");
+        assertEquals(true, Files.isDirectory(f.resolve("script/src/main/java")));
+        Launch.folder(c, install, Path.of("/j/java"), folders, new Launch.Logins("Abcdefghij0123456789", null, null,
+                java.util.List.of("Mr Wren", "../x")), false);
+        assertEquals(true, Files.readString(f.resolve("accounts/Mr Wren.properties")).endsWith("username=Mr Wren\n"));
+        assertEquals(false, Files.exists(f.resolve("x.properties")), "a name that is not one is skipped");
         String run = Files.readString(f.resolve("run-apos.sh"));
         assertEquals(true, run.endsWith("cd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '" + install.resolve("bot.jar") + "' \"$@\"\n"), run);
         String cmd = Files.readString(f.resolve(Launch.runScript(c, true)).getParent().resolve("run-apos.sh"));
@@ -147,10 +163,10 @@ class MachineStoreTest {
     void a_client_runs_in_its_install_or_in_a_folder_of_the_accounts_own() throws Exception {
         Path install = dir.resolve("clients/idlersc/v3");
         Release.Client shared = new Release.Client("java", "Java client", "v3", null, "Open_RSC_Client.jar",
-                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL, null, false, null);
+                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
         assertEquals(install, Launch.workdir(shared, install, dir.resolve("instances"), "Wren"));
         Release.Client own = new Release.Client("idlersc", "IdleRSC", "v3", null, "IdleRSC.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, null, false, null);
+                java.util.List.of(), Release.Client.ACCOUNT, null, false, null, null, null);
         Path w = Launch.workdir(own, install, dir.resolve("instances"), "Mr Wren");
         assertEquals(dir.resolve("instances/idlersc/mr_wren"), w);
         assertEquals(true, Files.isDirectory(w));

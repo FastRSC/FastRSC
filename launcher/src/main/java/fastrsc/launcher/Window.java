@@ -244,6 +244,7 @@ final class Window {
     private void start() {
         try {
             machine = store.load(api.site.toString());
+            shareToken(machine);
         } catch (IOException e) {
             fail("Your sign-in could not be read: " + e.getMessage());
         }
@@ -410,6 +411,7 @@ final class Window {
                 MachineStore.Machine m = SignIn.run(api, label, this::showCode, this::browse, Duration.ofMinutes(10));
                 store.save(m);
                 machine = m;
+                shareToken(m);
                 say("Signed in.");
                 loadMe();
             } catch (SignIn.Denied e) {
@@ -448,9 +450,20 @@ final class Window {
         });
     }
 
+    /**
+     * The session's token for the bots run from their folders ({@link Launch#TOKEN_FILE}), kept current at each start and
+     * sign-in once {@link Places#folders} is there; Play and Script folder make it.
+     */
+    private void shareToken(MachineStore.Machine m) throws IOException {
+        if (m != null && Files.isDirectory(places.folders())) {
+            Launch.writeToken(places.folders(), m.token());
+        }
+    }
+
     private void forget() {
         try {
             store.clear();
+            Files.deleteIfExists(places.folders().resolve(Launch.TOKEN_FILE));
         } catch (IOException e) {
             fail("Your sign-in could not be removed: " + e.getMessage());
         }
@@ -520,7 +533,8 @@ final class Window {
                 SiteApi.Login login = new SiteApi.Login(c.account(), m.token(), address);
                 Path java = runtimeFor(client, r);
                 boolean windows = places.os().equals("windows");
-                Path folder = client.folder() == null ? null : Launch.folder(client, dir, java, places.folders(), login, windows);
+                Path folder = client.folder() == null ? null : Launch.folder(client, dir, java, places.folders(),
+                        logins(client, m, me, w, c.account()), windows);
                 if (client.byHand()) {
                     say(client.name() + " is ready in " + folder + ": run " + Launch.runScript(client, windows) + " there.");
                     browse(folder.toUri());
@@ -542,6 +556,31 @@ final class Window {
                 SwingUtilities.invokeLater(() -> play.setEnabled(true));
             }
         });
+    }
+
+    /**
+     * What the launcher writes in {@code client}'s folder: the session's token, the world played ({@code w}, null when
+     * none was) and its character, and the user's characters of the realms {@code client} plays; none when signed out.
+     */
+    private Launch.Logins logins(Release.Client client, MachineStore.Machine m, SiteApi.Me who, SiteApi.World w,
+            String account) {
+        if (m == null || who == null) {
+            return null;
+        }
+        java.util.Set<String> authentic = new java.util.HashSet<>();
+        for (int i = 0; i < realmModel.size(); i++) {
+            if (realmModel.get(i).authentic()) {
+                authentic.add(realmModel.get(i).key());
+            }
+        }
+        List<String> characters = new ArrayList<>();
+        for (SiteApi.Character c : who.characters()) {
+            if (client.realms().isEmpty() || client.realms().contains("authentic") && authentic.contains(c.realm())) {
+                characters.add(c.account());
+            }
+        }
+        return new Launch.Logins(m.token(), w == null ? null : who.address(w.world()), w == null ? null : account,
+                characters);
     }
 
     /** The client's folder in {@code ~/FastRSC}, readied as Play readies it (its run script, {@code examples/}), opened. */
@@ -566,8 +605,8 @@ final class Window {
                 } finally {
                     progress(0, 0);
                 }
-                Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(), null,
-                        places.os().equals("windows"));
+                Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(),
+                        logins(client, machine, me, null, null), places.os().equals("windows"));
                 say(client.name() + "'s folder: " + folder);
                 browse(folder.toUri());
             } catch (IOException | RuntimeException e) {

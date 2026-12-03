@@ -40,6 +40,58 @@ public final class LauncherLogin {
 		return account != null && token != null;
 	}
 
+	/**
+	 * Whether APOS plays a world the launcher named: started by it, or run from a folder holding its login file
+	 * ({@link #readWorld}), whose accounts then log in as they are, their passwords the launcher's token.
+	 */
+	public static boolean world() {
+		return host != null;
+	}
+
+	/** The login file of the folder APOS is run from ({@code fastrsc-login.txt}): its {@code address}, then the world's key. */
+	public static void readWorld(final java.nio.file.Path file) throws IOException {
+		final java.util.Map<String, String> l = lines(java.nio.file.Files.newInputStream(file));
+		final String address = l.get("address");
+		if (address == null) {
+			throw new IOException(file + " names no address");
+		}
+		tokenFile(file);
+		world(address);
+	}
+
+	private static volatile java.nio.file.Path tokenFile;
+
+	/** The token's file the folder's login file names ({@code token-file}), if it names one. */
+	public static void tokenFile(final java.nio.file.Path loginFile) {
+		try {
+			final String f = lines(java.nio.file.Files.newInputStream(loginFile)).get("token-file");
+			if (f != null) {
+				tokenFile = java.nio.file.Paths.get(f);
+			}
+		} catch (final IOException e) {
+			// none: the launcher's token as handed over
+		}
+	}
+
+	/**
+	 * The password to log in with: FastRSC's worlds take only the launcher's token, read from its file at each login,
+	 * so a renewed one is used; else the token handed over, else {@code given}.
+	 */
+	public static String password(final String given) {
+		final java.nio.file.Path f = tokenFile;
+		if (f != null) {
+			try {
+				final String t = new String(java.nio.file.Files.readAllBytes(f), StandardCharsets.UTF_8).trim();
+				if (!t.isEmpty()) {
+					return t;
+				}
+			} catch (final IOException e) {
+				System.out.println("The launcher's token could not be read: " + e.getMessage());
+			}
+		}
+		return token != null ? token : given;
+	}
+
 	/** The host that stands in for the codebase's: a TCP address's, else this machine. */
 	public static String host() {
 		return host;
@@ -68,28 +120,33 @@ public final class LauncherLogin {
 
 	/** The launcher's lines read from {@code in} until it closes, then the world's RSA key read from it. */
 	public static void read(final InputStream in) throws IOException {
-		String address = null;
-		String name = null;
-		String secret = null;
-		final BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-		for (String line = r.readLine(); line != null; line = r.readLine()) {
-			final int eq = line.indexOf('=');
-			if (eq <= 0) {
-				continue;
-			}
-			final String key = line.substring(0, eq).trim();
-			final String value = line.substring(eq + 1).trim();
-			if (key.equals("address")) {
-				address = value;
-			} else if (key.equals("account")) {
-				name = value;
-			} else if (key.equals("token")) {
-				secret = value;
-			}
-		}
+		final java.util.Map<String, String> l = lines(in);
+		final String address = l.get("address");
+		final String name = l.get("account");
+		final String secret = l.get("token");
 		if (address == null || name == null || secret == null) {
 			throw new IOException("the launcher's login lacks its address, account or token");
 		}
+		account = name;
+		token = secret;
+		world(address);
+	}
+
+	/** {@code key=value} lines read until {@code in} closes, the first of each key kept. */
+	private static java.util.Map<String, String> lines(final InputStream in) throws IOException {
+		final java.util.Map<String, String> l = new java.util.HashMap<>();
+		try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+			for (String line = r.readLine(); line != null; line = r.readLine()) {
+				final int eq = line.indexOf('=');
+				if (eq > 0 && !line.startsWith("#")) {
+					l.putIfAbsent(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+				}
+			}
+		}
+		return l;
+	}
+
+	private static void world(final String address) throws IOException {
 		final URI u = parse(address);
 		if (u.getScheme().equalsIgnoreCase("tcp")) {
 			host = u.getHost();
@@ -100,8 +157,6 @@ public final class LauncherLogin {
 			host = "127.0.0.1";
 			port = 0;
 		}
-		account = name;
-		token = secret;
 		readKey();
 	}
 

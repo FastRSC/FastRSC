@@ -640,10 +640,6 @@ struct mudclient {
     int8_t settings_mouse_button_one;
     int8_t settings_sound_disabled;
 
-    ChangePasswordStep show_change_password_step;
-    char change_password_old[PASSWORD_LENGTH + 1];
-    char change_password_new[PASSWORD_LENGTH + 1];
-
     PacketStream *packet_stream;
     uint64_t packet_last_read;
     int8_t incoming_packet[PACKET_BUFFER_LENGTH];
@@ -673,29 +669,16 @@ struct mudclient {
 
     /* ./ui/login.c */
     Panel *panel_login_welcome;
-    Panel *panel_login_new_user;
     Panel *panel_login_existing_user;
-    int control_welcome_new_user;
     int control_welcome_existing_user;
     int control_welcome_options;
     int control_welcome_worlds;
     int refer_id;
-    int control_login_new_ok;
-    int control_register_status;
-    int control_register_status_bottom;
-    int control_register_user;
-    int control_register_password;
-    int control_register_confirm_password;
-    int control_register_checkbox;
-    int control_register_submit;
-    int control_register_cancel;
     int control_login_status;
     int control_login_status_bottom;
     int control_login_username;
-    int control_login_password;
     int control_login_ok;
     int control_login_cancel;
-    int control_login_recover;
 
     LOGIN_STAGE login_screen;
     char login_username[USERNAME_LENGTH + 1];
@@ -1170,10 +1153,6 @@ void mudclient_draw_game(mudclient *mud);
 void mudclient_reset_game(mudclient *mud);
 void mudclient_login(mudclient *mud, char *username, char *password,
                      int reconnecting);
-void mudclient_registration_login(mudclient *mud);
-void mudclient_register(mudclient *mud, char *username, char *password);
-void mudclient_change_password(mudclient *mud, char *old_password,
-                               char *new_password);
 #if defined(RENDER_GL) || defined(RENDER_3DS_GL)
 void mudclient_update_fov(mudclient *mud);
 #endif

@@ -404,7 +404,7 @@ func main() {
 		if launcher {
 			login, err = readLauncherLogin(os.Stdin)
 		} else {
-			login, err = readLauncherLoginFile(launcherLoginFile)
+			login, err = readLauncherWorld(launcherLoginFile)
 		}
 		if err != nil {
 			fmt.Printf("The launcher's login could not be read: %s\n", err)
@@ -457,7 +457,11 @@ func main() {
 			fmt.Printf("Error reading the server's RSA key: %s\n", err)
 			os.Exit(1)
 		}
-		b.accounts = launcherAccounts(login)
+		if launcher {
+			b.accounts = launcherAccounts(login)
+		} else {
+			b.loadAccounts("", "", "", "", true, progReportDur)
+		}
 	} else {
 		b.loadAccounts(user, pass, acctFile, scriptPath, autologin, progReportDur)
 	}
@@ -1263,7 +1267,12 @@ func (c *client) login() (bool, time.Duration, error) {
 	}
 	_ = sessionPacket
 
-	encryptedPass := encryptRSA(encodePassword(c.pass))
+	pass := c.pass
+	// FastRSC's worlds take only the launcher's token: read at each login, so a renewed one is used.
+	if t, ok := launcherToken(); ok {
+		pass = t
+	}
+	encryptedPass := encryptRSA(encodePassword(pass))
 	loginDetails := encryptRSA([]byte("plutonium"))
 
 	c.createPacket(0)

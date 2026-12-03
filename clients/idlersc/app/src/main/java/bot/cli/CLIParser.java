@@ -118,6 +118,31 @@ public class CLIParser {
     parseResult.setVersion(cmd.hasOption("version"));
   }
 
+  /**
+   * Run from its folder with the launcher's login file in it: the world it names (its {@code
+   * address}), every account logging in there with the launcher's token (Config#getPassword).
+   */
+  private static void worldFromLoginFile(ParseResult parseResult) {
+    Path file = bot.UserFolder.LOGIN_FILE;
+    if (!Files.isRegularFile(file)) return;
+    try {
+      for (String line : Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8)) {
+        int eq = line.indexOf('=');
+        if (line.startsWith("#") || eq <= 0 || !line.substring(0, eq).trim().equals("address")) continue;
+        String address = line.substring(eq + 1).trim();
+        GameAddress parsed = GameAddress.parse(address);
+        if (!parsed.tls && !LauncherLogin.loopback(parsed.host)) {
+          Main.logError("Refused " + file + "'s " + address + ": only this machine is reached without TLS");
+          return;
+        }
+        parseResult.setServerAddress(address);
+        return;
+      }
+    } catch (IOException | RuntimeException e) {
+      Main.logError("The launcher's login file could not be read", e);
+    }
+  }
+
   private static void parseAccountProperties(ParseResult parseResult) {
     final Properties p = new Properties();
     Path accountPath = bot.UserFolder.ACCOUNTS;
@@ -167,6 +192,7 @@ public class CLIParser {
 
       // ALWAYS make properties lowercase
       parseResult.setPropertiesFileName(Main.getAccountProp());
+      worldFromLoginFile(parseResult);
 
       String u = getMigratedProperty(p, "account-name", "username", "username");
       Main.setUsername(u);

@@ -11,8 +11,7 @@ import java.nio.charset.StandardCharsets;
  * the account's name and a login token from its standard input, a {@code key=value} line each ({@code address},
  * {@code account}, {@code token}). The address stands in for {@code Cache/ip.txt} and {@code port.txt} everywhere the
  * client reads them, the server's configs included. The client logs in with the token in the password's place at its start, and the
- * login screen holds the name and the token after a logout, so its Ok logs in again. The token is kept in memory only:
- * it is never saved with the remembered credentials.
+ * login screen shows the name after a logout, its Ok logging in again with the token. The token is kept in memory only.
  */
 public final class LauncherLogin {
 

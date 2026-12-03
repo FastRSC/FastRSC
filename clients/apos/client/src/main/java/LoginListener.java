@@ -50,7 +50,7 @@ public final class LoginListener implements ILoginListener {
 
 		if (!autoLogin || username == null || System.currentTimeMillis() < nextAttempt) return;
 
-		client.login(username, password);
+		client.login(username, com.aposbot.LauncherLogin.password(password));
 		System.out.printf("Logging into account: %s%n", username);
 		if(client.isLoggedIn()) {
 			loginCount = 0L;

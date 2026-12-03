@@ -86,7 +86,7 @@ public final class BotFrame extends Frame {
 		((Component) client).setBackground(Color.BLACK);
 
 		try {
-			final URL url = new URL(LauncherLogin.active() ? "http://" + LauncherLogin.host() + "/" : "http://game.openrsc.com/");
+			final URL url = new URL(LauncherLogin.world() ? "http://" + LauncherLogin.host() + "/" : "http://game.openrsc.com/");
 			stub = new AVStub((Applet) client, url, url, getBaseParameters());
 		} catch (final MalformedURLException e) {
 			e.printStackTrace();
@@ -408,7 +408,7 @@ public final class BotFrame extends Frame {
 		final String nodeid;
 		final String serverType;
 		try {
-			url = new URL(LauncherLogin.active() ? "http://" + LauncherLogin.host() + "/" : "http://game.openrsc.com/");
+			url = new URL(LauncherLogin.world() ? "http://" + LauncherLogin.host() + "/" : "http://game.openrsc.com/");
 			nodeid = LauncherLogin.port() > 0 ? String.valueOf(LauncherLogin.port() - 40000) : "3601"; //was 3235
 			serverType = "1";
 

@@ -29,15 +29,6 @@ import (
 // standard input's lines, for a run by hand there; the token in it is the launcher's session's, as on standard input.
 const launcherLoginFile = "fastrsc-login.txt"
 
-func readLauncherLoginFile(path string) (*launcherLogin, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	return readLauncherLogin(f)
-}
-
 type launcherLogin struct {
 	address  string
 	accounts []string
@@ -69,6 +60,51 @@ func readLauncherLogin(in io.Reader) (*launcherLogin, error) {
 	}
 	if l.address == "" || len(l.accounts) == 0 || l.token == "" {
 		return nil, errors.New("the launcher's login lacks its address, an account or the token")
+	}
+	return l, nil
+}
+
+// tokenFile is the launcher's token's file, which the folder's login file names (token-file); "" when none.
+var tokenFile string
+
+// launcherToken is the launcher's token, read from its file at each call; false when there is none.
+func launcherToken() (string, bool) {
+	if tokenFile == "" {
+		return "", false
+	}
+	b, err := os.ReadFile(tokenFile)
+	if err != nil {
+		fmt.Printf("[BOT] The launcher's token could not be read: %s\n", err)
+		return "", false
+	}
+	t := strings.TrimSpace(string(b))
+	return t, t != ""
+}
+
+// readLauncherWorld reads the login file of the folder Plutonium is run from: its address and the token's file, the
+// accounts being the folder's own account files, each logging in with the token.
+func readLauncherWorld(path string) (*launcherLogin, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	l := &launcherLogin{}
+	s := bufio.NewScanner(f)
+	for s.Scan() {
+		key, value, ok := strings.Cut(s.Text(), "=")
+		switch {
+		case ok && strings.TrimSpace(key) == "address":
+			l.address = strings.TrimSpace(value)
+		case ok && strings.TrimSpace(key) == "token-file":
+			tokenFile = strings.TrimSpace(value)
+		}
+	}
+	if err := s.Err(); err != nil {
+		return nil, err
+	}
+	if l.address == "" {
+		return nil, errors.New("it names no address")
 	}
 	return l, nil
 }

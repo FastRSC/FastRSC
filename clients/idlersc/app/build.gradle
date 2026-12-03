@@ -55,6 +55,8 @@ tasks.named('jar') {
     attributes(
       // Define entry point for application
       'Main-Class': 'bot.Main',
+      // bot.UserFolder defines the user's scripts in the application class loader.
+      'Add-Opens': 'java.base/java.lang',
       // Embed version/build information in application
       'Build-Commit-Hash': "${gitCommitHash()}",
       'Build-Commit-Date': "${gitCommitDate()}",

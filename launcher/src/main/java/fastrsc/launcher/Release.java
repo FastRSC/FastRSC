@@ -61,10 +61,13 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
      * launcher never changes but for the script that runs it there and, for one the user runs by hand ({@code byHand}),
      * its login file; a launcher that knows neither key runs it in its {@code workdir} as ever, so they are apart.
      * {@code examples} (null for none) is the folder of the install that holds its stock scripts' sources, which the
-     * launcher lays out in the user's folder as {@code examples/}.
+     * launcher lays out in the user's folder as {@code examples/}; {@code scripts} (null for none), the folder of the
+     * user's folder the client reads the user's own scripts from, which the launcher makes when it is missing; {@code
+     * accounts} (null for none), the form of the client's own account files, one for each of the user's characters,
+     * their passwords the launcher's token ({@link Launch#accounts}).
      */
     record Client(String id, String name, String version, String runtime, String main, List<String> realms, List<Artifact> artifacts,
-            String workdir, String folder, boolean byHand, String examples) {
+            String workdir, String folder, boolean byHand, String examples, String scripts, String accounts) {
 
         static final String INSTALL = "install";
         static final String ACCOUNT = "account";
@@ -247,7 +250,9 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
             clients.add(new Client(id, Json.string(c, "name"), version, runtime == null ? null : name(runtime, "a client's runtime"),
                     relative(Json.string(c, "main")), Json.strings(c, "realms"), List.copyOf(artifacts), workdir,
                     folder == null ? null : name(folder, "a client's folder"), folder != null && Boolean.TRUE.equals(c.get("byHand")),
-                    folder == null || c.get("examples") == null ? null : relative(Json.string(c, "examples"))));
+                    folder == null || c.get("examples") == null ? null : relative(Json.string(c, "examples")),
+                    folder == null || c.get("scripts") == null ? null : relative(Json.string(c, "scripts")),
+                    folder == null ? null : Json.stringOr(c, "accounts", null)));
         }
         Launcher launcher = null;
         if (o.get("launcher") != null) {

@@ -3,6 +3,14 @@ package bot;
 import bot.cli.ParseResult;
 
 public class Config extends ParseResult {
+
+  /** FastRSC's worlds take only the launcher's token: read at each login, so a renewed one is used. */
+  @Override
+  public String getPassword() {
+    String token = UserFolder.token();
+    return token != null ? token : super.getPassword();
+  }
+
   /**
    * Absorbs all values from a ParseResult instance.
    *

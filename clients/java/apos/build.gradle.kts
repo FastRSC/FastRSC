@@ -9,6 +9,7 @@
 // For the launcher (docs/launcher.md §9), RemapApplet also turns the game's `new Socket(InetAddress, int)` in Jagex's
 // client into APOS's LauncherLogin.socket, which opens a ws:// or wss:// address through the desktop client's
 // WebSocketSocket (clients/openrsc/PC_Client, built here for Java 11, the release java.net.http needs, into bot.jar).
+// It also takes the password box off the client's login screen, which logs in with the launcher's token instead.
 plugins {
     java
 }

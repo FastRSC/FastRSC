@@ -11,7 +11,6 @@ final class AuthFrame extends Frame {
 	private final Window parent;
 
 	private final TextField username;
-	private final TextField password;
 
 	private final Button okButton;
 
@@ -43,18 +42,6 @@ final class AuthFrame extends Frame {
 		username.setPreferredSize(fieldSize);
 		userPanel.add(username);
 
-		final Panel pwdPanel = new Panel();
-		pwdPanel.add(new Label("Password:"));
-		password = new TextField();
-		password.setPreferredSize(fieldSize);
-		password.setEchoChar('*');
-		pwdPanel.add(password);
-
-		final Panel inputPanel = new Panel();
-		inputPanel.setLayout(new GridLayout(2, 1));
-		inputPanel.add(userPanel);
-		inputPanel.add(pwdPanel);
-
 		final Panel buttonPanel = new Panel();
 
 		okButton = new Button("OK");
@@ -68,7 +55,7 @@ final class AuthFrame extends Frame {
 			add(labelPanel, BorderLayout.NORTH);
 		}
 
-		add(inputPanel, BorderLayout.CENTER);
+		add(userPanel, BorderLayout.CENTER);
 		add(buttonPanel, BorderLayout.SOUTH);
 
 		pack();
@@ -77,16 +64,11 @@ final class AuthFrame extends Frame {
 
 	private void close() {
 		username.setText("");
-		password.setText("");
 		dispose();
 	}
 
 	synchronized String getUsername() {
 		return username.getText();
-	}
-
-	synchronized String getPassword() {
-		return password.getText();
 	}
 
 	synchronized void addActionListener(final ActionListener al) {
@@ -97,7 +79,6 @@ final class AuthFrame extends Frame {
 	public void setVisible(final boolean visible) {
 		if (visible) {
 			username.setText("");
-			password.setText("");
 			setLocationRelativeTo(parent);
 			toFront();
 			requestFocus();

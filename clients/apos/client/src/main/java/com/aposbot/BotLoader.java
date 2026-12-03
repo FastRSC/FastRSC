@@ -118,8 +118,20 @@ public final class BotLoader {
 		}
 
 		if (java.util.Arrays.asList(argv).contains("--launcher")) {
+			LauncherLogin.tokenFile(Constants.PATH_USER.resolve("fastrsc-login.txt"));
 			startFromLauncher(clientInit);
 			return;
+		}
+
+		// Run from its folder: the world the launcher last named, every account logging in with its token.
+		final java.nio.file.Path login = Constants.PATH_USER.resolve("fastrsc-login.txt");
+		if (java.nio.file.Files.isRegularFile(login)) {
+			try {
+				LauncherLogin.readWorld(login);
+			} catch (final IOException | RuntimeException e) {
+				System.out.println("The launcher's login file could not be read: " + e.getMessage());
+				System.exit(2);
+			}
 		}
 
 		EntryFrame entryFrame = new EntryFrame(this, clientInit);

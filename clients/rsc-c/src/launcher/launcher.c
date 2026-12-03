@@ -484,12 +484,12 @@ void launcher_show_login(mudclient *mud) {
 
     panel_update_text(mud->panel_login_existing_user,
                       mud->control_login_username, account);
+}
 
-    panel_update_text(mud->panel_login_existing_user,
-                      mud->control_login_password, token);
-
-    panel_set_focus(mud->panel_login_existing_user,
-                    mud->control_login_password);
+void launcher_login(mudclient *mud) {
+    strcpy(mud->login_username, account);
+    strcpy(mud->login_pass, token);
+    mudclient_login(mud, mud->login_username, mud->login_pass, 0);
 }
 
 int launcher_login_once(mudclient *mud) {
@@ -499,8 +499,6 @@ int launcher_login_once(mudclient *mud) {
 
     pending = 0;
     launcher_show_login(mud);
-    strcpy(mud->login_username, account);
-    strcpy(mud->login_pass, token);
-    mudclient_login(mud, mud->login_username, mud->login_pass, 0);
+    launcher_login(mud);
     return 1;
 }

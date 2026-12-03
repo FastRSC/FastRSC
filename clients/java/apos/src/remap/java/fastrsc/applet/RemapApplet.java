@@ -16,9 +16,16 @@ import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.SimpleRemapper;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.IincInsnNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * A jar's classes with every reference to {@code java.applet} turned to {@code fastrsc.applet} ({@link Applet}), its
@@ -28,6 +35,9 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * <p>In Jagex's game class ({@code client}), each {@code new Socket(InetAddress, int)}, the game's connection, becomes
  * {@code LauncherLogin.socket(InetAddress, int)} (APOS's {@code com.aposbot.LauncherLogin}), which opens the launcher's
  * WebSocket where it names one and that TCP socket otherwise.
+ *
+ * <p>Its login screen loses the password box ({@link #loginScreen}): FastRSC's worlds take the launcher's token in the
+ * password's place, so OK, or Enter in the username box, logs in with {@code LauncherLogin.password("")}.
  */
 public final class RemapApplet {
 
@@ -59,7 +69,7 @@ public final class RemapApplet {
                     changed++;
                 }
                 if (e.getName().equals(GAME_CLASS + ".class")) {
-                    bytes = gameSocket(bytes);
+                    bytes = loginScreen(gameSocket(bytes));
                 }
                 ZipEntry copy = new ZipEntry(e.getName());
                 copy.setTime(e.getTime());
@@ -109,6 +119,117 @@ public final class RemapApplet {
         c.accept(w);
         System.out.println(GAME_CLASS + ": " + rewritten + " game sockets opened by LauncherLogin.socket");
         return w.toByteArray();
+    }
+
+    /** The string table's index of the login screen's "Password:" label. */
+    private static final int PASSWORD_LABEL = 234;
+
+    /**
+     * {@code bytes}, the game class, its login panel without the password row: the label, its box and its text field go,
+     * and the field's index names the username's field instead. Enter in the username box no longer moves to the
+     * password's, so it reaches the login check, which then sends {@code LauncherLogin.password("")} for the password.
+     */
+    static byte[] loginScreen(byte[] bytes) {
+        ClassNode c = new ClassNode();
+        new ClassReader(bytes).accept(c, 0);
+        FieldInsnNode username = null;
+        FieldInsnNode password = null;
+        for (MethodNode m : c.methods) {
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (!(i instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETSTATIC && f.owner.equals(GAME_CLASS)
+                        && f.desc.equals("[Ljava/lang/String;") && i.getNext() instanceof IntInsnNode n
+                        && n.operand == PASSWORD_LABEL)) {
+                    continue;
+                }
+                AbstractInsnNode row = i;
+                while (row != null && !(row instanceof IincInsnNode)) {
+                    row = row.getPrevious();
+                }
+                AbstractInsnNode field = i;
+                while (field != null && field.getOpcode() != Opcodes.PUTFIELD) {
+                    field = field.getNext();
+                }
+                AbstractInsnNode previous = row == null ? null : row.getPrevious();
+                while (previous != null && previous.getOpcode() != Opcodes.PUTFIELD) {
+                    previous = previous.getPrevious();
+                }
+                if (field == null || previous == null || password != null) {
+                    throw new IllegalStateException(GAME_CLASS + "'s login panel is not as expected");
+                }
+                password = (FieldInsnNode) field;
+                username = (FieldInsnNode) previous;
+                for (AbstractInsnNode r = row.getNext(); r != field; ) {
+                    AbstractInsnNode next = r.getNext();
+                    if (r.getOpcode() >= 0) {
+                        m.instructions.remove(r);
+                    }
+                    r = next;
+                }
+                InsnList alias = new InsnList();
+                alias.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                alias.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                alias.add(new FieldInsnNode(Opcodes.GETFIELD, GAME_CLASS, username.name, username.desc));
+                m.instructions.insertBefore(field, alias);
+                break;
+            }
+        }
+        if (password == null) {
+            throw new IllegalStateException(GAME_CLASS + " has no login panel");
+        }
+        int enter = 0;
+        int typed = 0;
+        for (MethodNode m : c.methods) {
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (!(i instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKEVIRTUAL) {
+                    continue;
+                }
+                AbstractInsnNode arg = call.getPrevious();
+                if (call.desc.equals("(BI)Z") && isField(arg, username) && isField(m, password)) {
+                    // Enter in the username box, which moved to the password's: read here, it would be consumed
+                    // before the login check, which reads it from the same field.
+                    InsnList none = new InsnList();
+                    none.add(new InsnNode(Opcodes.POP2));
+                    none.add(new InsnNode(Opcodes.POP));
+                    none.add(new InsnNode(Opcodes.ICONST_0));
+                    AbstractInsnNode last = none.getLast();
+                    m.instructions.insert(call, none);
+                    m.instructions.remove(call);
+                    i = last;
+                    enter++;
+                } else if (call.desc.equals("(II)Ljava/lang/String;") && arg != null && isField(arg.getPrevious(), password)) {
+                    InsnList token = new InsnList();
+                    token.add(new InsnNode(Opcodes.POP));
+                    token.add(new LdcInsnNode(""));
+                    token.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/aposbot/LauncherLogin", "password",
+                            "(Ljava/lang/String;)Ljava/lang/String;", false));
+                    AbstractInsnNode last = token.getLast();
+                    m.instructions.insert(call, token);
+                    i = last;
+                    typed++;
+                }
+            }
+        }
+        if (enter != 1 || typed != 1) {
+            throw new IllegalStateException(GAME_CLASS + "'s login reads its fields " + enter + " and " + typed + " times, not once");
+        }
+        ClassWriter w = new ClassWriter(0);
+        c.accept(w);
+        System.out.println(GAME_CLASS + ": the login screen's password box removed");
+        return w.toByteArray();
+    }
+
+    private static boolean isField(AbstractInsnNode i, FieldInsnNode field) {
+        return i instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals(field.owner)
+                && f.name.equals(field.name) && f.desc.equals(field.desc);
+    }
+
+    private static boolean isField(MethodNode m, FieldInsnNode field) {
+        for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+            if (isField(i, field)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean contains(byte[] bytes, String s) {

@@ -68,8 +68,7 @@ public class ScriptSelectorUI {
 
   public static void showUI() {
     // Populate the script map if it isn't already populated
-    // Each time, so a script of the user's added or edited since is offered as it is.
-    populateScripts();
+    if (scripts.isEmpty()) populateScripts();
 
     // Set default values
     scriptArgs.setText(scriptArgsPlaceholder);
@@ -572,7 +571,7 @@ public class ScriptSelectorUI {
     String packageToReflect = "scripting";
 
     for (PackageInfo scriptPackage : PackageInfo.values()) {
-      // The installed scripts and the user's own as they are now (bot.UserFolder).
+      // The installed scripts and the user's own (bot.UserFolder).
       Main.scripts().get(scriptPackage.getType()).stream()
           .filter(clazz -> clazz.getName().startsWith(packageToReflect + "."))
           .forEach(

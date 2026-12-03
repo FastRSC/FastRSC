@@ -51,6 +51,11 @@ import utils.Version;
  * @author Dvorak
  */
 public class Main {
+  // The user's scripts before any script class is loaded, so theirs are defined in its place.
+  static {
+    UserFolder.define();
+  }
+
   public static Config config = new Config();
   public static final Logger logger = new Logger();
   private static final Reflections reflections =
@@ -70,45 +75,32 @@ public class Main {
           "Native", IdleScript.class,
           "APOS", Script.class,
           "SBot", compatibility.sbot.Script.class);
-  private static java.net.URLClassLoader mergedFrom;
-  private static Map<String, List<Class<?>>> merged = scripts;
 
   /**
-   * The scripts of each type ({@code Native}, {@code APOS}, {@code SBot}): the installed ones, found
-   * once, and the user's (bot.UserFolder) as they are now, one of the user's in place of an installed
-   * one of its name.
+   * The scripts of each type ({@code Native}, {@code APOS}, {@code SBot}): the installed ones and
+   * the user's (bot.UserFolder), one of the user's in place of an installed one of its name, which
+   * the scan finds as the user's already.
    */
   public static synchronized Map<String, List<Class<?>>> scripts() {
-    java.net.URLClassLoader loader = UserFolder.scriptLoader();
-    if (loader == mergedFrom) return merged;
-    java.net.URL[] urls = UserFolder.scriptUrls();
+    if (merged != null) return merged;
     Map<String, List<Class<?>>> m = new java.util.HashMap<>();
-    Reflections user =
-        urls.length == 0
-            ? null
-            : new Reflections(
-                new ConfigurationBuilder()
-                    .setScanners(SubTypes)
-                    .addUrls(urls)
-                    .addClassLoaders(loader));
     for (Map.Entry<String, List<Class<?>>> e : scripts.entrySet()) {
       List<Class<?>> list = new ArrayList<>(e.getValue());
-      if (user != null) {
-        List<Class<?>> own = new ArrayList<>();
-        for (Class<?> c : user.getSubTypesOf(scriptTypes.get(e.getKey()))) {
-          if (c.getClassLoader() == loader) own.add(c);
+      java.util.Set<String> names = list.stream().map(Class::getName).collect(Collectors.toSet());
+      for (Class<?> c : UserFolder.defined()) {
+        if (scriptTypes.get(e.getKey()).isAssignableFrom(c)
+            && !java.lang.reflect.Modifier.isAbstract(c.getModifiers())
+            && names.add(c.getName())) {
+          list.add(c);
         }
-        java.util.Set<String> names =
-            own.stream().map(Class::getName).collect(Collectors.toSet());
-        list.removeIf(c -> names.contains(c.getName()));
-        list.addAll(own);
       }
       m.put(e.getKey(), list);
     }
-    mergedFrom = loader;
     merged = m;
     return m;
   }
+
+  private static Map<String, List<Class<?>>> merged;
 
   private static Theme theme = Theme.RUNEDARK;
   // Use the colors below when coloring windows since using theme doesn't work with custom colors
@@ -325,6 +317,7 @@ public class Main {
     Reflector reflector = new Reflector(); // start up our reflector helper
     OpenRSC client = reflector.createClient(); // start up our client jar
     mudclient mud = reflector.getMud(client); // grab the mud from the client
+    mud.setLoginToken(config::getPassword);
 
     controller = new Controller(reflector, client, mud); // start up our controller
     debugger = new Debugger(reflector, client, mud, controller);

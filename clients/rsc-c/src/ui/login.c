@@ -16,59 +16,20 @@ void mudclient_create_login_panels(mudclient *mud) {
 
     int offset_y = is_compact ? 17 : 40;
 
-    // TODO divorce registration from p2p
-    int show_registration =
-        !mud->options->members || mud->options->registration;
+    FontStyle font_style = FONT_BOLD_14;
+    int button_width = 200;
 
-    if (show_registration) {
-        int offset_x = is_compact ? 16 : 0;
+    if (is_compact) {
+        y -= 18;
+        font_style = FONT_BOLD_13;
+        button_width = 180;
+    }
 
-        panel_add_text_centre(
-            mud->panel_login_welcome, x,
-            login_background_height + y - (is_compact ? 20 : 0),
-            is_touch ? "Tap an option" : "Click on an option", FONT_BOLD_16, 1);
+    panel_add_text_centre(mud->panel_login_welcome, x,
+                          login_background_height + y, "Welcome to RuneScape",
+                          font_style, 1);
 
-        panel_add_button_background(
-            mud->panel_login_welcome, x - 100 + offset_x,
-            login_background_height + offset_y + y, 120, 35);
-
-        panel_add_text_centre(mud->panel_login_welcome, x - 100 + offset_x,
-                              login_background_height + offset_y + y,
-                              "New User", FONT_BOLD_16, 0);
-
-        mud->control_welcome_new_user =
-            panel_add_button(mud->panel_login_welcome, x - 100 + offset_x,
-                             login_background_height + offset_y + y, 120, 35);
-
-        panel_add_button_background(
-            mud->panel_login_welcome, x + 100 - offset_x,
-            login_background_height + offset_y + y, 120, 35);
-
-        panel_add_text_centre(mud->panel_login_welcome, x + 100 - offset_x,
-                              login_background_height + offset_y + y,
-                              "Existing User", FONT_BOLD_16, 0);
-
-        mud->control_welcome_existing_user =
-            panel_add_button(mud->panel_login_welcome, x + 100 - offset_x,
-                             login_background_height + offset_y + y, 120, 35);
-    } else {
-        FontStyle font_style = FONT_BOLD_14;
-        int button_width = 200;
-
-        if (is_compact) {
-            y -= 18;
-            font_style = FONT_BOLD_13;
-            button_width = 180;
-        }
-
-        panel_add_text_centre(mud->panel_login_welcome, x,
-                              login_background_height + y,
-                              "Welcome to RuneScape", font_style, 1);
-
-        panel_add_text_centre(
-            mud->panel_login_welcome, x, login_background_height + 15 + y,
-            "You need a members account to use this server", font_style, 1);
-
+    if (MUD_LAUNCHED) {
         panel_add_button_background(mud->panel_login_welcome, x,
                                     login_background_height + 50 + y,
                                     button_width, 35);
@@ -81,6 +42,11 @@ void mudclient_create_login_panels(mudclient *mud) {
         mud->control_welcome_existing_user = panel_add_button(
             mud->panel_login_welcome, x, login_background_height + 50 + y,
             button_width, 35);
+    } else {
+        panel_add_text_centre(mud->panel_login_welcome, x,
+                              login_background_height + 15 + y,
+                              "Start this client from the FastRSC launcher",
+                              font_style, 1);
     }
 
     if (mud->options->show_additional_options) {
@@ -113,186 +79,6 @@ void mudclient_create_login_panels(mudclient *mud) {
         }
     }
 
-    mud->panel_login_new_user = malloc(sizeof(Panel));
-    panel_new(mud->panel_login_new_user, mud->surface, 50);
-
-    if (!mud->options->account_management) {
-        FontStyle font;
-
-        if (!is_compact) {
-            font = FONT_BOLD_14;
-            y = 230;
-        } else {
-            font = FONT_REGULAR_12;
-            y = 140;
-        }
-
-        if (mud->refer_id == 0 && !is_compact) {
-            panel_add_text_centre(mud->panel_login_new_user, x, y + 8,
-                                  "To create an account please go back to the",
-                                  font, 1);
-
-            y += 20;
-
-            panel_add_text_centre(
-                mud->panel_login_new_user, x, y + 8,
-                "www.runescape.com front page, and choose 'create account'",
-                font, 1);
-        } else if (mud->refer_id == 1) {
-            panel_add_text_centre(mud->panel_login_new_user, x, y + 8,
-                                  "To create an account please click on the",
-                                  font, 1);
-
-            y += 20;
-
-            panel_add_text_centre(mud->panel_login_new_user, x, y + 8,
-                                  "'create account' link below the game window",
-                                  font, 1);
-        } else {
-            panel_add_text_centre(mud->panel_login_new_user, x, y + 8,
-                                  "To create an account please go back to the",
-                                  font, 1);
-
-            y += 20;
-
-            panel_add_text_centre(
-                mud->panel_login_new_user, x, y + 8,
-                "runescape front webpage and choose 'create account'", font, 1);
-        }
-
-        y += 30;
-
-        panel_add_button_background(mud->panel_login_new_user, x, y + 17, 150,
-                                    34);
-
-        panel_add_text_centre(mud->panel_login_new_user, x, y + 17, "Ok",
-                              FONT_BOLD_16, 0);
-
-        mud->control_login_new_ok =
-            panel_add_button(mud->panel_login_new_user, x, y + 17, 150, 34);
-    } else {
-        if (is_compact) {
-            y = 12;
-
-            mud->control_register_status = panel_add_text_centre(
-                mud->panel_login_new_user, x, y + 8,
-                "To create an account please enter", FONT_BOLD_13, 1);
-
-            y += 13;
-
-            mud->control_register_status_bottom = panel_add_text_centre(
-                mud->panel_login_new_user, x, y + 8,
-                "all the requested details", FONT_BOLD_13, 1);
-        } else {
-            y = 70;
-
-            mud->control_register_status = panel_add_text_centre(
-                mud->panel_login_new_user, x, y + 8,
-                "To create an account please enter all the requested details",
-                FONT_BOLD_14, 1);
-        }
-
-        int offset_y = y + 25;
-
-        panel_add_button_background(mud->panel_login_new_user, x, offset_y + 17,
-                                    250, 34);
-
-        panel_add_text_centre(mud->panel_login_new_user, x, offset_y + 8,
-                              "Choose a username", FONT_BOLD_14, 0);
-
-        mud->control_register_user =
-            panel_add_text_input(mud->panel_login_new_user, x, offset_y + 25,
-                                 200, 40, FONT_BOLD_14, 12, 0, 0);
-
-        offset_y += 40;
-
-        if (is_compact) {
-            panel_add_button_background(mud->panel_login_new_user, x,
-                                        offset_y + 17, 220, 34);
-
-            panel_add_text_centre(mud->panel_login_new_user, x, offset_y + 8,
-                                  "Choose a Password", FONT_BOLD_14, 0);
-
-            mud->control_register_password = panel_add_text_input(
-                mud->panel_login_new_user, x, offset_y + 25, 220, 40,
-                FONT_BOLD_14, 20, 1, 0);
-
-            offset_y += 40;
-
-            panel_add_button_background(mud->panel_login_new_user, x,
-                                        offset_y + 17, 220, 34);
-
-            panel_add_text_centre(mud->panel_login_new_user, x, offset_y + 8,
-                                  "Confirm Password", FONT_BOLD_14, 0);
-
-            mud->control_register_confirm_password = panel_add_text_input(
-                mud->panel_login_new_user, x, offset_y + 25, 220, 40,
-                FONT_BOLD_14, 20, 1, 0);
-            offset_y += 34;
-        } else {
-            panel_add_button_background(mud->panel_login_new_user, x - 115,
-                                        offset_y + 17, 220, 34);
-
-            panel_add_text_centre(mud->panel_login_new_user, x - 115,
-                                  offset_y + 8, "Choose a Password",
-                                  FONT_BOLD_14, 0);
-
-            mud->control_register_password = panel_add_text_input(
-                mud->panel_login_new_user, x - 115, offset_y + 25, 220, 40,
-                FONT_BOLD_14, 20, 1, 0);
-
-            panel_add_button_background(mud->panel_login_new_user, x + 115,
-                                        offset_y + 17, 220, 34);
-
-            panel_add_text_centre(mud->panel_login_new_user, x + 115,
-                                  offset_y + 8, "Confirm Password",
-                                  FONT_BOLD_14, 0);
-
-            mud->control_register_confirm_password = panel_add_text_input(
-                mud->panel_login_new_user, x + 115, offset_y + 25, 220, 40,
-                FONT_BOLD_14, 20, 1, 0);
-            offset_y += 60;
-
-            mud->control_register_checkbox = panel_add_checkbox(
-                mud->panel_login_new_user, x - 196 - 7, offset_y - 7, 14, 14);
-
-            panel_add_text(mud->panel_login_new_user, x - 181, offset_y,
-                           "I have read and agreed to the terms and conditions",
-                           FONT_BOLD_14, 1);
-
-            offset_y += 15;
-
-            panel_add_text_centre(mud->panel_login_new_user, x, offset_y,
-                                  "(to view these click the relevant link "
-                                  "below this game window)",
-                                  FONT_BOLD_14, 1);
-        }
-
-        offset_y += 20;
-
-        int offset_x = is_compact ? 20 : 0;
-
-        panel_add_button_background(mud->panel_login_new_user,
-                                    x - 100 + offset_x, offset_y + 17, 150, 34);
-
-        panel_add_text_centre(mud->panel_login_new_user, x - 100 + offset_x,
-                              offset_y + 17, "Submit", FONT_BOLD_16, 0);
-
-        mud->control_register_submit =
-            panel_add_button(mud->panel_login_new_user, x - 100 + offset_x,
-                             offset_y + 17, 150, 34);
-
-        panel_add_button_background(mud->panel_login_new_user,
-                                    x + 100 - offset_x, offset_y + 17, 150, 34);
-
-        panel_add_text_centre(mud->panel_login_new_user, x + 100 - offset_x,
-                              offset_y + 17, "Cancel", FONT_BOLD_16, 0);
-
-        mud->control_register_cancel =
-            panel_add_button(mud->panel_login_new_user, x + 100 - offset_x,
-                             offset_y + 17, 150, 34);
-    }
-
     mud->panel_login_existing_user = malloc(sizeof(Panel));
     panel_new(mud->panel_login_existing_user, mud->surface, 50);
 
@@ -307,8 +93,7 @@ void mudclient_create_login_panels(mudclient *mud) {
         y += 13;
 
         mud->control_login_status_bottom = panel_add_text_centre(
-            mud->panel_login_existing_user, x, y - 10,
-            "Please enter your username and password", FONT_BOLD_13, 1);
+            mud->panel_login_existing_user, x, y - 10, "", FONT_BOLD_13, 1);
 
         y += 24;
 
@@ -316,25 +101,12 @@ void mudclient_create_login_panels(mudclient *mud) {
                                     200, 40);
 
         panel_add_text_centre(mud->panel_login_existing_user, x - 56, y - 10,
-                              "Username:", FONT_BOLD_14, 0);
+                              "Account:", FONT_BOLD_14, 0);
 
-        mud->control_login_username =
-            panel_add_text_input(mud->panel_login_existing_user, x - 56, y + 10,
-                                 200, 40, FONT_BOLD_14, 12, 0, 0);
+        mud->control_login_username = panel_add_text_centre(
+            mud->panel_login_existing_user, x - 56, y + 10, "", FONT_BOLD_14, 1);
 
-        y += 47;
-
-        panel_add_button_background(mud->panel_login_existing_user, x - 32, y,
-                                    200, 40);
-
-        panel_add_text_centre(mud->panel_login_existing_user, x - 32, y - 10,
-                              "Password:", FONT_BOLD_14, 0);
-
-        mud->control_login_password =
-            panel_add_text_input(mud->panel_login_existing_user, x - 32, y + 10,
-                                 200, 40, FONT_BOLD_14, 20, 1, 0);
-
-        y -= 55;
+        y -= 8;
 
         panel_add_button_background(mud->panel_login_existing_user,
                                     x + 154 - 38, y, 80, 25);
@@ -358,8 +130,7 @@ void mudclient_create_login_panels(mudclient *mud) {
 
     } else {
         mud->control_login_status = panel_add_text_centre(
-            mud->panel_login_existing_user, x, y - 10,
-            "Please enter your username and password", FONT_BOLD_14, 1);
+            mud->panel_login_existing_user, x, y - 10, "", FONT_BOLD_14, 1);
 
         y += 28;
 
@@ -367,25 +138,13 @@ void mudclient_create_login_panels(mudclient *mud) {
                                     200, 40);
 
         panel_add_text_centre(mud->panel_login_existing_user, x - 116, y - 10,
-                              "Username:", FONT_BOLD_14, 0);
+                              "Account:", FONT_BOLD_14, 0);
 
         mud->control_login_username =
-            panel_add_text_input(mud->panel_login_existing_user, x - 116,
-                                 y + 10, 200, 40, FONT_BOLD_14, 12, 0, 0);
+            panel_add_text_centre(mud->panel_login_existing_user, x - 116,
+                                  y + 10, "", FONT_BOLD_14, 1);
 
-        y += 47;
-
-        panel_add_button_background(mud->panel_login_existing_user, x - 66, y,
-                                    200, 40);
-
-        panel_add_text_centre(mud->panel_login_existing_user, x - 66, y - 10,
-                              "Password:", FONT_BOLD_14, 0);
-
-        mud->control_login_password =
-            panel_add_text_input(mud->panel_login_existing_user, x - 66, y + 10,
-                                 200, 40, FONT_BOLD_14, 20, 1, 0);
-
-        y -= 55;
+        y -= 8;
 
         panel_add_button_background(mud->panel_login_existing_user, x + 154, y,
                                     120, 25);
@@ -407,41 +166,13 @@ void mudclient_create_login_panels(mudclient *mud) {
         mud->control_login_cancel = panel_add_button(
             mud->panel_login_existing_user, x + 154, y, 120, 25);
     }
-
-    if (mud->options->account_management) {
-        y += 30;
-
-        /*panel_add_button_background(mud->panel_login_existing_user, x + 154,
-        y, 160, 25);
-
-        panel_add_text_centre(mud->panel_login_existing_user, x + 154, y,
-                              "I've lost my password", FONT_BOLD_14, 0);
-
-        mud->control_login_recover = panel_add_button(
-            mud->panel_login_existing_user, x + 154, y, 160, 25);*/
-    }
 }
 
 void mudclient_show_login_screen_status(mudclient *mud, char *s, char *s1) {
     int is_compact = mud->surface->width < MUD_VANILLA_WIDTH ||
                      mud->surface->height < MUD_VANILLA_HEIGHT;
 
-    if (mud->login_screen == LOGIN_STAGE_NEW) {
-        sprintf(login_screen_status, "%s %s", s, s1);
-
-        if (is_compact) {
-            panel_update_text(mud->panel_login_new_user,
-                              mud->control_register_status, s);
-
-            panel_update_text(mud->panel_login_new_user,
-                              mud->control_register_status_bottom, s1);
-        } else {
-            panel_update_text(mud->panel_login_new_user,
-                              mud->control_register_status,
-                              login_screen_status);
-        }
-
-    } else if (mud->login_screen == LOGIN_STAGE_EXISTING) {
+    if (mud->login_screen == LOGIN_STAGE_EXISTING) {
         if (is_compact) {
             panel_update_text(mud->panel_login_existing_user,
                               mud->control_login_status, s);
@@ -743,19 +474,7 @@ void mudclient_draw_login_screens(mudclient *mud) {
 
     surface_black_screen(mud->surface);
 
-    int show_background = mud->login_screen != LOGIN_STAGE_RECOVER &&
-                          mud->login_screen != LOGIN_STAGE_NEW;
-
-    if (mud->login_screen == LOGIN_STAGE_NEW &&
-        !mud->options->account_management) {
-        show_background = 1;
-    }
-
-    if (mud->options->lowmem) {
-        show_background = 0;
-    }
-
-    if (show_background) {
+    if (!mud->options->lowmem) {
         int width = is_compact ? MUD_MIN_WIDTH : MUD_VANILLA_WIDTH;
         int height = is_compact ? MUD_MIN_HEIGHT : MUD_VANILLA_HEIGHT;
 
@@ -819,9 +538,6 @@ void mudclient_draw_login_screens(mudclient *mud) {
     case LOGIN_STAGE_WELCOME:
         panel_draw_panel(mud->panel_login_welcome);
         break;
-    case LOGIN_STAGE_NEW:
-        panel_draw_panel(mud->panel_login_new_user);
-        break;
     case LOGIN_STAGE_EXISTING: {
         if (is_compact) {
             int box_height = 12;
@@ -841,9 +557,6 @@ void mudclient_draw_login_screens(mudclient *mud) {
         panel_draw_panel(mud->panel_login_existing_user);
         break;
     }
-    case LOGIN_STAGE_RECOVER:
-        // TODO
-        break;
     case LOGIN_STAGE_WORLD:
         panel_draw_panel(mud->panel_login_worldlist);
         break;
@@ -875,9 +588,6 @@ void mudclient_draw_login_screens(mudclient *mud) {
 }
 
 void mudclient_handle_login_screen_input(mudclient *mud) {
-    int is_compact = mud->surface->width < MUD_VANILLA_WIDTH ||
-                     mud->surface->height < MUD_VANILLA_HEIGHT;
-
     if (mud->show_dialog_confirm) {
         mudclient_handle_confirm_input(mud);
         return;
@@ -903,202 +613,18 @@ void mudclient_handle_login_screen_input(mudclient *mud) {
                            mud->mouse_scroll_delta);
 
         if (panel_is_clicked(mud->panel_login_welcome,
-                             mud->control_welcome_new_user)) {
-            mud->login_screen = LOGIN_STAGE_NEW;
-
-            if (mud->options->account_management) {
-                panel_update_text(mud->panel_login_new_user,
-                                  mud->control_register_user, "");
-
-                panel_update_text(mud->panel_login_new_user,
-                                  mud->control_register_password, "");
-
-                panel_update_text(mud->panel_login_new_user,
-                                  mud->control_register_confirm_password, "");
-
-                panel_set_focus(mud->panel_login_new_user,
-                                mud->control_register_user);
-
-                if (is_compact) {
-                    panel_update_text(mud->panel_login_new_user,
-                                      mud->control_register_status,
-                                      "To create an account please enter");
-
-                    panel_update_text(mud->panel_login_new_user,
-                                      mud->control_register_status_bottom,
-                                      "all the requested details");
-
-                    panel_toggle_checkbox(mud->panel_login_new_user,
-                                          mud->control_register_checkbox, 1);
-                } else {
-                    panel_update_text(
-                        mud->panel_login_new_user, mud->control_register_status,
-                        "To create an account please enter all the requested "
-                        "details");
-
-                    panel_toggle_checkbox(mud->panel_login_new_user,
-                                          mud->control_register_checkbox, 0);
-                }
-            }
-        } else if (panel_is_clicked(mud->panel_login_welcome,
-                                    mud->control_welcome_existing_user)) {
-            mud->login_screen = LOGIN_STAGE_EXISTING;
-
-            if (is_compact) {
-                panel_update_text(mud->panel_login_existing_user,
-                                  mud->control_login_status, "");
-
-                panel_update_text(mud->panel_login_existing_user,
-                                  mud->control_login_status_bottom,
-                                  "Please enter your username and password");
-            } else {
-                panel_update_text(mud->panel_login_existing_user,
-                                  mud->control_login_status,
-                                  "Please enter your username and password");
-            }
-
-            char *username =
-                mud->options->remember_username ? mud->options->username : "";
-
-            panel_update_text(mud->panel_login_existing_user,
-                              mud->control_login_username, username);
-
-            char *password =
-                mud->options->remember_password ? mud->options->password : "";
-
-            panel_update_text(mud->panel_login_existing_user,
-                              mud->control_login_password, password);
-
-            panel_set_focus(mud->panel_login_existing_user,
-                            mud->control_login_username);
-        } else if (panel_is_clicked(mud->panel_login_welcome,
-                                    mud->control_welcome_options)) {
+                             mud->control_welcome_options)) {
             mud->show_additional_options = 1;
-        } else if (!MUD_LAUNCHED &&
-                   panel_is_clicked(mud->panel_login_welcome,
+        } else if (MUD_LAUNCHED) {
+#ifdef WITH_LAUNCHER
+            if (panel_is_clicked(mud->panel_login_welcome,
+                                 mud->control_welcome_existing_user)) {
+                launcher_show_login(mud);
+            }
+#endif
+        } else if (panel_is_clicked(mud->panel_login_welcome,
                                     mud->control_welcome_worlds)) {
             mud->login_screen = LOGIN_STAGE_WORLD;
-        }
-        return;
-    case LOGIN_STAGE_NEW:
-        panel_handle_mouse(mud->panel_login_new_user, mud->mouse_x,
-                           mud->mouse_y, mud->last_mouse_button_down,
-                           mud->mouse_button_down, mud->mouse_scroll_delta);
-
-        if (mud->options->account_management) {
-            if (panel_is_clicked(mud->panel_login_new_user,
-                                 mud->control_register_cancel)) {
-                mud->login_screen = 0;
-                return;
-            }
-
-            if (panel_is_clicked(mud->panel_login_new_user,
-                                 mud->control_register_user)) {
-                panel_set_focus(mud->panel_login_new_user,
-                                mud->control_register_password);
-                return;
-            }
-
-            if (panel_is_clicked(mud->panel_login_new_user,
-                                 mud->control_register_password)) {
-                panel_set_focus(mud->panel_login_new_user,
-                                mud->control_register_confirm_password);
-
-                return;
-            }
-
-            if (panel_is_clicked(mud->panel_login_new_user,
-                                 mud->control_register_confirm_password) ||
-                panel_is_clicked(mud->panel_login_new_user,
-                                 mud->control_register_submit)) {
-                char *username = panel_get_text(mud->panel_login_new_user,
-                                                mud->control_register_user);
-
-                char *password = panel_get_text(mud->panel_login_new_user,
-                                                mud->control_register_password);
-
-                char *confirm_password =
-                    panel_get_text(mud->panel_login_new_user,
-                                   mud->control_register_confirm_password);
-
-                size_t password_length = strlen(password);
-
-                if (strlen(username) == 0 || password_length == 0 ||
-                    strlen(confirm_password) == 0) {
-                    if (is_compact) {
-                        panel_update_text(mud->panel_login_new_user,
-                                          mud->control_register_status,
-                                          "@yel@Please fill in ALL requested");
-                        panel_update_text(mud->panel_login_new_user,
-                                          mud->control_register_status_bottom,
-                                          "@yel@information to continue!");
-                    } else {
-                        panel_update_text(
-                            mud->panel_login_new_user,
-                            mud->control_register_status,
-                            "@yel@Please fill in ALL requested information to "
-                            "continue!");
-                    }
-
-                    return;
-                }
-
-                if (strcmp(password, confirm_password) != 0) {
-                    if (is_compact) {
-                        panel_update_text(mud->panel_login_new_user,
-                                          mud->control_register_status,
-                                          "@yel@The two passwords entered");
-                        panel_update_text(mud->panel_login_new_user,
-                                          mud->control_register_status_bottom,
-                                          "@yel@not the same as each other!");
-                    } else {
-                        panel_update_text(mud->panel_login_new_user,
-                                          mud->control_register_status,
-                                          "@yel@The two passwords entered are "
-                                          "not the same as "
-                                          "each other!");
-                    }
-                    return;
-                }
-
-                if (password_length < 5) {
-                    panel_update_text(
-                        mud->panel_login_new_user, mud->control_register_status,
-                        "@yel@Your password must be at least 5 letters long");
-
-                    panel_update_text(mud->panel_login_new_user,
-                                      mud->control_register_status_bottom, "");
-
-                    return;
-                }
-
-                if (!panel_is_activated(mud->panel_login_new_user,
-                                        mud->control_register_checkbox)) {
-                    panel_update_text(
-                        mud->panel_login_new_user, mud->control_register_status,
-                        "@yel@You must agree to the terms+conditions to "
-                        "continue");
-
-                    return;
-                }
-
-                panel_update_text(mud->panel_login_new_user,
-                                  mud->control_register_status,
-                                  "Please wait... creating new account");
-
-                panel_update_text(mud->panel_login_new_user,
-                                  mud->control_register_status_bottom, "");
-
-                mudclient_draw_login_screens(mud);
-                mudclient_reset_timings(mud);
-
-                mudclient_register(mud, username, password);
-            }
-        } else {
-            if (panel_is_clicked(mud->panel_login_new_user,
-                                 mud->control_login_new_ok)) {
-                mud->login_screen = 0;
-            }
         }
         return;
     case LOGIN_STAGE_EXISTING:
@@ -1108,44 +634,13 @@ void mudclient_handle_login_screen_input(mudclient *mud) {
 
         if (panel_is_clicked(mud->panel_login_existing_user,
                              mud->control_login_cancel)) {
-            mud->login_screen = 0;
+            mud->login_screen = LOGIN_STAGE_WELCOME;
         } else if (panel_is_clicked(mud->panel_login_existing_user,
-                                    mud->control_login_username)) {
-            panel_set_focus(mud->panel_login_existing_user,
-                            mud->control_login_password);
-        } else if (panel_is_clicked(mud->panel_login_existing_user,
-                                    mud->control_login_password) ||
-                   panel_is_clicked(mud->panel_login_existing_user,
                                     mud->control_login_ok)) {
-
-            strcpy(mud->login_username,
-                   panel_get_text(mud->panel_login_existing_user,
-                                  mud->control_login_username));
-            strcpy(mud->login_pass,
-                   panel_get_text(mud->panel_login_existing_user,
-                                  mud->control_login_password));
-
-            mudclient_login(mud, mud->login_username, mud->login_pass, 0);
-        } /*else if (panel_is_clicked(mud->panel_login_existing_user,
-                                    mud->control_login_recover)) {
-            strcpy(mud->login_username,
-                   panel_get_text(mud->panel_login_existing_user,
-                                  mud->control_login_username));
-
-            if (strlen(mud->login_username) == 0) {
-                mudclient_show_login_screen_status(
-                    mud,
-                    "You must enter your username to recover your password",
-                    "");
-
-                return;
-            }
-
-            // mudclient_recover_attempt(mud, mud->login_username);
-        }*/
-        return;
-    case LOGIN_STAGE_RECOVER:
-        // TODO
+#ifdef WITH_LAUNCHER
+            launcher_login(mud);
+#endif
+        }
         return;
     case LOGIN_STAGE_WORLD:
         worldlist_handle_mouse(mud);

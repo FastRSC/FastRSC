@@ -204,6 +204,12 @@ public final class ReleaseTool {
             if (c.get("examples") != null) {
                 o.put("examples", Json.string(c, "examples"));
             }
+            if (c.get("scripts") != null) {
+                o.put("scripts", Json.string(c, "scripts"));
+            }
+            if (c.get("accounts") != null) {
+                o.put("accounts", Json.string(c, "accounts"));
+            }
             List<Object> artifacts = new ArrayList<>();
             for (String asset : Json.strings(c, "assets")) {
                 artifacts.add(file(asset, listed, dir));
@@ -287,6 +293,12 @@ public final class ReleaseTool {
             }
             if (c.get("examples") != null) {
                 out.put("examples", Json.string(c, "examples"));
+            }
+            if (c.get("scripts") != null) {
+                out.put("scripts", Json.string(c, "scripts"));
+            }
+            if (c.get("accounts") != null) {
+                out.put("accounts", Json.string(c, "accounts"));
             }
             List<Object> artifacts = new ArrayList<>();
             for (Map<String, Object> a : Json.maps(c, "artifacts")) {

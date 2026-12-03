@@ -230,20 +230,33 @@ address (`RateLimit`); the token route by each device code's interval.
     has the compiler (`jdk.compiler`, about 13 MB), into `.compiled/<sha256>` of the folder, the SHA-256 of the
     sources, the classpath and the Java: sources as they were are not compiled again, and sessions starting at once
     each compile apart, the first to finish kept; a compile more than a day old is deleted. Sources that do not compile
-    print their errors to the session's log and leave the scripts as they last compiled. Each looks again before it
-    lists or starts a script, so an edit takes at the next start, no restart of the bot.
+    print their errors to the session's log. APOS looks again before it lists or starts a script, so an edit takes at
+    the script's next start, the scripts as they last compiled while the sources do not; IdleRSC reads them once, at
+    its own start.
   - **APOS** reads its accounts, `bot.properties`, screenshots and scripts from the folder: sources in
     `script/src/main/java` (`UserScripts`), compiled ones in `script/out`, both before the installed ones.
     **IdleRSC** reads its accounts there, and the user's scripts from its `scripts`: sources, classes in their
     packages' folders (`scripts/scripting/idlescript/My.class`) or jars of them, a script class there before the
-    installed one of its name (`bot.UserFolder`); its script selector lists them as they are each time it opens. Started by the launcher, each runs in a working folder of each account's
+    installed one of its name (`bot.UserFolder`). They are defined in IdleRSC's own class loader, in the installed
+    scripts' packages, so an old script that reaches a package-private member of IdleRSC's (`IdleScript.controller`)
+    runs as a stock one; a loader defines a class once, so an edit takes at IdleRSC's next start. The jar's manifest
+    opens `java.lang` for it (`Add-Opens`). Started by the launcher, each runs in a working folder of each account's
     (`instances/<id>/<account>`), as its sleep word's image, cache and logs are one session's, and is told the folder.
   - **Plutonium** is run by hand, headless (`byHand` in the manifest): Play readies its folder and opens it, starting
-    nothing. The launcher also writes `fastrsc-login.txt` there: the login of §5.2 as a file, the world's address and
-    the session's token taken from this Play, every `account=` line it held kept and this character's added; 0600 where
-    the system has modes. Run with no account given, Plutonium reads it as `-launcher` reads standard input, and keeps
-    its user's files in its working directory, its own scripts before the installed ones. Anyone who can read the
-    login file can play its characters until the session is signed out.
+    nothing. Run with no account given, it keeps its user's files in its working directory, its own scripts before the
+    installed ones, and runs every account file there that is enabled.
+  - **Logins are the token alone:** FastRSC's worlds are played with the launcher's token, from the site's sign-in,
+    which expires and renews; no password. The launcher keeps it in `~/FastRSC/.token` (0600 where the system has
+    modes) at each start and sign-in once `~/FastRSC` is there, and at each Play or Script folder; it deletes it at
+    sign-out. Each bot's folder gets `fastrsc-login.txt`, no secret: `address=`, the world last played there, and
+    `token-file=`, the token's file. A bot run from its folder plays that world, every account with the token, read
+    from its file at each login so a renewed one is used: IdleRSC (`Config#getPassword`), APOS
+    (`LauncherLogin#password`), Plutonium (`launcherToken`). Anyone who can read `.token` can play the user's characters
+    until the session is signed out.
+  - **Account files:** the manifest's `accounts` (`idlersc`, `apos`, `plutonium`) names the form of a bot's own; the
+    launcher makes one in its `accounts/` for each of the user's characters of the realms the bot plays that has none,
+    with no password, and never touches one there. A Plutonium account made at a Play is enabled for the character
+    played alone. `scripts` names the folder of the user's own scripts, made when missing.
   - A launcher that knows neither key runs each in its `workdir` as before, so they are apart from it.
 
 ### 5.2 Handing a client its login

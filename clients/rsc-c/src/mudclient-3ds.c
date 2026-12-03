@@ -265,18 +265,7 @@ void mudclient_3ds_open_keyboard(mudclient *mud) {
 
     int keyboard_type = _3DS_KEYBOARD_NORMAL;
 
-    // TODO also for change password
-    if (!mud->logged_in &&
-        ((mud->login_screen == LOGIN_STAGE_EXISTING &&
-          mud->panel_login_existing_user->focus_control_index ==
-              mud->control_login_password) ||
-         (mud->login_screen == LOGIN_STAGE_NEW &&
-          (mud->panel_login_new_user->focus_control_index ==
-               mud->control_register_password ||
-           mud->panel_login_new_user->focus_control_index ==
-               mud->control_register_confirm_password)))) {
-        keyboard_type = _3DS_KEYBOARD_PASSWORD;
-    } else if (mud->show_dialog_offer_x) {
+    if (mud->show_dialog_offer_x) {
         keyboard_type = _3DS_KEYBOARD_NUMPAD;
     }
 

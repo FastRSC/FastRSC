@@ -1,10 +1,11 @@
 package bot;
 
+import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URL;
-import java.net.URLClassLoader;
+import java.io.InputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -14,9 +15,14 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.tools.Diagnostic;
@@ -31,15 +37,20 @@ import javax.tools.ToolProvider;
  * script sets to the folder it is in, else the working directory. Account files are in its {@code
  * accounts}, scripts of the user's own in its {@code scripts}: sources ({@code .java}, compiled
  * here by the Java IdleRSC runs on), compiled classes in their packages' folders ({@code
- * scripts/scripting/idlescript/My.class}), or jars of them; one named as an installed script is
- * used in its place. They are read again whenever the folder has changed, so an edit takes at the
- * script's next start. What one session writes for itself (its cache, logs, the sleep word) stays
- * in the working directory.
+ * scripts/scripting/idlescript/My.class}), or jars of them. They are read once, at start ({@link
+ * #define}), and defined in IdleRSC's own class loader, in the installed scripts' packages, so a
+ * user's script reaches what a stock one does, package-private members included, and one named as
+ * an installed script is used in its place. A loader defines a class once, so an edit takes at the
+ * next start. What one session writes for itself (its cache, logs, the sleep word) stays in the
+ * working directory.
  */
 public final class UserFolder {
   public static final Path PATH = Paths.get(System.getProperty("fastrsc.folder", ""));
   public static final Path ACCOUNTS = PATH.resolve("accounts");
   public static final Path SCRIPTS = PATH.resolve("scripts");
+
+  /** The launcher's login file in the folder: the world's address, the token's file. */
+  public static final Path LOGIN_FILE = PATH.resolve("fastrsc-login.txt");
 
   /**
    * Where the sources are compiled: {@code .compiled/<sha256>}, the SHA-256 of the sources, the
@@ -48,77 +59,163 @@ public final class UserFolder {
    */
   private static final Path COMPILED = PATH.resolve(".compiled");
 
-  private static String seen;
-  private static URL[] urls = new URL[0];
-  private static URLClassLoader loader = loader(urls);
+  private static List<Class<?>> defined = List.of();
 
   private UserFolder() {}
 
-  /** The user's scripts' folders and jars as they are now; none when there are none. */
-  public static synchronized URL[] scriptUrls() {
-    refresh();
-    return urls.clone();
+  /**
+   * The launcher's token, read from the file the login file names ({@code token-file}) at each call,
+   * so a renewed one is used; null when there is none. FastRSC's worlds take no other password.
+   */
+  public static String token() {
+    try {
+      if (!Files.isRegularFile(LOGIN_FILE)) return null;
+      for (String line : Files.readAllLines(LOGIN_FILE, StandardCharsets.UTF_8)) {
+        int eq = line.indexOf('=');
+        if (!line.startsWith("#") && eq > 0 && line.substring(0, eq).trim().equals("token-file")) {
+          String t = Files.readString(Paths.get(line.substring(eq + 1).trim())).trim();
+          return t.isEmpty() ? null : t;
+        }
+      }
+    } catch (IOException | RuntimeException e) {
+      System.out.println("The launcher's token could not be read: " + e);
+    }
+    return null;
+  }
+
+  /** The user's classes {@link #define} defined, in the order defined. */
+  public static synchronized List<Class<?>> defined() {
+    return defined;
   }
 
   /**
-   * A loader of the user's scripts as they are now, over the installed ones: a script class ({@code
-   * scripting.*}) the user's folder holds is the user's, though the install has one of that name;
-   * every other class is the install's. A new one once the folder has changed.
+   * The user's scripts compiled and defined in IdleRSC's class loader: run before any script class
+   * is loaded (Main's first static initializer), since a class an installed one of its name was
+   * loaded before cannot be defined. The jars first, then the classes in the folder, then the
+   * compiled sources, a later one of a name in place of an earlier; each after its superclass and
+   * interfaces among them. One that cannot be defined is left out, its reason printed.
    */
-  public static synchronized URLClassLoader scriptLoader() {
-    refresh();
-    return loader;
+  public static synchronized void define() {
+    if (!Files.isDirectory(SCRIPTS)) return;
+    Map<String, byte[]> classes = new LinkedHashMap<>();
+    try {
+      for (Path jar : jars()) {
+        try (JarFile j = new JarFile(jar.toFile())) {
+          for (JarEntry e : Collections.list(j.entries())) {
+            if (e.getName().endsWith(".class") && !e.getName().contains("META-INF")) {
+              try (InputStream in = j.getInputStream(e)) {
+                classes.put(name(e.getName()), in.readAllBytes());
+              }
+            }
+          }
+        }
+      }
+      read(SCRIPTS, classes);
+      Path compiled = compile();
+      if (compiled != null) read(compiled, classes);
+    } catch (IOException | RuntimeException e) {
+      System.out.println("Your scripts could not be read: " + e);
+      return;
+    }
+    if (classes.isEmpty()) return;
+    Method defineClass;
+    try {
+      defineClass =
+          ClassLoader.class.getDeclaredMethod(
+              "defineClass", String.class, byte[].class, int.class, int.class);
+      defineClass.setAccessible(true);
+    } catch (ReflectiveOperationException | RuntimeException e) {
+      System.out.println(
+          "Your scripts cannot be loaded: this IdleRSC is not allowed to (its jar's Add-Opens): " + e);
+      return;
+    }
+    ClassLoader app = UserFolder.class.getClassLoader();
+    List<Class<?>> done = new ArrayList<>();
+    Map<String, Boolean> state = new LinkedHashMap<>();
+    for (String name : classes.keySet()) {
+      define(name, classes, state, app, defineClass, done);
+    }
+    defined = List.copyOf(done);
+    if (!done.isEmpty()) System.out.println("Loaded " + done.size() + " class(es) of your scripts.");
   }
 
-  private static void refresh() {
+  /** {@code name} defined after its supertypes among {@code classes}; whether it is. */
+  private static boolean define(
+      String name,
+      Map<String, byte[]> classes,
+      Map<String, Boolean> state,
+      ClassLoader app,
+      Method defineClass,
+      List<Class<?>> done) {
+    Boolean s = state.get(name);
+    if (s != null) return s;
+    state.put(name, false);
+    byte[] b = classes.get(name);
     try {
-      String now = fingerprint();
-      if (now.equals(seen)) return;
-      List<URL> u = new ArrayList<>();
-      Path compiled;
-      try {
-        compiled = compile();
-      } catch (CompileFailed e) {
-        // The scripts as they last compiled stay until the sources compile again.
-        seen = now;
-        return;
+      for (String sup : supertypes(b)) {
+        if (classes.containsKey(sup) && !define(sup, classes, state, app, defineClass, done)) {
+          System.out.println("Your " + name + " is left out: its " + sup + " is.");
+          return false;
+        }
       }
-      if (compiled != null) u.add(compiled.toAbsolutePath().toUri().toURL());
-      if (Files.isDirectory(SCRIPTS)) {
-        u.add(SCRIPTS.toAbsolutePath().toUri().toURL());
-        for (Path p : jars()) u.add(p.toAbsolutePath().toUri().toURL());
+      done.add((Class<?>) defineClass.invoke(app, name, b, 0, b.length));
+      state.put(name, true);
+      return true;
+    } catch (InvocationTargetException e) {
+      System.out.println("Your " + name + " is left out: " + e.getCause());
+    } catch (IOException | ReflectiveOperationException | RuntimeException e) {
+      System.out.println("Your " + name + " is left out: " + e);
+    }
+    return false;
+  }
+
+  /** The class file's superclass and interfaces, binary names. */
+  private static List<String> supertypes(byte[] b) throws IOException {
+    DataInputStream in = new DataInputStream(new java.io.ByteArrayInputStream(b));
+    if (in.readInt() != 0xCAFEBABE) throw new IOException("not a class file");
+    in.readUnsignedShort();
+    in.readUnsignedShort();
+    int n = in.readUnsignedShort();
+    String[] utf = new String[n];
+    int[] classAt = new int[n];
+    for (int i = 1; i < n; i++) {
+      int tag = in.readUnsignedByte();
+      switch (tag) {
+        case 1 -> utf[i] = in.readUTF();
+        case 7, 8, 16, 19, 20 -> classAt[i] = in.readUnsignedShort();
+        case 15 -> {
+          in.readUnsignedByte();
+          in.readUnsignedShort();
+        }
+        case 3, 4, 9, 10, 11, 12, 17, 18 -> in.readInt();
+        case 5, 6 -> {
+          in.readLong();
+          i++;
+        }
+        default -> throw new IOException("constant tag " + tag);
       }
-      urls = u.toArray(new URL[0]);
-      loader = loader(urls);
-      seen = now;
-    } catch (IOException | UncheckedIOException e) {
-      System.out.println("Your scripts could not be read: " + e);
+    }
+    in.readUnsignedShort();
+    in.readUnsignedShort();
+    List<String> out = new ArrayList<>();
+    int sup = in.readUnsignedShort();
+    if (sup != 0) out.add(utf[classAt[sup]].replace('/', '.'));
+    int count = in.readUnsignedShort();
+    for (int i = 0; i < count; i++) out.add(utf[classAt[in.readUnsignedShort()]].replace('/', '.'));
+    return out;
+  }
+
+  /** The class files under {@code root} into {@code classes}, by binary name; no jars. */
+  private static void read(Path root, Map<String, byte[]> classes) throws IOException {
+    try (Stream<Path> s = Files.walk(root)) {
+      for (Path p : s.filter(p -> p.toString().endsWith(".class")).sorted().toList()) {
+        classes.put(name(root.relativize(p).toString().replace(File.separatorChar, '/')), Files.readAllBytes(p));
+      }
     }
   }
 
-  private static URLClassLoader loader(URL[] urls) {
-    return new URLClassLoader(urls, UserFolder.class.getClassLoader()) {
-      @Override
-      protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-        if (!name.startsWith("scripting.")) {
-          return super.loadClass(name, resolve);
-        }
-        synchronized (getClassLoadingLock(name)) {
-          Class<?> c = findLoadedClass(name);
-          if (c == null) {
-            try {
-              c = findClass(name);
-            } catch (ClassNotFoundException e) {
-              return super.loadClass(name, resolve);
-            }
-          }
-          if (resolve) {
-            resolveClass(c);
-          }
-          return c;
-        }
-      }
-    };
+  private static String name(String entry) {
+    return entry.substring(0, entry.length() - ".class".length()).replace('/', '.');
   }
 
   private static List<Path> jars() throws IOException {
@@ -129,34 +226,11 @@ public final class UserFolder {
     }
   }
 
-  /** Each file of {@link #SCRIPTS}, its path, size and time: what tells the folder has changed. */
-  private static String fingerprint() throws IOException {
-    if (!Files.isDirectory(SCRIPTS)) return "";
-    StringBuilder b = new StringBuilder();
-    try (Stream<Path> s = Files.walk(SCRIPTS)) {
-      for (Path p : (Iterable<Path>) s.filter(Files::isRegularFile).sorted()::iterator) {
-        b.append(SCRIPTS.relativize(p))
-            .append(' ')
-            .append(Files.size(p))
-            .append(' ')
-            .append(Files.getLastModifiedTime(p).toMillis())
-            .append('\n');
-      }
-    }
-    return b.toString();
-  }
-
-  /** Sources that do not compile, their errors printed. */
-  private static final class CompileFailed extends Exception {
-    private static final long serialVersionUID = 1L;
-  }
-
   /**
-   * The sources compiled as they are now; null when there are none; {@link CompileFailed} when they
-   * do not compile. A compile more than a day old is deleted, which no session started since uses.
+   * The sources compiled; null when there are none or they do not compile, their errors printed. A
+   * compile more than a day old is deleted, which no session started since uses.
    */
-  private static Path compile() throws IOException, CompileFailed {
-    if (!Files.isDirectory(SCRIPTS)) return null;
+  private static Path compile() throws IOException {
     List<Path> sources;
     try (Stream<Path> s = Files.walk(SCRIPTS)) {
       sources =
@@ -202,8 +276,8 @@ public final class UserFolder {
       }
       if (!ok) {
         System.out.println(
-            "Your scripts' sources did not compile: their scripts are as they last compiled.");
-        throw new CompileFailed();
+            "Your scripts' sources did not compile: the scripts in them are left out.");
+        return null;
       }
       try {
         Files.move(tmp, out, StandardCopyOption.ATOMIC_MOVE);

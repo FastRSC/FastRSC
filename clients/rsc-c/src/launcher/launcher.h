@@ -13,8 +13,8 @@
  * address is a ws:// or wss:// URL, or tcp://host:port; the world's RSA key is
  * read from the world itself, from the configs it sends a custom client. The
  * client logs in at once with the token in the password's place, again after
- * a drop, and after a logout its login screen holds the account and token. The
- * token is kept in memory only.
+ * a drop, and after a logout its login screen shows the account and logs in
+ * with the token again. The token is kept in memory only.
  */
 
 struct mudclient;
@@ -39,7 +39,10 @@ struct websocket *launcher_websocket(int fd, char *error, size_t error_size);
 /* The launcher's login made, the first time only: 1 if it was made. */
 int launcher_login_once(struct mudclient *mud);
 
-/* The existing-user login screen, filled with the account and token. */
+/* The login screen, showing the account. */
 void launcher_show_login(struct mudclient *mud);
+
+/* The launcher's login: its account with its token. */
+void launcher_login(struct mudclient *mud);
 
 #endif
