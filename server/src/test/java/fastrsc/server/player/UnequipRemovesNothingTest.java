@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
  * (:118-125), which every equip makes anew (:93-97). A remove request names the item worn when the packet came
  * (ItemUnequip.java:31-89), and its plugin runs in the event pass after the packets (PluginHandler.java:232-305), so an
  * equip of a second item of the id queued before it has put a new item in the slot by then. Likewise
- * {@code CarriedItems.remove} answers -1 for more of a worn item than is worn (CarriedItems.java:114-123). Runs only with
+ * {@code CarriedItems.remove} answers -1 for more of a worn item than is worn (CarriedItems.java:114-123). Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class UnequipRemovesNothingTest {

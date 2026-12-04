@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * holding a key two ticks after that, and the scene at Jagex's pacing. A deliberate deviation (design §2, U188).
  * Upstream's attacked guards wait three ticks before attacking and never search (TouristTrap.java:3024-3054). The desert's
  * lines come two ticks apart, the cart leaving with the player. A deliberate deviation (design §2, U190). On a live
- * Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GuardAttackLiveTest {
 

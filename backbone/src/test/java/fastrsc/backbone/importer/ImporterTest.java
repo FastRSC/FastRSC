@@ -12,6 +12,7 @@ import fastrsc.backbone.bus.Endpoint;
 import fastrsc.backbone.store.PgCharacterStore;
 import fastrsc.server.login.Logins;
 import fastrsc.server.persist.CharacterRow;
+import fastrsc.testing.TestInputs;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -693,14 +694,12 @@ class ImporterTest {
 
     /**
      * The command line on a deployment config: each realm shaped by its world's conf and item definitions, the source
-     * mapped by the config, each name asked on the console, an empty line keeping the old one. Runs only with
+     * mapped by the config, each name asked on the console, an empty line keeping the old one. Needs
      * {@code -Dfastrsc.dataRoot}.
      */
     @Test
     void the_command_line_imports_into_the_configured_realm() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        org.junit.jupiter.api.Assumptions.assumeTrue(root != null && java.nio.file.Files.isDirectory(Path.of(root)),
-                "needs -Dfastrsc.dataRoot");
+        String root = TestInputs.dataRoot().toString();
         Path props = dir.resolve("deployment.properties");
         java.nio.file.Files.writeString(props, String.join("\n", "database.url = " + url, "database.user = postgres",
                 "realms = radium, kimchi", "world.1.name = Uranium", "world.1.realm = radium", "world.1.data_root = " + root,

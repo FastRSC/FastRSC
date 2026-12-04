@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import fastrsc.testing.TestInputs;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -14,19 +15,14 @@ import java.util.Arrays;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /** The authentic client's sleep image format: {@link SleepImage}'s encoder and decoder against upstream's bytes and conversion. */
 class SleepImageTest {
 
-    /** Upstream's checkout, which the build pool ships (.pool-ship). */
-    private static final Path UPSTREAM = Path.of(System.getProperty("user.home"), "projects", "openrsc", "openrsc-upstream", "server");
-
     /** The "ASLEEP" bytes of upstream's source (CaptchaGenerator.java:81), read from it. */
     private static byte[] upstreamAsleep() throws IOException {
-        Path source = UPSTREAM.resolve("src/com/openrsc/server/util/rsc/CaptchaGenerator.java");
-        Assumptions.assumeTrue(Files.isRegularFile(source), "no upstream checkout");
+        Path source = TestInputs.file("server.upstreamServer", "src/com/openrsc/server/util/rsc/CaptchaGenerator.java");
         String text = Files.readString(source, StandardCharsets.UTF_8);
         int at = text.indexOf("return new byte[]{");
         String array = text.substring(at, text.indexOf('}', at));

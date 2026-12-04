@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (R-2a2a13f0, R-d7fde405, R-7f4d0048), where upstream lets the clicked general lead (GoblinDiplomacy.java:61-80),
  * a deliberate deviation (design §2, U221).
  * The armour is taken from the pack on the game thread during the wait, as a death or another plugin would. On a live
- * Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GoblinDiplomacyLiveTest {
 

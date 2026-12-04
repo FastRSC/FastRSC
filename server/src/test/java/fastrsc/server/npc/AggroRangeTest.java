@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * Jagex's UndeadOnes and Rowdy Guards hunt a player from 4 tiles on the turn it becomes one they may hunt that near,
  * whoever moved or by its fight's end, stand at a wall that stops the hunt without holding a walk off, and the guard's
  * catch takes two turns, its line on each, as the recordings show, a deliberate deviation (design §2, U231). Every other type keeps upstream's. Open ground north of Lumbridge, and the
- * undead camp's north-west pen. Runs only with {@code -Dfastrsc.dataRoot}.
+ * undead camp's north-west pen. Needs {@code -Dfastrsc.dataRoot}.
  */
 class AggroRangeTest {
 

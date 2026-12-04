@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -14,6 +13,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -24,7 +24,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -35,16 +34,14 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * {@code ::follow}, the reference's embedded-only test command (reference Admins.java:251, :288-297 and Player.java:2431-2439
  * at {@code b62470c93}), is the test capability's alone: on a world booted from live settings an admin's {@code ::follow}
- * of another player answers nothing and moves nobody, as upstream, which has no such command, does. Runs only with
+ * of another player answers nothing and moves nobody, as upstream, which has no such command, does. Needs
  * {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class FollowLiveTest {
 
     @Test
     void a_live_world_has_no_follow_command(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

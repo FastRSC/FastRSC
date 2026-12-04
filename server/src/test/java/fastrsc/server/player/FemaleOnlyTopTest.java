@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A woman made a man at the appearance screen has her female-only top taken off, and the change goes on
- * (PlayerAppearanceUpdater.java:68-95). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (PlayerAppearanceUpdater.java:68-95). Needs {@code -Dfastrsc.dataRoot}.
  */
 class FemaleOnlyTopTest {
 

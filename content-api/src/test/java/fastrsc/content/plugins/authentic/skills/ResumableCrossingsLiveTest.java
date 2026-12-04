@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * cleared at its end. A record of no crossing is cleared and nothing happens; a player on one of these tiles with no
  * record is never moved. A deliberate deviation (design §2, D-resumable-crossings). On a live Cabbage world (the lava
  * stones are custom locations, {@code location_data: 2}), so tagged {@code cabbage}, over sockets, its tick at 40 ms;
- * runs only with {@code -Dfastrsc.dataRoot}.
+ * needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class ResumableCrossingsLiveTest {

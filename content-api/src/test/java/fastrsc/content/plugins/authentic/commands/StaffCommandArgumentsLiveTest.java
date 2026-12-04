@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (Development.java:765); {@code ::fishingrate} of an unknown spot reads no definition (:834); {@code ::npcfightevent}
  * with no such NPC near reads it (Admins.java:2612); {@code ::quickauction} on a world without the auction house reads
  * its null market (:1199, ActionSender.java:2296). On a live Uranium world, which has no auction house, with its
- * content over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class StaffCommandArgumentsLiveTest {
 

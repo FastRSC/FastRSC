@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test;
  * accounts gives the same answers in the same order, the same joins in the same order, and the same claims and writes,
  * read one at a time or ahead, whatever the store's latencies. The store is the deployment's on a scratch database,
  * each of its answers held back a random while; the game thread is the test's, draining the world's inbox as a live
- * world does. Runs only with {@code -Dfastrsc.dataRoot}.
+ * world does. Needs {@code -Dfastrsc.dataRoot}.
  */
 class LoginPipelineTest {
 

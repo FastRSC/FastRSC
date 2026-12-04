@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The hide-status byte of a 38 to 69 client's privacy packet (Payload69Parser.java:485): stored in the cache unless it is
  * 2 (PlayerSettings.java:63-67, Player.java:582-584) and set again from there at each login (PlayerService.java:69). The
  * player logs in as the custom client and is given 69's profile on the game thread for the one packet, queued there as
- * the connection queues it. On a live world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * the connection queues it. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class HideStatusLiveTest {
 

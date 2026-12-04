@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A morphing ring wielded in the inventory across a relog on a world without the equipment tab: the inventory's load puts
  * each wielded item on in slot order (Inventory.java:45-60), the ring enters the morph (Player.java:3028-3036,
  * :4053-4059), and with no ring in the empty tab (PlayerService.java:282, Player.java:3046-3056) what is wielded behind
- * it shows over the morph. Runs only with {@code -Dfastrsc.dataRoot}.
+ * it shows over the morph. Needs {@code -Dfastrsc.dataRoot}.
  */
 class MorphRingLoginLiveTest {
 

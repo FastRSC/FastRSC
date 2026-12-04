@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * and the quests' demon bosses regain a point every 20 ticks, the unicorns, the imp, the wolves, the hellhound, the guard dog,
  * the bouncer, the rowdy guard and the mercenary captain every 50, and the chicken every 150,
  * a deliberate deviation (design §2, U194).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcRegenerationTest {
 

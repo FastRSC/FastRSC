@@ -1,5 +1,6 @@
 package fastrsc.backbone.importer;
 
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -9,7 +10,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Properties;
-import org.junit.jupiter.api.Assumptions;
 
 /**
  * An upstream-schema SQLite database as the reference creates one at boot (SqliteGameDatabaseConnection.java: the whole
@@ -20,11 +20,10 @@ public final class UpstreamFixture {
 
     private UpstreamFixture() {}
 
-    /** The reference's database directory (server/database), from the build; the test is skipped without it. */
+    /** The reference's database directory (server/database), {@code -Pbackbone.upstreamDatabase}. */
     static Path schemaDir() {
-        String dir = System.getProperty("backbone.upstreamDatabase");
-        Assumptions.assumeTrue(dir != null && Files.isDirectory(Path.of(dir, "sqlite")), "needs -Pbackbone.upstreamDatabase");
-        return Path.of(dir);
+        TestInputs.dir("backbone.upstreamDatabase", "sqlite");
+        return TestInputs.dir("backbone.upstreamDatabase");
     }
 
     /** The SQLite database at {@code file}. */

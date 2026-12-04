@@ -1,7 +1,6 @@
 package fastrsc.server.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
@@ -11,18 +10,18 @@ import fastrsc.server.protocol.ClientProfile;
 import fastrsc.server.protocol.Outbox;
 import fastrsc.server.protocol.ViewGenerator;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /**
  * An impersonating player's skin colour is clamped to the viewer's client's limit, a deliberate deviation (design §2, U56):
  * upstream clamps it to the described player's own client's (GameStateUpdater.java:997, :1005), so a 235 client watching
- * a custom-client player in an NPC's shape could be sent a colour past its five. Runs only with {@code -Dfastrsc.dataRoot}.
+ * a custom-client player in an NPC's shape could be sent a colour past its five. Needs {@code -Dfastrsc.dataRoot}.
  */
 class SkinColourTest {
 
@@ -31,9 +30,7 @@ class SkinColourTest {
 
     @Test
     void a235ViewerIsSentAColourWithinItsOwnLimit() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

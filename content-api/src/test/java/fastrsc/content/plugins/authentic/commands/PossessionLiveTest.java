@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * which stops after the tick it is superseded in, where upstream's runs on beside it (Mob.java:486, :524; U117). A Lain that stops itself, alone in the world, is
  * cleared, so its player is lain no more; upstream's stays set (Mob.java:559, :1016-1018; U118), and {@code ::reset}
  * forgets it (Event.java:634). {@code ::weird} of a Lain possessing an NPC ends after the reset; upstream casts the NPC
- * to a player (Event.java:654; U119). On a live Uranium world with its content over sockets; runs only with
+ * to a player (Event.java:654; U119). On a live Uranium world with its content over sockets; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class PossessionLiveTest {

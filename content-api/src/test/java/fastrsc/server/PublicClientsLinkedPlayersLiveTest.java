@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * at a LAN address, is a webclient-only player's in upstream's words and bans none of the others recorded there, where
  * upstream's {@code LIKE '%0.0.0.0%'} (MySqlQueries.java:176-178) would take them all; a public address links the
  * characters at that address alone, not one at 15.6.7.9, which {@code %5.6.7.9%} takes. A deliberate deviation (design §2, D-public-clients).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class PublicClientsLinkedPlayersLiveTest {

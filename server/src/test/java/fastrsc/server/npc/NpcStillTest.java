@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * their type may not stand on (U246). The other 14 (Yohnus 0 steps in 409,951 ticks, the head wizard 0 in 108,473) stand
  * on their start, Jagex's tile where U248 moves it, their box that tile alone,
  * a deliberate deviation (design §2, U245).
- * The world's NPC phase runs on a seeded Uranium world with no players. Runs only with {@code -Dfastrsc.dataRoot}.
+ * The world's NPC phase runs on a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcStillTest {
 

@@ -3,7 +3,6 @@ package fastrsc.server.login;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import fastrsc.server.protocol.Reference;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +16,6 @@ class RegisterCodeDifferentialTest {
 
     @Test
     void every_code_is_translated_as_the_reference_translates_it() throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
         try (Reference ref = new Reference(Reference.jar())) {
             for (int version : new int[] {14, 38, 74, 92, 93, 127, 135, 177, 178, 203, 204}) {
                 for (int code = -1; code <= 110; code++) {

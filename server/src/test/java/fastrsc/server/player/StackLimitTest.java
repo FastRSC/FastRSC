@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * A stack at 2^31-1: an add that passes it fills the stack and opens a second with the rest, in the inventory
  * (Inventory.java:194-224) and the bank (Bank.java:110-129); a removal of more than the last slot holds goes on through
- * the earlier ones (Inventory.java:251-333). Runs only with {@code -Dfastrsc.dataRoot}.
+ * the earlier ones (Inventory.java:251-333). Needs {@code -Dfastrsc.dataRoot}.
  */
 class StackLimitTest {
 

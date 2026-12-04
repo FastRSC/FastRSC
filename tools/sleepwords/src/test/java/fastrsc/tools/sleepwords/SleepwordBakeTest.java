@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.player.Captcha;
 import fastrsc.server.player.SleepImage;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -20,28 +21,21 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@link SleepwordBake}: a set baked for a word list, read back by upstream's loader, the same for the same seed; the
- * bot's dictionary of a set. With {@code -Psleepwords.archive}, the dictionary of the archive's own pictures is the
- * bot's bundled one.
+ * bot's dictionary of a set; the dictionary of the archive's own pictures ({@code -Psleepwords.archive}) is the bot's
+ * bundled one ({@code -Psleepwords.botDictionary}).
  */
 class SleepwordBakeTest {
 
-    /** Upstream's data root (its conf/server: fonts and words.list), which the build pool ships. */
-    private static final Path UPSTREAM = Path.of(System.getProperty("user.home"), "projects", "openrsc", "openrsc-upstream", "server");
-
-    /** A data root holding upstream's font, or none when the checkout is missing (the JDK's font drawn). */
+    /** A data root holding upstream's font, from its server directory ({@code -Psleepwords.upstreamServer}). */
     private static Path dataRoot(Path dir) throws IOException {
         Path root = dir.resolve("root");
         Path fonts = Files.createDirectories(root.resolve("conf/server/fonts"));
-        Path font = UPSTREAM.resolve("conf/server/fonts/runescape_uf.ttf");
-        if (Files.isRegularFile(font)) {
-            Files.copy(font, fonts.resolve("runescape_uf.ttf"));
-        }
+        Files.copy(TestInputs.file("sleepwords.upstreamServer", "conf/server/fonts/runescape_uf.ttf"), fonts.resolve("runescape_uf.ttf"));
         Files.writeString(root.resolve("conf/server/words.list"), "salmon\ncargo\ntrout\n");
         return root;
     }
@@ -107,7 +101,6 @@ class SleepwordBakeTest {
         assertTrue(err.toString(StandardCharsets.UTF_8).contains("repeats"));
 
         // A colourful set is drawn in upstream's font.
-        Assumptions.assumeTrue(Files.isRegularFile(root.resolve("conf/server/fonts/runescape_uf.ttf")), "no upstream checkout");
         assertEquals(0, SleepwordBake.run(new String[] {"bake", root.toString(), out, "--strategy", "colourful", "--seed", "1",
                 "--custom-only"}, o, e));
         assertEquals(1, SleepwordBake.run(new String[] {"bake", root.toString(), out, "--strategy", "plain", "--seed", "1"}, o, e),
@@ -140,11 +133,9 @@ class SleepwordBakeTest {
      */
     @Test
     void theVerbatimArchiveSetsDictionaryIsTheBotsBundledOne(@TempDir Path dir) throws IOException {
-        String archive = System.getProperty("sleepwords.archive", "");
-        Path bundled = Path.of(System.getProperty("user.home"), "projects", "openrsc", "headless-bot-java", "core", "src", "main",
-                "resources", "sleep", "words.json");
-        Assumptions.assumeTrue(!archive.isEmpty() && Files.isRegularFile(bundled), "no sleepwords.archive or bot checkout");
-        int copied = SleepwordPictures.verbatim(Path.of(archive), dir.resolve("root"));
+        Path archive = TestInputs.dir("sleepwords.archive");
+        Path bundled = TestInputs.file("sleepwords.botDictionary");
+        int copied = SleepwordPictures.verbatim(archive, dir.resolve("root"));
         assertTrue(copied > 8000, copied + " pictures");
         Path out = dir.resolve("dict.properties");
         SleepwordBake.hashes(dir.resolve("root/conf/server/data/sleepwords"), out);
@@ -164,8 +155,8 @@ class SleepwordBakeTest {
     /** Every packet the original servers sent, as the archive holds them, decodes whole and encodes back to its bytes. */
     @Test
     void theArchivesPacketsEncodeAsTheOriginalServersEncodedThem() throws IOException {
-        String archive = System.getProperty("sleepwords.archive", "");
-        Assumptions.assumeTrue(!archive.isEmpty() && Files.isDirectory(Path.of(archive, "RLE.packet.data")), "no sleepwords.archive");
+        TestInputs.dir("sleepwords.archive", "RLE.packet.data");
+        String archive = TestInputs.dir("sleepwords.archive").toString();
         List<String> wrong = new ArrayList<>();
         int n = 0;
         try (Stream<Path> s = Files.list(Path.of(archive, "RLE.packet.data"))) {

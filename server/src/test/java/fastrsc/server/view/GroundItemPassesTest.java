@@ -1,18 +1,17 @@
 package fastrsc.server.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.GroundItem;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * player dropped come into view as their owner's time runs out (GroundItem.java:147-166), each pass testing only the
  * items young enough, in the regions' order (GameStateUpdater.java:1154-1166); and a new client profile's item ids decide
  * again what is shown (GroundItem.java:156-157). The view checks each pass from the log against the walk, and each pass
- * short of a full one against the full one (its test capability). Runs only with {@code -Dfastrsc.dataRoot}.
+ * short of a full one against the full one (its test capability). Needs {@code -Dfastrsc.dataRoot}.
  */
 class GroundItemPassesTest {
 
@@ -35,9 +34,7 @@ class GroundItemPassesTest {
 
     @Test
     void removals_from_the_log_and_items_coming_of_age_go_out_as_the_full_passes_send_them() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);
@@ -175,9 +172,7 @@ class GroundItemPassesTest {
      */
     private static void moving(long seed, int span, int cellMoves, int regionShifts, int viewDistance,
             java.util.function.BiConsumer<Player, java.util.Random> move) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)).override(java.util.Map.of("view_distance", Integer.toString(viewDistance))),

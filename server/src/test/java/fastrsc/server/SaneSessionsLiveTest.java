@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A player leaves the world at its logout's pass, its final row taken as it leaves, and nothing of it runs, is seen or
  * changes after that, however long its final save's commit takes; its account is refused a login until that commit
  * (docs/item-integrity.md §15). A login whose connection closed before its join never joins. Live worlds over sockets
- * as the custom client, a commit held by a lock the test takes on the character's row; runs only with
+ * as the custom client, a commit held by a lock the test takes on the character's row; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")

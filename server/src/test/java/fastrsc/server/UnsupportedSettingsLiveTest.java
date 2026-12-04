@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * What a world booted by a host that drives it (no {@link LiveCheck}) does with a setting this server does not support.
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class UnsupportedSettingsLiveTest {
 
@@ -32,7 +32,7 @@ class UnsupportedSettingsLiveTest {
     /** {@code max_walking_speed} above 1 refuses any boot, with the line a live boot refuses it with. */
     @Test
     void aWalkingSpeedAboveOneRefusesTheBoot(@TempDir Path dir) {
-        // Outside assertThrows, which would take the missing root's TestAbortedException for the wrong exception.
+        // Outside assertThrows, which would take a missing data root's failure for the wrong exception.
         TestWorld.dataRoot();
         ConfigException e = assertThrows(ConfigException.class, () -> LiveWorld.boot(dir, "uranium.conf", Map.of("max_walking_speed", "2")));
         assertEquals("max_walking_speed: 2 is unsupported: this server moves a player one tile a tick", e.getMessage());

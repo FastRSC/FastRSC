@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code systemctl stop}'s SIGTERM to a realm's JVM, the deployment's {@code Main} on a properties file, with
  * {@code stop_countdown_seconds}: its player is sent upstream's update countdown (52, SEND_SYSTEM_UPDATE,
  * ActionSender.java:1976-1980) at once, logged out when it runs out, saved where it stood, and its session freed with the
- * world's instance down; the JVM exits as SIGTERM's 143. Runs only with {@code -Dfastrsc.dataRoot}.
+ * world's instance down; the JVM exits as SIGTERM's 143. Needs {@code -Dfastrsc.dataRoot}.
  */
 class StopCountdownEngineTest {
 

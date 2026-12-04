@@ -27,9 +27,6 @@ public final class DropsExtract {
     public static void main(String[] args) throws Exception {
         Path out = Path.of(args[0]);
         Path jar = ReferenceWorld.jar();
-        if (jar == null) {
-            throw new IllegalArgumentException("no world.referenceJar");
-        }
         StringBuilder b = new StringBuilder();
         b.append("# Upstream's NpcDrops after load() (constants/NpcDrops.java:46-68), which builds the tables in code:\n");
         b.append("# one section per want_openpk_points and want_custom_quests, the only settings it reads.\n");

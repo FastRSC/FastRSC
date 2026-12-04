@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code ::mapoptout} and {@code ::mapoptin}, commands of fastrsc's own, a deliberate deviation (design §2, D-map-opt-out):
  * the user's {@code map_hidden} set and cleared, written to the user and read back at the next login, and the world
  * feed's row of the player flagged opted out while it is set, as it is for upstream's hide status. On a live Uranium
- * world with its feed on, over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * world with its feed on, over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class MapOptOutLiveTest {
 

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * its breath is drawn of U[0, 7] (DragonFireBreath.java:68-69, :93), as every other account's is. Upstream's test of a victim that is the King Black Dragon reads a player's database id
  * (DragonFireBreath.java:73-76, Player.java:3610-3612) and gives that one account 4% of its hits with no draw; fastrsc
  * tests only an NPC victim's id, a deliberate deviation (design §2, U174). On a live Uranium world, the fight started on
- * the game thread; runs only with {@code -Dfastrsc.dataRoot}.
+ * the game thread; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class BreathVictimIdLiveTest {

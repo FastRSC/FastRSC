@@ -11,7 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** An admin's {@code ::swapitem} on a live Uranium world. Runs only with {@code -Dfastrsc.dataRoot}. */
+/** An admin's {@code ::swapitem} on a live Uranium world. Needs {@code -Dfastrsc.dataRoot}. */
 class SwapItemLiveTest {
 
     private static final int ADMIN = 1;

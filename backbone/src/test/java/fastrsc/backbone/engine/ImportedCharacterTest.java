@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A character from upstream's MySQL schema, brought over by the command line's MySQL path on a deployment config, logs
  * in to a Uranium world of the deployment over a real socket and plays: its inventory and skills are what upstream held,
- * it walks, and its logout saves where it went. Runs only with {@code -Dfastrsc.dataRoot}.
+ * it walks, and its logout saves where it went. Needs {@code -Dfastrsc.dataRoot}.
  */
 class ImportedCharacterTest {
 

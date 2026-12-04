@@ -3,7 +3,6 @@ package fastrsc.content.api.model.world;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.content.api.Server;
 import fastrsc.content.api.ServerConfiguration;
@@ -14,11 +13,11 @@ import fastrsc.server.Settings;
 import fastrsc.server.action.Content;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * A scenery's tile has one pending respawn of it, a deliberate deviation (design §2, U237): a rock emptied again before
  * it is back comes back once, its second emptying's time after that emptying, where upstream's events allow many
  * (DelayedEvent.java:12), so it came back on the first's time and was registered again on the second's (World.java:189-198,
- * Functions.java:591-596). On a world image of the data root's Uranium, with no server around it. Runs only with
+ * Functions.java:591-596). On a world image of the data root's Uranium, with no server around it. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class OnePendingRespawnTest {
@@ -43,9 +42,7 @@ class OnePendingRespawnTest {
 
     @BeforeEach
     void boot() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ConfSettings raw = ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(dataRoot.resolve(conf));
         ServerConfig config = ConfigParser.parse(raw, dataRoot, conf);

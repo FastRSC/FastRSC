@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.net.WebSocketClient;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A custom client and a 235 client logging in over TCP, over {@code ws://} and over {@code wss://} on one live world:
- * the same answer, and for the custom client the same packets of the join, in the same order. Runs only with
+ * the same answer, and for the custom client the same packets of the join, in the same order. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class WebSocketLoginTest {
@@ -55,9 +55,7 @@ class WebSocketLoginTest {
 
     @Test
     void custom_and_235_clients_log_in_over_every_transport(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String[] names = {"t1", "w1", "s1", "t2", "w2", "s2"};
         GameServer server = boot(dir, dataRoot, names);
         RsaKeys keys = RsaKeys.load(dataRoot);
@@ -99,9 +97,7 @@ class WebSocketLoginTest {
      */
     @Test
     void tcp_clients_play_beside_ws_and_wss_clients_at_once(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String[] names = {"tc", "t5", "wc", "s5"};
         int[] transports = {0, 0, 1, 2};
         boolean[] rev235 = {false, true, false, true};

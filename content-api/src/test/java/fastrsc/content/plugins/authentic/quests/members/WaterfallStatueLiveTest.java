@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * reward clears all 18 placements, as Jagex's did. Upstream's check and its clearing loop over {@code y} test {@code i},
  * so neither runs (Waterfall_Quest.java:58-64, :798-805), and the statue opens with no runes placed.
  * A deliberate deviation (design §2, U184).
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class WaterfallStatueLiveTest {
 

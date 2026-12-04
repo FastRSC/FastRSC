@@ -4,10 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.net.Frame;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -19,7 +18,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,7 +48,6 @@ class MalformedDifferentialTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
         ref = new Reference(Reference.jar());
         both = new BothParsers(ref);
         KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
@@ -58,17 +55,11 @@ class MalformedDifferentialTest {
         KeyPair pair = g.generateKeyPair();
         keys = new RsaKeys((RSAPublicKey) pair.getPublic(), (RSAPrivateKey) pair.getPrivate());
         both.keys(keys);
-        String dir = System.getProperty("server.jagWords",
-                System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream/server/conf/server");
-        Path conf = Path.of(dir);
-        if (Files.exists(conf.resolve("wordsJag.txt"))) {
-            words = JagWords.load(conf.getParent().getParent());
-            Class<?> util = ref.type("com.openrsc.server.util.rsc.StringUtil");
-            Reference.setStatic(util, "goodwordsJag", words.good());
-            Reference.setStatic(util, "badwordsJag", words.bad());
-        } else {
-            words = JagWords.NONE;
-        }
+        TestInputs.file("server.upstreamServer", "conf/server/wordsJag.txt");
+        words = JagWords.load(TestInputs.dir("server.upstreamServer"));
+        Class<?> util = ref.type("com.openrsc.server.util.rsc.StringUtil");
+        Reference.setStatic(util, "goodwordsJag", words.good());
+        Reference.setStatic(util, "badwordsJag", words.bad());
     }
 
     @AfterAll

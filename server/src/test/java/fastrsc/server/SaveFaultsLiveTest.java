@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * deliberate deviations (design §2, D-failed-save-retried, D-stop-saves-retried).
  * An auction house operation's rows commit with its player's character, in one transaction:
  * a deliberate deviation (design §2, D-auction-operations).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class SaveFaultsLiveTest {

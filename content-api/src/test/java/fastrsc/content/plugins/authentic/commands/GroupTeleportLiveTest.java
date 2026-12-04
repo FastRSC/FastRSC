@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A group teleport moves and tells each player near the staff member once, a deliberate deviation (design §2, U99):
  * upstream walks the region's live player list (Event.java:1327-1350, Region.java:29, :102-104), where a teleport within
  * the region puts the player at its end, so the player is moved and told twice. On a live Uranium world with its content
- * over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GroupTeleportLiveTest {
 

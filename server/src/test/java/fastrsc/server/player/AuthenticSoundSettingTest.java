@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * An authentic client's game setting 3 stores the sound setting as the parser's {@code soundDisabled} field
  * (GameSettingHandler.java:113-114). The 115, 69 and 38 parsers never set that field for index 3
  * (Payload115Parser.java:512-522, Payload69Parser.java:469-481, Payload38Parser.java:469-481), so from those clients it
- * is stored off whatever the packet says; the later parsers copy the value. Runs only with {@code -Dfastrsc.dataRoot}.
+ * is stored off whatever the packet says; the later parsers copy the value. Needs {@code -Dfastrsc.dataRoot}.
  */
 class AuthenticSoundSettingTest {
 

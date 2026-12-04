@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * a deliberate deviation (design §2, U220): "You feel slightly weakened" 3 ticks after "A curse be upon you" (72 of 75 curses in 13 recordings,
  * R-399467a0, R-2115afc0), attack, strength and defence each lowered by 1 + 6% of the current level (225 of 225) and Hits
  * damaged by 1 + 6% of the current Hits (75 of 75), where upstream waits 4 ticks and takes (the maximum + 20) × 5%,
- * rounded up, of each (Zamorak.java:73-93). On a live Uranium world over sockets; runs only with
+ * rounded up, of each (Zamorak.java:73-93). On a live Uranium world over sockets; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class ZamorakCurseLiveTest {

@@ -3,7 +3,6 @@ package fastrsc.content.api.model.world;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.content.api.Server;
 import fastrsc.content.api.ServerConfiguration;
@@ -14,13 +13,13 @@ import fastrsc.server.Settings;
 import fastrsc.server.action.Content;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import fastrsc.world.spawn.SceneryLoc;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +29,7 @@ import org.junit.jupiter.api.Test;
  * {@code World.delayedSpawnObject} (World.java:189-198) as a depletable fishing spot calls it (Fishing.java:376-393): the
  * spot replaced by the depleted rock, then put back after its respawn time, its tile fully blocked again when the call
  * forces it and left open when not. On a world image of the data root's Uranium, with no server around it.
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class DelayedSpawnObjectTest {
 
@@ -40,9 +39,7 @@ class DelayedSpawnObjectTest {
 
     @Test
     void a_respawn_forcing_a_full_block_blocks_the_tile_and_one_not_forcing_it_does_not() throws IOException {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ConfSettings raw = ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(dataRoot.resolve(conf));
         ServerConfig config = ConfigParser.parse(raw, dataRoot, conf);

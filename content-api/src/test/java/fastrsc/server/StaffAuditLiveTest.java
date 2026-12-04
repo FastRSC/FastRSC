@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Every staff command's use writes a staff row and posts its Discord line from the same use,
  * a deliberate deviation (design §2, D-staff-audit): the lookups and the item and stat commands upstream writes no staff row for, those on
  * upstream's Discord ignore list ({@code ::check}, {@code ::pos}, CommandHandler.java:29-124), a command turned off; a
- * player command a staff member types is posted as upstream posts it, and writes no row. Runs only with
+ * player command a staff member types is posted as upstream posts it, and writes no row. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")

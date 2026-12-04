@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * spawn tile plus or minus their type's one radius of the 2001 data, both axes, drawing over the whole square, as the
  * recordings show, a deliberate deviation (design §2, U241).
  * Upstream's spawns on a 2001 spawn tile of their type take that square; the others keep upstream's box and draw. The
- * world's NPC phase runs on a seeded Uranium world with no players, so every NPC roams. Runs only with
+ * world's NPC phase runs on a seeded Uranium world with no players, so every NPC roams. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcRoamRangeTest {

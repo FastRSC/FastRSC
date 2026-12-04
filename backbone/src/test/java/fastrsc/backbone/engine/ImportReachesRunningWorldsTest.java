@@ -33,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * ({@link EmbeddedDeployment}): before it, a player on each world asking to befriend the name is told it is an unknown
  * player; the import, by the command line on Postgres's bus, posts the identity with its rows, the bus's step brings it to
  * both worlds, and at their next tick boundary each world's account index holds it, so the same request adds the friend.
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class ImportReachesRunningWorldsTest {
 

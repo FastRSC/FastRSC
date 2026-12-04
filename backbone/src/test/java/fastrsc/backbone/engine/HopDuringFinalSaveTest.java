@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A hop while the old world's final save is held at its commit: the old world took the row and put the player out of
  * its world at the logout's pass, so it runs, drops and shows nothing of it while the new world refuses the hop; once
  * the commit lands, the new world claims the session and reads that row, and the pack is held once, on the new world.
- * Two Uranium worlds of one realm in one JVM, live; runs only with {@code -Dfastrsc.dataRoot}.
+ * Two Uranium worlds of one realm in one JVM, live; needs {@code -Dfastrsc.dataRoot}.
  */
 class HopDuringFinalSaveTest {
 

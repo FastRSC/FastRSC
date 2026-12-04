@@ -13,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The death log's {@code generic_logs} row on a live Uranium world. Runs only with {@code -Dfastrsc.dataRoot}. */
+/** The death log's {@code generic_logs} row on a live Uranium world. Needs {@code -Dfastrsc.dataRoot}. */
 class DeathLogLiveTest {
 
     private static final int ADMIN = 1;

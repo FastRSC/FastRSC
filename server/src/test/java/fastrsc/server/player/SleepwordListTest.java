@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigException;
 import java.io.IOException;
@@ -13,7 +14,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -66,8 +66,7 @@ class SleepwordListTest {
     /** Upstream's own list passes, so an operator may name it. */
     @Test
     void upstreamsWordsListIsAWordList() {
-        Path list = Path.of(System.getProperty("user.home"), "projects", "openrsc", "openrsc-upstream", "server", "conf", "server", "words.list");
-        Assumptions.assumeTrue(Files.isRegularFile(list), "no upstream checkout");
+        Path list = TestInputs.file("server.upstreamServer", "conf/server/words.list");
         assertEquals(6562, SleepwordList.read(list).size(), "6,562 words, the last line without a newline");
     }
 

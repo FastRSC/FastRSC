@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 /**
  * {@link GameWorld#firstNpc} against the scan of every NPC by index, on Uranium's populated world: NPCs of a few ids crowd
  * the corner of four regions, step and teleport across their edges, are unregistered and added again at the lowest free
- * index, are marked respawning and back, and some are made and never registered; and boxes at the world's edges. Runs only with {@code -Dfastrsc.dataRoot}.
+ * index, are marked respawning and back, and some are made and never registered; and boxes at the world's edges. Needs {@code -Dfastrsc.dataRoot}.
  */
 class FirstNpcTest {
 

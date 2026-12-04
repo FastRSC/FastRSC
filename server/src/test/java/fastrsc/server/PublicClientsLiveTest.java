@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.net.WebSocketClient;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
  * client logged in at that address, which the account keeps; a login from loopback or a peer not trusted with a private
  * address refused, answered 8, unless the account is one of {@code operator_local_accounts}, which logs in operator-local
  * and leaves the account's stored address as it was; the login history records each session and refusal not public as
- * 0.0.0.0. A deliberate deviation (design §2, D-public-clients). Runs only with
+ * 0.0.0.0. A deliberate deviation (design §2, D-public-clients). Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class PublicClientsLiveTest {
@@ -48,9 +48,7 @@ class PublicClientsLiveTest {
 
     @Test
     void every_session_has_a_public_address_or_is_the_operators_own(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("publicclients");
         GameServer server = boot(dir, dataRoot, database);
         RsaKeys keys = RsaKeys.load(dataRoot);

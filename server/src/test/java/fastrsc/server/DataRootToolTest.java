@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.protocol.Reference;
 import java.io.ByteArrayOutputStream;
@@ -78,7 +77,6 @@ class DataRootToolTest {
 
     @Test
     void the_reference_files_the_pair_and_the_operators_files_are_assembled_and_listed() throws Exception {
-        assumeTrue(Reference.jar() != null, "needs -Pserver.referenceJar=<fastrsc-corpus/jars/b62470c93.jar>");
         String reference = Reference.jar().toString();
         Path pair = pair();
         Path words = Files.createDirectories(dir.resolve("words"));

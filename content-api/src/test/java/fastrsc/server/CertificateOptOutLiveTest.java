@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A player who opted out of certificates ({@code cert_optout}, Player.java:4044-4046) in a trade on a live Uranium world,
  * over sockets: a certificate offered by either side is refused with a line to its offerer, and anything else trades
- * (PlayerTradeHandler.java:284-293). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (PlayerTradeHandler.java:284-293). Needs {@code -Dfastrsc.dataRoot}.
  */
 class CertificateOptOutLiveTest {
 

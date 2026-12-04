@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -12,6 +11,7 @@ import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Clans within one world, upstream's own scope, on a live world with clans over sockets (InterfaceOptionHandler.java:356-504,
  * Clan.java, ClanInvite.java): the create's refusals, a create, an invitation blocked by default and by the setting, then
  * sent and accepted, a rank, the settings, the clan list, a kick of the leader by another case of its name, and the
- * last member's leave. Runs only with {@code -Dfastrsc.dataRoot}.
+ * last member's leave. Needs {@code -Dfastrsc.dataRoot}.
  */
 class ClansTest {
 
@@ -238,9 +237,7 @@ class ClansTest {
 
     @Test
     void clans_as_upstream_has_them_within_one_world(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);
@@ -385,9 +382,7 @@ class ClansTest {
      */
     @Test
     void clans_outlive_a_restart_as_upstream_saves_them(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("clans");
         RsaKeys keys = RsaKeys.load(dataRoot);
 
@@ -460,13 +455,11 @@ class ClansTest {
      * An invitation accepted after its inviter has logged out still joins the inviter's clan: the logout unattaches only
      * the member's {@code playerReference} (ClanManager.java:95-104), and the inviter's {@code Player} keeps its clan, which
      * {@code accept} reads (ClanInvite.java:99-108). The members here are told, and the new member gets the clan and its
-     * settings. Runs only with {@code -Dfastrsc.dataRoot}.
+     * settings. Needs {@code -Dfastrsc.dataRoot}.
      */
     @Test
     void an_invitation_accepted_after_its_inviter_logged_out_joins(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         GameServer server = boot(dir, dataRoot, TestPostgres.scratch("clans"), true);
         RsaKeys keys = RsaKeys.load(dataRoot);
         try (Client ann = new Client("ann", server.port(), keys); Client bob = new Client("bob", server.port(), keys);
@@ -504,13 +497,11 @@ class ClansTest {
      * An invitation whose inviter logged out, came back and left its clan as its last member, so the clan is gone, joins
      * nobody when it is accepted, nor the clan the inviter has made since, a deliberate deviation (design §2, U186):
      * upstream's accept adds the invited to the deleted clan the inviter's logged-out {@code Player} still points to
-     * (ClanInvite.java:99-108), which no list or row holds. Runs only with {@code -Dfastrsc.dataRoot}.
+     * (ClanInvite.java:99-108), which no list or row holds. Needs {@code -Dfastrsc.dataRoot}.
      */
     @Test
     void an_invitation_whose_clan_is_gone_joins_nobody(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         GameServer server = boot(dir, dataRoot, TestPostgres.scratch("clans"), true);
         RsaKeys keys = RsaKeys.load(dataRoot);
         try (Client ann = new Client("ann", server.port(), keys); Client bob = new Client("bob", server.port(), keys)) {

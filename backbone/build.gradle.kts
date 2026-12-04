@@ -1,4 +1,4 @@
-import fastrsc.gradle.PathProperty
+import fastrsc.gradle.TestInputs
 
 plugins {
     `java-library`
@@ -34,6 +34,7 @@ dependencies {
     // The importer's MySQL path against a real server: MariaDB, which upstream's own deployment runs (docker-compose.yml).
     testImplementation("ch.vorburger.mariaDB4j:mariaDB4j-core:3.3.1")
     testRuntimeOnly("ch.vorburger.mariaDB4j:mariaDB4j-db-linux64:11.4.5")
+    testImplementation(project(":test-inputs"))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -44,11 +45,6 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing"))
 }
 
-// The reference's schema files the importer's fixture is built from: upstream's own SQLite schema, as the reference
-// creates it at boot (server/database/sqlite).
-val upstreamDatabase = providers.gradleProperty("backbone.upstreamDatabase").orNull?.let(::file)
-// The data root the world-booting tests read (the root build declares it).
-val dataRoot = providers.gradleProperty("fastrsc.dataRoot").orNull
 // On the data volume beside the checkouts where there is one (~/projects/openrsc/fastrsc-data), else in the build.
 val dataVolume = file(System.getProperty("user.home") + "/projects/openrsc/fastrsc-data")
 val mariadbDir = providers.gradleProperty("backbone.mariadbDir")
@@ -66,12 +62,13 @@ dependencies {
 
 // The deliberately long runs, tagged "soak" (RandomKillTest, SoakTest), are left out of `test`: `soakTest` runs them.
 fun Test.backboneTest() {
-    // The box's memory is shared: one embedded Postgres per test JVM, small buffers, a small heap. The tests that boot
-    // worlds run only against a data root (-Pfastrsc.dataRoot=<dir>), with a heap for two worlds (-Pfastrsc.testHeap).
-    maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("384m")
+    // The box's memory is shared: one embedded Postgres per test JVM, small buffers. The tests that boot worlds read a
+    // data root (-Pfastrsc.dataRoot=<dir>, the root build), with a heap for two worlds (-Pfastrsc.testHeap, 1536m).
+    maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("1536m")
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
-    PathProperty.declare(this, "backbone.upstreamDatabase", upstreamDatabase,
-        file(System.getProperty("user.home") + "/projects/openrsc/fastrsc-reference/server/database")) { withPathSensitivity(PathSensitivity.RELATIVE) }
+    // The reference's schema files the importer's fixture is built from: upstream's own SQLite schema, as the reference
+    // creates it at boot (server/database/sqlite), -Pbackbone.upstreamDatabase.
+    TestInputs.declare(this, "backbone.upstreamDatabase") { withPathSensitivity(PathSensitivity.RELATIVE) }
     // The embedded MariaDB's binaries (unpacked once, 370 MB) and each test JVM's data directory: on the data volume.
     systemProperty("backbone.mariadbDir", mariadbDir.get())
     // backbone.mariadbBase: an installed MariaDB 11.4 to run instead of MariaDB4j's linux-amd64 binaries (a build-pool
@@ -82,12 +79,9 @@ fun Test.backboneTest() {
             "fastrsc.soak.heap", "fastrsc.soak.dir")) {
         providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
     }
-    // The tests that boot worlds in JVMs of their own (KilledWorld) run them on the deployment's jar, which only they
-    // read and only with a data root: then it is built first and its classes are the input. A jar left in build/libs by
-    // an earlier build of other sources is never what they run.
-    if (dataRoot != null) {
-        inputs.files(tasks.named("fatJar")).withPropertyName("deploymentJar").withNormalizer(ClasspathNormalizer::class)
-    }
+    // The tests that boot worlds in JVMs of their own (KilledWorld) run them on the deployment's jar: it is built first and
+    // its classes are the input. A jar left in build/libs by an earlier build of other sources is never what they run.
+    inputs.files(tasks.named("fatJar")).withPropertyName("deploymentJar").withNormalizer(ClasspathNormalizer::class)
 }
 
 tasks.test {
@@ -98,7 +92,7 @@ tasks.test {
 }
 
 tasks.register<Test>("soakTest") {
-    description = "The kill-at-a-random-tick and soak runs; they need -Pfastrsc.dataRoot."
+    description = "The kill-at-a-random-tick and soak runs, on the data root (-Pfastrsc.dataRoot)."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath

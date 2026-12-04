@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The exploit hunt's load findings against upstream's code, each now bounded: live worlds over sockets as the custom
- * client, the flood sent as the hunt sent it. Runs only with {@code -Dfastrsc.dataRoot}.
+ * client, the flood sent as the hunt sent it. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class UpstreamLoadLiveTest {

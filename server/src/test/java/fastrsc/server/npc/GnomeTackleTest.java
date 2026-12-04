@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  * A gnome baller whose tackle is called off roams and takes its step that tick, a
  * deliberate deviation (design §2, U150): upstream's {@code setRoaming} forgets the target (NpcBehavior.java:457-461),
  * the test after it throws on the null (:293), and the NPC's step that tick is skipped (Npc.java:975-977,
- * GameStateUpdater.java:1318-1320). Runs only with {@code -Dfastrsc.dataRoot}.
+ * GameStateUpdater.java:1318-1320). Needs {@code -Dfastrsc.dataRoot}.
  */
 class GnomeTackleTest {
 

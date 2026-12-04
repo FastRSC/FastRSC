@@ -2,13 +2,13 @@ package fastrsc.harness.deployment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.harness.compare.OfflineDiff;
 import fastrsc.harness.replay.ReplayDriver;
 import fastrsc.harness.rrec.Rec;
 import fastrsc.harness.rrec.RrecReader;
 import fastrsc.server.login.RsaKeys;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -36,7 +36,8 @@ import org.junit.jupiter.api.Test;
  * against the recording on every world (bytes, digests, the bus, saved characters) and on the deployment's rows (the
  * clans' among them), and the two replays the same.
  *
- * <p>Runs only with {@code -Pfastrsc.dataRoot=<data root> -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}.
+ * <p>Reads the data root ({@code -Pfastrsc.dataRoot}) and runs the deployment's jar ({@code :backbone:fatJar}, or
+ * {@code -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}).
  */
 class SocialReplayTest {
 
@@ -45,12 +46,8 @@ class SocialReplayTest {
 
     @Test
     void global_chat_and_clans_across_worlds_record_and_replay_the_same_in_this_jvm_and_a_fresh_one() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        String jarName = System.getProperty("fastrsc.deploymentJar");
-        assumeTrue(root != null && jarName != null && Files.isDirectory(Path.of(root)) && Files.isRegularFile(Path.of(jarName)),
-                "needs -Pfastrsc.dataRoot and -Pfastrsc.deploymentJar");
-        Path dataRoot = Path.of(root);
-        Path jar = Path.of(jarName);
+        Path dataRoot = TestInputs.dataRoot();
+        Path jar = TestInputs.file("fastrsc.deploymentJar");
         Path work = Files.createTempDirectory("social-replay");
         try (LocalPostgres pg = LocalPostgres.start()) {
             Path recorded = work.resolve("recorded");

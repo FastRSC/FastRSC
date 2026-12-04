@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The login's gear check on a live Cabbage world ({@code Player.checkEquipment2}, Player.java:1047-1115): what the max
- * levels no longer meet is told of and taken off. Runs only with {@code -Dfastrsc.dataRoot}.
+ * levels no longer meet is told of and taken off. Needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class LoginGearCheckCabbageLiveTest {

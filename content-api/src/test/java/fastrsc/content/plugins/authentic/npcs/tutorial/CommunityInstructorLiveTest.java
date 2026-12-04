@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The Community Instructor's second menu left unanswered ends the dialogue, a deliberate deviation (design §2, U12): upstream
  * looks the answer -1 up in its options and throws (CommunityInstructor.java:55, :79, :132). On a live Uranium world with
- * its content and the test capability over sockets, the throw logged; runs only with {@code -Dfastrsc.dataRoot}.
+ * its content and the test capability over sockets, the throw logged; needs {@code -Dfastrsc.dataRoot}.
  */
 class CommunityInstructorLiveTest {
 

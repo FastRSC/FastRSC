@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code RegularPlayer}'s party and clan commands, deliberate deviations (design §2, U16, U17): each returns where upstream throws
  * on no party or clan or no argument (RegularPlayer.java:83, :537, :669, :768, :779, :796), and {@code ::clankick} tests
  * the clan's kick setting where upstream reads index 3 of its three (:565, Clan.java:18). On a live Uranium world with
- * clans, its content and the test capability over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * clans, its content and the test capability over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class RegularPlayerLiveTest {
 

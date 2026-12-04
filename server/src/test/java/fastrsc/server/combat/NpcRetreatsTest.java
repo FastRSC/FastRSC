@@ -9,7 +9,7 @@ import fastrsc.server.model.Npc;
 import fastrsc.world.spawn.NpcLoc;
 import org.junit.jupiter.api.Test;
 
-/** {@code Retreats.npcData}'s last entry, the PK bot at {@code PKBOT_MEDIUM_RETREATS} (Retreats.java:85, Constants.java:117). Runs only with {@code -Dfastrsc.dataRoot}. */
+/** {@code Retreats.npcData}'s last entry, the PK bot at {@code PKBOT_MEDIUM_RETREATS} (Retreats.java:85, Constants.java:117). Needs {@code -Dfastrsc.dataRoot}. */
 class NpcRetreatsTest {
 
     private static final int PKBOT = 816;

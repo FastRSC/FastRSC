@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
  * the bytes a line made for that player alone gives: readers of every client version, colour and setting, senders
  * muted, mods, ignored, and from another world. Each run below is upstream's loop with a message encoded once a reader,
  * then the phase, over players made alike from one seed; the bytes, the game log rows and what throws must agree.
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class GlobalChatDeliveryTest {
 

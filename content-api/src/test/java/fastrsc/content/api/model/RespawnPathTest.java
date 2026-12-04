@@ -1,7 +1,6 @@
 package fastrsc.content.api.model;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.content.api.Server;
 import fastrsc.content.api.ServerConfiguration;
@@ -13,13 +12,13 @@ import fastrsc.server.action.Content;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.Npc;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import fastrsc.world.spawn.NpcLoc;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
@@ -34,7 +33,7 @@ import org.junit.jupiter.api.Test;
  * waypoints, which the NPC's queue holds; upstream's could hold 51 (Path.java:201-205), as a path from the box widened by
  * 12 (WalkingQueue.java:96-101) can be, but no such NPC stands there. The NPC then walks the longest, one waypoint a
  * tick, to the tile before its spawn, which the search leaves out of the path (AStarPathfinder.java:118-133). On world
- * images of the data root's confs, with no server around them. Runs only with {@code -Dfastrsc.dataRoot}.
+ * images of the data root's confs, with no server around them. Needs {@code -Dfastrsc.dataRoot}.
  */
 class RespawnPathTest {
 
@@ -54,9 +53,7 @@ class RespawnPathTest {
     }
 
     private static void longest(String conf) throws IOException {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(java.nio.file.Path.of(root)), "needs -Dfastrsc.dataRoot");
-        java.nio.file.Path dataRoot = java.nio.file.Path.of(root);
+        java.nio.file.Path dataRoot = TestInputs.dataRoot();
         ConfSettings raw = ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(dataRoot.resolve(conf));
         ServerConfig config = ConfigParser.parse(raw, dataRoot, conf);
         Settings settings = Settings.read(raw, config.game().gameTick(), true);

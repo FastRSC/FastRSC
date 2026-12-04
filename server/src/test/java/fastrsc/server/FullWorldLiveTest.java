@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * :2166-2168), leaving the player loaded with its events started (LoginRequest.java:139-140, Player.java:2077-2090) and
  * in no world list, so the logout stage never takes it (Server.java:731-732). Here such a login is refused "world is
  * full" (14), a deliberate deviation (design §2, U233).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class FullWorldLiveTest {
 

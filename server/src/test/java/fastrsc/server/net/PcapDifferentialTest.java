@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,7 +25,6 @@ class PcapDifferentialTest {
 
     @Test
     void a_session_records_as_upstreams_pcap_logger_records_it(@TempDir Path logs) throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
         String server = "pcapdiff" + ProcessHandle.current().pid();
         Path upstreamRoot = Path.of("logs", "pcaps", server);
         List<Path> made = new ArrayList<>();

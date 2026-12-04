@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The saves a hand-over's link asks for (docs/item-integrity.md §13): the two players are saved together at the next
  * pass, a deliberate deviation (design §2, D-handovers-saved-together). Upstream makes no such save, so it writes the
- * row and does nothing to the player that upstream's save does. Runs only with {@code -Dfastrsc.dataRoot}.
+ * row and does nothing to the player that upstream's save does. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class HandoverLinkLiveTest {

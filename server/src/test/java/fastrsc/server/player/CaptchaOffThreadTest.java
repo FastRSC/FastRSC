@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 /**
  * A generated sleep word is drawn and encoded off the game thread: the draws are made where the screen is sent, in
  * upstream's order, and the frame goes out in its place among the tick's others, so every byte is what drawing it there
- * sends. Runs only with {@code -Dfastrsc.dataRoot}.
+ * sends. Needs {@code -Dfastrsc.dataRoot}.
  */
 class CaptchaOffThreadTest {
 

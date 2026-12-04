@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * in the world and its account free; a throw at a departure's step still takes the player out of everything; a final
  * save whose store call throws, or whose row cannot be built, is the same row asked again until it commits, the account
  * fenced until then; nothing made for a departed player runs. Every structure of the world is checked to agree on who is
- * in it at every tick's end ({@code LiveWorld}). Live worlds over sockets as the custom client; runs only with
+ * in it at every tick's end ({@code LiveWorld}). Live worlds over sockets as the custom client; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")

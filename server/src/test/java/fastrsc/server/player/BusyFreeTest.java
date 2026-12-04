@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  * A player owning a second script stays busy when one frees it, and a menu open lets it out only while it owns no other:
  * a deliberate deviation (design §2, D-menu-cancel-keeps-busy). Upstream's {@code setBusy(false)}, a menu's cancel and a
  * timed refusal free it whatever runs (Player.java:2671-2677), and {@code canLogout} lets any player with a menu open out
- * (Player.java:819-821). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (Player.java:819-821). Needs {@code -Dfastrsc.dataRoot}.
  */
 class BusyFreeTest {
 

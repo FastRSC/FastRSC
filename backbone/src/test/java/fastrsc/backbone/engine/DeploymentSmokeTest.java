@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * into world 1 and adds Bob, who shows online on world 2 (status 4, its name); she sends him a private message, which
  * world 2 delivers; she hops (logs out of world 1, then logs into world 2, answered already logged in until world 1's
  * final save has committed), finds Bob online on her own world (6) and logs out. Both worlds' tick times are taken over
- * the run. Runs only with {@code -Dfastrsc.dataRoot=<a data root>}; {@code -Dfastrsc.smoke.out=<file>} keeps the report,
+ * the run. Needs {@code -Dfastrsc.dataRoot=<a data root>}; {@code -Dfastrsc.smoke.out=<file>} keeps the report,
  * {@code -Dfastrsc.smoke.seconds} keeps both players online longer after the hop.
  */
 class DeploymentSmokeTest {

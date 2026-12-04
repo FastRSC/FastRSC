@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.backbone.Pg;
 import fastrsc.backbone.TcpProxy;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -402,7 +403,8 @@ class RandomKillTest {
     void each_path_killed_at_a_random_tick_stores_each_item_as_it_promises(@TempDir Path dir) throws Exception {
         int rounds = Integer.getInteger("fastrsc.kill.rounds", 2 * KINDS.size());
         int workers = Integer.getInteger("fastrsc.kill.workers", 1);
-        Deployed.assumeDataRoot();
+        // On the test's own thread: a missing data root's skip (-Pfastrsc.public) thrown on another fails the test.
+        TestInputs.dataRoot();
         long seed = Long.getLong("fastrsc.kill.seed", System.nanoTime());
         long minutes = Long.getLong("fastrsc.kill.minutes", 0);
         long until = minutes == 0 ? Long.MAX_VALUE : System.nanoTime() + TimeUnit.MINUTES.toNanos(minutes);

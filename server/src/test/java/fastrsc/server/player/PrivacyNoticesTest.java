@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The private-message block's notice to every world: the first change in a tick at once, the setting as it then stands
  * at the player's message pass if it changed again: a deliberate deviation (design §2, D-privacy-notices). Upstream
- * tells every change (PlayerSettings.java:56-62), one a packet. Runs only with {@code -Dfastrsc.dataRoot}.
+ * tells every change (PlayerSettings.java:56-62), one a packet. Needs {@code -Dfastrsc.dataRoot}.
  */
 class PrivacyNoticesTest {
 

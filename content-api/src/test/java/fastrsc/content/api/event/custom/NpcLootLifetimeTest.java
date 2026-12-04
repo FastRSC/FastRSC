@@ -1,7 +1,6 @@
 package fastrsc.content.api.event.custom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.content.api.Server;
 import fastrsc.content.api.ServerConfiguration;
@@ -13,11 +12,11 @@ import fastrsc.server.action.Content;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.Npc;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +26,7 @@ import org.junit.jupiter.api.Test;
  * The hourly NPC loot event's NPCs live their lifetime in minutes, a deliberate deviation (design §2, U44): upstream hands the
  * loot event milliseconds (HourlyNpcLootEvent.java:46), which it multiplies again as minutes in {@code int}
  * (NpcLootEvent.java:156, :170), so a lifetime of two minutes wraps negative and its NPCs go at once. On a world image of
- * the data root's Uranium, with no server around it. Runs only with {@code -Dfastrsc.dataRoot}.
+ * the data root's Uranium, with no server around it. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcLootLifetimeTest {
 
@@ -36,9 +35,7 @@ class NpcLootLifetimeTest {
 
     @Test
     void twoMinutesLastTwoMinutes() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ConfSettings raw = ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(dataRoot.resolve(conf));
         ServerConfig config = ConfigParser.parse(raw, dataRoot, conf);

@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * Upstream rolls only once the path is done (NpcBehavior.java:158); Jagex's NPCs roll on through an idle walk, a walk the
  * roll starts replacing the one under way, so they change course in mid-walk at the idle chance, as the recordings show,
  * a deliberate deviation (design §2, U193).
- * The world's NPC phase runs on a seeded Uranium world with no players, so every NPC roams. Runs only with
+ * The world's NPC phase runs on a seeded Uranium world with no players, so every NPC roams. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcWanderTest {

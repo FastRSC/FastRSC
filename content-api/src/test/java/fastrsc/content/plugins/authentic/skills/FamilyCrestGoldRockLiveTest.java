@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
  * a deliberate deviation (design §2, U238): before Boot has told of the gold (stage 6) "There is currently no ore
  * available in this rock" after the swing, and from stage 6 on, and once the quest is done, the rock is mined, where
  * upstream's test compares the rock's ore with its id, never holds, and mines it at any stage (Mining.java:193). On a
- * live Uranium world over sockets, its tick at 40 ms; runs only with {@code -Dfastrsc.dataRoot}.
+ * live Uranium world over sockets, its tick at 40 ms; needs {@code -Dfastrsc.dataRoot}.
  */
 class FamilyCrestGoldRockLiveTest {
 

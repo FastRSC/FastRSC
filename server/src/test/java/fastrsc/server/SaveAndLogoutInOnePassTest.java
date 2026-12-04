@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -15,6 +14,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A player's save and its logout save in one pass, as an autosave and a logout in one tick queue them: the pass holds
  * both (PlayerSaveRequest.java:85-98) in the order its shuffle gives, and each pair either way round writes the player
  * and releases its session once, no save refused as a write after the release. Eight players, so the shuffle puts the
- * logout first for some of them. Runs only with {@code -Dfastrsc.dataRoot}.
+ * logout first for some of them. Needs {@code -Dfastrsc.dataRoot}.
  */
 class SaveAndLogoutInOnePassTest {
 
@@ -44,9 +44,7 @@ class SaveAndLogoutInOnePassTest {
 
     @Test
     void a_save_and_a_logout_save_in_one_pass_release_the_session_once(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

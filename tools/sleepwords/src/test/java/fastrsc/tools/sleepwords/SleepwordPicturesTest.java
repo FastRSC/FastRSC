@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.player.Captcha;
 import fastrsc.server.player.SleepImage;
+import fastrsc.testing.TestInputs;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,7 +18,6 @@ import java.util.Random;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -193,8 +193,8 @@ class SleepwordPicturesTest {
     /** The real archive, into a scratch data root: every written picture is proven, and the counts are printed. */
     @Test
     void theArchivesPicturesAreProvenAgainstTheOriginals(@TempDir Path dir) throws IOException {
-        String archive = System.getProperty("sleepwords.archive", "");
-        Assumptions.assumeTrue(!archive.isEmpty() && Files.isDirectory(Path.of(archive, "png")), "no sleepwords.archive");
+        TestInputs.dir("sleepwords.archive", "png");
+        String archive = TestInputs.dir("sleepwords.archive").toString();
         String out = System.getProperty("sleepwords.out", "");
         SleepwordPictures.Report report = SleepwordPictures.run(Path.of(archive), out.isEmpty() ? dir : Path.of(out));
         report.print(System.out);

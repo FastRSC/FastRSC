@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
@@ -26,6 +25,7 @@ import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.persist.StaffIndex;
 import fastrsc.server.rng.Streams;
 import fastrsc.server.social.Backbone;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -54,7 +54,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and mutes another, whose cache on world Two takes the mute, so it binds there at once and world Two's logout save
  * writes what world One wrote. A staff member of the commanding one's rank or above is refused a ban and a mute wherever
  * it is. And what a world's staff commands look up, its account index and its staff index, follows the other worlds:
- * a character made there, a rename made there, a rename by the account tools. Runs only with
+ * a character made there, a rename made there, a rename by the account tools. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class StaffAcrossWorldsLiveTest {
@@ -125,9 +125,7 @@ class StaffAcrossWorldsLiveTest {
     }
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return LiveRoot.of(Path.of(root));
+        return LiveRoot.of(TestInputs.dataRoot());
     }
 
     private static int count(String text, String line) {

@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Lighting logs stops failing at level 35, where upstream's stops at 60 (Formulae.java:602-604, :349-360): Jagex's
  * lights from level 40 on never failed in the recordings, a deliberate deviation (design §2, U211). Each light is a
  * tinderbox used on logs on the player's tile (custom opcode 53), each on a tile of its own. On a live Uranium world
- * over sockets, its tick at 40 ms, under ContentLiveWorld's boot seed; runs only with {@code -Dfastrsc.dataRoot}.
+ * over sockets, its tick at 40 ms, under ContentLiveWorld's boot seed; needs {@code -Dfastrsc.dataRoot}.
  */
 class FiremakingRateLiveTest {
 

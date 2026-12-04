@@ -1,4 +1,8 @@
-import fastrsc.gradle.PathProperty
+import fastrsc.gradle.TestInputs
+import fastrsc.gradle.TestInputsPlugin
+
+// A missing test input fails the test that reads it, or skips it with -Pfastrsc.public (buildSrc's TestInputsPlugin).
+apply<TestInputsPlugin>()
 
 // Test JVMs per test task, side by side: -Pfastrsc.testForks, -Pfastrsc.testForks.<project> for one project, or
 // -Pfastrsc.testForks.<project>.<task> for one task (1 by default, since the box's memory is shared; a build-pool builder
@@ -53,13 +57,12 @@ for ((path, first) in longClasses) {
     }
 }
 
-// The data root the world-booting suites of these projects read (-Pfastrsc.dataRoot=<dir>): its files by their paths
-// inside it are the tests' input (buildSrc's PathProperty), so a copy of it elsewhere hits the same cached results.
+// The data root the world-booting suites of these projects read (-Pfastrsc.dataRoot=<dir>, buildSrc's TestInputs): its
+// files by their paths inside it are the tests' input, so a copy of it elsewhere hits the same cached results.
 for (p in listOf(":server", ":content-api", ":harness", ":backbone")) {
     project(p) {
-        val dataRoot = providers.gradleProperty("fastrsc.dataRoot").orNull?.let(::file)
         tasks.withType<Test>().matching { it.name != "differentialTest" }.configureEach {
-            PathProperty.declare(this, "fastrsc.dataRoot", dataRoot, null) { withPathSensitivity(PathSensitivity.RELATIVE) }
+            TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
         }
     }
 }

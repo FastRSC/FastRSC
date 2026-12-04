@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The feed as the map service reaches it: its settings, its token, its frames over HTTP, and a reader that stops reading,
- * which the game thread never waits for. Runs only with {@code -Dfastrsc.dataRoot}.
+ * which the game thread never waits for. Needs {@code -Dfastrsc.dataRoot}.
  */
 class WorldFeedServedTest {
 

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the plugin runs, and a plugin that takes its trigger's item without looking makes its product from nothing: the cape
  * dye takes the cape, ignores the answer and gives the dyed cape (InvUseOnItem.java:297-305). Here the plugin does not
  * start when its trigger's item is no longer held, a deliberate deviation (design §2, U178). On a live Uranium world over
- * sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class SameTickTakenItemLiveTest {
 

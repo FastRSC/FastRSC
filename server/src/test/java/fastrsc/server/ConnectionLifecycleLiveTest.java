@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A connection's life as a world keeps it: counted against its host from its admission to its close, as Netty registers
  * every channel before it unregisters it (RSCConnectionHandler.java:125-151); forgotten once it has closed and nothing of
  * it waits, as upstream keeps nothing of a channel past its unregistering (World.java:895-916); and closed when the server
- * asks, whether or not its peer still reads. Runs only with {@code -Dfastrsc.dataRoot=<a data root>}.
+ * asks, whether or not its peer still reads. Needs {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class ConnectionLifecycleLiveTest {
 

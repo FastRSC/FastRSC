@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * waypoints, the tile the player-blocking test last looked at, the facing and its flag. {@link #upstream} is that loop as
  * fastrsc ran it before, kept here to compare with. Thousands of walks in each player-blocking mode, each to a point
  * and to an entity, from tiles among Lumbridge's, Draynor's and Varrock's walls, with other players standing on some of
- * the steps, near and far, many past the 50 waypoints, some by the world's edges and off them (a check there throws). Runs only with {@code -Dfastrsc.dataRoot}.
+ * the steps, near and far, many past the 50 waypoints, some by the world's edges and off them (a check there throws). Needs {@code -Dfastrsc.dataRoot}.
  */
 class WalkingFullPathTest {
 

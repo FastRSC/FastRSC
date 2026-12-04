@@ -2,6 +2,7 @@ package fastrsc.world.reference;
 
 import fastrsc.harness.replay.DataRoots;
 import fastrsc.harness.replay.TargetServer;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
@@ -40,9 +41,14 @@ public final class ReferenceWorld implements AutoCloseable {
         this.bootMillis = bootMillis;
     }
 
+    /** The reference jar, {@code -Pworld.referenceJar}. */
     public static Path jar() {
-        String jar = System.getProperty("world.referenceJar", "");
-        return jar.isEmpty() ? null : Path.of(jar);
+        return TestInputs.file("world.referenceJar");
+    }
+
+    /** Upstream's server directory, {@code -Pworld.upstreamServer}. */
+    public static Path upstreamServer() {
+        return TestInputs.dir("world.upstreamServer");
     }
 
     /** The data root both servers load from: the reference jar's {@code data/} plus the world configs. */
@@ -53,7 +59,7 @@ public final class ReferenceWorld implements AutoCloseable {
         Path marker = root.resolve(".extracted-from");
         if (!Files.isRegularFile(marker) || !Files.readString(marker).equals(sha)) {
             extract(jar, root);
-            Path upstream = Path.of(System.getProperty("world.upstreamServer"));
+            Path upstream = upstreamServer();
             for (String conf : CONFS) {
                 Path into = root.resolve(conf);
                 if (!Files.exists(into)) {

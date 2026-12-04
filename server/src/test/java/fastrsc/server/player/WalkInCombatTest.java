@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * once the opponent has swung three times, and before that it is refused with a message. Any other walk opcode in combat
  * returns there, with no message, no reset and no path (:90-92). The client sends a walk to an entity in front of every
  * click on an NPC, a player, an object or a ground item (mudclient.java:17532-17565), so such a click in a fight must not
- * end it. Runs only with {@code -Dfastrsc.dataRoot}.
+ * end it. Needs {@code -Dfastrsc.dataRoot}.
  */
 class WalkInCombatTest {
 

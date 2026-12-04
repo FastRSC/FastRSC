@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -35,15 +35,13 @@ import org.junit.jupiter.api.io.TempDir;
  * settings (no test capability, so {@code not_built} contains), two players in, one sends a line of chat while a seam
  * the chat handler reads refuses as a gap would, then as an {@link Unreachable} guard would. Each refusal is logged with
  * the player and the packet, under its own name and count; only that packet's action fails. Both players stay in, both
- * go on being sent their ticks, and the ticks go on. Runs only with {@code -Dfastrsc.dataRoot=<a data root>}.
+ * go on being sent their ticks, and the ticks go on. Needs {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class NotBuiltLiveTest {
 
     @Test
     void a_live_world_contains_a_not_built_packet_and_ticks_on(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

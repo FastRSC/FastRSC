@@ -1,3 +1,5 @@
+import fastrsc.gradle.TestInputs
+
 plugins {
     application
 }
@@ -15,6 +17,7 @@ dependencies {
     // ConfigException, which a word list that is not one is refused with.
     implementation(project(":world"))
 
+    testImplementation(project(":test-inputs"))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -43,8 +46,12 @@ tasks.register<JavaExec>("bake") {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
-    // The archive itself, for the proof over every file: -Psleepwords.archive=<rsc-captcha-archives>/rscplus-replay-sleepwords.
-    providers.gradleProperty("sleepwords.archive").orNull?.let { systemProperty("sleepwords.archive", it) }
+    // The archive itself, for the proof over every file (-Psleepwords.archive=<rsc-captcha-archives>/rscplus-replay-sleepwords);
+    // upstream's server directory, for its font (-Psleepwords.upstreamServer); the bot's bundled dictionary of the
+    // archive's pictures (-Psleepwords.botDictionary). Each has a default (buildSrc's TestInputs).
+    TestInputs.declare(this, "sleepwords.archive") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    TestInputs.declare(this, "sleepwords.upstreamServer") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    TestInputs.declare(this, "sleepwords.botDictionary") { withPathSensitivity(PathSensitivity.NONE) }
     providers.gradleProperty("sleepwords.out").orNull?.let { systemProperty("sleepwords.out", it) }
     testLogging {
         showStandardStreams = true

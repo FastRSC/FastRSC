@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Moderator is refused in any case and under any alias, a player's own {@code ::rename} renames no one as upstream's
  * (RegularPlayer.java:181-182, :237-242), and an Admin's {@code ::rename} gives it, the account then logging in by it.
  * A deliberate deviation (design §2, D-admin-only-names).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class AdminOnlyNamesLiveTest {
 

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * an Admin holds for good, are refused or skipped, the player named by {@code ::muteall} on every path, a target not online
  * here on its stored mute as the store holds it; one they could give is changed as upstream changes it. And an address
  * that names no host relates no one for {@code ::muteall}: the player is webclient-only, muted alone, a deliberate deviation (design §2, D-related-addresses).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class SanctionReachLiveTest {

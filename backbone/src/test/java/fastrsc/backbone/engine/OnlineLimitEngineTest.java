@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The online limit on a running world, over real sockets (docs/2026-11-27-users-and-accounts.md, The online limit): a
  * user with a limit of two plays two characters, one by the game password and one by the website's login token, and a
- * third login of theirs is answered 6, "You may only use 1 character at once."; a logout lets it in. Runs only with
+ * third login of theirs is answered 6, "You may only use 1 character at once."; a logout lets it in. Needs
  * {@code -Dfastrsc.dataRoot}. A limit per person, a deliberate deviation (design §2, D-online-limit).
  */
 class OnlineLimitEngineTest {

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The stat restoration's packets (StatRestorationEvent.java:56, :119-121, :130-141): each restored level as a single stat
  * update to a client that takes one; to one that does not, from 110 down (ClientLimitations.java:181-183), no packet per
- * level and every stat once after a pass that restored any. Runs only with {@code -Dfastrsc.dataRoot}.
+ * level and every stat once after a pass that restored any. Needs {@code -Dfastrsc.dataRoot}.
  */
 class StatRestoreTest {
 

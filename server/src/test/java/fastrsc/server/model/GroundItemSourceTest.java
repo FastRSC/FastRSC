@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /**
  * An item a player dropped keeps the player while it is in the world and only its character's id once it has left: the
  * item, its removal event and the world's log of removals do not keep a logged-out player's state, and a take after the
- * logout is still the character's hand-over, unlinked to a save. Runs only with {@code -Dfastrsc.dataRoot}.
+ * logout is still the character's hand-over, unlinked to a save. Needs {@code -Dfastrsc.dataRoot}.
  */
 class GroundItemSourceTest {
 

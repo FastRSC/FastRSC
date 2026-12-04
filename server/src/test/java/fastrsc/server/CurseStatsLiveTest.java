@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
  * each stat set with no packet, then every stat sent once after the loop (MonkZamorak.java:24-35, SkeletonMage.java:24-35,
  * SalarinTheTwistedDrain.java:36-47; Skills.java:106-113). The player logs in as the custom client and is given 69's
  * profile and frames on the game thread for the one curse, whose frames are read off its outbox there. On a live Uranium
- * world; runs only with {@code -Dfastrsc.dataRoot}.
+ * world; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class CurseStatsLiveTest {

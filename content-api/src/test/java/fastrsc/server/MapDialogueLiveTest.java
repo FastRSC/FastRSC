@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The world feed marks where each line over a head came from, on a live Uranium world over sockets: a line typed in
  * public chat (ChatHandler.java:55-73) is not the feed's dialogue, and is the one line its chat carries; Morgan's
  * lines (Functions.java:657-678) and the player's side of the talk (Functions.java:292-312) are dialogue, and none of
- * them is chat. Runs only with {@code -Dfastrsc.dataRoot}.
+ * them is chat. Needs {@code -Dfastrsc.dataRoot}.
  */
 class MapDialogueLiveTest {
 

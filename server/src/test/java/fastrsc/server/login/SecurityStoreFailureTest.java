@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * questions are not kept, a deliberate deviation (design §2, D-security-details-unkept)): each screen opens, a cancel
  * sends nothing, and a contact detail of null fails the packet as upstream's {@code maxLenString} throwing on it does
  * (DataConversions.java:198-205): the player is asked to leave once any fight ends, "Malformed packet!"
- * (PayloadProcessorManager.java:166-168, Player.java:2515-2525). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (PayloadProcessorManager.java:166-168, Player.java:2515-2525). Needs {@code -Dfastrsc.dataRoot}.
  */
 class SecurityStoreFailureTest {
 

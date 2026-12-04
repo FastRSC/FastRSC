@@ -1,4 +1,4 @@
-import fastrsc.gradle.PathProperty
+import fastrsc.gradle.TestInputs
 
 plugins {
     application
@@ -25,6 +25,7 @@ dependencies {
     // ExtraDrawTest runs the server's NPC phase on a world the data root's conf builds.
     testImplementation(project(":server"))
     testImplementation(project(":world"))
+    testImplementation(project(":test-inputs"))
 
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -48,14 +49,17 @@ application {
 
 tasks.test {
     useJUnitPlatform()
-    maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("512m")
+    maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("1536m")
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED", "-XX:MaxMetaspaceSize=1g")
-    // The deployment tests run only with a data root (the root build) and a deployment jar (:backbone:fatJar):
-    // -Pfastrsc.dataRoot=<dir> -Pfastrsc.deploymentJar=<jar>, with -Pfastrsc.testHeap=1536m for two worlds per replay.
-    // The jar's classes are the input. In a run that also builds it, the tests start after it, which is also what
-    // Gradle's check of a task reading another's output asks, and only then is the jar's presence checked.
+    // The deployment tests read the data root (-Pfastrsc.dataRoot, the root build) and run a deployment's jar: the one
+    // -Pfastrsc.deploymentJar=<jar> names, else :backbone:fatJar's, built first. The heap (-Pfastrsc.testHeap) holds two
+    // worlds per replay. The jar's classes are the input. In a run that also builds a named one, the tests start after
+    // it, which is also what Gradle's check of a task reading another's output asks, and only then is its presence checked.
     mustRunAfter(":backbone:fatJar")
-    PathProperty.declare(this, "fastrsc.deploymentJar", providers.gradleProperty("fastrsc.deploymentJar").orNull?.let(::file), null) {
+    if (!providers.gradleProperty("fastrsc.deploymentJar").isPresent) {
+        dependsOn(":backbone:fatJar")
+    }
+    TestInputs.declare(this, "fastrsc.deploymentJar", rootDir.resolve("backbone/build/libs/fastrsc-deployment.jar")) {
         withNormalizer(ClasspathNormalizer::class)
     }
     providers.gradleProperty("fastrsc.deployment.keep").orNull?.let { systemProperty("fastrsc.deployment.keep", it) }

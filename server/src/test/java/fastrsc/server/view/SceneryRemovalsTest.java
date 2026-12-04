@@ -2,19 +2,18 @@ package fastrsc.server.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.WorldObject;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import fastrsc.world.spawn.SceneryLoc;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * A viewer standing in its cell while objects in its view are removed: the scenery and boundary removals the passes take
  * from the world's log of removals, and those they walk the view's sets for once the log no longer holds them all, go
  * out in the sets' order, as the walk of upstream's {@code LinkedHashSet} sends them (GameStateUpdater.java:1059-1076).
- * The view checks each pass from the log against the walk itself (its test capability). Runs only with
+ * The view checks each pass from the log against the walk itself (its test capability). Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class SceneryRemovalsTest {
@@ -34,9 +33,7 @@ class SceneryRemovalsTest {
 
     @Test
     void removals_from_the_log_and_from_the_walk_go_out_in_the_sets_order() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

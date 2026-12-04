@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
  * a deliberate deviation (design §2, U231). Jagex's answer: reachable, 0.72 at 3 tiles and 0.82 at 4, 0.09 at 5; a player moving within 4 for two
  * ticks or more 0.003 and 0.002; at the undead camp's safespot, the turn after the player's fight ends, 0.62 at 3 and 0.51
  * at 4, against 0.02 to 0.03 at other lags; a hunt frozen at a fence 0.000; other aggressive types pooled 0.03 at 2 to
- * 5. Bounds are wide; the player's moves come from a seeded {@link Random}. Runs only with {@code -Dfastrsc.dataRoot}.
+ * 5. Bounds are wide; the player's moves come from a seeded {@link Random}. Needs {@code -Dfastrsc.dataRoot}.
  */
 class AggroRangeRatesTest {
 

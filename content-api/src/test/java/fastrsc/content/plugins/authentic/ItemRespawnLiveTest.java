@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * How long a world spawn's ground item stays gone once taken, counted in ticks from the tick it is gone to the tick it
  * shows again, as the recordings count them. On a live Uranium world over sockets, its tick at 40 ms and its durations on
- * 640 ms ticks, one player; runs only with {@code -Dfastrsc.dataRoot}.
+ * 640 ms ticks, one player; needs {@code -Dfastrsc.dataRoot}.
  */
 class ItemRespawnLiveTest {
 

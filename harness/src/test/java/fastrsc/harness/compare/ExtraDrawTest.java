@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.harness.Leases;
 import fastrsc.harness.rrec.DigestFrame;
@@ -21,6 +20,7 @@ import fastrsc.server.player.PlayerTick;
 import fastrsc.server.rng.Purpose;
 import fastrsc.server.rng.Streams;
 import fastrsc.server.view.ViewUpdater;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  * as {@code digest()} gives them to a replay. The clean run is the recording, written with its rows summarised as the
  * reference's recorder writes them; in the other, one NPC's {@code npc-roam-start} stream draws once more in tick
  * {@link #EXTRA}. The comparison stops at that tick and names the purpose; the clean run's rows, as a replay with
- * {@code --out} writes them, then name the stream and its first differing draw. Runs only with
+ * {@code --out} writes them, then name the stream and its first differing draw. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class ExtraDrawTest {
@@ -52,9 +52,7 @@ class ExtraDrawTest {
     Path dir;
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
+        return TestInputs.dataRoot();
     }
 
     private static NpcAi ai(GameWorld world) {

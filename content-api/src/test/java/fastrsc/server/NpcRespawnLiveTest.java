@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * How long a killed NPC stays away, counted in ticks from the tick its removal shows to the tick it shows again, as the
  * recordings count them. On a live Uranium world over sockets, its tick at 40 ms and its durations on 640 ms ticks
- * (ServerConfiguration.scaledGameMs), one player, who kills the NPC; runs only with {@code -Dfastrsc.dataRoot}. A type the
+ * (ServerConfiguration.scaledGameMs), one player, who kills the NPC; needs {@code -Dfastrsc.dataRoot}. A type the
  * recordings give Jagex's ticks stays away its base cut by the world's players, a deliberate deviation (design §2, U242),
  * where upstream's NpcDefs.json seconds stand for every type (Npc.java:840).
  */

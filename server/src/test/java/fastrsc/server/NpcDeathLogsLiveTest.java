@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * feed's row for a valuable drop naming a loot owner who is not in the world, as {@code new Player(world, hash)} names
  * one (Player.java:462-466, Npc.java:344-350); and an NPC with no drop table, whose listeners are cleared with its
  * removal (Npc.java:420-426), so an NPC loot event's prize on it is not given (Npc.java:371-373). Uranium, every rolled
- * drop valuable (its ratio is 0, DropTable.java:266-292). NPCs are killed until one's roll drops an item. Runs only with
+ * drop valuable (its ratio is 0, DropTable.java:266-292). NPCs are killed until one's roll drops an item. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcDeathLogsLiveTest {

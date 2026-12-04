@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (upstream 3: CooksAssistant.java:87); the piranhas 7 and 8 with the fish food taken at once (upstream 3 and 3, the food
  * last: ErnestTheChicken.java:81-87); Sir Prysin 5 and 5, Silverlight given in the tick the keys are taken (upstream 3,
  * 3, 3, the keys first: DemonSlayer.java:706-715); the Shield of Arrav book 4 after each long line (upstream 3:
- * ShieldOfArrav.java:483-510). On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * ShieldOfArrav.java:483-510). On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class QuestMessageWaitsLiveTest {
 

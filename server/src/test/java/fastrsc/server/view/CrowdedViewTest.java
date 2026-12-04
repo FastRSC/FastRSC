@@ -2,17 +2,16 @@ package fastrsc.server.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -23,7 +22,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 300 players in one viewer's view, a deliberate deviation (design §2, U45): the view never passes the client's count,
  * 255 for the custom client and 251 for an authentic one, the count it sends never wraps, and the players past it wait,
- * unsent, until others leave. Runs only with {@code -Dfastrsc.dataRoot}.
+ * unsent, until others leave. Needs {@code -Dfastrsc.dataRoot}.
  */
 class CrowdedViewTest {
 
@@ -39,9 +38,7 @@ class CrowdedViewTest {
 
     /** The crowd of 300 about a viewer of {@code profile}, null for the default, whose view holds {@code cap}. */
     private static void crowd(fastrsc.server.protocol.ClientProfile profile, int cap, int offsetBits) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

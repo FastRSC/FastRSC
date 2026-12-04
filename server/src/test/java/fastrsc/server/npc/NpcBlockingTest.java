@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * onto a tile another NPC holds or past a mob beside a diagonal; an idle walk or a retreat that a mob blocks waits and steps
  * on once the tile frees, or steps along the axis with the more of the walk left, or else the other, and keeps its wait
  * when a roll's walk would only wait too, as the recordings show,
- * a deliberate deviation (design §2, U230). Cows on an open field north of Lumbridge. Runs only with
+ * a deliberate deviation (design §2, U230). Cows on an open field north of Lumbridge. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcBlockingTest {

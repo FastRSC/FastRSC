@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * What a shop packet costs: a stackable bought or sold in any amount counts the stock a fixed number of times, and
  * works out a price only where it changes, at the prices upstream adds up one by one (InterfaceShopHandler.java:101-118,
- * :268-280). Runs only with {@code -Dfastrsc.dataRoot}.
+ * :268-280). Needs {@code -Dfastrsc.dataRoot}.
  */
 class ShopCostTest {
 

@@ -3,7 +3,6 @@ package fastrsc.server.view;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
@@ -11,12 +10,12 @@ import fastrsc.server.model.Npc;
 import fastrsc.server.model.player.Item;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import fastrsc.world.spawn.NpcLoc;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
@@ -29,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * the viewer out (GameStateUpdater.java:211-226, :88-91); here he is removed once and the tick's packets are those of
  * Biggum merely walking out of view, a deliberate deviation (design §2, U19). The give is the item landing in the inventory, as Radimus's
  * (LegendsQuestSirRadimusErkle.java:478-485) and CombatOdyssey's (CombatOdyssey.java:51-55) do, on the Uranium world
- * with Coleslaw's two settings this reads. Runs only with {@code -Dfastrsc.dataRoot}.
+ * with Coleslaw's two settings this reads. Needs {@code -Dfastrsc.dataRoot}.
  */
 class InvisibleNpcLeavingTest {
 
@@ -53,7 +52,7 @@ class InvisibleNpcLeavingTest {
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)).override(Map.of("want_invisible_npcs", "true", "want_combat_odyssey", "true")),
                 dataRoot, conf);
-        assumeTrue(config.custom().wantInvisibleNpcs() && config.custom().wantCombatOdyssey(), "the overrides took");
+        assertTrue(config.custom().wantInvisibleNpcs() && config.custom().wantCombatOdyssey(), "the overrides took");
         WorldImage image = WorldImage.build(dataRoot, config);
         GameWorld world = new GameWorld(config, image, Streams.seeded(1), 0, config.game().gameTick());
         SkillTable skills = SkillTable.of(config);
@@ -140,9 +139,7 @@ class InvisibleNpcLeavingTest {
     }
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
+        return TestInputs.dataRoot();
     }
 
     /** The payload of the first frame of {@code opcode}, each frame a u16 length counting itself and the opcode. */

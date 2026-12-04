@@ -128,6 +128,10 @@ final class AuctionWorlds implements AutoCloseable {
         on.put(name, world);
         clients.put(name, c);
         until(() -> on(world, g -> player(g, name) != null), name + " in world " + world);
+        // The join stamps the login on the character in a write of its own, which the player's being in the world does not
+        // wait for (World.java:678): a test that takes the row's version as its baseline takes it once that write has landed.
+        long stamp = on(world, g -> player(g, name).loginStamp);
+        until(() -> Pg.one(url, "SELECT last_login_ws FROM characters WHERE id = " + character(name)) == stamp, name + "'s login stamp stored");
         keepAlive(c);
         return c;
     }

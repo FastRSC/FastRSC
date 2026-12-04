@@ -1,7 +1,7 @@
 # The build and its tests on GitHub's runners, with nothing that is not public: no data root, no recordings, no secrets.
-# What the tests need that a runner does not have, they skip (README.md, "Building"): the suites that boot a world (no
-# -Pfastrsc.dataRoot), the ones that read upstream's checkout or the reference server's schema, the rscplus archives'
-# oracle and the differential tests against the reference's jar.
+# -Pfastrsc.public skips the tests whose inputs a runner does not have (README.md, "Building"): the suites that boot a
+# world, the ones that read upstream's checkout, the reference server's schema or jar, the archived sleep words and the
+# rscplus archives. The build ends with the list of what it skipped and for want of what.
 name: CI
 
 on:
@@ -31,7 +31,7 @@ jobs:
           java-version-file: .tool-versions
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Build
-        run: ./gradlew build --continue -Pfastrsc.testForks=2
+        run: ./gradlew build --continue -Pfastrsc.testForks=2 -Pfastrsc.public
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -56,7 +56,7 @@ jobs:
       # :web:check runs the module's tests and, through :web:frontend:check, the pages' npm ci, lint, type check and
       # unit tests (node --test); :web:build bundles the pages into the jar.
       - name: Build
-        run: ./gradlew :web:build --continue
+        run: ./gradlew :web:build --continue -Pfastrsc.public
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,7 +83,7 @@ jobs:
         env:
           CHROMIUM: google-chrome
           CHROMIUM_FLAGS: --no-sandbox
-        run: ./gradlew :web:browserTest
+        run: ./gradlew :web:browserTest -Pfastrsc.public
       - name: Captures and reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

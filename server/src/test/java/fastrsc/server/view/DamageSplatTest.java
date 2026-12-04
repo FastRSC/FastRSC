@@ -3,33 +3,30 @@ package fastrsc.server.view;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.Mob;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 /**
  * A damage splat below 0, as {@code ::hp} raising the hits sets one (Admins.java:1370): the update carries it as a byte,
- * as upstream writes the {@code Damage} it holds (GameStateUpdater.java:804-811). Runs only with {@code -Dfastrsc.dataRoot}.
+ * as upstream writes the {@code Damage} it holds (GameStateUpdater.java:804-811). Needs {@code -Dfastrsc.dataRoot}.
  */
 class DamageSplatTest {
 
     @Test
     void a_damage_below_zero_is_sent_and_none_is_not() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Morgan's "Our little village has been dreadfully ravaged by an evil vampire", 65 characters enciphered in 38 bytes,
  * waits 3 ticks before his next line, as Jagex's did in 9 of 9 recorded (R-399ce04f, R-6fd06357),
  * a deliberate deviation (design §2, U215); upstream waits 4 for a line of 65 characters (Functions.java:1148-1150).
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LineWaitLiveTest {
 

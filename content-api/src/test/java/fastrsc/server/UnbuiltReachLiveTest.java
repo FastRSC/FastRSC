@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Rows B6 and B1 of {@code docs/unbuilt.md} on a live Uranium world, over a socket, as the player each row names: a
- * tutorial skip's global chat notice, and any player's certificate opt-out. Runs only with {@code -Dfastrsc.dataRoot}.
+ * tutorial skip's global chat notice, and any player's certificate opt-out. Needs {@code -Dfastrsc.dataRoot}.
  */
 class UnbuiltReachLiveTest {
 

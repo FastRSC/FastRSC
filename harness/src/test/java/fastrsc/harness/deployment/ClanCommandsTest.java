@@ -2,9 +2,9 @@ package fastrsc.harness.deployment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.RsaKeys;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -14,7 +14,6 @@ import java.net.Socket;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
  * refused and then let in, {@code ::clankick} and {@code ::g}. The world is the deployment jar's engine and content in a
  * class loader of their own, booted as a world on its own on a scratch database of an embedded Postgres.
  *
- * <p>Runs only with {@code -Pfastrsc.dataRoot=<data root> -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}.
+ * <p>Reads the data root ({@code -Pfastrsc.dataRoot}) and runs the deployment's jar ({@code :backbone:fatJar}, or
+ * {@code -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}).
  */
 class ClanCommandsTest {
 
@@ -39,16 +39,13 @@ class ClanCommandsTest {
 
     @Test
     void clan_and_global_commands_on_one_world(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        String jarName = System.getProperty("fastrsc.deploymentJar");
-        assumeTrue(root != null && jarName != null && Files.isDirectory(Path.of(root)) && Files.isRegularFile(Path.of(jarName)),
-                "needs -Pfastrsc.dataRoot and -Pfastrsc.deploymentJar");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
+        Path jar = TestInputs.file("fastrsc.deploymentJar");
         RsaKeys keys = RsaKeys.load(dataRoot);
         System.setProperty("log4j.shutdownHookEnabled", "false");
         System.setProperty("log4j2.disable.jmx", "true");
         try (LocalPostgres pg = LocalPostgres.start(); URLClassLoader loader = new URLClassLoader("clan-commands",
-                new URL[] {Path.of(jarName).toUri().toURL()}, ClassLoader.getPlatformClassLoader())) {
+                new URL[] {jar.toUri().toURL()}, ClassLoader.getPlatformClassLoader())) {
             Class<?> host = loader.loadClass("fastrsc.server.WorldHost");
             Class<?> server = loader.loadClass("fastrsc.server.GameServer");
             Map<String, String> overrides = new TreeMap<>(Map.of("server_port", "0", "server_name", "commands",

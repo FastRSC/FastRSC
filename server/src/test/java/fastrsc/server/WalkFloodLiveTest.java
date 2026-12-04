@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
  * One walk packet of 30,000 steps, its first far off ({@code Walking.addStep}, which leaves out the passes past a full
  * path that would only repeat the one before), costs a live world a tick like any other, in each player-blocking mode;
  * upstream's loop walks a pass a tile from the 50th waypoint to every step (Path.java:49-164), about 3,000 a step here.
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class WalkFloodLiveTest {

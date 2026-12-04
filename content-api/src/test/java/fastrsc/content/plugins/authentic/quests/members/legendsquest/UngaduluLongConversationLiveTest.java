@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * stack after about 4,000 answers and the conversation ends. On a live Uranium world with its content, the conversation
  * opened and closed over a socket. The 10,000 answers are given on the game thread, as the reply's handler records one
  * (MenuReplyHandler.java:11-30), and the dialogue's waits are run out by the player's event pass alone, since a tick
- * each would take the world some 170,000 ticks. Runs only with {@code -Dfastrsc.dataRoot}.
+ * each would take the world some 170,000 ticks. Needs {@code -Dfastrsc.dataRoot}.
  */
 class UngaduluLongConversationLiveTest {
 

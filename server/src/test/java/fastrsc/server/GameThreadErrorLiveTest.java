@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * An {@code Error} from work handed back to the game thread, here a store answer's completion: upstream's login executor
  * logs whatever its pass throws and runs the next pass (LoginExecutor.java:56-73), so the ticks go on and a stop still
- * saves. On a live Uranium world, whose completions come through the inbox; runs only with {@code -Dfastrsc.dataRoot}.
+ * saves. On a live Uranium world, whose completions come through the inbox; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class GameThreadErrorLiveTest {

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A banker's coin deposit into a full bank that holds no coins keeps the coins in the pack, with the bank interface's
  * line (Bank.java:569-571), a deliberate deviation (design §2, U173): upstream takes them from the pack, then its bank's
  * add refuses a new stack (Bankers.java:376-387, Bank.java:76-78), and the coins are gone. On a live Uranium world with
- * the coin bank on, over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * the coin bank on, over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class CoinBankLiveTest {
 

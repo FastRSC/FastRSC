@@ -1,4 +1,4 @@
-import fastrsc.gradle.PathProperty
+import fastrsc.gradle.TestInputs
 
 plugins {
     `java-library`
@@ -16,6 +16,7 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.18")
 
     testImplementation(project(":harness"))
+    testImplementation(project(":test-inputs"))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -26,11 +27,6 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing"))
 }
 
-// The reference jar and upstream's server directory the differential tests compare against. Without
-// them the differential tests are skipped.
-val referenceJar = providers.gradleProperty("world.referenceJar").orNull?.let(::file)
-val upstreamServer = providers.gradleProperty("world.upstreamServer").orNull?.let(::file)
-
 tasks.test {
     useJUnitPlatform {
         excludeTags("differential")
@@ -38,14 +34,15 @@ tasks.test {
     maxHeapSize = "512m"
 }
 
-// A JVM that boots the reference: one at a time, since the box's memory is shared. The jar by its bytes, the
-// server directory by its files' paths inside it (buildSrc's PathProperty).
+// A JVM that boots the reference: one at a time, since the box's memory is shared. The reference jar and upstream's server
+// directory it compares against (-Pworld.referenceJar, -Pworld.upstreamServer, buildSrc's TestInputs): the jar by its
+// bytes, the server directory by its files' paths inside it.
 fun <T> T.bootsReference() where T : Task, T : JavaForkOptions {
     maxHeapSize = "1536m"
-    jvmArgs("--enable-native-access=ALL-UNNAMED", "-XX:MaxMetaspaceSize=512m")
-    PathProperty.declare(this, "world.referenceJar", referenceJar, null) { withPathSensitivity(PathSensitivity.NONE) }
-    PathProperty.declare(this, "world.upstreamServer", upstreamServer,
-        file(System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream/server")) { withPathSensitivity(PathSensitivity.RELATIVE) }
+    // A target's close lists the JVM's virtual threads through jdk.internal.vm's thread containers (harness TargetServer).
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-XX:MaxMetaspaceSize=512m", "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
+    TestInputs.declare(this, "world.referenceJar") { withPathSensitivity(PathSensitivity.NONE) }
+    TestInputs.declare(this, "world.upstreamServer") { withPathSensitivity(PathSensitivity.RELATIVE) }
     systemProperty("world.dataRoot", layout.buildDirectory.dir("reference-data").get().asFile.absolutePath)
     systemProperty("world.logDir", layout.buildDirectory.dir("reference-logs").get().asFile.absolutePath)
 }

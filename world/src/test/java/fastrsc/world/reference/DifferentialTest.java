@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +25,6 @@ abstract class DifferentialTest {
 
     @Test
     void imageMatchesReference() throws Exception {
-        Assumptions.assumeTrue(ReferenceWorld.jar() != null, "no world.referenceJar");
         Path root = ReferenceWorld.dataRoot();
         try (ReferenceWorld ref = ReferenceWorld.boot(conf(), Map.of())) {
             ConfSettings settings = settings(ref, root, conf());
@@ -39,7 +37,7 @@ abstract class DifferentialTest {
             long warm = (System.nanoTime() - t0) / 1_000_000;
 
             ImageDiff d = new ImageDiff(ref);
-            d.all(settings, config, image, ImageDiff.upstreamConfigFields(Path.of(System.getProperty("world.upstreamServer"))));
+            d.all(settings, config, image, ImageDiff.upstreamConfigFields(ReferenceWorld.upstreamServer()));
             System.out.printf("%s: reference boot %d ms (%s); fastrsc image %d ms cold, %d ms warm; %d problems %s%n",
                     conf(), ref.bootMillis(), referenceLoadTimes(ref), cold, warm, image.problems().size(),
                     image.problems().subList(0, Math.min(5, image.problems().size())));

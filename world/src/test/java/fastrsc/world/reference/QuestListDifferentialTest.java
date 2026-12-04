@@ -9,7 +9,6 @@ import fastrsc.world.quests.QuestList;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +24,6 @@ abstract class QuestListDifferentialTest {
 
     @Test
     void questListMatchesReference() throws Exception {
-        Assumptions.assumeTrue(ReferenceWorld.jar() != null, "no world.referenceJar");
         Path root = ReferenceWorld.dataRoot();
         try (ReferenceWorld ref = ReferenceWorld.boot(conf(), Map.of())) {
             ServerConfig config = ConfigParser.parse(DifferentialTest.settings(ref, root, conf()), root, conf());

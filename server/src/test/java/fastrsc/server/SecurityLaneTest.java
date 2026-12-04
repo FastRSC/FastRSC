@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -16,6 +15,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -45,7 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
  * every connection not marked custom takes, LoginPacketHandler.java:746-951) the same, with the bytes its branch writes
  * before; and the
  * contact details answered as for an account with none and not kept, the account bans, the legacy salt and an IP mute at a login (SecuritySettingsHandler.java:75-84,
- * :105-172; LoginRequest.java:150-156, :254-268). Runs only with {@code -Dfastrsc.dataRoot}.
+ * :105-172; LoginRequest.java:150-156, :254-268). Needs {@code -Dfastrsc.dataRoot}.
  */
 class SecurityLaneTest {
 
@@ -54,9 +54,7 @@ class SecurityLaneTest {
 
     @Test
     void a_password_changes_recovery_is_set_and_recovers_nothing(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);
@@ -192,8 +190,7 @@ class SecurityLaneTest {
 
     @Test
     void contact_details_bans_a_legacy_salt_and_an_ip_mute(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
+        String root = TestInputs.dataRoot().toString();
         // The data root's files, linked into one of the test's own, so its ipmutes.txt is the test's.
         Path dataRoot = dir.resolve("root");
         Files.createDirectories(dataRoot);

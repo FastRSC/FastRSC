@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * the tile its NPC never stepped from, the one centre its idle stays all fit, the 2001 spawn of the type paired with it,
  * or rsc-config's tile where the recordings agree; the spawn starts and respawns there, its box moved with it,
  * a deliberate deviation (design §2, U248).
- * The world is a seeded Uranium world with no players. Runs only with {@code -Dfastrsc.dataRoot}.
+ * The world is a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcSpawnTileTest {
 

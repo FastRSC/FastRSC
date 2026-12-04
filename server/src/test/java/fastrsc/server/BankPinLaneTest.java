@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -16,13 +15,13 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.DataInputStream;
 import java.io.OutputStream;
 import java.net.Socket;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
@@ -34,15 +33,13 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The login executor's bank PIN requests on a live world: asked for on the game thread as content's script asks, each
  * processed by a later pass with its bcrypt off the game thread, its outcome on the player once {@code processed()}
- * (BankPinChangeRequest.java:44-121, BankPinVerifyRequest.java:43-77). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (BankPinChangeRequest.java:44-121, BankPinVerifyRequest.java:43-77). Needs {@code -Dfastrsc.dataRoot}.
  */
 class BankPinLaneTest {
 
     @Test
     void a_pin_is_set_checked_changed_and_removed(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

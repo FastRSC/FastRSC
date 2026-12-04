@@ -10,6 +10,7 @@ import fastrsc.backbone.Deployment;
 import fastrsc.backbone.Fixtures;
 import fastrsc.backbone.Pg;
 import fastrsc.backbone.bus.Endpoint;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -39,7 +40,6 @@ import org.bouncycastle.openpgp.PGPSignature;
 import org.bouncycastle.openpgp.PGPSignatureGenerator;
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentSignerBuilder;
 import org.bouncycastle.openpgp.operator.bc.BcPGPKeyPair;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -172,7 +172,8 @@ class WebsiteExportTest {
     /** An export signed by gpg itself, as the website's gpg.php does: verified and imported, its metadata recorded. */
     @Test
     void a_gpg_signed_export_imports() throws Exception {
-        Assumptions.assumeTrue(Files.isExecutable(Path.of("/usr/bin/gpg")) || Files.isExecutable(Path.of("/bin/gpg")), "no gpg");
+        TestInputs.require("gpg", Files.isExecutable(Path.of("/usr/bin/gpg")) || Files.isExecutable(Path.of("/bin/gpg")),
+                "no /usr/bin/gpg or /bin/gpg: install GnuPG");
         Path home = Files.createDirectories(dir.resolve("gnupg"));
         Files.setPosixFilePermissions(home, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
         try {

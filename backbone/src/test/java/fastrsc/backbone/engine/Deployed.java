@@ -1,6 +1,5 @@
 package fastrsc.backbone.engine;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
@@ -13,12 +12,12 @@ import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -28,8 +27,8 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * What the tests that boot real worlds on a deployment share: the data root ({@code -Dfastrsc.dataRoot}, else the test
- * is skipped, with a fresh login RSA pair), the accounts made before any world boots, and the deployment config of Uranium worlds of the realm
+ * What the tests that boot real worlds on a deployment share: the data root ({@code -Dfastrsc.dataRoot}, with a fresh
+ * login RSA pair), the accounts made before any world boots, and the deployment config of Uranium worlds of the realm
  * {@code radium}.
  */
 final class Deployed {
@@ -39,16 +38,9 @@ final class Deployed {
 
     private Deployed() {}
 
-    /** Skips the test without {@code -Dfastrsc.dataRoot}; on the test's own thread, since an assumption elsewhere fails it. */
-    static Path assumeDataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
-    }
-
     /** The data root with a fresh login RSA pair, which a live boot takes ({@link fastrsc.backbone.testing.LiveRoot}). */
     static Path dataRoot() {
-        return fastrsc.backbone.testing.LiveRoot.of(assumeDataRoot());
+        return fastrsc.backbone.testing.LiveRoot.of(TestInputs.dataRoot());
     }
 
     /** Accounts in Lumbridge, logged in before (no tutorial), with {@link #PASSWORD} under bcrypt, made by a world that then stops. */

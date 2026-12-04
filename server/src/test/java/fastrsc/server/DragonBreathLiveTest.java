@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The King Black Dragon's breath as it opens on a player (DragonFireBreath.java:18-102), on a live Uranium world, the
- * fight started on the game thread as the NPC's aggression starts it. Runs only with {@code -Dfastrsc.dataRoot}.
+ * fight started on the game thread as the NPC's aggression starts it. Needs {@code -Dfastrsc.dataRoot}.
  */
 class DragonBreathLiveTest {
 

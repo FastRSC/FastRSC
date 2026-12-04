@@ -502,7 +502,7 @@ came in the 10 s before its first hit.
    and pass the same length check. `AuthenticRecordingsDifferentialTest` does it over a sample
    (`:server:differentialTest --tests '*AuthenticRecordingsDifferentialTest'`, `-Pserver.replays=<how many>`),
    with the reference jar and this root: `-Pserver.referenceJar` and `-Preplays.root`, else their defaults
-   (README, "Building"). One that is named and missing fails the task; a default that is absent skips the test.
+   (README, "Building"). Either missing fails the test; with `-Pfastrsc.public` a missing default skips it.
    The replay workflow runs it nightly (`docs/replay-checks.md` §6).
 4. **Grow the gameplay checks by value.** Next: drop tables and respawn times (the bot sessions
    give large samples per NPC), shop definitions, XP per action, then success-rate and hit-chance

@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
 import fastrsc.backbone.DeploymentConfig;
@@ -23,6 +22,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -43,7 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * worlds of one realm and a third of another realm, over sockets. Upstream is one world, where such a target is
  * offline and takes the offline path's reply, or "Invalid name or player is not online" from a command that has no offline path. Here
  * each takes the online path: the staff member's lines once the change commits, the target's own lines on its world,
- * and the state in play there, a deliberate deviation (design §2, D-account-target-elsewhere). Runs only with
+ * and the state in play there, a deliberate deviation (design §2, D-account-target-elsewhere). Needs
  * {@code -Dfastrsc.dataRoot}.
  *
  * <p>An offline command's write to a stored character is made only while no world holds it: one the world sees online
@@ -103,9 +103,7 @@ class AccountCommandsElsewhereLiveTest {
     }
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return LiveRoot.of(Path.of(root));
+        return LiveRoot.of(TestInputs.dataRoot());
     }
 
     /** What {@code read} makes of the world's logged-in player of that name, on its game thread; null for none. */

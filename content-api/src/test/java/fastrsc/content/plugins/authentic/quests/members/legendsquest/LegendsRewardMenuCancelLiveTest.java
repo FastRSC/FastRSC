@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (Player.java:2671-2677), so a talk during his closing lines interrupts it after the last training's experience and
  * before the quest completes (LegendsQuestSirRadimusErkle.java:217-234), and the trainings never run out. Here the player
  * stays busy, the talk is refused and the quest completes. On a live Uranium world with its content, over a socket as the
- * custom client. Runs only with {@code -Dfastrsc.dataRoot}.
+ * custom client. Needs {@code -Dfastrsc.dataRoot}.
  */
 class LegendsRewardMenuCancelLiveTest {
 

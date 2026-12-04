@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -12,6 +11,7 @@ import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -24,7 +24,6 @@ import java.net.InetAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The packet filter's limits on a live world, each from a loopback address of its own (127.0.0.1 itself is exempt from
  * most): ten bad passwords bar the IP's logins for five minutes (7), a flood of connections bans the IP (11), a second
  * player from one IP past {@code max_players_per_ip} (6), a player past {@code max_packets_per_second} loses its
- * connection and bans its IP, and logins past {@code max_logins_per_second} (7). Runs only with {@code -Dfastrsc.dataRoot}.
+ * connection and bans its IP, and logins past {@code max_logins_per_second} (7). Needs {@code -Dfastrsc.dataRoot}.
  */
 class LoginLimitsTest {
 
@@ -136,9 +135,7 @@ class LoginLimitsTest {
     }
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
+        return TestInputs.dataRoot();
     }
 
     /** A live Uranium world on a store file holding accounts a1 to a4, with {@code limits} over its conf. */

@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
@@ -25,11 +24,11 @@ import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestBotLink;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.net.ServerSocket;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.sql.PreparedStatement;
@@ -47,7 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * WELCOME names the realm and both worlds; one link signed in by a launcher session opens its user's characters on
  * either, a 235 channel on one and a 69 channel on the other, each logging in and exchanging packets in its family's own
  * frames; another user's character is refused NOT_YOURS; a bad session token and the protocol before are refused on the
- * link; and revoking the session kicks the characters it opened and ends the link. Runs only with {@code
+ * link; and revoking the session kicks the characters it opened and ends the link. Needs {@code
  * -Dfastrsc.dataRoot}. A deliberate deviation (design §2, D-bot-transport).
  */
 class BotLinkWorldsLiveTest {
@@ -144,9 +143,7 @@ class BotLinkWorldsLiveTest {
 
     @Test
     void one_link_opens_its_users_characters_on_two_worlds_of_its_jvm(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         Database.Config database = TestPostgres.scratch("botworlds");
         String session = characters(database, dataRoot);
         int botPort = freePort();

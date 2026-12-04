@@ -1,9 +1,11 @@
 package fastrsc.tools.authentic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -12,7 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.GZIPOutputStream;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -123,13 +124,13 @@ class ReplayTest {
 
     @Test
     void readsOneRecordingFromEachArchive() throws IOException {
-        Path root = Path.of(System.getProperty("replays.root", System.getProperty("user.home") + "/projects/openrsc/authentic-replays"));
-        Assumptions.assumeTrue(Files.isDirectory(root.resolve("rscplus-replays")), "the rscplus archives are not cloned under " + root);
+        TestInputs.dir("replays.root", "rscplus-replays");
+        Path root = TestInputs.dir("replays.root");
         // A Dragon Slayer walkthrough.
         Path original = Recordings.resolve(root, "R-373c62c6");
         List<Archive.Entry> supplemental = Archive.entries(root).stream()
             .filter(e -> e.archive().equals("rscplus-supplemental-replays")).limit(1).toList();
-        Assumptions.assumeFalse(supplemental.isEmpty());
+        assertFalse(supplemental.isEmpty(), "the supplemental archive is cloned under " + root);
         for (Path dir : List.of(original, supplemental.getFirst().dir())) {
             Replay r = Replay.read(dir);
             assertEquals(235, r.revision);

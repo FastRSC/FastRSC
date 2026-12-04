@@ -2,13 +2,13 @@ package fastrsc.harness.deployment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.harness.compare.OfflineDiff;
 import fastrsc.harness.replay.ReplayDriver;
 import fastrsc.harness.rrec.Rec;
 import fastrsc.harness.rrec.RrecReader;
 import fastrsc.server.login.RsaKeys;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test;
  * each bus and replayed: clean on every world (bytes, digests, the bus, saved characters) and on the deployment's rows;
  * and the two buses' recordings the same on every world, as {@code CrossWorldTest}'s log is on either transport.
  *
- * <p>Runs only with {@code -Pfastrsc.dataRoot=<data root> -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}.
+ * <p>Reads the data root ({@code -Pfastrsc.dataRoot}) and runs the deployment's jar ({@code :backbone:fatJar}, or
+ * {@code -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}).
  */
 class AccountChangesReplayTest {
 
@@ -45,12 +46,8 @@ class AccountChangesReplayTest {
 
     @Test
     void account_changes_across_worlds_and_realms_replay_the_same_and_alike_on_either_bus() throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        String jarName = System.getProperty("fastrsc.deploymentJar");
-        assumeTrue(root != null && jarName != null && Files.isDirectory(Path.of(root)) && Files.isRegularFile(Path.of(jarName)),
-                "needs -Pfastrsc.dataRoot and -Pfastrsc.deploymentJar");
-        Path dataRoot = Path.of(root);
-        Path jar = Path.of(jarName);
+        Path dataRoot = TestInputs.dataRoot();
+        Path jar = TestInputs.file("fastrsc.deploymentJar");
         Path work = Files.createTempDirectory("account-changes-replay");
         try (LocalPostgres pg = LocalPostgres.start()) {
             Map<String, Path> recorded = new TreeMap<>();

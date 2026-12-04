@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@code ::kills} on a live Cabbage world, over a socket. Runs only with {@code -Dfastrsc.dataRoot}. */
+/** {@code ::kills} on a live Cabbage world, over a socket. Needs {@code -Dfastrsc.dataRoot}. */
 @Tag("cabbage")
 class KillListCabbageLiveTest {
 

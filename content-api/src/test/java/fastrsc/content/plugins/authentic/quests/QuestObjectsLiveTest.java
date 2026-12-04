@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * lever inspected before any pull is up, where upstream's read of the key only a pull stores throws and shows nothing
  * (ErnestTheChicken.java:199-217, :220-226; U131). The Legends Quest flame wall investigated with Ungadulu away talks
  * with the Ungadulu it spawns, where upstream hands the dialogue null (LegendsQuestWallObjects.java:213-218,
- * LegendsQuestUngadulu.java:681; U132). On a live Uranium world with its content over sockets; runs only with
+ * LegendsQuestUngadulu.java:681; U132). On a live Uranium world with its content over sockets; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class QuestObjectsLiveTest {

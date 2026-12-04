@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * reached, a deliberate deviation (design §2, U189): the customs official at Brimhaven's gangplank searches the player
  * from up to 8 tiles, where upstream's search reaches 4 (BoatFromBrimhaven.java:78, Functions.java:609-627); and of the
  * two ogres at the north-west gate, the one of the lower index speaks, where upstream's takes the last in view order
- * (WatchTowerGateObstacles.java:77). On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * (WatchTowerGateObstacles.java:77). On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LowestIndexPickLiveTest {
 

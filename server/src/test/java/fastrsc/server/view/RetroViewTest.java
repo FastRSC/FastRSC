@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * position and its clear, where upstream packs the index as it is into ten bits (GameStateUpdater.java:159, :167, :187;
  * U53). A player who moves keeps its known appearance through the drop and re-add of the same pass, where upstream forgets
  * it and sends it again every tick (:328; U81). An NPC invisible to the viewer is not shown, where upstream's retro loops
- * never ask (:211; U82). Runs only with {@code -Dfastrsc.dataRoot}.
+ * never ask (:211; U82). Needs {@code -Dfastrsc.dataRoot}.
  */
 class RetroViewTest {
 

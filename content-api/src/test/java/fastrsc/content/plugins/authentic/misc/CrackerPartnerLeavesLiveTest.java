@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A Halloween cracker is taken before the pull's two waits, and each player's share goes to them after
  * (HalloweenCracker.java:141-167); a partner who has left the world by then is refused it, with nothing dropped
  * (Inventory.java:112-114). Here the cracker goes back to the puller, a deliberate deviation (design §2, U180). On a
- * live Cabbage world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * live Cabbage world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class CrackerPartnerLeavesLiveTest {

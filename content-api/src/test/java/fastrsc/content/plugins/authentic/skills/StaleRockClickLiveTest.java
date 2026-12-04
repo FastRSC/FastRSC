@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A click on a rock that empties or goes before the miner reaches it, and a swing at an empty rock, as the recordings
- * show. On a live Uranium world over sockets, its tick at 40 ms; runs only with {@code -Dfastrsc.dataRoot}.
+ * show. On a live Uranium world over sockets, its tick at 40 ms; needs {@code -Dfastrsc.dataRoot}.
  */
 class StaleRockClickLiveTest {
 

@@ -11,12 +11,11 @@ import fastrsc.server.protocol.Inbound;
 import fastrsc.server.protocol.JagWords;
 import fastrsc.server.protocol.ParseContext;
 import fastrsc.server.protocol.Reference;
+import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -27,7 +26,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,8 +41,8 @@ import org.junit.jupiter.params.provider.EnumSource;
  * <p>The payloads are each op's own shapes (username hashes; chat in the family's code, among it lines that decode past a
  * hundred characters; newline strings; walks; offers; known players; security blocks under the reference's RSA pair,
  * held to the player's session id or not), and for every opcode lengths 0 to 16 of zeros, 0xFF, counting and random
- * bytes, and long ones either side of the two-byte frame length. The jag words are the data root's
- * ({@code server.jagWords}, upstream's {@code conf/server} by default), set on both sides.
+ * bytes, and long ones either side of the two-byte frame length. The jag words are upstream's
+ * ({@code conf/server} of {@code -Pserver.upstreamServer}), set on both sides.
  */
 @Tag("differential")
 class ParserDifferentialTest {
@@ -59,7 +57,6 @@ class ParserDifferentialTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
         ref = new Reference(Reference.jar());
         both = new BothParsers(ref);
         KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
@@ -75,13 +72,10 @@ class ParserDifferentialTest {
         Reference.setStatic(util, "badwordsJag", words.bad());
     }
 
-    /** The data root's word lists, upstream's checkout's when no {@code server.jagWords} names a directory. */
+    /** Upstream's word lists, its server directory's ({@code -Pserver.upstreamServer}). */
     static JagWords jagWords() {
-        String dir = System.getProperty("server.jagWords",
-                System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream/server/conf/server");
-        Path conf = Path.of(dir);
-        Assumptions.assumeTrue(Files.exists(conf.resolve("wordsJag.txt")), "no jag words at " + dir);
-        return JagWords.load(conf.getParent().getParent());
+        TestInputs.file("server.upstreamServer", "conf/server/wordsJag.txt");
+        return JagWords.load(TestInputs.dir("server.upstreamServer"));
     }
 
     @AfterAll

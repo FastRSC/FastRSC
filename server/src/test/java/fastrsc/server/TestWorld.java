@@ -1,17 +1,16 @@
 package fastrsc.server;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /** A world of the data root's conf with no server around it, for the tests that need one: {@code -Dfastrsc.dataRoot}. */
@@ -19,11 +18,9 @@ public final class TestWorld {
 
     private TestWorld() {}
 
-    /** The data root, or the test skipped without one. */
+    /** The data root, {@code -Dfastrsc.dataRoot}. */
     public static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
+        return TestInputs.dataRoot();
     }
 
     public static GameWorld of(String conf) throws IOException {

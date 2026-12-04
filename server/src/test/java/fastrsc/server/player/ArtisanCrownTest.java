@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The crown of the artisan on a Cabbage world (Player.java:1774-1780, :1812-1815; EnchantedCrowns.java:13-34, :85-98,
  * :160-166): worn, an award with fatigue in an artisan skill doubles on a roll of 15 in 99, with a line and a charge; the
- * fifteenth charge shatters the crown. Runs only with {@code -Dfastrsc.dataRoot}.
+ * fifteenth charge shatters the crown. Needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class ArtisanCrownTest {

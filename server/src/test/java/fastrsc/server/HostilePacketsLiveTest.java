@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -14,6 +13,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A live world against packets a hostile client sends (no test capability, so {@code not_built} contains). A handler that
  * throws asks only its player to leave, as {@code PayloadProcessorManager.processed} has it (PayloadProcessorManager.java:
  * 166-168, Player.java:2515-2525), and the tick and every other player go on; a parser that throws on three ticks in a row
- * drops the connection; past {@code packet_limit} waiting, a packet is dropped (Player.java:2401-2411). Runs only with
+ * drops the connection; past {@code packet_limit} waiting, a packet is dropped (Player.java:2401-2411). Needs
  * {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class HostilePacketsLiveTest {
@@ -48,9 +48,7 @@ class HostilePacketsLiveTest {
     private static final int CHAT_MESSAGE = 216;
 
     private static GameServer boot(Path dir, Map<String, String> more, List<String> names) throws IOException {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

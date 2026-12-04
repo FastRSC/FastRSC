@@ -145,7 +145,7 @@ class FriendsTest {
      * a members' world, ignores its {@code maxIgnore}. Every client starts at 50 and 50, takes 100 friends from 97, 200
      * from 196 and 100 ignores from 200 (ClientLimitations.java:32-33, :171-174, :200-205); a custom client is past them
      * all. A list at its limit refuses the next name with its line (FriendHandler.java:46-50, :117-121); one short of it
-     * takes it. Runs only with {@code -Dfastrsc.dataRoot}.
+     * takes it. Needs {@code -Dfastrsc.dataRoot}.
      */
     @Test
     void each_client_keeps_its_own_friend_and_ignore_limits() throws Exception {

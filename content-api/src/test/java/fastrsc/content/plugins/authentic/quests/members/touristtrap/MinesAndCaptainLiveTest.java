@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  * there and the cart's line with the player in the desert; upstream draws the punishment, the shape's prefix and branch
  * and the damage, waits three ticks a line, says the cart's line before the teleport and takes no water (:3092-3145).
  * A deliberate deviation (design §2, U190).
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class MinesAndCaptainLiveTest {
 

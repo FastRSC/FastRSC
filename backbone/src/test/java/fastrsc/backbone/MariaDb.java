@@ -1,10 +1,10 @@
 package fastrsc.backbone;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import ch.vorburger.exec.ManagedProcessException;
 import ch.vorburger.mariadb4j.DB;
 import ch.vorburger.mariadb4j.DBConfigurationBuilder;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
@@ -45,9 +45,11 @@ public final class MariaDb {
             return server;
         }
         String installed = System.getProperty("backbone.mariadbBase", "");
-        assumeTrue(!installed.isEmpty() || "amd64".equals(System.getProperty("os.arch")),
-                "MariaDB4j ships linux-amd64 binaries only, and no backbone.mariadbBase names an installed MariaDB");
-        assumeTrue(installed.isEmpty() || Files.isExecutable(Path.of(installed, "bin/mysqld")), "no MariaDB at " + installed);
+        TestInputs.require("backbone.mariadbBase", !installed.isEmpty() || "amd64".equals(System.getProperty("os.arch")),
+                "MariaDB4j ships linux-amd64 binaries only: give -Pbackbone.mariadbBase=<an installed MariaDB 11.4>");
+        if (!installed.isEmpty() && !Files.isExecutable(Path.of(installed, "bin/mysqld"))) {
+            throw new IllegalStateException("-Pbackbone.mariadbBase names " + installed + ", which holds no bin/mysqld");
+        }
         Path root = root();
         long pid = ProcessHandle.current().pid();
         Path base = installed.isEmpty() ? root.resolve("base-" + VERSION) : Path.of(installed);

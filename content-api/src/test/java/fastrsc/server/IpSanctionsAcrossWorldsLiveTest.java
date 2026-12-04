@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
@@ -22,6 +21,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -46,7 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * are the deployment's, a deliberate deviation (design §2, D-ip-sanctions-shared): world Two answers the banned host as
  * world One does at once and after it boots again, a ban for a while holds on Two after its boot and on a world Three
  * booted after it, a login on Two from the muted host is muted, a lift lifts both on both, and the worlds' lists agree.
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class IpSanctionsAcrossWorldsLiveTest {
 
@@ -140,9 +140,7 @@ class IpSanctionsAcrossWorldsLiveTest {
 
     @Test
     void anIpBanAndAnIpMuteMadeOnOneWorldHoldOnTheOtherAtOnceAndAfterItBootsAgain(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("ipsanctions");
         characters(database, dataRoot, Map.of("admin1", ADMIN, "bob", USER, "carol", USER));
@@ -338,9 +336,7 @@ class IpSanctionsAcrossWorldsLiveTest {
      */
     @Test
     void anIpBanAndAnIpLiftOrAClearOnTwoWorldsAtOnceEndEveryWorldAtTheLaterChange(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("ipracing");
         characters(database, dataRoot, Map.of("admin1", ADMIN, "admin2", ADMIN));
@@ -378,9 +374,7 @@ class IpSanctionsAcrossWorldsLiveTest {
      */
     @Test
     void aHostHeldForGoodInTheStoreIsNotShortenedBeforeTheWorldIsTold(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("ipreach");
         characters(database, dataRoot, Map.of("smod1", 2));
@@ -411,9 +405,7 @@ class IpSanctionsAcrossWorldsLiveTest {
      */
     @Test
     void aSlowStoreHoldsNoTickAndOneThatFailsRefuses(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("ipslow");
         characters(database, dataRoot, Map.of("smod1", 2));
@@ -463,9 +455,7 @@ class IpSanctionsAcrossWorldsLiveTest {
      */
     @Test
     void aHoldTheWorldTakesWhileTheReadWaitsIsTestedAtTheFinish(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("iprecheck");
         characters(database, dataRoot, Map.of("smod1", 2));

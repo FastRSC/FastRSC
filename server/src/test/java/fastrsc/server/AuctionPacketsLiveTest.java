@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
  * gone, another's listing, and packets repeated in one tick and across ticks. After each, the conservation invariant
  * ({@link AuctionLedger}): every item id's count across the players, what an operation holds, the listings and the
  * claims, unchanged. Each operation one transaction: a deliberate deviation (design §2, D-auction-operations).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class AuctionPacketsLiveTest {

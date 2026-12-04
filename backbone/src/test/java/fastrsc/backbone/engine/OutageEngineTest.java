@@ -27,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Two Uranium worlds of one JVM on a Postgres that is stopped for three expiries while players are online and then
  * started again (docs/backbone.md, Outages): no world is fenced or reaped, the players stay online and play, the saves
  * the outage met (an autosave, a logout's final save) are written once it is back, the logout's session freed with it,
- * and the bus carries a private message across the worlds after. Runs only with {@code -Dfastrsc.dataRoot}, with
+ * and the bus carries a private message across the worlds after. Needs {@code -Dfastrsc.dataRoot}, with
  * {@code -Pfastrsc.testHeap=1g} for two worlds in one JVM.
  */
 class OutageEngineTest {

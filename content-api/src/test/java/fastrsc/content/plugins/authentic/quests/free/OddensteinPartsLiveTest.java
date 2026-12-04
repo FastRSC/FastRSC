@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Jagex's did, a deliberate deviation (design §2, U216); upstream takes them after the ray (ErnestTheChicken.java:338-351).
  * The chicken is the scene's from then, so a second inventor's machine finds none and its parts are kept; a chicken
  * changed or removed by anything else in those 15 ticks gives the parts back.
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class OddensteinPartsLiveTest {
 

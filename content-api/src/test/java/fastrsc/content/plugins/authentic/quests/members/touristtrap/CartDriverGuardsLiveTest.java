@@ -32,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (:900-901), so the player stays free.
  * The search takes each key held on a draw of its own, the cell door key on 1 in 6 and the main gate key on 1 in 4;
  * upstream's search here takes none (:902-904). A deliberate deviation (design §2, U188).
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class CartDriverGuardsLiveTest {
 

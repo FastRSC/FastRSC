@@ -25,21 +25,32 @@ installed JDKs. Then:
 ./gradlew build
 ```
 
-builds every module but the website and runs the unit tests. What the tests need that is not in this repository is
-optional: a suite whose input is missing is skipped, not failed.
+builds every module but the website and runs the unit tests. Some tests read files that are not in this repository.
+Each is named by a Gradle property, and has a default under the home directory (buildSrc's `TestInputs`):
 
-- **Worlds.** The suites that boot a world (in `server`, `content-api`, `harness`, `backbone`) run only against a data
-  root: `-Pfastrsc.dataRoot=<dir>` and `-Pfastrsc.testHeap=1536m`. `docs/deploy.md`, "The data root", says how one is
-  assembled.
-- **Upstream's data.** Some tests read OpenRSC's own checkout, by default `~/projects/openrsc/openrsc-upstream`
-  (`git clone https://gitlab.com/openrsc/openrsc.git`, at `273e630b6`), and the reference server's database schema,
-  `~/projects/openrsc/fastrsc-reference/server/database` (`-Pbackbone.upstreamDatabase=<dir>`).
-- **The rscplus archives**, the authentic-behaviour oracle (`docs/authentic-replays.md`): `-Preplays.root=<dir>`, by
-  default `~/projects/openrsc/authentic-replays`.
-- **The reference server's jar**, which `DataRootToolTest` and the differential tests (`:server:differentialTest`)
-  compare against: `-Pserver.referenceJar=<jar>`, by default `~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar`
-  (upstream `273e630b6` with the harness's patches, all off live). For this input and the archives, a path named on
-  the command line that is missing fails the task; only an absent default skips.
+| Property | Default (under `~/projects/openrsc/`) | Read by |
+|---|---|---|
+| `fastrsc.dataRoot` | `fastrsc-data/scratch/dataroot/root` | the suites that boot a world, in `server`, `content-api`, `harness` and `backbone`: a data root that `DataRootTool` assembled (`docs/deploy.md`, "The data root") |
+| `server.referenceJar`, `world.referenceJar` | `fastrsc-corpus/jars/b62470c93.jar` | `DataRootToolTest` and the differential tests (`:server:differentialTest`, `:world:differentialTest`): the reference server's jar, upstream `273e630b6` with the harness's patches, all off live |
+| `content.referenceJar` | `fastrsc-corpus/jars/6698c15ee.jar` | `PluginOrderTest`: the reference jar whose plugins the content's command order was recorded on |
+| `server.upstreamServer`, `world.upstreamServer`, `sleepwords.upstreamServer` | `openrsc-upstream/server` | the sleep word tests (its fonts and word lists), the jag words and the world differential tests: OpenRSC's own checkout (`git clone https://gitlab.com/openrsc/openrsc.git`, at `273e630b6`) |
+| `backbone.upstreamDatabase` | `fastrsc-reference/server/database` | the importer's tests: the reference server's database schema |
+| `replays.root` | `authentic-replays` | the rscplus archives, the authentic-behaviour oracle (`docs/authentic-replays.md`) |
+| `server.sleepwords`, `sleepwords.archive` | `rsc-captcha-archives/rscplus-replay-sleepwords` | the archived sleep words of the original servers |
+| `sleepwords.botDictionary` | `headless-bot-java/core/src/main/resources/sleep/words.json` | the bot's dictionary of those sleep words |
+| `fastrsc.deploymentJar` | `:backbone:fatJar`'s jar, built first | the harness's deployment replays |
+
+A test whose input is missing fails, naming the input, so a build that passes has run everything. A path named on the
+command line that is missing fails its task as it starts. The importer's MariaDB tests also need MariaDB4j's linux-amd64
+binaries or an installed MariaDB 11.4 (`-Pbackbone.mariadbBase=<dir>`), and `WebsiteExportTest` needs `gpg`.
+
+Without those files, as on GitHub's CI, `-Pfastrsc.public` skips the tests whose inputs are missing instead, and the
+build ends with the list of what it skipped and for want of what:
+
+```sh
+./gradlew build -Pfastrsc.public
+```
+
 - **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in
   `~/projects/openrsc/fastrsc-data` when that directory exists (`FASTRSC_DATA` for the scripts in `tools/`), else in
   the build.

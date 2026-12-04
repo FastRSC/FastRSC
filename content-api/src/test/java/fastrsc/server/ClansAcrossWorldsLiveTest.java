@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
@@ -21,13 +20,13 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -40,7 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Two live Uranium worlds of one realm with clans and their content, over sockets: what a member on one world sees of a
- * player on the other, which upstream, one world, shows of a player beside it. Runs only with {@code -Dfastrsc.dataRoot}.
+ * player on the other, which upstream, one world, shows of a player beside it. Needs {@code -Dfastrsc.dataRoot}.
  */
 class ClansAcrossWorldsLiveTest {
 
@@ -191,9 +190,7 @@ class ClansAcrossWorldsLiveTest {
     }
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return LiveRoot.of(Path.of(root));
+        return LiveRoot.of(TestInputs.dataRoot());
     }
 
     /** The world's logged-in player of that name; game thread only. */

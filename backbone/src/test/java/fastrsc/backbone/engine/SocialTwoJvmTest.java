@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Global chat and a clan across two worlds in two JVMs, live on Postgres's bus (design §8): a global line each way, a
  * clan made on one world taking a member of the other by an invitation across them, its join seen on the maker's world,
- * the clan in the deployment's record. Runs only with {@code -Dfastrsc.dataRoot}.
+ * the clan in the deployment's record. Needs {@code -Dfastrsc.dataRoot}.
  */
 class SocialTwoJvmTest {
 

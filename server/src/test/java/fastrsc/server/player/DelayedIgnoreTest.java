@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * a deliberate deviation (design §2, U251). A delayed ignore still waiting at a logout is kept in the logout's row with its
  * time, the player's cache untouched while online, and the next login takes it off once that time has passed:
  * a deliberate deviation (design §2, D-delayed-ignore-expires).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class DelayedIgnoreTest {
 

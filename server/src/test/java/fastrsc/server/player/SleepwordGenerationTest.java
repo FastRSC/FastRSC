@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A world's generated sleep words under the {@code sleepword_} keys, with no prerendered word loaded. Runs only with
+ * A world's generated sleep words under the {@code sleepword_} keys, with no prerendered word loaded. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class SleepwordGenerationTest {

@@ -1,18 +1,17 @@
 package fastrsc.world.reference;
 
+import fastrsc.testing.TestInputs;
 import fastrsc.world.ImageKey;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import fastrsc.world.map.WorldArea;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -37,8 +36,8 @@ class ImageFootprintTest {
 
     @Test
     void footprint() throws Exception {
-        Path server = Path.of(System.getProperty("world.upstreamServer"));
-        Assumptions.assumeTrue(Files.isDirectory(server.resolve("conf/server")), "no upstream server directory");
+        Path server = ReferenceWorld.upstreamServer();
+        TestInputs.dir("world.upstreamServer", "conf/server");
         Map<ImageKey, List<String>> realms = new LinkedHashMap<>();
         List<WorldImage> kept = new ArrayList<>();
         for (String conf : ReferenceWorld.CONFS) {

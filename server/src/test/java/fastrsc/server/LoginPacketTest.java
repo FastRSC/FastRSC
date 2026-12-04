@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -24,7 +24,6 @@ import java.math.BigInteger;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
@@ -37,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * packet's end and an empty RSA block, the password's or the details', are closed unanswered by the channel's exception handler
  * (RSCConnectionHandler.java:154-173); what it catches, a password block shorter than 20 bytes, goes on with an empty
  * password; an opcode the lookup does not name and a custom RELOGIN are no request, the connection left open. On a live
- * world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LoginPacketTest {
 
@@ -46,9 +45,7 @@ class LoginPacketTest {
 
     @Test
     void what_upstreams_reads_throw_on_closes_unanswered(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         GameServer server = boot(dir, dataRoot);
         RsaKeys keys = RsaKeys.load(dataRoot);
         try {

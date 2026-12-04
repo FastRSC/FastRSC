@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.protocol.BothParsers;
 import fastrsc.server.protocol.Reference;
+import fastrsc.testing.TestInputs;
 import fastrsc.tools.authentic.Archive;
 import fastrsc.tools.authentic.Packet;
 import fastrsc.tools.authentic.Replay;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,9 +42,7 @@ class AuthenticRecordingsDifferentialTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
-        Path root = Path.of(System.getProperty("replays.root", ""));
-        Assumptions.assumeTrue(Files.isDirectory(root), "no replays.root");
+        TestInputs.dir("replays.root");
         ref = new Reference(Reference.jar());
         both = new BothParsers(ref);
         KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
@@ -73,7 +70,7 @@ class AuthenticRecordingsDifferentialTest {
 
     @Test
     void recordedClientPacketsReadAsTheReferenceReadsThem() throws Exception {
-        Path root = Path.of(System.getProperty("replays.root"));
+        Path root = TestInputs.dir("replays.root");
         int wanted = Integer.parseInt(System.getProperty("server.replays", "200"));
         List<Archive.Entry> all = Archive.unique(Archive.entries(root));
         List<Archive.Entry> sample = new ArrayList<>();

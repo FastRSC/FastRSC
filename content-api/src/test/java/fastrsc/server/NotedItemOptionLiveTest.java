@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (ItemUseOnItem.java:42-45), and reaches no plugin: a deliberate deviation (design §2, D-noted-inventory-option).
  * Upstream hands it to the plugins (ItemActionHandler.java:93), which run the item's option on the note. No stock
  * client offers a note's options, so the packets here are crafted. On a live Cabbage world (bank notes on) over
- * sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class NotedItemOptionLiveTest {

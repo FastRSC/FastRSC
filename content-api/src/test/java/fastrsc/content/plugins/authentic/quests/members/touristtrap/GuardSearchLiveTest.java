@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A deliberate deviation (design §2, U188).
  * Upstream's Captain Siad search draws once, 0 to 3, for one key at most (TouristTrap.java:2010-2027), and the guards
  * who find a player in the cave without slave robes take the cell door key always (:1074-1089, :2263-2275); each paces
- * its lines three ticks apart. On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * its lines three ticks apart. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GuardSearchLiveTest {
 

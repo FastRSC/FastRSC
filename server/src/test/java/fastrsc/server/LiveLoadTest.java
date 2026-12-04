@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -12,6 +11,7 @@ import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -45,7 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A live world (no test capability, a store file, the live tick driver) under many logins and saves over real
  * sockets: bcrypt accounts logging in at the login executor's cap, autosaving every two seconds, logging out and in
  * again. The game thread's stack is sampled throughout: it must never be in the store, in bcrypt or waiting on a
- * future. Runs only with {@code -Dfastrsc.dataRoot=<a data root>} (gradle {@code -Pfastrsc.dataRoot=…}).
+ * future. Needs {@code -Dfastrsc.dataRoot=<a data root>} (gradle {@code -Pfastrsc.dataRoot=…}).
  */
 @Tag("soak")
 class LiveLoadTest {
@@ -61,9 +61,7 @@ class LiveLoadTest {
 
     @Test
     void logins_and_saves_never_block_the_game_thread(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         int accounts = Integer.getInteger("fastrsc.load.accounts", 150);
         long seconds = Long.getLong("fastrsc.load.seconds", 60);
         String conf = System.getProperty("fastrsc.load.conf", "uranium.conf");

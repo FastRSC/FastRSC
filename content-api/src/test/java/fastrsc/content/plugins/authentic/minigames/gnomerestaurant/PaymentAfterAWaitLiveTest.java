@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * runs beside it. Pulling a swamp toad's legs waits three ticks, then takes the toad without looking and gives the legs
  * (SwampToads.java:25-31); a drop of the toad sent in the same tick drops it during the wait, and upstream gives the legs
  * for nothing. Here a removal after a wait that finds nothing ends the plugin, a deliberate deviation (design §2, U179).
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class PaymentAfterAWaitLiveTest {
 

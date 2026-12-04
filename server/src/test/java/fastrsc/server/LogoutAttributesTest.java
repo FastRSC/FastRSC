@@ -1,7 +1,6 @@
 package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.CharacterRow;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -21,7 +21,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
@@ -31,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * What a logout's save stores: the kitten's growth and the gnome ball's progress the session's attributes hold, 0 for
- * one never set (Player.java:2754-2760), and the completed quests' points. Runs only with {@code -Dfastrsc.dataRoot}.
+ * one never set (Player.java:2754-2760), and the completed quests' points. Needs {@code -Dfastrsc.dataRoot}.
  */
 class LogoutAttributesTest {
 
@@ -120,9 +119,7 @@ class LogoutAttributesTest {
     /** The character's row once the session ends, at its logout or, without {@code logout}, at the server's stop. */
     private static CharacterRow afterSession(Path dir, String name, boolean logout,
             java.util.function.BiConsumer<GameServer, Player> during) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

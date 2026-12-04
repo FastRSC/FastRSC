@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The cat growth trigger fires every 50 activity only for a player carrying a kitten, the one plugin that blocks it
  * (KittenToCat.java:195-197): a deliberate deviation (design §2, U38). Upstream fires it for everyone (Player.java:1950-1958),
- * and its default plugin's end lets the player's NPC go (ScriptContext.java:411-430). Runs only with
+ * and its default plugin's end lets the player's NPC go (ScriptContext.java:411-430). Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class CatGrowthTest {

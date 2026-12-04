@@ -1129,7 +1129,7 @@ exits 0, or 3 after the daily shutdown (`Countdown.exitStatus`), which the unit 
 
 `:backbone:test`, 197 tests, on one embedded Postgres per test JVM (16 MB of shared buffers; the test fixtures'
 `TestPostgres`) and a fresh database per test, and for the MySQL path one embedded MariaDB per test JVM (a 64 MB buffer pool, `-Pbackbone.mariadbDir`), a fresh
-database per test. The engine's suites boot real Uranium worlds and run only with `-Pfastrsc.dataRoot=<a data root>`, with
+database per test. The engine's suites boot real Uranium worlds on the data root (`-Pfastrsc.dataRoot=<a data root>`, README "Building"), with
 `-Pfastrsc.testHeap=1g` for two worlds in one JVM. Those that boot the deployment's `Main` in a JVM of their own
 (`StopCountdownEngineTest`, `SocialTwoJvmTest`, `EngineOnBackboneTest`, `WorldDeathTest`, `WorldDeathPathsTest`) pass its
 live check, so that data root is one `DataRootTool` assembled (`docs/deploy.md`, The data root), with the confs the
@@ -1307,7 +1307,8 @@ for a day, so nothing is reaped while the host holds the worlds. `exchange()` is
 `SharedBackbone.flush` in number order, then each world's `catchUp`, each on that world's game thread
 (`GameServer.call`), and it returns what each world posted, which `Deployment.wrapEndpoints` taps (`PostedTap`: every
 `post`, and every `postWithin` the bus took inside a store's transaction). `rows()` digests every table but
-`schema_migrations`, each row's columns but its timestamps, which are the database's own clock, and but the ids of
+`schema_migrations`, each row's columns but its timestamps, which are the database's own clock, but the website's
+public handles of users and session tokens, which are its random draws and no world reads, and but the ids of
 `cache_keys`, `staff_actions` and `abuse_reports`, which concurrent writers (the store lanes, each world's game log
 writer and the account changes) take in the order they commit. The deployment jar's
 manifest names it (`Deployment-Contract`). The harness records and replays a deployment through it

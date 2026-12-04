@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * {@link DragonBreathLiveTest#besideNpc} puts the player on a tile the NPC can step to, wherever in its box the NPC has
  * wandered by the time a live test asks: every tile its spawn reaches by steps inside the box. Lucien Edge (364) and the
- * King Black Dragon (477), the NPCs the live tests stand beside. On the data root's Uranium world; runs only with
+ * King Black Dragon (477), the NPCs the live tests stand beside. On the data root's Uranium world; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class BesideNpcTest {

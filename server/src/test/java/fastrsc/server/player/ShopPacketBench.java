@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * What the game thread spends on one shop packet: a stackable bought and sold back by the tens of thousands, and
- * 29 unstackables sold, a stock change each, before a crowd of viewers. Prints microseconds a packet. Runs only with
+ * 29 unstackables sold, a stock change each, before a crowd of viewers. Prints microseconds a packet. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 @Tag("soak")

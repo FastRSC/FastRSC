@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
  * With three beers the player says "it must be tough", as in both recorded scenes (R-bc27fbb6, R-ff7b5ec7), where
  * upstream's line says "might" (PrinceAliRescue.java:300), a deliberate deviation (design §2, U223).
  * A beer is taken from the pack on the game thread during the talk between the hand-overs, as a death or another plugin
- * would. On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * would. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class JoesBeersLiveTest {
 

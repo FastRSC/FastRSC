@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
  * tokens): a token the website mints for a user's character logs it in in the password's place, with no game password set,
  * and again after its logout, as the client's reconnect does; another account, another realm, an expired or a revoked
  * token is a wrong password; a game password of a token's shape logs in as a password. A launcher's session token
- * (docs/launcher.md §4.1) logs in every character of its user until revoked, which kicks them. Runs only with {@code
+ * (docs/launcher.md §4.1) logs in every character of its user until revoked, which kicks them. Needs {@code
  * -Dfastrsc.dataRoot}. A login token in the password's place is a deliberate deviation (design §2, D-login-token).
  */
 class SessionTokensEngineTest {

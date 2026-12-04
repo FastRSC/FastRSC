@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * long stay spanning past it, roams its start plus or minus the radius that range fits, drawn over the whole square, as
  * the recordings show, a deliberate deviation (design §2, U250); a type whose range has no hard edge keeps upstream's
  * box, as does one whose step share and runs both move away from Jagex's with the square. The world's NPC phase runs
- * on a seeded Uranium world with no players. Runs only with {@code -Dfastrsc.dataRoot}.
+ * on a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcFitRadiusTest {
 

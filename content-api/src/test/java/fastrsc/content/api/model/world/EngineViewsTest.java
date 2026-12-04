@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.content.api.Server;
 import fastrsc.content.api.ServerConfiguration;
@@ -21,12 +20,12 @@ import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.GroundItem;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,7 @@ import org.junit.jupiter.api.Test;
  * The content API's views of engine state the explorer's recordings reach: a player's party (Player.java:3618-3620,
  * content/party/Party.java) and its loot share (GroundItem.java:107-117), the world's NPC list (World.java:389-391),
  * the harvesting definitions (EntityHandler.java:952-954) and the username lookup (MySqlGameDatabase.java:605-660). On a world image of the data root's Uranium, with no server
- * around it. Runs only with {@code -Dfastrsc.dataRoot}.
+ * around it. Needs {@code -Dfastrsc.dataRoot}.
  */
 class EngineViewsTest {
 
@@ -448,9 +447,7 @@ class EngineViewsTest {
     }
 
     private static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
+        return TestInputs.dataRoot();
     }
 
     /** Uranium's world, {@code overrides} over its conf. */

@@ -34,6 +34,10 @@ include(":content")
 include(":authentic-replays")
 project(":authentic-replays").projectDir = file("tools/authentic-replays")
 
+// What the tests read from outside the checkout, failing (or with -Pfastrsc.public skipping) a test whose input is missing.
+include(":test-inputs")
+project(":test-inputs").projectDir = file("tools/test-inputs")
+
 // The deviation register: docs/deviations.tsv rendered as docs/deviations.md, and checked against the code's markers.
 include(":deviations")
 project(":deviations").projectDir = file("tools/deviations")

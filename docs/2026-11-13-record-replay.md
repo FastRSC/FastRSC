@@ -1121,7 +1121,8 @@ record.
 **The manifest**, JSON: `format` 1, `kind` `fastrsc-deployment`, `label`, `bus` (`memory` or `postgres`), `order`
 (the step order below, as text), `realms`, `worlds` (each `number`, `name`, `realm`, `file`, `storeLanes`), `ticks`,
 and `rows`: per table of the deployment's schema but `schema_migrations`, its row count and the SHA-256 of its rows,
-each row's columns but its timestamps (the database's own clock: heartbeats, claim, save and posting times) as text,
+each row's columns but its timestamps (the database's own clock: heartbeats, claim, save and posting times) and the
+website's public handles of users and session tokens (its random draws, which no world reads) as text,
 tab-separated with `\N` for null, the rows sorted by every column in order, each ended by LF. `rows` is taken after
 every world's SAVED.
 

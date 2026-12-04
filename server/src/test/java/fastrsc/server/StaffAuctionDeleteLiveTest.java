@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The auction house's staff delete (opcode 199, option 10/5) under {@code staff_auction_delete}: on, a moderator's delete
  * returns the listing to its seller (ModeratorDeleteAuctionTask.java:31-41); off, the moderator is answered as a player
  * is (ModeratorDeleteAuctionTask.java:28-30) and the listing stays,
- * a deliberate deviation (design §2, D-staff-commands). Runs only with {@code -Dfastrsc.dataRoot}.
+ * a deliberate deviation (design §2, D-staff-commands). Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class StaffAuctionDeleteLiveTest {

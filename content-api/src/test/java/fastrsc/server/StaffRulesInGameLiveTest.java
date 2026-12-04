@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Moderators runs for one, with the limits and the reach of a rank below Moderator, and {@code ::mute} kept to Moderators
  * no longer runs for one, a deliberate deviation (design §2, D-staff-rules-in-game). A ban's reach is read in the store, so
  * one this world's staff index has not taken yet holds, a deliberate deviation (design §2, D-sanction-reach). A mute's cache
- * keys ask the mute capability too. Runs only with {@code -Dfastrsc.dataRoot}.
+ * keys ask the mute capability too. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class StaffRulesInGameLiveTest {

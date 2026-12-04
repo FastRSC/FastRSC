@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -20,7 +20,6 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
@@ -33,7 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  * answered and its join held for the next tick while the second is validated. The second is refused already logged in
  * (4) and its connection closed, nothing loaded for it (a deliberate deviation (design §2, U1): upstream answers both and drops
  * the second at its join, World.java:672-673); the first plays. Once it has logged out, the next pair does the same.
- * Runs only with {@code -Dfastrsc.dataRoot=<a data root>}.
+ * Needs {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class DuplicateLoginTest {
 
@@ -41,9 +40,7 @@ class DuplicateLoginTest {
 
     @Test
     void of_two_logins_of_one_account_at_once_one_gets_in_and_the_other_is_refused(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

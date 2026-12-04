@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * where upstream's stays in the region at (0, 0) for good (PlayerModerator.java:1202, Npc.java:137). {@code ::shootme}
  * reads its damage and type from its second and third arguments and needs no NPC 11 near, where upstream reads the
  * third and fourth and refuses without one (Admins.java:2529-2554). {@code ::npcrangeevent} tests the shooter before it
- * reads it (:2581-2582). On a live Uranium world with its content and the test capability over sockets; runs only with
+ * reads it (:2581-2582). On a live Uranium world with its content and the test capability over sockets; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class StaffCommandsLiveTest {

@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
@@ -23,6 +22,7 @@ import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.player.WordFilter.Kind;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -46,7 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * are the deployment's, a deliberate deviation (design §2, D-filter-words-shared): a bad word put on on world One filters
  * on world Two at its next tick boundary, a removal and an alert word reach it alike, {@code ::syncgoodwordsbadwords}
  * reads the store's lists again, every change is a staff row, and a data root's file is taken into the store once as a
- * world boots and left as it is. Runs only with {@code -Dfastrsc.dataRoot}.
+ * world boots and left as it is. Needs {@code -Dfastrsc.dataRoot}.
  */
 class FilterWordsAcrossWorldsLiveTest {
 
@@ -117,9 +117,7 @@ class FilterWordsAcrossWorldsLiveTest {
 
     @Test
     void aWordPutOnOnOneWorldFiltersOnTheOtherAtItsNextBoundaryAndAfterItBootsAgain(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = LiveRoot.of(Path.of(root));
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("filterwords");
         characters(database, dataRoot, Map.of("mod1", MOD, "mod2", MOD, "bob", USER));

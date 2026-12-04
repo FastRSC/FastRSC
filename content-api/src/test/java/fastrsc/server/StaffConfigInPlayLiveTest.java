@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Staff commands that set a config field in play (Moderator.java:162-222, Admins.java:367-427) on a live Uranium world,
  * over sockets: the engine's readers see the value from their next read, as upstream's readers of its one mutable
- * config do. Runs only with {@code -Dfastrsc.dataRoot}.
+ * config do. Needs {@code -Dfastrsc.dataRoot}.
  */
 class StaffConfigInPlayLiveTest {
 

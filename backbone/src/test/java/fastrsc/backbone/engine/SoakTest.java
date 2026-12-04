@@ -1,7 +1,6 @@
 package fastrsc.backbone.engine;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Fixtures;
 import fastrsc.backbone.Pg;
@@ -517,7 +516,9 @@ class SoakTest {
     @Test
     void every_path_under_load_with_worlds_killed_stores_each_item_as_it_promises(@TempDir Path temp) throws Exception {
         String crowdClassPath = System.getProperty("fastrsc.crowd.classpath");
-        assumeTrue(crowdClassPath != null, "needs the crowd's class path, which the build passes");
+        if (crowdClassPath == null) {
+            throw new IllegalStateException("no -Dfastrsc.crowd.classpath: :backbone:soakTest passes the crowd's class path");
+        }
         long minutes = Long.getLong("fastrsc.soak.minutes", 8);
         long killEvery = Long.getLong("fastrsc.soak.killEvery", 60);
         int players = Integer.getInteger("fastrsc.soak.players", 6);

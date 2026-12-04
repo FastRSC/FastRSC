@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Telekinetic Grab on Death's pumpkin on a live Uranium world with {@code mice_to_meet_you} on, over a socket: the two
- * lines, and neither a grab nor a rune spent (SpellHandler.java:1273-1278). Runs only with {@code -Dfastrsc.dataRoot}.
+ * lines, and neither a grab nor a rune spent (SpellHandler.java:1273-1278). Needs {@code -Dfastrsc.dataRoot}.
  */
 class DeathsPumpkinLiveTest {
 

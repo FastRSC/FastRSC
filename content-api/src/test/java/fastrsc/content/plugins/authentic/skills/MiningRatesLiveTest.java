@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
  * a deliberate deviation (design §2, U210): interp(low, high) of the current level, whatever the pickaxe, where upstream
  * rolls one of 128 against the level + 40 - 1.5 × the requirement for every ore (Mining.java:383-385,
  * Formulae.java:332-343). On a live Uranium world over sockets, its tick at 40 ms, under ContentLiveWorld's boot seed;
- * runs only with {@code -Dfastrsc.dataRoot}.
+ * needs {@code -Dfastrsc.dataRoot}.
  */
 class MiningRatesLiveTest {
 

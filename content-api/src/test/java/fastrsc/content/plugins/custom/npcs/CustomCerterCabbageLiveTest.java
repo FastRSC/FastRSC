@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * with the authentic certer's line for a full bank (Certer.java:244), a deliberate deviation (design §2, U173):
  * upstream takes the certificates, then its bank's add refuses a new stack (CustomCerter.java:226-229, Bank.java:76-78),
  * and the items are gone. On a live Cabbage world, whose certers exchange into the bank (want_certer_bank_exchange), over
- * sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class CustomCerterCabbageLiveTest {

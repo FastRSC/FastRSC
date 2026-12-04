@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
  * a deliberate deviation (design §2, U243): Aubury's air runes one every 10 ticks, Bob's steel axes over his stock one
  * every 80, an item sold to a general store one every 200 from its sale, every step on the same 10-tick grid, where
  * upstream steps a shop's every item at once on its own rate (Shop.java:72-100, ShopRestockEvent.java:11-14): Aubury's
- * 3,000 ms, Bob's 15,000 and a general store's 12,400. On a live Uranium world, its tick at 40 ms; runs only with
+ * 3,000 ms, Bob's 15,000 and a general store's 12,400. On a live Uranium world, its tick at 40 ms; needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class ShopCycleLiveTest {

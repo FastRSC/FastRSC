@@ -27,9 +27,6 @@ public final class QuestExtract {
     public static void main(String[] args) throws Exception {
         Path out = Path.of(args[0]);
         Path jar = ReferenceWorld.jar();
-        if (jar == null) {
-            throw new IllegalArgumentException("no world.referenceJar");
-        }
         List<Quest> quests;
         List<String> plugins;
         try (ReferenceWorld ref = ReferenceWorld.boot("uranium.conf", Map.of("want_custom_quests", "true"))) {

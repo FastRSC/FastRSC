@@ -1,3 +1,5 @@
+import fastrsc.gradle.TestInputs
+
 plugins {
     application
 }
@@ -9,6 +11,7 @@ java {
 }
 
 dependencies {
+    testImplementation(project(":test-inputs"))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -48,7 +51,8 @@ fun JavaExec.argsAtRun(args: () -> List<String>) {
 tasks.register<JavaExec>("dump") {
     description = "One replay as timestamped, opcode-named server and client packets."
     reads("fastrsc.tools.authentic.Dump", "512m")
-    systemProperty("replays.root", archives.get())
+    // The archives (-Preplays.root, buildSrc's TestInputs), all of them the input.
+    TestInputs.declare(this, "replays.root") { withPathSensitivity(PathSensitivity.RELATIVE) }
     argsAtRun { listOf(providers.gradleProperty("replay").get(), providers.gradleProperty("dump.out").getOrElse("-")) }
 }
 
@@ -157,5 +161,6 @@ tasks.register<JavaExec>("report") {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
-    systemProperty("replays.root", archives.get())
+    // The archives (-Preplays.root, buildSrc's TestInputs), all of them the input.
+    TestInputs.declare(this, "replays.root") { withPathSensitivity(PathSensitivity.RELATIVE) }
 }

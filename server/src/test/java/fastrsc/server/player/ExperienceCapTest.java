@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The experience limit (Skills.java:213-228): a world that caps holds a skill at it; any world stamps the first time a
- * skill reaches it or wraps past zero. Runs only with {@code -Dfastrsc.dataRoot}.
+ * skill reaches it or wraps past zero. Needs {@code -Dfastrsc.dataRoot}.
  */
 class ExperienceCapTest {
 

@@ -28,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (CaptchaGenerator.java:49-74), the answer checked against the file's name (SleepHandler.java:38-64), and the
  * moderators' queued words ({@code ::queuesleepword}, {@code ::queuesleepwordspecial}, {@code ::listspecialsleepwords},
  * Moderator.java:1100-1168). The data root is the test's own: the shared one's files linked, the images added. The
- * authentic client is the custom one given 235's profile on the game thread, its answers given there. Runs only with
+ * authentic client is the custom one given 235's profile on the game thread, its answers given there. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class PrerenderedSleepwordsLiveTest {

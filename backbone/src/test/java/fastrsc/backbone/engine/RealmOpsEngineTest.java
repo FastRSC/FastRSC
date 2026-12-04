@@ -34,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  * JVM's metrics endpoint shows each world, its realm, the logins and their refusals by code, and its place in the
  * deployment; and the world with {@code want_pcap_logging} records its session, closed as it stops; and a moderator's
  * command on the world whose conf wants Discord's staff webhook is posted there as upstream's line
- * (DiscordService.java:449-463), before it runs (CommandHandler.java:121-124). Runs only with
+ * (DiscordService.java:449-463), before it runs (CommandHandler.java:121-124). Needs
  * {@code -Dfastrsc.dataRoot}, with {@code -Pfastrsc.testHeap=1536m}.
  */
 class RealmOpsEngineTest {

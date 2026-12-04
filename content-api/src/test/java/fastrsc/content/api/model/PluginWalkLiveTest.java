@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
  * waypoints, {@code setPath}; SheepHerder.java:795-805). Its plan sees the mobs as upstream's planner does
  * (Path.java:87-89, :112-122), so at {@code npc_blocking} 2 a non-aggressive NPC beside the plan's diagonal leaves it
  * diagonal; and the walk does not hold, so a step a mob blocks drops it (WalkingQueue.java:93-96), whatever walk the NPC
- * had before. Cows on an open field north of Lumbridge, on a live Uranium world; runs only with {@code -Dfastrsc.dataRoot}.
+ * had before. Cows on an open field north of Lumbridge, on a live Uranium world; needs {@code -Dfastrsc.dataRoot}.
  */
 class PluginWalkLiveTest {
 

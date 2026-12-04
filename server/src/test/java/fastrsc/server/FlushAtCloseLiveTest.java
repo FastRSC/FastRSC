@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (ActionSender.java:1130-1153), however far behind the client is, so long as it takes it all before the logout's close is
  * forced 2.5 s on (World.java:895-916), and at a world stop, which logs everyone out first
  * (World.java:432-437), for a client that keeps up. Before a kick the client reads nothing, and more is handed over than
- * both sockets' buffers hold, so part of it waits in the transport. Runs only with {@code -Dfastrsc.dataRoot=<a data root>}.
+ * both sockets' buffers hold, so part of it waits in the transport. Needs {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class FlushAtCloseLiveTest {
 

@@ -172,7 +172,7 @@ are not in the image, and the NPC drop tables, which are, read from their table.
 
 ## Differential tests
 
-`./gradlew :world:differentialTest -Pworld.referenceJar=<jar>` boots the reference jar in a class
+`./gradlew :world:differentialTest` (`-Pworld.referenceJar=<jar>`, README "Building") boots the reference jar in a class
 loader of its own, through the harness's `TargetServer`. It runs lockstep and host-exclusive, so no
 tick runs. Each config gets a JVM of its own, with a heap of 1.5 GB at most. The data root is the
 jar's own `data/`, plus the five world configs the jar leaves out, copied from upstream (the same

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The world feed on a world of the data root's Uranium conf with no server around it, the tick's cleanup played by
  * {@link #tick}: what a sample holds, what a delta carries, a map service's copy rebuilt from the frames against the world,
- * the line between the game thread and the feed's, and the readers that fall behind. Runs only with
+ * the line between the game thread and the feed's, and the readers that fall behind. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class WorldFeedTest {

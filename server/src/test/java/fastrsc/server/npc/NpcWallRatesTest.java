@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * ends there unless the diagonal's tile can be reached from the x tile or the y tile, so its NPCs stop at 64% of them;
  * Jagex's stop at 1% (goblins, rats, unicorns and the other wanderers; 8% over every type, a run ending there anyway),
  * stepping along y when the diagonal's tile can be reached from the x tile and along x otherwise, and walk on,
- * a deliberate deviation (design §2, U244). Bounds are wide: each count here is in the thousands. Runs only with
+ * a deliberate deviation (design §2, U244). Bounds are wide: each count here is in the thousands. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcWallRatesTest {

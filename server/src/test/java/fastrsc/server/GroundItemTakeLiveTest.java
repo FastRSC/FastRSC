@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A ground item just over a region's west edge, beside the player, is found in its own region, a
  * deliberate deviation (design §2, U33): taken, where upstream looks in the taker's region (GroundItemTake.java:65),
  * and used on, where upstream looks in the user's (ItemUseOnGroundItem.java:48, :67). On a live world over sockets;
- * runs only with {@code -Dfastrsc.dataRoot}.
+ * needs {@code -Dfastrsc.dataRoot}.
  */
 class GroundItemTakeLiveTest {
 

@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.net.WebSocketClient;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A live world behind trusted proxies, a PROXY header on its game port and {@code CF-Connecting-IP} on its WebSocket
  * port, both from 127.0.0.1: one player per client address across both, a client's bad passwords barring that client
  * and not another behind the same proxy, the login logged with the client's address, and a peer not trusted its own
- * client whatever header it sends. A deliberate deviation (design §2, D-trusted-proxies). Runs only with
+ * client whatever header it sends. A deliberate deviation (design §2, D-trusted-proxies). Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class TrustedProxyLiveTest {
@@ -46,9 +46,7 @@ class TrustedProxyLiveTest {
 
     @Test
     void per_ip_limits_and_bars_apply_to_the_client_behind_the_proxy(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         GameServer server = boot(dir, dataRoot);
         RsaKeys keys = RsaKeys.load(dataRoot);
         List<AutoCloseable> held = new ArrayList<>();

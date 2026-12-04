@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
  * default, the rest of the answer kept, a deliberate deviation (design §2, D-staff-ips): upstream shows it to a moderator
  * in {@code ::info} (Moderator.java:836-838) and to a super moderator in {@code ::ipcount}, {@code ::ipmute},
  * {@code ::viewipmutes} and {@code ::ipban} (SuperModerator.java:486-494, :592, :675, :682-694, :720). An address the
- * staff member typed is echoed. Runs only with {@code -Dfastrsc.dataRoot}.
+ * staff member typed is echoed. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class StaffIpsLiveTest {

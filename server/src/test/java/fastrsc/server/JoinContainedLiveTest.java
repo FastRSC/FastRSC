@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * before the answer goes, and one that throws refuses it, the tick running through and whoever is in staying in. Upstream
  * answers the success, then throws on the login thread or in the join, where it leaves the joiner half logged in, a
  * deliberate deviation (design §2, D-unloadable-character-refused).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class JoinContainedLiveTest {

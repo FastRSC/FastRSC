@@ -168,7 +168,7 @@ and, listed like the first:
       is not written and is listed in the tool's output; nothing is approximated.
 
     The archive holds no special words, so the tool writes no `specialsleepwords/`.
-    `SleepwordPicturesTest` runs the same proof (`-Psleepwords.archive=<…>/rscplus-replay-sleepwords`).
+    `SleepwordPicturesTest` runs the same proof (`-Psleepwords.archive=<…>/rscplus-replay-sleepwords`, README "Building").
 
     `--verbatim` copies the archive's pictures as they are instead, byte for byte, as an upstream server given the
     archive has them: 8,312 files, 4.2 MB.

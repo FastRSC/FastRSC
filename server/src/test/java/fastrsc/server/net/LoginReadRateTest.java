@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A host's login reads in a second, held to {@code login_reads_per_second} or twice {@code max_logins_per_second}: a
- * deliberate deviation (design §2, D-login-read-rate). Runs only with {@code -Dfastrsc.dataRoot}.
+ * deliberate deviation (design §2, D-login-read-rate). Needs {@code -Dfastrsc.dataRoot}.
  */
 class LoginReadRateTest {
 

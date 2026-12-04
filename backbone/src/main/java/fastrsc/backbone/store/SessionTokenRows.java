@@ -24,6 +24,12 @@ public final class SessionTokenRows {
     public static final String NOW_MS = "(extract(epoch FROM clock_timestamp()) * 1000)::bigint";
 
     /**
+     * {@link #NOW_MS} read once, as {@code n.ms}: a row's times made from it agree to the ms, which two reads of the clock
+     * in one statement need not.
+     */
+    private static final String ONE_NOW = "(SELECT " + NOW_MS + " AS ms) n";
+
+    /**
      * A scalar subquery, true where the token whose SHA-256 is its one parameter opens the account {@code a} (of {@link
      * CharacterRows#ACCOUNTS}) in the realm of the character {@code c} now, null otherwise: of the account or of none (a
      * launcher's or a runner's, every account), still its user's, of that realm or every realm, not expired.
@@ -47,8 +53,7 @@ public final class SessionTokenRows {
         }
         String token = SessionTokens.mint(RANDOM);
         try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, account_id, user_id, realm,"
-                + " website_session, created_ms, expires_ms, idle_ms) VALUES (?, 'browser', ?, ?, ?, ?, " + NOW_MS + ", " + NOW_MS
-                + " + ?, ?)")) {
+                + " website_session, created_ms, expires_ms, idle_ms) SELECT ?, 'browser', ?, ?, ?, ?, n.ms, n.ms + ?, ? FROM " + ONE_NOW)) {
             p.setBytes(1, SessionTokens.digest(token));
             p.setLong(2, account);
             p.setLong(3, user);
@@ -70,7 +75,7 @@ public final class SessionTokenRows {
     public static String mintFor(Connection c, long user, long account, long unusedMs, long idleMs) throws SQLException {
         String token = SessionTokens.mint(RANDOM);
         try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, account_id, user_id, created_ms,"
-                + " expires_ms, idle_ms) VALUES (?, 'browser', ?, ?, " + NOW_MS + ", " + NOW_MS + " + ?, ?)")) {
+                + " expires_ms, idle_ms) SELECT ?, 'browser', ?, ?, n.ms, n.ms + ?, ? FROM " + ONE_NOW)) {
             p.setBytes(1, SessionTokens.digest(token));
             p.setLong(2, account);
             p.setLong(3, user);
@@ -132,7 +137,7 @@ public final class SessionTokenRows {
     public static Minted mintSession(Connection c, long user, String kind, String label, String ip, long idleMs) throws SQLException {
         String token = SessionTokens.mint(RANDOM);
         try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, user_id, created_ms, last_used_ms,"
-                + " expires_ms, idle_ms, label, last_ip) VALUES (?, ?, ?, " + NOW_MS + ", " + NOW_MS + ", " + NOW_MS + " + ?, ?, ?, ?)"
+                + " expires_ms, idle_ms, label, last_ip) SELECT ?, ?, ?, n.ms, n.ms, n.ms + ?, ?, ?, ? FROM " + ONE_NOW
                 + " RETURNING handle")) {
             p.setBytes(1, SessionTokens.digest(token));
             p.setString(2, kind);

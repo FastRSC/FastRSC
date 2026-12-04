@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The reset crystal, a staff item, on a live Cabbage world: on, a moderator's use runs and writes a staff row and its
  * Discord line, a deliberate deviation (design §2, D-staff-audit); with {@code staff_item_resetcrystal: off} the moderator
  * is answered as upstream answers a player, whose use no plugin takes (ResetCrystal.java:114),
- * a deliberate deviation (design §2, D-staff-items). Runs only with {@code -Dfastrsc.dataRoot}.
+ * a deliberate deviation (design §2, D-staff-items). Needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 @SuppressWarnings("try")

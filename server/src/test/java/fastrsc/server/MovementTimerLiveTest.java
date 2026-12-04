@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A player standing still is warned when its movement count reaches 500 ticks and timed out at 600, a
  * deliberate deviation (design §2, U202): upstream warns at 300,000 ms of game time since the last move and times out a
  * minute later (GameStateUpdater.java:121, :130). The count is set near each mark on the game thread, so the test
- * does not wait five minutes. On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * does not wait five minutes. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class MovementTimerLiveTest {

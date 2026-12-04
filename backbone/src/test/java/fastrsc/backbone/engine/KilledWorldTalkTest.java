@@ -3,14 +3,12 @@ package fastrsc.backbone.engine;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.action.Reach;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.player.Walking;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -30,7 +28,6 @@ class KilledWorldTalkTest {
     @Test
     void a_banker_no_straight_walk_reaches_is_talked_to_from_the_end_of_a_route() throws Exception {
         Path root = Deployed.dataRoot();
-        assumeTrue(root != null && Files.isDirectory(root), "needs -Dfastrsc.dataRoot");
         GameWorld m = KilledWorld.map(root, KilledWorld.CABBAGE);
         Reach reach = new Reach(m);
         int fromX = 151;

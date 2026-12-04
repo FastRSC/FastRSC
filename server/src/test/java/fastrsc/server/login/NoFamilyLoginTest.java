@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
  * the handler wrote before its answer, on the authentic one. Upstream logs such a version in with a parser and a
  * generator no client of it speaks (Player.java:2485-2513, ActionSender.java:56-85). Each login goes as its wire bytes
  * through the connection's decoder to the login handler, as the pre-login pass hands it over, on a world with no server
- * around it and a store that records every call. Runs only with {@code -Dfastrsc.dataRoot}.
+ * around it and a store that records every call. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NoFamilyLoginTest {
 

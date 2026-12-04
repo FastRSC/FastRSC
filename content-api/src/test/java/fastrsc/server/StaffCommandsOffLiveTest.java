@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The staff command switches on a live Uranium world, a deliberate deviation (design §2, D-staff-commands): a command a
  * deployment turns off, and its aliases, are answered as a command no plugin has a branch for, which upstream answers
  * with nothing (CommandHandler.java:126-130), and run nothing; the world logs it; the other commands run. A conf key
- * that names no command or an alias refuses the boot. Runs only with {@code -Dfastrsc.dataRoot}.
+ * that names no command or an alias refuses the boot. Needs {@code -Dfastrsc.dataRoot}.
  */
 class StaffCommandsOffLiveTest {
 

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  * The movement timer as Jagex's on the authentic confs, a deliberate deviation (design §2, U202): a count of the ticks
  * out of combat since the last move, the warning at 500 for upstream's 5 minutes and the time-out 100 after it. Upstream
  * compares game time, fights and all, with 300,000 ms and 360,000 ms (GameStateUpdater.java:121, :130), 469 and 563 ticks
- * at 640 ms a tick; a world at another tick or limit keeps that. Runs only with {@code -Dfastrsc.dataRoot}.
+ * at 640 ms a tick; a world at another tick or limit keeps that. Needs {@code -Dfastrsc.dataRoot}.
  */
 class MovementTimerTest {
 

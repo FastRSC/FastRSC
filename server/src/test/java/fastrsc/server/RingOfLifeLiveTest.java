@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
  * player fighting an NPC whom another player has turned to face him, as a cracker's use does (HalloweenCracker.java:137-139),
  * is out of {@code inCombat} (Mob.java:1095-1097) with the fight still running; a third party's projectile then takes
  * the wearer to a tenth of his hits (ProjectileEvent.java:68-71), and the NPC is let go at once. On a live Cabbage world,
- * the hit's ring test run on the game thread; runs only with {@code -Dfastrsc.dataRoot}.
+ * the hit's ring test run on the game thread; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class RingOfLifeLiveTest {

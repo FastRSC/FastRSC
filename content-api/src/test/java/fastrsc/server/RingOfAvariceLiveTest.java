@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The Ring of Avarice worn while ranging on a live Cabbage world, over a socket: an arrow that would drop at the
- * target goes onto the stack the archer carries instead (RangeUtils.java:185-205, DropTable.java:241-264). Runs only with
+ * target goes onto the stack the archer carries instead (RangeUtils.java:185-205, DropTable.java:241-264). Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")

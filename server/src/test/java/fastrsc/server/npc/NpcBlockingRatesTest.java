@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * tile vacated that tick whichever NPC left it first; Jagex's never step onto one, follow only an NPC of lower index,
  * which moved before them, and wait, or step around a diagonal, at a step an NPC blocks, turning at a blocked
  * straight step only where the walk goes on diagonally, and step into the freed tile as often after a long wait as after
- * a short one, a deliberate deviation (design §2, U230). Bounds are wide: each count here is in the thousands. Runs only with
+ * a short one, a deliberate deviation (design §2, U230). Bounds are wide: each count here is in the thousands. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcBlockingRatesTest {

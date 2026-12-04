@@ -8,10 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.rng.Stream;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import java.awt.Font;
 import java.awt.image.BufferedImage;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -21,10 +20,10 @@ import org.junit.jupiter.api.Test;
  */
 class SleepwordStrategyTest {
 
-    /** Upstream's font (conf/server/fonts), from its checkout when the build ships it; else none, the JDK's drawn. */
+    /** Upstream's fonts (conf/server/fonts of {@code -Pserver.upstreamServer}). */
     private static Font[] fonts() {
-        Path data = Path.of(System.getProperty("user.home"), "projects", "openrsc", "openrsc-upstream", "server");
-        return Files.isDirectory(data.resolve("conf/server/fonts")) ? Captcha.fonts(data) : new Font[] {new Font(Font.DIALOG, Font.PLAIN, 1)};
+        TestInputs.dir("server.upstreamServer", "conf/server/fonts");
+        return Captcha.fonts(TestInputs.dir("server.upstreamServer"));
     }
 
     private static Stream rng(long seed) {

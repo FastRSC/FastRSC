@@ -1,3 +1,5 @@
+import fastrsc.gradle.TestInputs
+
 plugins {
     `java-library`
 }
@@ -36,6 +38,7 @@ dependencies {
     testRuntimeOnly(project(":content"))
     testImplementation(project(":backbone"))
     testImplementation(testFixtures(project(":backbone")))
+    testImplementation(project(":test-inputs"))
 }
 
 // Scripts run on jdk.internal.vm.Continuation (design §5).
@@ -70,10 +73,13 @@ tasks.test {
     }
     maxHeapSize = "1024m"
     jvmArgs(continuations + listOf("--enable-native-access=ALL-UNNAMED"))
-    // The live-world tests run only against a data root: -Pfastrsc.dataRoot=<dir> (the root build).
+    // The live-world tests read the data root, -Pfastrsc.dataRoot=<dir> (the root build).
     testLogging {
         events("passed", "failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+    // The reference jar whose data root PluginOrderTest's command-order table was made on (-Pcontent.referenceJar,
+    // buildSrc's TestInputs): its bytes, not its classes.
+    TestInputs.declare(this, "content.referenceJar") { withPathSensitivity(PathSensitivity.NONE) }
     finalizedBy(cabbageTest)
 }

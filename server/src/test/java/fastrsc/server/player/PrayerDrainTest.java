@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * a count, a point is lost each time it passes 300 + 10 times the prayer bonus, and the count is kept across prayers put
  * off and on and across level sets, and starts at 0 only at login and after running out. Upstream drains
  * {@code ceil(rate * 120 / (300 * (1 + (bonus - 1) / 32)))} 120ths a tick and starts them again at each level set
- * (PrayerDrainEvent.java:41, Skills.java:118-121), a point every 5 ticks at rate 60 and bonus 1. Runs only with
+ * (PrayerDrainEvent.java:41, Skills.java:118-121), a point every 5 ticks at rate 60 and bonus 1. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class PrayerDrainTest {

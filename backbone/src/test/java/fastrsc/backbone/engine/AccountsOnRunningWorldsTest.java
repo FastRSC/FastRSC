@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * made; a ban of a player online logs it out, as {@code ::ban} does (GameDatabase.java:467-469), and its next login is
  * answered 11; once the player has logged out, its new name is what its next login is called by, its old name gone from
  * the running world's account index, and its new password, a group and a ban are what its next login meets (the
- * answer's group code, LoginResponse.java:53; a ban's 12). Runs only with {@code -Dfastrsc.dataRoot}.
+ * answer's group code, LoginResponse.java:53; a ban's 12). Needs {@code -Dfastrsc.dataRoot}.
  */
 class AccountsOnRunningWorldsTest {
 

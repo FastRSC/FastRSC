@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A bow's attack on a player in the wilderness: as the walk-to action reaches the victim, its trade, menu, bank and shop
  * are closed (AttackHandler.java:144-157), the shop through {@code resetShop} (Player.java:2690-2696). On a live Uranium
- * world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class RangedShopLiveTest {

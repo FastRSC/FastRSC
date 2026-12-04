@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
  * the fire burnt out, a live tick timed, and one timed with the memory read, of a fixed JVM). The map service's feed
  * client reads these files in its own tests (the web module's {@code GoldenFramesTest}), so a change to the wire format
  * fails here and there.
- * A mismatch writes what the feed sent to {@code build/test-results/feed-golden.ndjson}. Runs only with {@code -Dfastrsc.dataRoot}.
+ * A mismatch writes what the feed sent to {@code build/test-results/feed-golden.ndjson}. Needs {@code -Dfastrsc.dataRoot}.
  */
 class WorldFeedGoldenTest {
 

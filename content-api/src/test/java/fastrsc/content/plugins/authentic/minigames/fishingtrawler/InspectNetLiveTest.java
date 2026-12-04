@@ -20,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (FishingTrawler.java:276-277). Here a rope gone by the end of the attempt mends nothing,
  * a deliberate deviation (design §2, U182).
  * The rope is taken from the pack on the game thread during the attempt's wait, as a death or another plugin would. On a
- * live Uranium world over sockets, on the east boat; runs only with {@code -Dfastrsc.dataRoot}.
+ * live Uranium world over sockets, on the east boat; needs {@code -Dfastrsc.dataRoot}.
  */
 class InspectNetLiveTest {
 

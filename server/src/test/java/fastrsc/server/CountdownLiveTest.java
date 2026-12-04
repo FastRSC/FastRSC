@@ -2,7 +2,6 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -13,6 +12,7 @@ import fastrsc.server.login.SkillTable;
 import fastrsc.server.persist.CharacterRow;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -20,7 +20,6 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Socket;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -33,16 +32,14 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * {@code ::update}'s countdown on a live world, to its end ({@code closeProcess}, Server.java:169-194): a second is
  * refused while it runs, the world says it has run out, a login is refused, and its host's stop saves everyone, with
- * what changed in the countdown's seconds; a chat line is in the game logs. Runs only with
+ * what changed in the countdown's seconds; a chat line is in the game logs. Needs
  * {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class CountdownLiveTest {
 
     @Test
     void an_update_counts_down_to_the_final_save(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);

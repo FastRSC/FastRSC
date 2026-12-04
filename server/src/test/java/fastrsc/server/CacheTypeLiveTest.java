@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A cache value of the wrong type, as a staff member's {@code ::setcache} leaves it (SuperModerator.java:50-139): the
  * read throws what upstream's {@code Cache} throws (Cache.java:87-158), and what read it ends as upstream's does, counted
- * as an engine exception and not as a gap. Runs only with {@code -Dfastrsc.dataRoot}.
+ * as an engine exception and not as a gap. Needs {@code -Dfastrsc.dataRoot}.
  */
 class CacheTypeLiveTest {
 

@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * How long a rock stays empty, counted in ticks from the tick its emptying shows to the tick the rock shows again, as the
  * recordings count them. On a live Uranium world over sockets, its tick at 40 ms and its durations on 640 ms ticks
- * (ServerConfiguration.scaledGameMs), one miner; runs only with {@code -Dfastrsc.dataRoot}.
+ * (ServerConfiguration.scaledGameMs), one miner; needs {@code -Dfastrsc.dataRoot}.
  */
 class RockRespawnLiveTest {
 

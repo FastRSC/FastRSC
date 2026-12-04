@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * goes on ({@link ContentLiveWorld#LIVE}). Upstream runs each statement on the plugin thread before its next line
  * (MySqlGameDatabase.java:2064-2074, :2117-2129, :2184-2213, :179-221, :2836-2852), so a command's check reads the rows
  * its removals left (Admins.java:1161-1186, :1598-1606, :1754-1773, :1852-1883), and a rename's line comes before the
- * command's own (UsernameChange.java:76-81, Moderator.java:479-480, :648-650). Runs only with {@code -Dfastrsc.dataRoot}.
+ * command's own (UsernameChange.java:76-81, Moderator.java:479-480, :648-650). Needs {@code -Dfastrsc.dataRoot}.
  */
 class OfflineTargetsLiveTest {
 

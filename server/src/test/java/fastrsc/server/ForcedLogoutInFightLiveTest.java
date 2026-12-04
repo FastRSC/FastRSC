@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A player unregistered in a fight, by force (a kick, a bad packet's close) or with a menu open: its logout ends the fight
  * on the tick it unregisters, the NPC's side too ({@code Player.logout}, Player.java:2728-2733; {@code World.unregisterPlayer},
- * World.java:876-877). On a live Uranium world; runs only with {@code -Dfastrsc.dataRoot}.
+ * World.java:876-877). On a live Uranium world; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class ForcedLogoutInFightLiveTest {

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * where upstream has the free one. The added spawns come after every one of upstream's, the giant spider's slot stays a
  * dead NPC that never respawns, and the farmers keep their indices as Jagex's type,
  * a deliberate deviation (design §2, U249).
- * The world is a seeded Uranium world with no players. Runs only with {@code -Dfastrsc.dataRoot}.
+ * The world is a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcSpawnChangesTest {
 

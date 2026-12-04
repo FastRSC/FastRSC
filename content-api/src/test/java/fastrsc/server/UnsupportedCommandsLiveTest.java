@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The staff commands this server does not support, on a live Uranium world: each, sent by a player of the rank its plugin
  * blocks for, is answered one line, logged with the command and the player, and counted neither as a gap nor as a guard;
- * the player stays in. Runs only with {@code -Dfastrsc.dataRoot}.
+ * the player stays in. Needs {@code -Dfastrsc.dataRoot}.
  */
 class UnsupportedCommandsLiveTest {
 

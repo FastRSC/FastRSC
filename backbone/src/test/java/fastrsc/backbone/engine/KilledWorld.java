@@ -2,7 +2,6 @@ package fastrsc.backbone.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Fixtures;
 import fastrsc.backbone.Pg;
@@ -266,7 +265,9 @@ final class KilledWorld implements AutoCloseable {
         // The content is not on the tests' class path: it and its libraries come from the deployment's jar, behind the
         // tests' own classes. Its scripts run on jdk.internal.vm.Continuation.
         Path jar = Path.of("build/libs/fastrsc-deployment.jar").toAbsolutePath();
-        assumeTrue(Files.isRegularFile(jar), "needs the content: build :backbone:fatJar");
+        if (!Files.isRegularFile(jar)) {
+            throw new IllegalStateException("no " + jar + ": the build makes :backbone:fatJar before the tests");
+        }
         List<String> command = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElse("java"), "-Xmx" + heap));
         // The test JVM's own extra options (the build's fastrsc.testJvmArgs), its compiler's among them.
         for (String o : System.getProperty("fastrsc.childJvmArgs", "").split(" ")) {

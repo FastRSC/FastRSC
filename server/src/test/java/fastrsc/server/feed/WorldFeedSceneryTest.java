@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * world's boot, keyed by {@link WorldFeed#objectKey}: a fire lit and burnt out, a door opened and closed, a tree cut to
  * a stump or a rock mined and grown back, each in and out of the wilderness, the flags column marking the wilderness's for the map
  * service's public view to leave out; a full snapshot of the places that differ.
- * Each sample is read back from the JSON lines and from the binary frames, which must agree. Runs only with
+ * Each sample is read back from the JSON lines and from the binary frames, which must agree. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class WorldFeedSceneryTest {

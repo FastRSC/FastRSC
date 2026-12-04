@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The water taken in the desert is every water skin with water in it, one empty skin given back, a guard at the
  * player's tile saying so, after the teleport; upstream takes a bowl of water only, before it (:543-548).
  * A deliberate deviation (design §2, U190).
- * On a live Uranium world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GuardDestinationsLiveTest {
 

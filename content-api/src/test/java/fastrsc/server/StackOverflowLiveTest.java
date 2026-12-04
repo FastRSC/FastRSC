@@ -9,7 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A plugin's give of a stackable to a nearly full stack, on a live Uranium world. Runs only with {@code -Dfastrsc.dataRoot}. */
+/** A plugin's give of a stackable to a nearly full stack, on a live Uranium world. Needs {@code -Dfastrsc.dataRoot}. */
 class StackOverflowLiveTest {
 
     private static final int ADMIN = 1;

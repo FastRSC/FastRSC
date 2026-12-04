@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
  * {@code Region.getItem}'s observer is an {@code Entity} (Region.java:241-248), so its test binds to
  * {@code Entity.isInvisibleTo(Entity)}, which always answers false (Entity.java:181-183); {@code GroundItem}'s test takes
  * a {@code Player} (GroundItem.java:147), an overload. So another player's logs, still its own for 64 s, burn before the
- * user's. Runs only with {@code -Dfastrsc.dataRoot}.
+ * user's. Needs {@code -Dfastrsc.dataRoot}.
  */
 class UseOnGroundItemTest {
 

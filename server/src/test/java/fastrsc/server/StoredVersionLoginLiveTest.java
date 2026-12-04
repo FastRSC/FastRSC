@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
  * a deliberate deviation (design §2, U116):
  * upstream would serve such a client the custom payloads (LoginPacketHandler.java:971-1018, Player.java:2511-2513). The
  * player logs in as the custom client and is given a version of 40 on the game thread, where the world's entry is sent
- * again as a login of 40 would have it sent. On a live world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * again as a login of 40 would have it sent. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class StoredVersionLoginLiveTest {
 

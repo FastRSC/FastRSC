@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
  * how it ended taken from where the world decides the logout (the logout button, a connection lost, a ban, another
  * world's claim, a client gone silent, a staff kick, the world's stop), the client's and the connection's facts, the
  * character's figures at both ends; the refused logins beside them; and a world killed with a session open, whose row
- * the next boot closes as {@code server_stop}. Runs only with {@code -Dfastrsc.dataRoot}; the kill needs the jar of {@code :backbone:fatJar}.
+ * the next boot closes as {@code server_stop}. Needs {@code -Dfastrsc.dataRoot}; the kill needs the jar of {@code :backbone:fatJar}.
  */
 class LoginHistoryEngineTest {
 

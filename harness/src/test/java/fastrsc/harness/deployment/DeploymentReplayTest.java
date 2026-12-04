@@ -2,13 +2,13 @@ package fastrsc.harness.deployment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.harness.compare.OfflineDiff;
 import fastrsc.harness.replay.ReplayDriver;
 import fastrsc.harness.rrec.Rec;
 import fastrsc.harness.rrec.RrecReader;
 import fastrsc.server.login.RsaKeys;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -32,7 +32,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * characters) and on the deployment's rows, and the two replays the same. On either bus: in memory, and on Postgres,
  * whose messages are rows too.
  *
- * <p>Runs only with {@code -Pfastrsc.dataRoot=<data root> -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}.
+ * <p>Reads the data root ({@code -Pfastrsc.dataRoot}) and runs the deployment's jar ({@code :backbone:fatJar}, or
+ * {@code -Pfastrsc.deploymentJar=<fastrsc-deployment.jar>}).
  */
 class DeploymentReplayTest {
 
@@ -43,12 +44,8 @@ class DeploymentReplayTest {
     @ParameterizedTest
     @ValueSource(strings = {"memory", "postgres"})
     void two_worlds_record_and_replay_the_same_in_this_jvm_and_a_fresh_one(String bus) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        String jarName = System.getProperty("fastrsc.deploymentJar");
-        assumeTrue(root != null && jarName != null && Files.isDirectory(Path.of(root)) && Files.isRegularFile(Path.of(jarName)),
-                "needs -Pfastrsc.dataRoot and -Pfastrsc.deploymentJar");
-        Path dataRoot = Path.of(root);
-        Path jar = Path.of(jarName);
+        Path dataRoot = TestInputs.dataRoot();
+        Path jar = TestInputs.file("fastrsc.deploymentJar");
         Path work = Files.createTempDirectory("deployment-replay");
         try (LocalPostgres pg = LocalPostgres.start()) {
             Path recorded = work.resolve("recorded");

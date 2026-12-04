@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.content.api.Server;
 import fastrsc.content.api.ServerConfiguration;
@@ -15,6 +14,7 @@ import fastrsc.server.action.Content;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.WorldObject;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.WorldImage;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
@@ -24,7 +24,6 @@ import fastrsc.world.map.WorldArea;
 import fastrsc.world.map.WorldMap;
 import fastrsc.world.spawn.SceneryLoc;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +33,7 @@ import org.junit.jupiter.api.Test;
  * {@code ::reloadworld} built with its collision kept a deliberate deviation (design §2, U120): upstream's reload sets every
  * tile's mask from the map files alone (WorldLoader.java:378, :452-555), so walls, doors and trees stop blocking; this
  * one writes every scenery and boundary in the world onto them again. On a world image of the data root's Uranium, with
- * no server around it. Runs only with {@code -Pfastrsc.dataRoot}.
+ * no server around it. Needs {@code -Pfastrsc.dataRoot}.
  */
 class ReloadWorldTest {
 
@@ -43,9 +42,7 @@ class ReloadWorldTest {
 
     @Test
     void walls_doors_and_trees_still_block_after_a_reload() throws IOException {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         String conf = "uranium.conf";
         ConfSettings raw = ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(dataRoot.resolve(conf));
         ServerConfig config = ConfigParser.parse(raw, dataRoot, conf);

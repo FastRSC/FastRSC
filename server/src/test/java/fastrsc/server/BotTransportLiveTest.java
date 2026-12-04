@@ -3,7 +3,6 @@ package fastrsc.server;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -16,6 +15,7 @@ import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestBotLink;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -63,9 +63,7 @@ class BotTransportLiveTest {
 
     @Test
     void links_open_characters_by_token_and_reattach_them(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("bots");
         String session = accounts(dataRoot, database);
         int botPort = freePort();
@@ -399,9 +397,7 @@ class BotTransportLiveTest {
 
     @Test
     void bot_channel_logins_are_not_held_to_the_login_read_rate(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("botreads");
         String session = accounts(dataRoot, database);
         int botPort = freePort();
@@ -437,9 +433,7 @@ class BotTransportLiveTest {
      */
     @Test
     void with_password_logins_off_only_a_token_or_a_bot_channel_logs_in(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        Path dataRoot = Path.of(root);
+        Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("nopasswords");
         String session = accounts(dataRoot, database);
         int botPort = freePort();

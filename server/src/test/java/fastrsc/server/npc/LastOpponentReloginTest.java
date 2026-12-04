@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * each player it could attack by {@code equals}, the username hash for a player (NpcBehavior.java:119,
  * Player.java:1032-1038). So an NPC the player left behind earlier, whose last opponent still names the account, takes the
  * player back from a relogin as that opponent: past the 15 ticks it lets go of it and roams that tick, and chases only on
- * the next. Runs only with {@code -Dfastrsc.dataRoot}.
+ * the next. Needs {@code -Dfastrsc.dataRoot}.
  */
 class LastOpponentReloginTest {
 

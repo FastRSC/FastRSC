@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * upstream opens it whether the removal took the coins or not (ScotRuth.java:29-34). Here coins gone by the end of the
  * line open no tunnel, a deliberate deviation (design §2, U182).
  * The coins are taken from the pack on the game thread during his line, as a death or another plugin would. On a live
- * Cabbage world, whose custom content he is, over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * Cabbage world, whose custom content he is, over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class ScotRuthCabbageLiveTest {

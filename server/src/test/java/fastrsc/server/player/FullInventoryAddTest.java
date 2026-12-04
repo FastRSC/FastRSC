@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * An item the engine adds to an inventory with no slot for it drops at the player's feet, the player's own
- * (Inventory.java:154-164). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (Inventory.java:154-164). Needs {@code -Dfastrsc.dataRoot}.
  */
 class FullInventoryAddTest {
 

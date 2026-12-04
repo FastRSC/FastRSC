@@ -198,13 +198,19 @@ public final class EmbeddedDeployment implements AutoCloseable {
      * thread of its own a second at a time, holding nothing a player sees or a save writes.
      */
     private static final java.util.Set<String> UNDIGESTED = java.util.Set.of("game_session_log", "login_refusals");
+    /**
+     * The website's public handles, by table: random draws of the database's (V21), as unguessable as a website session's
+     * id, which only the website shows and no world reads, so no player's bytes or save depend on them. Unique and not
+     * null by the schema.
+     */
+    private static final Map<String, String> RANDOM_COLUMNS = Map.of("users", "handle", "session_tokens", "handle");
 
     /**
      * The deployment's rows, JSON {@code {"<table>":{"rows":n,"sha256":"<hex>"},…}} by table name: every table of the
      * schema but {@code schema_migrations}, a partitioned table whole under its own name and its partitions not apart
      * (they are named by date), each row's columns but its timestamps (the database's clock: heartbeats, claim and save
-     * times, posting times) as text, tab-separated with {@code \N} for null, the rows sorted by every column in order
-     * byte by byte, each line ended by LF. A cache key is its name: {@code cache_keys}' ids are taken in the order the
+     * times, posting times) and the public handles of users and session tokens (its random draws) as text, tab-separated
+     * with {@code \N} for null, the rows sorted by every column in order byte by byte, each line ended by LF. A cache key is its name: {@code cache_keys}' ids are taken in the order the
      * worlds' store lanes first write each key, which they race for, so that table's ids are left out too; as are those of
      * {@code staff_actions} and {@code abuse_reports}, which each world's game log writer inserts on a thread of its own,
      * in no fixed order with the other worlds' writers and the account changes. {@code game_log_chunks} is its lines,
@@ -224,6 +230,7 @@ public final class EmbeddedDeployment implements AutoCloseable {
                 if (RACED_IDS.contains(table)) {
                     columns.remove("id");
                 }
+                columns.remove(RANDOM_COLUMNS.get(table));
                 MessageDigest sha = sha256();
                 long n = 0;
                 if (!columns.isEmpty()) {

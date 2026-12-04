@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A drop's {@code generic_logs} line (DropObject.java:87) names the dropper's character as its actor, beside upstream's
- * message. Runs only with {@code -Dfastrsc.dataRoot}.
+ * message. Needs {@code -Dfastrsc.dataRoot}.
  */
 class GenericLogActorLiveTest {
 

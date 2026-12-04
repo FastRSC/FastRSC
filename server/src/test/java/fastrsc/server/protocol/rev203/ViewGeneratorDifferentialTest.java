@@ -14,7 +14,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,7 +37,6 @@ class ViewGeneratorDifferentialTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
         ref = new Reference(Reference.jar());
     }
 

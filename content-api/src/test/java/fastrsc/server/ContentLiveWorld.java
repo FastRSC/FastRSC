@@ -1,7 +1,6 @@
 package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
@@ -15,6 +14,7 @@ import fastrsc.server.model.Npc;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
+import fastrsc.testing.TestInputs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
@@ -78,11 +78,9 @@ public final class ContentLiveWorld implements AutoCloseable {
         return bootOn(dataRoot(), dir, conf, overrides, characters);
     }
 
-    /** The data root the tests run against ({@code -Dfastrsc.dataRoot}); the test is skipped without one. */
+    /** The data root the tests run against, {@code -Dfastrsc.dataRoot}. */
     public static Path dataRoot() {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
-        return Path.of(root);
+        return TestInputs.dataRoot();
     }
 
     /**

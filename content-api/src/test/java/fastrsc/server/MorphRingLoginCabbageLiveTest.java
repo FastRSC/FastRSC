@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A morphing ring worn across a relog on a live Cabbage world, which has the equipment tab: the load shows no other worn
- * item and enters the morph (PlayerService.java:252-281, Player.java:4053-4059). Runs only with {@code -Dfastrsc.dataRoot}.
+ * item and enters the morph (PlayerService.java:252-281, Player.java:4053-4059). Needs {@code -Dfastrsc.dataRoot}.
  */
 @Tag("cabbage")
 class MorphRingLoginCabbageLiveTest {

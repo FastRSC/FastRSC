@@ -2,9 +2,9 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import fastrsc.server.net.WebSocketClient;
+import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The session id at {@code session_id_sender_timer}'s 640 ms from the accept on a live world, over TCP, {@code ws://} and
  * {@code wss://}, on the connection's own timer whatever the ticks do, as upstream's thread sends it
  * (RSCConnectionHandler.java:37-46, RSCSessionIdSender.java:26-44): four bytes to a client that sent nothing, eight to a
- * 196 to 204 client that asked for it first, none to one that sent anything else. Runs only with
+ * 196 to 204 client that asked for it first, none to one that sent anything else. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class SessionIdTimerLiveTest {
@@ -42,8 +42,7 @@ class SessionIdTimerLiveTest {
 
     @Test
     void the_session_id_comes_at_640_ms_from_the_accept_on_every_wire(@TempDir Path dir) throws Exception {
-        String root = System.getProperty("fastrsc.dataRoot");
-        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
+        String root = TestInputs.dataRoot().toString();
         Path cert = dir.resolve("cert.pem");
         Path key = dir.resolve("key.pem");
         try (InputStream c = SessionIdTimerLiveTest.class.getResourceAsStream("net/cert.pem");
@@ -60,23 +59,8 @@ class SessionIdTimerLiveTest {
                 cert.toString(), "ssl_server_key_path", key.toString(), "max_connections_per_second", "1000"))) {
             for (int wire = 0; wire < 3; wire++) {
                 String name = new String[] {"TCP", "ws://", "wss://"}[wire];
-                long t0 = System.nanoTime();
-                try (Pipe p = pipe(live.server, wire)) {
-                    byte[] id = p.in().readNBytes(4);
-                    long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
-                    assertEquals(4, id.length, name);
-                    assertTrue(ms >= 635 && ms <= 640 + LATE_MS, name + ": a client that sent nothing, its id after " + ms + " ms");
-                }
-                t0 = System.nanoTime();
-                try (Pipe p = pipe(live.server, wire)) {
-                    // A 203 client's session request: opcode 32, its byte a part of the name's hash (RSCConnectionHandler.java:76-93).
-                    p.send(new byte[] {2, 12, 32});
-                    byte[] id = p.in().readNBytes(8);
-                    long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
-                    assertEquals(8, id.length, name);
-                    assertEquals(0, id[0] | id[1] | id[2] | id[3], name + ": the id as a long");
-                    assertTrue(ms >= 635 && ms <= 640 + LATE_MS, name + ": a session request, its id after " + ms + " ms");
-                }
+                // First, so that no timed connection is the wire's first, whose TLS handshake on wss:// loads and compiles
+                // JSSE on both ends.
                 try (Pipe p = pipe(live.server, wire)) {
                     // Any other frame first: no id (RSCConnectionHandler.java:67). Opcode 33, a byte before it.
                     p.send(new byte[] {2, 5, 33});
@@ -90,8 +74,35 @@ class SessionIdTimerLiveTest {
                     Thread.sleep(1500);
                     assertTrue(!got.isDone(), name + ": nothing to a client that sent a frame first, got " + got.getNow(null));
                 }
+                long t0 = System.nanoTime();
+                try (Pipe p = pipe(live.server, wire)) {
+                    long open = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                    byte[] id = p.in().readNBytes(4);
+                    long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                    assertEquals(4, id.length, name);
+                    assertOnTime(ms, open, name + ": a client that sent nothing");
+                }
+                t0 = System.nanoTime();
+                try (Pipe p = pipe(live.server, wire)) {
+                    long open = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                    // A 203 client's session request: opcode 32, its byte a part of the name's hash (RSCConnectionHandler.java:76-93).
+                    p.send(new byte[] {2, 12, 32});
+                    byte[] id = p.in().readNBytes(8);
+                    long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                    assertEquals(8, id.length, name);
+                    assertEquals(0, id[0] | id[1] | id[2] | id[3], name + ": the id as a long");
+                    assertOnTime(ms, open, name + ": a session request");
+                }
             }
         }
+    }
+
+    /**
+     * The id {@code ms} after the connect, the wire open (its TLS handshake and upgrade done) {@code open} after it: at
+     * 640 ms, or at once on the open where the client's own handshake took longer, since nothing goes out before it.
+     */
+    private static void assertOnTime(long ms, long open, String what) {
+        assertTrue(ms >= 635 && ms <= Math.max(640, open) + LATE_MS, what + ", its id after " + ms + " ms, the wire open after " + open + " ms");
     }
 
     private static Pipe pipe(GameServer server, int wire) throws Exception {

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The welcome box's recovery field at a login: no pending change of the recovery questions is kept, so every login is
  * sent upstream's answer for none, -1 (ActionSender.java:1111-1120, Player.java:1261-1264), which a custom client is sent
  * as 0 (PayloadCustomGenerator.java:792-804), a deliberate deviation (design §2, D-security-details-unkept). On a live
- * world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class WelcomeRecoveryLiveTest {
 

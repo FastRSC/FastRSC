@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A session a world holds with no player behind it, on a running world over real sockets: an operator's rename parked
  * with that world is asked again by it at most once a pause while nothing there holds the session, not at every bus
  * delivery, and made once, without a login, when the session is free; one a claim's lost answer left is released by
- * the world once its database answers again. Runs only with {@code -Dfastrsc.dataRoot}.
+ * the world once its database answers again. Needs {@code -Dfastrsc.dataRoot}.
  */
 class OrphanedSessionTest {
 

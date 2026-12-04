@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
  * <name> is offline or has privacy mode enabled" (GameStateUpdater.java:1345-1346, :1359-1363); a custom client is
  * told nothing of a refusal and "player unavailable" of an account offline. The sender logs in as the custom client and
  * is then given 203's profile on the game thread, its messages queued there as the packet handler queues them. On a
- * live world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LegacyPrivateMessageLiveTest {
 

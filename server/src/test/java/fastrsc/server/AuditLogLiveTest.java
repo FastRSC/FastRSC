@@ -31,7 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A live world's audit log and the store's rows of what passed between characters (docs/item-integrity.md §14.6):
  * deliberate deviations (design §2, D-audit-log, D-handover-rows).
- * Runs only with {@code -Dfastrsc.dataRoot}.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class AuditLogLiveTest {

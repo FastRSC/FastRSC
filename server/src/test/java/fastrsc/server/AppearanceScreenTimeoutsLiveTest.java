@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A 233 to 235 client with the appearance screen open is autosaved and timed out as any player is, a
  * deliberate deviation (design §2, U122): upstream sends it the keepalive alone and skips {@code updateTimeouts} (GameStateUpdater.java:63-76).
  * The player logs in as the custom client and is then given 235's profile on the game thread. On a live world over
- * sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class AppearanceScreenTimeoutsLiveTest {
 

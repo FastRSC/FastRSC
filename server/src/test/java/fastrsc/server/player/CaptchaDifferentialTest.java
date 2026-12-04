@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import fastrsc.server.protocol.Reference;
+import fastrsc.testing.TestInputs;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -18,7 +19,6 @@ import java.util.List;
 import java.util.Random;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,6 @@ class CaptchaDifferentialTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Assumptions.assumeTrue(Reference.jar() != null, "no server.referenceJar");
         ref = new Reference(Reference.jar());
     }
 
@@ -76,12 +75,12 @@ class CaptchaDifferentialTest {
      * both loaders, the reference in a class loader of its own, its lists being loaded once (CaptchaGenerator.java:91-93); and how our
      * run-length images compare with the bytes the original servers sent ({@code RLE.packet.data}), both decoded as
      * the client decodes them, printed, not asserted: upstream makes its own from the picture, and the archive's
-     * pictures sit two rows higher than what was sent. {@code -Pserver.sleepwords.stride=1} takes every file. Runs only with {@code -Pserver.sleepwords}.
+     * pictures sit two rows higher than what was sent. {@code -Pserver.sleepwords.stride=1} takes every file. Needs {@code -Pserver.sleepwords}.
      */
     @Test
     void theArchivedWordsLoadAsTheReferences(@TempDir Path root) throws Exception {
-        String archive = System.getProperty("server.sleepwords", "");
-        Assumptions.assumeTrue(!archive.isEmpty() && Files.isDirectory(Path.of(archive, "png")), "no server.sleepwords");
+        TestInputs.dir("server.sleepwords", "png");
+        String archive = TestInputs.dir("server.sleepwords").toString();
         Reference fresh = new Reference(Reference.jar());
         try {
             Path server = root.resolve("conf").resolve("server");

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
  * rank alone, a deliberate deviation (design §2, D-staff-rank-checks): {@code ::teleport} of an offline account
  * (Event.java:436-450), {@code ::banall} and {@code ::muteall}'s linked accounts (SuperModerator.java:396,
  * PlayerModerator.java:560), {@code ::copypassword}'s target (Admins.java:3473-3521). Each is tested with a target of
- * a higher rank, of the issuer's and of a lower, the linked ones and the teleport's with a player too. Runs only with {@code -Dfastrsc.dataRoot}.
+ * a higher rank, of the issuer's and of a lower, the linked ones and the teleport's with a player too. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class StaffRankChecksLiveTest {

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Tutorial island's fishing cap of 200 experience holds at any skilling rate: a deliberate deviation (design §2, U70).
  * Upstream sets the experience to 200 and then adds the catch's on top, and tests the catch before its multiplier
- * (Player.java:1818-1824, :1924). Runs only with {@code -Dfastrsc.dataRoot}.
+ * (Player.java:1818-1824, :1924). Needs {@code -Dfastrsc.dataRoot}.
  */
 class TutorialFishingTest {
 

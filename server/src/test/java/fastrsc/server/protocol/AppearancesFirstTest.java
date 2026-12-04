@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * An authentic client is sent every appearance before every other update, as Jagex's server sent them,
  * a deliberate deviation (design §2, U103): upstream writes them last (GameStateUpdater.java:714-831), and a 38
  * client's appearance packet after its other updates (:1038-1043). The other updates keep upstream's grouping by type
- * after them (catalogue P3). The custom client keeps upstream's order. Runs only with {@code -Dfastrsc.dataRoot}.
+ * after them (catalogue P3). The custom client keeps upstream's order. Needs {@code -Dfastrsc.dataRoot}.
  */
 class AppearancesFirstTest {
 

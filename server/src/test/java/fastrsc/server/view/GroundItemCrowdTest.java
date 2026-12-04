@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * there walking the whole pile each tick upstream (GameStateUpdater.java:1124-1171). The passes add and remove what the
  * full pass would, each tick, and a take finds the item upstream's walk of the regions finds; a viewer's share of the
  * pile costs a few bytes an item and goes back when it leaves; and a viewer standing in place tests the items placed or
- * turned visible since its last pass, not the pile. Runs only with {@code -Dfastrsc.dataRoot}.
+ * turned visible since its last pass, not the pile. Needs {@code -Dfastrsc.dataRoot}.
  */
 class GroundItemCrowdTest {
 

@@ -1,5 +1,6 @@
 package fastrsc.server.protocol;
 
+import fastrsc.testing.TestInputs;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.lang.reflect.Array;
@@ -10,7 +11,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,19 +23,9 @@ import java.util.Objects;
  */
 public final class Reference implements AutoCloseable {
 
-    /**
-     * The reference jar the differential tests compare against ({@code -Pserver.referenceJar}, else the build's default
-     * path); null when there is none, which only the default may be: a named jar that is missing fails the task first.
-     */
+    /** The reference jar the differential tests compare against, {@code -Pserver.referenceJar}. */
     public static Path jar() {
-        String jar = System.getProperty("server.referenceJar", "");
-        if (jar.isEmpty() || !Files.exists(Path.of(jar))) {
-            return null;
-        }
-        if (!Files.isRegularFile(Path.of(jar))) {
-            throw new IllegalStateException("server.referenceJar names " + jar + ", which is not a file");
-        }
-        return Path.of(jar);
+        return TestInputs.file("server.referenceJar");
     }
 
     private final URLClassLoader loader;
