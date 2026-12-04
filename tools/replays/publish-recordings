@@ -1,42 +1,69 @@
 #!/usr/bin/env python3
-"""publish-recordings: the recordings a replay set needs, pushed to the private recordings repository as one orphan
-commit on the set's branch, for the replay workflow (.github/workflows/replays.yml) to clone.
+"""publish-recordings: the recordings a replay set needs, encrypted with age and pushed to the private recordings
+repository as one orphan commit on the set's branch, enc/<set>, for the replay workflow (.github/workflows/replays.yml)
+to clone and tools/replays/open-recordings to decrypt.
 
     tools/replays/publish-recordings --baseline REPORT [--set full] [--corpus DIR] [--corpora FILE] [--quick FILE]
-                                     [--data-root DIR]... [--zone ZONE] [--locale TAG] [--dry-run]
+                                     [--data-root DIR]... [--zone ZONE] [--locale TAG] [--reference-jar JAR]
+                                     [--times REPORT] [--recipient FILE]... [--dry-run]
         The whole set: every recording of the corpora FILE names (default tools/replays/full-set.corpora) under the
         corpus directory (default ~/projects/openrsc/fastrsc-corpus), the data roots (default every directory under
         /tmp/openrsc-server-embedded-user, links followed), the quick tier (default tools/replays/quick-tier.list),
         and the expected verdicts: REPORT, an `rrec verify` report over at least the whole set.
 
-    tools/replays/publish-recordings --baseline REPORT --expected-only [--set full]
+    tools/replays/publish-recordings --baseline REPORT --expected-only [--set full] [--reference-jar JAR]
+                                     [--times REPORT] [--recipient FILE]... [--identity FILE] [--dry-run]
         The branch's recordings and data roots kept, only the expected verdicts and the per-file times replaced:
-        after main's verdicts moved, from a full run's report (the pool's, or gh-replays's combined one).
+        after main's verdicts moved, from a full run's report (the pool's, or gh-replays's combined one). It reads the
+        branch's MANIFEST with the age identity (default ~/.config/fastrsc-replays/recordings.key, else age.key).
 
-The commit's tree:
-    MANIFEST          the set, the replay JVM's zone and locale, each data root's digest, then one line per recording:
-                      path, bytes, the baseline's replay time in ms, and `quick` for the quick tier's
+The MANIFEST's per-file times, by which the workflow deals the recordings out to its shards, are the baseline's, or with
+--times those of another report over the whole set: a GitHub run's (gh-replays fetch), whose runner times balance the
+shards better than a builder's.
+
+Both put in the reference server's jar, which the authentic job's differential test reads (default
+~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar, the build's default -Pserver.referenceJar). Everything is encrypted
+to each recipient file's keys (default recordings.pub and age.pub in ~/.config/fastrsc-replays: the workflow's
+RECORDINGS_AGE_KEY and the logs' key).
+
+What open-recordings makes of the commit:
+    MANIFEST          the set, the replay JVM's zone and locale, each data root's digest, the reference jar's path and
+                      SHA-256, then one line per recording: path, bytes, the baseline's replay time in ms, and `quick`
+                      for the quick tier's
     expected.txt      the baseline's lines and divergence reports for the set's recordings (compare-verdicts.py reads it)
     fastrsc-corpus/   the recordings, at their paths under the corpus directory
     data-roots/<dir>  each data root, links followed: a replay picks the one whose digest its META names
+    reference/<jar>   the reference jar
 
-Only the objects the repository lacks are sent: the local mirror (FASTRSC_DATA/replay-recordings.git, or
-REPLAY_RECORDINGS_GIT) keeps the branch's last commit. RECORDINGS_URL overrides the repository
-(default https://github.com/FastRSC/replay-recordings.git): git's own credentials push to it.
+The commit's tree, all but INDEX age-encrypted, named so that no corpus or root is:
+    INDEX             one line per encrypted file: its path, its plaintext's SHA-256 and bytes
+    MANIFEST.age, expected.txt.age
+    corpora/<id>.<n>.tar.age   a corpus's recordings, in tars of at most PART bytes in path order
+    roots/<id>.tar.age         a data root
+    jar/<id>.tar.age           the reference jar
+
+An archive whose plaintext matches the branch's INDEX keeps its encrypted blob (age's output differs each time), so only
+what changed is encrypted and sent: the local mirror (FASTRSC_DATA/replay-recordings.git, or REPLAY_RECORDINGS_GIT)
+keeps the branch's last commit. RECORDINGS_URL overrides the repository (default
+https://github.com/FastRSC/replay-recordings.git): git's own credentials push to it.
 """
 import argparse
 import hashlib
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 URL = os.environ.get('RECORDINGS_URL', 'https://github.com/FastRSC/replay-recordings.git')
-# GitHub refuses a file over 100 MB.
+KEYS = os.path.expanduser('~/.config/fastrsc-replays')
+# GitHub refuses a file over 100 MB and warns of one over 50 MB; a corpus goes in parts below that.
 MAX_FILE = 100 * 1024 * 1024
+PART = 45 * 1024 * 1024
 EXTENSIONS = ('.rrec', '.rrec.zst')
 
 
@@ -116,13 +143,103 @@ def root_digest(root):
     return h.hexdigest()
 
 
-def hash_files(git_dir, paths):
-    """Each file's blob id, written into the mirror."""
-    if not paths:
-        return []
-    out = git('--git-dir', git_dir, 'hash-object', '-w', '--no-filters', '--stdin-paths',
-              input=''.join(p + '\n' for p in paths).encode())
-    return out.decode().split()
+def file_digest(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def name_id(name):
+    return hashlib.sha256(name.encode()).hexdigest()[:16]
+
+
+def write_tar(out, members):
+    """A tar of (name in the tar, file) pairs, the same bytes for the same contents: no times, owners or modes."""
+    with tarfile.open(out, 'w', format=tarfile.GNU_FORMAT) as t:
+        for name, src in members:
+            info = tarfile.TarInfo(name)
+            info.size = os.path.getsize(src)
+            info.mode = 0o644
+            with open(src, 'rb') as f:
+                t.addfile(info, f)
+
+
+def parts(members):
+    """Members in path order, cut into runs of at most PART bytes of content (one larger file alone)."""
+    out, run, size = [], [], 0
+    for name, src in members:
+        n = os.path.getsize(src)
+        if run and size + n > PART:
+            out.append(run)
+            run, size = [], 0
+        run.append((name, src))
+        size += n
+    if run:
+        out.append(run)
+    return out
+
+
+def read_index(text):
+    rows = {}
+    for line in text.splitlines():
+        if line and not line.startswith('#'):
+            path, sha, size = line.split('\t')
+            rows[path] = (sha, int(size))
+    return rows
+
+
+def identity_file(given):
+    for p in [given] if given else [os.path.join(KEYS, 'recordings.key'), os.path.join(KEYS, 'age.key')]:
+        if os.path.isfile(p):
+            return p
+    die(f'no age identity ({given or KEYS + "/recordings.key or age.key"})')
+
+
+class Archives:
+    """The encrypted files of the commit being built: each kept from the branch when its plaintext is unchanged."""
+
+    def __init__(self, git_dir, env, recipients, tmp, prev_index, prev_blobs):
+        self.git_dir, self.env, self.recipients, self.tmp = git_dir, env, recipients, tmp
+        self.prev_index, self.prev_blobs = prev_index, prev_blobs
+        self.index, self.entries, self.encrypted, self.kept = {}, [], 0, 0
+
+    def put(self, path, plain):
+        sha, size = file_digest(plain), os.path.getsize(plain)
+        if self.prev_index.get(path) == (sha, size) and path in self.prev_blobs:
+            oid = self.prev_blobs[path]
+            self.kept += 1
+        else:
+            enc = os.path.join(self.tmp, 'out.age')
+            r = subprocess.run(['age', '-e', '-R', self.recipients, '-o', enc, plain], capture_output=True)
+            if r.returncode:
+                die(f'age: {r.stderr.decode(errors="replace").strip()}')
+            if os.path.getsize(enc) > MAX_FILE:
+                die(f'{path} is over the 100 MB GitHub takes')
+            oid = git('--git-dir', self.git_dir, 'hash-object', '-w', '--no-filters', enc).decode().strip()
+            os.unlink(enc)
+            self.encrypted += 1
+        self.index[path] = (sha, size)
+        self.entries.append(f'100644 {oid}\t{path}')
+
+    def put_text(self, path, text):
+        plain = os.path.join(self.tmp, 'text')
+        with open(plain, 'w', encoding='utf-8') as f:
+            f.write(text)
+        self.put(path, plain)
+
+    def put_tar(self, path, members):
+        plain = os.path.join(self.tmp, 'archive.tar')
+        write_tar(plain, members)
+        self.put(path, plain)
+        os.unlink(plain)
+
+    def keep(self, path):
+        """The branch's file, unchanged."""
+        self.index[path] = self.prev_index[path]
+        self.entries.append(f'100644 {self.prev_blobs[path]}\t{path}')
+        self.kept += 1
 
 
 def main():
@@ -136,29 +253,62 @@ def main():
     ap.add_argument('--data-root', action='append')
     ap.add_argument('--zone', default='Europe/Amsterdam')
     ap.add_argument('--locale', default='en-US')
+    ap.add_argument('--reference-jar', default=os.path.expanduser('~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar'))
+    ap.add_argument('--times', help='the report whose per-file times the MANIFEST takes (default the baseline)')
+    ap.add_argument('--recipient', action='append', help='an age recipients file (default recordings.pub and age.pub)')
+    ap.add_argument('--identity', help='the age identity that reads the branch, for --expected-only')
     ap.add_argument('--dry-run', action='store_true', help='build the commit, do not push it')
     a = ap.parse_args()
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', a.set):
         die(f'a set is named in lower case letters, digits and dashes: {a.set}')
+    if shutil.which('age') is None:
+        die('no age on the PATH')
+    recipient_files = a.recipient or [os.path.join(KEYS, 'recordings.pub'), os.path.join(KEYS, 'age.pub')]
+    for r in recipient_files:
+        if not os.path.isfile(r):
+            die(f'no recipients file {r}')
 
     git_dir = mirror()
-    branch = f'refs/remotes/origin/{a.set}'
-    fetched = subprocess.run(['git', '--git-dir', git_dir, 'fetch', '-q', '--depth', '1', URL, f'+refs/heads/{a.set}:{branch}'],
+    head_name = f'enc/{a.set}'
+    branch = f'refs/remotes/origin/{head_name}'
+    fetched = subprocess.run(['git', '--git-dir', git_dir, 'fetch', '-q', '--depth', '1', URL, f'+refs/heads/{head_name}:{branch}'],
                              capture_output=True)
     have = fetched.returncode == 0
     if a.expected_only and not have:
-        die(f'--expected-only: {URL} has no branch {a.set} to keep the recordings of')
+        die(f'--expected-only: no branch {head_name} fetched from {URL} to keep the recordings of: '
+            f'{fetched.stderr.decode(errors="replace").strip()}')
+    prev_index, prev_blobs = {}, {}
+    if have:
+        prev_index = read_index(git('--git-dir', git_dir, 'show', f'{branch}:INDEX').decode())
+        for line in git('--git-dir', git_dir, 'ls-tree', '-r', '-z', branch).decode().split('\0'):
+            if line:
+                meta, path = line.split('\t', 1)
+                prev_blobs[path] = meta.split()[2]
 
     blocks = report_blocks(a.baseline)
-    index = tempfile.NamedTemporaryFile(prefix='publish-recordings-index.', delete=False).name
-    os.unlink(index)
-    env = dict(os.environ, GIT_INDEX_FILE=index)
-    try:
+    index_file = tempfile.NamedTemporaryFile(prefix='publish-recordings-index.', delete=False).name
+    os.unlink(index_file)
+    env = dict(os.environ, GIT_INDEX_FILE=index_file)
+    # Tars and age's output beside the mirror, on the data volume.
+    with tempfile.TemporaryDirectory(prefix='publish-recordings.', dir=os.path.dirname(git_dir)) as tmp:
+        recipients = os.path.join(tmp, 'recipients')
+        with open(recipients, 'w') as out:
+            for r in recipient_files:
+                out.write(open(r).read().rstrip('\n') + '\n')
+        arch = Archives(git_dir, env, recipients, tmp, prev_index, prev_blobs)
         if a.expected_only:
-            git('--git-dir', git_dir, 'read-tree', branch, env=env)
-            head, rows = read_manifest(git('--git-dir', git_dir, 'show', f'{branch}:MANIFEST').decode())
-            head = [h for h in head if not h.startswith(('# baseline ', '# path\t'))]
+            enc = os.path.join(tmp, 'MANIFEST.age')
+            with open(enc, 'wb') as f:
+                f.write(git('--git-dir', git_dir, 'show', f'{branch}:MANIFEST.age'))
+            r = subprocess.run(['age', '-d', '-i', identity_file(a.identity), enc], capture_output=True)
+            if r.returncode:
+                die(f'age: the branch\'s MANIFEST: {r.stderr.decode(errors="replace").strip()}')
+            head, rows = read_manifest(r.stdout.decode())
+            head = [h for h in head if not h.startswith(('# baseline ', '# times ', '# path\t', '# reference '))]
             recordings = [(r[0], int(r[1]), 'quick' in r[3:]) for r in rows]
+            for path in sorted(prev_index):
+                if path.startswith(('corpora/', 'roots/')):
+                    arch.keep(path)
         else:
             corpus = os.path.realpath(a.corpus)
             corpora = [c.strip() for c in open(a.corpora) if c.strip() and not c.startswith('#')]
@@ -167,19 +317,22 @@ def main():
                 line = line.strip()
                 if line and '/fastrsc-corpus/' in line:
                     quick.add('fastrsc-corpus/' + line.split('/fastrsc-corpus/', 1)[1])
-            files = []
+            recordings = []
             for c in corpora:
                 if not os.path.isdir(os.path.join(corpus, c)):
                     die(f'no corpus {c} under {corpus}')
-                files += [p for p in walk_files(os.path.join(corpus, c)) if p.endswith(EXTENSIONS)]
-            recordings, entries = [], []
-            for p, oid in zip(files, hash_files(git_dir, files)):
-                size = os.path.getsize(p)
-                if size > MAX_FILE:
-                    die(f'{p} is {size} bytes, over the 100 MB GitHub takes')
-                rel = 'fastrsc-corpus/' + os.path.relpath(p, corpus)
-                recordings.append((rel, size, rel in quick))
-                entries.append(f'100644 {oid}\t{rel}')
+                members = []
+                for p in walk_files(os.path.join(corpus, c)):
+                    if not p.endswith(EXTENSIONS):
+                        continue
+                    size = os.path.getsize(p)
+                    if size > MAX_FILE:
+                        die(f'{p} is {size} bytes, over the 100 MB GitHub takes')
+                    rel = 'fastrsc-corpus/' + os.path.relpath(p, corpus)
+                    recordings.append((rel, size, rel in quick))
+                    members.append((rel, p))
+                for n, run in enumerate(parts(members)):
+                    arch.put_tar(f'corpora/{name_id(c)}.{n}.tar.age', run)
             missing = quick - {r[0] for r in recordings}
             if missing:
                 die(f'{len(missing)} quick-tier recording(s) are not in the set')
@@ -192,32 +345,50 @@ def main():
                 if name in names:
                     die(f'two data roots named {name}')
                 names.add(name)
-                paths = list(walk_files(r))
-                for p, oid in zip(paths, hash_files(git_dir, paths)):
-                    entries.append(f'100644 {oid}\tdata-roots/{name}/{os.path.relpath(p, r)}')
+                arch.put_tar(f'roots/{name_id(name)}.tar.age',
+                             [(f'data-roots/{name}/{os.path.relpath(p, r)}', p) for p in walk_files(r)])
                 head.append(f'# data-root data-roots/{name} {root_digest(r)}')
-            git('--git-dir', git_dir, 'update-index', '--add', '--index-info', input=('\n'.join(entries) + '\n').encode(), env=env)
+
+        jar = os.path.realpath(a.reference_jar)
+        if not os.path.isfile(jar):
+            die(f'no reference jar {a.reference_jar}')
+        jar_path = 'reference/' + os.path.basename(a.reference_jar)
+        arch.put_tar(f'jar/{name_id(jar_path)}.tar.age', [(jar_path, jar)])
+        head.append(f'# reference {jar_path} {file_digest(jar)}')
 
         keys = {'/' + rel: rel for rel, _, _ in recordings}
         absent = [k for k in keys if k not in blocks]
         if absent:
             die(f'the baseline has no line for {len(absent)} of the set\'s {len(keys)} recordings, such as {absent[0][1:]}')
         head.append(f'# baseline {os.path.basename(a.baseline)}')
+        times = blocks
+        if a.times:
+            times = report_blocks(a.times)
+            absent = [k for k in keys if k not in times]
+            if absent:
+                die(f'--times has no line for {len(absent)} of the set\'s {len(keys)} recordings, such as {absent[0][1:]}')
+            head.append(f'# times {os.path.basename(a.times)}')
         manifest = '\n'.join(head) + '\n# path\tbytes\tbaseline ms\ttier\n' + ''.join(
-            f'{rel}\t{size}\t{blocks["/" + rel][1]}\t{"quick" if q else ""}\n' for rel, size, q in recordings)
+            f'{rel}\t{size}\t{times["/" + rel][1]}\t{"quick" if q else ""}\n' for rel, size, q in recordings)
         expected = ''.join('\n'.join(blocks[k][0]) + '\n' for k in keys)
-        verdicts = {}
-        for k in keys:
-            v = blocks[k][0][0].split()[0]
-            verdicts[v] = verdicts.get(v, 0) + 1
-        for name, text in (('MANIFEST', manifest), ('expected.txt', expected)):
-            oid = git('--git-dir', git_dir, 'hash-object', '-w', '--stdin', input=text.encode()).decode().strip()
-            git('--git-dir', git_dir, 'update-index', '--add', '--cacheinfo', f'100644,{oid},{name}', env=env)
-        tree = git('--git-dir', git_dir, 'write-tree', env=env).decode().strip()
-    finally:
-        if os.path.exists(index):
-            os.unlink(index)
+        arch.put_text('MANIFEST.age', manifest)
+        arch.put_text('expected.txt.age', expected)
+        index = '# path\tplaintext sha256\tplaintext bytes\n' + ''.join(
+            f'{p}\t{sha}\t{size}\n' for p, (sha, size) in sorted(arch.index.items()))
+        oid = git('--git-dir', git_dir, 'hash-object', '-w', '--stdin', input=index.encode()).decode().strip()
+        arch.entries.append(f'100644 {oid}\tINDEX')
+        try:
+            git('--git-dir', git_dir, 'update-index', '--add', '--index-info', input=('\n'.join(arch.entries) + '\n').encode(),
+                env=env)
+            tree = git('--git-dir', git_dir, 'write-tree', env=env).decode().strip()
+        finally:
+            if os.path.exists(index_file):
+                os.unlink(index_file)
 
+    verdicts = {}
+    for k in keys:
+        v = blocks[k][0][0].split()[0]
+        verdicts[v] = verdicts.get(v, 0) + 1
     if have and git('--git-dir', git_dir, 'rev-parse', f'{branch}^{{tree}}').decode().strip() == tree:
         print(f'{a.set}: unchanged ({len(keys)} recordings)')
         return
@@ -226,15 +397,16 @@ def main():
                  'commit-tree', tree, '-m', msg).decode().strip()
     size = sum(r[1] for r in recordings)
     print(f'{a.set}: {len(keys)} recordings ({size / 1e6:.0f} MB, {sum(1 for r in recordings if r[2])} in the quick tier), '
-          f'expected {", ".join(f"{k} {v}" for k, v in sorted(verdicts.items()))}; commit {commit[:12]}')
+          f'expected {", ".join(f"{k} {v}" for k, v in sorted(verdicts.items()))}; {arch.encrypted} file(s) encrypted, '
+          f'{arch.kept} kept; commit {commit[:12]}')
     if a.dry_run:
         print('dry run: not pushed')
         return
-    r = subprocess.run(['git', '--git-dir', git_dir, 'push', '-q', URL, f'+{commit}:refs/heads/{a.set}'])
+    r = subprocess.run(['git', '--git-dir', git_dir, 'push', '-q', URL, f'+{commit}:refs/heads/{head_name}'])
     if r.returncode:
         die('push failed')
     git('--git-dir', git_dir, 'update-ref', branch, commit)
-    print(f'pushed to {a.set}')
+    print(f'pushed to {head_name}')
 
 
 if __name__ == '__main__':

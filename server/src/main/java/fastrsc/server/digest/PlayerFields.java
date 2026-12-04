@@ -97,7 +97,7 @@ final class PlayerFields {
                 pairs("kills", "count", p.kills, o);
             }
             case Digest.PLAYERS_CACHE -> {
-                Map<String, Object> cache = withMutes(p);
+                Map<String, Object> cache = upstreams(p);
                 int live = 0;
                 for (Object v : cache.values()) {
                     if (v != null) {
@@ -192,6 +192,20 @@ final class PlayerFields {
             o.close();
         }
         o.close();
+    }
+
+    /**
+     * The player's cache as upstream's holds it: with the user's mutes, without the crossing record
+     * ({@code PlayerCache.RESUMABLE_CROSSING}).
+     */
+    private static Map<String, Object> upstreams(Player p) {
+        Map<String, Object> cache = withMutes(p);
+        if (!cache.containsKey(fastrsc.server.model.player.PlayerCache.RESUMABLE_CROSSING)) {
+            return cache;
+        }
+        Map<String, Object> out = new java.util.TreeMap<>(cache);
+        out.remove(fastrsc.server.model.player.PlayerCache.RESUMABLE_CROSSING);
+        return out;
     }
 
     /**

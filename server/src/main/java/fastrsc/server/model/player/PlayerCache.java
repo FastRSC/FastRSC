@@ -18,6 +18,12 @@ import java.util.function.Function;
  */
 public final class PlayerCache extends TreeMap<String, Object> {
 
+    /**
+     * The key of the record a resumable crossing keeps while it runs (content-api's {@code ResumableCrossings}, the
+     * register's D-resumable-crossings): fastrsc's alone, which upstream's cache never holds and no packet carries.
+     */
+    public static final String RESUMABLE_CROSSING = "resumable_crossing";
+
     private long writes;
 
     /** How many writes the map has taken; never negative. */

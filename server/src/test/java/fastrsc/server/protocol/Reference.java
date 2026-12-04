@@ -10,6 +10,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +23,19 @@ import java.util.Objects;
  */
 public final class Reference implements AutoCloseable {
 
-    /** The reference jar the differential tests compare against ({@code -Pserver.referenceJar}); null without one. */
+    /**
+     * The reference jar the differential tests compare against ({@code -Pserver.referenceJar}, else the build's default
+     * path); null when there is none, which only the default may be: a named jar that is missing fails the task first.
+     */
     public static Path jar() {
         String jar = System.getProperty("server.referenceJar", "");
-        return jar.isEmpty() ? null : Path.of(jar);
+        if (jar.isEmpty() || !Files.exists(Path.of(jar))) {
+            return null;
+        }
+        if (!Files.isRegularFile(Path.of(jar))) {
+            throw new IllegalStateException("server.referenceJar names " + jar + ", which is not a file");
+        }
+        return Path.of(jar);
     }
 
     private final URLClassLoader loader;

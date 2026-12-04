@@ -189,12 +189,17 @@ class PlaceholdersBrowserTest {
         browser.waitFor(landed);
     }
 
-    /** Each selector's element's box on the page, as text: where it is and how big. */
+    /**
+     * Each selector's element's box on the page, as text: where it is and how big, whatever the window's scroll (a
+     * page at a {@code #} scrolls there a frame or two after it draws). An element drawn in no box ({@code display:
+     * none}) is {@code hidden}: its zero box stands at the window's corner, which moves with the scroll.
+     */
     private Map<String, String> boxes(String... selectors) throws Exception {
         Map<String, String> out = new java.util.LinkedHashMap<>();
         for (String s : selectors) {
-            out.put(s, browser.eval("(() => { const r = document.querySelector(" + WebFixture.MAPPER.writeValueAsString(s)
-                    + ")?.getBoundingClientRect(); return r == null ? 'none' : [r.left, r.top + scrollY, r.width, r.height]"
+            out.put(s, browser.eval("(() => { const e = document.querySelector(" + WebFixture.MAPPER.writeValueAsString(s)
+                    + "); if (e == null) return 'none'; if (e.getClientRects().length === 0) return 'hidden';"
+                    + " const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height]"
                     + ".map(v => Math.round(v)).join(','); })()").asString());
         }
         return out;

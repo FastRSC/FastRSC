@@ -21,7 +21,7 @@ public final class ResumableCrossings {
     private ResumableCrossings() {}
 
     /** The player-cache key that holds the record. */
-    public static final String KEY = "resumable_crossing";
+    public static final String KEY = fastrsc.server.model.player.PlayerCache.RESUMABLE_CROSSING;
 
     private static final Set<Point> NO_PLACES = Set.of();
 

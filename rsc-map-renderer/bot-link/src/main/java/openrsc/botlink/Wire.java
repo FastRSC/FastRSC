@@ -36,6 +36,9 @@ public final class Wire {
     /** The most bytes one client WebSocket message may carry: the server's frame limit. */
     public static final int MAX_WS_MESSAGE = 65536;
 
+    /** OPEN's flag, in the optional {@code uv flags} after the limits: reattach only, never a fresh login. */
+    public static final int REATTACH_ONLY = 1;
+
     public static final int HELLO = 0;
     public static final int WELCOME = 1;
     public static final int OPEN = 2;
@@ -188,6 +191,11 @@ public final class Wire {
 
         public String str() throws ProtocolException {
             return new String(bytes(), StandardCharsets.UTF_8);
+        }
+
+        /** Bytes of the payload not read yet. */
+        public int remaining() {
+            return b.length - at;
         }
     }
 

@@ -73,6 +73,7 @@ class BotLinkTest {
             assertEquals("Alice", o.username());
             assertEquals(42L, o.uid());
             assertArrayEquals(new byte[] {1, 2, 3}, o.limits());
+            assertEquals(-1, o.flags(), "no flags: the frame ends after the limits");
             assertEquals(64, ch.code());
 
             c.data(0, new byte[] {0, 5, 25, 1, 2});
@@ -391,6 +392,106 @@ class BotLinkTest {
             assertEquals(Channel.End.TAKEN_OVER, ended.get(5, TimeUnit.SECONDS));
             assertEquals(null, second.frames.poll(500, TimeUnit.MILLISECONDS), "never reopened");
         }
+    }
+
+    @Test
+    void a_reattach_only_open_carries_its_flag_after_the_limits() throws Exception {
+        try (FakeBotServer s = new FakeBotServer();
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
+            acceptAll(s);
+            FakeBotServer.Conn c = s.next();
+            link.open(new BotLink.OpenRequest(1002, 10010, "Alice", 42L, new byte[] {1, 2, 3}, true));
+            FakeBotServer.Open o = FakeBotServer.Open.of(c.take());
+            assertArrayEquals(new byte[] {1, 2, 3}, o.limits());
+            assertEquals(Wire.REATTACH_ONLY, o.flags());
+        }
+    }
+
+    @Test
+    void a_managed_reopen_reattaches_a_held_player_and_is_refused_one_no_longer_held() throws Exception {
+        java.util.Set<String> players = ConcurrentHashMap.newKeySet();
+        try (FakeBotServer s = new FakeBotServer();
+                LinkPool pool = new LinkPool(s.uri(), SESSION, options(), 4)) {
+            s.onFrame = FakeBotServer.holding(players);
+            Outcome o = new Outcome();
+            pool.openManaged(open("Gil"), o);
+            FakeBotServer.Conn first = s.next();
+            assertEquals(-1, FakeBotServer.Open.of(first.take()).flags(), "the first open logs in");
+
+            first.drop();
+            FakeBotServer.Conn second = s.next();
+            assertTrue(FakeBotServer.Open.of(second.take()).reattachOnly());
+            assertNotNull(o.reattached.poll(10, TimeUnit.SECONDS), "the held player reattached");
+
+            players.clear();
+            second.drop();
+            FakeBotServer.Conn third = s.next();
+            assertTrue(FakeBotServer.Open.of(third.take()).reattachOnly());
+            IOException e = o.ended.get(10, TimeUnit.SECONDS);
+            assertTrue(
+                    e instanceof BotLink.OpenRefused r && r.status() == BotLink.Status.REFUSED && r.code() == 3,
+                    String.valueOf(e));
+            assertTrue(players.isEmpty(), "not logged in afresh");
+            assertTrue(o.reattached.isEmpty());
+            assertEquals(null, third.frames.poll(500, TimeUnit.MILLISECONDS), "never reopened");
+        }
+    }
+
+    @Test
+    void managed_reopens_end_at_once_when_their_connect_is_refused() throws Exception {
+        for (boolean webSocket : new boolean[] {false, true}) {
+            try (FakeBotServer s = new FakeBotServer(webSocket);
+                    LinkPool pool = new LinkPool(s.uri(), SESSION, options(), 1)) {
+                acceptAll(s);
+                java.util.List<Outcome> outcomes = new java.util.ArrayList<>();
+                for (String name : new String[] {"Gil", "Hob", "Ivo", "Jon", "Kit", "Lea"}) {
+                    Outcome o = new Outcome();
+                    pool.openManaged(open(name), o);
+                    outcomes.add(o);
+                }
+                s.next();
+                long goneAt = System.nanoTime();
+                s.close();
+                for (Outcome o : outcomes) {
+                    IOException e = o.ended.get(10, TimeUnit.SECONDS);
+                    assertTrue(LinkPool.refused(e), String.valueOf(e));
+                    assertTrue(o.reattached.isEmpty());
+                }
+                long took = System.nanoTime() - goneAt;
+                assertTrue(
+                        took < TimeUnit.SECONDS.toNanos(2),
+                        "every channel ended by " + took / 1_000_000 + " ms on, not one backoff after another, "
+                                + webSocket);
+            }
+        }
+    }
+
+    @Test
+    void a_connect_refused_is_told_from_one_timed_out() throws Exception {
+        int port;
+        try (java.net.ServerSocket closed =
+                new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            port = closed.getLocalPort();
+        }
+        for (String u : new String[] {"tcp://127.0.0.1:" + port, "ws://127.0.0.1:" + port + "/ws/1002"}) {
+            IOException e = assertThrows(IOException.class, () -> BotLink.connect(URI.create(u), SESSION, options()));
+            assertTrue(LinkPool.refused(e), u + ": " + e);
+        }
+        assertTrue(!LinkPool.refused(new SocketTimeoutException("Connect timed out")));
+        java.net.http.HttpConnectTimeoutException wsTimeout =
+                new java.net.http.HttpConnectTimeoutException("HTTP connect timed out");
+        wsTimeout.initCause(new java.net.ConnectException("HTTP connect timed out"));
+        assertTrue(!LinkPool.refused(new IOException("WebSocket failed", wsTimeout)));
+        assertTrue(!LinkPool.refused(new IOException("no WELCOME")));
+        assertTrue(!LinkPool.refused(new IOException(
+                "WebSocket failed",
+                new java.net.ConnectException().initCause(new java.nio.channels.UnresolvedAddressException()))));
+        assertTrue(!LinkPool.refused(new IOException(
+                "WebSocket failed",
+                new java.net.ConnectException("Network is unreachable")
+                        .initCause(new java.net.SocketException("Network is unreachable")))));
+        assertTrue(!LinkPool.refused(new java.net.NoRouteToHostException("No route to host")));
+        assertTrue(!LinkPool.refused(new java.net.ConnectException("Connection timed out")));
     }
 
     /** A managed channel's listener, its outcomes kept. */

@@ -325,11 +325,43 @@ final class FakeBotServer implements AutoCloseable {
         }
     }
 
-    /** OPEN's fields. */
-    record Open(int channel, int world, int version, String username, long uid, byte[] limits) {
+    /**
+     * The world's side of reattach: OPEN answered OK, code 64, its player then in the world, but one flagged
+     * {@link Wire#REATTACH_ONLY} whose player is not answered REFUSED, code 3.
+     */
+    static Behaviour holding(java.util.Set<String> players) {
+        return (c, f) -> {
+            if (!f.data() && f.type() == Wire.OPEN) {
+                Open o = Open.of(f);
+                if (o.reattachOnly() && !players.contains(o.username())) {
+                    c.opened(o.channel(), BotLink.Status.REFUSED.ordinal(), 3, 0);
+                    return;
+                }
+                players.add(o.username());
+                c.opened(o.channel(), 0, 64, 0);
+            }
+        };
+    }
+
+    /** OPEN's fields; {@code flags} -1 when the frame ends after the limits. */
+    record Open(int channel, int world, int version, String username, long uid, byte[] limits, long flags) {
         static Open of(Wire.Reader.Frame f) throws IOException {
             Wire.In in = new Wire.In(f.payload());
-            return new Open(in.uvInt(), in.uvInt(), in.uvInt(), in.str(), in.i64(), in.bytes());
+            int channel = in.uvInt();
+            int world = in.uvInt();
+            int version = in.uvInt();
+            String username = in.str();
+            long uid = in.i64();
+            byte[] limits = in.bytes();
+            long flags = in.remaining() > 0 ? in.uv() : -1;
+            if (in.remaining() > 0) {
+                throw new Wire.ProtocolException("OPEN runs on past its flags");
+            }
+            return new Open(channel, world, version, username, uid, limits, flags);
+        }
+
+        boolean reattachOnly() {
+            return flags > 0 && (flags & Wire.REATTACH_ONLY) != 0;
         }
     }
 }

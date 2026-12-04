@@ -35,9 +35,11 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing"))
 }
 
-// The reference jar DataRootToolTest and the differential tests read: -Pserver.referenceJar=<jar>. Its bytes, not its
-// classes, since DataRootTool refuses a jar of another SHA-256.
+// The reference jar DataRootToolTest and the differential tests read: -Pserver.referenceJar=<jar>, else the corpora's
+// embedded jar where it is kept (.pool-ship sends it to a builder); the tests skip only when that default is absent. Its
+// bytes, not its classes, since DataRootTool refuses a jar of another SHA-256.
 val referenceJar = providers.gradleProperty("server.referenceJar").orNull?.let(::file)
+val defaultReferenceJar = file(System.getProperty("user.home") + "/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar")
 
 fun Test.serverTest() {
     maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("512m")
@@ -48,7 +50,7 @@ fun Test.serverTest() {
             "fastrsc.feed.recording", "fastrsc.feed.from", "fastrsc.feed.to")) {
         providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
     }
-    PathProperty.declare(this, "server.referenceJar", referenceJar, null) { withPathSensitivity(PathSensitivity.NONE) }
+    PathProperty.declare(this, "server.referenceJar", referenceJar, defaultReferenceJar) { withPathSensitivity(PathSensitivity.NONE) }
 }
 
 tasks.test {
@@ -77,7 +79,8 @@ tasks.register<Test>("soakTest") {
 
 // The 235 protocol against the reference jar's own parsers, generator, codec and ciphers, loaded in a class loader
 // of their own (-Pserver.referenceJar=<jar>); the authentic recordings' client packets through both parsers
-// (-Preplays.root, -Pserver.replays=<how many>). Without the jar the tests are skipped.
+// (-Preplays.root, -Pserver.replays=<how many>). A jar or root named and missing fails the task; without one, a
+// default that is absent skips the tests that need it.
 val replaysRoot = providers.gradleProperty("replays.root").orNull?.let(::file)
 // CaptchaDifferentialTest's archived sleep words: -Pserver.sleepwords=<rsc-captcha-archives>/rscplus-replay-sleepwords.
 val sleepwords = providers.gradleProperty("server.sleepwords").orNull?.let(::file)
@@ -92,7 +95,7 @@ val differentialTest = tasks.register<Test>("differentialTest") {
     }
     maxHeapSize = "1536m"
     jvmArgs("--enable-native-access=ALL-UNNAMED", "-XX:MaxMetaspaceSize=512m")
-    PathProperty.declare(this, "server.referenceJar", referenceJar, null) { withPathSensitivity(PathSensitivity.NONE) }
+    PathProperty.declare(this, "server.referenceJar", referenceJar, defaultReferenceJar) { withPathSensitivity(PathSensitivity.NONE) }
     // The sample of recordings is spread over the whole directory's listing, so all of it is the input.
     PathProperty.declare(this, "replays.root", replaysRoot, file(System.getProperty("user.home") + "/projects/openrsc/authentic-replays")) { withPathSensitivity(PathSensitivity.RELATIVE) }
     providers.gradleProperty("server.replays").orNull?.let { systemProperty("server.replays", it) }

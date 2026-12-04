@@ -318,7 +318,9 @@ final class TestSetup {
         List<String> remove = new ArrayList<>();
         outer:
         for (String key : p.cache.keySet()) {
-            if (KEEP_EXACT.contains(key)) {
+            // The crossing record is the running crossing's, which writes it at its next step and removes it as it ends;
+            // upstream's cache never holds it, so it is neither removed nor counted here.
+            if (KEEP_EXACT.contains(key) || key.equals(fastrsc.server.model.player.PlayerCache.RESUMABLE_CROSSING)) {
                 continue;
             }
             for (String prefix : KEEP_PREFIX) {

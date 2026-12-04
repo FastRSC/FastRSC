@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import openrsc.mapbake.BakedTree;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -136,14 +137,25 @@ public final class WebMain implements AutoCloseable {
      */
     static WebMain start(WebSettings settings, List<MapService.RealmData> realms, List<Class<?>> routes)
             throws Backend.Refused {
+        return start(settings, realms, routes, System::currentTimeMillis);
+    }
+
+    /** As above, the sign-up routes' rate limit ({@link RateLimit}) counting its minutes by {@code clock}, epoch ms. */
+    static WebMain start(
+            WebSettings settings, List<MapService.RealmData> realms, List<Class<?>> routes, LongSupplier clock)
+            throws Backend.Refused {
         return start(settings, realms, routes, () -> {
             Files.createDirectories(settings.scratch());
             return Operator.open(settings.file(), settings.scratch(), CONNECT_TIMEOUT);
-        });
+        }, clock);
     }
 
     static WebMain start(
-            WebSettings settings, List<MapService.RealmData> realms, List<Class<?>> routes, Backend.Opener opener)
+            WebSettings settings,
+            List<MapService.RealmData> realms,
+            List<Class<?>> routes,
+            Backend.Opener opener,
+            LongSupplier clock)
             throws Backend.Refused {
         ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "website upkeep");
@@ -194,7 +206,7 @@ public final class WebMain implements AutoCloseable {
                                 beans.registerSingleton("fastrscWorldCapacity", settings.capacity());
                                 MapSettings mapSettings = beans.getBean(MapSettings.class);
                                 FilterRegistrationBean<RateLimit> limit = new FilterRegistrationBean<>(new RateLimit(
-                                        mapSettings.clientAddress(), System::currentTimeMillis, settings.site().rateReads(),
+                                        mapSettings.clientAddress(), clock, settings.site().rateReads(),
                                         settings.site().rateWrites()));
                                 limit.setOrder(Ordered.HIGHEST_PRECEDENCE + 5);
                                 limit.addUrlPatterns(RateLimit.PATTERNS);

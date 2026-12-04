@@ -292,11 +292,20 @@ public final class BotLink implements AutoCloseable {
      * One character to open on {@code world}: its client version (which picks the family whose frames the channel
      * carries), account name, uid, and the limitations a custom login packet carries after the uid (empty for none, and
      * for any other family).
+     *
+     * @param reattachOnly only reattach to the account's player held in the world: one not there is refused
+     *     ({@link Status#REFUSED}, a code other than 4) rather than logged in
      */
-    public record OpenRequest(int world, int version, String username, long uid, byte[] limits) {
+    public record OpenRequest(int world, int version, String username, long uid, byte[] limits, boolean reattachOnly) {
+
+        public OpenRequest(int world, int version, String username, long uid, byte[] limits) {
+            this(world, version, username, uid, limits, false);
+        }
+
         @Override
         public String toString() {
-            return "OpenRequest[" + username + ", world " + world + ", version " + version + "]";
+            return "OpenRequest[" + username + ", world " + world + ", version " + version
+                    + (reattachOnly ? ", reattach only" : "") + "]";
         }
     }
 
@@ -659,14 +668,17 @@ public final class BotLink implements AutoCloseable {
         if (lost.isDone()) {
             answer.completeExceptionally(lost.join());
         }
-        sendControl(new Wire.Out()
+        Wire.Out open = new Wire.Out()
                 .uv(id)
                 .uv(r.world())
                 .uv(r.version())
                 .str(r.username())
                 .i64(r.uid())
-                .bytes(r.limits())
-                .control(Wire.OPEN));
+                .bytes(r.limits());
+        if (r.reattachOnly()) {
+            open.uv(Wire.REATTACH_ONLY);
+        }
+        sendControl(open.control(Wire.OPEN));
         Answer a;
         try {
             a = answer.get(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);

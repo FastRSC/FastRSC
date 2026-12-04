@@ -40,6 +40,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
@@ -75,6 +76,8 @@ final class WebFixture implements AutoCloseable {
     final FakeProvider provider;
     final HttpClient http = HttpClient.newHttpClient();
     private final List<String> extra = new ArrayList<>();
+    /** What the sign-up routes' rate limit counts its minutes by, epoch ms, as {@link #start} finds it. */
+    LongSupplier limitClock = System::currentTimeMillis;
     @Nullable WebMain web;
 
     WebFixture(Path dir, String... extraSettings) throws Exception {
@@ -161,7 +164,7 @@ final class WebFixture implements AutoCloseable {
         for (MapSettings.Realm r : s.map().realms()) {
             data.add(new MapService.RealmData(r, BakedTree.open(r.bakeDir())));
         }
-        web = WebMain.start(s, data, List.of(routes));
+        web = WebMain.start(s, data, List.of(routes), limitClock);
         return web;
     }
 

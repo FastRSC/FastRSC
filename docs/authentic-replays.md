@@ -499,7 +499,11 @@ came in the 10 s before its first hit.
      is a known-answer test of 40 M values.
 3. **Feed the client packets to fastrsc's parser.** The 5 M real client packets are realistic input:
    each must parse to the same struct as upstream's `Payload235Parser` (run from the reference jar)
-   and pass the same length check.
+   and pass the same length check. `AuthenticRecordingsDifferentialTest` does it over a sample
+   (`:server:differentialTest --tests '*AuthenticRecordingsDifferentialTest'`, `-Pserver.replays=<how many>`),
+   with the reference jar and this root: `-Pserver.referenceJar` and `-Preplays.root`, else their defaults
+   (README, "Building"). One that is named and missing fails the task; a default that is absent skips the test.
+   The replay workflow runs it nightly (`docs/replay-checks.md` §6).
 4. **Grow the gameplay checks by value.** Next: drop tables and respawn times (the bot sessions
    give large samples per NPC), shop definitions, XP per action, then success-rate and hit-chance
    distributions. Each check's report is a list of differences for the user.

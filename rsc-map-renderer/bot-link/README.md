@@ -38,10 +38,13 @@ ch.ended();           // completes with why it ended; LINK_LOST means the player
   without a Close, and the connection drops 2 s after a Close the server leaves unanswered.
 - **Reattach:** a lost link ends its channels with `LINK_LOST`; the server holds their players for the hold time
   (`Welcome.holdS`), and an open of the same account by the same session reattaches, the full login state sent again.
-  `LinkPool.openManaged` does that by itself, for stream and raw channels alike, each try after a backoff, or a
-  `THROTTLED` answer's `retry_after_ms` if longer, and up to as long again at random; it retries a `THROTTLED` only with
-  `Options.waitOutThrottled(false)`, the open having waited it out otherwise. A channel ended `TAKEN_OVER` (another
-  open of the account took it) is never reopened.
+  An `OpenRequest` flagged `reattachOnly` (OPEN's trailing `uv flags`, bit 0) does nothing else: when the world holds
+  no such player it is refused (`REFUSED`, a code other than 4), never logged in afresh. `LinkPool.openManaged` reopens
+  by itself, reattach only, for stream and raw channels alike, each try after a backoff, or a `THROTTLED` answer's
+  `retry_after_ms` if longer, and up to as long again at random, for four hold times; it retries a `THROTTLED` only
+  with `Options.waitOutThrottled(false)`, the open having waited it out otherwise. It stops at once when the reopen is
+  refused or its connect is (nothing listening: the JVM gone), as a client's own socket ends with the JVM; a connect
+  that times out is tried again. A channel ended `TAKEN_OVER` (another open of the account took it) is never reopened.
 - **Compression:** the server's bytes after `WELCOME` come as one zstd stream when `HELLO` offers it, which a server
   requires of every link but one from loopback. `Options.compression` is `AUTO` (offered unless the server's host is a
   loopback address), `ON` or `OFF`. The decoder holds at most the 1 MiB window it offered, and a frame inside the stream

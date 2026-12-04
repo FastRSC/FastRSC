@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -345,13 +346,21 @@ class SignUpTest {
 
     @Test
     void the_sign_up_routes_are_rate_limited_by_address() throws Exception {
-        start("site.rate_limit_writes = 2");
+        // The limit's windows are the clock's whole minutes: held at a minute's start, every write below is in one.
+        AtomicLong now = new AtomicLong(System.currentTimeMillis() / 60_000 * 60_000);
+        f = new WebFixture(dir, "site.rate_limit_writes = 2");
+        provider = f.provider;
+        f.limitClock = now::get;
+        f.start();
         String token = signIn("4001", "busy");
         assertEquals(201, f.send("POST", "/api/accounts", "{\"name\":\"Busy One\"}", "Cookie", WebFixture.cookie(token)).statusCode(),
                 "the sign-in's start was the first write, this the second");
         HttpResponse<String> r = f.send("POST", "/api/accounts", "{\"name\":\"Busy Two\"}", "Cookie", WebFixture.cookie(token));
         assertEquals(429, r.statusCode(), r.body());
-        assertTrue(r.headers().firstValue("Retry-After").isPresent());
+        assertEquals("60", r.headers().firstValue("Retry-After").orElseThrow(), "until the minute turns");
+        now.addAndGet(60_000);
+        assertEquals(201, f.send("POST", "/api/accounts", "{\"name\":\"Busy Two\"}", "Cookie", WebFixture.cookie(token)).statusCode(),
+                "the next minute's first write");
     }
 
     /** An empty creation bucket: 429 with when the next account may be made, which the user's page says too. */

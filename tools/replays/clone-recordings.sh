@@ -1,15 +1,25 @@
 #!/bin/bash
-# clone-recordings.sh <deploy key file> <set> <directory>: a shallow clone of one set's branch of the private recordings
-# repository (tools/replays/publish-recordings), over SSH with the read-only deploy key alone: no agent, no other key,
-# GitHub's host key pinned. RECORDINGS_SSH overrides the repository (default git@github.com:FastRSC/replay-recordings.git).
+# clone-recordings.sh <deploy key file> <set> <directory> [<path>...]: a shallow clone of one set's branch, enc/<set>, of
+# the private recordings repository (tools/replays/publish-recordings), over SSH with the read-only deploy key alone: no
+# agent, no other key, GitHub's host key pinned. With paths (directories of the tree), only the top-level files and
+# those are fetched and checked out. The files stay encrypted: tools/replays/open-recordings decrypts them.
+# RECORDINGS_SSH overrides the repository (default git@github.com:FastRSC/replay-recordings.git).
 set -euo pipefail
 key=$1 set=$2 dir=$3
+shift 3
 [ -f "$key" ] || { echo "clone-recordings: no key file" >&2; exit 2; }
 known=$(mktemp)
 trap 'rm -f "$known"' EXIT
 # GitHub's SSH host key (api.github.com/meta, ssh_keys).
 echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known"
-GIT_SSH_COMMAND="ssh -F /dev/null -i '$key' -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes \
--o StrictHostKeyChecking=yes -o UserKnownHostsFile='$known' -o HostKeyAlgorithms=ssh-ed25519" \
-  git -c core.hooksPath=/dev/null clone -q --depth 1 --single-branch --no-tags --branch "$set" \
-  "${RECORDINGS_SSH:-git@github.com:FastRSC/replay-recordings.git}" "$dir"
+# The checkout after a filtered clone fetches the blobs it needs over the same connection settings.
+export GIT_SSH_COMMAND="ssh -F /dev/null -i '$key' -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes \
+-o StrictHostKeyChecking=yes -o UserKnownHostsFile='$known' -o HostKeyAlgorithms=ssh-ed25519"
+url=${RECORDINGS_SSH:-git@github.com:FastRSC/replay-recordings.git}
+if [ $# -eq 0 ]; then
+  git -c core.hooksPath=/dev/null clone -q --depth 1 --single-branch --no-tags --branch "enc/$set" "$url" "$dir"
+else
+  git -c core.hooksPath=/dev/null clone -q --depth 1 --single-branch --no-tags --branch "enc/$set" \
+    --filter=blob:none --sparse "$url" "$dir"
+  git -c core.hooksPath=/dev/null -C "$dir" sparse-checkout set -- "$@"
+fi

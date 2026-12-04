@@ -36,6 +36,10 @@ optional: a suite whose input is missing is skipped, not failed.
   `~/projects/openrsc/fastrsc-reference/server/database` (`-Pbackbone.upstreamDatabase=<dir>`).
 - **The rscplus archives**, the authentic-behaviour oracle (`docs/authentic-replays.md`): `-Preplays.root=<dir>`, by
   default `~/projects/openrsc/authentic-replays`.
+- **The reference server's jar**, which `DataRootToolTest` and the differential tests (`:server:differentialTest`)
+  compare against: `-Pserver.referenceJar=<jar>`, by default `~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar`
+  (upstream `273e630b6` with the harness's patches, all off live). For this input and the archives, a path named on
+  the command line that is missing fails the task; only an absent default skips.
 - **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in
   `~/projects/openrsc/fastrsc-data` when that directory exists (`FASTRSC_DATA` for the scripts in `tools/`), else in
   the build.
