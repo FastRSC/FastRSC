@@ -6,8 +6,8 @@ code as the whole set does, for as little replay time as it can.
 
 - <exec dir>: rrec verify's -Drrec.coverage output, searched recursively: one JaCoCo .exec per recording, its path in
   the .path beside it.
-- <timing report>: a full run's rrec verify report (the -corpora.txt verify-pool.sh writes), for each recording's time;
-  paths under /home/builder are read as this machine's.
+- <timing report>: a full run's rrec verify report (gh-replays fetch's report.txt), for each recording's time; a
+  recording is its path from fastrsc-corpus/ on, wherever it was replayed.
 
 A unit of coverage is one JaCoCo probe (a class, by the CRC-64 of its bytes, and a probe index): every line and branch
 a recording ran. The choice is the greedy weighted set cover: each step takes the recording with the most units not yet
@@ -80,13 +80,19 @@ def read_exec(path):
     return units, names
 
 
+def corpus_key(path):
+    """A recording wherever it was replayed (here, on a builder, in a runner's clone): its path from fastrsc-corpus/ on."""
+    path = re.sub(r'^/home/builder/', os.path.expanduser('~') + '/', path)
+    return 'fastrsc-corpus/' + path.split('/fastrsc-corpus/', 1)[1] if '/fastrsc-corpus/' in path else path
+
+
 def times(report):
     out = {}
     line = re.compile(r'^(CLEAN|DIVERGED|FAILED|REFUSED|ERROR|STOPPED)\s+(/\S.*?\.rrec(?:\.zst)?)\s.*\((\d+) ms\)\s*$')
     for l in open(report, errors='replace'):
         m = line.match(l)
         if m:
-            out[re.sub(r'^/home/builder/', os.path.expanduser('~') + '/', m.group(2))] = (int(m.group(3)), m.group(1))
+            out[corpus_key(m.group(2))] = (int(m.group(3)), m.group(1))
     return out
 
 
@@ -116,6 +122,7 @@ def main():
                 u, n = read_exec(os.path.join(root, f))
                 cover[p] = u
                 names.update(n)
+    t = {p: t[corpus_key(p)] for p in cover if corpus_key(p) in t}
     missing = [p for p in cover if p not in t]
     if missing:
         print(f'{len(missing)} recording(s) have no time in the report, e.g. {missing[0]}', file=sys.stderr)

@@ -1,7 +1,7 @@
 #!/bin/bash
 # plain.sh <label> <corpus>...: replays each corpus into $FCOV/<label>'s jar as verify.sh does, without the agent, to
 # runs/<corpus>/plain-run.txt, and compares the per-file verdicts with run.sh's (runs/<corpus>/plain-compare.txt): the
-# agent changes nothing where every file's verdict and divergence tick agree. FEED and EXTRA_SHIP as run.sh's.
+# agent changes nothing where every file's verdict and divergence tick agree. FEED as run.sh's.
 set -uo pipefail
 N=$1; shift
 FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
@@ -11,7 +11,6 @@ O=$FCOV/$N
 T=$(cd "$(dirname "$0")" && pwd)
 export JAVA_HOME=$HOME/.asdf/installs/java/temurin-27.0.1+0
 FEEDOPT=; [ "${FEED:-1}" != 0 ] && FEEDOPT=-Drrec.worldFeed=true
-export BUILD_POOL_SHIP="${BUILD_POOL_SHIP:-} ${EXTRA_SHIP:-}"
 gate() { until [ "$(cat /sys/fs/cgroup/memory.current)" -lt 21474836480 ]; do sleep 30; done; }
 for c in "$@"; do
   D=$O/runs/$c

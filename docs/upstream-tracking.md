@@ -52,8 +52,10 @@ The dry run's working scripts, clones, jars, recordings and logs are in `fastrsc
 ## 3. The procedure, A to B
 
 Run every step in clones under `fastrsc-data/scratch/<bump>/`. Never fetch into the user's checkouts. Run Gradle under
-the build lock, and run replays and recordings through `scratch-lead/slot.sh`. The steps are in dependency order: the
-reference comes first because everything else is measured against it.
+the build lock, and run replays and recordings through `scratch-lead/slot.sh`, which holds one of this machine's
+shared slots; the build pool replays nothing. The replay check of fastrsc's own jar over the published set runs on
+GitHub (`replay-checks.md`). The steps are in dependency order: the reference comes first because everything else is
+measured against it.
 
 ### 3.1 Survey
 

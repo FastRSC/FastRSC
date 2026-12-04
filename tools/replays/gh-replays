@@ -1,28 +1,63 @@
 #!/bin/bash
 # gh-replays: the replay workflow on GitHub's runners (.github/workflows/replays.yml), from here.
 #
-#   gh-replays run [--tier full|quick] [--ref REF] [--shards N] [--no-authentic] [--no-watch]
-#       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does.
+#   gh-replays run [--tier full|quick] [--ref REF | --branch [REF]] [--files LIST|CORPUS|PATH]... [--shards N]
+#                  [--phases] [--fresh-loaders] [--no-authentic] [--no-watch]
+#       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does. Exits 1 when a
+#       recording's verdict is not the expected one.
+#       --ref       a commit, branch or tag of the GitHub repository, built there.
+#       --branch    a commit of this checkout (default HEAD), which GitHub does not have: its tree (git archive, no
+#                   history) age-encrypted to the recordings' recipients and pushed as one orphan commit to src/<id>
+#                   of the private recordings repository, id its short sha and the branch's name; the run builds it.
+#       --files     only these of the tier's recordings: a .list of paths (quick-tier.list's form), a corpus's name, or
+#                   a recording or directory under the corpus directory. Encrypted the same way, to sel/<id>.
+#       --phases    each replay's phase times (-Drrec.phases), in the fetched phases.tsv.
+#       Each run also deletes the src/ and sel/ branches older than 7 days.
 #   gh-replays watch [RUN]
-#       Follows a run (default: the latest) until it ends.
+#       Follows a run (default: the one `run` last started from this checkout, else the latest) until it ends.
 #   gh-replays fetch [RUN] [--out DIR]
-#       Downloads a run's encrypted shard logs (default: the latest finished run), decrypts them with the age key, and
-#       writes DIR (default $FASTRSC_DATA/gh-replays/<run>): shard-<n>.log, each shard's whole log, and report.txt,
-#       the run's rrec report as one (compare-verdicts.py reads it beside a pool run's). Prints the run's verdicts:
-#       the counts, and every recording that differs from the expected verdicts, by path. Exits 1 when any differs.
-#   gh-replays list
+#       Downloads a run's encrypted logs (default: the run `run` last started from this checkout, else the latest
+#       finished one), decrypts them with the age key, and writes DIR (default $FASTRSC_DATA/gh-replays/<run>):
+#       shard-<n>.log, each shard's whole log; report.txt, the run's rrec report as one (compare-verdicts.py reads
+#       it); phases.tsv with --phases; and a lab branch's build.log and authentic.log. Prints the run's verdicts: the
+#       counts, then what moved from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed.
+#       Exits 1 when any moved.
+#   gh-replays list [N]
 #       The workflow's last runs.
+#   gh-replays clean
+#       Deletes the recordings repository's src/ and sel/ branches older than 7 days.
 #
-# GH_REPLAYS_REPO is the repository (default FastRSC/FastRSC); FASTRSC_REPLAYS_KEY the age key
-# (default ~/.config/fastrsc-replays/age.key). Needs gh, logged in with Actions access, and age.
+# GH_REPLAYS_REPO is the repository (default FastRSC/FastRSC); RECORDINGS_URL the recordings repository, pushed to
+# with git's own credentials (default https://github.com/FastRSC/replay-recordings.git); FASTRSC_REPLAYS_KEY the
+# logs' age key (default ~/.config/fastrsc-replays/age.key), beside which recordings.pub and age.pub are the
+# recipients; FASTRSC_CORPUS the corpus directory (default ~/projects/openrsc/fastrsc-corpus). Needs gh, logged in
+# with Actions access, git, age, xz and python3.
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 REPO=${GH_REPLAYS_REPO:-FastRSC/FastRSC}
+URL=${RECORDINGS_URL:-https://github.com/FastRSC/replay-recordings.git}
 KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
+KEYS=$(dirname "$KEY")
+CORPUS=${FASTRSC_CORPUS:-$HOME/projects/openrsc/fastrsc-corpus}
 WF=replays.yml
+KEEP_DAYS=7
+# GitHub refuses a file over 100 MB.
+MAX_FILE=$((100 * 1024 * 1024))
+SCRATCH=$(mktemp -d)
+trap 'rm -rf "$SCRATCH"' EXIT
 
 die() { echo "gh-replays: $*" >&2; exit 1; }
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+# The run `run` last started from this checkout: kept in its git directory, so each worktree has its own.
+last_file() {
+  local g
+  if g=$(git rev-parse --absolute-git-dir 2>/dev/null); then
+    echo "$g/gh-replays-last-run"
+  else
+    echo "${XDG_STATE_HOME:-$HOME/.local/state}/gh-replays-last-run"
+  fi
+}
 
 latest() {  # latest [status]: the newest run's id, of that status if given
   local q=(run list -R "$REPO" --workflow "$WF" -L 1 --json databaseId --jq '.[0].databaseId')
@@ -30,10 +65,146 @@ latest() {  # latest [status]: the newest run's id, of that status if given
   gh "${q[@]}"
 }
 
+default_run() {  # default_run [status]: the run `run` last started from here, else the latest (of that status)
+  local f
+  f=$(last_file)
+  if [ -s "$f" ]; then cat "$f"; else latest "${1:-}"; fi
+}
+
 out_dir() {
   local data=${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}
   [ -d "$data" ] || data=$PWD/build
   echo "$data/gh-replays/$1"
+}
+
+# push_private <branch> <message> <name>=<file>...: one orphan commit on <branch> of the recordings repository, each
+# file age-encrypted to <name>.age, and INDEX, plaintext, naming each one's plaintext SHA-256 and bytes
+# (tools/replays/open-recordings reads it; a <name> ending .tar is unpacked).
+push_private() {
+  local branch=$1 msg=$2
+  shift 2
+  local r
+  for r in recordings.pub age.pub; do [ -f "$KEYS/$r" ] || die "no recipients file $KEYS/$r"; done
+  local tmp
+  tmp=$(mktemp -d -p "$SCRATCH")
+  git init -q --bare "$tmp/git"
+  printf '# path\tplaintext sha256\tplaintext bytes\n' > "$tmp/INDEX"
+  : > "$tmp/tree"
+  local pair name plain oid
+  for pair in "$@"; do
+    name=${pair%%=*} plain=${pair#*=}
+    age -e -R "$KEYS/recordings.pub" -R "$KEYS/age.pub" -o "$tmp/enc" "$plain"
+    [ "$(stat -c %s "$tmp/enc")" -le "$MAX_FILE" ] || die "$name is over the 100 MB GitHub takes"
+    oid=$(git --git-dir "$tmp/git" hash-object -w "$tmp/enc")
+    printf '%s.age\t%s\t%s\n' "$name" "$(sha256sum < "$plain" | cut -d' ' -f1)" "$(stat -c %s "$plain")" >> "$tmp/INDEX"
+    printf '100644 blob %s\t%s.age\n' "$oid" "$name" >> "$tmp/tree"
+  done
+  oid=$(git --git-dir "$tmp/git" hash-object -w "$tmp/INDEX")
+  printf '100644 blob %s\tINDEX\n' "$oid" >> "$tmp/tree"
+  local tree commit
+  tree=$(git --git-dir "$tmp/git" mktree < "$tmp/tree")
+  commit=$(git --git-dir "$tmp/git" -c user.name='fastrsc replays' -c user.email=replays@fastrsc.invalid \
+    commit-tree "$tree" -m "$msg")
+  git --git-dir "$tmp/git" push -q "$URL" "+$commit:refs/heads/$branch" 2> "$tmp/err" ||
+    die "push to $branch failed: $(cat "$tmp/err")"
+}
+
+# clean: the src/ and sel/ branches whose commit is older than KEEP_DAYS, deleted. The workflow's deploy key is
+# read-only, so only a client that pushes them deletes them.
+clean() {
+  local tmp
+  tmp=$(mktemp -d -p "$SCRATCH")
+  git init -q --bare "$tmp/git"
+  if ! git --git-dir "$tmp/git" fetch -q --depth 1 --filter=tree:0 "$URL" \
+      '+refs/heads/src/*:refs/old/src/*' '+refs/heads/sel/*:refs/old/sel/*' 2>"$tmp/err"; then
+    echo "gh-replays: the old src/ and sel/ branches not cleaned: $(head -1 "$tmp/err")" >&2
+    return 0
+  fi
+  local cutoff old
+  cutoff=$(($(date +%s) - KEEP_DAYS * 86400))
+  mapfile -t old < <(git --git-dir "$tmp/git" for-each-ref --format='%(committerdate:unix) %(refname)' refs/old |
+    awk -v c="$cutoff" '$1 < c { sub("^refs/old/", "", $2); print ":refs/heads/" $2 }')
+  [ ${#old[@]} -gt 0 ] || return 0
+  if git --git-dir "$tmp/git" push -q "$URL" "${old[@]}" 2> "$tmp/err"; then
+    echo "deleted ${#old[@]} branch(es) older than $KEEP_DAYS days"
+  else
+    echo "gh-replays: the old src/ and sel/ branches not deleted: $(head -1 "$tmp/err")" >&2
+  fi
+}
+
+# send_branch <ref>: the commit's tree to src/<id>; prints the branch.
+send_branch() {
+  local ref=$1 commit name id tmp
+  commit=$(git rev-parse --verify -q "$ref^{commit}") || die "no commit $ref here"
+  if [ "$ref" = HEAD ]; then
+    name=$(git symbolic-ref --short -q HEAD || echo detached)
+    [ -z "$(git status --porcelain --untracked-files=no)" ] ||
+      echo "gh-replays: uncommitted changes are not sent: the run builds $name at ${commit:0:12}" >&2
+  else
+    name=$(git rev-parse --symbolic-full-name "$ref" 2>/dev/null || true)
+    case $name in
+      refs/heads/* | refs/tags/*) name=${name#refs/*/} ;;
+      refs/remotes/*) name=${name#refs/remotes/} ;;
+      *) name=commit ;;
+    esac
+  fi
+  name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//')
+  id=${commit:0:12}-${name:-commit}
+  tmp=$(mktemp -d -p "$SCRATCH")
+  git archive --format=tar --prefix=tree/ "$commit" | xz -T0 -6 > "$tmp/tree.tar"
+  push_private "src/$id" "Lab branch $name at $commit" "tree.tar=$tmp/tree.tar" >&2
+  echo "src/$id"
+}
+
+# selected <arg>: the arg's recordings as paths from fastrsc-corpus/ on, one a line.
+selected() {
+  local a=$1 root real line
+  root=$(readlink -f "$CORPUS")
+  if [[ $a == *.list ]]; then
+    [ -f "$a" ] || die "no list $a"
+    while IFS= read -r line || [ -n "$line" ]; do
+      [ -n "$line" ] && [[ $line != \#* ]] && selected "${line/#\~/$HOME}"
+    done < "$a"
+    return
+  fi
+  case $a in
+    */fastrsc-corpus/*) echo "fastrsc-corpus/${a#*/fastrsc-corpus/}"; return ;;
+    fastrsc-corpus/*) echo "$a"; return ;;
+  esac
+  if [ -e "$a" ]; then
+    real=$(readlink -f "$a")
+    [[ $real == "$root"/* ]] || die "$a is not under $CORPUS"
+    echo "fastrsc-corpus/${real#"$root"/}"
+  elif [[ $a != */* ]] && [ -d "$CORPUS/$a" ]; then
+    echo "fastrsc-corpus/$a"
+  else
+    die "no recording, directory or corpus $a"
+  fi
+}
+
+# send_selection <arg>...: their recordings to sel/<id>; prints the branch.
+send_selection() {
+  local tmp id a
+  tmp=$(mktemp -d -p "$SCRATCH")
+  for a in "$@"; do selected "$a"; done | sed 's|/*$||' | LC_ALL=C sort -u > "$tmp/files.txt"
+  [ -s "$tmp/files.txt" ] || die "--files names nothing"
+  id=$(sha256sum < "$tmp/files.txt" | cut -c1-16)
+  push_private "sel/$id" "Selection of $(wc -l < "$tmp/files.txt") line(s)" "files.txt=$tmp/files.txt" >&2
+  echo "sel/$id"
+}
+
+# find_run <title> <since>: the id of the dispatched run of that name created at or after <since> (epoch seconds).
+find_run() {
+  gh run list -R "$REPO" --workflow "$WF" --event workflow_dispatch -L 50 --json databaseId,displayTitle,createdAt |
+    python3 -c '
+import datetime, json, sys
+title, since = sys.argv[1], int(sys.argv[2])
+for r in sorted(json.load(sys.stdin), key=lambda r: r["createdAt"]):
+    t = datetime.datetime.fromisoformat(r["createdAt"].replace("Z", "+00:00")).timestamp()
+    if r["displayTitle"] == title and t >= since:
+        print(r["databaseId"])
+        break
+' "$1" "$2"
 }
 
 fetch() {
@@ -45,60 +216,86 @@ fetch() {
       *) run=$1; shift ;;
     esac
   done
-  [ -n "$run" ] || run=$(latest completed)
+  [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
   [ -f "$KEY" ] || die "no age key at $KEY"
   out=${out:-$(out_dir "$run")}
   mkdir -p "$out"
   local enc
-  enc=$(mktemp -d)
-  trap 'rm -rf "$enc"' RETURN
-  gh run download "$run" -R "$REPO" -p 'replays-shard-*' -D "$enc" || die "run $run has no shard logs to download"
-  local n=0 f
+  enc=$(mktemp -d -p "$SCRATCH")
+  gh run download "$run" -R "$REPO" -p 'replays-shard-*' -p replays-build -p replays-authentic -D "$enc" ||
+    die "run $run has no logs to download"
+  local shards=0 f
   while IFS= read -r -d '' f; do
     age -d -i "$KEY" -o "$out/$(basename "${f%.age}")" "$f"
-    n=$((n + 1))
-  done < <(find "$enc" -name 'shard-*.log.age' -print0)
-  [ "$n" -gt 0 ] || die "run $run: no shard logs"
-  echo "run $run: $(gh run view "$run" -R "$REPO" --json conclusion,headSha,event --jq '"\(.event), \(.conclusion), at \(.headSha[0:12])"')"
+    [[ $f == */shard-*.log.age ]] && shards=$((shards + 1))
+  done < <(find "$enc" -name '*.log.age' -print0)
+  echo "run $run: $(gh run view "$run" -R "$REPO" --json conclusion,headSha,event,displayTitle \
+    --jq '"\(.displayTitle): \(.event), \(.conclusion), at \(.headSha[0:12])"')"
+  [ -f "$out/authentic.log" ] && echo "the lab branch's authentic tests: $out/authentic.log"
+  if [ "$shards" = 0 ]; then
+    if [ -f "$out/build.log" ]; then
+      echo "the lab branch's build ($out/build.log) ends:"
+      tail -n 40 "$out/build.log"
+    fi
+    die "run $run: no shard logs"
+  fi
   python3 "$here/gh-shard.py" combine "$out" "$out"
+}
+
+run() {
+  local args=() watch=1 tier=full ref='' branch='' source='' files=() selection=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --tier) tier=$2; args+=(-f "tier=$2"); shift 2 ;;
+      --ref) ref=$2; args+=(-f "ref=$2"); shift 2 ;;
+      --branch)
+        if [ $# -gt 1 ] && [[ $2 != -* ]]; then branch=$2; shift 2; else branch=HEAD; shift; fi ;;
+      --files) files+=("$2"); shift 2 ;;
+      --shards) args+=(-f "shards=$2"); shift 2 ;;
+      --phases) args+=(-f phases=true); shift ;;
+      --fresh-loaders) args+=(-f fresh-loaders=true); shift ;;
+      --no-authentic) args+=(-f authentic=false); shift ;;
+      --no-watch) watch=0; shift ;;
+      *) usage ;;
+    esac
+  done
+  [ -z "$ref" ] || [ -z "$branch" ] || die "--ref or --branch, not both"
+  if [ -n "$branch" ]; then
+    source=$(send_branch "$branch")
+    args+=(-f "source=$source")
+  fi
+  if [ ${#files[@]} -gt 0 ]; then
+    selection=$(send_selection "${files[@]}")
+    args+=(-f "files=$selection")
+  fi
+  clean
+  local tag title since run
+  tag=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+  title="Replays ${source:-${ref:-main}} $tier${selection:+ files} $tag"
+  since=$(($(date +%s) - 300))
+  gh workflow run "$WF" -R "$REPO" --ref main "${args[@]}" -f "tag=$tag"
+  run=
+  for _ in $(seq 60); do
+    run=$(find_run "$title" "$since")
+    [ -n "$run" ] && break
+    sleep 3
+  done
+  [ -n "$run" ] || die "no run named '$title' showed up; gh-replays list"
+  echo "$run" > "$(last_file)"
+  echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+  [ "$watch" = 1 ] || return 0
+  gh run watch "$run" -R "$REPO" --interval 30 > /dev/null || true
+  fetch "$run"
 }
 
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case $cmd in
-  run)
-    args=() watch=1
-    while [ $# -gt 0 ]; do
-      case $1 in
-        --tier) args+=(-f "tier=$2"); shift 2 ;;
-        --ref) args+=(-f "ref=$2"); shift 2 ;;
-        --shards) args+=(-f "shards=$2"); shift 2 ;;
-        --no-authentic) args+=(-f authentic=false); shift ;;
-        --no-watch) watch=0; shift ;;
-        *) usage ;;
-      esac
-    done
-    before=$(latest || true)
-    gh workflow run "$WF" -R "$REPO" --ref main "${args[@]}"
-    run=
-    for _ in $(seq 30); do
-      run=$(gh run list -R "$REPO" --workflow "$WF" --event workflow_dispatch -L 1 --json databaseId --jq '.[0].databaseId')
-      [ -n "$run" ] && [ "$run" != "$before" ] && break
-      run=
-      sleep 2
-    done
-    [ -n "$run" ] || die "the run did not show up; gh-replays list"
-    echo "run $run: $(gh run view "$run" -R "$REPO" --json url --jq .url)"
-    [ "$watch" = 1 ] || exit 0
-    gh run watch "$run" -R "$REPO" --interval 30 || true
-    fetch "$run"
-    ;;
-  watch)
-    run=${1:-$(latest)}
-    gh run watch "$run" -R "$REPO" --interval 30 --exit-status
-    ;;
+  run) run "$@" ;;
+  watch) gh run watch "${1:-$(default_run)}" -R "$REPO" --interval 30 --exit-status ;;
   fetch) fetch "$@" ;;
   list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  clean) clean ;;
   *) usage ;;
 esac

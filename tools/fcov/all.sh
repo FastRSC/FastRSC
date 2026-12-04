@@ -2,7 +2,7 @@
 # all.sh <worktree> <label> [corpus list]: the whole measurement, one step after another: build.sh, run.sh over every
 # corpus the list names (default: scratch-lead/ms1-corpora.list, the verify list), tests.sh, report.sh, classify.py.
 # PLAIN=<prefix> names the plain run of the same main that predicts each corpus's CLEAN files (run.sh). FEED (default
-# 1: the replays run the world feed) and EXTRA_SHIP go to run.sh.
+# 1: the replays run the world feed) and ROOTS go to run.sh.
 set -uo pipefail
 W=$1; N=$2
 LIST=${3:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch-lead/ms1-corpora.list}

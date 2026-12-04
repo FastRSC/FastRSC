@@ -2712,15 +2712,13 @@ reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fa
   ran counts nothing (`report.sh` prints how many: none in the trial).
 - **Replays under the agent** (`run.sh <label> <corpus>...`): `rrec verify --no-dump --fresh-loaders --jobs 2` through
   `scratch-lead/slot.sh`, as `verify.sh` runs them, with JaCoCo 0.8.16's agent in `RREC_OPTS` beside `-Xmx1536m`:
-  `includes=fastrsc.*,excludes=fastrsc.harness.*`. `slot.sh` runs each on a builder, at its jobs and heap, with the
-  agent's jar, and sends the `.exec` back; with the pool off, in a shared slot here behind the memory gate. A report
-  from a builder names each file by the builder's copy, under the builder's home; `verdicts.py` reads it as this
-  machine's. The agent instruments each class as each replay's own
+  `includes=fastrsc.*,excludes=fastrsc.harness.*`. `slot.sh` runs each in a shared slot here behind the memory gate;
+  the build pool replays nothing. A report from a builder (older runs) names each file by the builder's copy, under the
+  builder's home; `verdicts.py` reads it as this machine's. The agent instruments each class as each replay's own
   loader defines it; the harness's classes, which the application loader holds, stay out. `--tick-timeout 60000`
   instead of the default 10 s: the agent slows class loading, and a tick that times out says nothing of the code.
   Each replay's server runs its world feed (`-Drrec.worldFeed=true`, `FEED=0` leaves it off), listening on a port of its
-  own that nothing reads: the feed's recorder runs every tick, and its HTTP side only opens. `EXTRA_SHIP` names more
-  data roots for the builder, as `verify-pool.sh` takes it.
+  own that nothing reads: the feed's recorder runs every tick, and its HTTP side only opens.
 - **A line counts as proven only from a file that replays CLEAN.** The probes are per class, and two files replay at
   once in one JVM, so one run's `.exec` cannot be split by file. Each corpus runs in passes instead, each its own
   JVM and `.exec`:

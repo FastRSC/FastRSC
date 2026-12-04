@@ -1,8 +1,7 @@
 #!/bin/bash
 # run.sh <label> <corpus>...: replays each corpus into $FCOV/<label>'s jar (build.sh) under JaCoCo's agent on fastrsc's
-# own classes, with verify.sh's flags (--no-dump --fresh-loaders --jobs 2, -Xmx1536m), each pass through slot.sh: on a
-# build-pool builder, which takes the agent's jar with it and sends its destfile back, at the builder's jobs and heap;
-# with the pool off, in a shared slot here behind the memory gate. Output per corpus in $FCOV/<label>/runs/<corpus>/.
+# own classes, with verify.sh's flags (--no-dump --fresh-loaders --jobs 2, -Xmx1536m), each pass through slot.sh, in a
+# shared slot here behind the memory gate. Output per corpus in $FCOV/<label>/runs/<corpus>/.
 #
 # A line counts as proven only from a file that replays CLEAN, so each corpus runs in passes, each pass its own .exec:
 #   clean  the files the plain report $PLAIN<corpus>.txt has CLEAN (every file, without one). A pass with a file that
@@ -17,10 +16,9 @@
 # recorder runs on every tick; FEED=0 replays with it off, as verify.sh does.
 #
 # Environment: FCOV (default the fcov scratch), PLAIN (the plain reports' prefix, e.g. scratch-lead/ms2-; unset, the
-# newest scratch-lead/*-<corpus>.txt), JACOCO (the agent jar), FEED (default 1), EXTRA_SHIP (more data roots for the
-# builder, as verify-pool.sh takes them, e.g. /tmp/openrsc-server-embedded-builder for IT files recorded on a builder).
-# ROOTS (data roots, space-separated, each passed to rrec verify as a --data-root, so a recording takes the one of its
-# META's digest rather than a builder's own copy that has drifted since).
+# newest scratch-lead/*-<corpus>.txt), JACOCO (the agent jar), FEED (default 1), ROOTS (data roots, space-separated,
+# each passed to rrec verify as a --data-root, so a recording takes the one of its META's digest, e.g.
+# /tmp/openrsc-server-embedded-builder/<dir> for IT files recorded on a builder).
 set -uo pipefail
 N=$1; shift
 FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
@@ -32,7 +30,6 @@ O=$FCOV/$N
 T=$(cd "$(dirname "$0")" && pwd)
 export JAVA_HOME=$HOME/.asdf/installs/java/temurin-27.0.1+0
 FEEDOPT=; [ "${FEED:-1}" != 0 ] && FEEDOPT=-Drrec.worldFeed=true
-export BUILD_POOL_SHIP="${BUILD_POOL_SHIP:-} ${EXTRA_SHIP:-}"
 ROOT_ARGS=(); for r in ${ROOTS:-}; do ROOT_ARGS+=(--data-root "$r"); done
 gate() { until [ "$(cat /sys/fs/cgroup/memory.current)" -lt 21474836480 ]; do sleep 30; done; }
 py() { python3 -I "$T/verdicts.py" "$@"; }

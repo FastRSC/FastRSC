@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
 """gh-shard.py: one shard of the replay workflow (.github/workflows/replays.yml), over a clone of the recordings.
 
-    gh-shard.py select  REC TIER SHARDS INDEX OUT
+    gh-shard.py select  REC TIER SHARDS INDEX OUT [SELECTION]
         Deals the tier's recordings (MANIFEST's, `full` or `quick`) out to SHARDS shards by their baseline times,
         longest first, each to the shard with the least time so far, and writes shard INDEX's (from 0) to OUT, one
         absolute path a line, longest first. Prints them numbered: the numbers are the shard's own (#1 is OUT's first).
+        SELECTION (gh-replays run --files) narrows the tier to the recordings it names, one a line from
+        `fastrsc-corpus/` on: a recording, or a directory of them. A line that names none fails the shard.
 
     gh-shard.py summary REC FILES REPORT PUBLIC STATUS
         Sets the shard's `rrec verify` report beside REC's expected.txt, recording by recording, as compare-verdicts.py
         does: each result line without its time and each divergence report's text. Prints every recording that
         differs, with its path. Writes to PUBLIC only numbers: the counts, and each recording that is not CLEAN or
         differs, by its number in FILES, its verdict and its tick, beside what was expected. STATUS gets `same` or
-        `differs`.
+        `differs`. A shard of a selection that was dealt nothing is `same`.
 
     gh-shard.py combine DIR OUT
-        gh-replays's: the decrypted shard logs in DIR (shard-<n>.log) as one report in OUT/report.txt, and the
-        verdicts of the whole run printed: the counts, then each shard's differences.
+        gh-replays's: the decrypted shard logs in DIR (shard-<n>.log) as one report in OUT/report.txt (and their phase
+        times, with --phases, in OUT/phases.tsv), and the verdicts of the whole run printed: the counts, then what moved
+        from the expected verdicts by recording path: newly DIVERGED (expected CLEAN), newly CLEAN (expected not), and
+        changed (the rest: another verdict, tick or report), each with its lines.
 
-A shard's log is sections, each opened by a line `=== gh-shard <name>`: `files`, `report` (rrec's output), `compare`.
+    gh-shard.py junit DIR...
+        The counts of the JUnit reports in DIR (TEST-*.xml): tests, skipped, failures and errors, per directory. Names
+        no test: the authentic job's public summary of a lab branch's tests.
+
+A shard's log is sections, each opened by a line `=== gh-shard <name>`: `files`, `report` (rrec's output), `phases`
+(with --phases), `compare`.
 """
+import glob
 import importlib.util
 import os
 import re
@@ -56,11 +66,32 @@ def deal(rows, shards):
     return dealt, loads
 
 
-def select(rec, tier, shards, index, out):
+def narrow(rows, selection):
+    """The rows a selection names: each line a recording's path from `fastrsc-corpus/` on, or a directory of them."""
+    wanted = [l.strip().strip('/') for l in open(selection, encoding='utf-8') if l.strip() and not l.startswith('#')]
+    if not wanted:
+        sys.exit('gh-shard: the selection names nothing')
+    kept, unmatched = [], []
+    for w in wanted:
+        hit = [r for r in rows if r[0] == w or r[0].startswith(w + '/')]
+        if not hit:
+            unmatched.append(w)
+        kept += hit
+    if unmatched:
+        print(f'{len(unmatched)} of the selection\'s {len(wanted)} lines name no recording of the tier:')
+        print('\n'.join(f'  {w}' for w in unmatched))
+        sys.exit(1)
+    seen = set()
+    return [r for r in kept if not (r[0] in seen or seen.add(r[0]))]
+
+
+def select(rec, tier, shards, index, out, selection=None):
     if tier not in ('full', 'quick'):
         sys.exit(f'gh-shard: tier full or quick, not {tier}')
     shards, index = int(shards), int(index)
     rows = [r for r in manifest(rec) if tier == 'full' or r[2]]
+    if selection:
+        rows = narrow(rows, selection)
     dealt, loads = deal(rows, shards)
     files = [os.path.join(os.path.abspath(rec), p) for p in dealt[index]]
     with open(out, 'w', encoding='utf-8') as f:
@@ -85,7 +116,7 @@ def outcome(lines):
     return (verdict if verdict in VERDICTS else 'OTHER'), (int(m.group(1)) if m else None)
 
 
-def summary(rec, files, report, public, status):
+def summary(rec, files, report, public, status, selected=False):
     paths = [l.rstrip('\n') for l in open(files, encoding='utf-8') if l.strip()]
     actual = CV.read(report) if os.path.exists(report) else {}
     expected = CV.read(os.path.join(rec, 'expected.txt'))
@@ -122,7 +153,7 @@ def summary(rec, files, report, public, status):
             for n, v, t, ev, et, same in rows:
                 f.write(f'| {n} | {v} | {"" if t is None else t} | {ev} | {"" if et is None else et} | {"yes" if same else "NO"} |\n')
     with open(status, 'w', encoding='utf-8') as f:
-        f.write('same\n' if differ == 0 and paths else 'differs\n')
+        f.write('same\n' if differ == 0 and (paths or selected) else 'differs\n')
 
 
 def sections(path):
@@ -136,13 +167,36 @@ def sections(path):
     return out
 
 
+def moved(compare, log):
+    """The recordings a shard's comparison names: (log, path, actual line, expected line, detail lines)."""
+    out, current = [], None
+    for line in compare:
+        line = line.rstrip('\n')
+        m = re.match(r'differs: #\d+ /?(.*)$', line)
+        if m:
+            current = [log, m.group(1), 'absent', 'absent', []]
+            out.append(current)
+        elif current and line.startswith('  actual:'):
+            current[2] = line.split(':', 1)[1].strip()
+        elif current and line.startswith('  expected:'):
+            current[3] = line.split(':', 1)[1].strip()
+        elif current and line.startswith('  '):
+            current[4].append(line.strip())
+        else:
+            current = None
+    return out
+
+
+PHASE_COLUMNS = 'path\tscan\tplan\tloader\tboot\tticks\tharness\ttail\tstop'
+
+
 def combine(directory, out):
     logs = sorted((f for f in os.listdir(directory) if re.fullmatch(r'shard-\d+\.log', f)),
                   key=lambda f: int(re.search(r'\d+', f).group()))
     if not logs:
         sys.exit(f'gh-shard: no shard-<n>.log in {directory}')
     os.makedirs(out, exist_ok=True)
-    totals, differ, compared = {}, [], 0
+    totals, rows, stopped, compared, phases = {}, [], [], 0, []
     with open(os.path.join(out, 'report.txt'), 'w', encoding='utf-8') as r:
         for log in logs:
             s = sections(os.path.join(directory, log))
@@ -152,36 +206,79 @@ def combine(directory, out):
                     totals[m.group(1)] = totals.get(m.group(1), 0) + 1
                 if not line.startswith(('verify ', 'the worlds ', 'total:', 'warning:')):
                     r.write(line)
+            for line in s.get('phases', []):
+                path, _, rest = line.rstrip('\n').partition('\t')
+                phases.append(key(path).lstrip('/') + '\t' + rest)
             compare = s.get('compare')
             if compare is None:
-                differ.append(f'{log}: no comparison (the shard stopped before it)')
+                stopped.append(log)
                 continue
             for line in compare:
                 m = re.match(r'(\d+) recordings compared', line)
                 if m:
                     compared += int(m.group(1))
-                elif line.startswith(('differs:', '  ')):
-                    differ.append(f'{log}: {line.rstrip()}' if line.startswith('differs:') else line.rstrip())
+            rows += moved(compare, log)
         r.write('total: {' + ', '.join(f'{k}={v}' for k, v in sorted(totals.items())) + '}\n')
     print(f'{len(logs)} shards, {compared} recordings compared: '
           + ', '.join(f'{k} {v}' for k, v in sorted(totals.items())))
     print(f'report: {os.path.join(out, "report.txt")}')
-    if differ:
-        print('differences from the expected verdicts:')
-        print('\n'.join(differ))
+    if phases:
+        with open(os.path.join(out, 'phases.tsv'), 'w', encoding='utf-8') as f:
+            f.write('# ' + PHASE_COLUMNS + ' (ms)\n' + '\n'.join(sorted(phases)) + '\n')
+        print(f'phases: {os.path.join(out, "phases.tsv")}')
+    verdict = lambda line: line.split(' ', 1)[0]
+    newly_diverged = [x for x in rows if verdict(x[3]) == 'CLEAN' and verdict(x[2]) != 'CLEAN']
+    newly_clean = [x for x in rows if verdict(x[3]) != 'CLEAN' and verdict(x[2]) == 'CLEAN']
+    groups = [
+        ('newly DIVERGED (expected CLEAN)', newly_diverged),
+        ('newly CLEAN (expected not CLEAN)', newly_clean),
+        ('changed (the rest: another verdict, tick or report)',
+         [x for x in rows if x not in newly_diverged and x not in newly_clean]),
+    ]
+    for title, group in groups:
+        if group:
+            print(f'{title}: {len(group)}')
+            for log, path, actual, expected, detail in sorted(group, key=lambda x: x[1]):
+                print(f'  {path}')
+                print(f'      actual:   {actual}')
+                print(f'      expected: {expected}')
+                for d in detail:
+                    print(f'      {d}')
+    for log in stopped:
+        print(f'{log}: no comparison (the shard stopped before it)')
+    if rows or stopped:
         return 1
     print('every recording as expected')
     return 0
 
 
+JUNIT = re.compile(r'<testsuite\b[^>]*?\btests="(\d+)"[^>]*?\bskipped="(\d+)"[^>]*?\bfailures="(\d+)"[^>]*?\berrors="(\d+)"')
+
+
+def junit(*dirs):
+    failed = False
+    for d in dirs:
+        n = [0, 0, 0, 0]
+        files = sorted(glob.glob(os.path.join(d, 'TEST-*.xml')))
+        for f in files:
+            m = JUNIT.search(open(f, encoding='utf-8', errors='replace').read())
+            if m:
+                n = [a + int(b) for a, b in zip(n, m.groups())]
+        failed |= not files or n[2] > 0 or n[3] > 0
+        print(f'{d}: ' + (f'tests {n[0]}, skipped {n[1]}, failures {n[2]}, errors {n[3]}' if files else 'no reports'))
+    return 1 if failed else 0
+
+
 def main():
     a = sys.argv[1:]
-    if a[:1] == ['select'] and len(a) == 6:
+    if a[:1] == ['select'] and len(a) in (6, 7):
         select(*a[1:])
     elif a[:1] == ['summary'] and len(a) == 6:
-        summary(*a[1:])
+        summary(*a[1:], selected=bool(os.environ.get('SELECT')))
     elif a[:1] == ['combine'] and len(a) == 3:
         sys.exit(combine(*a[1:]))
+    elif a[:1] == ['junit'] and len(a) > 1:
+        sys.exit(junit(*a[1:]))
     else:
         sys.exit(__doc__)
 

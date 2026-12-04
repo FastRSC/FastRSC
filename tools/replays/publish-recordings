@@ -14,7 +14,7 @@ to clone and tools/replays/open-recordings to decrypt.
     tools/replays/publish-recordings --baseline REPORT --expected-only [--set full] [--reference-jar JAR]
                                      [--times REPORT] [--recipient FILE]... [--identity FILE] [--dry-run]
         The branch's recordings and data roots kept, only the expected verdicts and the per-file times replaced:
-        after main's verdicts moved, from a full run's report (the pool's, or gh-replays's combined one). It reads the
+        after main's verdicts moved, from a full run's report (gh-replays fetch's report.txt). It reads the
         branch's MANIFEST with the age identity (default ~/.config/fastrsc-replays/recordings.key, else age.key).
 
 The MANIFEST's per-file times, by which the workflow deals the recordings out to its shards, are the baseline's, or with
