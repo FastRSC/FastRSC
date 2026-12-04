@@ -338,7 +338,6 @@ func main() {
 		progReportDur time.Duration
 		autologin     bool
 		downloadRSA   bool
-		launcher      bool
 		version       bool
 		help          bool
 		sigs          = make(chan os.Signal, 1)
@@ -364,7 +363,6 @@ func main() {
 	flag.BoolVar(&autologin, "l", false, "Autologin flag")
 	flag.BoolVar(&version, "v", false, "Version flag")
 	flag.BoolVar(&help, "h", false, "Help")
-	flag.BoolVar(&launcher, "launcher", false, "Started by the fastrsc launcher: the login on standard input")
 	flag.Parse()
 
 	if version {
@@ -378,43 +376,13 @@ func main() {
 		return
 	}
 
-	// Run by hand in the folder the fastrsc launcher made for it, with no account given: its login file is the
-	// launcher's login, as standard input is to -launcher.
-	loginFile := !launcher && user == "" && pass == "" && acctFile == "" && regFile == "" && compilePath == "" && !downloadRSA
-	if loginFile {
-		if _, err := os.Stat(launcherLoginFile); err != nil {
-			loginFile = false
-		}
-	}
-
-	if (launcher || loginFile) && configPath == "" {
-		// an account's own settings, when its folder holds them
+	if configPath == "" {
+		// the user's folder's own settings, when it holds them
 		if _, err := os.Stat("settings.toml"); err == nil {
 			configPath = "settings.toml"
 		}
 	}
 	parseConfig(configPath)
-
-	var login *launcherLogin
-	if launcher || loginFile {
-		if wd, err := os.Getwd(); err == nil {
-			settings.userPath = wd
-		}
-		var err error
-		if launcher {
-			login, err = readLauncherLogin(os.Stdin)
-		} else {
-			login, err = readLauncherWorld(launcherLoginFile)
-		}
-		if err != nil {
-			fmt.Printf("The launcher's login could not be read: %s\n", err)
-			os.Exit(2)
-		}
-		if settings.ServerSettings.Address, err = serverAddress(login.address); err != nil {
-			fmt.Printf("The launcher's address is not one: %s\n", err)
-			os.Exit(2)
-		}
-	}
 
 	if downloadRSA {
 		downloadRSAKeys()
@@ -451,20 +419,7 @@ func main() {
 	b.checkOCR()
 	loadDefs()
 	b.world.loadWorld()
-	if login != nil {
-		var err error
-		if rsaExp, rsaMod, err = fetchRSAKey(); err != nil {
-			fmt.Printf("Error reading the server's RSA key: %s\n", err)
-			os.Exit(1)
-		}
-		if launcher {
-			b.accounts = launcherAccounts(login)
-		} else {
-			b.loadAccounts("", "", "", "", true, progReportDur)
-		}
-	} else {
-		b.loadAccounts(user, pass, acctFile, scriptPath, autologin, progReportDur)
-	}
+	b.loadAccounts(user, pass, acctFile, scriptPath, autologin, progReportDur)
 	b.loginWaiter()
 	b.runAccounts()
 
@@ -907,10 +862,64 @@ func (acc *account) writeFirstNotif(noProgressReport bool) {
 }
 
 func downloadRSAKeys() {
-	keys, err := requestRSAKeys()
+	conn, err := net.DialTimeout("tcp4", settings.ServerSettings.Address, connectTimeout*time.Second)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("Error connecting to server: %s\n", err)
 		return
+	}
+
+	defer conn.Close()
+
+	sessionPacket, err := readBytesRaw(conn, 4)
+	if err != nil {
+		fmt.Printf("Error reading session packet: %s\n", err)
+		return
+	}
+	_ = sessionPacket
+
+	p := &RSCPacket{buf: make([]byte, 3)}
+
+	p.createPacket(19)
+	p.finish()
+
+	if err = writePacket(conn, p); err != nil {
+		fmt.Printf("Error writing packet: %s\n", err)
+		return
+	}
+
+	lengthBuf, err := readBytesRaw(conn, 2)
+	if err != nil {
+		fmt.Printf("Error reading packet length: %s\n", err)
+		return
+	}
+
+	length := ((int(lengthBuf[0]) << 8) | int(lengthBuf[1])) - 2
+	if length < 0 || length > maxPacketSize {
+		fmt.Printf("Invalid length from server: %d\n", length)
+		return
+	}
+
+	bs, err := readBytesRaw(conn, length)
+	if err != nil {
+		fmt.Printf("Error reading config: %s\n", err)
+		return
+	}
+	p = &RSCPacket{buf: bs}
+
+	p.readString()
+	p.readString()
+	p.i += 39
+	p.readString()
+	p.i += 2
+	p.readString()
+	p.i += 41
+
+	exponent := p.readString()
+	modulus := p.readString()
+
+	keys := &rsaKeyData{
+		Exponent: exponent,
+		Modulus:  modulus,
 	}
 
 	path := filepath.Join(settings.executablePath, settings.DataSettings.Directory, settings.DataSettings.RSAKeyFile)
@@ -929,62 +938,6 @@ func downloadRSAKeys() {
 	}
 
 	fmt.Printf("Saved RSA keys to %s\n", path)
-}
-
-func requestRSAKeys() (*rsaKeyData, error) {
-	conn, err := dialServer()
-	if err != nil {
-		return nil, fmt.Errorf("Error connecting to server: %s", err)
-	}
-
-	defer conn.Close()
-
-	sessionPacket, err := readBytesRaw(conn, 4)
-	if err != nil {
-		return nil, fmt.Errorf("Error reading session packet: %s", err)
-	}
-	_ = sessionPacket
-
-	p := &RSCPacket{buf: make([]byte, 3)}
-
-	p.createPacket(19)
-	p.finish()
-
-	if err = writePacket(conn, p); err != nil {
-		return nil, fmt.Errorf("Error writing packet: %s", err)
-	}
-
-	lengthBuf, err := readBytesRaw(conn, 2)
-	if err != nil {
-		return nil, fmt.Errorf("Error reading packet length: %s", err)
-	}
-
-	length := ((int(lengthBuf[0]) << 8) | int(lengthBuf[1])) - 2
-	if length < 0 || length > maxPacketSize {
-		return nil, fmt.Errorf("Invalid length from server: %d", length)
-	}
-
-	bs, err := readBytesRaw(conn, length)
-	if err != nil {
-		return nil, fmt.Errorf("Error reading config: %s", err)
-	}
-	p = &RSCPacket{buf: bs}
-
-	p.readString()
-	p.readString()
-	p.i += 39
-	p.readString()
-	p.i += 2
-	p.readString()
-	p.i += 41
-
-	exponent := p.readString()
-	modulus := p.readString()
-
-	return &rsaKeyData{
-		Exponent: exponent,
-		Modulus:  modulus,
-	}, nil
 }
 
 func doAccountCreations(fileStr string) {
@@ -1014,7 +967,7 @@ func doAccountCreations(fileStr string) {
 		password = lineSplit[1]
 		email = lineSplit[2]
 	retry:
-		conn, err := dialServer()
+		conn, err := net.DialTimeout("tcp4", settings.ServerSettings.Address, connectTimeout*time.Second)
 		if err != nil {
 			fmt.Printf("Error connecting in account creation: %s\n", err)
 			return
@@ -1255,7 +1208,7 @@ func encryptRSA(bs []byte) []byte {
 }
 
 func (c *client) login() (bool, time.Duration, error) {
-	conn, err := dialServer()
+	conn, err := net.DialTimeout("tcp4", settings.ServerSettings.Address, connectTimeout*time.Second)
 	if err != nil {
 		return false, time.Second * 15, fmt.Errorf("connection error: %s", err)
 	}
@@ -1267,12 +1220,7 @@ func (c *client) login() (bool, time.Duration, error) {
 	}
 	_ = sessionPacket
 
-	pass := c.pass
-	// FastRSC's worlds take only the launcher's token: read at each login, so a renewed one is used.
-	if t, ok := launcherToken(); ok {
-		pass = t
-	}
-	encryptedPass := encryptRSA(encodePassword(pass))
+	encryptedPass := encryptRSA(encodePassword(c.pass))
 	loginDetails := encryptRSA([]byte("plutonium"))
 
 	c.createPacket(0)

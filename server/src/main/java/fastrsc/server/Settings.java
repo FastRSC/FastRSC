@@ -77,6 +77,9 @@ import java.util.Optional;
  * @param bindAddress {@code bind_address}: the one address, a literal, the world's game, WebSocket and bot transport ports
  *     listen on, {@code 127.0.0.1} for a world reached only through a proxy on the box; every interface, upstream's,
  *     unless set
+ * @param passwordLogins {@code password_logins}: whether a login may open an account by its game password; false for a
+ *     deployment whose players log in only by the website's login tokens, a launcher's session token or the bot
+ *     transport, a login by anything else answered as a wrong password (D-password-logins). True, upstream's, unless set
  */
 public record Settings(boolean testCapability, boolean lockstep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
         boolean autoCreate, int autoCreateGroup, int autoCreateX, int autoCreateY, Optional<Store> store, NotBuilt.Mode notBuilt,
@@ -86,7 +89,7 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
         fastrsc.server.player.SleepwordSettings sleepwords, boolean uncappedExperience, Crash crash, Inbound inbound,
         int securityChangeSeconds, fastrsc.server.net.ClientAddresses clientAddresses, String wsServerPath,
         java.util.List<String> wsOrigins, int auctionMaxListings, int auctionMaxListingsPerItem, int loginReadsPerSecond,
-        fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress) {
+        fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress, boolean passwordLogins) {
 
     /**
      * Where a live world keeps its crash reports ({@link fastrsc.server.ops.CrashReports}).
@@ -223,7 +226,8 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
                 itemRespawnPercent, fastrsc.server.staff.StaffCommands.read(raw), fastrsc.server.player.SleepwordSettings.read(raw),
                 strictBool(raw, "uncapped_experience"), crash(raw), inbound(raw), securityChangeSeconds,
                 fastrsc.server.net.ClientAddresses.read(raw), wsServerPath(raw), wsOrigins(raw), auctionMaxListings,
-                auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw));
+                auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw),
+                strictBool(raw, "password_logins", true));
     }
 
     private static Optional<java.net.InetAddress> bindAddress(ConfSettings raw) {
@@ -310,7 +314,12 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
 
     /** A key that is true or false, false unless set: any other value refuses the boot rather than reading as false. */
     private static boolean strictBool(ConfSettings raw, String key) {
-        String v = text(raw, key).orElse("false").toLowerCase(java.util.Locale.ROOT);
+        return strictBool(raw, key, false);
+    }
+
+    /** A key that is true or false, {@code otherwise} unless set: any other value refuses the boot. */
+    private static boolean strictBool(ConfSettings raw, String key, boolean otherwise) {
+        String v = text(raw, key).orElse(String.valueOf(otherwise)).toLowerCase(java.util.Locale.ROOT);
         if (!v.equals("true") && !v.equals("false")) {
             throw new ConfigException(key + " is true or false, not " + v);
         }

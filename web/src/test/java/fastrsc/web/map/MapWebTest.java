@@ -62,7 +62,7 @@ class MapWebTest {
         Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
         Properties p = new Properties();
         p.setProperty("data_root", "root");
-        p.setProperty("realm_conf", "authentic.conf");
+        p.setProperty("realm_conf", "radium.conf");
         p.setProperty("client_cache", "cache");
         p.setProperty("bake_dir", "bake");
         p.setProperty("feed_token_file", "token");
@@ -161,11 +161,10 @@ class MapWebTest {
      */
     @Test
     void anOwnersSocketIsSentItsCharacterAndWhatItWasSent() throws Exception {
-        StaffLogins owner = new FakeSessions().player("wren", "pw", List.of("Alpha"));
+        FakeSessions owner = new FakeSessions().player("wren", List.of("Alpha"));
         int port = start(settings(), owner);
         StaffAuth.Session session = java.util.Objects.requireNonNull(java.util.Objects.requireNonNull(auth)
-                .login("wren", "pw", "127.0.0.1", null)
-                .session());
+                .adopt(owner.start("wren", "")));
         WorldHub h = java.util.Objects.requireNonNull(hub);
         String columns = MAPPER.writeValueAsString(FeedWorld.COLUMNS);
         h.publish(
@@ -243,16 +242,12 @@ class MapWebTest {
      */
     @Test
     void anAccountsSocketsAreCapped() throws Exception {
-        StaffLogins two = new FakeSessions()
-                .player("wren", "pw", List.of("Wren"))
-                .player("kite", "pw", List.of("Kite"));
+        FakeSessions two = new FakeSessions()
+                .player("wren", List.of("Wren"))
+                .player("kite", List.of("Kite"));
         int port = start(settings(), two);
-        StaffAuth a = java.util.Objects.requireNonNull(auth);
-        String[] wren = {
-            java.util.Objects.requireNonNull(a.login("wren", "pw", "127.0.0.1", null).session()).token(),
-            java.util.Objects.requireNonNull(a.login("wren", "pw", "127.0.0.1", null).session()).token()
-        };
-        String kite = java.util.Objects.requireNonNull(a.login("kite", "pw", "127.0.0.1", null).session()).token();
+        String[] wren = {two.start("wren", "").token(), two.start("wren", "").token()};
+        String kite = two.start("kite", "").token();
         List<WebSocket> open = new java.util.ArrayList<>();
         try {
             for (int i = 0; i < MapStream.MAX_PER_ACCOUNT; i++) {
@@ -383,7 +378,7 @@ class MapWebTest {
             assertNotNull(hello);
             hellos.add(hello);
             assertEquals(
-                    new openrsc.livemap.live.WorldWire.Hello(openrsc.livemap.live.WorldWire.FORMAT, 1, null, null, 1),
+                    new openrsc.livemap.live.WorldWire.Hello(1, null, null, 1),
                     new openrsc.livemap.live.WorldWire.Decoder().decode(hello),
                     "a socket's first binary frame is a hello naming the format");
             assertNotNull(s.binary.poll(5, TimeUnit.SECONDS), "a seed");

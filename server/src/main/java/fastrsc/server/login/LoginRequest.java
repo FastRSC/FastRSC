@@ -3,7 +3,6 @@ package fastrsc.server.login;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 /**
  * A custom client's login packet (LoginPacketHandler.java:476-570, the inauthentic branch): the
@@ -91,37 +90,12 @@ public record LoginRequest(Session session, boolean reconnecting, int clientVers
      * connection unanswered, as the channel's exception handler does (RSCConnectionHandler.java:154-173).
      */
     public static LoginRequest parse(Session session, byte[] payload, RsaKeys keys, long arrival) {
+        CustomLogin login = CustomLogin.parse(payload, b -> keys.decrypt(b));
+        if (login == null) {
+            return null;
+        }
         try {
-            DataInputStream in = new DataInputStream(new ByteArrayInputStream(payload));
-            boolean reconnecting = in.readByte() == 1;
-            int clientVersion = in.readInt();
-            String username = line(in).trim();
-            String password = "";
-            if (clientVersion < 10010 || clientVersion == 10069) {
-                password = line(in).trim();
-            } else {
-                byte encryption = in.readByte();
-                if (encryption == 0) {
-                    password = line(in).trim();
-                } else if (encryption == 1) {
-                    byte[] block = new byte[in.readUnsignedShort()];
-                    in.readFully(block);
-                    byte[] login = keys.decrypt(block);
-                    // The password block is always 20 characters, space padded; a shorter one is caught and logged, the
-                    // password left empty (LoginPacketHandler.java:486-494).
-                    if (login.length >= 20) {
-                        password = new String(login, 0, 20, StandardCharsets.UTF_8).trim();
-                    }
-                    // The details block, which upstream decrypts only to log it (LoginPacketHandler.java:494-501): an empty
-                    // one is a zero-length BigInteger, which throws (Crypto.java:88-91); any other decrypts.
-                    int details = in.readUnsignedShort();
-                    if (details == 0) {
-                        return null;
-                    }
-                    in.skipNBytes(details);
-                }
-            }
-            long uid = in.readLong();
+            DataInputStream in = new DataInputStream(new ByteArrayInputStream(login.limits()));
             ClientLimits limits = null;
             if (in.available() > 0) {
                 limits = new ClientLimits(in.readShort(), in.readInt(), in.readInt(), in.readInt(), in.readShort(), in.readShort(),
@@ -137,7 +111,8 @@ public record LoginRequest(Session session, boolean reconnecting, int clientVers
                             limits.mapHash(), in.readUnsignedByte() != 0);
                 }
             }
-            return new LoginRequest(session, reconnecting, clientVersion, username, password, arrival, limits, null, null, 0, uid);
+            return new LoginRequest(session, login.reconnecting(), login.version(), login.username(), login.password(), arrival,
+                    limits, null, null, 0, login.uid());
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -145,18 +120,6 @@ public record LoginRequest(Session session, boolean reconnecting, int clientVers
 
     /** {@code LoginPacketHandler.getString}: bytes up to a newline, each byte a char, sign included. */
     static String line(DataInputStream in) {
-        StringBuilder b = new StringBuilder();
-        try {
-            while (in.available() > 0) {
-                byte c = in.readByte();
-                if (c == 10) {
-                    break;
-                }
-                b.append((char) c);
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        return b.toString();
+        return CustomLogin.line(in);
     }
 }

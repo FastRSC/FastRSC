@@ -26,15 +26,6 @@ public class CLIParser {
     CommandLineParser parser = new DefaultParser(false);
     addOptions();
     CommandLine cmd = parser.parse(options, args);
-    if (LauncherLogin.active()) {
-      parseCommandArgumentOptions(parseResult, cmd);
-      LauncherLogin.apply(parseResult);
-      colors = defaultColors();
-      Main.customColors = getCustomColors();
-      if (!Theme.themeIsCurrentlyApplied(Theme.getFromName(parseResult.getThemeName())))
-        Main.setTheme(parseResult.getThemeName());
-      return parseResult;
-    }
     if (cmd.hasOption("auto-start")) {
       parseResult.setAutoStart(true);
       if (cmd.hasOption("account")) {
@@ -58,8 +49,7 @@ public class CLIParser {
     return parseResult;
   }
 
-  private static void parseCommandArgumentOptions(ParseResult parseResult, CommandLine cmd)
-      throws ParseException {
+  private static void parseCommandArgumentOptions(ParseResult parseResult, CommandLine cmd) {
     parseResult.setPropertiesFileName(cmd.getOptionValue("account", ""));
 
     String u = cmd.getOptionValue("username", "").toLowerCase();
@@ -75,15 +65,6 @@ public class CLIParser {
     }
     parseResult.setServerPortSelection(cmd.getOptionValue("init-cache", "Coleslaw"));
     parseResult.setServerIpSelection(cmd.getOptionValue("server-ip", "game.openrsc.com"));
-    if (cmd.hasOption("server-address")) {
-      String address = cmd.getOptionValue("server-address");
-      try {
-        GameAddress.parse(address);
-      } catch (IllegalArgumentException e) {
-        throw new ParseException(e.getMessage());
-      }
-      parseResult.setServerAddress(address);
-    }
     parseResult.setOCRType(
         OCRType.fromName(cmd.getOptionValue("ocr-type", OCRType.INTERNAL.getName())));
     parseResult.setAutoLogin(cmd.hasOption("auto-login"));
@@ -116,31 +97,6 @@ public class CLIParser {
     }
     parseResult.setHelp(cmd.hasOption("help"));
     parseResult.setVersion(cmd.hasOption("version"));
-  }
-
-  /**
-   * Run from its folder with the launcher's login file in it: the world it names (its {@code
-   * address}), every account logging in there with the launcher's token (Config#getPassword).
-   */
-  private static void worldFromLoginFile(ParseResult parseResult) {
-    Path file = bot.UserFolder.LOGIN_FILE;
-    if (!Files.isRegularFile(file)) return;
-    try {
-      for (String line : Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8)) {
-        int eq = line.indexOf('=');
-        if (line.startsWith("#") || eq <= 0 || !line.substring(0, eq).trim().equals("address")) continue;
-        String address = line.substring(eq + 1).trim();
-        GameAddress parsed = GameAddress.parse(address);
-        if (!parsed.tls && !LauncherLogin.loopback(parsed.host)) {
-          Main.logError("Refused " + file + "'s " + address + ": only this machine is reached without TLS");
-          return;
-        }
-        parseResult.setServerAddress(address);
-        return;
-      }
-    } catch (IOException | RuntimeException e) {
-      Main.logError("The launcher's login file could not be read", e);
-    }
   }
 
   private static void parseAccountProperties(ParseResult parseResult) {
@@ -192,7 +148,6 @@ public class CLIParser {
 
       // ALWAYS make properties lowercase
       parseResult.setPropertiesFileName(Main.getAccountProp());
-      worldFromLoginFile(parseResult);
 
       String u = getMigratedProperty(p, "account-name", "username", "username");
       Main.setUsername(u);
@@ -444,18 +399,6 @@ public class CLIParser {
             .argName("RuneDark")
             .desc("Set client theme.")
             .build();
-    Option serverAddress =
-        Option.builder()
-            .longOpt("server-address")
-            .hasArg()
-            .argName("ws(s)://host/path|tcp://host:port")
-            .desc("Connect to this server, over a WebSocket for a ws:// or wss:// URL.")
-            .build();
-    Option launcher =
-        Option.builder()
-            .longOpt("launcher")
-            .desc("Started by the fastrsc launcher: its login is read from standard input.")
-            .build();
     Option initCache =
         Option.builder("i")
             .longOpt("init-cache")
@@ -547,8 +490,6 @@ public class CLIParser {
     options.addOption(scriptArguments);
     options.addOption(theme);
     options.addOption(initCache);
-    options.addOption(serverAddress);
-    options.addOption(launcher);
     options.addOption(ocrType);
     options.addOption(ocrServer);
     options.addOption(autoLogin);
@@ -565,15 +506,6 @@ public class CLIParser {
     options.addOption(spellID);
     options.addOption(version);
     options.addOption(help);
-  }
-
-  private static Color[] defaultColors() {
-    return new Color[] {
-      Theme.RUNEDARK.getPrimaryBackground(),
-      Theme.RUNEDARK.getPrimaryForeground(),
-      Theme.RUNEDARK.getSecondaryBackground(),
-      Theme.RUNEDARK.getSecondaryForeground()
-    };
   }
 
   public Color[] getCustomColors() {

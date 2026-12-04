@@ -316,8 +316,8 @@ case $step in
     relocate)
         # <out> <user> <x> <y>: an offline character moved in the run's database (Relocate.java).
         out=$1
-        if [ -e "$out/authentic.properties" ]; then
-            url=$(sed -n 's/^database.url = //p' "$out/authentic.properties")
+        if [ -e "$out/radium.properties" ]; then
+            url=$(sed -n 's/^database.url = //p' "$out/radium.properties")
         else
             port=$(sed -n 's/^\s*db_host:\s*127.0.0.1:\([0-9]*\).*/\1/p' "$out/refroot/connections.conf")
             db=$(sed -n 's/^\s*db_name:\s*\(\S*\).*/\1/p' "$out/refroot/uranium.conf")

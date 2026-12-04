@@ -85,8 +85,6 @@ public final class FeedRecorder {
     static final int TIMED_HELD = 256;
     static final int MEMORY_HELD = 64;
 
-    /** The account key {@code ::mapoptout} sets: hidden from the public map ({@code CharacterStore.ACCOUNT_KEYS}). */
-    public static final String MAP_HIDDEN = "map_hidden";
     /** Upstream's hide-status setting (Player.java:582-588), which upstream's website map honours: hidden too. */
     private static final String HIDE_ONLINE = "setting_hide_online";
     private static final String INVISIBLE = "invisible";
@@ -418,10 +416,10 @@ public final class FeedRecorder {
         long writes = p.cache.writes();
         if (fresh || writes != pCacheWrites[i]) {
             pCacheWrites[i] = writes;
-            pCacheBits[i] = (hidden(p) ? FeedTick.OPTED_OUT : 0) | (p.cacheBool(INVISIBLE, false) ? FeedTick.HIDDEN : 0);
+            pCacheBits[i] = (hidesStatus(p) ? FeedTick.OPTED_OUT : 0) | (p.cacheBool(INVISIBLE, false) ? FeedTick.HIDDEN : 0);
         }
-        int bits = pCacheBits[i] | (p.inCombat() ? FeedTick.IN_COMBAT : 0) | (p.skulled() ? FeedTick.SKULLED : 0)
-                | (p.possessing != null ? FeedTick.NO_SPRITES : 0);
+        int bits = pCacheBits[i] | (p.flags.mapHidden() ? FeedTick.OPTED_OUT : 0) | (p.inCombat() ? FeedTick.IN_COMBAT : 0)
+                | (p.skulled() ? FeedTick.SKULLED : 0) | (p.possessing != null ? FeedTick.NO_SPRITES : 0);
         int hits = p.level[fastrsc.server.login.SkillTable.HITS];
         int maxHits = p.maxLevel[fastrsc.server.login.SkillTable.HITS];
         int b = i * PL;
@@ -584,10 +582,15 @@ public final class FeedRecorder {
         into[s + 1] = it.amount == 1 || world.image.definitions().item(it.id).isStackable() ? it.amount : 1;
     }
 
-    /** Opted out of the public map: the account's flag, or upstream's hide status (Player.java:586-588). */
+    /** Opted out of the public map: the user's {@code map_hidden}, or upstream's hide status. */
     private static boolean hidden(Player p) {
+        return p.flags.mapHidden() || hidesStatus(p);
+    }
+
+    /** Upstream's hide status set (Player.java:586-588). */
+    private static boolean hidesStatus(Player p) {
         Object hide = p.cache.get(HIDE_ONLINE);
-        return p.cacheBool(MAP_HIDDEN, false) || hide instanceof Integer n && n != 0 || hide instanceof String s && !s.equals("0");
+        return hide instanceof Integer n && n != 0 || hide instanceof String s && !s.equals("0");
     }
 
     /** {@code Formulae.getCombatlevel}, as the appearance block shows it; -1 on a world whose formula is not modelled. */

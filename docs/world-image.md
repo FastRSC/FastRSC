@@ -70,7 +70,7 @@ The scenery-id-per-tile map is sorted `int` arrays.
 
 **Overlays.** Only `traversalMask` and `projectileAllowed` change after boot: `World.java:194,
 524-566, 596-640`, and nothing else in `src` or `plugins` writes a `TileValue` field. A world's
-overlay copies those two arrays, about 1.9 MB per world for the authentic realm, and shares the
+overlay copies those two arrays, about 1.9 MB per world for the Radium realm, and shares the
 region table and the terrain. A write goes through the same cell lookup, so a write into a shared
 region changes every tile of it, as upstream's does. A region the image never made becomes a fresh
 region of 2,304 cells in the overlay the first time it is written.

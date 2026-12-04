@@ -63,8 +63,10 @@ public final class GameServer implements AutoCloseable {
     private final Digest digest = new Digest();
     private final PreLogin preLogin;
     private final Transport transport;
-    /** The bot transport, with {@code bot_transport}; else null. */
-    private final fastrsc.server.net.BotTransport botTransport;
+    /** The bot transport this world is served by, with {@code bot_transport}; else null. */
+    private final fastrsc.server.net.BotTransport.World botTransport;
+    /** The transport, when this world made it for itself alone and closes it: a world whose host shares none. */
+    private fastrsc.server.net.BotTransport ownBotTransport;
     /** The WebSocket port; -1 when none listens. */
     private final int webSocketPort;
     private final Inbox inbox = new Inbox();
@@ -491,6 +493,7 @@ public final class GameServer implements AutoCloseable {
         };
         logins.filter = filter;
         logins.addresses = settings.clientAddresses();
+        logins.passwordLogins = settings.passwordLogins();
         filter.publicOnly = settings.clientAddresses().publicOnly();
         world.publicClientsOnly = settings.clientAddresses().publicOnly();
         this.playersPerIp = host.playersPerIp(config.game().maxPlayersPerIp(), filter::playersCount);
@@ -522,7 +525,12 @@ public final class GameServer implements AutoCloseable {
             if (s.player.incoming.size() <= config.game().packetLimit()) {
                 s.player.incoming.add(f);
             }
-        }, filter, !handoff.waits());
+        }, filter, !handoff.waits(), settings.lockstep() ? null : (c, id) -> {
+            fastrsc.server.net.PreLoginGate g = gates.get(c);
+            if (g != null) {
+                g.id(id);
+            }
+        });
         playerTick.dropConnection = p -> {
             Session s = sessionOf.get(p);
             if (s != null) {
@@ -545,8 +553,15 @@ public final class GameServer implements AutoCloseable {
         this.botTransport = settings.botTransport().enabled() ? botTransport(sockets) : null;
         this.webSocketPort = config.game().wantFeatureWebsockets() ? listenWebSocket(sockets, config) : -1;
         if (botTransport != null && settings.botTransport().port() != 0) {
-            int bots = botTransport.listen(settings.bindAddress().orElse(null), settings.botTransport().port());
-            log.line("the bot transport listens on port " + bots + (world.tls == null ? ", in the clear from loopback alone" : ""));
+            fastrsc.server.net.BotTransport t = botTransport.transport();
+            int was = t.port();
+            int bots = t.listen(settings.bindAddress().orElse(null), settings.botTransport().port());
+            if (was < 0) {
+                log.line("the bot transport listens on port " + bots + (world.tls == null ? ", in the clear from loopback alone" : ""));
+            } else if (bots != settings.botTransport().port()) {
+                log.line("WARNING the JVM's bot transport listens on port " + bots + ", for every world of its realm: this world's"
+                        + " bot_transport_port " + settings.botTransport().port() + " is not opened");
+            }
         }
         if (botTransport != null && !settings.botTransport().compression()) {
             log.line("bot_transport_compression: off: no bot link is compressed, and links from every host are taken uncompressed");
@@ -643,38 +658,66 @@ public final class GameServer implements AutoCloseable {
     }
 
     /**
-     * The bot transport (docs/bot-transport.md): its links on the WebSocket port's subprotocol and on
-     * {@code bot_transport_port}, each channel a connection of the world's own.
+     * The bot transport (docs/bot-transport.md, docs/launcher-tunnel.md §6): the JVM's for the realm when the host shares
+     * one, every world of the realm on the JVM served by one link, else this world's own; its links on the WebSocket
+     * ports' subprotocol and on {@code bot_transport_port}, each channel a connection of its world's own. The first world
+     * of the realm to boot sets the transport's switches; the first by number attached, its certificate, trusted proxies,
+     * session checks and log.
      * A deliberate deviation (design §2, D-bot-transport).
      */
-    private fastrsc.server.net.BotTransport botTransport(SocketTransport sockets) {
-        fastrsc.server.net.BotTransport b = new fastrsc.server.net.BotTransport(settings.botTransport(), this::received,
-                sockets::takeOrdinal, log::line, new fastrsc.server.net.BotTransport.Hooks() {
-                    public int world() {
-                        return host.worldNumber(config.game().worldNumber());
-                    }
+    private fastrsc.server.net.BotTransport.World botTransport(SocketTransport sockets) {
+        java.util.function.Supplier<fastrsc.server.net.BotTransport> make = () -> new fastrsc.server.net.BotTransport(
+                settings.botTransport(), host.realm());
+        fastrsc.server.net.BotTransport.Shared shared = host.botTransports();
+        fastrsc.server.net.BotTransport t;
+        if (shared == null) {
+            t = make.get();
+            ownBotTransport = t;
+        } else {
+            t = shared.get(host.realm(), make);
+        }
+        fastrsc.server.net.BotTransport.World w = t.attach(new fastrsc.server.net.BotTransport.Hooks() {
+            public int world() {
+                return host.worldNumber(config.game().worldNumber());
+            }
 
-                    public byte[] configFrame() {
-                        return configFrame;
-                    }
+            public byte[] configFrame() {
+                return configFrame;
+            }
 
-                    public void reattach(Connection c, java.util.function.Consumer<Boolean> done) {
-                        inbox.add((Runnable) () -> {
-                            boolean ok = false;
-                            try {
-                                ok = GameServer.this.reattach(c);
-                            } catch (RuntimeException e) {
-                                log.line("the reattach of " + c + " failed: " + e);
-                                log.trace(e);
-                            }
-                            done.accept(ok);
-                        });
+            public void reattach(Connection c, java.util.function.Consumer<Boolean> done) {
+                inbox.add((Runnable) () -> {
+                    boolean ok = false;
+                    try {
+                        ok = GameServer.this.reattach(c);
+                    } catch (RuntimeException e) {
+                        log.line("the reattach of " + c + " failed: " + e);
+                        log.trace(e);
                     }
-                }, () -> world.tls == null ? null : world.tls.get(), settings.clientAddresses()::trusts);
-        b.publicClientsOnly(settings.clientAddresses().publicOnly());
-        sockets.botLinks(b::takeWebSocket);
-        metrics.botLinks(b::linkTotals);
-        return b;
+                    done.accept(ok);
+                });
+            }
+
+            public java.util.concurrent.CompletableFuture<Boolean> tokenLive(byte[] hash) {
+                return store.tokenLive(hash);
+            }
+
+            public void log(String line) {
+                log.line(line);
+            }
+
+            public javax.net.ssl.SSLContext tls() {
+                return world.tls == null ? null : world.tls.get();
+            }
+
+            public boolean trustedPeer(java.net.InetAddress peer) {
+                return settings.clientAddresses().trusts(peer);
+            }
+        }, this::received, sockets::takeOrdinal);
+        w.publicClientsOnly(settings.clientAddresses().publicOnly());
+        sockets.botLinks(t::takeWebSocket);
+        metrics.botLinks(t::linkTotals);
+        return w;
     }
 
     /**
@@ -710,7 +753,9 @@ public final class GameServer implements AutoCloseable {
         p.out.dropFrame();
         p.out.discard();
         p.view.reset();
-        p.out.raw(configFrame);
+        if (p.profile.family() == fastrsc.server.protocol.ClientProfile.Family.CUSTOM) {
+            p.out.raw(configFrame);
+        }
         worldEntry.send(p);
         if (p.sleeping) {
             world.sleep.resend(p);
@@ -726,14 +771,34 @@ public final class GameServer implements AutoCloseable {
         return log.path().toString();
     }
 
-    /** What the transport reads, on its IO threads: to the inbox, but a frame with no player that changes nothing. */
+    /**
+     * What the transport reads, on its IO threads: to the inbox, but a frame with no player that changes nothing. Off
+     * lockstep a connection's session id is sent by a timer of its own from its accept, as upstream's thread sends it
+     * (RSCConnectionHandler.java:37-46, RSCSessionIdSender.java:26-44), and whether it is sent, and how, follows the frames
+     * read before it; the reference's lockstep sends it at a tick start ({@code PreLogin.tickStart}).
+     */
     private void received(NetEvent e) {
-        if (e instanceof NetEvent.Read r && !r.frame().joined()
-                && !gates.computeIfAbsent(r.connection(), c -> new fastrsc.server.net.PreLoginGate()).passes(r.frame())) {
+        int timer = config.game().sessionIdSenderTimer();
+        if (e instanceof NetEvent.Accepted a && !settings.lockstep() && timer > 0 && !a.connection().botChannel()) {
+            Connection c = a.connection();
+            gates.put(c, fastrsc.server.net.PreLoginGate.sendingSessionId(c, c.acceptedNanos(), timer,
+                    id -> inbox.add(new NetEvent.SessionIdDecided(c))));
+        }
+        if (e instanceof NetEvent.Read r && !r.frame().joined()) {
+            fastrsc.server.net.PreLoginGate g = gates.computeIfAbsent(r.connection(), c -> new fastrsc.server.net.PreLoginGate());
+            // Under the gate's lock, so its timer's decision lands in the inbox in order with the frames read around it.
+            synchronized (g) {
+                if (g.passes(r.frame())) {
+                    inbox.add(e);
+                }
+            }
             return;
         }
         if (e instanceof NetEvent.Closed c) {
-            gates.remove(c.connection());
+            fastrsc.server.net.PreLoginGate g = gates.remove(c.connection());
+            if (g != null) {
+                g.cancel();
+            }
         }
         // A read for a player only queues its packet for the player's tick (PreLogin.on), so it is handled at the next
         // item the game thread is woken for, which it comes before: the tick it lands on is the same.
@@ -1193,22 +1258,8 @@ public final class GameServer implements AutoCloseable {
         e.loginDate = loginDate;
         e.loginIp = loginIp;
         e.totalLevel = p.totalLevel();
-        e.muteExpires = cacheValue(p.cache.get("mute_expires"));
-        e.globalMute = cacheValue(p.cache.get("global_mute"));
-    }
-
-    /** A cache value as a save writes it (GameDatabase.java:1009-1020): its type and its text; null for none. */
-    private static fastrsc.server.persist.StaffIndex.CacheValue cacheValue(Object v) {
-        if (v == null) {
-            return null;
-        }
-        int type = switch (v) {
-            case Integer i -> 0;
-            case Boolean b -> 2;
-            case Long l -> 3;
-            default -> 1;
-        };
-        return new fastrsc.server.persist.StaffIndex.CacheValue(type, String.valueOf(v));
+        e.muteExpires = p.flags.muteExpires();
+        e.globalMute = p.flags.globalMute();
     }
 
     /** {@code World.unregisterPlayer}'s export (World.java:884-890): the session's recording written out and closed. */
@@ -1355,9 +1406,6 @@ public final class GameServer implements AutoCloseable {
     private void validateJoin(Player p, String ip) {
         fastrsc.server.player.PlayerEvents.validate(p);
         worldEntry.validate(p);
-        if (filter.isHostIpMuted(ip) || filter.isHostIpMuted(p.lastIp)) {
-            var _ = fastrsc.server.player.Mutes.muteExpires(p);
-        }
     }
 
     /**
@@ -1427,12 +1475,14 @@ public final class GameServer implements AutoCloseable {
         // The login path that ran decides (LoginPacketHandler.java:145, :557): an ISAAC family's keys seed both ciphers, a
         // family below 178 frames by its version (:377-395, :445-462), and the custom one's player is sent the server configs.
         fastrsc.server.protocol.ClientProfile.Family family = p.profile.family();
-        fastrsc.server.protocol.Codecs.Framing framing = fastrsc.server.protocol.Codecs.framing(family);
+        // A bot channel carries no ISAAC: an ISAAC family's opcodes go in the clear (D-bot-transport).
+        fastrsc.server.protocol.Codecs.Framing framing = s.connection.botChannel() ? fastrsc.server.protocol.Codecs.channelFraming(family)
+                : fastrsc.server.protocol.Codecs.framing(family);
         if (framing == fastrsc.server.protocol.Codecs.Framing.ISAAC) {
             s.connection.authentic(new fastrsc.server.protocol.Isaac(p.isaacKeys), fastrsc.server.protocol.Codecs.opcodeCheck(family));
             p.out.authentic(new fastrsc.server.protocol.Isaac(p.isaacKeys), family);
         } else if (framing != fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
-            s.connection.plain(framing);
+            s.connection.plain(fastrsc.server.net.FrameReader.Framing.valueOf(framing.name()));
             p.out.plain(framing, fastrsc.server.protocol.Codecs.generator(family, world));
         }
         s.connection.joined(true);
@@ -1594,8 +1644,8 @@ public final class GameServer implements AutoCloseable {
         }
         e.groupId = s.rank();
         e.banned = s.banned();
-        e.muteExpires = cacheValue(s.keys().get("mute_expires"));
-        e.globalMute = cacheValue(s.keys().get("global_mute"));
+        e.muteExpires = s.flags().muteExpires();
+        e.globalMute = s.flags().globalMute();
     }
 
     /**
@@ -1771,7 +1821,7 @@ public final class GameServer implements AutoCloseable {
 
     /**
      * The "Login Player" event's last step (LoginRequest.java:150-156): a player unmuted whose current or last IP is
-     * muted takes that mute's end, the current IP's first, as {@code setMuteExpires} stores it in both keys
+     * muted takes that mute's end, the current IP's first, as {@code setMuteExpires} stores it in both
      * (Player.java:1358-1361).
      */
     private void ipMute(Player p, String currentIp) {
@@ -1779,8 +1829,8 @@ public final class GameServer implements AutoCloseable {
         boolean last = filter.isHostIpMuted(p.lastIp);
         if ((current || last) && fastrsc.server.player.Mutes.muteExpires(p) == 0) {
             Long until = filter.ipMuteOf(current ? currentIp : p.lastIp);
-            p.cache.put("mute_expires", until);
-            p.cache.put("global_mute", until);
+            p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, until)
+                    .with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, until);
         }
     }
 
@@ -2720,6 +2770,9 @@ public final class GameServer implements AutoCloseable {
         }
         if (botTransport != null) {
             botTransport.close();
+        }
+        if (ownBotTransport != null) {
+            ownBotTransport.close();
         }
         transport.close();
         if (recordSessions) {

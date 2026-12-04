@@ -381,8 +381,8 @@ public final class PlayerModerator implements CommandTrigger {
 	}
 
 	/**
-	 * {@link #mute} for a player online on another world (PlayerModerator.java:293-371): the keys its online path sets
-	 * (Player.java:1358-1369) made the account's in the store, which tests the target's rank on its stored group against
+	 * {@link #mute} for a player online on another world (PlayerModerator.java:293-371): the mutes its online path sets
+	 * (Player.java:1358-1369) made the user's in the store, which tests the target's rank on its stored group against
 	 * {@code issuerGroup} (null for none, as for {@code ::muteall}'s linked accounts), and the target told on its own world; the staff member's lines and the staff row once the mute is made. A deliberate deviation (design §2, D-account-target-elsewhere).
 	 */
 	private void muteElsewhere(final Player player, final String targetPlayerUsername, final int duration, final boolean shadowMute,
@@ -391,11 +391,11 @@ public final class PlayerModerator implements CommandTrigger {
 		final String minuteText = duration == -1 ? "permanent" : duration + " minute";
 		final long now = player.getWorld().wallTime();
 		final long end = duration == 0 ? now : duration == -1 ? -1 : now + (duration * 60000L);
-		List<fastrsc.server.persist.CharacterStore.KeyChange> keys = new ArrayList<>();
+		List<fastrsc.server.persist.CharacterStore.FlagChange> keys = new ArrayList<>();
 		if (muteType == REGULAR_MUTE) {
-			keys.add(new fastrsc.server.persist.CharacterStore.KeyChange("mute_expires", end, fastrsc.server.persist.CharacterStore.KeyMode.SET, null));
+			keys.add(new fastrsc.server.persist.CharacterStore.FlagChange(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, end, fastrsc.server.persist.CharacterStore.FlagMode.SET));
 		}
-		keys.add(new fastrsc.server.persist.CharacterStore.KeyChange("global_mute", end, fastrsc.server.persist.CharacterStore.KeyMode.SET, null));
+		keys.add(new fastrsc.server.persist.CharacterStore.FlagChange(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, end, fastrsc.server.persist.CharacterStore.FlagMode.SET));
 		List<String> lines = new ArrayList<>();
 		if (duration == 0) {
 			if (!shadowMute) {
@@ -405,7 +405,7 @@ public final class PlayerModerator implements CommandTrigger {
 			if (!shadowMute) {
 				lines.add(messagePrefix + "You have received a " + minuteText + muteText + "mute.");
 			}
-			keys.add(new fastrsc.server.persist.CharacterStore.KeyChange("shadow_mute", shadowMute, fastrsc.server.persist.CharacterStore.KeyMode.SET, null));
+			keys.add(new fastrsc.server.persist.CharacterStore.FlagChange(fastrsc.server.persist.CharacterStore.Flag.SHADOW_MUTE, shadowMute, fastrsc.server.persist.CharacterStore.FlagMode.SET));
 		}
 		fastrsc.content.api.util.Elsewhere.change(player, fastrsc.content.api.util.Elsewhere.command(player, targetPlayerUsername, null, null,
 			keys, false, "mute", issuerGroup, false, lines), o -> {
@@ -437,11 +437,10 @@ public final class PlayerModerator implements CommandTrigger {
 		}
 	}
 
-	// Reads the current mute expiry (cache value) for an online player for the given mute type. Returns 0 when
+	// Reads the current mute expiry for an online player for the given mute type. Returns 0 when
 	// the player has never been muted of that type.
 	private long currentMuteExpiry(Player pl, int muteType) {
-		String key = (muteType == GLOBAL_MUTE) ? "global_mute" : "mute_expires";
-		return pl.getCache().hasKey(key) ? pl.getCache().getLong(key) : 0;
+		return muteType == GLOBAL_MUTE ? pl.getGlobalMuteExpires() : pl.getMuteExpires();
 	}
 
 	// Decides whether a ban/mute is redundant for a player who already has one. The stored value is 0 (none),

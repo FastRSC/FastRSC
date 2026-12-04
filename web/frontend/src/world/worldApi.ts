@@ -48,8 +48,8 @@ export interface StaffStatus {
 }
 
 /**
- * A login's answer as the service gives it, from `/api/auth/status`, a login or a logout, and as the socket's `session`
- * event states the scope the socket is served.
+ * A login's answer as the service gives it, from `/api/auth/status` or a logout, and as the socket's `session` event
+ * states the scope the socket is served.
  */
 export function statusOf(body: {
     authed: boolean;
@@ -95,20 +95,6 @@ export async function fetchStaffStatusRetrying(
             await sleep(waits[i]);
         }
     }
-}
-
-/** Logs in; a refusal throws with what to tell the viewer. */
-export async function staffLogin(username: string, password: string): Promise<StaffStatus> {
-    const r = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({username, password}),
-    });
-    if (r.status === 401) throw new Error("that name and password were not accepted");
-    if (r.status === 429) throw new Error("too many wrong logins: try again in a few minutes");
-    if (r.status === 503) throw new Error("the server cannot check logins right now");
-    if (!r.ok) throw new Error(`/api/auth/login → ${r.status}`);
-    return status(r);
 }
 
 /**

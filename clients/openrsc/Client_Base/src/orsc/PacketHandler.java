@@ -13,7 +13,6 @@ import orsc.graphics.gui.SocialLists;
 import orsc.graphics.three.RSModel;
 import orsc.multiclient.ClientPort;
 import orsc.net.Network_Socket;
-import orsc.net.ServerAddress;
 import orsc.util.FastMath;
 import orsc.util.GenUtil;
 import orsc.util.StringUtil;
@@ -145,8 +144,7 @@ public class PacketHandler {
 	}
 
 	public final Socket openSocket(int port, String host) throws IOException {
-		Socket s = ServerAddress.isWebSocket(host) ? ServerAddress.openWebSocket(host)
-			: new Socket(InetAddress.getByName(host), port);
+		Socket s = new Socket(InetAddress.getByName(host), port);
 		//s.setSendBufferSize(25000);
 		//s.setReceiveBufferSize(25000);
 		s.setSoTimeout(30000);

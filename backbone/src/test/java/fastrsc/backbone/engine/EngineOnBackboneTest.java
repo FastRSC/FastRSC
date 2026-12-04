@@ -35,7 +35,7 @@ class EngineOnBackboneTest {
     private static final Pattern LISTENING = Pattern.compile("world (\\d+) \\(.*\\) listening on (\\d+)");
 
     private static long epoch(String url) {
-        return Pg.one(url, "SELECT epoch FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = '"
+        return Pg.one(url, "SELECT epoch FROM game_sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = '"
                 + NAME + "')");
     }
 
@@ -156,7 +156,7 @@ class EngineOnBackboneTest {
                 assertEquals(0x40, c.answer() & 0x40);
                 assertTrue(c.await(f -> true, Duration.ofSeconds(10)) != null, "in");
                 // Another world's claim: the session's epoch and the character's holder moved on together (docs/schema.md §2.3).
-                Pg.exec(url, "WITH s AS (UPDATE sessions SET epoch = epoch + 1 RETURNING account_id, epoch)"
+                Pg.exec(url, "WITH s AS (UPDATE game_sessions SET epoch = epoch + 1 RETURNING account_id, epoch)"
                         + " UPDATE characters c SET holder = s.epoch FROM s WHERE c.account_id = s.account_id AND c.holder <> 0");
                 List<Long> written = characterWrites(url);
                 assertTrue(c.await(f -> f.opcode() == Client.LOGGED_OUT, Duration.ofSeconds(20)) != null, "logged out");
@@ -223,7 +223,7 @@ class EngineOnBackboneTest {
     private static void awaitReleased(String url) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (System.nanoTime() < deadline) {
-            if (Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL") == 0) {
+            if (Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL") == 0) {
                 return;
             }
             Thread.sleep(100);

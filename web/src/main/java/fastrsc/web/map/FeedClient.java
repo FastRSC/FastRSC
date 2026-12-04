@@ -79,8 +79,7 @@ public final class FeedClient implements AutoCloseable {
     public FeedClient(FeedWorld world, WorldHub hub, URI uri, String token, ObjectMapper mapper) {
         this.world = world;
         this.hub = hub;
-        // The newest format this reader reads: a feed sends one of before it otherwise.
-        this.uri = uri.resolve("/v1/feed?wire=" + WorldWire.DETAILS_FORMAT);
+        this.uri = uri.resolve("/v1/feed");
         this.token = token;
         this.mapper = mapper;
         this.http = HttpClient.newBuilder()

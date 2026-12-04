@@ -15,10 +15,10 @@ milestone 2, acting on a player: ranks, bans and mutes (§4), each with the effe
   (`Accounts.staffActor`), refuses below its capability, passes every address and private message through `StaffView`,
   and writes one `staff_actions` row (`staff_read`: the read, its arguments, its counts, the session, the address)
   before it answers, a refusal included.
-- **Records:** `staff_actions` (issuer and target by account and by user, V13), `login_sessions` and `login_refusals`
+- **Records:** `staff_actions` (issuer and target by account and by user, V13), `game_session_log` and `login_refusals`
   (V6), `users` (rank, ban, mutes, V13).
 - **Routes:** `StaffGuard` on `/api/staff/**` (503 `database_unavailable`, 401 with no session, `no-store`);
-  `UserAdminEndpoints` (`/api/staff/users…`, Admin: find, look, link, unlink, game password, online limit);
+  `UserAdminEndpoints` (`/api/staff/users…`, Admin: find, look, link, unlink, online limit);
   `staff-api.yaml`, the contract.
 - **In game:** every staff command writes a `staff_command` row and posts its Discord line (`StaffAudit`,
   `D-staff-audit`); IPs in a command's answer by the same rules (`D-staff-ips`).
@@ -26,13 +26,14 @@ milestone 2, acting on a player: ranks, bans and mutes (§4), each with the effe
 ## 2. What M1 adds
 
 The pages are routes of the site's app (`web/frontend/src/home`), in the site's top bar, the staff code in a chunk of its
-own (`src/staff/`) loaded only on `/staff`. The separate staff bundle and its password form go: staff sign in as
-everyone does.
+own (`src/staff/`) loaded only on `/staff`. Staff sign in as everyone does.
 
 | Route | Page |
 | --- | --- |
-| `/staff` | search, the worlds strip |
-| `/staff/p/<account>`, `/staff/u/<user>` | the player: the user's header, its accounts and characters, Activity, Sessions |
+| `/staff` | the characters, the address moved to `/staff/characters` with its query kept (`/staff?q=` the list filtered) |
+| `/staff/p/<account>`, `/staff/u/<handle>` | the player: the user's header, its accounts' characters in one realm at a time (`?realm=<key>`, the first realm's while none is named; the realm switch on the Accounts card), Activity and Sessions, every realm's |
+| `/staff/characters?realm=<key>` | a realm's characters (the first realm's while none is named), newest made first, 100 a page and More; each its account (to its player page in this realm), its user's label (to `/staff/u/<handle>`) and handle, rank, combat level, made, last login, world while online, and its last address for those holding `see_private`; `&q=` the start of an account's name or a former name (that name shown beside the account), or for those holding `see_private` an address the account was made from or one of its characters last logged in from |
+| `/staff/logins` | every user's provider logins, newest linked first, 100 a page and More: provider, display name and username, user, linked, last used; `?q=` the start of a username, a display name or the user's label |
 | `/staff/audit` | the staff rows |
 
 A "Staff" link in the top bar, for a session whose group holds any capability (`/api/me`'s `session.staff`, with
@@ -45,12 +46,13 @@ Every route is a GET under `/api/staff`, `no-store`, one `staff_read` row per ca
 
 | Route | Capability (default least group) | Answer |
 | --- | --- | --- |
-| `search?q=` | `search` (Player Mod) | `accounts`: name, what matched (name, former name, address), its user, rank, online world; `users`: matched by a login's name or the label, their accounts |
 | `players?account=` or `?user=` | `account` (Player Mod) | the user: rank, ban and mute ends, created, online limit, logins (provider and name); each account: created, former names, its character in each realm: levels, quest points, online world or last seen, last world; the tile with `character` (Mod), addresses with `see_private` (Admin) |
 | `players/activity?user=&cursor=` | `history` (Player Mod) | the staff rows about the user or any of its accounts, lookups left out |
-| `players/sessions?user=&cursor=` | `sessions` (Mod) | the user's `login_sessions`; address, port and client id with `see_private` |
+| `players/sessions?user=&cursor=` | `sessions` (Mod) | the user's `game_session_log`; address, port and client id with `see_private` |
 | `actions?issuer&account&action&from&to&cursor` | `audit_own` (Player Mod), `audit_all` (Admin) | staff rows; below `audit_all` only the caller's own, and another issuer refused |
 | `accounts/{name}/characters/{realm}` | `character` (Mod) | the stored character |
+| `characters?realm=&q=&cursor=` | `search` (Player Mod) | the realm's characters, newest made first (their accounts' `created_ws`, then the account): account, user (handle, label, rank), combat level, made, last login, online world; the last address with `see_private`; the former name `q` matched where the account's own name does not start with it. `q` matches an account by the start of its name or of a former name (`account_former_names`), and with `see_private` by an address (`ClientAddresses.canonical`, any form) its `creation_ip` or any of its characters' `last_ip` is. Each page walks `accounts_created` back from the cursor, each account's character in the realm by `characters (account_id, realm)`; a filter's accounts are found first, and up to 1,000 of them have their characters read by `characters (account_id, realm)` and sorted, more walked as the unfiltered list. A `last_ip` match reads every character: no index holds it, so a login's save stays a heap-only update (`docs/schema.md`) |
+| `logins?q=&cursor=` | `search` (Player Mod) | every `user_logins` row, newest linked first: provider, username, display name, user (handle, label), linked, last used; never the provider's subject. `q` matches the start of the username, the display name or the user's label |
 
 `logs`, `reports` and `reports/{id}` are in the contract for P2 and P3 and not served yet (`x-built: false`).
 
@@ -64,7 +66,7 @@ with its players, or down. It is no player's data, so it is no staff read and wr
 
 ### Ranks
 
-- **`PUT /api/staff/users/{id}/rank`** `{"rank": <group id>}`: `manage_ranks` (Admin). `Users.setRank` refuses, as
+- **`PUT /api/staff/users/{handle}/rank`** `{"rank": <group id>}`: `manage_ranks` (Admin). `Users.setRank` refuses, as
   `::setgroup` does (Event.java:1037-1042), unless the staff member's group is below (senior to) both the group given
   and the user's own: never their own rank or above, never their own user. The change goes through
   `AccountRows.changeUser` (every account's version moved on, a `setgroup` staff row by the staff member's user, every
@@ -103,12 +105,12 @@ claim waits on the change and reads the account after it.
   while held for a while is listed, so the reload holds it too. The rank test of a target, staff of the staff member's rank or
   above, is one function for both (`SanctionReach.protects`).
 
-- **`PUT /api/staff/users/{id}/ban`** `{"minutes", "reason"}`: `ban` (Moderator, as `::ban`). `Users.ban`: -1 for good,
+- **`PUT /api/staff/users/{handle}/ban`** `{"minutes", "reason"}`: `ban` (Moderator, as `::ban`). `Users.ban`: -1 for good,
   0 lifts, else minutes; `::ban`'s rules (Moderator.java:1199-1249): never one's own user, a staff rank at or above one's
   own refused on its stored rank (U165), and below Moderator (where `staff_rules` gives it the capability) no lift, none
   for good and none past a week, nor one they could not give shortened (Reach). A ban for good needs a reason. Every character of the
   user's online is kicked where it plays; a lift kicks no one (U43). A ban also revokes the user's login tokens (V15's trigger). Answers `{user, bannedUntil, online}`.
-- **`PUT /api/staff/users/{id}/mute`** `{"minutes", "global", "shadow", "reason", "force"}`: `mute` (Player Moderator, as
+- **`PUT /api/staff/users/{handle}/mute`** `{"minutes", "global", "shadow", "reason", "force"}`: `mute` (Player Moderator, as
   `::mute`). `Users.mute`: `::mute`'s, or with `global` `::gmute`'s (PlayerModerator.java:397-509): never one's own
   user, the rank test (U165), below Moderator none for good and none past a week. A mute shorter than the stored global
   mute is refused, 409 `in_force` with upstream's line ("… has already been muted and has 9 minutes remaining"), until
@@ -137,7 +139,7 @@ claim waits on the change and reads the account after it.
 `::banall` and `::muteall` act on every player related to one by address. On the website they act on users, as every
 ban and mute does (D-user-state).
 
-- **`PUT /api/staff/users/{id}/ban-related`** `{"minutes", "reason"}`: `ban_related` (Super Moderator, as `::banall`,
+- **`PUT /api/staff/users/{handle}/ban-related`** `{"minutes", "reason"}`: `ban_related` (Super Moderator, as `::banall`,
   SuperModerator.java:36-38, :62-65). `Users.banRelated` (:310-482): below Super Moderator (where `staff_rules` gives it
   the capability) no lift, none for good and none past a day. The user's characters, in every realm, give the addresses:
   each its login and creation IPs without a port, a local one standing for the other, none where it was made from
@@ -150,7 +152,7 @@ ban and mute does (D-user-state).
   `::banall` passes over only a rank above, :396-399, and so bans its issuer and their equals) or their ban already
   covers this one (:400-404, :271-283). The staff rows name the user related to (`related_to`). A ban for good needs a reason
   and step-up.
-- **`PUT /api/staff/users/{id}/mute-related`** `{"minutes", "shadow", "reason", "force"}`: `mute` (as `::muteall`,
+- **`PUT /api/staff/users/{handle}/mute-related`** `{"minutes", "shadow", "reason", "force"}`: `mute` (as `::muteall`,
   PlayerModerator.java:61-64). `Users.muteRelated` (:397-700): a regular mute with `Users.mute`'s rules and its test of a
   longer mute in force on the user named alone. A webclient-only user is muted alone (:530-540). Otherwise the related
   users, as above: the staff member's own user and staff of their rank or above passed over (`::muteall` passes over
@@ -158,12 +160,13 @@ ban and mute does (D-user-state).
   this one (:576-588), one offline whose stored mute does, or for a lift who has none stored (:600-618), and one whose
   mute the staff member could not give (Reach, `longer`); the rest muted as `Users.mute` mutes, their characters online
   told unless `shadow`.
-- **Preview, then confirm:** `"preview": true` changes and posts nothing and answers who it would change (`ids`), its
-  line saying "will be". The change itself carries `"users"`, the ids that preview answered, and is refused without
-  either, and past 1,000 ids (`Users.MAX_CONFIRMED`): it acts only on those of them related still, and reports the rest,
-  `gone` (previewed, related no longer, by id alone, so no label is read for an id the request names) and `unpreviewed`
+- **Preview, then confirm:** `"preview": true` changes and posts nothing and answers who it would change (`users`, their
+  handles), its line saying "will be". The change itself carries `"users"`, the handles that preview answered, and is
+  refused without either, and past 1,000 handles (`Users.MAX_CONFIRMED`): it acts only on those of them related still,
+  and reports the rest, `gone` (previewed, related no longer, by handle alone, so no label is read for a handle the
+  request names) and `unpreviewed`
   (related now, not previewed, left alone), beside those passed over.
-- Both answer `{user, ids, affected, skipped, staff, longer, gone, unpreviewed, preview, message}`, `message` upstream's line to the staff member ("2 user(s)
+- Both answer `{user, users, affected, skipped, staff, longer, gone, unpreviewed, preview, message}`, `message` upstream's line to the staff member ("2 user(s)
   related to Wren have been banned for 60 minutes. (1 skipped) (1 staff skipped)", "Wren was a webclient-only player.").
   **Discord** gets upstream's staff log line (SuperModerator.java:424-427, PlayerModerator.java:669-673), users for
   accounts, the length on a mute's too, and the reason: "banned 2 user(s) related to Wren for 60 minutes. Affected: Wren,
@@ -206,7 +209,7 @@ holding `ip_sanctions` (Super Moderator, :36-38).
 
 ### Kick
 
-- **`POST /api/staff/users/{id}/kick`** `{}`: `kick` (Moderator, as `::kick`, Moderator.java:49-51, :76). `Users.kick`:
+- **`POST /api/staff/users/{handle}/kick`** `{}`: `kick` (Moderator, as `::kick`, Moderator.java:49-51, :76). `Users.kick`:
   every character of the user's online kicked where it plays, unregistered again a second later should it still be there
   (Moderator.java:1032-1070), through `AccountRows.sanctionUser` as a ban is, a `kick` staff row each. No rank test and
   one's own user too, as `::kick` has none (:1042-1051). **Discord** gets upstream's staff log line, "Wren has been kicked
@@ -215,11 +218,10 @@ holding `ip_sanctions` (Super Moderator, :36-38).
 
 ### Step-up
 
-A rank change, a login linked or unlinked, a game password set for a user, and a ban or IP ban for good need the staff member's session to
-have been started by a provider's sign-in (Discord) within the last 10 minutes (`Users.STEP_UP_MS`). Otherwise the
+A rank change, a login linked or unlinked, and a ban or IP ban for good need the staff member's session to have been
+started by a provider's sign-in (Discord) within the last 10 minutes (`Users.STEP_UP_MS`). Otherwise the
 change is refused, 403 `step_up`, "sign in again to do this", and the page shows the providers' sign-in buttons, back to
-the same page. A fresh sign-in starts a new session (`OAuthEndpoints.callback`), so the proof is its start; a password
-login's session never steps up. The capability is tested first: one without it is told 403 `forbidden`.
+the same page. A fresh sign-in starts a new session (`OAuthEndpoints.callback`), so the proof is its start. The capability is tested first: one without it is told 403 `forbidden`.
 
 ## 5. Later
 

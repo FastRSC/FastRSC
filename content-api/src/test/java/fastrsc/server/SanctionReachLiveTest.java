@@ -83,7 +83,7 @@ class SanctionReachLiveTest {
             pmod.command("muteall web 5 false spam f");
             ContentLiveWorld.waitFor(() -> count(pmod.text(), "web has a longer mute in force.") == 2, "::muteall … f refused");
             assertEquals(false, pmod.text().contains("was a webclient-only player"), pmod.text());
-            assertEquals("-1", live.call(w -> w.staffIndex.lowerEquals("web").muteExpires.value()));
+            assertEquals(-1L, (long) live.call(w -> w.staffIndex.lowerEquals("web").muteExpires));
         }
     }
 
@@ -198,7 +198,7 @@ class SanctionReachLiveTest {
                 pmod.command("mute absent 60");
                 ContentLiveWorld.waitFor(() -> count(db, "SELECT count(*)" + ACCOUNT_READ) == 1, "the read waiting on the store");
                 live.call(w -> {
-                    w.staffIndex.lowerEquals("absent").mute(0, new fastrsc.server.persist.StaffIndex.CacheValue(3, "-1"));
+                    w.staffIndex.lowerEquals("absent").mute(0, -1L);
                     return null;
                 });
             }
@@ -232,7 +232,7 @@ class SanctionReachLiveTest {
             ContentLiveWorld.waitFor(() -> pmod.text().contains(lifted), "the ::unmute answered");
             assertTrue(pmod.text().indexOf(muted) >= 0 && pmod.text().indexOf(muted) < pmod.text().indexOf(lifted), pmod.text());
             long now = live.call(w -> w.wallTime());
-            long left = live.of("pleb", p -> ((Number) p.cache.get("mute_expires")).longValue());
+            long left = live.of("pleb", p -> p.flags.muteExpires());
             assertTrue(left >= 0 && left <= now, "lifted last: " + left + " at " + now);
         }
     }
@@ -333,9 +333,8 @@ class SanctionReachLiveTest {
             live.ticks(3);
             smod.command("muteall ghost 5");
             ContentLiveWorld.waitFor(() -> smod.text().contains("ghost was a webclient-only player."), "::muteall answered");
-            assertEquals(List.of(), query(db, "SELECT a.username FROM accounts a JOIN users u ON u.id = a.user_id,"
-                    + " unnest(u.cache_key, u.cache_value) k(k, v) JOIN cache_keys n ON n.id = k.k"
-                    + " WHERE n.name = 'mute_expires' AND k.v <> '0' AND a.username IN ('ghost2', 'ten')"),
+            assertEquals(List.of(), query(db, "SELECT a.username FROM accounts a JOIN users u ON u.id = a.user_id"
+                    + " WHERE u.mute_until_ms <> 0 AND a.username IN ('ghost2', 'ten')"),
                     "neither the other player made at 0.0.0.0 nor 10.0.0.0 muted");
         }
     }

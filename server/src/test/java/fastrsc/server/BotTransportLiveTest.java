@@ -9,7 +9,8 @@ import fastrsc.backbone.Database;
 import fastrsc.backbone.OneWorld;
 import fastrsc.backbone.testing.TestPostgres;
 import fastrsc.server.login.BCrypt;
-import fastrsc.server.login.LoginTokens;
+import fastrsc.server.login.RsaKeys;
+import fastrsc.server.login.SessionTokens;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestBotLink;
@@ -20,7 +21,9 @@ import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -28,7 +31,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
@@ -36,14 +38,17 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The bot transport on a live world (docs/bot-transport.md): links over TCP and over the WebSocket port's subprotocol,
- * channels opened by login token alone and played as a socket's connection, a takeover and a reattach within the hold
- * that leave the player in the world, a hold that runs out as a lost connection, a logout that ends its channel at once,
- * the per-host caps, and a remote client's link through a trusted proxy refused unless it offers zstd, and played through
- * it when it does. Runs only with {@code -Dfastrsc.dataRoot}.
+ * signed in by their user's session token, channels opened by name alone and played as a socket's connection, another
+ * user's character refused, a takeover and a reattach that leave the player in the world, a lost link's player leaving at
+ * the activity time-out on the tick a silent direct client's does, a logout that ends its channel at once, the per-host caps, a remote client's link
+ * through a trusted proxy refused unless it offers zstd and played through it when it does, a bad session token and an
+ * old protocol refused, and channels of the 235, 177 and 69 families logging in and exchanging their own frames. Runs
+ * only with {@code -Dfastrsc.dataRoot}.
  * The transport: a deliberate deviation (design §2, D-bot-transport).
  * The reattach: a deliberate deviation (design §2, D-bot-reattach).
  * The per-host bot cap: a deliberate deviation (design §2, D-bot-per-ip).
  * A bot channel's login never held to the host's login read rate: a deliberate deviation (design §2, D-login-read-rate).
+ * Password logins off: a deliberate deviation (design §2, D-password-logins).
  */
 class BotTransportLiveTest {
 
@@ -51,8 +56,10 @@ class BotTransportLiveTest {
     private static final int CONFIGS = 19;
     private static final int LOGOUT = 102;
     private static final int LOGGED_OUT = 4;
-    private static final int HOLD_SECONDS = 3;
-    private static final String[] NAMES = {"Alice", "Bob", "Carol", "Dave", "Erin", "Frank"};
+    private static final String[] NAMES = {"Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Gwen", "Hank", "Ivy", "Jill"};
+    /** An account of another user's. */
+    private static final String STRANGER = "Stranger";
+    private static final int CUSTOM = 10010;
 
     @Test
     void links_open_characters_by_token_and_reattach_them(@TempDir Path dir) throws Exception {
@@ -60,54 +67,59 @@ class BotTransportLiveTest {
         assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
         Path dataRoot = Path.of(root);
         Database.Config database = TestPostgres.scratch("bots");
-        Map<String, String> tokens = accounts(dataRoot, database);
+        String session = accounts(dataRoot, database);
         int botPort = freePort();
         int wsPort = freePort();
         GameServer server = boot(dir, dataRoot, database, botPort, wsPort);
         try {
             server.startLiveTicks();
 
-            TestBotLink one = TestBotLink.tcp(botPort, "127.0.0.1");
+            TestBotLink one = TestBotLink.tcp(botPort, "127.0.0.1", session);
             TestBotLink.Welcome w = one.welcome(WAIT);
             assertNotNull(w, "WELCOME answers HELLO");
-            assertEquals(1, w.protocol());
-            assertEquals(HOLD_SECONDS, w.hold());
+            assertEquals(2, w.protocol());
+            assertEquals(1, w.worlds().size(), "a world on its own is its JVM's one");
+            int world = w.worlds().getFirst();
+            assertEquals(30, w.hold(), "the hold is the activity time-out");
             assertEquals(CONFIGS, w.configs()[2] & 0xFF, "WELCOME carries the configs frame");
 
-            one.open(0, "Alice", tokens.get("Alice"));
+            one.open(0, world, CUSTOM, "Alice");
             TestBotLink.Opened alice = one.opened(0, WAIT);
-            assertEquals(BotWire.OK, alice.status(), "a token opens its account: " + alice);
+            assertEquals(BotWire.OK, alice.status(), "the session opens its user's character: " + alice);
             assertEquals(0x40, alice.code() & 0x40, "with the custom login's success code");
             assertEquals(CONFIGS, one.frame(0, WAIT).opcode(), "the channel's stream is a custom join's, the configs first");
 
-            one.open(1, "Bob", "Abcdefghij0123456789");
-            assertEquals(new TestBotLink.Opened(1, BotWire.TOKEN_REJECTED, 3, 0), one.opened(1, WAIT), "a token of no account");
-            one.open(1, "Bob", "password1");
-            assertEquals(BotWire.TOKEN_REJECTED, one.opened(1, WAIT).status(), "a password is never taken");
-            one.open(1, "Bob", tokens.get("Alice"));
-            assertEquals(BotWire.TOKEN_REJECTED, one.opened(1, WAIT).status(), "another account's token");
-            one.open(1, "Bob", tokens.get("Bob"));
+            one.open(1, world, CUSTOM, STRANGER);
+            assertEquals(new TestBotLink.Opened(1, BotWire.NOT_YOURS, 3, 0), one.opened(1, WAIT), "another user's character");
+            one.open(1, world, CUSTOM, "Nobody");
+            assertEquals(BotWire.NOT_YOURS, one.opened(1, WAIT).status(), "a name of no account");
+            one.open(1, world + 7, CUSTOM, "Bob");
+            assertEquals(BotWire.NO_WORLD, one.opened(1, WAIT).status(), "a world not on the JVM");
+            one.open(1, world, 12, "Bob");
+            assertEquals(new TestBotLink.Opened(1, BotWire.NOT_TAKEN, 5, 0), one.opened(1, WAIT), "a version of no family");
+            one.open(1, world, CUSTOM, "Bob");
             assertEquals(BotWire.OK, one.opened(1, WAIT).status(), "the channel id is free again after a refusal");
+            assertTrue(!one.ended(), "a refused open leaves the link up");
             assertEquals(CONFIGS, one.frame(1, WAIT).opcode());
             int before = one.batches();
             Thread.sleep(2000);
             assertTrue(one.batches() >= before + 2, "a batch a tick: " + (one.batches() - before));
 
-            // A takeover: the same token on another link while the first still holds the channel.
-            TestBotLink two = TestBotLink.tcp(botPort, "127.0.0.1");
+            // A takeover: the same session on another link while the first still holds the channel.
+            TestBotLink two = TestBotLink.tcp(botPort, "127.0.0.1", session);
             assertNotNull(two.welcome(WAIT));
-            two.open(5, "Alice", tokens.get("Alice"));
+            two.open(5, world, CUSTOM, "Alice");
             assertEquals(BotWire.OK, two.opened(5, WAIT).status(), "a reattach answers OK");
             assertEquals(new TestBotLink.Closed(0, BotWire.TAKEN_OVER), one.closed(0, WAIT), "the old channel is told it was taken over");
             assertEquals(CONFIGS, two.frame(5, WAIT).opcode(), "the full login state, the configs first");
 
-            // A lost link within the hold: the player stays, and the reopen reattaches it.
+            // A lost link: the player stays, and the reopen reattaches it.
             two.cut();
             Thread.sleep(500);
-            TestBotLink three = TestBotLink.webSocket(wsPort, "/");
+            TestBotLink three = TestBotLink.webSocket(wsPort, "/", session);
             assertNotNull(three.welcome(WAIT), "a link over the WebSocket port's subprotocol");
-            three.open(0, "Alice", tokens.get("Alice"));
-            assertEquals(BotWire.OK, three.opened(0, WAIT).status());
+            three.open(0, world, CUSTOM, "Alice", BotWire.REATTACH_ONLY);
+            assertEquals(BotWire.OK, three.opened(0, WAIT).status(), "a reopen takes the held player up");
             assertEquals(CONFIGS, three.frame(0, WAIT).opcode());
             assertNotNull(three.await(0, 191, WAIT), "the next tick sends the player's region and view as new");
             String log = Files.readString(Path.of(server.logFile()));
@@ -116,7 +128,7 @@ class BotTransportLiveTest {
 
             // A logout in the channel ends it at once, never held; what the client still sends for the channel, crossing the
             // server's CLOSED, is dropped, and the link's other channels play on.
-            three.open(1, "Frank", tokens.get("Frank"));
+            three.open(1, world, CUSTOM, "Frank");
             assertEquals(BotWire.OK, three.opened(1, WAIT).status());
             assertTrue(logOut(three, 0), "the logout confirmed and the channel closed by the server");
             three.packet(0, 67);
@@ -124,50 +136,94 @@ class BotTransportLiveTest {
             three.drain(1);
             assertNotNull(three.frame(1, WAIT), "Frank's channel plays on");
             assertTrue(!three.ended(), "the link survives a channel the server closed");
-            TestBotLink.Opened again = openRetrying(three, 0, "Alice", tokens.get("Alice"));
+            TestBotLink.Opened again = openRetrying(three, 0, world, "Alice");
             assertEquals(BotWire.OK, again.status(), "after the logout an open is an ordinary login: " + again);
             assertNotNull(three.await(0, CONFIGS, WAIT), "joined");
             assertEquals(2, count(Files.readString(Path.of(server.logFile())), "login name=Alice"));
 
-            // A hold that runs out: the player leaves as a lost connection; the next open logs in again.
+            // A lost link not reattached: its player is told nothing, as a world whose client's connection was cut silently
+            // hears nothing, and leaves at the activity time-out (GameStateUpdater.java:116-118) on the tick a direct client
+            // gone silent with it leaves, its connection never closed first; the next open logs in again.
+            Socket jill = new Socket(InetAddress.getByName("127.0.0.1"), server.port());
+            jill.setSoTimeout(15_000);
+            assertEquals(0x40, login(jill, "Jill", session, RsaKeys.load(dataRoot)) & 0x40, "a direct client");
             one.cut();
-            Thread.sleep((HOLD_SECONDS + 3) * 1000L);
-            TestBotLink four = TestBotLink.tcp(botPort, "127.0.0.1");
+            Thread.sleep(2000);
+            server.call(() -> {
+                long silent = server.world().gameTime() - fastrsc.server.player.PlayerEvents.CLIENT_TIMEOUT_MS
+                        + 3L * server.world().gameTick;
+                server.online("bob").lastClientActivity = silent;
+                server.online("jill").lastClientActivity = silent;
+                return null;
+            }, 5000);
+            long[] left = new long[2];
+            long deadline = System.nanoTime() + WAIT.toNanos();
+            while ((left[0] == 0 || left[1] == 0) && System.nanoTime() < deadline) {
+                server.call(() -> {
+                    String[] names = {"bob", "jill"};
+                    for (int i = 0; i < 2; i++) {
+                        fastrsc.server.model.player.Player p = server.online(names[i]);
+                        if (left[i] == 0 && (p == null || p.unregisterRequested || p.unregistering)) {
+                            left[i] = server.world().tick();
+                            assertTrue(p == null || !p.connectionClosed, names[i] + " left by the time-out, not a closed connection");
+                        }
+                    }
+                    return null;
+                }, 5000);
+                Thread.sleep(20);
+            }
+            assertTrue(left[0] != 0, "Bob left");
+            assertEquals(left[1], left[0], "the lost link's player and the silent client's leave on one tick");
+            jill.close();
+            for (int i = 0; i < 200 && server.call(() -> server.online("bob") != null, 5000); i++) {
+                Thread.sleep(50);
+            }
+            TestBotLink four = TestBotLink.tcp(botPort, "127.0.0.1", session);
             assertNotNull(four.welcome(WAIT));
-            TestBotLink.Opened bob = openRetrying(four, 0, "Bob", tokens.get("Bob"));
+            // A reopen that finds no player to take up, as after a restarted JVM, is refused, never a fresh login.
+            TestBotLink.Opened reopen = null;
+            for (int i = 0; i < 60 && (reopen == null || reopen.status() == BotWire.REFUSED && reopen.code() == 4); i++) {
+                four.open(0, world, CUSTOM, "Bob", BotWire.REATTACH_ONLY);
+                reopen = four.opened(0, WAIT);
+                Thread.sleep(250);
+            }
+            assertNotNull(reopen);
+            assertEquals(BotWire.REFUSED, reopen.status(), "a reopen of a player gone: " + reopen);
+            assertTrue(reopen.code() != 4, "not the leaving player's 4, which a reopen waits out: " + reopen);
+            TestBotLink.Opened bob = openRetrying(four, 0, world, "Bob");
             assertEquals(BotWire.OK, bob.status(), "Bob logs in again: " + bob);
             assertNotNull(four.await(0, CONFIGS, WAIT), "joined");
             log = Files.readString(Path.of(server.logFile()));
-            assertEquals(2, count(log, "login name=Bob"), "past the hold Bob left and joined again");
+            assertEquals(2, count(log, "login name=Bob"), "past the time-out Bob left and joined again");
             assertEquals(0, count(log, "reattach name=Bob"));
 
             // The per-host caps, from a host that is not exempt (127.0.0.2): two links, two bot players.
-            TestBotLink a = TestBotLink.tcp(botPort, "127.0.0.2");
-            TestBotLink b = TestBotLink.tcp(botPort, "127.0.0.2");
+            TestBotLink a = TestBotLink.tcp(botPort, "127.0.0.2", session);
+            TestBotLink b = TestBotLink.tcp(botPort, "127.0.0.2", session);
             assertNotNull(a.welcome(WAIT));
             assertNotNull(b.welcome(WAIT));
             assertTrue(TestBotLink.refusedAtAccept(botPort, "127.0.0.2", Duration.ofSeconds(5)), "a third link is closed at accept");
-            a.open(0, "Carol", tokens.get("Carol"));
+            a.open(0, world, CUSTOM, "Carol");
             assertEquals(BotWire.OK, a.opened(0, WAIT).status());
-            b.open(0, "Dave", tokens.get("Dave"));
+            b.open(0, world, CUSTOM, "Dave");
             assertEquals(BotWire.OK, b.opened(0, WAIT).status());
-            a.open(1, "Erin", tokens.get("Erin"));
+            a.open(1, world, CUSTOM, "Erin");
             assertEquals(new TestBotLink.Opened(1, BotWire.BOT_LIMIT, 6, 0), a.opened(1, WAIT), "a third bot player from the host");
             a.packet(9, 67);
             assertEquals(BotWire.PROTOCOL_ERROR, a.error(WAIT).code(), "DATA on a channel never opened ends the link");
 
             // Through a tunnel: a remote client's link, its address from the trusted proxy's header, must offer zstd; one
             // that does plays its channels through one zstd stream. Every link above, from loopback, went uncompressed.
-            TestBotLink bare = TestBotLink.webSocket(wsPort, "/", "203.0.113.7", 0);
+            TestBotLink bare = TestBotLink.webSocket(wsPort, "/", "203.0.113.7", session, 0);
             TestBotLink.Error refused = bare.error(WAIT);
             assertNotNull(refused, "a remote HELLO offering no zstd is refused");
             assertEquals(BotWire.COMPRESSION_REQUIRED, refused.code(), refused.text());
-            TestBotLink zipped = TestBotLink.webSocket(wsPort, "/", "203.0.113.7", 20);
+            TestBotLink zipped = TestBotLink.webSocket(wsPort, "/", "203.0.113.7", session, 20);
             TestBotLink.Welcome zw = zipped.welcome(WAIT);
             assertNotNull(zw);
             assertEquals(BotWire.ZSTD, zw.capabilities(), "zstd granted");
             assertEquals(CONFIGS, zw.configs()[2] & 0xFF, "WELCOME itself uncompressed");
-            zipped.open(0, "Erin", tokens.get("Erin"));
+            zipped.open(0, world, CUSTOM, "Erin");
             assertEquals(BotWire.OK, zipped.opened(0, WAIT).status());
             assertEquals(CONFIGS, zipped.frame(0, WAIT).opcode(), "the channel's stream through zstd, the configs first");
             assertNotNull(zipped.await(0, 191, WAIT), "and the view");
@@ -176,7 +232,56 @@ class BotTransportLiveTest {
             assertTrue(zipped.batches() >= batches + 2, "a batch a tick, each decoded whole");
             assertTrue(zipped.compressedBytes() > 0);
 
-            for (TestBotLink l : new TestBotLink[] {three, four, a, b, bare, zipped}) {
+            // A session token that opens nothing, and a launcher of the protocol before, are refused on the link.
+            TestBotLink stranger = TestBotLink.tcp(botPort, "127.0.0.1", "Zzzzzzzzzz0123456789");
+            TestBotLink.Error rejected = stranger.error(WAIT);
+            assertNotNull(rejected, "a session token of no sign-in");
+            assertEquals(BotWire.SESSION_REJECTED, rejected.code(), rejected.text());
+            assertTrue(stranger.welcome(Duration.ofMillis(200)) == null, "and no WELCOME");
+            TestBotLink old = TestBotLink.tcp(botPort, "127.0.0.1", session, 0, 1);
+            TestBotLink.Error unsupported = old.error(WAIT);
+            assertNotNull(unsupported, "protocol 1");
+            assertEquals(BotWire.UNSUPPORTED, unsupported.code(), unsupported.text());
+
+            // Every family a channel: 235, 177 and 69 log in on the session, are sent their join in their own frames, in the
+            // clear, and are read in them: a logout ends the channel.
+            TestBotLink families = TestBotLink.tcp(botPort, "127.0.0.1", session);
+            assertNotNull(families.welcome(WAIT));
+            families.open(0, world, 235, "Gwen");
+            TestBotLink.Opened gwen = families.opened(0, WAIT);
+            assertEquals(BotWire.OK, gwen.status(), "a 235 channel: " + gwen);
+            assertEquals(0x40, gwen.code() & 0x40, "with 235's success code");
+            families.open(1, world, 177, "Hank");
+            TestBotLink.Opened hank = families.opened(1, WAIT);
+            assertEquals(BotWire.OK, hank.status(), "a 177 channel: " + hank);
+            assertTrue(hank.code() <= 1, "with 177's success code: " + hank);
+            families.open(2, world, 69, "Ivy");
+            TestBotLink.Opened ivy = families.opened(2, WAIT);
+            assertEquals(BotWire.OK, ivy.status(), "a 69 channel: " + ivy);
+            assertTrue(ivy.code() <= 1, "with 69's success code: " + ivy);
+            for (int c = 0; c < 3; c++) {
+                assertTrue(frames(families, c) >= 3, "channel " + c + "'s join, read in its family's frames");
+            }
+            log = Files.readString(Path.of(server.logFile()));
+            assertTrue(log.contains("login name=Gwen ip=127.0.0.1 client=r235 version=235"), "joined as 235");
+            assertTrue(log.contains("login name=Hank ip=127.0.0.1 client=r177 version=177"), "joined as 177");
+            assertTrue(log.contains("login name=Ivy ip=127.0.0.1 client=r69 version=69"), "joined as 69");
+            // 235's logout, opcode 102 in the clear, is confirmed, opcode 4, and then the channel closed, as its socket gets
+            // the confirm and then the close (ActionSender.java:1130-1146, Payload235Generator.java:26).
+            assertTrue(logOut(families, 0), "235's logout read, confirmed and its channel closed by the server");
+            assertTrue(logOutAs(families, 1, 6), "177's logout, opcode 6");
+            families.closeChannel(2);
+            assertNotNull(families.closed(2, WAIT), "a CLOSE answered");
+            // A CLOSE is the client's leaving, as a socket its client closes (RSCConnectionHandler.java:137-151): the player
+            // is not held, so an open within the hold logs in afresh rather than reattaching.
+            TestBotLink.Opened ivyAgain = openRetryingAs(families, 2, world, 69, "Ivy");
+            assertEquals(BotWire.OK, ivyAgain.status(), "Ivy opens again: " + ivyAgain);
+            assertTrue(frames(families, 2) >= 3, "joined");
+            log = Files.readString(Path.of(server.logFile()));
+            assertEquals(2, count(log, "login name=Ivy"), "a closed channel's player left at once and joined again");
+            assertEquals(0, count(log, "reattach name=Ivy"), "never held for a reattach");
+
+            for (TestBotLink l : new TestBotLink[] {three, four, a, b, bare, zipped, stranger, old, families}) {
                 l.close();
             }
         } finally {
@@ -196,11 +301,40 @@ class BotTransportLiveTest {
         return false;
     }
 
+    /** The game frames {@code channel} is sent within 3 s. */
+    private static int frames(TestBotLink l, int channel) throws Exception {
+        int n = 0;
+        while (l.frame(channel, Duration.ofSeconds(3)) != null) {
+            n++;
+            if (n >= 20) {
+                break;
+            }
+        }
+        return n;
+    }
+
+    /** Asks to log out with {@code opcode} once a second until the server closes the channel. */
+    private static boolean logOutAs(TestBotLink l, int channel, int opcode) throws Exception {
+        for (int i = 0; i < 15; i++) {
+            l.packet(channel, opcode);
+            TestBotLink.Closed c = l.closed(channel, Duration.ofSeconds(1));
+            if (c != null) {
+                return c.reason() == BotWire.BY_SERVER;
+            }
+        }
+        return false;
+    }
+
     /** An open, again while the account's last session is still on its way out (4). */
-    private static TestBotLink.Opened openRetrying(TestBotLink l, int channel, String name, String token) throws Exception {
+    private static TestBotLink.Opened openRetrying(TestBotLink l, int channel, int world, String name) throws Exception {
+        return openRetryingAs(l, channel, world, CUSTOM, name);
+    }
+
+    private static TestBotLink.Opened openRetryingAs(TestBotLink l, int channel, int world, int version, String name)
+            throws Exception {
         TestBotLink.Opened o = null;
         for (int i = 0; i < 60; i++) {
-            l.open(channel, name, token);
+            l.open(channel, world, version, name);
             o = l.opened(channel, WAIT);
             if (o == null || o.status() == BotWire.OK || !(o.status() == BotWire.REFUSED && o.code() == 4
                     || o.status() == BotWire.THROTTLED)) {
@@ -225,35 +359,42 @@ class BotTransportLiveTest {
         }
     }
 
-    /** Each account made, then a login token of its own minted straight into the token store. */
-    private static Map<String, String> accounts(Path dataRoot, Database.Config database) throws Exception {
+    /**
+     * Each account made, every one but {@link #STRANGER} then moved to the first one's user, and that user's launcher
+     * session token minted straight into the token store: its text.
+     */
+    private static String accounts(Path dataRoot, Database.Config database) throws Exception {
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);
         SkillTable skills = SkillTable.of(config);
         String hash = BCrypt.hashpw("password1", BCrypt.gensalt(10, Streams.seeded(1).stream("bcrypt-salt", 0)));
         try (OneWorld.Offline offline = OneWorld.offline(database)) {
-            for (String name : NAMES) {
+            for (String name : java.util.stream.Stream.concat(java.util.Arrays.stream(NAMES), java.util.stream.Stream.of(STRANGER))
+                    .toList()) {
                 offline.store().create(new NewCharacter(name, hash, "127.0.0.1", "127.0.0.1", 10, 120, 648, 1_000, 1,
                         skills.minLevels().clone(), skills.newXp())).join();
             }
         }
-        Map<String, String> tokens = new HashMap<>();
-        SecureRandom random = new SecureRandom();
+        String token = SessionTokens.mint(new SecureRandom());
         try (Connection c = DriverManager.getConnection(database.url(), database.user(), database.password())) {
-            for (String name : NAMES) {
-                String token = LoginTokens.mint(random);
-                try (PreparedStatement p = c.prepareStatement("INSERT INTO login_tokens (token_hash, kind, account_id, user_id,"
-                        + " created_ms, expires_ms, idle_ms) SELECT ?, 'browser', a.id, a.user_id, 0, 9000000000000, 600000 FROM accounts a"
-                        + " WHERE lower(a.username) = lower(?)")) {
-                    p.setBytes(1, LoginTokens.digest(token));
-                    p.setString(2, name);
-                    assertEquals(1, p.executeUpdate(), name + "'s token");
-                }
-                tokens.put(name, token);
+            try (PreparedStatement p = c.prepareStatement("UPDATE accounts SET user_id = (SELECT user_id FROM accounts WHERE"
+                    + " lower(username) = lower(?)) WHERE lower(username) <> lower(?)")) {
+                p.setString(1, NAMES[0]);
+                p.setString(2, STRANGER);
+                assertEquals(NAMES.length, p.executeUpdate());
+            }
+            try (PreparedStatement p = c.prepareStatement("UPDATE users SET online_limit = 100")) {
+                p.executeUpdate();
+            }
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, user_id, created_ms, expires_ms,"
+                    + " idle_ms) SELECT ?, 'launcher', a.user_id, 0, 9000000000000, 600000 FROM accounts a WHERE lower(a.username) = lower(?)")) {
+                p.setBytes(1, SessionTokens.digest(token));
+                p.setString(2, NAMES[0]);
+                assertEquals(1, p.executeUpdate(), "the session");
             }
         }
-        return tokens;
+        return token;
     }
 
     @Test
@@ -262,17 +403,18 @@ class BotTransportLiveTest {
         assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
         Path dataRoot = Path.of(root);
         Database.Config database = TestPostgres.scratch("botreads");
-        Map<String, String> tokens = accounts(dataRoot, database);
+        String session = accounts(dataRoot, database);
         int botPort = freePort();
         // Two login reads a second from a host: twice max_logins_per_second, above login_reads_per_second.
         GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("login_reads_per_second", "1",
                 "max_logins_per_second", "1", "bot_transport_max_players_per_ip", "10"));
         try {
             server.startLiveTicks();
-            TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.2");
-            assertNotNull(l.welcome(WAIT));
+            TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.2", session);
+            TestBotLink.Welcome w = l.welcome(WAIT);
+            assertNotNull(w);
             for (int i = 0; i < 4; i++) {
-                l.open(i, NAMES[i], tokens.get(NAMES[i]));
+                l.open(i, w.worlds().getFirst(), CUSTOM, NAMES[i]);
             }
             int ok = 0;
             for (int i = 0; i < 4; i++) {
@@ -286,6 +428,55 @@ class BotTransportLiveTest {
         } finally {
             server.close();
         }
+    }
+
+    /**
+     * With {@code password_logins} off a game password logs no one in, answered as a wrong password, while a session token
+     * logs its user's character in on the game port and a bot channel opens one as ever.
+     * A deliberate deviation (design §2, D-password-logins).
+     */
+    @Test
+    void with_password_logins_off_only_a_token_or_a_bot_channel_logs_in(@TempDir Path dir) throws Exception {
+        String root = System.getProperty("fastrsc.dataRoot");
+        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
+        Path dataRoot = Path.of(root);
+        Database.Config database = TestPostgres.scratch("nopasswords");
+        String session = accounts(dataRoot, database);
+        int botPort = freePort();
+        GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("password_logins", "false"));
+        RsaKeys keys = RsaKeys.load(dataRoot);
+        try {
+            server.startLiveTicks();
+            assertEquals(3, gameLogin(server, "Alice", "password1", keys), "the game password is a wrong password");
+            assertEquals(3, gameLogin(server, "Nobody", "password1", keys), "a name of no account, as ever");
+            try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), server.port())) {
+                s.setSoTimeout(15_000);
+                assertEquals(0x40, login(s, "Alice", session, keys) & 0x40, "the user's session token logs its character in");
+            }
+            TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", session);
+            TestBotLink.Welcome w = l.welcome(WAIT);
+            assertNotNull(w);
+            l.open(0, w.worlds().getFirst(), CUSTOM, "Bob");
+            assertEquals(BotWire.OK, l.opened(0, WAIT).status(), "a bot channel opens its user's character");
+        } finally {
+            server.close();
+        }
+    }
+
+    /** A custom client's login on the game port from 127.0.0.1, its connection closed after the answer. */
+    private static int gameLogin(GameServer server, String name, String password, RsaKeys keys) throws IOException {
+        try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), server.port())) {
+            s.setSoTimeout(15_000);
+            return login(s, name, password, keys);
+        }
+    }
+
+    /** The session id read, then a custom client's login sent: the answer. */
+    private static int login(Socket s, String name, String password, RsaKeys keys) throws IOException {
+        new java.io.DataInputStream(s.getInputStream()).readFully(new byte[4]);
+        s.getOutputStream().write(LoginLimitsTest.loginFrame(name, password, keys));
+        s.getOutputStream().flush();
+        return s.getInputStream().read();
     }
 
     private static GameServer boot(Path dir, Path dataRoot, Database.Config database, int botPort, int wsPort) throws IOException {
@@ -310,7 +501,6 @@ class BotTransportLiveTest {
         overrides.put("ssl_server_key_path", key.toString());
         overrides.put("bot_transport", "true");
         overrides.put("bot_transport_port", Integer.toString(botPort));
-        overrides.put("bot_transport_hold_seconds", Integer.toString(HOLD_SECONDS));
         overrides.put("bot_transport_max_links_per_ip", "2");
         overrides.put("bot_transport_max_players_per_ip", "2");
         overrides.put("trusted_proxies", "127.0.0.1");

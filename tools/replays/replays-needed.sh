@@ -5,7 +5,7 @@
 #
 #   none   nothing that goes into the replayed jar or the harness: web, the frontend, the launcher, docs, deploy confs,
 #          the tools, the load generator, the game clients, rsc-map-renderer (web's alone), tests and test fixtures of
-#          any module
+#          any module, the GitHub workflows
 #   quick  the backbone (the store, social, the deployment), the harness, and the module list (settings.gradle.kts):
 #          tools/replays/quick-tier.list
 #   full   the engine, the protocol, the world and the content (server, world, content-api, content), and the build
@@ -20,7 +20,7 @@ tier() {
   case $1 in
     */src/test/*|*/src/testFixtures/*|*/src/jmh/*|*/src/it/*) echo none ;;
     docs/*|*.md|web/*|launcher/*|deploy/*|tools/*|load/*|spikes/*|content-spike/*|logs/*|.claude/*|clients/*|rsc-map-renderer/*|NOTICE) echo none ;;
-    gradle/long-test-classes.txt|.pool-gradle.properties|.pool-ship|.gitignore|CLAUDE.md|.tool-versions) echo none ;;
+    gradle/long-test-classes.txt|.pool-gradle.properties|.pool-ship|.gitignore|CLAUDE.md|.tool-versions|.github/*) echo none ;;
     backbone/*|harness/*|settings.gradle.kts) echo quick ;;
     server/*|world/*|content-api/*|content/*) echo full ;;
     build.gradle.kts|gradle.properties|gradle/*|buildSrc/*|gradlew|gradlew.bat) echo full ;;

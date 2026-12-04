@@ -100,8 +100,8 @@ class AccountChangesReplayTest {
     private static void record(LocalPostgres pg, String url, Path jar, Path dataRoot, Path logs, Path out, String bus) throws IOException {
         RsaKeys keys = RsaKeys.load(dataRoot);
         // An account made at its first login on world One is an administrator's (Settings' auto_create_group_id).
-        List<Recorder.WorldSpec> worlds = List.of(world(1, "One", "authentic", 11, 1), world(2, "Two", "second", 22, 10));
-        try (Recorder rec = Recorder.start(jar, dataRoot, logs, url, pg.user(), bus, List.of("authentic", "second"), worlds, out,
+        List<Recorder.WorldSpec> worlds = List.of(world(1, "One", "radium", 11, 1), world(2, "Two", "second", 22, 10));
+        try (Recorder rec = Recorder.start(jar, dataRoot, logs, url, pg.user(), bus, List.of("radium", "second"), worlds, out,
                 "account-changes-" + bus)) {
             List<Player> online = new ArrayList<>();
             Player admin = new Player("admin1", rec.connect(1));

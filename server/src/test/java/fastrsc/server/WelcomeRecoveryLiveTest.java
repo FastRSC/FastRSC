@@ -2,19 +2,17 @@ package fastrsc.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import fastrsc.server.persist.CharacterStore;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The welcome box's recovery field at a login: the days since the newest pending change of the recovery questions, which
- * the load reads (PlayerService.java:388-395), -1 for none (ActionSender.java:1111-1120, Player.java:1261-1264); a custom
- * client is sent 14 less the days within fourteen days of the change, else 0 (PayloadCustomGenerator.java:792-804). On a
- * live world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
+ * The welcome box's recovery field at a login: no pending change of the recovery questions is kept, so every login is
+ * sent upstream's answer for none, -1 (ActionSender.java:1111-1120, Player.java:1261-1264), which a custom client is sent
+ * as 0 (PayloadCustomGenerator.java:792-804), a deliberate deviation (design §2, D-security-details-unkept). On a live
+ * world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
  */
 class WelcomeRecoveryLiveTest {
 
@@ -22,17 +20,10 @@ class WelcomeRecoveryLiveTest {
     private static final int WELCOME = 182;
 
     @Test
-    void the_welcome_box_counts_the_days_since_a_pending_recovery_change(@TempDir Path dir) throws Exception {
-        long now = System.currentTimeMillis() / 1000;
-        List<String> five = List.of("q1", "q2", "q3", "q4", "q5");
-        try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of(), store -> {
-            store.addRecovery("pending", new CharacterStore.Recovery(five, five, now - 40 * 86400, "127.0.0.1", null, null), false).join();
-            store.addRecovery("pending", new CharacterStore.Recovery(five, five, now - 3 * 86400 - 60, "127.0.0.1", null, null), true).join();
-            store.addRecovery("settled", new CharacterStore.Recovery(five, five, now - 40 * 86400, "127.0.0.1", null, null), false).join();
-        }, new LiveWorld.Character("pending", 10, 120, 648), new LiveWorld.Character("settled", 10, 120, 648));
-                LiveWorld.Client pending = live.logIn("pending"); LiveWorld.Client settled = live.logIn("settled")) {
-            LiveWorld.waitFor(() -> welcome(pending) != null && welcome(settled) != null, "both welcome boxes");
-            assertEquals(14 - 3, recovery(welcome(pending)), "a change three days old");
+    void the_welcome_box_shows_no_pending_recovery_change(@TempDir Path dir) throws Exception {
+        try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of(), new LiveWorld.Character("settled", 10, 120, 648));
+                LiveWorld.Client settled = live.logIn("settled")) {
+            LiveWorld.waitFor(() -> welcome(settled) != null, "the welcome box");
             assertEquals(0, recovery(welcome(settled)), "no change pending");
         }
     }

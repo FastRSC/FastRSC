@@ -32,7 +32,7 @@ public final class LoginHistory implements AutoCloseable {
     /** A header or name kept at most this long. */
     public static final int MAX_TEXT = 256;
 
-    /** How a session ended, as {@code login_sessions.logout_reason} names it. */
+    /** How a session ended, as {@code game_session_log.logout_reason} names it. */
     public enum End {
         /** The player's logout. */
         LOGOUT("logout"),

@@ -25,7 +25,7 @@ class MapSettingsTest {
         Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
         Properties p = new Properties();
         p.setProperty("data_root", "root");
-        p.setProperty("realm_conf", "authentic.conf");
+        p.setProperty("realm_conf", "radium.conf");
         p.setProperty("client_cache", "cache");
         p.setProperty("bake_dir", "bake");
         p.setProperty("feed_token_file", "token");
@@ -40,11 +40,11 @@ class MapSettingsTest {
         assertEquals(43620, s.listen().getPort());
         assertEquals(1, s.realms().size(), "one realm without realms");
         MapSettings.Realm r = s.realms().getFirst();
-        assertEquals("authentic", r.key(), "keyed by its conf");
-        assertEquals("authentic", r.name());
+        assertEquals("radium", r.key(), "keyed by its conf");
+        assertEquals("radium", r.name());
         assertEquals(
                 new MapSettings.BakeInputs(
-                        dir.resolve("root"), dir.resolve("root/authentic.conf"), dir.resolve("cache")),
+                        dir.resolve("root"), dir.resolve("root/radium.conf"), dir.resolve("cache")),
                 r.bake(),
                 "what the bake is made from: the conf relative to the data root");
         assertEquals(dir.resolve("bake"), r.bakeDir());
@@ -181,10 +181,10 @@ class MapSettingsTest {
         Files.createDirectories(dir.resolve("bake"));
         Files.writeString(
                 dir.resolve("bake/bake.json"),
-                "{\"format\": \"x\", \"hash\": \"0\", \"key\": \"cabbage\","
+                "{\"format\": \"x\", \"hash\": \"0\", \"key\": \"kimchi\","
                         + " \"world\": \"rsccabbage\", \"inputs\": \"0\", \"has3d\": true, \"baked\": \"now\"}");
         MapSettings.Realm r = MapSettings.of(p, dir).realms().getFirst();
-        assertEquals("cabbage", r.key(), "the bake's key");
+        assertEquals("kimchi", r.key(), "the bake's key");
         assertEquals(new MapSettings.BakeInputs(null, null, null), r.bake());
         assertTrue(r.bake().command(r.bakeDir()).contains("--out " + dir.resolve("bake") + " --data-root <"));
         Files.delete(dir.resolve("bake/bake.json"));
@@ -199,7 +199,7 @@ class MapSettingsTest {
         Files.writeString(dir.resolve("coleslaw-token"), "c".repeat(40) + "\n");
         p.setProperty("realms", "uranium, coleslaw");
         p.setProperty("realm.uranium.name", "Uranium");
-        p.setProperty("realm.uranium.conf", "authentic.conf");
+        p.setProperty("realm.uranium.conf", "radium.conf");
         p.setProperty("realm.uranium.bake_dir", "bake-uranium");
         p.setProperty("realm.uranium.worlds", "1=127.0.0.1:44001, 2=127.0.0.1:44002");
         p.setProperty("realm.coleslaw.name", "Coleslaw");
@@ -221,7 +221,7 @@ class MapSettingsTest {
         MapSettings.Realm coleslaw = s.realms().get(1);
         assertEquals("Uranium", uranium.name());
         assertEquals("Coleslaw", coleslaw.name());
-        assertEquals(dir.resolve("root/authentic.conf"), uranium.bake().realmConf(), "the shared data root");
+        assertEquals(dir.resolve("root/radium.conf"), uranium.bake().realmConf(), "the shared data root");
         assertEquals(dir.resolve("coleslaw-root/coleslaw.conf"), coleslaw.bake().realmConf(), "a data root of its own");
         assertEquals(dir.resolve("cache"), coleslaw.bake().clientCache(), "the shared client cache");
         assertEquals(dir.resolve("bake-coleslaw"), coleslaw.bakeDir());

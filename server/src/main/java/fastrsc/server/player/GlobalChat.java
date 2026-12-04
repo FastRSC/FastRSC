@@ -112,15 +112,13 @@ public final class GlobalChat {
             }
             return false;
         }
-        if (p.cache.containsKey("global_mute")) {
-            long g = CacheRead.getLong(p, "global_mute");
-            if (g - world.wallTime() > 0 || g == -1) {
-                if (!Mutes.isShadowMuted(p)) {
-                    Items.message(p, MESSAGE_PREFIX + "You are " + (g == -1 ? "permanently muted"
-                            : "temporarily muted for " + (int) ((g - world.wallTime()) / 1000 / 60) + " minutes") + " from global chat.");
-                }
-                return false;
+        if (Mutes.isGlobalMuted(world, p)) {
+            long g = p.flags.globalMute();
+            if (!Mutes.isShadowMuted(p)) {
+                Items.message(p, MESSAGE_PREFIX + "You are " + (g == -1 ? "permanently muted"
+                        : "temporarily muted for " + (int) ((g - world.wallTime()) / 1000 / 60) + " minutes") + " from global chat.");
             }
+            return false;
         }
         long sayDelay = 0;
         if (p.cache.containsKey("say_delay")) {

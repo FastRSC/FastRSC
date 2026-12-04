@@ -535,9 +535,9 @@ class SoakTest {
             List<String> uranium = ACTIVITIES.stream().filter(a -> !a.cabbage()).flatMap(a -> a.first().stream()).distinct().toList();
             List<String> cabbage = ACTIVITIES.stream().filter(Activity::cabbage).flatMap(a -> Stream.concat(a.first().stream(), a.second().stream()))
                     .distinct().toList();
-            Deployed.accountsOf(soak.url, root, KilledWorld.URANIUM.conf(), Fixtures.AUTHENTIC, uranium.toArray(String[]::new));
-            Deployed.accountsOf(soak.url, root, KilledWorld.CABBAGE.conf(), Fixtures.CABBAGE, cabbage.toArray(String[]::new));
-            Pg.exec(soak.url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'cabbage'");
+            Deployed.accountsOf(soak.url, root, KilledWorld.URANIUM.conf(), Fixtures.RADIUM, uranium.toArray(String[]::new));
+            Deployed.accountsOf(soak.url, root, KilledWorld.CABBAGE.conf(), Fixtures.KIMCHI, cabbage.toArray(String[]::new));
+            Pg.exec(soak.url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'kimchi'");
             // One sleep a transaction, at its commit, wherever a character is written.
             Pg.exec(soak.url, "CREATE FUNCTION slow() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN"
                     + " IF coalesce(current_setting('kill.slept', true), '') = '' THEN"
@@ -552,7 +552,7 @@ class SoakTest {
                 soak.stations.add(s);
                 w.boot();
                 s.up = true;
-                worlds.append(worlds.isEmpty() ? "" : ",").append(n).append('=').append(n == 1 ? Fixtures.AUTHENTIC : Fixtures.CABBAGE).append(':')
+                worlds.append(worlds.isEmpty() ? "" : ",").append(n).append('=').append(n == 1 ? Fixtures.RADIUM : Fixtures.KIMCHI).append(':')
                         .append(kind.conf()).append(':').append(port);
             }
             crowd = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"), "-Xmx768m", "-cp", crowdClassPath,
@@ -785,7 +785,7 @@ class SoakTest {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(90);
         while (System.nanoTime() < deadline) {
             try {
-                if (Pg.one(soak.url, "SELECT count(*) FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.world IS NOT NULL"
+                if (Pg.one(soak.url, "SELECT count(*) FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.world IS NOT NULL"
                         + " AND lower(a.username) IN (" + names + ")") == 0) {
                     return true;
                 }

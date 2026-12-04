@@ -29,9 +29,7 @@ public abstract class BaseClassAdapter extends ClassVisitor {
       String superName,
       String[] interfaces) {
     this.className = name;
-    // The class's own version, never lowered: the client is built for Java 11, and a patched class written as Java 8
-    // loses its nestmates (the JVM reads NestMembers from version 55), so its inner classes' private accesses fail.
-    cv.visit(Math.max(version, Opcodes.V1_8), access, name, signature, superName, interfaces);
+    cv.visit(Opcodes.V1_8, access, name, signature, superName, interfaces);
   }
 
   /**

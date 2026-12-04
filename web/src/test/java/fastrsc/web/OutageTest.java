@@ -69,7 +69,8 @@ class OutageTest {
         unavailable(f.get("/api/staff/probe", "Cookie", cookie(token)));
         unavailable(f.get("/api/staff/probe", "Cookie", cookie(STRANGER)));
         unavailable(f.get("/api/staff/probe"));
-        assertEquals(503, f.login("Wren").statusCode(), "a login waits for the database");
+        assertEquals("/?login=unavailable", f.login("Wren").headers().firstValue("Location").orElse(""),
+                "a sign-in waits for the database");
 
         f.link.mend();
         WebFixture.eventually(() -> {
@@ -80,7 +81,7 @@ class OutageTest {
             }
         }, 20_000, "the database back, the staff routes are served");
         assertEquals(401, f.get("/api/staff/probe", "Cookie", cookie(STRANGER)).statusCode(), "no session: 401");
-        assertEquals(200, f.login("Wren").statusCode());
+        assertEquals("/?login=ok", f.login("Wren").headers().firstValue("Location").orElse(""));
     }
 
     @Test

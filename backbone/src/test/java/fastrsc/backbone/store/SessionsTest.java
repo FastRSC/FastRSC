@@ -44,8 +44,8 @@ class SessionsTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "sessions test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
-        two = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
+        two = deployment.register(2, "Two", Fixtures.RADIUM, false);
         a = new PgCharacterStore(one, Fixtures.defaults(), 2);
         b = new PgCharacterStore(two, Fixtures.defaults(), 2);
         a.create(Fixtures.registration("Alice", "pw")).join();
@@ -81,7 +81,7 @@ class SessionsTest {
         a.saveAndRelease(last).join();
         CharacterRow onTwo = b.claim(loadedOnTwo).join().orElseThrow();
         assertEquals(Rows.describe(last), Rows.describe(onTwo));
-        assertEquals(2, Pg.one(url, "SELECT world FROM sessions"));
+        assertEquals(2, Pg.one(url, "SELECT world FROM game_sessions"));
         assertTrue(a.claim(onOne).join().isEmpty());
     }
 
@@ -98,13 +98,13 @@ class SessionsTest {
         a.saveAndRelease(last).join();
         CharacterRow onTwo = b.claim(readOnTwo).join().orElseThrow();
         assertEquals(Rows.describe(last), Rows.describe(onTwo));
-        assertEquals(2, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(2, Pg.one(url, "SELECT epoch FROM game_sessions"));
         CharacterRow fresh = b.loadForLogin("Alice").join().orElseThrow().row();
         b.saveAndRelease(Fixtures.played(onTwo, 5)).join();
         CharacterRow again = b.loadForLogin("Alice").join().orElseThrow().row();
         assertEquals(125, again.x());
         assertEquals(Rows.describe(again), Rows.describe(b.claim(again).join().orElseThrow()));
-        assertEquals(3, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(3, Pg.one(url, "SELECT epoch FROM game_sessions"));
         assertTrue(b.claim(fresh).join().isEmpty());
     }
 
@@ -116,9 +116,9 @@ class SessionsTest {
     void a_held_session_is_refused_on_its_own_world_too() {
         CharacterRow loaded = a.load("Alice").join().orElseThrow();
         CharacterRow first = a.claim(loaded).join().orElseThrow();
-        long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+        long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
         assertTrue(a.claim(loaded).join().isEmpty());
-        assertEquals(epoch, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(epoch, Pg.one(url, "SELECT epoch FROM game_sessions"));
         a.save(Fixtures.played(first, 1)).join();
         assertTrue(b.claim(b.load("Alice").join().orElseThrow()).join().isEmpty());
         a.saveAndRelease(Fixtures.played(first, 2)).join();
@@ -134,17 +134,17 @@ class SessionsTest {
     @Test
     void a_rename_moves_a_free_sessions_epoch_and_keeps_a_held_ones() {
         CharacterRow onOne = a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
-        long held = Pg.one(url, "SELECT epoch FROM sessions");
+        long held = Pg.one(url, "SELECT epoch FROM game_sessions");
         long alice = fastrsc.server.login.Logins.usernameToHash("Alice");
         a.rename(new fastrsc.server.persist.CharacterStore.Rename(onOne.id(), "Alice", "Alicia", "Alice", alice, 1, 0, "staff", ""),
                 fastrsc.server.persist.CharacterStore.Renaming.atLogout(a.epochOf(alice)), null).join();
-        assertEquals(held, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(held, Pg.one(url, "SELECT epoch FROM game_sessions"));
         a.saveAndRelease(Fixtures.played(onOne, 1)).join();
         CharacterRow read = b.loadForLogin("Alicia").join().orElseThrow().row();
         a.rename(new fastrsc.server.persist.CharacterStore.Rename(read.id(), "Alicia", "Alyx", "Alicia",
                 fastrsc.server.login.Logins.usernameToHash("Alicia"), 1, 0, "staff", ""), fastrsc.server.persist.CharacterStore.Renaming.offline(),
                 null).join();
-        assertEquals(held + 1, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(held + 1, Pg.one(url, "SELECT epoch FROM game_sessions"));
         assertInstanceOf(IllegalStateException.class, failure(b.claim(read)));
         CharacterRow claimed = b.claim(b.loadForLogin("Alyx").join().orElseThrow().row()).join().orElseThrow();
         assertEquals("Alyx", claimed.username());
@@ -154,12 +154,12 @@ class SessionsTest {
     /** One identity is never online in two realms either. */
     @Test
     void one_session_across_realms() {
-        WorldNode cabbage = deployment.register(3, "Three", Fixtures.CABBAGE, false);
-        try (PgCharacterStore c = new PgCharacterStore(cabbage, Fixtures.defaults(), 2)) {
+        WorldNode kimchi = deployment.register(3, "Three", Fixtures.KIMCHI, false);
+        try (PgCharacterStore c = new PgCharacterStore(kimchi, Fixtures.defaults(), 2)) {
             a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
             assertTrue(c.claim(c.load("Alice").join().orElseThrow()).join().isEmpty());
         } finally {
-            cabbage.close();
+            kimchi.close();
         }
     }
 
@@ -171,7 +171,7 @@ class SessionsTest {
         stale(1);
         CharacterRow onTwo = b.claim(b.load("Alice").join().orElseThrow()).join().orElseThrow();
         assertEquals(121, onTwo.x());
-        assertEquals(2, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(2, Pg.one(url, "SELECT epoch FROM game_sessions"));
         b.save(Fixtures.played(onTwo, 2)).join();
         assertInstanceOf(SessionLost.class, failure(a.save(Fixtures.played(onOne, 3))));
         assertInstanceOf(SessionLost.class, failure(a.saveMaxSkill(onOne.id(), 0, 99)));
@@ -194,7 +194,7 @@ class SessionsTest {
         assertEquals(List.of(), two.heartbeat());
         stale(1);
         assertEquals(List.of(1), two.heartbeat());
-        assertFalse(Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL") > 0);
+        assertFalse(Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL") > 0);
         CharacterRow onTwo = b.claim(b.load("Alice").join().orElseThrow()).join().orElseThrow();
         assertEquals(Rows.describe(saved), Rows.describe(onTwo));
         assertEquals(List.of(), one.heartbeat());
@@ -208,8 +208,8 @@ class SessionsTest {
     @Test
     void a_world_number_is_one_boot_at_a_time() {
         CharacterRow onOne = a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
-        assertThrows(Deployment.WorldRunning.class, () -> deployment.register(1, "One", Fixtures.AUTHENTIC, false));
-        WorldNode again = deployment.register(1, "One", Fixtures.AUTHENTIC, true);
+        assertThrows(Deployment.WorldRunning.class, () -> deployment.register(1, "One", Fixtures.RADIUM, false));
+        WorldNode again = deployment.register(1, "One", Fixtures.RADIUM, true);
         try (PgCharacterStore fresh = new PgCharacterStore(again, Fixtures.defaults(), 2)) {
             assertEquals(List.of(), one.heartbeat());
             assertTrue(one.fenced());
@@ -248,9 +248,9 @@ class SessionsTest {
         try (Proxied far = new Proxied()) {
             CharacterRow loaded = far.store.loadForLogin("Alice").join().orElseThrow().row();
             lostClaim(far, loaded);
-            long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+            long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
             CharacterRow back = far.store.claim(far.store.loadForLogin("Alice").join().orElseThrow().row()).join().orElseThrow();
-            assertEquals(epoch + 1, Pg.one(url, "SELECT epoch FROM sessions"));
+            assertEquals(epoch + 1, Pg.one(url, "SELECT epoch FROM game_sessions"));
             assertEquals(epoch + 1, Pg.one(url, "SELECT holder FROM characters"));
             assertEquals(Rows.describe(loaded), Rows.describe(back));
             CharacterRow last = Fixtures.played(back, 3);
@@ -268,11 +268,11 @@ class SessionsTest {
     void a_session_held_here_with_its_answer_lost_is_refused_to_other_worlds() throws Exception {
         try (Proxied far = new Proxied()) {
             lostClaim(far, far.store.load("Alice").join().orElseThrow());
-            long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+            long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
             assertTrue(a.claim(a.load("Alice").join().orElseThrow()).join().isEmpty());
             assertTrue(b.claim(b.loadForLogin("Alice").join().orElseThrow().row()).join().isEmpty());
-            assertEquals(epoch, Pg.one(url, "SELECT epoch FROM sessions"));
-            assertEquals(3, Pg.one(url, "SELECT world FROM sessions"));
+            assertEquals(epoch, Pg.one(url, "SELECT epoch FROM game_sessions"));
+            assertEquals(3, Pg.one(url, "SELECT world FROM game_sessions"));
             CharacterRow back = far.store.claim(far.store.load("Alice").join().orElseThrow()).join().orElseThrow();
             assertTrue(a.claim(a.load("Alice").join().orElseThrow()).join().isEmpty());
             far.store.saveAndRelease(Fixtures.played(back, 2)).join();
@@ -297,7 +297,7 @@ class SessionsTest {
         assertTrue(a.claim(loaded).join().isEmpty());
         saved.join();
         released.join();
-        assertEquals(1, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(1, Pg.one(url, "SELECT epoch FROM game_sessions"));
         assertEquals(Rows.describe(last), Rows.describe(a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow()));
     }
 
@@ -308,14 +308,14 @@ class SessionsTest {
     @Test
     void a_release_that_failed_leaves_the_session_to_be_taken_back() throws Exception {
         CharacterRow onOne = a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
-        stallOnce("sessions");
+        stallOnce("game_sessions");
         CompletableFuture<Void> release = a.release(onOne.id());
         stalled();
         Pg.exec(url, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE wait_event = 'PgSleep'");
         assertThrows(CompletionException.class, release::join);
-        assertEquals(1, Pg.one(url, "SELECT world FROM sessions"));
+        assertEquals(1, Pg.one(url, "SELECT world FROM game_sessions"));
         assertTrue(a.claim(a.load("Alice").join().orElseThrow()).join().isPresent());
-        assertEquals(2, Pg.one(url, "SELECT epoch FROM sessions"));
+        assertEquals(2, Pg.one(url, "SELECT epoch FROM game_sessions"));
     }
 
     /**
@@ -329,18 +329,18 @@ class SessionsTest {
             List<String> lines = new CopyOnWriteArrayList<>();
             far.node.log(lines::add);
             lostClaim(far, far.store.loadForLogin("Alice").join().orElseThrow().row());
-            long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+            long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
             assertTrue(b.claim(b.load("Alice").join().orElseThrow()).join().isEmpty());
             beat(far.node, far.store);
-            assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"));
+            assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"));
             assertEquals(0, Pg.one(url, "SELECT holder FROM characters"));
-            assertEquals(epoch, Pg.one(url, "SELECT epoch FROM sessions"));
+            assertEquals(epoch, Pg.one(url, "SELECT epoch FROM game_sessions"));
             assertEquals(1, lines.stream().filter(l -> l.startsWith("released the session of Alice at epoch " + epoch)).count(),
                     lines.toString());
             CharacterRow onTwo = b.claim(b.load("Alice").join().orElseThrow()).join().orElseThrow();
             assertFalse(far.node.fenced());
             beat(far.node, far.store);
-            assertEquals(2, Pg.one(url, "SELECT world FROM sessions"));
+            assertEquals(2, Pg.one(url, "SELECT world FROM game_sessions"));
             b.saveAndRelease(Fixtures.played(onTwo, 1)).join();
         }
     }
@@ -352,14 +352,14 @@ class SessionsTest {
     @Test
     void a_session_whose_release_failed_is_released_at_the_next_beat() throws Exception {
         CharacterRow onOne = a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
-        stallOnce("sessions");
+        stallOnce("game_sessions");
         CompletableFuture<Void> release = a.release(onOne.id());
         stalled();
         Pg.exec(url, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE wait_event = 'PgSleep'");
         assertThrows(CompletionException.class, release::join);
         assertTrue(b.claim(b.load("Alice").join().orElseThrow()).join().isEmpty());
         beat(one, a);
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"));
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"));
         assertTrue(b.claim(b.load("Alice").join().orElseThrow()).join().isPresent());
     }
 
@@ -372,9 +372,9 @@ class SessionsTest {
         try (Proxied far = new Proxied()) {
             lostClaim(far, far.store.loadForLogin("Alice").join().orElseThrow().row());
             CharacterRow back = far.store.claim(far.store.loadForLogin("Alice").join().orElseThrow().row()).join().orElseThrow();
-            long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+            long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
             beat(far.node, far.store);
-            assertEquals(3, Pg.one(url, "SELECT world FROM sessions"));
+            assertEquals(3, Pg.one(url, "SELECT world FROM game_sessions"));
             assertEquals(epoch, Pg.one(url, "SELECT holder FROM characters"));
             far.store.save(Fixtures.played(back, 1)).join();
             assertTrue(b.claim(b.load("Alice").join().orElseThrow()).join().isEmpty());
@@ -392,7 +392,7 @@ class SessionsTest {
     void a_released_doubtful_session_takes_staff_edits_and_a_rename_without_a_login(@TempDir Path dir) throws Exception {
         CharacterRow first = a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
         a.saveAndRelease(Fixtures.played(first, 1)).join();
-        Accounts accounts = new Accounts(deployment, Map.of(Fixtures.AUTHENTIC, Accounts.RealmRules.DEFAULT, Fixtures.CABBAGE,
+        Accounts accounts = new Accounts(deployment, Map.of(Fixtures.RADIUM, Accounts.RealmRules.DEFAULT, Fixtures.KIMCHI,
                 Accounts.RealmRules.DEFAULT), () -> null, id -> null, dir, System::currentTimeMillis);
         try (Proxied far = new Proxied()) {
             lostClaim(far, far.store.loadForLogin("Alice").join().orElseThrow().row());
@@ -420,11 +420,11 @@ class SessionsTest {
             CharacterRow held = far.store.claim(far.store.load("Alice").join().orElseThrow()).join().orElseThrow();
             CharacterRow last = Fixtures.played(held, 3);
             lostFinalSave(far, last);
-            long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+            long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
             CharacterRow later = Fixtures.played(held, 4);
             far.store.saveAndRelease(later).join();
-            assertEquals(epoch, Pg.one(url, "SELECT epoch FROM sessions"));
-            assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"));
+            assertEquals(epoch, Pg.one(url, "SELECT epoch FROM game_sessions"));
+            assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"));
             assertEquals(0, Pg.one(url, "SELECT holder FROM characters"));
             assertEquals(Rows.describe(later), Rows.describe(b.claim(b.load("Alice").join().orElseThrow()).join().orElseThrow()));
         }
@@ -442,7 +442,7 @@ class SessionsTest {
             CharacterRow held = far.store.claim(far.store.load("Alice").join().orElseThrow()).join().orElseThrow();
             lostFinalSave(far, Fixtures.played(held, 3));
             assertTrue(b.claim(b.load("Alice").join().orElseThrow()).join().isEmpty(), "another world's claim, the answer lost");
-            assertEquals(3, Pg.one(url, "SELECT world FROM sessions"));
+            assertEquals(3, Pg.one(url, "SELECT world FROM game_sessions"));
             CharacterRow later = Fixtures.played(held, 4);
             far.store.saveAndRelease(later).join();
             assertEquals(Rows.describe(later), Rows.describe(b.claim(b.load("Alice").join().orElseThrow()).join().orElseThrow()));
@@ -495,7 +495,7 @@ class SessionsTest {
             assertEquals(seq, Pg.one(url, "SELECT save_seq FROM characters"), "the second did not land");
             CharacterRow last = Fixtures.played(held, 5);
             far.store.saveAndRelease(last).join();
-            assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"));
+            assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"));
             assertEquals(Rows.describe(last), Rows.describe(b.claim(b.load("Alice").join().orElseThrow()).join().orElseThrow()));
         }
     }
@@ -533,7 +533,7 @@ class SessionsTest {
         Proxied() throws java.io.IOException {
             proxy = new TcpProxy(Pg.server().getPort());
             deployment = Fixtures.pg(Pg.url(proxy.port(), url.substring(url.lastIndexOf('/') + 1)), "far", Endpoint.Mode.STEPPED);
-            node = deployment.register(3, "Three", Fixtures.AUTHENTIC, false);
+            node = deployment.register(3, "Three", Fixtures.RADIUM, false);
             store = new PgCharacterStore(node, Fixtures.defaults(), 2);
         }
 
@@ -551,12 +551,12 @@ class SessionsTest {
      * fails as the connection lost while its commit lands.
      */
     private void lostClaim(Proxied far, CharacterRow loaded) throws InterruptedException {
-        stallOnce("sessions");
+        stallOnce("game_sessions");
         CompletableFuture<Optional<CharacterRow>> claim = far.store.claim(loaded);
         stalled();
         far.proxy.partition();
         assertTrue(Database.connectionLost(assertThrows(CompletionException.class, claim::join)));
-        until(() -> Pg.one(url, "SELECT count(*) FROM sessions WHERE world = 3") == 1, "the claim lands");
+        until(() -> Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world = 3") == 1, "the claim lands");
         far.proxy.heal();
     }
 

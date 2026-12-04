@@ -4,7 +4,6 @@ import com.aposbot.handler.CameraHandler;
 import com.aposbot.handler.KeyboardHandler;
 import com.aposbot.handler.MouseHandler;
 import com.aposbot.Constants;
-import com.aposbot.LauncherLogin;
 
 import javax.script.Invocable;
 import java.awt.*;
@@ -46,9 +45,12 @@ public class Extension extends client implements IClient {
 		client.il[237] = "Welcome to @cya@APOS @whi@v3.0.0";
 		client.il[65] = "Please enter your username";
 
-		Extension.modulus = LauncherLogin.world() ? LauncherLogin.modulus() : new BigInteger(Constants.RSAKEY_URANIUM_MEMB);
-		Extension.exponent = LauncherLogin.world() ? LauncherLogin.exponent() : new BigInteger(Constants.RSAEXPONENT_URANIUM_MEMB);
+		Extension.modulus = new BigInteger(Constants.RSA_MODULUS);
+		Extension.exponent = new BigInteger(Constants.RSA_EXPONENT);
 
+		// first, so a press on the login screen's world list is consumed before MouseHandler passes it on
+		instance.addMouseListener(LoginWorlds.MOUSE);
+		instance.addMouseMotionListener(LoginWorlds.MOUSE);
 		instance.addMouseListener(MouseHandler.getInstance());
 		instance.addMouseMotionListener(MouseHandler.getInstance());
 		instance.addMouseWheelListener(MouseHandler.getInstance());
@@ -522,6 +524,11 @@ public class Extension extends client implements IClient {
 		getScreen().xb = true;
 		getScreen().a(str, x, y, colour, false, font);
 		getScreen().xb = orig;
+	}
+
+	/** {@code str}'s width in {@code font}, as {@link #drawString} draws it (Jagex's text width; its second argument a guard over 67). */
+	int stringWidth(final String str, final int font) {
+		return getScreen().a(font, 100, str);
 	}
 
 	@Override

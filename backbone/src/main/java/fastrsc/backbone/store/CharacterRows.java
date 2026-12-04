@@ -27,17 +27,14 @@ public final class CharacterRows {
 
     private CharacterRows() {}
 
-    /**
-     * The cache keys that are the account's, not the character's (docs/account-changes.md §2.4): a character's load
-     * takes them from its account's row, and no save writes them.
-     */
-    public static final Set<String> ACCOUNT_KEYS = fastrsc.server.persist.CharacterStore.ACCOUNT_KEYS;
-
     /** The players table's appearance defaults (core.sqlite:238-260), a character made before its appearance is set. */
     public static final CharacterRow.Appearance NEW_APPEARANCE = new CharacterRow.Appearance(2, 8, 14, 0, 1, 2, true);
 
-    /** The characters' columns a read selects, from {@code c}, in {@link #character}'s order; the bank's after them. */
-    static final String COLUMNS = "c.id, c.created_ws, c.last_login_ws, c.last_ip, c.hair_colour, c.top_colour, c.trouser_colour,"
+    /**
+     * The characters' columns a read selects, from {@code c}, in {@link #character}'s order, but the creation time, which
+     * is the account's ({@code a}); the bank's after them.
+     */
+    static final String COLUMNS = "c.id, a.created_ws, c.last_login_ws, c.last_ip, c.hair_colour, c.top_colour, c.trouser_colour,"
             + " c.skin_colour, c.head_sprite, c.body_sprite, c.male, c.block_chat, c.block_private, c.block_trade, c.block_duel,"
             + " c.camera_auto, c.one_mouse, c.sound_off, c.iron_mode, c.iron_restriction, c.iron_hc_death, c.exp_capped,"
             + " c.cache_key, c.cache_type, c.cache_value, c.quest_id, c.quest_stage, c.kill_npc, c.kill_count, c.eq_slot,"
@@ -69,26 +66,40 @@ public final class CharacterRows {
 
     /**
      * The account's columns a read selects, from the account {@code a} and its user {@code u} ({@link #ACCOUNTS}), in
-     * {@link Account#read}'s order: the password, the ban, the rank and the account-level keys are the user's.
+     * {@link Account#read}'s order: the password, the ban, the rank and the flags are the user's.
      */
     static final String ACCOUNT_COLUMNS = "a.id, a.username, u.password, u.password_salt, u.banned_until_ms, u.rank, a.version,"
-            + " a.former_name, u.cache_key, u.cache_type, u.cache_value";
+            + " a.former_name, u.mute_until_ms, u.global_mute_until_ms, u.shadow_mute, u.map_hidden";
+
+    /** The user {@code u}'s flags' columns, in {@link #flags}'s order. */
+    public static final String USER_FLAGS = "u.mute_until_ms, u.global_mute_until_ms, u.shadow_mute, u.map_hidden";
 
     /** The accounts as {@code a} with each one's user as {@code u}, what {@link #ACCOUNT_COLUMNS} reads from. */
     public static final String ACCOUNTS = "accounts a JOIN users u ON u.id = a.user_id";
 
     /** How many columns {@link #ACCOUNT_COLUMNS} names. */
-    static final int ACCOUNT_COLUMN_COUNT = 11;
+    static final int ACCOUNT_COLUMN_COUNT = 12;
 
     /** An account as a read sees it: what a load takes into its character, and the login's data. */
     public record Account(long id, String username, String password, String salt, long banned, int rank, long version,
-            String formerName, Map<String, Object> cache) {
+            String formerName, fastrsc.server.persist.CharacterStore.UserFlags flags) {
 
         /** {@link #ACCOUNT_COLUMNS} from {@code at}. */
         static Account read(Connection c, ResultSet rs, int at, CacheKeys keys) throws SQLException {
             return new Account(rs.getLong(at), rs.getString(at + 1), rs.getString(at + 2), rs.getString(at + 3), rs.getLong(at + 4),
-                    rs.getInt(at + 5), rs.getLong(at + 6), rs.getString(at + 7), CharacterRows.cache(c, rs, at + 8, keys));
+                    rs.getInt(at + 5), rs.getLong(at + 6), rs.getString(at + 7), CharacterRows.flags(rs, at + 8));
         }
+    }
+
+    /** {@link #USER_FLAGS} from {@code at}. */
+    public static fastrsc.server.persist.CharacterStore.UserFlags flags(ResultSet rs, int at) throws SQLException {
+        long mute = rs.getLong(at);
+        Long muteExpires = rs.wasNull() ? null : mute;
+        long global = rs.getLong(at + 1);
+        Long globalMute = rs.wasNull() ? null : global;
+        boolean shadow = rs.getBoolean(at + 2);
+        Boolean shadowMute = rs.wasNull() ? null : shadow;
+        return new fastrsc.server.persist.CharacterStore.UserFlags(muteExpires, globalMute, shadowMute, rs.getBoolean(at + 3));
     }
 
     /** A character as one read sees it: its row, the save sequence it was read at, and its account's socials' parts. */
@@ -96,10 +107,10 @@ public final class CharacterRows {
 
     /**
      * The character's columns of a read from {@code at} ({@link #COLUMNS}), with its account's {@code account} fields and
-     * socials: the row a load returns, its group the account's rank and its cache the character's keys with the account's.
+     * socials: the row a load returns, its group the account's rank and its user's flags with it.
      */
     static Stored character(Connection c, ResultSet rs, int at, Account account, List<CharacterRow.Friend> friends,
-            List<CharacterRow.Ignore> ignores, int presetsAt, long recoveryChangeSet, CacheKeys keys) throws SQLException {
+            List<CharacterRow.Ignore> ignores, int presetsAt, CacheKeys keys) throws SQLException {
         long id = rs.getLong(at);
         CharacterRow.Appearance appearance = new CharacterRow.Appearance(rs.getInt(at + 4), rs.getInt(at + 5), rs.getInt(at + 6),
                 rs.getInt(at + 7), rs.getInt(at + 8), rs.getInt(at + 9), rs.getBoolean(at + 10));
@@ -109,7 +120,6 @@ public final class CharacterRows {
         CharacterRow.IronMan ironMan = rs.wasNull() ? null : new CharacterRow.IronMan(rs.getInt(at + 18), rs.getInt(at + 19), rs.getInt(at + 20));
         long[] expCaps = longsOrNull(rs, at + 21);
         Map<String, Object> cache = cache(c, rs, at + 22, keys);
-        cache.putAll(account.cache());
         // Quests in the order they were saved and kill counts in the order first put, which a login puts them back in.
         Map<Integer, Integer> quests = pairs(ints(rs, at + 25), ints(rs, at + 26));
         Map<Integer, Integer> kills = pairs(ints(rs, at + 27), ints(rs, at + 28));
@@ -135,7 +145,7 @@ public final class CharacterRows {
         CharacterRow row = new CharacterRow(id, account.username(), account.password(), account.rank(), rs.getInt(at + 47),
                 rs.getInt(at + 48), rs.getLong(at + 1), rs.getLong(at + 2), rs.getString(at + 3), rs.getInt(at + 46), rs.getInt(at + 45),
                 rs.getInt(at + 41), level, max, xp, inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan,
-                friends, ignores, presets, expCaps, account.version(), account.banned(), recoveryChangeSet);
+                friends, ignores, presets, expCaps, account.version(), account.banned(), account.flags());
         return new Stored(row, seq);
     }
 
@@ -343,25 +353,23 @@ public final class CharacterRows {
      * Inserts the character {@code row} of the account in the realm, its bank row with it, and returns its id. The
      * account's friends and ignores are the account's, written apart ({@link Batch#socials}).
      */
-    public static long insert(Connection c, long account, short realm, CharacterRow row, String creationIp, long holder, CacheKeys keys)
+    public static long insert(Connection c, long account, short realm, CharacterRow row, long holder, CacheKeys keys)
             throws SQLException {
         Map<String, Object> cache = characterCache(row.cache());
         keys.add(cache.keySet());
         long id;
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO characters (account_id, realm, holder, created_ws, creation_ip,"
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO characters (account_id, realm, holder,"
                 + " last_login_ws, last_ip, hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male,"
                 + " block_chat, block_private, block_trade, block_duel, camera_auto, one_mouse, sound_off, iron_mode, iron_restriction,"
                 + " iron_hc_death, exp_capped, cache_key, cache_type, cache_value, quest_id, quest_stage, kill_npc, kill_count, eq_slot,"
                 + " eq_item, eq_amount, eq_noted, eq_worn, inv_item, inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp,"
                 + " quest_points, pk_kills, pk_deaths, npc_kills, combat_style, fatigue, x, y) VALUES ("
-                + "?, ".repeat(51) + "?)"
+                + "?, ".repeat(49) + "?)"
                 + " RETURNING id")) {
             int i = 1;
             p.setLong(i++, account);
             p.setShort(i++, realm);
             p.setLong(i++, holder);
-            p.setLong(i++, row.createdAt());
-            p.setString(i++, creationIp);
             p.setLong(i++, row.lastLogin());
             p.setString(i++, row.lastIp());
             CharacterRow.Appearance a = row.appearance();
@@ -444,13 +452,14 @@ public final class CharacterRows {
     }
 
     /**
-     * {@code cache} without the account's keys, which the account row holds for every realm and only an account change
-     * writes ({@link AccountRows#change}), where upstream's save writes them with the player's cache
-     * (PlayerService.java:431-441): a deliberate deviation (design §2, D-account-state).
+     * {@code cache} without a key named as a user flag ({@link fastrsc.server.persist.CharacterStore.Flag#NAMES}), which
+     * the user's row holds for every realm and only an account change writes ({@link AccountRows#change}), where
+     * upstream's save writes the mutes with the player's cache (PlayerService.java:431-441):
+     * a deliberate deviation (design §2, D-account-state).
      */
     static Map<String, Object> characterCache(Map<String, Object> cache) {
         Map<String, Object> out = new TreeMap<>(cache);
-        out.keySet().removeAll(ACCOUNT_KEYS);
+        out.keySet().removeAll(fastrsc.server.persist.CharacterStore.Flag.NAMES);
         return out;
     }
 

@@ -29,8 +29,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The world map's sessions in {@code website_sessions}: the token a login hands out, of which only its hash is kept; the
- * sliding expiry and its cap; the logout; and the session's end at a ban, a password change or a change of group.
+ * The world map's sessions in {@code website_sessions}: the token a sign-in hands out, of which only its hash is kept;
+ * the sliding expiry and its cap; the logout; a ban and a game password change, which leave the session; and its end at
+ * a change of group.
  */
 class MapSessionsTest {
 
@@ -84,7 +85,7 @@ class MapSessionsTest {
     }
 
     private Accounts.MapSession login(String name, Accounts.MapPolicy policy) {
-        return accounts.mapLogin(name, "hunter22", "10.0.0.7", "Mozilla/5.0 test", policy);
+        return SignIns.of(accounts, name, "10.0.0.7", "Mozilla/5.0 test", policy);
     }
 
     @Test
@@ -106,7 +107,7 @@ class MapSessionsTest {
 
     @Test
     void a_login_hands_out_a_new_random_token_of_which_only_its_hash_is_kept() throws Exception {
-        Accounts.MapSession in = login("kestrel", STAFF);
+        Accounts.MapSession in = login("Kestrel", STAFF);
         assertTrue(in.token().matches("[A-Za-z0-9_-]{43}"), in.token());
         assertTrue(in.id().matches("[0-9a-f]{32}"), in.id());
         assertNotEquals(in.id(), in.token(), "the id logs name is not the credential");
@@ -137,7 +138,7 @@ class MapSessionsTest {
         assertNull(accounts.mapResolve(sha256(in.token()), STAFF), "nor its hash");
         assertEquals(2, query("SELECT id FROM website_sessions").size());
 
-        accounts.mapLogin("Kestrel", "hunter22", "p", "u".repeat(300), STAFF);
+        SignIns.of(accounts, "Kestrel", "p", "u".repeat(300), STAFF);
         assertEquals(List.of("256"), query("SELECT max(length(user_agent)) FROM website_sessions"), "a long User-Agent is cut, not refused");
     }
 
@@ -209,17 +210,13 @@ class MapSessionsTest {
     }
 
     @Test
-    void a_password_change_ends_every_session_of_the_account() throws Exception {
+    void a_game_password_change_leaves_every_session() throws Exception {
         Accounts.MapSession a = login("Kestrel", STAFF);
         Accounts.MapSession b = login("Kestrel", STAFF);
-        Accounts.MapSession joe = login("Plain Joe", EVERYONE);
         accounts.setPassword("Kestrel", "newpass1");
-        assertNull(accounts.mapResolve(a.token(), STAFF));
-        assertNull(accounts.mapResolve(b.token(), STAFF));
-        assertNotNull(accounts.mapResolve(joe.token(), EVERYONE), "another account's stays");
-        assertEquals(List.of(a.id() + " revoked: password changed", b.id() + " revoked: password changed"), ends());
-        assertNotNull(accounts.mapResolve(accounts.mapLogin("Kestrel", "newpass1", "p", null, STAFF).token(), STAFF),
-                "the new password logs in");
+        assertNotNull(accounts.mapResolve(a.token(), STAFF), "the game's password signs no one in to the website");
+        assertNotNull(accounts.mapResolve(b.token(), STAFF));
+        assertEquals(List.of(), ends());
     }
 
     @Test

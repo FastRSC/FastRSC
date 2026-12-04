@@ -1,0 +1,104 @@
+#!/bin/bash
+# gh-replays: the replay workflow on GitHub's runners (.github/workflows/replays.yml), from here.
+#
+#   gh-replays run [--tier full|quick] [--ref REF] [--shards N] [--no-authentic] [--no-watch]
+#       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does.
+#   gh-replays watch [RUN]
+#       Follows a run (default: the latest) until it ends.
+#   gh-replays fetch [RUN] [--out DIR]
+#       Downloads a run's encrypted shard logs (default: the latest finished run), decrypts them with the age key, and
+#       writes DIR (default $FASTRSC_DATA/gh-replays/<run>): shard-<n>.log, each shard's whole log, and report.txt,
+#       the run's rrec report as one (compare-verdicts.py reads it beside a pool run's). Prints the run's verdicts:
+#       the counts, and every recording that differs from the expected verdicts, by path. Exits 1 when any differs.
+#   gh-replays list
+#       The workflow's last runs.
+#
+# GH_REPLAYS_REPO is the repository (default FastRSC/FastRSC); FASTRSC_REPLAYS_KEY the age key
+# (default ~/.config/fastrsc-replays/age.key). Needs gh, logged in with Actions access, and age.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+REPO=${GH_REPLAYS_REPO:-FastRSC/FastRSC}
+KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
+WF=replays.yml
+
+die() { echo "gh-replays: $*" >&2; exit 1; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+latest() {  # latest [status]: the newest run's id, of that status if given
+  local q=(run list -R "$REPO" --workflow "$WF" -L 1 --json databaseId --jq '.[0].databaseId')
+  [ -n "${1:-}" ] && q+=(--status "$1")
+  gh "${q[@]}"
+}
+
+out_dir() {
+  local data=${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}
+  [ -d "$data" ] || data=$PWD/build
+  echo "$data/gh-replays/$1"
+}
+
+fetch() {
+  local run='' out=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) out=$2; shift 2 ;;
+      -*) usage ;;
+      *) run=$1; shift ;;
+    esac
+  done
+  [ -n "$run" ] || run=$(latest completed)
+  [ -n "$run" ] || die "no finished run of $WF"
+  [ -f "$KEY" ] || die "no age key at $KEY"
+  out=${out:-$(out_dir "$run")}
+  mkdir -p "$out"
+  local enc
+  enc=$(mktemp -d)
+  trap 'rm -rf "$enc"' RETURN
+  gh run download "$run" -R "$REPO" -p 'replays-shard-*' -D "$enc" || die "run $run has no shard logs to download"
+  local n=0 f
+  while IFS= read -r -d '' f; do
+    age -d -i "$KEY" -o "$out/$(basename "${f%.age}")" "$f"
+    n=$((n + 1))
+  done < <(find "$enc" -name 'shard-*.log.age' -print0)
+  [ "$n" -gt 0 ] || die "run $run: no shard logs"
+  echo "run $run: $(gh run view "$run" -R "$REPO" --json conclusion,headSha,event --jq '"\(.event), \(.conclusion), at \(.headSha[0:12])"')"
+  python3 "$here/gh-shard.py" combine "$out" "$out"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  run)
+    args=() watch=1
+    while [ $# -gt 0 ]; do
+      case $1 in
+        --tier) args+=(-f "tier=$2"); shift 2 ;;
+        --ref) args+=(-f "ref=$2"); shift 2 ;;
+        --shards) args+=(-f "shards=$2"); shift 2 ;;
+        --no-authentic) args+=(-f authentic=false); shift ;;
+        --no-watch) watch=0; shift ;;
+        *) usage ;;
+      esac
+    done
+    before=$(latest || true)
+    gh workflow run "$WF" -R "$REPO" --ref main "${args[@]}"
+    run=
+    for _ in $(seq 30); do
+      run=$(gh run list -R "$REPO" --workflow "$WF" --event workflow_dispatch -L 1 --json databaseId --jq '.[0].databaseId')
+      [ -n "$run" ] && [ "$run" != "$before" ] && break
+      run=
+      sleep 2
+    done
+    [ -n "$run" ] || die "the run did not show up; gh-replays list"
+    echo "run $run: $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+    [ "$watch" = 1 ] || exit 0
+    gh run watch "$run" -R "$REPO" --interval 30 || true
+    fetch "$run"
+    ;;
+  watch)
+    run=${1:-$(latest)}
+    gh run watch "$run" -R "$REPO" --interval 30 --exit-status
+    ;;
+  fetch) fetch "$@" ;;
+  list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  *) usage ;;
+esac

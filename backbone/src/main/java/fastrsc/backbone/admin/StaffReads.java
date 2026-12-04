@@ -50,7 +50,6 @@ public final class StaffReads {
     public static final String ACTION = "staff_read";
     static final long DAY = 86_400;
     private static final int MAX_PAGE = 500;
-    private static final int MAX_SEARCH = 100;
     /** How long either side of a report its two characters' lines are its evidence. */
     static final long EVIDENCE_WS = 300;
     /** How far before a report its two characters' trades with each other are looked for. */
@@ -87,19 +86,6 @@ public final class StaffReads {
     /** The world a session is held by, while that world is up with a fresh heartbeat. */
     public record Online(int world, String worldName) {}
 
-    /**
-     * A search's match: the account, what matched ({@code name}, {@code former_name}, {@code creation_ip},
-     * {@code last_ip}), the former name or the address that did, and the world it is online on, or null.
-     */
-    public record SearchHit(long accountId, String name, int group, String groupName, String matched, String formerName, String ip,
-            Online online, long userId) {}
-
-    /** A user a search matched by a login's name or the user's label: its logins and its accounts' names. */
-    public record UserHit(long id, String label, int rank, String groupName, List<LoginView> logins, List<String> accounts) {}
-
-    /** A search's answer: the accounts it matched, and the users it matched that none of those accounts is of. */
-    public record Found(List<SearchHit> accounts, List<UserHit> users) {}
-
     /** A user's provider login as staff see it: its subject id only for those who hold {@link Capability#USERS}. */
     public record LoginView(String provider, String subject, String username, String displayName, long linkedMs, long lastUsedMs) {}
 
@@ -111,19 +97,19 @@ public final class StaffReads {
      * world; its tile for those who hold {@link Capability#CHARACTER}, its last address for those who see addresses
      * (each null otherwise).
      */
-    public record PlayerCharacter(String realm, long id, int totalLevel, int combatLevel, int questPoints, Online online, long lastSeenMs,
+    public record PlayerCharacter(String realm, int totalLevel, int combatLevel, int questPoints, Online online, long lastSeenMs,
             Integer lastWorld, Integer x, Integer y, String lastIp) {}
 
     /** An account of the player's: its names, creation (its address for those who see addresses) and characters. */
-    public record PlayerAccount(long id, String name, long createdMs, String creationIp, List<Former> formerNames,
+    public record PlayerAccount(String name, long createdMs, String creationIp, List<Former> formerNames,
             List<PlayerCharacter> characters) {}
 
     /**
-     * A user as the player page shows it: its rank, ban and mute ends (0 none, -1 for good, else epoch ms), creation,
-     * game password set, online limit, logins and accounts.
+     * A user as the player page shows it: its handle, rank, ban and mute ends (0 none, -1 for good, else epoch ms),
+     * creation, online limit, logins and accounts.
      */
-    public record Player(long id, String label, int rank, String groupName, long bannedUntil, long muteExpires, long globalMute,
-            boolean gamePassword, long createdMs, Users.OnlineLimit onlineLimit, List<LoginView> logins, List<PlayerAccount> accounts) {}
+    public record Player(String handle, String label, int rank, String groupName, long bannedUntil, long muteExpires, long globalMute,
+            long createdMs, Users.OnlineLimit onlineLimit, List<LoginView> logins, List<PlayerAccount> accounts) {}
 
     public record CharacterView(String realm, long id, long lastLoginWs, String lastIp) {}
 
@@ -144,16 +130,33 @@ public final class StaffReads {
     public record Kills(int npc, int count) {}
 
     /** A character as its last save stored it, its save's time {@code savedAtMs} (0 never saved). */
-    public record StoredCharacter(String account, String realm, long id, int x, int y, int fatigue, int questPoints, int combatStyle,
+    public record StoredCharacter(String account, String realm, int x, int y, int fatigue, int questPoints, int combatStyle,
             List<Slot> inventory, List<Equipped> equipment, List<Slot> bank, List<Skill> skills, List<Quest> quests, List<Kills> kills,
             long savedAtMs, long lastLoginWs, String lastIp) {}
 
-    /** A staff row, the account it is about by its name now, its detail as the reader may see it. */
+    /**
+     * A staff row, the account it is about by its name now, its detail as the reader may see it, a user's id in it given
+     * as the user's handle and a character's left out ({@link #named}), and the handles of the user it is about and of its
+     * issuer's user.
+     */
     public record StaffRow(long id, long atMs, int world, Long accountId, String account, Long version, String issuer, Long issuerId,
-            String action, Map<String, Object> detail, String cursor, Long userId, Long issuerUserId) {}
+            String action, Map<String, Object> detail, String cursor, Long userId, Long issuerUserId, String user, String issuerUser) {}
 
     /** A page of rows, newest first, and the cursor of the next, null after the last. */
     public record Page<T>(List<T> rows, String next) {}
+
+    /**
+     * A character of a realm's list: its account, its user by handle and label and the user's rank, its combat level,
+     * when it was made and last logged in (epoch ms; 0 never), the world it is online on, or null, its last address
+     * for those who see addresses (null otherwise), and the former name the filter matched where its name did not (null
+     * otherwise).
+     */
+    public record ListedCharacter(String account, String user, String label, int rank, String groupName, int combatLevel, long createdMs,
+            long lastLoginMs, Online online, String lastIp, String formerName) {}
+
+    /** A provider login of the logins' list: its provider and names, its user by handle and label, when linked and last used. */
+    public record ListedLogin(String provider, String username, String displayName, String user, String label, long linkedMs,
+            long lastUsedMs) {}
 
     /** Upstream's report row, with the two characters' accounts' names now. */
     public record Report(long id, long atWs, int world, Long reporter, String reporterName, String reporterAccount, Long reported,
@@ -193,86 +196,6 @@ public final class StaffReads {
     public record LogResult(int lines, int days, String cursor, boolean cancelled, boolean timedOut) {}
 
     // ---- the reads ----
-
-    /**
-     * Accounts by name and former name, starting with {@code q}, by address for those who see addresses; and users by a
-     * login's name or their label, starting with {@code q}, but those whose accounts matched.
-     */
-    public Found search(StaffActor a, String q, int limit) {
-        int n = Math.clamp(limit, 1, MAX_SEARCH);
-        return read(a, "search", Capability.SEARCH, args("q", q, "limit", n), (c, v, audit) -> {
-            String query = arg("q", q);
-            String like = like(query.toLowerCase(Locale.ROOT)) + "%";
-            // The address as the worlds write it, so any form of it finds the rows that hold it.
-            String ip = v.ips() ? fastrsc.server.net.ClientAddresses.canonical(query) : null;
-            boolean byIp = ip != null;
-            StringBuilder sql = new StringBuilder("SELECT m.id, m.username, u.rank, matched, former, ip, u.id FROM (SELECT a.id, a.username,"
-                    + " a.user_id, 'name' AS matched, NULL AS former, NULL AS ip FROM accounts a WHERE lower(a.username) LIKE ? ESCAPE '\\'"
-                    + " UNION ALL SELECT a.id, a.username, a.user_id, 'former_name', f.former_name, NULL FROM account_former_names f"
-                    + " JOIN accounts a ON a.id = f.account_id WHERE lower(f.former_name) LIKE ? ESCAPE '\\'");
-            if (byIp) {
-                sql.append(" UNION ALL SELECT a.id, a.username, a.user_id, 'creation_ip', NULL, a.creation_ip FROM accounts a"
-                        + " WHERE a.creation_ip = ? UNION ALL SELECT DISTINCT a.id, a.username, a.user_id, 'last_ip', NULL, ch.last_ip"
-                        + " FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE ch.last_ip = ?");
-            }
-            sql.append(") m JOIN users u ON u.id = m.user_id ORDER BY lower(username) = ? DESC, lower(username), matched LIMIT ?");
-            List<SearchHit> hits = new ArrayList<>();
-            List<Long> ids = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement(sql.toString())) {
-                int k = 1;
-                p.setString(k++, like);
-                p.setString(k++, like);
-                if (byIp) {
-                    p.setString(k++, ip);
-                    p.setString(k++, ip);
-                }
-                p.setString(k++, query.toLowerCase(Locale.ROOT));
-                p.setInt(k, n);
-                try (ResultSet rs = p.executeQuery()) {
-                    while (rs.next()) {
-                        ids.add(rs.getLong(1));
-                        hits.add(new SearchHit(rs.getLong(1), rs.getString(2), rs.getInt(3), group(rs.getInt(3)), rs.getString(4),
-                                rs.getString(5), v.ip(rs.getString(6)), null, rs.getLong(7)));
-                    }
-                }
-            }
-            Map<Long, Online> online = online(c, ids);
-            List<SearchHit> out = new ArrayList<>(hits.size());
-            for (SearchHit h : hits) {
-                out.add(new SearchHit(h.accountId(), h.name(), h.group(), h.groupName(), h.matched(), h.formerName(), h.ip(),
-                        online.get(h.accountId()), h.userId()));
-            }
-            Set<Long> had = new HashSet<>();
-            for (SearchHit h : out) {
-                had.add(h.userId());
-            }
-            List<UserHit> users = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT u.id, u.label, u.rank, ARRAY(SELECT username FROM accounts WHERE"
-                    + " user_id = u.id ORDER BY lower(username)) FROM users u WHERE u.id IN (SELECT user_id FROM user_logins WHERE"
-                    + " lower(username) LIKE ? ESCAPE '\\' OR lower(display_name) LIKE ? ESCAPE '\\') OR lower(u.label) LIKE ? ESCAPE '\\'"
-                    + " ORDER BY lower(u.label) = ? DESC, lower(u.label), u.id LIMIT ?")) {
-                p.setString(1, like);
-                p.setString(2, like);
-                p.setString(3, like);
-                p.setString(4, query.toLowerCase(Locale.ROOT));
-                p.setInt(5, n);
-                try (ResultSet rs = p.executeQuery()) {
-                    while (rs.next()) {
-                        if (!had.contains(rs.getLong(1))) {
-                            users.add(new UserHit(rs.getLong(1), rs.getString(2), rs.getInt(3), group(rs.getInt(3)), List.of(),
-                                    List.of((String[]) rs.getArray(4).getArray())));
-                        }
-                    }
-                }
-            }
-            List<UserHit> named = new ArrayList<>(users.size());
-            for (UserHit u : users) {
-                named.add(new UserHit(u.id(), u.label(), u.rank(), u.groupName(), logins(c, v, u.id()), u.accounts()));
-            }
-            audit.rows(out.size() + named.size());
-            return new Found(List.copyOf(out), List.copyOf(named));
-        });
-    }
 
     /**
      * A player: the user named by its id, or the user of the account named {@code account}, with its logins and its
@@ -328,15 +251,15 @@ public final class StaffReads {
                 for (Users.Character ch : o.characters()) {
                     Object[] w = where.get(ch.id());
                     Online online = ch.online() == null ? null : new Online(ch.online().world(), ch.online().worldName());
-                    characters.add(new PlayerCharacter(ch.realm(), ch.id(), ch.totalLevel(), ch.combatLevel(), ch.questPoints(), online,
+                    characters.add(new PlayerCharacter(ch.realm(), ch.totalLevel(), ch.combatLevel(), ch.questPoints(), online,
                             ch.lastSeenMs(), ch.lastWorld(), tiles && w != null ? (Integer) w[0] : null, tiles && w != null ? (Integer) w[1] : null,
                             w == null ? null : v.ip((String) w[2])));
                 }
-                owned.add(new PlayerAccount(o.id(), o.name(), o.createdMs(), v.ip(creationIp.get(o.id())),
+                owned.add(new PlayerAccount(o.name(), o.createdMs(), v.ip(creationIp.get(o.id())),
                         List.copyOf(former.getOrDefault(o.id(), List.of())), List.copyOf(characters)));
             }
             audit.rows(1).put("accounts", owned.size());
-            return new Player(u.id(), u.label(), u.rank(), u.groupName(), u.bannedUntil(), u.muteExpires(), u.globalMute(), u.gamePassword(),
+            return new Player(u.handle(), u.label(), u.rank(), u.groupName(), u.bannedUntil(), u.muteExpires(), u.globalMute(),
                     u.createdMs(), u.onlineLimit(), logins(c, v, id), List.copyOf(owned));
         });
     }
@@ -385,7 +308,7 @@ public final class StaffReads {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
-                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
             }
         }
@@ -466,7 +389,7 @@ public final class StaffReads {
                         bank.add(new Slot(bankItem[i], bankAmount[i], bankNoted[i], null));
                     }
                     audit.rows(1);
-                    return new StoredCharacter(rs.getString(2), rs.getString(3), rs.getLong(4), rs.getInt(5), rs.getInt(6), rs.getInt(7),
+                    return new StoredCharacter(rs.getString(2), rs.getString(3), rs.getInt(5), rs.getInt(6), rs.getInt(7),
                             rs.getInt(8), rs.getInt(9), inventory, equipment, bank, skills, quests, kills, rs.getLong(25), rs.getLong(26),
                             v.ip(rs.getString(27)));
                 }
@@ -534,6 +457,191 @@ public final class StaffReads {
             Page<StaffRow> page = staffRows(c, v, where.isEmpty() ? "true" : String.join(" AND ", where), binds, cursor, n);
             audit.rows(page.rows().size());
             return page;
+        });
+    }
+
+    /**
+     * Every character of {@code realm}, newest made first; where {@code name} is given, those of the accounts whose name
+     * or a former name starts with it, and for those who see addresses, of those made from it or with a character last
+     * logged in from it, where it is an address. Addresses for those who see addresses alone.
+     */
+    public Page<ListedCharacter> characters(StaffActor a, String realm, String name, String cursor, int limit) {
+        int n = Math.clamp(limit, 1, MAX_PAGE);
+        return read(a, "characters", Capability.SEARCH, args("realm", realm, "q", name, "cursor", cursor, "limit", n), (c, v, audit) -> {
+            String r = arg("realm", realm);
+            short id;
+            try (PreparedStatement p = c.prepareStatement("SELECT id FROM realms WHERE name = ?")) {
+                p.setString(1, r);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no realm is named " + r);
+                    }
+                    id = rs.getShort(1);
+                }
+            }
+            String starts = starts(name);
+            // The address as the worlds write it, so any form of it finds the rows that hold it.
+            String ip = starts != null && v.ips() ? fastrsc.server.net.ClientAddresses.canonical(name.strip()) : null;
+            List<Long> matched = starts == null ? null : matchedAccounts(c, starts, ip);
+            Match match = matched == null ? Match.ALL : matched.size() <= FEW_ACCOUNTS ? Match.FEW : Match.MANY;
+            long[] after = cursor == null ? null : cursor(cursor, 2);
+            List<ListedCharacter> rows = new ArrayList<>();
+            String last = null;
+            boolean more = false;
+            try (PreparedStatement p = c.prepareStatement(characterPage(match, ip != null, after != null))) {
+                int k = 1;
+                if (match != Match.ALL) {
+                    p.setString(k++, starts);
+                    p.setString(k++, starts);
+                }
+                if (match == Match.FEW) {
+                    p.setArray(k++, c.createArrayOf("bigint", matched.toArray()));
+                }
+                p.setDouble(k++, deployment.expiry().toMillis() / 1000.0);
+                p.setShort(k++, id);
+                if (match == Match.MANY) {
+                    p.setString(k++, starts);
+                    p.setString(k++, starts);
+                    if (ip != null) {
+                        p.setString(k++, ip);
+                        p.setString(k++, ip);
+                    }
+                }
+                if (after != null) {
+                    p.setLong(k++, after[0]);
+                    p.setLong(k++, after[1]);
+                }
+                p.setInt(k, n + 1);
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        if (rows.size() == n) {
+                            more = true;
+                            break;
+                        }
+                        last = rs.getLong(2) + ":" + rs.getLong(1);
+                        int world = rs.getInt(10);
+                        Online online = rs.wasNull() ? null : new Online(world, rs.getString(11));
+                        rows.add(new ListedCharacter(rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), group(rs.getInt(6)),
+                                accounts.users().combatLevel(r, Users.ints(rs.getArray(7))), rs.getLong(2) * 1000, rs.getLong(8) * 1000,
+                                online, v.ip(rs.getString(9)), rs.getString(12)));
+                    }
+                }
+            }
+            audit.rows(rows.size());
+            return new Page<>(List.copyOf(rows), more ? last : null);
+        });
+    }
+
+    /** Up to this many accounts matched, a page of their characters is taken by account; past it, by walking the realm's. */
+    static final int FEW_ACCOUNTS = 1_000;
+
+    /** How a page of {@link #characters} finds its rows: every character, those of a few accounts, or of many. */
+    enum Match {
+        ALL,
+        FEW,
+        MANY
+    }
+
+    /**
+     * The accounts a filter matches, by the name's pattern {@code starts} and, where given, the address {@code ip}; at most
+     * {@link #FEW_ACCOUNTS} and one more, the one more saying there are many.
+     */
+    private static List<Long> matchedAccounts(Connection c, String starts, String ip) throws SQLException {
+        List<Long> out = new ArrayList<>();
+        try (PreparedStatement p = c.prepareStatement("SELECT id FROM accounts WHERE lower(username) LIKE ? ESCAPE '\\'"
+                + " UNION SELECT account_id FROM account_former_names WHERE lower(former_name) LIKE ? ESCAPE '\\'"
+                + (ip == null ? "" : " UNION SELECT id FROM accounts WHERE creation_ip = ? UNION SELECT account_id FROM characters WHERE last_ip = ?")
+                + " LIMIT ?")) {
+            int k = 1;
+            p.setString(k++, starts);
+            p.setString(k++, starts);
+            if (ip != null) {
+                p.setString(k++, ip);
+                p.setString(k++, ip);
+            }
+            p.setInt(k, FEW_ACCOUNTS + 1);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getLong(1));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The statement of a page of {@link #characters}: its binds, in order, the name's pattern twice unless {@link
+     * Match#ALL} (the former name shown), the accounts matched where {@link Match#FEW}, the session expiry's seconds, the
+     * realm, the name's pattern twice and the address twice where {@code byIp} where {@link Match#MANY}, the cursor's two
+     * numbers where {@code after}, and the rows wanted. A few accounts' characters are taken by {@code characters
+     * (account_id, realm)} and sorted; every character's, or many accounts', are walked from the end of {@code
+     * accounts_created}, each account's character in the realm found by {@code characters (account_id, realm)},
+     * stopping at the page's last. A character was made with its account, so its account's creation time and id order
+     * the list and make the cursor. The planner cannot tell how many accounts a filter matches, so the count picks the
+     * statement. A character is online where its account's session is held by a live world of its realm, as {@link
+     * Users} counts it.
+     */
+    static String characterPage(Match match, boolean byIp, boolean after) {
+        return "SELECT a.id, a.created_ws, a.username, u.handle, u.label, u.rank, ch.skill_max, ch.last_login_ws, ch.last_ip, w.number,"
+                + " w.name, " + (match == Match.ALL ? "NULL" : "CASE WHEN lower(a.username) LIKE ? ESCAPE '\\' THEN NULL ELSE"
+                        + " (SELECT f.former_name FROM account_former_names f WHERE f.account_id = a.id AND lower(f.former_name) LIKE ?"
+                        + " ESCAPE '\\' ORDER BY f.ord DESC LIMIT 1) END")
+                + (match == Match.FEW ? " FROM unnest(?::bigint[]) m(id) JOIN characters ch ON ch.account_id = m.id" : " FROM characters ch")
+                + " JOIN accounts a ON a.id = ch.account_id JOIN users u ON u.id = a.user_id"
+                + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
+                + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
+                + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
+                + " WHERE ch.realm = ?"
+                + (match == Match.MANY ? " AND (lower(a.username) LIKE ? ESCAPE '\\'"
+                        + " OR a.id IN (SELECT account_id FROM account_former_names WHERE lower(former_name) LIKE ? ESCAPE '\\')"
+                        + (byIp ? " OR a.creation_ip = ? OR a.id IN (SELECT account_id FROM characters WHERE last_ip = ?)" : "") + ")" : "")
+                + (after ? " AND (a.created_ws, a.id) < (?, ?)" : "")
+                + " ORDER BY a.created_ws DESC, a.id DESC LIMIT ?";
+    }
+
+    /**
+     * Every provider login of every user, newest linked first, those whose username or display name, or whose user's
+     * label, starts with {@code name} where one is given; no provider's subject.
+     */
+    public Page<ListedLogin> userLogins(StaffActor a, String name, String cursor, int limit) {
+        int n = Math.clamp(limit, 1, MAX_PAGE);
+        return read(a, "user_logins", Capability.SEARCH, args("q", name, "cursor", cursor, "limit", n), (c, v, audit) -> {
+            String starts = starts(name);
+            long[] after = cursor == null ? null : cursor(cursor, 2);
+            List<ListedLogin> rows = new ArrayList<>();
+            String last = null;
+            boolean more = false;
+            try (PreparedStatement p = c.prepareStatement("SELECT l.id, l.linked_ms, l.provider, l.username, l.display_name, l.last_used_ms,"
+                    + " u.handle, u.label FROM user_logins l JOIN users u ON u.id = l.user_id WHERE true"
+                    + (starts == null ? "" : " AND (lower(l.username) LIKE ? ESCAPE '\\' OR lower(l.display_name) LIKE ? ESCAPE '\\'"
+                            + " OR lower(u.label) LIKE ? ESCAPE '\\')")
+                    + (after == null ? "" : " AND (l.linked_ms, l.id) < (?, ?)")
+                    + " ORDER BY l.linked_ms DESC, l.id DESC LIMIT ?")) {
+                int k = 1;
+                if (starts != null) {
+                    p.setString(k++, starts);
+                    p.setString(k++, starts);
+                    p.setString(k++, starts);
+                }
+                if (after != null) {
+                    p.setLong(k++, after[0]);
+                    p.setLong(k++, after[1]);
+                }
+                p.setInt(k, n + 1);
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        if (rows.size() == n) {
+                            more = true;
+                            break;
+                        }
+                        last = rs.getLong(2) + ":" + rs.getLong(1);
+                        rows.add(new ListedLogin(rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(7), rs.getString(8), rs.getLong(2),
+                                rs.getLong(6)));
+                    }
+                }
+            }
+            audit.rows(rows.size());
+            return new Page<>(List.copyOf(rows), more ? last : null);
         });
     }
 
@@ -887,7 +995,7 @@ public final class StaffReads {
     private long[] write(StaffActor a, Audit audit) {
         audit.detail.put("session", a.session());
         audit.detail.put("peer", a.peer());
-        return db.tx(c -> AccountRows.staffRow(c, 0, audit.account, a.name(), a.issuerAccount(), a.userId(), audit.user, ACTION,
+        return db.tx(c -> AccountRows.staffRow(c, 0, audit.account, a.name(), null, a.userId(), audit.user, ACTION,
                 Json.write(audit.detail)));
     }
 
@@ -923,11 +1031,13 @@ public final class StaffReads {
             throws SQLException {
         long[] after = cursor == null ? null : cursor(cursor, 2);
         String sql = "SELECT s.id, (extract(epoch FROM s.at) * 1000000)::bigint, s.world, s.account_id, a.username, s.version, s.issuer,"
-                + " s.issuer_id, s.action, s.detail::text, s.user_id, s.issuer_user_id FROM staff_actions s LEFT JOIN accounts a"
-                + " ON a.id = s.account_id WHERE " + where
+                + " s.issuer_id, s.action, s.detail::text, s.user_id, s.issuer_user_id, u.handle, iu.handle FROM staff_actions s"
+                + " LEFT JOIN accounts a ON a.id = s.account_id LEFT JOIN users u ON u.id = s.user_id LEFT JOIN users iu"
+                + " ON iu.id = s.issuer_user_id WHERE " + where
                 + (after == null ? "" : " AND (s.at, s.id) < (timestamptz 'epoch' + ? * interval '1 microsecond', ?)")
                 + " ORDER BY s.at DESC, s.id DESC LIMIT ?";
         List<StaffRow> rows = new ArrayList<>();
+        List<Map<String, Object>> details = new ArrayList<>();
         try (PreparedStatement p = c.prepareStatement(sql)) {
             int k = 1;
             for (Object b : binds) {
@@ -941,11 +1051,25 @@ public final class StaffReads {
             try (ResultSet rs = p.executeQuery()) {
                 while (rs.next()) {
                     long micros = rs.getLong(2);
+                    details.add(v.detail(map(rs.getString(10))));
                     rows.add(new StaffRow(rs.getLong(1), Math.floorDiv(micros, 1000), rs.getInt(3), (Long) rs.getObject(4), rs.getString(5),
-                            (Long) rs.getObject(6), rs.getString(7), (Long) rs.getObject(8), rs.getString(9), v.detail(map(rs.getString(10))),
-                            micros + ":" + rs.getLong(1), (Long) rs.getObject(11), (Long) rs.getObject(12)));
+                            (Long) rs.getObject(6), rs.getString(7), (Long) rs.getObject(8), rs.getString(9), null,
+                            micros + ":" + rs.getLong(1), (Long) rs.getObject(11), (Long) rs.getObject(12), rs.getString(13), rs.getString(14)));
                 }
             }
+        }
+        Set<Long> users = new HashSet<>();
+        Set<Long> accounts = new HashSet<>();
+        for (Map<String, Object> d : details) {
+            idsIn(d, USER_KEYS, users);
+            idsIn(d, ACCOUNT_KEYS, accounts);
+        }
+        Map<Long, String> handles = byId(c, "SELECT id, handle FROM users WHERE id = ANY (?)", users);
+        Map<Long, String> names = byId(c, "SELECT id, username FROM accounts WHERE id = ANY (?)", accounts);
+        for (int i = 0; i < rows.size(); i++) {
+            StaffRow r = rows.get(i);
+            rows.set(i, new StaffRow(r.id(), r.atMs(), r.world(), r.accountId(), r.account(), r.version(), r.issuer(), r.issuerId(),
+                    r.action(), named(details.get(i), handles, names), r.cursor(), r.userId(), r.issuerUserId(), r.user(), r.issuerUser()));
         }
         String next = null;
         if (rows.size() > n) {
@@ -953,6 +1077,111 @@ public final class StaffReads {
             next = rows.getLast().cursor();
         }
         return new Page<>(List.copyOf(rows), next);
+    }
+
+    /** A staff row's detail keys that hold a user's id, or a list of them: a number, or its digits as text. */
+    private static final Set<String> USER_KEYS = Set.of("user", "from_user", "to_user", "found");
+    /** A staff row's detail keys that hold an account's id as a number; as text they hold its name. */
+    private static final Set<String> ACCOUNT_KEYS = Set.of("account");
+    /**
+     * A staff row's detail keys that hold a character's or another row's id, or a read's cursor, which holds a row's id:
+     * the row names the account and the issuer already.
+     */
+    private static final Set<String> ROW_KEYS = Set.of("staff_character", "affected_character", "character", "id", "cursor", "before");
+
+    /** Whether {@code key} is a user lookup's query by a user's id: {@code q} in a detail with {@code by} {@code id}. */
+    private static boolean byId(Map<String, Object> detail, String key) {
+        return key.equals("q") && "id".equals(detail.get("by"));
+    }
+
+    /** The id {@code v} holds: a whole number, or one's digits; null for anything else. */
+    private static Long id(Object v) {
+        if (v instanceof Number n) {
+            return n.longValue();
+        }
+        if (v instanceof String t && !t.isEmpty() && t.length() < 19 && t.chars().allMatch(ch -> ch >= '0' && ch <= '9')) {
+            return Long.parseLong(t);
+        }
+        return null;
+    }
+
+    /** The ids {@code detail} holds under {@code keys}, at any depth, one or a list, added to {@code out}. */
+    @SuppressWarnings("unchecked")
+    private static void idsIn(Map<String, Object> detail, Set<String> keys, Set<Long> out) {
+        if (detail == null) {
+            return;
+        }
+        for (Map.Entry<String, Object> e : detail.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof Map<?, ?> m) {
+                idsIn((Map<String, Object>) m, keys, out);
+            } else if (keys == USER_KEYS && byId(detail, e.getKey()) && id(v) != null) {
+                out.add(id(v));
+            } else if (keys.contains(e.getKey())) {
+                for (Object x : v instanceof List<?> l ? l : java.util.Collections.singletonList(v)) {
+                    Long id = keys == ACCOUNT_KEYS && !(x instanceof Number) ? null : id(x);
+                    if (id != null) {
+                        out.add(id);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * {@code detail} with each user's id under {@link #USER_KEYS} given as that user's handle and each account's under
+     * {@link #ACCOUNT_KEYS} as its name now ({@code handles}, {@code names}; one gone since, null), and the keys of
+     * {@link #ROW_KEYS} left out.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> named(Map<String, Object> detail, Map<Long, String> handles, Map<Long, String> names) {
+        if (detail == null) {
+            return null;
+        }
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : detail.entrySet()) {
+            String k = e.getKey();
+            Object v = e.getValue();
+            if (ROW_KEYS.contains(k)) {
+                continue;
+            }
+            if (v instanceof Map<?, ?> m) {
+                out.put(k, named((Map<String, Object>) m, handles, names));
+            } else if (USER_KEYS.contains(k) && v instanceof List<?> l) {
+                List<Object> h = new ArrayList<>(l.size());
+                for (Object x : l) {
+                    Long id = id(x);
+                    h.add(id == null ? x : handles.get(id));
+                }
+                out.put(k, h);
+            } else if ((USER_KEYS.contains(k) || byId(detail, k)) && id(v) != null) {
+                out.put(k, handles.get(id(v)));
+            } else if (k.equals("by") && "id".equals(v)) {
+                out.put(k, "handle");
+            } else if (ACCOUNT_KEYS.contains(k) && v instanceof Number n) {
+                out.put(k, names.get(n.longValue()));
+            } else {
+                out.put(k, v);
+            }
+        }
+        return out;
+    }
+
+    /** {@code sql}'s second column by its first, for the ids {@code ids}, bound as its one array. */
+    private static Map<Long, String> byId(Connection c, String sql, Set<Long> ids) throws SQLException {
+        Map<Long, String> out = new HashMap<>();
+        if (ids.isEmpty()) {
+            return out;
+        }
+        try (PreparedStatement p = c.prepareStatement(sql)) {
+            p.setArray(1, c.createArrayOf("bigint", ids.toArray()));
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    out.put(rs.getLong(1), rs.getString(2));
+                }
+            }
+        }
+        return out;
     }
 
     // ---- reports ----
@@ -1324,25 +1553,6 @@ public final class StaffReads {
         }
     }
 
-    /** The worlds holding the accounts' sessions, those up with a fresh heartbeat alone. */
-    private Map<Long, Online> online(Connection c, List<Long> accounts) throws SQLException {
-        Map<Long, Online> out = new HashMap<>();
-        if (accounts.isEmpty()) {
-            return out;
-        }
-        try (PreparedStatement p = c.prepareStatement("SELECT s.account_id, s.world, w.name FROM sessions s JOIN worlds w ON w.number = s.world"
-                + " WHERE s.account_id = ANY (?) AND w.up AND w.instance = s.instance AND w.heartbeat > now() - make_interval(secs => ?)")) {
-            p.setArray(1, c.createArrayOf("bigint", accounts.toArray()));
-            p.setDouble(2, deployment.expiry().toMillis() / 1000.0);
-            try (ResultSet rs = p.executeQuery()) {
-                while (rs.next()) {
-                    out.put(rs.getLong(1), new Online(rs.getInt(2), rs.getString(3)));
-                }
-            }
-        }
-        return out;
-    }
-
     // ---- small things ----
 
     private static String group(int rank) {
@@ -1360,11 +1570,19 @@ public final class StaffReads {
         return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    /** A list's name filter as a pattern of the names it starts, lower case; null for none given. */
+    private static String starts(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        return like(arg("q", name).toLowerCase(Locale.ROOT)) + "%";
+    }
+
     /** A cursor's {@code parts} numbers, colon-separated; anything else is refused. */
     static long[] cursor(String cursor, int parts) {
         String[] f = cursor.split(":", -1);
         if (f.length != parts) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, "not a cursor: " + cursor);
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "not a cursor");
         }
         long[] out = new long[parts];
         try {
@@ -1372,7 +1590,7 @@ public final class StaffReads {
                 out[i] = Long.parseLong(f[i]);
             }
         } catch (NumberFormatException e) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, "not a cursor: " + cursor);
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "not a cursor");
         }
         return out;
     }

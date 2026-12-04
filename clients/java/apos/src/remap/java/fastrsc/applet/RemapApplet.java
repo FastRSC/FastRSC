@@ -20,8 +20,8 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
-import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
@@ -32,12 +32,11 @@ import org.objectweb.asm.tree.VarInsnNode;
  * other entries as they are: {@code RemapApplet <in.jar> <out.jar>}. The names alone change, so the code does what it
  * did; a class that never named {@code java.applet} is copied byte for byte.
  *
- * <p>In Jagex's game class ({@code client}), each {@code new Socket(InetAddress, int)}, the game's connection, becomes
- * {@code LauncherLogin.socket(InetAddress, int)} (APOS's {@code com.aposbot.LauncherLogin}), which opens the launcher's
- * WebSocket where it names one and that TCP socket otherwise.
- *
- * <p>Its login screen loses the password box ({@link #loginScreen}): FastRSC's worlds take the launcher's token in the
- * password's place, so OK, or Enter in the username box, logs in with {@code LauncherLogin.password("")}.
+ * <p>Jagex's game class ({@code client}) loses its login screen's password box ({@link #loginScreen}): OK, or Enter in
+ * the username box, logs in with the account's password, {@code LoginWorlds.password()} (APOS's); the login panel, once
+ * drawn, calls {@code LoginWorlds.drawHook()}, which draws the Worlds button's list over it; and its game connection,
+ * {@code new Socket(InetAddress, int)}, is {@code LoginWorlds.socket} ({@link #gameSocket}), which asks for the world
+ * chosen on it.
  */
 public final class RemapApplet {
 
@@ -83,7 +82,7 @@ public final class RemapApplet {
 
     private static final String GAME_CLASS = "client";
 
-    /** {@code bytes}, a class, with its {@code new Socket(InetAddress, int)} calls made {@code LauncherLogin.socket}. */
+    /** {@code bytes}, a class, with its {@code new Socket(InetAddress, int)} calls made {@code LoginWorlds.socket}. */
     static byte[] gameSocket(byte[] bytes) {
         ClassNode c = new ClassNode();
         new ClassReader(bytes).accept(c, 0);
@@ -106,7 +105,7 @@ public final class RemapApplet {
                 AbstractInsnNode next = i.getNext().getNext();
                 m.instructions.remove(i.getNext());
                 m.instructions.remove(i);
-                m.instructions.set(init, new MethodInsnNode(Opcodes.INVOKESTATIC, "com/aposbot/LauncherLogin", "socket",
+                m.instructions.set(init, new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginWorlds", "socket",
                         "(Ljava/net/InetAddress;I)Ljava/net/Socket;", false));
                 rewritten++;
                 i = next;
@@ -117,7 +116,7 @@ public final class RemapApplet {
         }
         ClassWriter w = new ClassWriter(0);
         c.accept(w);
-        System.out.println(GAME_CLASS + ": " + rewritten + " game sockets opened by LauncherLogin.socket");
+        System.out.println(GAME_CLASS + ": " + rewritten + " game sockets opened by LoginWorlds.socket");
         return w.toByteArray();
     }
 
@@ -127,13 +126,18 @@ public final class RemapApplet {
     /**
      * {@code bytes}, the game class, its login panel without the password row: the label, its box and its text field go,
      * and the field's index names the username's field instead. Enter in the username box no longer moves to the
-     * password's, so it reaches the login check, which then sends {@code LauncherLogin.password("")} for the password.
+     * password's, so it reaches the login check, which then sends {@code LoginWorlds.password()} for the password. The
+     * username's control is handed to {@code LoginWorlds.usernameControl(int)}, and the screen's reset for its showing (the
+     * box emptied) is preceded by {@code LoginWorlds.loginShowing()}, which notes the box's text, and followed by
+     * {@code LoginWorlds.loginShown()}, which fills it the first time and puts the noted text back after. The
+     * login panel's draw (its field, a byte, the panel's {@code (B)V} method) is followed by {@code LoginWorlds.drawHook()}.
      */
     static byte[] loginScreen(byte[] bytes) {
         ClassNode c = new ClassNode();
         new ClassReader(bytes).accept(c, 0);
         FieldInsnNode username = null;
         FieldInsnNode password = null;
+        FieldInsnNode panel = null;
         for (MethodNode m : c.methods) {
             for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
                 if (!(i instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETSTATIC && f.owner.equals(GAME_CLASS)
@@ -158,6 +162,11 @@ public final class RemapApplet {
                 }
                 password = (FieldInsnNode) field;
                 username = (FieldInsnNode) previous;
+                for (AbstractInsnNode p = i; p != null && panel == null; p = p.getPrevious()) {
+                    if (p instanceof FieldInsnNode put && put.getOpcode() == Opcodes.PUTFIELD && put.desc.startsWith("L")) {
+                        panel = put;
+                    }
+                }
                 for (AbstractInsnNode r = row.getNext(); r != field; ) {
                     AbstractInsnNode next = r.getNext();
                     if (r.getOpcode() >= 0) {
@@ -170,11 +179,39 @@ public final class RemapApplet {
                 alias.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 alias.add(new FieldInsnNode(Opcodes.GETFIELD, GAME_CLASS, username.name, username.desc));
                 m.instructions.insertBefore(field, alias);
+                InsnList hand = new InsnList();
+                hand.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                hand.add(new FieldInsnNode(Opcodes.GETFIELD, GAME_CLASS, username.name, username.desc));
+                hand.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginWorlds", "usernameControl", "(I)V", false));
+                m.instructions.insert(field, hand);
                 break;
             }
         }
-        if (password == null) {
+        if (password == null || panel == null) {
             throw new IllegalStateException(GAME_CLASS + " has no login panel");
+        }
+        int shown = 0;
+        for (MethodNode m : c.methods) {
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (isField(i, password) && i.getNext() instanceof LdcInsnNode l && "".equals(l.cst)) {
+                    AbstractInsnNode set = i.getNext();
+                    while (set != null && !(set instanceof MethodInsnNode)) {
+                        set = set.getNext();
+                    }
+                    if (set == null) {
+                        throw new IllegalStateException(GAME_CLASS + "'s login screen is not reset as expected");
+                    }
+                    m.instructions.insert(set, new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginWorlds", "loginShown", "()V",
+                            false));
+                    m.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginWorlds", "loginShowing", "()V",
+                            false));
+                    shown++;
+                    i = set;
+                }
+            }
+        }
+        if (shown != 1) {
+            throw new IllegalStateException(GAME_CLASS + "'s login screen is reset " + shown + " times, not once");
         }
         int enter = 0;
         int typed = 0;
@@ -199,9 +236,8 @@ public final class RemapApplet {
                 } else if (call.desc.equals("(II)Ljava/lang/String;") && arg != null && isField(arg.getPrevious(), password)) {
                     InsnList token = new InsnList();
                     token.add(new InsnNode(Opcodes.POP));
-                    token.add(new LdcInsnNode(""));
-                    token.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/aposbot/LauncherLogin", "password",
-                            "(Ljava/lang/String;)Ljava/lang/String;", false));
+                    token.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginWorlds", "password", "()Ljava/lang/String;",
+                            false));
                     AbstractInsnNode last = token.getLast();
                     m.instructions.insert(call, token);
                     i = last;
@@ -212,9 +248,24 @@ public final class RemapApplet {
         if (enter != 1 || typed != 1) {
             throw new IllegalStateException(GAME_CLASS + "'s login reads its fields " + enter + " and " + typed + " times, not once");
         }
+        int drawn = 0;
+        String panelClass = panel.desc.substring(1, panel.desc.length() - 1);
+        for (MethodNode m : c.methods) {
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (i.getOpcode() == Opcodes.GETFIELD && isField(i, panel) && i.getNext() instanceof IntInsnNode
+                        && i.getNext().getNext() instanceof MethodInsnNode d && d.getOpcode() == Opcodes.INVOKEVIRTUAL
+                        && d.owner.equals(panelClass) && d.desc.equals("(B)V")) {
+                    m.instructions.insert(d, new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginWorlds", "drawHook", "()V", false));
+                    drawn++;
+                }
+            }
+        }
+        if (drawn != 1) {
+            throw new IllegalStateException(GAME_CLASS + "'s login panel is drawn " + drawn + " times, not once");
+        }
         ClassWriter w = new ClassWriter(0);
         c.accept(w);
-        System.out.println(GAME_CLASS + ": the login screen's password box removed");
+        System.out.println(GAME_CLASS + ": the login screen's password box removed, its Worlds list drawn");
         return w.toByteArray();
     }
 

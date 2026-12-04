@@ -80,8 +80,7 @@ type logSettings struct {
 type config struct {
 	executablePath string
 	// userPath holds the user's own files: account files, scripts of their own and progress reports. It is the
-	// working directory when the fastrsc launcher starts the bot, there an account's own folder kept across
-	// versions; else executablePath.
+	// working directory, such as the folder the fastrsc launcher makes for it, kept across versions.
 	userPath        string
 	ServerSettings  *serverSettings  `toml:"server"`
 	OcrSettings     *ocrSettings     `toml:"ocr"`
@@ -127,6 +126,9 @@ func parseConfig(filePath string) {
 	}
 	settings.executablePath = ex
 	settings.userPath = ex
+	if wd, err := os.Getwd(); err == nil {
+		settings.userPath = wd
+	}
 }
 
 // scriptFile is the script named name: the user's own if userPath holds it, else the one installed.

@@ -149,3 +149,21 @@ export function customMinutes(typed: string): number | null {
 export function maySanction(viewer: number, target: number): boolean {
     return target === 10 || viewer < target;
 }
+
+/** The characters page's address: the realm, and the start of an account's name where one is given. */
+export function charactersHref(realm: string, q: string): string {
+    const p = new URLSearchParams({realm});
+    if (q.trim() !== "") p.set("q", q.trim());
+    return `/staff/characters?${p.toString()}`;
+}
+
+/** The logins page's address, with the start of a login's name where one is given. */
+export function loginsHref(q: string): string {
+    return q.trim() === "" ? "/staff/logins" : `/staff/logins?${new URLSearchParams({q: q.trim()}).toString()}`;
+}
+
+/** A player's page, by an account's name or the user's handle, showing `realm`'s characters where one is named. */
+export function playerHref(by: {account: string} | {user: string}, realm: string | null): string {
+    const base = "account" in by ? `/staff/p/${encodeURIComponent(by.account)}` : `/staff/u/${by.user}`;
+    return realm == null ? base : `${base}?${new URLSearchParams({realm}).toString()}`;
+}

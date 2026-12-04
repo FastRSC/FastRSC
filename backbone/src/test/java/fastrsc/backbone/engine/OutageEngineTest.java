@@ -91,7 +91,7 @@ class OutageEngineTest {
             }
             DeploymentConfig config = new DeploymentConfig(Database.Config.of(url, "postgres", null, "fastrsc").withPool(8)
                     .withTimeouts(Duration.ofSeconds(1), Duration.ofSeconds(5)), false, EXPIRY, Duration.ofSeconds(1),
-                    Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.AUTHENTIC, Fixtures.CABBAGE), worlds, Map.of(), "off");
+                    Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), worlds, Map.of(), "off");
             try (Worlds booted = Worlds.boot(config)) {
                 int one = booted.worlds().get(0).server().port();
                 int two = booted.worlds().get(1).server().port();
@@ -117,7 +117,7 @@ class OutageEngineTest {
 
                     // Back: the waiting saves are written, the logout's session freed with its save.
                     await(() -> one(url, "SELECT c.x" + of("leaver")) == 121, Duration.ofSeconds(30), "the leaver's final save");
-                    await(() -> one(url, "SELECT count(*) FROM sessions s JOIN accounts i ON i.id = s.account_id"
+                    await(() -> one(url, "SELECT count(*) FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                             + " WHERE i.username = 'leaver' AND s.world IS NULL") == 1, Duration.ofSeconds(10), "the leaver's session freed");
                     play(Duration.ofSeconds(3), other, stayer);
                     await(() -> one(url, "SELECT c.x" + of("stayer")) == 122, Duration.ofSeconds(20), "the stayer's autosave");
@@ -127,7 +127,7 @@ class OutageEngineTest {
                     for (Worlds.World w : booted.worlds()) {
                         assertFalse(w.node().fenced(), "world " + w.config().number() + " fenced");
                     }
-                    assertEquals(2, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"), "the two online hold theirs");
+                    assertEquals(2, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "the two online hold theirs");
                     // The bus: a private message across the worlds.
                     stayer.privateMessage("other", "still here");
                     assertNotNull(stayer.await(f -> f.opcode() == Client.MESSAGE_SENT, Duration.ofSeconds(10)), "sent");

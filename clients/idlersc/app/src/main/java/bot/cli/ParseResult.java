@@ -16,7 +16,6 @@ public class ParseResult {
   private int spellId = 0;
   private String customIp = "localhost";
   private int customPort = 43599;
-  private String serverAddress = "";
   private String scriptName = "";
   private boolean graphicsEnabled = true;
   private boolean render3DEnabled = true;
@@ -371,14 +370,5 @@ public class ParseResult {
     } catch (Exception e) {
       return null;
     }
-  }
-
-  /** The game server's address from {@code --server-address} or the launcher; empty for none. */
-  public void setServerAddress(String serverAddress) {
-    this.serverAddress = serverAddress;
-  }
-
-  public String getServerAddress() {
-    return serverAddress;
   }
 }

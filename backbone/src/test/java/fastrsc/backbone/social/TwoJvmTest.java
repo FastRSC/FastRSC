@@ -23,12 +23,12 @@ class TwoJvmTest {
     void two_worlds_in_two_jvms(@TempDir Path dir) throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "parent", Endpoint.Mode.STEPPED)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.AUTHENTIC, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.RADIUM, false);
             SimWorld one = new SimWorld(n1);
             one.register("Alice").register("Bob");
             new Lockstep(List.of(one)).step();
             List<String> childLog;
-            try (ChildWorld two = new ChildWorld(url, 2, "Two", Fixtures.AUTHENTIC, dir.resolve("child.err"))) {
+            try (ChildWorld two = new ChildWorld(url, 2, "Two", Fixtures.RADIUM, dir.resolve("child.err"))) {
                 assertTrue(two.pid() != ProcessHandle.current().pid());
                 Lockstep lockstep = new Lockstep(List.of(one, two));
                 one.login("Alice");

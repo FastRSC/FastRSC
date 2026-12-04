@@ -12,41 +12,44 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The world's binary frames: a world's players, NPCs and ground items as rows of {@link #COLUMNS}, a tick's changes to
- * them in a few bits each (a step is three bits and a bit of a bitmap), and a world feed's hello, chat and teleport
- * bubbles. One frame is
- * one WebSocket binary message; on a feed's byte stream each is preceded by its length as a varint.
+ * The world's binary frames, of one format, {@link #FORMAT}: a world's players, NPCs and ground items, and the scenery
+ * that differs from the map, as rows of {@link #COLUMNS}, a tick's changes to them in a few bits each (a step is three
+ * bits and a bit of a bitmap), and a world feed's hello, chat, teleport bubbles, ticks timed and memory read. One frame
+ * is one WebSocket binary message; on a feed's byte stream each is preceded by its length as a varint.
  *
- * <p>A frame starts with its kind, {@link #HELLO}, {@link #TICK}, {@link #DETAILS} (a world feed's, to a reader that asks), or
- * {@link #DEFLATED} and another frame raw-deflated.
- * A tick: its flags ({@code 1} full), the tick, then a section of each class of {@link #CLASSES} in that order, then
- * the chat lines, then (format 4) the teleport bubbles, then (format 5) the live ticks timed and the memory read. A section is the rows gone, the rows new or replacing another mob's at their key (full records), the
- * rows that took one step and changed nothing else their record would carry (the steps: a line over the head the chat
- * carries is not in the record), and the rows changed (patch records). A row the reader
- * already holds is named by its rank: its place, from 0, among the keys of the class it held before the frame, in
- * ascending order ({@link Keys}); a full record's row by its key. Each list is in ascending order with each rank or key
- * written as its gap from the last, and a row appears in a section once. The steps are {@code 2n} and {@code n} ranks
- * as gaps, or {@code 2n + 1} and a bitmap over the rows held (rank {@code r} is bit {@code r % 8} of byte
- * {@code r / 8}); then each step's direction, three bits each from the low bits up. A full frame holds every row as a
- * full record and replaces whatever the reader held. A reader applies the gone rows, then the full records, then the
- * steps and patches, then the chat.
+ * <p>A frame starts with its kind, {@link #HELLO}, {@link #TICK}, {@link #DETAILS} (a world feed's, to a reader that
+ * asks), or {@link #DEFLATED} and another frame raw-deflated. A hello: its format, the world, its realm and name, the
+ * interval and the game tick's ms. A tick: its flags ({@code 1} full), the tick, a section of each of the {@link #MOBS}
+ * in that order, the chat lines, the teleport bubbles, the live ticks timed and the memory read, then a section of each
+ * of the {@link #SCENERY}. A section is the rows gone, the rows new or replacing another mob's at their key (full
+ * records), the rows that took one step and changed nothing else their record would carry (the steps: a line over the
+ * head the chat carries is not in the record), and the rows changed (patch records). A row the reader already holds is
+ * named by its rank: its place, from 0, among the keys of the class it held before the frame, in ascending order
+ * ({@link Keys}); a full record's row by its key. Each list is in ascending order with each rank or key written as its
+ * gap from the last, and a row appears in a section once. The steps are {@code 2n} and {@code n} ranks as gaps, or
+ * {@code 2n + 1} and a bitmap over the rows held (rank {@code r} is bit {@code r % 8} of byte {@code r / 8}); then each
+ * step's direction, three bits each from the low bits up. A full frame holds every row as a full record and replaces
+ * whatever the reader held. A reader applies the gone rows, then the full records, then the steps and patches, then the
+ * chat.
  *
  * <p>A patch record is a head byte, then what it names: its low four bits the motion (0 none, 1 to 8 one step in
  * {@link #DX}/{@link #DZ}'s direction {@code m - 1}, which also turns the row's {@code dir} to it, 9 the place as two
  * varints), then bit 4 {@code dir}, bit 5 {@code hp}, bit 6 a hit this tick ({@code dmg}, its tick the frame's), bit
  * 7 a varint mask of the other columns, which follow in its order: the id, the name, in combat, skulled and noted as
  * one byte, max hp, combat level, the appearance, an older hit and its tick, the line over the head and its tick, the
- * bubble and its tick, the flags, a player's group or an item's amount, and (format 3) a player's worn items. A full
- * record is the row's id, then a patch record against an empty row.
+ * bubble and its tick, the flags, a player's group or an item's amount, and a player's worn items. A full record is the
+ * row's id, then a patch record against an empty row. The {@link #SCENERY}'s ids are nullable numbers, every other
+ * class's varints.
  *
  * <p>The chat: the count of lines; then, when there are any, the first line's number ({@code 0} for lines not
  * numbered) and, numbered, the time they were read in epoch ms; then each line: a head byte of its kind
  * ({@link #CHAT_KINDS}) in bits 0 and 1, bit 2 when it is from the name its speaker's row bears, bit 3 when it is the
- * line over the speaker's head this tick, (format 6) bit 4 when it reaches none of the reader's own characters
+ * line over the speaker's head this tick, bit 4 when it reaches none of the reader's own characters
  * ({@link Chat#distant}) and bit 5 when the players it was sent to follow ({@link Chat#heard}); numbered and after the
  * first, its number's gap from the last; the speaker's name unless bit 2; the speaker's player key; to whom; the line;
  * with bit 5, the count of the players it was sent to and their keys, ascending, each as its gap from the last (the
- * first from 0). A record leaves out a line over the head that a chat line of bit 3 carries.
+ * first from 0). A line without bit 5 was sent to no player. A record leaves out a line over the head that a chat line
+ * of bit 3 carries.
  *
  * <p>The teleport bubbles: their count, then each one's six varints ({@link Bubble}): its tile ({@code x},
  * {@code z}), kind, flags and the tile of the player it gives away.
@@ -55,11 +58,7 @@ import org.jspecify.annotations.Nullable;
  * time on the game thread and how late it started in µs, the KiB the game thread allocated in it plus one (0 unknown)
  * and the players online plus one (0 unknown). Then the memory records ({@link Memory}): their count, then each one's six
  * varints: its tick as the frame's less it, the heap used and committed in KiB, the collections and their pauses' ms
- * since the record before, and the last pause's ms plus one (0 for none yet). A hello of format 5 ends with the game
- * tick's ms.
- *
- * <p>Format 7 adds a section of each class of {@link #SCENERY} after the memory records, as the players' are but for
- * their ids, which are nullable numbers.
+ * since the record before, and the last pause's ms plus one (0 for none yet).
  *
  * <p>Values: varints are unsigned LEB128; a nullable number is 0 for null, else its zigzag plus one; a tick column is
  * nullable and written as the frame's tick less it; a string is 0 for null, an odd {@code 2i + 1} for the section's
@@ -70,30 +69,16 @@ public final class WorldWire {
     private WorldWire() {}
 
     /**
-     * The newest format this class reads and writes, which a hello names: 7 adds the {@link #SCENERY}'s sections to 6,
-     * 6 a chat line's {@link Chat#distant} mark and the players it was sent to ({@link Chat#heard}) to 5, 5 the ticks'
-     * times and the memory to 4, 4 the teleport bubbles to 3, 3 the worn items' column to 2.
+     * The format of the frames, which a hello names: the one this class writes and reads. A reader refuses a hello of
+     * any other ({@link UnknownFormat}).
      */
-    public static final int FORMAT = 7;
+    public static final int FORMAT = 8;
 
-    /**
-     * The newest format a {@link Decoder} reads: {@link #FORMAT}'s frames, a {@link Details} record of a player with a
-     * name saying which of its lists follow. A world feed's reader asks for it; a page is never sent it.
-     */
-    public static final int DETAILS_FORMAT = 8;
-
-    /** A format 8 {@link Details} record's bits: its inventory follows, its bank follows. */
+    /** A {@link Details} record's bit: its inventory follows. */
     public static final int DETAILS_INVENTORY = 1;
+
+    /** A {@link Details} record's bit: its bank follows. */
     public static final int DETAILS_BANK = 2;
-
-    /**
-     * The format of the frames {@link #hello(int, String, String, int, int)} and the {@code tick} writers without a
-     * hello write.
-     */
-    public static final int WORLD_FORMAT = 6;
-
-    /** The oldest format a {@link Decoder} reads: a world feed may still send it. */
-    public static final int OLDEST_FORMAT = 1;
 
     public static final int HELLO = 1;
     public static final int TICK = 2;
@@ -101,7 +86,7 @@ public final class WorldWire {
     public static final int DEFLATED = 3;
     /**
      * What some players hold ({@link Details}): a world feed sends it only to a reader that asked for those players, so
-     * a reader that never asks never meets one, whatever the format its hello names.
+     * a reader that never asks never meets one.
      */
     public static final int DETAILS = 4;
     /** The most stacks a {@link Details} record's inventory or bank holds, past which a reader takes it as malformed. */
@@ -109,16 +94,16 @@ public final class WorldWire {
     /** The most bytes a deflated frame may inflate to. */
     static final int MAX_INFLATED = 64 << 20;
 
-    /** The classes of a tick frame of {@link #FORMAT}, in its order: the {@link #MOBS}, then the {@link #SCENERY}. */
+    /** The classes of a tick frame, in its order: the {@link #MOBS}, then the {@link #SCENERY}. */
     public static final List<String> CLASSES = List.of("players", "npcs", "ground", "objects", "walls");
 
-    /** The classes whose sections lead a tick frame, before its chat, in their order: a frame's only ones before format 7. */
+    /** The classes whose sections lead a tick frame, before its chat, in their order. */
     public static final List<String> MOBS = List.of("players", "npcs", "ground");
 
     /**
-     * The scenery and boundaries that differ from what the map shows of the world (format 7 on), whose sections follow
-     * a tick frame's ticks and memory: rows of {@link #COLUMNS} keyed by tile and direction, an {@code id} of -1 for
-     * the map's own object gone. Their ids are written as nullable numbers, so -1 can be.
+     * The scenery and boundaries that differ from what the map shows of the world, whose sections follow a tick frame's
+     * ticks and memory: rows of {@link #COLUMNS} keyed by tile and direction, an {@code id} of -1 for the map's own
+     * object gone. Their ids are written as nullable numbers, so -1 can be.
      */
     public static final List<String> SCENERY = List.of("objects", "walls");
 
@@ -227,8 +212,7 @@ public final class WorldWire {
         private final long format;
 
         public UnknownFormat(long format) {
-            super("the frames are of format " + format + "; this reader reads formats " + OLDEST_FORMAT + " to "
-                    + DETAILS_FORMAT);
+            super("the frames are of format " + format + "; this reader reads format " + FORMAT + " only");
             this.format = format;
         }
 
@@ -252,10 +236,14 @@ public final class WorldWire {
 
     /**
      * One player's inventory, in its order, and bank, in its order, under the key its row goes by; {@code name} the
-     * player's, or null for a key whose player has left the world, when both lists are empty. As a {@link Decoder} reads
-     * a frame of {@link #DETAILS_FORMAT}, a list null is one the record left out: as the last record of the key left it.
+     * player's, or null for a key whose player has left the world, when both lists are empty. A list null is one the
+     * record leaves out: as the last record of the key left it.
      */
-    public record PlayerDetails(long key, @Nullable String name, @Nullable List<Held> inventory, @Nullable List<Held> bank) {
+    public record PlayerDetails(
+            long key,
+            @Nullable String name,
+            @Nullable List<Held> inventory,
+            @Nullable List<Held> bank) {
 
         public boolean gone() {
             return name == null;
@@ -265,22 +253,14 @@ public final class WorldWire {
     /**
      * What the players a reader asked a world feed for hold, as of the sample of tick {@code tick}: each one new to the
      * reader's asking, or changed, or gone. Its bytes: {@link #DETAILS}, the tick, the count, then each player's key, its
-     * name as a string without back references (0 for gone), and unless gone the inventory's count and each stack's id,
-     * amount and bits, then the bank's likewise, every number a varint. In {@link #DETAILS_FORMAT} a record with a name
-     * has, before its lists, the {@link #DETAILS_INVENTORY} and {@link #DETAILS_BANK} bits of those that follow.
+     * name as a string without back references (0 for gone), and unless gone the {@link #DETAILS_INVENTORY} and
+     * {@link #DETAILS_BANK} bits of the lists that follow, then the inventory's count and each stack's id, amount and
+     * bits, then the bank's likewise, every number a varint.
      */
     public record Details(long tick, List<PlayerDetails> players) implements Frame {}
 
-    /** A {@link Details} frame of {@code players} for a hello of {@link #FORMAT} or before, as a world feed writes it. */
+    /** A {@link Details} frame of {@code players}, as a world feed writes it: a null list left out. */
     public static byte[] details(long tick, List<PlayerDetails> players) {
-        return details(tick, players, FORMAT);
-    }
-
-    /**
-     * A {@link Details} frame of {@code players} for a hello of {@code format}, as a world feed writes it: in
-     * {@link #DETAILS_FORMAT} a null list left out.
-     */
-    public static byte[] details(long tick, List<PlayerDetails> players, int format) {
         Buf out = new Buf(64);
         out.u8(DETAILS);
         out.uvarint(tick);
@@ -290,14 +270,9 @@ public final class WorldWire {
             out.uvarint(p.key());
             out.nstring(p.name(), null, seen);
             if (!p.gone()) {
-                if (format >= DETAILS_FORMAT) {
-                    out.uvarint((p.inventory() != null ? DETAILS_INVENTORY : 0) | (p.bank() != null ? DETAILS_BANK : 0));
-                }
-                for (List<Held> held : java.util.Arrays.asList(p.inventory(), p.bank())) {
+                out.uvarint((p.inventory() != null ? DETAILS_INVENTORY : 0) | (p.bank() != null ? DETAILS_BANK : 0));
+                for (List<Held> held : Arrays.asList(p.inventory(), p.bank())) {
                     if (held == null) {
-                        if (format < DETAILS_FORMAT) {
-                            throw new IllegalArgumentException("a list left out before format " + DETAILS_FORMAT);
-                        }
                         continue;
                     }
                     out.uvarint(held.size());
@@ -312,22 +287,12 @@ public final class WorldWire {
         return out.toByteArray();
     }
 
-    /** A world feed's first frame; {@code tickMs} the game tick's length, 0 when the hello does not say (format 4 and before). */
+    /** A world feed's first frame, of {@link #FORMAT}; {@code tickMs} the game tick's length, 0 for unknown. */
     public record Hello(
-            int format,
-            int world,
-            @Nullable String realm,
-            @Nullable String name,
-            int interval,
-            int tickMs) implements Frame {
+            int world, @Nullable String realm, @Nullable String name, int interval, int tickMs) implements Frame {
 
-        public Hello(int format, int world, @Nullable String realm, @Nullable String name, int interval) {
-            this(format, world, realm, name, interval, 0);
-        }
-
-        /** Every class of a tick frame of this format, in its order. */
-        public List<String> sections() {
-            return format >= 7 ? CLASSES : MOBS;
+        public Hello(int world, @Nullable String realm, @Nullable String name, int interval) {
+            this(world, realm, name, interval, 0);
         }
     }
 
@@ -346,12 +311,12 @@ public final class WorldWire {
             List<Memory> memory)
             implements Frame {
 
-        /** A tick frame without teleport bubbles, as every frame before format 4 is. */
+        /** A tick frame without teleport bubbles, ticks timed or memory read. */
         public Tick(long tick, boolean full, Map<String, ClassDelta> classes, List<Chat> chat) {
             this(tick, full, classes, chat, List.of());
         }
 
-        /** A tick frame without ticks timed or memory read, as every frame before format 5 is. */
+        /** A tick frame without ticks timed or memory read. */
         public Tick(long tick, boolean full, Map<String, ClassDelta> classes, List<Chat> chat, List<Bubble> bubbles) {
             this(tick, full, classes, chat, bubbles, List.of(), List.of());
         }
@@ -449,8 +414,8 @@ public final class WorldWire {
     /**
      * A chat line: its kind ({@link #CHAT_KINDS}), its speaker and the speaker's player key, -1 for none; its number,
      * 0 for a line not numbered, and when it was read, epoch ms, 0 for a line not numbered; whether it reaches none of
-     * the reader's own characters; and the keys of the players whose game clients were sent it, ascending: null where
-     * the frames do not say (a format before 6), and as written, null and empty alike are sent as none.
+     * the reader's own characters; and the keys of the players whose game clients were sent it, ascending, empty for
+     * none.
      */
     public record Chat(
             String kind,
@@ -461,9 +426,13 @@ public final class WorldWire {
             long seq,
             long at,
             boolean distant,
-            @Nullable List<Long> heard) {
+            List<Long> heard) {
 
-        /** A line whose players sent it are not told. */
+        public Chat {
+            Objects.requireNonNull(heard, "heard");
+        }
+
+        /** A line sent to no player. */
         public Chat(
                 String kind,
                 String from,
@@ -473,7 +442,7 @@ public final class WorldWire {
                 long seq,
                 long at,
                 boolean distant) {
-            this(kind, from, index, to, text, seq, at, distant, null);
+            this(kind, from, index, to, text, seq, at, distant, List.of());
         }
 
         /** A line not numbered, as a world feed sends it. */
@@ -774,16 +743,14 @@ public final class WorldWire {
                 throw new IllegalArgumentException("chat lines numbered out of order or read apart: " + lines);
             }
             List<Long> heard = c.heard();
-            if (heard != null) {
-                for (int h = 1; h < heard.size(); h++) {
-                    if (heard.get(h) <= heard.get(h - 1)) {
-                        throw new IllegalArgumentException("the players a line was sent to out of order: " + heard);
-                    }
+            for (int h = 1; h < heard.size(); h++) {
+                if (heard.get(h) <= heard.get(h - 1)) {
+                    throw new IllegalArgumentException("the players a line was sent to out of order: " + heard);
                 }
             }
             int head = (heads == null ? kind : heads[i])
                     | (c.distant() ? CHAT_DISTANT : 0)
-                    | (heard != null && !heard.isEmpty() ? CHAT_HEARD : 0);
+                    | (heard.isEmpty() ? 0 : CHAT_HEARD);
             out.u8(head);
             if (numbered && i > 0) {
                 out.uvarint(c.seq() - last - 1);
@@ -796,9 +763,9 @@ public final class WorldWire {
             out.nstring(c.to(), table, seen);
             out.nstring(c.text(), table, seen);
             if ((head & CHAT_HEARD) != 0) {
-                out.uvarint(c.heard().size());
+                out.uvarint(heard.size());
                 long lastKey = 0;
-                for (long key : c.heard()) {
+                for (long key : heard) {
                     out.uvarint(key - lastKey);
                     lastKey = key;
                 }
@@ -858,35 +825,27 @@ public final class WorldWire {
 
     /**
      * A hello frame: the first of a feed, and of each world a viewer is sent. It is never deflated, and its kind and
-     * {@link #FORMAT} lead it in every format.
+     * {@link #FORMAT} lead it, so a reader of any format can tell it.
      */
     public static byte[] hello(int world, @Nullable String realm, @Nullable String name, int interval) {
         return hello(world, realm, name, interval, 0);
     }
 
-    /** A hello of {@link #WORLD_FORMAT} naming the game tick's length, {@code tickMs}, 0 for unknown. */
+    /** A hello naming the game tick's length, {@code tickMs}, 0 for unknown. */
     public static byte[] hello(int world, @Nullable String realm, @Nullable String name, int interval, int tickMs) {
-        return hello(new Hello(WORLD_FORMAT, world, realm, name, interval, tickMs));
-    }
-
-    /** {@code h} as a hello frame, of its format, 5 to {@link #DETAILS_FORMAT}. */
-    public static byte[] hello(Hello h) {
-        if (h.format() < 5 || h.format() > DETAILS_FORMAT) {
-            throw new IllegalArgumentException("a hello of format " + h.format());
-        }
         Buf out = new Buf(64);
         out.u8(HELLO);
-        out.uvarint(h.format());
-        out.uvarint(h.world());
+        out.uvarint(FORMAT);
+        out.uvarint(world);
         Strings seen = new Strings();
-        out.nstring(h.realm(), null, seen);
-        out.nstring(h.name(), null, seen);
-        out.uvarint(h.interval());
-        out.uvarint(Math.max(0, h.tickMs()));
+        out.nstring(realm, null, seen);
+        out.nstring(name, null, seen);
+        out.uvarint(interval);
+        out.uvarint(Math.max(0, tickMs));
         return out.toByteArray();
     }
 
-    /** A whole tick frame: its head, a section of each class ({@link #MOBS}; a missing one is empty), the chat. */
+    /** A whole tick frame: its head, a section of each class (a missing one empty), the chat. */
     public static byte[] tick(long tick, boolean full, Map<String, Changes> classes, @Nullable List<Chat> chat) {
         return tick(tick, full, classes, chat, null, List.of());
     }
@@ -918,7 +877,8 @@ public final class WorldWire {
 
     /**
      * A whole tick frame, as {@link #tick(long, boolean, Map, List, java.util.function.LongFunction, List)} writes it,
-     * with {@code ticks} timed and {@code memory} read, each of a tick no later than the frame's.
+     * with {@code ticks} timed and {@code memory} read, each of a tick no later than the frame's, and a section of each
+     * of the {@link #SCENERY} (a class missing from {@code classes} empty) after them.
      */
     public static byte[] tick(
             long tick,
@@ -929,29 +889,6 @@ public final class WorldWire {
             List<Bubble> bubbles,
             List<TickTime> ticks,
             List<Memory> memory) {
-        return tick(WORLD_HELLO, tick, full, classes, chat, players, bubbles, ticks, memory);
-    }
-
-    private static final Hello WORLD_HELLO = new Hello(WORLD_FORMAT, 0, null, null, 0);
-
-    /**
-     * A whole tick frame of {@code hello}'s format, 6 to {@link #FORMAT}, as the frames after that hello are: a section
-     * of each of its {@link Hello#sections} (a class missing from {@code classes} empty), the rest as
-     * {@link #tick(long, boolean, Map, List, java.util.function.LongFunction, List, List, List)} writes them.
-     */
-    public static byte[] tick(
-            Hello hello,
-            long tick,
-            boolean full,
-            Map<String, Changes> classes,
-            @Nullable List<Chat> chat,
-            java.util.function.@Nullable LongFunction<@Nullable List<@Nullable Object>> players,
-            List<Bubble> bubbles,
-            List<TickTime> ticks,
-            List<Memory> memory) {
-        if (hello.format() < WORLD_FORMAT || hello.format() > FORMAT) {
-            throw new IllegalArgumentException("a tick frame of format " + hello.format());
-        }
         Buf out = new Buf(4096);
         tickHead(out, tick, full);
         java.util.Set<Long> overhead = new java.util.HashSet<>();
@@ -963,16 +900,14 @@ public final class WorldWire {
         chat(out, chat, heads);
         bubbles(out, bubbles);
         times(out, tick, ticks, memory);
-        if (hello.format() >= 7) {
-            for (String cls : SCENERY) {
-                Changes c = classes.get(cls);
-                section(out, c == null ? new Changes() : c, tick, java.util.Set.of(), true);
-            }
+        for (String cls : SCENERY) {
+            Changes c = classes.get(cls);
+            section(out, c == null ? new Changes() : c, tick, java.util.Set.of(), true);
         }
         return out.toByteArray();
     }
 
-    /** A frame's ticks timed and memory read, format 5 on; each tick no later than the frame's {@code frameTick}. */
+    /** A frame's ticks timed and memory read, each of a tick no later than the frame's {@code frameTick}. */
     public static void times(Buf out, long frameTick, List<TickTime> ticks, List<Memory> memory) {
         out.uvarint(ticks.size());
         for (TickTime r : ticks) {
@@ -1484,15 +1419,13 @@ public final class WorldWire {
 
     /**
      * Reads frames, holding each class's rows as the frames left them, since a frame names rows by their rank among
-     * them and a step is from where its row stood. A reader of one stream, from its first frame; it reads the format
-     * its hello names, {@link #OLDEST_FORMAT} to {@link #DETAILS_FORMAT}, and {@link #WORLD_FORMAT} before any hello. Not
-     * thread-safe.
+     * them and a step is from where its row stood. A reader of one stream, from its first frame; a hello of another
+     * format than {@link #FORMAT} throws {@link UnknownFormat}. Not thread-safe.
      */
     public static final class Decoder {
         private final Map<String, Map<Long, List<@Nullable Object>>> rows = new LinkedHashMap<>();
         private final Map<String, Keys> keys = new HashMap<>();
         private final int[] sizes = new int[MOBS.size() + 2];
-        private int format = WORLD_FORMAT;
 
         public Decoder() {
             for (String cls : CLASSES) {
@@ -1512,11 +1445,6 @@ public final class WorldWire {
         /** The keys of {@code cls} held, which the next frame's ranks count among. */
         public Keys keys(String cls) {
             return keys.get(cls);
-        }
-
-        /** The format of the frames read: the last hello's. */
-        public int format() {
-            return format;
         }
 
         /** The bytes of the last tick frame's head, of each of the {@link #MOBS}' sections in order, and of its chat. */
@@ -1546,7 +1474,7 @@ public final class WorldWire {
                 Frame f = switch (kind) {
                     case HELLO -> hello(in);
                     case TICK -> tick(in);
-                    case DETAILS -> details(in, format);
+                    case DETAILS -> details(in);
                     default -> throw new Malformed("no such frame kind: " + kind);
                 };
                 if (in.at != in.end) {
@@ -1591,20 +1519,19 @@ public final class WorldWire {
 
         private Hello hello(In in) {
             long f = in.uvarint();
-            if (f < OLDEST_FORMAT || f > DETAILS_FORMAT) {
+            if (f != FORMAT) {
                 throw new UnknownFormat(f);
             }
-            format = (int) f;
             int world = (int) in.uvarint();
             List<String> table = new ArrayList<>();
             String realm = in.nstring(table);
             String name = in.nstring(table);
             int interval = (int) in.uvarint();
-            int tickMs = format >= 5 ? (int) Math.min(Integer.MAX_VALUE, in.uvarint()) : 0;
-            return new Hello(format, world, realm, name, interval, tickMs);
+            int tickMs = (int) Math.min(Integer.MAX_VALUE, in.uvarint());
+            return new Hello(world, realm, name, interval, tickMs);
         }
 
-        private static Details details(In in, int format) {
+        private static Details details(In in) {
             long tick = in.uvarint();
             int n = in.count();
             List<PlayerDetails> players = new ArrayList<>(n);
@@ -1615,7 +1542,7 @@ public final class WorldWire {
                     players.add(new PlayerDetails(key, null, List.of(), List.of()));
                     continue;
                 }
-                long lists = format >= DETAILS_FORMAT ? in.uvarint() : DETAILS_INVENTORY | DETAILS_BANK;
+                long lists = in.uvarint();
                 if (lists > (DETAILS_INVENTORY | DETAILS_BANK)) {
                     throw new Malformed("details lists " + lists);
                 }
@@ -1641,8 +1568,7 @@ public final class WorldWire {
             int flags = in.u8();
             boolean full = (flags & 1) != 0;
             long tick = in.uvarint();
-            List<String> sectionClasses = format >= 7 ? CLASSES : MOBS;
-            Section[] sections = new Section[sectionClasses.size()];
+            Section[] sections = new Section[CLASSES.size()];
             int at = in.at;
             sizes[0] = at - in.start;
             for (int i = 0; i < MOBS.size(); i++) {
@@ -1652,23 +1578,17 @@ public final class WorldWire {
                     pool.clear();
                     keys.put(cls, Keys.EMPTY);
                 }
-                sections[i] = format == 1
-                        ? oldSection(in, pool, keys.get(cls), tick)
-                        : section(in, pool, keys.get(cls), tick);
+                sections[i] = section(in, pool, keys.get(cls), tick, false);
                 sizes[i + 1] = in.at - at;
                 at = in.at;
             }
-            List<Chat> chat = format == 1 ? oldChat(in) : chat(in, sections[0], tick);
+            List<Chat> chat = chat(in, sections[0], tick);
             sizes[MOBS.size() + 1] = in.at - at;
-            List<Bubble> bubbles = format >= 4 ? bubbles(in) : List.of();
-            List<TickTime> ticks = List.of();
-            List<Memory> memory = List.of();
-            if (format >= 5) {
-                ticks = ticks(in, tick);
-                memory = memory(in, tick);
-            }
+            List<Bubble> bubbles = bubbles(in);
+            List<TickTime> ticks = ticks(in, tick);
+            List<Memory> memory = memory(in, tick);
             for (int i = MOBS.size(); i < sections.length; i++) {
-                String cls = sectionClasses.get(i);
+                String cls = CLASSES.get(i);
                 Map<Long, List<@Nullable Object>> pool = rows.get(cls);
                 if (full) {
                     pool.clear();
@@ -1678,7 +1598,7 @@ public final class WorldWire {
             }
             Map<String, ClassDelta> classes = new LinkedHashMap<>();
             for (int i = 0; i < sections.length; i++) {
-                String cls = sectionClasses.get(i);
+                String cls = CLASSES.get(i);
                 Section sec = sections[i];
                 classes.put(cls, sec.delta(rows.get(cls)));
                 keys.put(cls, sec.held.with(sec.goneSorted(), sec.fullSorted()));
@@ -1726,12 +1646,7 @@ public final class WorldWire {
             return out;
         }
 
-        /** A format 2 section: ranks among {@code held}, the steps. */
-        private static Section section(In in, Map<Long, List<@Nullable Object>> pool, Keys held, long tick) {
-            return section(in, pool, held, tick, false);
-        }
-
-        /** A format 2 section, its ids nullable numbers when {@code nintIds}. */
+        /** A section ranked among {@code held}, its ids nullable numbers when {@code nintIds}. */
         private static Section section(
                 In in, Map<Long, List<@Nullable Object>> pool, Keys held, long tick, boolean nintIds) {
             Section sec = new Section(held);
@@ -1797,26 +1712,6 @@ public final class WorldWire {
             return sec;
         }
 
-        /** A format 1 section: the keys gone and patched as gaps, no steps. */
-        private static Section oldSection(In in, Map<Long, List<@Nullable Object>> pool, Keys held, long tick) {
-            Section sec = new Section(held);
-            List<String> table = new ArrayList<>();
-            int n = in.count();
-            long key = -1;
-            for (int i = 0; i < n; i++) {
-                key = in.nextKey(key);
-                sec.gone(pool, sec.rankOf(key));
-            }
-            fullRecords(in, pool, sec, tick, table, false);
-            n = in.count();
-            key = -1;
-            for (int i = 0; i < n; i++) {
-                key = in.nextKey(key);
-                in.record(sec.patch(pool, sec.rankOf(key)), tick, table, false);
-            }
-            return sec;
-        }
-
         private static void fullRecords(
                 In in,
                 Map<Long, List<@Nullable Object>> pool,
@@ -1851,7 +1746,7 @@ public final class WorldWire {
             List<String> table = new ArrayList<>();
             for (int i = 0; i < lines; i++) {
                 int head = in.u8();
-                if ((head >>> (format >= 6 ? 6 : 4)) != 0) {
+                if ((head >>> 6) != 0) {
                     throw new Malformed("no such chat head: " + head);
                 }
                 if (seq > 0 && i > 0) {
@@ -1861,21 +1756,19 @@ public final class WorldWire {
                 Long index = in.nint();
                 String to = in.nstring(table);
                 String text = in.nstring(table);
-                List<Long> heard = null;
-                if (format >= 6) {
-                    heard = new ArrayList<>();
-                    if ((head & CHAT_HEARD) != 0) {
-                        long last = 0;
-                        for (int h = in.count(); h > 0; h--) {
-                            long gap = in.uvarint();
-                            if ((gap == 0 && !heard.isEmpty()) || last + gap < last) {
-                                throw new Malformed("the players a line was sent to out of order");
-                            }
-                            last += gap;
-                            heard.add(last);
+                List<Long> heard = List.of();
+                if ((head & CHAT_HEARD) != 0) {
+                    List<Long> keys = new ArrayList<>();
+                    long last = 0;
+                    for (int h = in.count(); h > 0; h--) {
+                        long gap = in.uvarint();
+                        if ((gap == 0 && !keys.isEmpty()) || last + gap < last) {
+                            throw new Malformed("the players a line was sent to out of order");
                         }
+                        last += gap;
+                        keys.add(last);
                     }
-                    heard = List.copyOf(heard);
+                    heard = List.copyOf(keys);
                 }
                 if ((head & (CHAT_FROM_SPEAKER | CHAT_OVERHEAD)) != 0) {
                     List<@Nullable Object> row = index == null ? null : pool.get(index);
@@ -1901,29 +1794,6 @@ public final class WorldWire {
                         at,
                         (head & CHAT_DISTANT) != 0,
                         heard));
-            }
-            return chat;
-        }
-
-        private static List<Chat> oldChat(In in) {
-            int lines = in.count();
-            List<Chat> chat = new ArrayList<>(lines);
-            List<String> table = new ArrayList<>();
-            for (int i = 0; i < lines; i++) {
-                int kind = in.u8();
-                if (kind >= CHAT_KINDS.size()) {
-                    throw new Malformed("no such chat kind: " + kind);
-                }
-                String from = in.nstring(table);
-                Long index = in.nint();
-                String to = in.nstring(table);
-                String text = in.nstring(table);
-                chat.add(new Chat(
-                        CHAT_KINDS.get(kind),
-                        from == null ? "" : from,
-                        index == null ? -1 : index,
-                        to,
-                        text == null ? "" : text));
             }
             return chat;
         }
@@ -1955,14 +1825,6 @@ public final class WorldWire {
             this.held = held;
             this.state = new byte[held.size()];
             this.was = new List[held.size()];
-        }
-
-        int rankOf(long key) {
-            int r = held.rank(key);
-            if (r < 0) {
-                throw new Malformed("a change of " + key + ", which the reader has not");
-            }
-            return r;
         }
 
         private int checked(long r) {

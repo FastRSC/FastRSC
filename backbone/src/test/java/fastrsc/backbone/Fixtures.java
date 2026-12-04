@@ -16,8 +16,8 @@ import java.util.TreeMap;
 /** What the tests build deployments, worlds and characters from. */
 public final class Fixtures {
 
-    public static final String AUTHENTIC = "authentic";
-    public static final String CABBAGE = "cabbage";
+    public static final String RADIUM = "radium";
+    public static final String KIMCHI = "kimchi";
     public static final Duration EXPIRY = Duration.ofSeconds(30);
 
     private Fixtures() {}
@@ -26,8 +26,8 @@ public final class Fixtures {
     public static Deployment pg(String url, String name, Endpoint.Mode mode) {
         Database db = Pg.open(url, name);
         Deployment d = new Deployment(db, new PgBus(db, mode, Duration.ofMillis(200)), EXPIRY, Duration.ofMinutes(10));
-        d.defineRealm(AUTHENTIC);
-        d.defineRealm(CABBAGE);
+        d.defineRealm(RADIUM);
+        d.defineRealm(KIMCHI);
         return d;
     }
 
@@ -35,8 +35,8 @@ public final class Fixtures {
     public static Deployment memory(String url, String name, MemoryBus bus) {
         Database db = Pg.open(url, name);
         Deployment d = new Deployment(db, bus, EXPIRY, Duration.ofMinutes(10));
-        d.defineRealm(AUTHENTIC);
-        d.defineRealm(CABBAGE);
+        d.defineRealm(RADIUM);
+        d.defineRealm(KIMCHI);
         return d;
     }
 

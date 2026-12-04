@@ -9,7 +9,7 @@ import {Home} from "./Home";
 import {Footer, InfoPageView} from "./InfoPage";
 import {News} from "./News";
 import {Login} from "./Login";
-import {defaultWorld, playRealm as lastPlayRealm, safeReturn, sawRealm} from "./logic";
+import {defaultWorld, nameParam, playRealm as lastPlayRealm, rows, safeReturn, sameName, sawRealm} from "./logic";
 import {Play} from "./Play";
 import {navigate, parse, showHash, useLocation, type Route} from "./router";
 import {boot, useMe} from "./boot";
@@ -55,13 +55,15 @@ export function App({realms}: {realms: Realm[]}) {
     const user = me.data;
     // The characters are the play page's lower half: /characters is the play page of the realm of the character it names,
     // else of the one last played, else the first realm's, scrolled to them.
-    const characterRealm = (id: number | null): string | null => {
-        const all = (user?.user.accounts ?? []).flatMap((a) => a.characters);
-        const named = id == null ? null : all.find((c) => c.id === id);
+    const characterRealm = (realm: string | null, name: string | null): string | null => {
+        const all = rows(user?.user.accounts ?? []);
+        const named =
+            realm == null || name == null ? null : all.find((c) => c.realm === realm && sameName(c.account, name));
         const last = [...all].sort((x, y) => y.lastSeenMs - x.lastSeenMs).at(0);
         return named?.realm ?? last?.realm ?? realms.at(0)?.key ?? null;
     };
-    const charactersAt = parsed.page === "characters" && user != null ? characterRealm(parsed.id) : null;
+    const charactersAt =
+        parsed.page === "characters" && user != null ? characterRealm(parsed.realm, parsed.name) : null;
     // Play (/worlds) is the play page of the realm this browser showed last, else the first realm's.
     const lastAt = parsed.page === "lastWorlds" ? lastPlayRealm(realms) : null;
     const shown = charactersAt ?? lastAt;
@@ -69,6 +71,11 @@ export function App({realms}: {realms: Realm[]}) {
     useEffect(() => {
         if (lastAt == null || parsed.page !== "lastWorlds") return;
         navigate(`/worlds/${encodeURIComponent(lastAt)}${location.search}${location.hash}`, true);
+    });
+    // /staff is the characters list, its query kept: /staff?q= is the list filtered.
+    useEffect(() => {
+        if (parsed.page !== "staff" || !/^\/staff\/?$/.test(location.pathname)) return;
+        navigate(`/staff/characters${location.search}${location.hash}`, true);
     });
     const seenRealm =
         route.page === "worlds"
@@ -79,15 +86,17 @@ export function App({realms}: {realms: Realm[]}) {
     useEffect(() => {
         if (seenRealm != null) sawRealm(seenRealm);
     }, [seenRealm]);
-    const openId = parsed.page === "characters" ? parsed.id : Number(query.get("c")) || null;
+    const openName = parsed.page === "characters" ? parsed.name : nameParam(query, "c");
     useEffect(() => {
         if (charactersAt == null || parsed.page !== "characters") return;
-        const q = new URLSearchParams();
-        if (parsed.id != null) q.set("c", String(parsed.id));
+        const q: string[] = [];
+        if (parsed.name != null) q.push(`c=${encodeURIComponent(parsed.name)}`);
         const made = query.get("new");
-        if (made) q.set("new", made);
-        const rest = q.toString();
-        navigate(`/worlds/${encodeURIComponent(charactersAt)}${rest ? `?${rest}` : ""}#characters`, true);
+        if (made) q.push(`new=${encodeURIComponent(made)}`);
+        navigate(
+            `/worlds/${encodeURIComponent(charactersAt)}${q.length > 0 ? `?${q.join("&")}` : ""}#characters`,
+            true,
+        );
     });
     // A page loaded at #characters: scrolled there once drawn.
     useEffect(() => showHash(), []);
@@ -197,7 +206,7 @@ export function App({realms}: {realms: Realm[]}) {
                         realms={realms}
                         base={base}
                         realm={playRealm}
-                        open={openId}
+                        open={openName}
                         made={made ?? query.get("new")}
                         world={playWorld}
                         front={picking?.at === path.split("?")[0] ? picking.from : null}
@@ -223,15 +232,23 @@ export function App({realms}: {realms: Realm[]}) {
     } else if (user == null) {
         page = <main className="hm-wait" />;
     } else if (route.page === "account") {
-        page = <Account me={user} onChanged={me.reload} />;
+        page = <Account me={user} />;
     } else if (route.page === "staff" && user.session.staff) {
         page = (
             <Suspense
-                fallback={<StaffToCome route={route.staff} worlds={worlds} capabilities={user.session.capabilities} />}
+                fallback={
+                    <StaffToCome
+                        route={route.staff}
+                        realms={realms}
+                        worlds={worlds}
+                        capabilities={user.session.capabilities}
+                    />
+                }
             >
                 <StaffPage
                     route={route.staff}
                     me={user}
+                    realms={realms}
                     search={query.size > 0 ? `?${query.toString()}` : ""}
                     worlds={worlds}
                 />
@@ -249,7 +266,7 @@ export function App({realms}: {realms: Realm[]}) {
                     realms={realms}
                     worlds={worlds}
                     world={Number(query.get("world")) || null}
-                    character={Number(query.get("character")) || null}
+                    character={nameParam(query, "character")}
                     me={user}
                     signedOut={signedOut}
                     reloadMe={me.reload}

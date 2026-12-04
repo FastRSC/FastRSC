@@ -19,23 +19,24 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 
 /**
- * A world's bot transport (docs/bot-transport.md): links over the WebSocket port's subprotocol {@code fastrsc-bot.1}, and
- * over {@code bot_transport_port}'s TCP, each carrying many characters as channels, every channel a {@link Connection}
- * of its own to the world ({@link BotChannel}). It holds no game state: the world sees accepted connections, their frames
+ * A JVM's bot transport for one realm (docs/bot-transport.md, docs/launcher-tunnel.md §6): links over the WebSocket ports'
+ * subprotocol {@code fastrsc-bot.1}, and over {@code bot_transport_port}'s TCP, each carrying many characters as
+ * channels, every channel a {@link Connection} of its own to the world its OPEN names ({@link BotChannel}). The JVM's
+ * worlds of the realm {@link #attach} to it; it holds no game state: each world sees accepted connections, their frames
  * and their ends, as from its sockets. A deliberate deviation (design §2, D-bot-transport).
  *
- * <p>A channel opens with an account's name and a login token, never a password (§3.4): the world's login takes the token
- * in the password's place ({@code fastrsc.server.login.LoginTokens}, D-login-token) and, for a bot channel, nothing else.
+ * <p>A link is signed in once, by HELLO's session token, and is that token's user's: a channel opens with an account's
+ * name alone, and the world's login takes the session token in the password's place ({@code
+ * fastrsc.server.login.SessionTokens}, D-login-token), so only the user's characters open.
  */
 public final class BotTransport implements AutoCloseable {
 
-    /** What the transport asks of its world. */
+    /** What the transport asks of a world. */
     public interface Hooks {
         int world();
 
@@ -47,40 +48,133 @@ public final class BotTransport implements AutoCloseable {
          * views emptied; {@code done} with whether it was, false for a player leaving or gone.
          */
         void reattach(Connection c, Consumer<Boolean> done);
+
+        /** Whether the login token whose SHA-256 is {@code hash} opens a login now. */
+        java.util.concurrent.CompletableFuture<Boolean> tokenLive(byte[] hash);
+
+        /** A line of the world's log. */
+        void log(String line);
+
+        /** The world's certificate for the TCP port, null while it has none: plaintext from loopback alone. */
+        SSLContext tls();
+
+        /** Whether a peer is a trusted proxy (D-trusted-proxies), whose links count as over TLS: it terminated it. */
+        boolean trustedPeer(InetAddress peer);
+    }
+
+    /** The bot transports of a JVM's worlds, one a realm, which the first world of each makes. */
+    public static final class Shared implements AutoCloseable {
+        private final Map<String, BotTransport> byRealm = new HashMap<>();
+
+        /** The realm's transport, made by {@code make} for the first world asking. */
+        public synchronized BotTransport get(String realm, Supplier<BotTransport> make) {
+            return byRealm.computeIfAbsent(realm, r -> make.get());
+        }
+
+        @Override
+        public synchronized void close() {
+            for (BotTransport t : byRealm.values()) {
+                t.close();
+            }
+            byRealm.clear();
+        }
+    }
+
+    /** One world of the JVM, as the transport serves it: its channels, its clock, and its slot in each link's batches. */
+    public final class World implements AutoCloseable {
+        final Hooks hooks;
+        final Consumer<NetEvent> sink;
+        private final IntSupplier ordinals;
+        final int number;
+        /** Its batch's place in each link ({@code BotLink}), taken from the transport's while attached. */
+        final int slot;
+        /** The channels by account, each the newest opened for it, ended or not. */
+        final Map<String, BotChannel> byName = new ConcurrentHashMap<>();
+        private volatile boolean inTick;
+        /** {@code public_clients_only} ({@link ClientAddresses#publicOnly}): which links may take a held channel up. */
+        volatile boolean publicOnly;
+
+        private World(Hooks hooks, Consumer<NetEvent> sink, IntSupplier ordinals, int slot) {
+            this.hooks = hooks;
+            this.sink = sink;
+            this.ordinals = ordinals;
+            this.number = hooks.world();
+            this.slot = slot;
+        }
+
+        public BotTransport transport() {
+            return BotTransport.this;
+        }
+
+        /**
+         * Under {@code public_clients_only} a link takes up only a channel whose login's address stood as its own does: one
+         * not public no channel of a public login, which its login would not be let into, and a public one no
+         * operator-local channel, whose player's address is recorded nowhere. Its open is refused, answered as the world
+         * answers a refused login, SERVER_REJECT: a deliberate deviation (design §2, D-public-clients).
+         */
+        public void publicClientsOnly(boolean on) {
+            this.publicOnly = on;
+        }
+
+        /** The world's tick has started: what it writes now waits for its flush point. */
+        public void tickStarted() {
+            inTick = true;
+        }
+
+        /**
+         * After the world's update phase: every link sends what the world wrote as one batch, one write each. The JVM's
+         * worlds tick on threads of their own (design §5), so a batch holds one world's frames.
+         */
+        public void flushPoint() {
+            inTick = false;
+            for (BotLink l : links) {
+                l.flushPoint(this);
+            }
+        }
+
+        boolean inTick() {
+            return inTick;
+        }
+
+        /** The world stops: its channels closed by the server, and opens of it answered NO_WORLD from now on. */
+        @Override
+        public void close() {
+            worlds.remove(number, this);
+            for (BotChannel c : java.util.List.copyOf(byName.values())) {
+                c.close();
+            }
+            for (BotLink l : links) {
+                l.forgetWorld(this);
+            }
+            synchronized (BotTransport.this) {
+                slots.clear(slot);
+            }
+        }
     }
 
     final BotSettings settings;
-    final Consumer<NetEvent> sink;
-    private final IntSupplier ordinals;
-    final Consumer<String> log;
-    final Hooks hooks;
-    private final Supplier<SSLContext> tls;
-    private final Predicate<InetAddress> trustedPeer;
+    final String realm;
+    /** The log of a world attached, the first by number, which outlives none of them. */
+    final Consumer<String> log = line -> {
+        World w = first();
+        if (w != null) {
+            w.hooks.log(line);
+        }
+    };
     final ScheduledThreadPoolExecutor timers;
 
     private final Set<BotLink> links = ConcurrentHashMap.newKeySet();
+    /** The worlds attached, by number. */
+    private final Map<Integer, World> worlds = new java.util.concurrent.ConcurrentSkipListMap<>();
+    /** The batch slots the worlds attached hold. Guarded by this. */
+    private final java.util.BitSet slots = new java.util.BitSet();
     /** By host: links open, links not yet past WELCOME, channels open or held. Guarded by this. */
     private final Map<String, int[]> perHost = new HashMap<>();
     private final Map<String, Bucket> opens = new ConcurrentHashMap<>();
     private final Map<String, Bucket> handshakes = new ConcurrentHashMap<>();
     private final Bucket jvmHandshakes;
-    /** The channels by account, each the newest opened for it, ended or not. */
-    private final Map<String, BotChannel> byName = new ConcurrentHashMap<>();
-    private volatile boolean inTick;
     private volatile boolean closing;
     private ServerSocket server;
-    /** {@code public_clients_only} ({@link ClientAddresses#publicOnly}): which links may take a held channel up. */
-    private volatile boolean publicOnly;
-
-    /**
-     * Under {@code public_clients_only} a link takes up only a channel whose login's address stood as its own does: one not
-     * public no channel of a public login, which its login would not be let into, and a public one no operator-local
-     * channel, whose player's address is recorded nowhere. Its open is refused, answered as the world answers a refused
-     * login, SERVER_REJECT: a deliberate deviation (design §2, D-public-clients).
-     */
-    public void publicClientsOnly(boolean on) {
-        this.publicOnly = on;
-    }
 
     /** Whether a link from {@code linkHost} may take up a held channel whose login came from {@code channelHost}. */
     static boolean mayTakeUp(boolean publicOnly, String linkHost, String channelHost) {
@@ -88,24 +182,51 @@ public final class BotTransport implements AutoCloseable {
     }
 
     /**
-     * @param ordinals the accept ordinals every port of the world shares
-     * @param tls the TCP port's certificate, null while it has none: plaintext from loopback alone
-     * @param trustedPeer whether a peer is a trusted proxy (D-trusted-proxies), whose links count as over TLS: it
-     *     terminated it
+     * @param settings the switches of the first world of the realm to boot on the JVM
+     * @param realm the realm whose worlds attach, which WELCOME names
      */
-    public BotTransport(BotSettings settings, Consumer<NetEvent> sink, IntSupplier ordinals, Consumer<String> log, Hooks hooks,
-            Supplier<SSLContext> tls, Predicate<InetAddress> trustedPeer) {
+    public BotTransport(BotSettings settings, String realm) {
         this.settings = settings;
-        this.sink = sink;
-        this.ordinals = ordinals;
-        this.log = log;
-        this.hooks = hooks;
-        this.tls = tls;
-        this.trustedPeer = trustedPeer;
+        this.realm = realm;
         this.timers = new ScheduledThreadPoolExecutor(1, r -> Thread.ofPlatform().name("bot-transport-timers").daemon().unstarted(r));
         this.timers.setRemoveOnCancelPolicy(true);
         this.jvmHandshakes = new Bucket(settings.handshakesPerSecond(), settings.handshakesPerSecond());
         timers.scheduleAtFixedRate(this::watch, 1, 1, TimeUnit.SECONDS);
+    }
+
+    /**
+     * A world of the realm served from now on: its channels' connections handed to {@code sink}, their ordinals from
+     * {@code ordinals}, the accept ordinals every port of the world shares.
+     */
+    public World attach(Hooks hooks, Consumer<NetEvent> sink, IntSupplier ordinals) {
+        int slot;
+        synchronized (this) {
+            slot = slots.nextClearBit(0);
+            slots.set(slot);
+        }
+        World w = new World(hooks, sink, ordinals, slot);
+        World was = worlds.putIfAbsent(w.number, w);
+        if (was != null) {
+            synchronized (this) {
+                slots.clear(slot);
+            }
+            throw new IllegalStateException("world " + w.number + " is attached to the bot transport already");
+        }
+        return w;
+    }
+
+    /** The worlds attached, by number. */
+    java.util.Collection<World> worlds() {
+        return worlds.values();
+    }
+
+    /**
+     * The first world attached, by number, null for none: whose store, log, certificate and trusted proxies the transport
+     * uses for what is no one world's. A JVM's worlds of a realm share them.
+     */
+    private World first() {
+        java.util.Iterator<World> it = worlds.values().iterator();
+        return it.hasNext() ? it.next() : null;
     }
 
     /** A token bucket: {@code burst} at most, refilled at {@code refill} a second. */
@@ -149,32 +270,16 @@ public final class BotTransport implements AutoCloseable {
         }
     }
 
-    // ---- the world's clock ----
-
-    /** The world's tick has started: what the world writes now waits for its flush point. */
-    public void tickStarted() {
-        inTick = true;
-    }
-
-    /** After a tick's update phase: every link sends what it holds, one write each. */
-    public void flushPoint() {
-        inTick = false;
-        for (BotLink l : links) {
-            l.flushPoint();
-        }
-    }
-
-    boolean inTick() {
-        return inTick;
-    }
-
     // ---- accepting ----
 
     /**
      * {@code bot_transport_port}: links over TCP, TLS sniffed on the first five bytes, on {@code address} alone
      * ({@code bind_address}), every interface for null. The port it took.
      */
-    public int listen(InetAddress address, int port) throws IOException {
+    public synchronized int listen(InetAddress address, int port) throws IOException {
+        if (server != null) {
+            return server.getLocalPort();
+        }
         ServerSocket ss = new ServerSocket();
         ss.setReuseAddress(true);
         ss.bind(new InetSocketAddress(address, port));
@@ -196,7 +301,7 @@ public final class BotTransport implements AutoCloseable {
         return ss.getLocalPort();
     }
 
-    public int port() {
+    public synchronized int port() {
         return server == null ? -1 : server.getLocalPort();
     }
 
@@ -225,7 +330,8 @@ public final class BotTransport implements AutoCloseable {
                 InputStream in;
                 OutputStream out;
                 if (overTls) {
-                    SSLContext context = tls == null ? null : tls.get();
+                    World w = first();
+                    SSLContext context = w == null ? null : w.hooks.tls();
                     if (context == null) {
                         throw new IOException("no certificate");
                     }
@@ -265,7 +371,9 @@ public final class BotTransport implements AutoCloseable {
      */
     public void takeWebSocket(Socket s, Wire.Link wire, String host) {
         Wire.Handshake h = wire.handshake();
-        boolean secure = h != null && h.tls() || trustedPeer.test(s.getInetAddress()) || s.getInetAddress().isLoopbackAddress();
+        World first = first();
+        boolean secure = h != null && h.tls() || first != null && first.hooks.trustedPeer(s.getInetAddress())
+                || s.getInetAddress().isLoopbackAddress();
         BotLink.Pipe pipe = new BotLink.Pipe() {
             public int read(byte[] b, int off, int len) throws IOException {
                 if (off == 0 && len == b.length) {
@@ -290,6 +398,12 @@ public final class BotTransport implements AutoCloseable {
             public void close() {
                 closeQuietly(s);
             }
+
+            public void close(int status) {
+                if (!wire.close(status)) {
+                    closeQuietly(s);
+                }
+            }
         };
         if (closing) {
             closeQuietly(s);
@@ -300,7 +414,7 @@ public final class BotTransport implements AutoCloseable {
             refused.counted = false;
             links.add(refused);
             refused.start();
-            refused.fail(BotWire.TOO_MANY, "too many links from your address: open your bots as channels of one link per world");
+            refused.fail(BotWire.TOO_MANY, "too many links from your address: open your bots as channels of one link per JVM");
             return;
         }
         BotLink l = new BotLink(this, pipe, host, secure, true);
@@ -397,7 +511,7 @@ public final class BotTransport implements AutoCloseable {
 
     /** A channel ended: its host's count down, and it no longer the one its account is looked up by. */
     void ended(BotChannel c) {
-        byName.remove(c.name, c);
+        c.world.byName.remove(c.name, c);
         if (c.counted.compareAndSet(true, false)) {
             channelCounted(c.host, -1);
         }
@@ -427,82 +541,158 @@ public final class BotTransport implements AutoCloseable {
                 l.kill("no HELLO in 10 s");
             } else if (now - l.lastRead > silence) {
                 l.kill("nothing read in " + TimeUnit.NANOSECONDS.toSeconds(silence) + " s");
+            } else if (l.welcomed && (l.recheckDue || now - l.sessionChecked > TimeUnit.SECONDS.toNanos(SESSION_CHECK_SECONDS))) {
+                recheck(l);
             }
         }
     }
 
+    /** How often a link's session token is checked again while it is up. */
+    static final int SESSION_CHECK_SECONDS = 60;
+
+    /**
+     * Whether the session token whose SHA-256 is {@code hash} opens a login now, asked of an attached world's store; false
+     * with none attached. Blocks: a link's reader alone asks it so.
+     */
+    boolean sessionLive(byte[] hash) throws IOException {
+        World w = first();
+        if (w == null) {
+            throw new BotWire.ProtocolException(BotWire.STOPPING, "no world is up on this JVM");
+        }
+        try {
+            return w.hooks.tokenLive(hash).get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(e);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            throw new IOException("the session token could not be checked: " + e, e);
+        }
+    }
+
+    /**
+     * {@code l}'s session token checked again, at most once in 5 s, one asked sooner made once those have passed: a link whose token no longer opens anything (revoked by
+     * its user, its sign-out, "log out everywhere", or lapsed) ends with ERROR 11. Revoking a token kicks the characters
+     * it logged in (the store's {@code game_sessions.token_hash}); this ends the link that would open them again.
+     */
+    void recheck(BotLink l) {
+        long now = System.nanoTime();
+        if (l.sessionHash == null) {
+            return;
+        }
+        if (now - l.sessionChecked < TimeUnit.SECONDS.toNanos(5)) {
+            l.recheckDue = true;
+            return;
+        }
+        l.recheckDue = false;
+        l.sessionChecked = now;
+        World w = first();
+        if (w == null) {
+            return;
+        }
+        w.hooks.tokenLive(l.sessionHash).whenComplete((live, e) -> {
+            if (e == null && !live) {
+                l.fail(BotWire.SESSION_REJECTED, "the session token no longer opens anything: sign in again");
+            }
+        });
+    }
+
     // ---- opening ----
 
-    /** An OPEN on {@code l}: refused, reattached, or handed to the world as its login. Link reader. */
+    /**
+     * The byte a client of {@code version} is answered {@code response} with, as the login's answer translates it
+     * (LoginRequest.java:133-135): {@code translateNewToOld} from 93 to 204, its retro table below 93, else as it is.
+     */
+    static int code(int version, int response) {
+        return version > 204 ? response : version < 93 ? fastrsc.server.login.Logins.retroCode(response)
+                : fastrsc.server.login.Logins.legacyCode(response);
+    }
+
+    /** An OPEN on {@code l}: refused, reattached, or handed to its world as its login. Link reader. */
     void open(BotLink l, BotWire.In p) throws BotWire.ProtocolException {
         int channel = p.uvInt(Integer.MAX_VALUE >> 1);
+        int number = p.uvInt(Integer.MAX_VALUE);
         int version = p.uvInt(Integer.MAX_VALUE);
         String username = p.str(64);
-        String token = p.str(64);
         long uid = p.i64();
         byte[] limits = p.bytes(1024);
+        boolean reattachOnly = p.more() && (p.uv() & BotWire.REATTACH_ONLY) != 0;
         l.reopened(channel);
         if (l.has(channel)) {
             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "a second OPEN of channel " + channel);
         }
-        if (l.channels() >= settings.maxChannels()) {
-            l.opened(channel, BotWire.BOT_LIMIT, 6, 0);
+        fastrsc.server.protocol.ClientProfile.Family family = fastrsc.server.protocol.ClientProfile.Family.of(version);
+        if (family == null) {
+            l.opened(null, channel, BotWire.NOT_TAKEN, 5, 0);
             return;
         }
-        // The custom family alone: the 235 family's channel is not built.
-        if (version < 10000) {
-            l.opened(channel, BotWire.NOT_TAKEN, 5, 0);
+        World w = worlds.get(number);
+        if (w == null) {
+            // WORLD_DOES_NOT_ACCEPT_NEW_PLAYERS (LoginResponse.java).
+            l.opened(null, channel, BotWire.NO_WORLD, code(version, 24), 0);
+            return;
+        }
+        if (l.channels() >= settings.maxChannels()) {
+            l.opened(w, channel, BotWire.BOT_LIMIT, code(version, 6), 0);
             return;
         }
         String name = sanitize(username);
-        if (name.isEmpty() || name.length() > 20 || !fastrsc.server.login.LoginTokens.shaped(token)) {
-            l.opened(channel, BotWire.TOKEN_REJECTED, 3, 0);
+        if (name.isEmpty() || name.length() > 20) {
+            l.opened(w, channel, BotWire.NOT_YOURS, code(version, 3), 0);
             return;
         }
         if (l.opensInFlight() >= settings.opensInFlight()) {
-            l.opened(channel, BotWire.THROTTLED, 7, 50);
+            l.opened(w, channel, BotWire.THROTTLED, code(version, 7), 50);
             return;
         }
         boolean exempt = settings.exempt(l.host);
         if (!exempt) {
             long wait = opens.computeIfAbsent(l.host, h -> new Bucket(settings.openBurst(), settings.openRefill())).take();
             if (wait > 0) {
-                l.opened(channel, BotWire.THROTTLED, 7, (int) Math.min(wait, Integer.MAX_VALUE));
+                l.opened(w, channel, BotWire.THROTTLED, code(version, 7), (int) Math.min(wait, Integer.MAX_VALUE));
                 return;
             }
         }
-        byte[] hash = fastrsc.server.login.LoginTokens.digest(token);
-        BotChannel held = byName.get(name);
-        if (held != null && !mayTakeUp(publicOnly, l.host, held.host)) {
+        BotChannel held = w.byName.get(name);
+        if (held != null && !mayTakeUp(w.publicOnly, l.host, held.host)) {
             // Refused as the login would be, and the held channel left the one a reattach finds.
             refund(l.host);
             log.accept("bot link " + l.id + " from " + l.host + ": refusing the reattach of " + name + ", whose login was from "
                     + (ClientAddresses.isPublic(held.host) ? "a public address" : "an address not public") + " (public_clients_only)");
-            l.opened(channel, BotWire.REFUSED, 8, 0);
+            l.opened(w, channel, BotWire.REFUSED, code(version, 8), 0);
             return;
         }
-        if (held != null && held.tryReattach(l, channel, hash)) {
+        if (held != null && held.tryReattach(l, channel, l.sessionHash, family)) {
+            return;
+        }
+        if (reattachOnly) {
+            // No player of the link's to take up: the JVM that held it is gone, or the world let it go at the activity
+            // time-out. A direct client's connection would have ended with it, so its relay ends rather than logging in
+            // afresh; a code other than 4, which a reopen waits out as the player leaving.
+            refund(l.host);
+            l.opened(w, channel, BotWire.REFUSED, code(version, 0), 0);
             return;
         }
         if (!exempt && botChannels(l.host) >= settings.maxPlayersPerIp()) {
             refund(l.host);
-            l.opened(channel, BotWire.BOT_LIMIT, 6, 0);
+            l.opened(w, channel, BotWire.BOT_LIMIT, code(version, 6), 0);
             return;
         }
-        BotChannel c = new BotChannel(this, ordinals.getAsInt(), l, channel, name, hash);
+        BotChannel c = new BotChannel(w, w.ordinals.getAsInt(), l, channel, name, l.sessionHash, version);
         l.openSent();
         l.put(channel, c);
         // An older channel of the account stays until it leaves; the newer is what a reattach finds, and the world answers
         // it as a second login of the account.
-        byName.put(name, c);
+        w.byName.put(name, c);
         channelCounted(l.host, 1);
-        c.start(loginFrame(version, username, token, uid, limits));
+        c.start(loginFrame(version, username, l.sessionToken, uid,
+                family == fastrsc.server.protocol.ClientProfile.Family.CUSTOM ? limits : new byte[0]));
     }
 
     /**
-     * The custom client's login packet in its plain mode (LoginPacketHandler.java:476-535): not reconnecting, the version,
-     * the name, the token in the password's place, the uid, then the client's limitations as it sent them; framed as the
-     * custom client frames it, a u16 length counting the opcode.
+     * The custom client's login packet in its plain mode (LoginPacketHandler.java:476-535), whatever the family: not
+     * reconnecting, the version, the name, the session token in the password's place, the uid, then a custom client's
+     * limitations as it sent them; framed as the custom client frames it, a u16 length counting the opcode. The world's
+     * login reads a bot channel's login so whatever its version ({@code Logins.submitBot}).
      */
     static byte[] loginFrame(int version, String username, String token, long uid, byte[] limits) {
         java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(64 + limits.length);
@@ -593,7 +783,7 @@ public final class BotTransport implements AutoCloseable {
             closeQuietly(server);
         }
         for (BotLink l : links) {
-            l.fail(BotWire.STOPPING, "the world is stopping");
+            l.fail(BotWire.STOPPING, "the server is stopping");
         }
         timers.schedule(() -> {
             for (BotLink l : links) {

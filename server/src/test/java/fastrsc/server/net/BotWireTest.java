@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.login.LoginRequest;
+import fastrsc.server.protocol.ClientProfile;
+import fastrsc.server.protocol.Codecs;
 import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigException;
 import java.io.ByteArrayInputStream;
@@ -91,6 +93,22 @@ class BotWireTest {
         assertEquals("", BotTransport.sanitize("a\nb"));
     }
 
+    /** A deliberate deviation (design §2, D-bot-transport): every family's channel framing, ISAAC's opcodes in the clear. */
+    @Test
+    void every_family_has_a_channel_in_its_own_frames_without_isaac() {
+        Map<Integer, Codecs.Framing> expected = Map.of(10010, Codecs.Framing.CUSTOM, 235, Codecs.Framing.CLEAR, 233,
+                Codecs.Framing.CLEAR, 203, Codecs.Framing.CLEAR, 196, Codecs.Framing.CLEAR, 177, Codecs.Framing.CLEAR, 115,
+                Codecs.Framing.CLEAR, 69, Codecs.Framing.U16, 38, Codecs.Framing.U16);
+        for (Map.Entry<Integer, Codecs.Framing> e : expected.entrySet()) {
+            assertEquals(e.getValue(), Codecs.channelFraming(ClientProfile.Family.of(e.getKey())), "version " + e.getKey());
+        }
+        assertEquals(null, ClientProfile.Family.of(204), "204 is no family's, so it has no channel");
+        for (ClientProfile.Family f : ClientProfile.Family.values()) {
+            assertTrue(Codecs.channelFraming(f) != Codecs.Framing.ISAAC, f.name());
+        }
+        assertEquals(0x40, BotTransport.code(10010, 0x40) & 0x40);
+    }
+
     @Test
     void the_switches_are_off_unless_set_and_refuse_values_out_of_range() {
         BotSettings off = BotSettings.read(ConfSettings.empty());
@@ -114,6 +132,9 @@ class BotWireTest {
         ConfigException gone = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(
                 Map.of("bot_transport_max_queued_mib", "256"))), "the removed key refuses the boot");
         assertTrue(gone.getMessage().contains("bot_transport_queue_kib_per_player"), gone.getMessage());
+        ConfigException held = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(
+                Map.of("bot_transport_hold_seconds", "15"))), "the hold is the world's activity time-out, not a switch");
+        assertTrue(held.getMessage().contains("activity time-out"), held.getMessage());
         assertTrue(off.compression(), "zstd required by default");
         assertEquals(1, off.zstdLevel());
         assertTrue(off.compressionRequired("203.0.113.7"));

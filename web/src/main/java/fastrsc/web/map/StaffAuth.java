@@ -4,9 +4,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.time.Duration;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +20,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The map's sessions, staff's and those of accounts owning characters. A login checked by {@link StaffLogins} starts a
- * session the logins keep, and hands out its token, which the browser holds in an {@code HttpOnly} cookie: the session
- * lives in the API's database, so it outlives this service, and lasts until its logout, its expiry (the API's:
- * a while after its last use, renewed by each use, and a longest length after its login) or its revocation (a ban, a
- * password change, a change of group). This service only keeps what the API last answered for a token, for
+ * The map's sessions, staff's and those of users owning characters. A sign-in proved elsewhere (a provider's grant)
+ * starts a session the logins keep ({@link #adopt}), whose token the browser holds in an {@code HttpOnly} cookie: the
+ * session lives in the API's database, so it outlives this service, and lasts until its logout, its expiry (the API's:
+ * a while after its last use, renewed by each use, and a longest length after its login) or its revocation (a change of
+ * group, an unlink of its login). This service only keeps what the API last answered for a token, for
  * {@link #CHECKED_MS}, and asks again after that, at each socket's opening, and every {@link #revalidate} while a socket
  * is open; a session the API no longer answers for ends here too, and {@code ended} hears its token, so its sockets
  * close, and a session the API answers for in another scope than before (staff's no more, another group or other reads of
@@ -36,11 +34,7 @@ import org.slf4j.LoggerFactory;
  * long as the logins say ({@link StaffLogins#heldWhileUnreachable}), and a session not held is neither logged out nor
  * served. A token reaches it
  * only from the cookie, never from a URL or another header, and a token it did not hand out is no session. A logout the
- * API could not take is offered again at each {@link #sweep}. Logins are limited per address as
- * a game login's are, ten wrong in five minutes, each counted before it is checked so that a burst cannot outrun the
- * count. Thread-safe.
- *
- * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/login/LoginRequest.java#L208-L210">LoginRequest.validateLogin</a>
+ * API could not take is offered again at each {@link #sweep}. Thread-safe.
  */
 public final class StaffAuth {
 
@@ -49,21 +43,11 @@ public final class StaffAuth {
     /** The session cookie's name unless the settings name another ({@code session_cookie}). */
     public static final String COOKIE = "worldmap_session";
 
-    // https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/ServerConfiguration.java#L431
-    static final int GUESSES = 10;
-    static final long GUESS_WINDOW_MS = Duration.ofMinutes(5).toMillis();
-
     /** How long an answer of the API's for a token is believed before the API is asked again. */
     static final long CHECKED_MS = Duration.ofSeconds(30).toMillis();
 
     /** The tokens the API hands out: 256 random bits as URL-safe base64. Anything else is asked of no one. */
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{43}");
-
-    /** The most addresses whose wrong logins are counted apart. */
-    static final int MAX_GUESSERS = 65_536;
-
-    /** The count every address past {@link #MAX_GUESSERS} shares; no address is written so. */
-    private static final String OVERFLOW = "(every other address)";
 
     /** The most tokens remembered as no session's, so a stream of made-up tokens does not each reach the API twice. */
     private static final int MAX_UNKNOWN = 4096;
@@ -97,16 +81,6 @@ public final class StaffAuth {
         }
     }
 
-    /** How a login went. */
-    public enum Outcome {
-        IN,
-        DENIED,
-        TOO_MANY_GUESSES,
-        UNREACHABLE
-    }
-
-    public record Result(Outcome outcome, @Nullable Session session) {}
-
     /**
      * What is known of a token now: its live session, or none; {@code known} is false when the API could not be asked
      * and no answer of its for the token is held, so that none means only that this service cannot tell.
@@ -136,12 +110,6 @@ public final class StaffAuth {
     /** The API's answers being awaited, by token: every asker of one token waits on the one call. */
     private final Map<String, CompletableFuture<Answer>> asking = new ConcurrentHashMap<>();
 
-    /**
-     * The wrong logins of the last {@link #GUESS_WINDOW_MS} by address: an address whose guesses all fell out of the
-     * window is dropped at each {@link #sweep}. Past {@link #MAX_GUESSERS} addresses, every address not counted yet is
-     * counted as one, {@link #OVERFLOW}, so that no count is forgotten while it holds.
-     */
-    private final Map<String, ArrayDeque<Long>> wrong = new HashMap<>();
     /** Tokens whose logout the API could not take: no session's here meanwhile, offered to the API again. */
     private final Set<String> unrecorded = ConcurrentHashMap.newKeySet();
 
@@ -183,41 +151,9 @@ public final class StaffAuth {
         return formerCookies;
     }
 
-    /** Checks the name and password, starting a session for those the logins take. */
-    public Result login(String name, String password, String peer, @Nullable String userAgent) {
-        if (closing) {
-            return new Result(Outcome.UNREACHABLE, null);
-        }
-        Attempt attempt = attempt(peer);
-        if (attempt == null) {
-            LOG.info("map login from {}: refused, too many wrong logins", peer);
-            return new Result(Outcome.TOO_MANY_GUESSES, null);
-        }
-        StaffLogins.Started in;
-        try {
-            in = logins.login(name, password, peer, userAgent == null ? "" : userAgent);
-            unreachableSince.set(-1);
-        } catch (IOException e) {
-            unreachableSince.compareAndSet(-1, clock.getAsLong());
-            forgive(attempt);
-            LOG.warn("map login from {}: the logins failed: {}", peer, e.getMessage());
-            return new Result(Outcome.UNREACHABLE, null);
-        }
-        if (in == null) {
-            LOG.info("map login from {}: denied", peer);
-            return new Result(Outcome.DENIED, null);
-        }
-        forgive(attempt);
-        Session s = new Session(in.token(), in.live(), clock.getAsLong());
-        sessions.put(s.token, s);
-        StaffLogins.Login l = s.login;
-        LOG.info("map login: {} ({}) from {}, session {}", l.username(), l.groupName(), peer, l.session());
-        return new Result(Outcome.IN, s);
-    }
-
     /**
-     * A session the logins started for a sign-in proved elsewhere (a provider's grant, which counts no wrong guess),
-     * kept here as {@link #login}'s are; null once the service is stopping.
+     * A session the logins started for a sign-in proved elsewhere (a provider's grant), kept here; null once the service
+     * is stopping.
      */
     public @Nullable Session adopt(StaffLogins.Started in) {
         if (closing) {
@@ -504,7 +440,6 @@ public final class StaffAuth {
         synchronized (unknown) {
             unknown.values().removeIf(said -> now - said >= CHECKED_MS);
         }
-        forgetOldGuesses(now);
         for (String token : List.copyOf(unrecorded)) {
             try {
                 logins.logout(token);
@@ -540,53 +475,12 @@ public final class StaffAuth {
         }
     }
 
-    /** Refuses every login from now on; at the service's stop. The sessions are the API's, and outlive the service. */
+    /** Refuses every sign-in from now on; at the service's stop. The sessions are the API's, and outlive the service. */
     public void stop() {
         closing = true;
     }
 
     public List<Session> sessions() {
         return new ArrayList<>(sessions.values());
-    }
-
-    /** A login counted as wrong until it is forgiven: the count it went to, and its time. */
-    private record Attempt(String key, long at) {}
-
-    /**
-     * Counts a login from {@code peer} as wrong until it is forgiven; null when the address, or past {@link
-     * #MAX_GUESSERS} addresses the count it shares, has used up its guesses.
-     */
-    private synchronized @Nullable Attempt attempt(String peer) {
-        long now = clock.getAsLong();
-        String key = wrong.containsKey(peer) || wrong.size() < MAX_GUESSERS ? peer : OVERFLOW;
-        ArrayDeque<Long> times = wrong.computeIfAbsent(key, p -> new ArrayDeque<>());
-        while (!times.isEmpty() && times.peekFirst() < now - GUESS_WINDOW_MS) {
-            times.pollFirst();
-        }
-        if (times.size() >= GUESSES) {
-            return null;
-        }
-        times.addLast(now);
-        return new Attempt(key, now);
-    }
-
-    /** Drops each address whose wrong logins all fell out of the window by {@code now}. */
-    private synchronized void forgetOldGuesses(long now) {
-        wrong.values().removeIf(times -> times.isEmpty() || times.peekLast() < now - GUESS_WINDOW_MS);
-    }
-
-    /** How many addresses' wrong logins are counted now. */
-    synchronized int guessers() {
-        return wrong.size();
-    }
-
-    private synchronized void forgive(Attempt attempt) {
-        ArrayDeque<Long> times = wrong.get(attempt.key());
-        if (times != null) {
-            times.removeLastOccurrence(attempt.at());
-            if (times.isEmpty()) {
-                wrong.remove(attempt.key());
-            }
-        }
     }
 }

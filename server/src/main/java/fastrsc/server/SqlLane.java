@@ -136,11 +136,6 @@ public final class SqlLane {
         join(store.ban(username, until));
     }
 
-    /** {@code checkMute}'s read, where the work runs: the character's saved cache value of the key, empty for none. */
-    public Optional<String> cacheValue(long characterId, String key) {
-        return join(store.cacheValue(characterId, key));
-    }
-
     /**
      * The character saved under {@code username} in this realm, as a staff command reads an offline player's rows on the
      * game thread (PlayerService.java:232-310); empty for none here.

@@ -40,8 +40,7 @@ The user's, 2026-11-30, for the playtest:
 
 1. **Sign-up is open to everyone.**
 2. **No email, ever.** The website's login is social only: **Discord** now, another OAuth provider a config entry later.
-   No website passwords. Recovery goes through an admin, who can unlink or relink a user's Discord and set their game
-   password. No Keycloak.
+   No website passwords. Recovery goes through an admin, who can unlink or relink a user's Discord. No Keycloak.
 3. **The allowance:** a global default of 100 accounts per user, held as policy data, overridable per user by an admin
    (since 2026-12-01 the online limit, below).
 4. **The game protocol is unchanged.** A game client logs in with an account's name and its user's game password,
@@ -80,10 +79,9 @@ Taken while building (each the lead's; the user may revisit):
   code: a realm's conf turns it off.
 - **A user may not link a second provider login themself**: an admin links one (`UsersCli link`, the staff route). A
   person's own linking would need a proof stronger than a session cookie, and only Discord is offered.
-- **The game password is set without the old one from a Discord sign-in's session**, the provider's sign-in being the
-  proof; a session the password login started may not change it (403).
-- **The password login** (an account's name and the game password, the map's login form) stays behind
-  `site.password_login`, on by default, until the operator has linked their own Discord; then the operator turns it off.
+- **The website signs in with a provider alone.** The game password is upstream's: the world's own login, its
+  registration and its in-game change keep and check it, and the operator's `AccountsCli create` and `password` set it
+  for test accounts. No page of the website sets or shows it; a client the website starts logs in with a login token.
 - **Former names are kept**: a new account may not take any account's former name, which a login by it still finds.
 - **The accounts made before users** (the stress and demo bots, the operator's test accounts) are each a user of their
   own (V13), labelled by the account's name, with the account's rank, ban, mutes, `map_hidden`, password and legacy
@@ -95,9 +93,9 @@ Taken while building (each the lead's; the user may revisit):
 ## What is built
 
 **Schema** (`V13__users.sql`, `docs/schema.md` §2.2): `users`, `user_logins`, `signup_policy`, `accounts.user_id`; the
-rank, the ban's end, the account-level cache keys (the mutes, `map_hidden`) and the password and legacy salt moved from
-`accounts` to `users`; `website_sessions` is the user's (`user_id`, and `login_id` for a provider's sign-in or
-`account_id` with the password's digest for a password login); `staff_actions` names the issuing user and a user it is
+rank, the ban's end, the account-level cache keys (the mutes, `map_hidden`; columns of their own since V23) and the password and legacy salt moved from
+`accounts` to `users`; `website_sessions` is the user's (`user_id`, and `login_id`, the provider's login it signed in
+with, so an unlink ends it); `staff_actions` names the issuing user and a user it is
 about (`issuer_user_id`, `user_id`); the login history's `user_id` is filled.
 
 **Account changes** (`AccountRows.change`, `docs/account-changes.md`): every change of the rank, a ban, a mute or the
@@ -116,16 +114,15 @@ deviation (D-user-state): a person owning several accounts, which upstream has n
 20 of them writes; `site.rate_limit_*`), the same CSRF guard as every write (`WriteGuard`: JSON only, the site's own
 Origin), and every answer `no-store`.
 
-**Staff** (`StaffRules.Capability.USERS`, Admin unless `staff_rules` moves it): find, look, link, unlink, set the game
-password, set the online limit; each call a `staff_actions` row with the staff member's user, session and address,
-lookups included (`user_lookup`). A login linked or unlinked and a game password set are refused for a user whose rank
-is the staff member's or above (a staff rank other than a player's), as a staff command refuses its target: an Admin
-cannot take an Owner's or another Admin's user; the operator's tools can. A login linked or unlinked and a game password set, as
-a rank change and a ban for good, need the staff member's provider sign-in within 10 minutes (docs/staff-pages.md,
+**Staff** (`StaffRules.Capability.USERS`, Admin unless `staff_rules` moves it): find, look, link, unlink, set the
+online limit; each call a `staff_actions` row with the staff member's user, session and address, lookups included
+(`user_lookup`). A login linked or unlinked is refused for a user whose rank is the staff member's or above (a staff
+rank other than a player's), as a staff command refuses its target: an Admin cannot take an Owner's or another Admin's
+user; the operator's tools can. A login linked or unlinked, as a rank change and a ban for good, need the staff member's provider sign-in within 10 minutes (docs/staff-pages.md,
 Step-up).
 
-**The operator's tools**: `UsersCli` (`show`, `new`, `link`, `unlink`, `password`, `group`, `online-limit`, `give`,
-`policy`) and `AccountsCli create --user`.
+**The operator's tools**: `UsersCli` (`show`, `new`, `link`, `unlink`, `group`, `online-limit`, `give`, `policy`) and
+`AccountsCli` (`create --user`, and `password` for a test account's game password).
 
 **The online limit** (`V16__online_limit.sql`; a deliberate deviation, D-online-limit): a user may have at most their
 limit's characters logged in at once, over every world of every realm, the policy's `default_online_limit` (100) unless
@@ -160,7 +157,7 @@ Nothing caps how many accounts a user owns: the bucket bounds it at 144 a day, a
 
 **Login tokens** (`V15__login_tokens.sql`, the browser kind of `docs/bot-transport.md` §4's tokens): the website logs
 its signed-in user's browser client in as one of their characters without the game password ever reaching the browser.
-The Play now frame, given `character=<id>`, asks `POST /api/play/token` for a token and hands the client the character's
+The Play now frame, given `character=<account name>` (the world's realm the character's), asks `POST /api/play/token` for a token and hands the client the character's
 account name and the token as its login; the client sends the token in the password field, and the world takes it in
 the password's place (D-login-token).
 
@@ -177,8 +174,8 @@ the password's place (D-login-token).
   fresh token. After a logout the client asks the frame for a new one (`OPENRSC.relogin`), which mints it the same way;
   signed out of the website, the frame sends the page to the sign-in, which comes back to it. At most 10 are minted a
   minute of a user (`site.play_tokens_per_minute`).
-- Revoked by the end of the website session that minted it (a logout, an expiry, a password login's session after the
-  password changed: the row's `ON DELETE CASCADE`), by a logout (the user's browser tokens) and "log out everywhere"
+- Revoked by the end of the website session that minted it (a logout, an expiry, an unlink of its login: the row's
+  `ON DELETE CASCADE`), by a logout (the user's browser tokens) and "log out everywhere"
   (every token of the user), and by any write of the user's game password or a ban (a trigger on `users`, whoever
   writes it). None is minted for a banned user, another user's character, or a world outside the character's realm.
 - The token is never in a URL, the history, a `Referer` or the page's storage: the frame fetches it with a JSON `POST`
@@ -202,11 +199,10 @@ JSON; errors `{"error", "message"}`: 400 `rules`, 401 `unauthorized`, 403 `forbi
 
 | Route | What |
 |---|---|
-| `GET /api/site` | `{providers: [{id, name, start}], passwordLogin, onlineLimit, realms: [{realm, label, tickMs, skills, combatXpRate, skillingXpRate}]}`: what the sign-in page offers, the sign-up policy's default online limit (the Rules' and the FAQ's number), and each realm's card label (`site.realm.<key>.label`) and its conf's facts; also sent in every page of the site (`SiteBoot`) |
+| `GET /api/site` | `{providers: [{id, name, start}], onlineLimit, realms: [{realm, label, tickMs, skills, combatXpRate, skillingXpRate}]}`: what the sign-in page offers, the sign-up policy's default online limit (the Rules' and the FAQ's number), and each realm's card label (`site.realm.<key>.label`) and its conf's facts; also sent in every page of the site (`SiteBoot`) |
 | `GET /api/auth/oauth/{provider}/start?return=<path>` | 302 to the provider (Discord) with state and PKCE; sets the `fastrsc_oauth` binding cookie (path `/api/auth/oauth`, 10 minutes) |
 | `GET /api/auth/oauth/{provider}/callback` | the provider's return: 302 to `<path>?login=ok` with the session cookie; or `login=denied` (the grant refused), `expired` (a state not this browser's, used before, or past 10 minutes), `failed` (the provider's answer unusable), `refused`, `unavailable`; a first sign-in while `site.invite_codes` names any, 302 to `/login?login=invite&return=<path>`, no user made, the binding cookie kept |
 | `POST /api/auth/oauth/invite` `{code}` | the invite code for this browser's held first sign-in: the right one makes the user, `{to}` `<path>?login=ok` with the session cookie (or `refused`, `unavailable`); 403 `invite` for a wrong one (the fifth gives the sign-in up); `{to}` `/login?login=expired` with none held |
-| `POST /api/auth/login` `{username, password}` | the password login (an account's name, its user's game password), while `site.password_login` |
 | `POST /api/auth/logout` | this session ends |
 | `GET /api/auth/status` | the map's: `{authed, username, staff, characters, …}` |
 
@@ -214,34 +210,35 @@ JSON; errors `{"error", "message"}`: 400 `rules`, 401 `unauthorized`, 403 `forbi
 
 | Route | What |
 |---|---|
-| `GET /api/me` | `{user: {id, label, rank, groupName, bannedUntil, muteExpires, globalMute, gamePassword, createdMs, onlineLimit: {online, limit, override}, nextCreateMs, logins: [{id, provider, subject, username, displayName, avatar, linkedMs, lastUsedMs}], accounts: [{id, name, createdMs, characters: [{realm, id, totalLevel, combatLevel, questPoints, online: {world, worldName} or null, lastSeenMs, lastWorld}]}]}, needsFirstCharacter, session: {id, via, staff, expiresMs}}`: a character in every realm whose worlds have booted, `lastSeenMs` 0 while it has never logged in, `onlineLimit.online` its characters online now, `nextCreateMs` when its next account may be made (0 now), `lastWorld` the world the character is on, else its last session's (null for none); `needsFirstCharacter` while the user owns no account, when `/api/me/sessions`, `/api/me/history`, `/api/me/characters/{id}` and `PUT /api/me/game-password` answer 403 `first_character` until the first is made (`/api/me`, the name check, `POST /api/accounts` and the logouts answer anyway); the site's `/welcome` makes it |
+| `GET /api/me` | `{user: {label, rank, groupName, bannedUntil, muteExpires, globalMute, createdMs, onlineLimit: {online, limit, override}, nextCreateMs, logins: [{provider, subject, username, displayName, avatar, linkedMs, lastUsedMs}], accounts: [{name, createdMs, characters: [{realm, totalLevel, combatLevel, questPoints, online: {world, worldName} or null, lastSeenMs, lastWorld}]}]}, needsFirstCharacter, session: {via, staff, expiresMs}}`, no database id, a character named by its account's name and its realm (a staff session's `user` carries its `handle`, which the staff pages name users by): a character in every realm whose worlds have booted, `lastSeenMs` 0 while it has never logged in, `onlineLimit.online` its characters online now, `nextCreateMs` when its next account may be made (0 now), `lastWorld` the world the character is on, else its last session's (null for none); `needsFirstCharacter` while the user owns no account, when `/api/me/sessions`, `/api/me/history`, and `/api/me/characters/{realm}/{name}` answer 403 `first_character` until the first is made (`/api/me`, the name check, `POST /api/accounts` and the logouts answer anyway); the site's `/welcome` makes it |
 | `GET /api/me/sessions` | the user's live website sessions: `{current, sessions: [{id, createdMs, lastSeenMs, expiresMs, peer, userAgent, via}]}` |
 | `GET /api/me/history?before=<ms>&limit=<n>` | the user's game sessions, newest first (at most 200): `{sessions: [{loginMs, logoutMs, ended, account, realm, world, ip, client}]}` |
 | `POST /api/me/logout-everywhere` | every website session of the user ends, this one too: `{ended}` |
-| `PUT /api/me/game-password` `{password}` | the game password, registration's rules (4 to 20 characters, no space at either end); no old one, from a provider's session; 403 from a password login's |
 | `GET /api/names/{name}` | `{name, available, code, reason}`: registration's rules in every realm, reserved names, free by name and hash, no former name; `code` why not, `characters`, `length`, `not_allowed`, `taken` or `kept` (another account's former name), and `reason` the same as a sentence |
-| `POST /api/accounts` `{name}` | 201 a new account `{id, name, createdMs, characters: []}`: the name claimed in every realm; 429 `rate_limited` while the user's creation bucket is empty (`Retry-After`, and `nextMs` when the next may be made), 403 without a login (the policy), 409 taken |
-| `POST /api/play/token` `{world, character}` | a login token for the browser client: `{account, token}`, the name and password its login sends; 404 for a character not the user's or a world the browser client does not play, 400 for a world of another realm than the character's, 403 for a banned user, 429 past `site.play_tokens_per_minute` |
-| `GET /api/me/characters/{id}` | a character of the user's in full: `{id, account, realm, skillCur, skillMax, skillXp, combatLevel, questPoints, fatigue, inventory, bank, worn, x, y}`: whole experience; the combat level the game's (`ViewUpdater.combatLevel` of the max levels under the realm's `combat_level_non_melee_mask`); fatigue the client's percent; `inventory`, `bank` and `worn` stacks `{id, amount, noted, worn}`, `worn` the equipment tab's then the inventory's worn; 404 for none of theirs |
+| `POST /api/accounts` `{name}` | 201 a new account `{name, createdMs, characters: []}`: the name claimed in every realm; 429 `rate_limited` while the user's creation bucket is empty (`Retry-After`, and `nextMs` when the next may be made), 403 without a login (the policy), 409 taken |
+| `POST /api/play/token` `{world, character}` | a login token for the browser client, `character` an account's name in any case, the world's realm its realm: `{account, token}`, the name and password its login sends; 404 for a character not the user's in that realm or a world the browser client does not play, 403 for a banned user, 429 past `site.play_tokens_per_minute` |
+| `GET /api/me/characters/{realm}/{name}` | a character of the user's in full, its account's name in any case: `{account, realm, skillCur, skillMax, skillXp, combatLevel, questPoints, fatigue, inventory, bank, worn, x, y}`: whole experience; the combat level the game's (`ViewUpdater.combatLevel` of the max levels under the realm's `combat_level_non_melee_mask`); fatigue the client's percent; `inventory`, `bank` and `worn` stacks `{id, amount, noted, worn}`, `worn` the equipment tab's then the inventory's worn; 404 for none of theirs |
 | `GET /api/hiscores/{realm}?table=&mode=&page=&name=` | anyone's: a page of 21 of the realm's hiscores as rsc.vet ranks them (Website-Portal `app/Http/HiscoresController.php`). `table` `overall` (total level, then experience), `skill:<index>` (who reached the limit first, then experience, level 30 up; `skill:3`, hits, is rsc.vet's Fighting), `npc:<id>` or `npcs` (kills); `mode` 0, or iron man mode 1 to 3; every user's, staff too (rsc.vet's take players only, group 8 and up), no ban in force, no account hidden from the map (`::mapoptout`), no Transfer iron man; ties by the character made first. `{rows: [{rank, account, level, value, iron}], total, page, pages, perPage, found, modes, skills}`, `value` whole experience or kills, `name` narrowing the rows to those holding it (any case), each its rank kept, `total` and `pages` theirs, `found` the rank of the row that is `name` exactly |
 | `GET /api/activity` | anyone's: each realm in figures, `{realms: [{realm, recent, characters, upSinceMs, combatXpRate, skillingXpRate}], windowMs}`: the characters that played in the last 48 hours, its characters, when its longest-running live world started (null while none is up), and its conf's experience rates; read at most once a minute |
 
 **Staff** (the `users` capability)
 
+The staff routes name a user by its handle (`users.handle`, V21): 8 random characters of the base32 alphabet without i,
+l, o and u, made with the user; a user's id is in no route, answer or page.
+
 | Route | What |
 |---|---|
-| `GET /api/staff/users?by=subject|login|account|id&q=` | `{users: [{id, label, rank, groupName, logins, accounts}]}`, at most 50 |
-| `GET /api/staff/users/{id}` | the user as `/api/me` gives it |
-| `POST /api/staff/users/{id}/logins` `{provider, subject, move}` | links a login; `move` takes a subject from a user with no account, no other login and no rank (a stray first sign-in), else 409 |
-| `POST /api/staff/users/{id}/logins/{provider}/unlink` `{}` | unlinks it; the sessions it started end |
-| `PUT /api/staff/users/{id}/game-password` `{password}` | sets it for them |
-| `PUT /api/staff/users/{id}/online-limit` `{limit}` | how many characters they may have logged in at once, or `null` for the default |
-| `PUT /api/staff/users/{id}/rank` `{rank}` | their rank (`manage_ranks`), `docs/staff-pages.md` §4 |
-| `PUT /api/staff/users/{id}/ban` `{minutes, reason}` | banned, -1 for good, 0 lifted (`ban`), `docs/staff-pages.md` §4 |
-| `PUT /api/staff/users/{id}/mute` `{minutes, global, shadow, reason, force}` | muted, -1 for good, 0 lifted (`mute`), `docs/staff-pages.md` §4 |
-| `PUT /api/staff/users/{id}/ban-related` `{minutes, reason}` | every user related by address banned (`ban_related`), `docs/staff-pages.md` §4 |
-| `PUT /api/staff/users/{id}/mute-related` `{minutes, shadow, reason, force}` | every user related by address muted (`mute`), `docs/staff-pages.md` §4 |
-| `POST /api/staff/users/{id}/kick` `{}` | their characters online kicked (`kick`), `docs/staff-pages.md` §4 |
+| `GET /api/staff/users?by=subject|login|account|handle&q=` | `{users: [{handle, label, rank, groupName, logins, accounts}]}`, at most 50 |
+| `GET /api/staff/users/{handle}` | the user as `/api/me` gives a staff session's |
+| `POST /api/staff/users/{handle}/logins` `{provider, subject, move}` | links a login; `move` takes a subject from a user with no account, no other login and no rank (a stray first sign-in), else 409 |
+| `POST /api/staff/users/{handle}/logins/{provider}/unlink` `{}` | unlinks it; the sessions it started end |
+| `PUT /api/staff/users/{handle}/online-limit` `{limit}` | how many characters they may have logged in at once, or `null` for the default |
+| `PUT /api/staff/users/{handle}/rank` `{rank}` | their rank (`manage_ranks`), `docs/staff-pages.md` §4 |
+| `PUT /api/staff/users/{handle}/ban` `{minutes, reason}` | banned, -1 for good, 0 lifted (`ban`), `docs/staff-pages.md` §4 |
+| `PUT /api/staff/users/{handle}/mute` `{minutes, global, shadow, reason, force}` | muted, -1 for good, 0 lifted (`mute`), `docs/staff-pages.md` §4 |
+| `PUT /api/staff/users/{handle}/ban-related` `{minutes, reason}` | every user related by address banned (`ban_related`), `docs/staff-pages.md` §4 |
+| `PUT /api/staff/users/{handle}/mute-related` `{minutes, shadow, reason, force}` | every user related by address muted (`mute`), `docs/staff-pages.md` §4 |
+| `POST /api/staff/users/{handle}/kick` `{}` | their characters online kicked (`kick`), `docs/staff-pages.md` §4 |
 
 ## Left out, and why
 
@@ -259,7 +256,7 @@ The user would allow one account online in **both** realms at once (one session 
 character against the online limit). Today a session is per account, one at a time deployment-wide.
 
 What per-realm sessions would need:
-- `sessions` keyed by (account, realm) instead of account.
+- `game_sessions` keyed by (account, realm) instead of account.
 - **Private messages and friends:** friends and PMs are cross-world and cross-realm today, addressed by name. A PM to
   a name online in two realms should arrive at both sessions; a friend's status (which world) has to pick one or list
   both; "logged in"/"logged out" notifications fire per realm. This touches the bus's presence and the social code.

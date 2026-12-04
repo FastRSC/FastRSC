@@ -41,7 +41,7 @@ class AdminOnlyNamesLiveTest {
         }
         try (Database db = Database.open(live.database())) {
             ContentLiveWorld.waitFor(() -> db.idempotent(c -> {
-                try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT 1 FROM sessions s JOIN accounts a"
+                try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT 1 FROM game_sessions s JOIN accounts a"
                         + " ON a.id = s.account_id WHERE lower(a.username) = lower('" + name + "') AND s.world IS NULL")) {
                     return rs.next();
                 }

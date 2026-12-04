@@ -39,6 +39,7 @@ class LoginHistoryApiTest {
     Path dir;
     private String url;
     private Deployment deployment;
+    private Accounts accounts;
     private AdminApi api;
     private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
     private String admin;
@@ -52,7 +53,8 @@ class LoginHistoryApiTest {
     void up() throws Exception {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "login history api test", Endpoint.Mode.STEPPED);
-        api = AdminApi.start(AccountsTest.accounts(deployment, Exports.key(), dir), new AdminApi.Settings(new InetSocketAddress("127.0.0.1", 0),
+        accounts = AccountsTest.accounts(deployment, Exports.key(), dir);
+        api = AdminApi.start(accounts, new AdminApi.Settings(new InetSocketAddress("127.0.0.1", 0),
                 SECRET.getBytes(StandardCharsets.UTF_8), 1 << 20, dir), line -> {});
         for (String name : List.of("Ada", "Mo", "Pat", "Zed")) {
             assertEquals(201, call("POST", "/v1/accounts", "{\"name\":\"" + name + "\",\"password\":\"hunter22\"}", null).status());
@@ -83,17 +85,16 @@ class LoginHistoryApiTest {
     }
 
     private void session(int seq, long login, Long logout, int world, long account, long character, String name, String ip) {
-        Pg.exec(url, "INSERT INTO login_sessions (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port,"
+        Pg.exec(url, "INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port,"
                 + " websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason)"
                 + " VALUES (" + login + ", 7, " + seq + ", " + world + ", 1, " + account + ", " + character + ", '" + name + "', '" + ip
                 + "', '" + ip + "', 5000" + seq + ", false, 'custom', 10010, false, 99, false, 64, 120, " + logout + ", "
                 + (logout == null ? "null" : "'logout'") + ")");
     }
 
-    private String session(String name) throws Exception {
-        Got g = call("POST", "/v1/map-sessions", "{\"name\":\"" + name + "\",\"password\":\"hunter22\",\"peer\":\"10.0.0.1\"}", null);
-        assertEquals(201, g.status(), g.body());
-        return (String) obj(g).get("session");
+    /** The id of a website session of {@code name}'s, as a provider's sign-in starts one. */
+    private String session(String name) {
+        return SignIns.of(accounts, name, "10.0.0.1", "", Accounts.MapPolicy.of(false)).id();
     }
 
     private Got call(String method, String path, String json, String acting) throws Exception {
@@ -170,7 +171,7 @@ class LoginHistoryApiTest {
         assertNull(asAdmin.get("logoutAt"), "open");
         assertNull(asAdmin.get("atLogout"));
 
-        assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions s JOIN accounts a ON a.id = s.issuer_id WHERE s.action = 'staff_read'"
+        assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions s JOIN accounts a ON a.user_id = s.issuer_user_id WHERE s.action = 'staff_read'"
                 + " AND a.username = 'Mo' AND s.account_id = " + pat + " AND s.detail ->> 'op' = 'logins' AND s.detail ->> 'rows' = '3'"),
                 "the moderator's read of Pat's sessions is recorded as theirs");
         assertEquals("forbidden", obj(get("/v1/logins/ips?account=Pat", mod)).get("error"));

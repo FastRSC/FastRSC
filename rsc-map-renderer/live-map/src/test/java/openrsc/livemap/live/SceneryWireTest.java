@@ -20,8 +20,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Format 7's scenery and boundaries: rows of the {@code objects} and {@code walls} classes after the memory, their ids
- * nullable numbers so the map's own object gone (-1) can be one.
+ * The scenery and boundaries: rows of the {@code objects} and {@code walls} classes after the memory, their ids nullable
+ * numbers so the map's own object gone (-1) can be one.
  */
 class SceneryWireTest {
 
@@ -31,8 +31,6 @@ class SceneryWireTest {
     private static final Path HEX = Path.of("../live-map-web/src/sceneryFeed.golden.hex");
 
     private static final Path JSON = Path.of("../live-map-web/src/sceneryFeed.golden.ndjson");
-
-    private static final WorldWire.Hello HELLO = new WorldWire.Hello(7, 1, "authentic", "1", 1, 640);
 
     @Test
     void theFeedsGoldenWalkReadsAsItsJson() throws IOException {
@@ -47,9 +45,7 @@ class SceneryWireTest {
         for (int i = 0; i < hex.size(); i++) {
             WorldWire.Frame f = d.decode(unframed(HexFormat.of().parseHex(hex.get(i))));
             JsonNode line = MAPPER.readTree(json.get(i));
-            if (f instanceof WorldWire.Hello h) {
-                assertEquals(7, h.format());
-                assertEquals(WorldWire.CLASSES, h.sections());
+            if (f instanceof WorldWire.Hello) {
                 continue;
             }
             WorldWire.Tick t = (WorldWire.Tick) f;
@@ -61,7 +57,7 @@ class SceneryWireTest {
             scenery += d.rows("objects").size() + d.rows("walls").size();
         }
         assertTrue(scenery > 0, "the walk shows live scenery");
-        d.decode(WorldWire.tick(HELLO, 200, true, Map.of(), null, null, List.of(), List.of(), List.of()));
+        d.decode(WorldWire.tick(200, true, Map.of(), null));
         assertTrue(d.rows("objects").isEmpty() && d.rows("walls").isEmpty(), "a full frame without scenery clears it");
         assertEquals(0, d.keys("walls").size());
     }
@@ -78,38 +74,25 @@ class SceneryWireTest {
         walls.full(gone, row(gone, -1, 134, 654, null));
         walls.full(turned, row(turned, 1, 134, 654, "Doorframe"));
         WorldWire.Decoder d = new WorldWire.Decoder();
-        d.decode(WorldWire.hello(HELLO));
-        d.decode(WorldWire.tick(
-                HELLO,
-                9,
-                true,
-                Map.of("objects", objects, "walls", walls),
-                null,
-                null,
-                List.of(),
-                List.of(),
-                List.of()));
+        d.decode(WorldWire.hello(1, "authentic", "1", 1, 640));
+        d.decode(WorldWire.tick(9, true, Map.of("objects", objects, "walls", walls), null));
         assertEquals(-1L, d.rows("walls").get(gone).get(WorldWire.ID), "the map's own door gone");
         assertEquals("Doorframe", d.rows("walls").get(turned).get(WorldWire.NAME));
 
         WorldWire.Changes next = new WorldWire.Changes(d.keys("walls"));
         next.patch(turned, row(turned, 1, 134, 654, "Doorframe"), row(turned, -1, 134, 654, null));
         next.gone(gone);
-        WorldWire.Tick t = (WorldWire.Tick) d.decode(
-                WorldWire.tick(HELLO, 10, false, Map.of("walls", next), null, null, List.of(), List.of(), List.of()));
+        WorldWire.Tick t = (WorldWire.Tick) d.decode(WorldWire.tick(10, false, Map.of("walls", next), null));
         assertEquals(List.of(gone), t.classes().get("walls").r());
         assertEquals(-1L, d.rows("walls").get(turned).get(WorldWire.ID), "a patch to -1");
         assertTrue(t.classes().get("objects").empty());
     }
 
     @Test
-    void aFrameOfTheWorldFormatHasNoScenery() {
-        WorldWire.Changes objects = new WorldWire.Changes();
-        objects.full(1, row(1, 97, 221, 301, "fire"));
+    void everyTickFrameCarriesEveryClass() {
         WorldWire.Decoder d = new WorldWire.Decoder();
-        d.decode(WorldWire.hello(1, "authentic", "1", 1, 640));
-        WorldWire.Tick t = (WorldWire.Tick) d.decode(WorldWire.tick(9, true, Map.of("objects", objects), null));
-        assertEquals(WorldWire.MOBS, new ArrayList<>(t.classes().keySet()));
+        WorldWire.Tick t = (WorldWire.Tick) d.decode(WorldWire.tick(9, false, Map.of(), null));
+        assertEquals(WorldWire.CLASSES, new ArrayList<>(t.classes().keySet()));
     }
 
     /** A line's frame, after its length. */

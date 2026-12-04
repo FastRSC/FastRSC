@@ -15,18 +15,17 @@ import java.util.function.LongSupplier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The admin API's map sessions as a test holds them, outliving every {@link StaffAuth} and service over it: accounts by
- * name and password, and sessions by token, each lasting {@link #IDLE} after its last resolve and {@link #MAX} after its
- * login, as the API's do. {@link #revoke} ends an account's sessions as the API does at a ban, a password change or a
- * change of group. Thread-safe.
+ * The admin API's map sessions as a test holds them, outliving every {@link StaffAuth} and service over it: users by
+ * name, and sessions by token, each lasting {@link #IDLE} after its last resolve and {@link #MAX} after its sign-in, as
+ * the API's do. {@link #start} is a sign-in a provider's grant proved; {@link #revoke} ends a user's sessions as the API
+ * does at an unlink or a change of group. Thread-safe.
  */
 final class FakeSessions implements StaffLogins {
 
     static final long IDLE = Duration.ofDays(30).toMillis();
     static final long MAX = Duration.ofDays(90).toMillis();
 
-    private record Account(
-            String name, String password, int group, String groupName, boolean staff, List<String> characters) {}
+    private record Account(String name, int group, String groupName, boolean staff, List<String> characters) {}
 
     private static final class Row {
         final String id;
@@ -63,18 +62,18 @@ final class FakeSessions implements StaffLogins {
     }
 
     /** A staff member of {@code group}, owning the character of its own name. */
-    synchronized FakeSessions staff(String name, String password, int group, String groupName) {
-        accounts.put(name.toLowerCase(Locale.ROOT), new Account(name, password, group, groupName, true, List.of(name)));
+    synchronized FakeSessions staff(String name, int group, String groupName) {
+        accounts.put(name.toLowerCase(Locale.ROOT), new Account(name, group, groupName, true, List.of(name)));
         return this;
     }
 
     /** A player, owning {@code characters}. */
-    synchronized FakeSessions player(String name, String password, List<String> characters) {
-        accounts.put(name.toLowerCase(Locale.ROOT), new Account(name, password, 10, "Player", false, characters));
+    synchronized FakeSessions player(String name, List<String> characters) {
+        accounts.put(name.toLowerCase(Locale.ROOT), new Account(name, 10, "Player", false, characters));
         return this;
     }
 
-    /** Ends every session of {@code name}'s, as the API does once the account is banned, demoted or its password changed. */
+    /** Ends every session of {@code name}'s, as the API does once its login is unlinked or its group changed. */
     synchronized void revoke(String name) {
         byToken.values().removeIf(r -> r.username.equalsIgnoreCase(name));
     }
@@ -83,29 +82,22 @@ final class FakeSessions implements StaffLogins {
     synchronized void demote(String name) {
         Account a = accounts.get(name.toLowerCase(Locale.ROOT));
         accounts.put(
-                name.toLowerCase(Locale.ROOT), new Account(a.name, a.password, 10, "Player", false, List.of(a.name)));
+                name.toLowerCase(Locale.ROOT), new Account(a.name, 10, "Player", false, List.of(a.name)));
     }
 
     synchronized int live() {
         return byToken.size();
     }
 
-    @Override
-    public synchronized @Nullable Started login(String name, String password, String peer, String userAgent)
-            throws IOException {
-        if (down) {
-            throw new IOException("down");
-        }
+    /** A new session of {@code name}'s, as a provider's sign-in starts one. */
+    synchronized Started start(String name, String userAgent) {
         logins++;
-        Account a = accounts.get(name.toLowerCase(Locale.ROOT));
-        if (a == null || !a.password.equals(password)) {
-            return null;
-        }
+        Account a = java.util.Objects.requireNonNull(accounts.get(name.toLowerCase(Locale.ROOT)), name);
         userAgents.add(userAgent);
         byte[] b = new byte[32];
         random.nextBytes(b);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(b);
-        Row r = new Row("s" + logins, name, clock.getAsLong());
+        Row r = new Row("s" + logins, a.name, clock.getAsLong());
         byToken.put(token, r);
         return new Started(token, live(r));
     }
@@ -156,7 +148,7 @@ final class FakeSessions implements StaffLogins {
     /** Moves {@code name} to {@code group}, a staff group, without ending its sessions, as the API does. */
     synchronized void regroup(String name, int group, String groupName) {
         Account a = accounts.get(name.toLowerCase(Locale.ROOT));
-        accounts.put(name.toLowerCase(Locale.ROOT), new Account(a.name, a.password, group, groupName, true, a.characters));
+        accounts.put(name.toLowerCase(Locale.ROOT), new Account(a.name, group, groupName, true, a.characters));
     }
 
     private Live live(Row r) {

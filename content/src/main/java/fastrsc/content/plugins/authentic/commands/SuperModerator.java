@@ -120,9 +120,10 @@ public final class SuperModerator implements CommandTrigger {
 			return;
 		}
 
-		// A mute's keys ask the staff rules' mute capability, as ::mute does: a deliberate deviation (design §2, D-staff-rules-in-game).
-		if (fastrsc.content.api.util.StaffRank.MUTE_KEYS.contains(args[keyArg]) && !fastrsc.content.api.util.StaffRank.holds(player, fastrsc.server.staff.StaffRules.Capability.MUTE)) {
-			player.message(messagePrefix + "Can not change that cache value. Use ::mute instead.");
+		// The user's mutes and map opt-out are no cache keys: a deliberate deviation (design §2, D-user-flags).
+		String flagCommand = fastrsc.content.api.util.StaffRank.userFlagCommand(args[keyArg]);
+		if (flagCommand != null) {
+			player.message(messagePrefix + "Can not change that cache value. Use " + flagCommand + " instead.");
 			return;
 		}
 
@@ -169,9 +170,10 @@ public final class SuperModerator implements CommandTrigger {
 			return;
 		}
 
-		// A mute's keys ask the staff rules' mute capability, as ::mute does: a deliberate deviation (design §2, D-staff-rules-in-game).
-		if (fastrsc.content.api.util.StaffRank.MUTE_KEYS.contains(args[keyArg]) && !fastrsc.content.api.util.StaffRank.holds(player, fastrsc.server.staff.StaffRules.Capability.MUTE)) {
-			player.message(messagePrefix + "Can not change that cache value. Use ::mute instead.");
+		// The user's mutes and map opt-out are no cache keys: a deliberate deviation (design §2, D-user-flags).
+		String flagCommand = fastrsc.content.api.util.StaffRank.userFlagCommand(args[keyArg]);
+		if (flagCommand != null) {
+			player.message(messagePrefix + "Can not change that cache value. Use " + flagCommand + " instead.");
 			return;
 		}
 

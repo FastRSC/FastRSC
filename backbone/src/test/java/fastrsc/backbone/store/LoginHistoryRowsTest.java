@@ -41,7 +41,7 @@ class LoginHistoryRowsTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "login history rows test", Endpoint.Mode.STEPPED);
-        three = deployment.register(3, "Three", Fixtures.AUTHENTIC, false);
+        three = deployment.register(3, "Three", Fixtures.RADIUM, false);
         store = new PgCharacterStore(three, Fixtures.defaults(), 2);
         alice = store.create(Fixtures.registration("Alice", "pw")).join();
     }
@@ -72,25 +72,25 @@ class LoginHistoryRowsTest {
                 new LoginHistory.RefusedRow(1_500_000, "ALICE", alice.id(), CLIENT, false, 3),
                 new LoginHistory.RefusedRow(1_600_000, "nobody\0", 0, new LoginHistory.Client("not an address", 1, false, null, null, null,
                         null, null, 177, false, null, null), false, 7)));
-        assertEquals(2L, Pg.one(url, "SELECT count(*) FROM login_sessions"));
+        assertEquals(2L, Pg.one(url, "SELECT count(*) FROM game_session_log"));
         String account = "(SELECT account_id FROM characters WHERE id = " + alice.id() + ")";
         assertEquals("1000000|1060000|logout|f|120|121|3|27|100|5000|90000|" + three.instance() + "|1|3|" + three.realmId() + "|Alice|10.1.2.3|50123|t|t|Mozilla/5.0"
                 + "|https://example.org|203.0.113.9|custom|10010|t|42|maphash|f|64",
                 text("SELECT concat_ws('|', login_ms, logout_ms, logout_reason, logout_estimated, login_x, logout_x, logout_combat, logout_total,"
                         + " logout_coins, logout_wealth, logout_played_ms, instance, seq, world, realm, username, net, port, websocket, tls,"
                         + " user_agent, origin, forwarded_for, client_family, client_version, android, client_uid, client_hash, reconnect,"
-                        + " response) FROM login_sessions WHERE seq = 1 AND account_id = " + account));
-        assertEquals("::ffff:10.1.2.3", text("SELECT ip FROM login_sessions WHERE seq = 1"), "the address as the socket gave it");
-        assertNull(text("SELECT logout_ms::text FROM login_sessions WHERE seq = 2"), "still open");
+                        + " response) FROM game_session_log WHERE seq = 1 AND account_id = " + account));
+        assertEquals("::ffff:10.1.2.3", text("SELECT ip FROM game_session_log WHERE seq = 1"), "the address as the socket gave it");
+        assertNull(text("SELECT logout_ms::text FROM game_session_log WHERE seq = 2"), "still open");
 
         // Asked again after its commit's answer was lost: the session written already stands.
         sink.write(List.of(new LoginHistory.OpenRow(one, alice.id(), "Alice", CLIENT, false, 64, at(120))));
-        assertEquals(2L, Pg.one(url, "SELECT count(*) FROM login_sessions"));
-        assertEquals("logout", text("SELECT logout_reason::text FROM login_sessions WHERE seq = 1"));
+        assertEquals(2L, Pg.one(url, "SELECT count(*) FROM game_session_log"));
+        assertEquals("logout", text("SELECT logout_reason::text FROM game_session_log WHERE seq = 1"));
 
         sink.write(List.of(new LoginHistory.CloseRow(two, 1_999_000, LoginHistory.End.CONNECTION_LOST, "detail", null)));
         assertEquals("2000000|connection_lost|detail|f|t|t", text("SELECT concat_ws('|', logout_ms, logout_reason, logout_detail,"
-                + " logout_estimated, logout_x IS NULL AND logout_total IS NULL, reconnect) FROM login_sessions WHERE seq = 2"),
+                + " logout_estimated, logout_x IS NULL AND logout_total IS NULL, reconnect) FROM game_session_log WHERE seq = 2"),
                 "a close in a later batch updates the row, never before its login");
 
         assertEquals("ALICE|" + text("SELECT " + account + "::text") + "|" + alice.id() + "|invalid_credentials|3|10.1.2.3",
@@ -106,16 +106,16 @@ class LoginHistoryRowsTest {
         // The migration made this month's partitions, so no row lands in the default one, which would keep its month's
         // from being made.
         String month = YearMonth.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMM"));
-        for (String table : List.of("login_sessions", "login_refusals")) {
+        for (String table : List.of("game_session_log", "login_refusals")) {
             assertEquals(1L, Pg.one(url, "SELECT count(*) FROM pg_class WHERE relname = '" + table + "_" + month + "'"));
         }
         store.loginHistory().write(List.of(new LoginHistory.OpenRow(new LoginHistory.Session(1, now - 60_000), alice.id(), "Alice", CLIENT,
                 false, 64, at(120))));
         long beat = Pg.one(url, "SELECT (extract(epoch FROM heartbeat) * 1000)::bigint FROM worlds WHERE number = 3");
-        WorldNode again = deployment.register(3, "Three", Fixtures.AUTHENTIC, true);
+        WorldNode again = deployment.register(3, "Three", Fixtures.RADIUM, true);
         try {
             assertEquals(beat + "|server_stop|t", text("SELECT concat_ws('|', logout_ms, logout_reason, logout_estimated) FROM"
-                    + " login_sessions WHERE instance = " + three.instance()), "closed at the old instance's last heartbeat");
+                    + " game_session_log WHERE instance = " + three.instance()), "closed at the old instance's last heartbeat");
 
             // Written by the old instance's writer after it went down: no going down is left to close it.
             store.loginHistory().write(List.of(new LoginHistory.OpenRow(new LoginHistory.Session(2, now - 30_000), alice.id(), "Alice",
@@ -126,9 +126,9 @@ class LoginHistoryRowsTest {
             }
             Partitions.Pass p = Partitions.upkeep(deployment.db(), now / 1000, OptionalInt.empty(), line -> {});
             assertEquals(1, p.closed(), "the orphan alone: the up instance's session stays open");
-            assertEquals("server_stop|t", text("SELECT concat_ws('|', logout_reason, logout_estimated) FROM login_sessions WHERE seq = 2"));
-            assertEquals(1L, Pg.one(url, "SELECT count(*) FROM login_sessions WHERE logout_ms IS NULL AND instance = " + again.instance()));
-            assertEquals("login_sessions_" + month, Pg.text(url, "SELECT DISTINCT tableoid::regclass::text FROM login_sessions"));
+            assertEquals("server_stop|t", text("SELECT concat_ws('|', logout_reason, logout_estimated) FROM game_session_log WHERE seq = 2"));
+            assertEquals(1L, Pg.one(url, "SELECT count(*) FROM game_session_log WHERE logout_ms IS NULL AND instance = " + again.instance()));
+            assertEquals("game_session_log_" + month, Pg.text(url, "SELECT DISTINCT tableoid::regclass::text FROM game_session_log"));
             store.loginHistory().write(List.of(new LoginHistory.RefusedRow(now, "x", 0, CLIENT, false, 4)));
             assertEquals("login_refusals_" + month, text("SELECT tableoid::regclass::text FROM login_refusals"));
         } finally {

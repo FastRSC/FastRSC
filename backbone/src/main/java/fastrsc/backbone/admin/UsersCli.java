@@ -14,7 +14,6 @@ import java.util.List;
  * UsersCli &lt;config.properties&gt; new &lt;label&gt;
  * UsersCli &lt;config.properties&gt; link &lt;user&gt; &lt;provider&gt; &lt;subject&gt; [--move]
  * UsersCli &lt;config.properties&gt; unlink &lt;user&gt; &lt;provider&gt;
- * UsersCli &lt;config.properties&gt; password &lt;user&gt; [--password-file &lt;file&gt;]
  * UsersCli &lt;config.properties&gt; group &lt;user&gt; &lt;group id or name&gt; [--owner]
  * UsersCli &lt;config.properties&gt; online-limit &lt;user&gt; &lt;characters, or default&gt;
  * UsersCli &lt;config.properties&gt; give &lt;account&gt; &lt;user&gt;
@@ -26,8 +25,8 @@ import java.util.List;
  * {@code account:<name>}, {@code label:<label>}, or a bare name ({@link Users#resolve}). The bootstrap: {@code show
  * account:<your staff account>} gives its user's id (each account made before users is a user of its own), {@code link
  * #<id> discord <your Discord user id>} gives it your Discord login, {@code group discord:<id> Owner --owner} makes you
- * the Owner if you are not, and {@code give <account> discord:<id>} gathers another account of yours under you. A password is read as {@code AccountsCli} reads one, never from an argument. A refusal prints why and
- * exits 1; a usage error exits 2. The operator acts as the Owner, and every change is a staff row by "operator".
+ * the Owner if you are not, and {@code give <account> discord:<id>} gathers another account of yours under you. A refusal prints why and exits 1;
+ * a usage error exits 2. The operator acts as the Owner, and every change is a staff row by "operator".
  */
 public final class UsersCli {
 
@@ -52,7 +51,7 @@ public final class UsersCli {
             String s = args[i];
             switch (s) {
                 case "--move", "--owner" -> opts.put(s, "");
-                case "--password-file", "--default-online-limit", "--accounts-need-login", "--create-burst", "--create-refill-seconds" -> {
+                case "--default-online-limit", "--accounts-need-login", "--create-burst", "--create-refill-seconds" -> {
                     if (i + 1 >= args.length) {
                         err.println(s + " needs a value");
                         return 2;
@@ -93,13 +92,6 @@ public final class UsersCli {
                         long u = user(users, pos.get(0));
                         users.unlink(null, u, pos.get(1));
                         out.println("unlinked user #" + u + "'s " + pos.get(1) + " login, and ended the sessions it started");
-                    }
-                    case "password" -> {
-                        need(pos, 1);
-                        long u = user(users, pos.get(0));
-                        String file = opts.get("--password-file");
-                        users.setGamePassword(u, AccountsCli.password(file, err), null);
-                        out.println("set user #" + u + "'s game password, which every account of theirs logs in with");
                     }
                     case "group" -> {
                         need(pos, 2);
@@ -174,8 +166,7 @@ public final class UsersCli {
     private static void print(PrintStream out, Users.User u) {
         out.println("user #" + u.id() + " " + u.label() + ", made " + Instant.ofEpochMilli(u.createdMs()));
         out.println("  group " + u.rank() + " (" + u.groupName() + ")" + (u.bannedUntil() != 0 ? ", banned " + until(u.bannedUntil()) : "")
-                + (u.muteExpires() != 0 ? ", muted " + until(u.muteExpires()) : "")
-                + ", game password " + (u.gamePassword() ? "set" : "not set"));
+                + (u.muteExpires() != 0 ? ", muted " + until(u.muteExpires()) : ""));
         out.println("  online " + u.onlineLimit().online() + " of " + u.onlineLimit().limit() + " at once"
                 + (u.onlineLimit().override() == null ? " (the default)" : " (set for them)") + ", " + u.accounts().size()
                 + " accounts, the next on the website " + (u.nextCreateMs() == 0 ? "now" : Instant.ofEpochMilli(u.nextCreateMs()).toString()));
@@ -217,7 +208,6 @@ public final class UsersCli {
         err.println("UsersCli <config.properties> new <label>");
         err.println("UsersCli <config.properties> link <user> <provider> <subject> [--move]");
         err.println("UsersCli <config.properties> unlink <user> <provider>");
-        err.println("UsersCli <config.properties> password <user> [--password-file <file>]");
         err.println("UsersCli <config.properties> group <user> <group id or name> [--owner]");
         err.println("UsersCli <config.properties> online-limit <user> <characters, or default>");
         err.println("UsersCli <config.properties> give <account> <user>");

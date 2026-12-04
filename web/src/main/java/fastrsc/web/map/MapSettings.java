@@ -26,8 +26,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <pre>
  * listen = 127.0.0.1:43620                         (default)
- * bake_dir = /var/lib/fastrsc-map/authentic         (required: the realm's bake)
- * name = Authentic                                 (default: the realm's key)
+ * bake_dir = /var/lib/fastrsc-map/radium            (required: the realm's bake)
+ * name = Radium                                    (default: the realm's key)
  * feed_token_file = /etc/fastrsc/world-feed-token   (required)
  * worlds = 1=127.0.0.1:44001, 2=127.0.0.1:44002    (required: each world's number and feed address)
  * cookie_secure = auto                             (default: Secure for a request that came over https; or true, false)

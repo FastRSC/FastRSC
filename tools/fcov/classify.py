@@ -1,7 +1,7 @@
 """classify.py <run dir> [--worktree <fastrsc tree>] [--slices N]: sorts every line of fastrsc's that no clean replay ran
 (report.sh's proof tier), and the missed branches of the lines one did, into
 
-  a           reachable by a player on a live conf (deploy/authentic.conf, deploy/cabbage.conf)
+  a           reachable by a player on a live conf (deploy/radium.conf, deploy/kimchi.conf)
   a-seasonal  Coleslaw's seasonal events, whose flags both live confs have off and an operator turns on for a season
   b           staff only
   c           unreachable or out of scope: an Unreachable guard or a refusal (docs/unbuilt.md), ops code outside the
@@ -526,7 +526,7 @@ def main():
 
     confs = json.load(open(os.path.join(run, "confs.json")))
     live = []
-    for name in ("authentic", "cabbage"):
+    for name in ("radium", "kimchi"):
         c = dict(confs[name])
         c["__lockstep"] = c["__test"] = False
         live.append(c)

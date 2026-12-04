@@ -267,59 +267,28 @@ class WorldWireTest {
     }
 
     /**
-     * A hello of a format the reader does not know stops it, however the rest of the frame reads: kind and format lead
-     * a hello in every format. A hello never goes deflated.
+     * A hello of another format than the reader's stops it, an older one as a newer one, however the rest of the frame
+     * reads: kind and format lead a hello. A hello never goes deflated.
      */
     @Test
     void aHelloOfAnotherFormatStopsTheReader() {
         byte[] hello = WorldWire.hello(1, "authentic", "World 1", 1);
         assertEquals(WorldWire.HELLO, hello[0]);
-        assertEquals(WorldWire.WORLD_FORMAT, hello[1]);
-        byte[] next = hello.clone();
-        next[1] = (byte) (WorldWire.DETAILS_FORMAT + 1);
-        WorldWire.UnknownFormat e =
-                assertThrows(WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(next));
-        assertEquals(WorldWire.DETAILS_FORMAT + 1, e.format());
-        byte[] other = {WorldWire.HELLO, (byte) 0x80, 0x01, 9, 9, 9};
+        assertEquals(WorldWire.FORMAT, hello[1]);
+        for (int format : new int[] {WorldWire.FORMAT - 1, WorldWire.FORMAT + 1, 0}) {
+            byte[] other = hello.clone();
+            other[1] = (byte) format;
+            WorldWire.UnknownFormat e =
+                    assertThrows(WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(other));
+            assertEquals(format, e.format());
+            assertThrows(
+                    WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(WorldWire.deflated(other)));
+        }
+        byte[] wide = {WorldWire.HELLO, (byte) 0x80, 0x01, 9, 9, 9};
         assertEquals(
                 128,
-                assertThrows(WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(other))
+                assertThrows(WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(wide))
                         .format());
-        assertThrows(WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(WorldWire.deflated(next)));
-        byte[] older = formerHello(WorldWire.OLDEST_FORMAT);
-        WorldWire.Decoder d = new WorldWire.Decoder();
-        assertEquals(WorldWire.OLDEST_FORMAT, ((WorldWire.Hello) d.decode(older)).format(), "a feed may be older");
-        assertEquals(WorldWire.OLDEST_FORMAT, d.format());
-        byte[] none = {WorldWire.HELLO, 0, 1, 0, 0, 1};
-        assertThrows(WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(none));
-    }
-
-    /**
-     * A feed of the format before, which a map service still reads: its keys gone and patched as gaps of keys, no
-     * steps, its chat lines whole. The frames are format 1's of {@code theScenarioIsTheGoldenOne}, as written then.
-     */
-    @Test
-    void framesOfTheFormatBeforeReadAsTheyDid() throws IOException {
-        JsonNode old;
-        try (java.io.InputStream in = WorldWireTest.class.getResourceAsStream("worldWire.format1.json")) {
-            old = MAPPER.readTree(java.util.Objects.requireNonNull(in).readAllBytes());
-        }
-        WorldWire.Decoder d = new WorldWire.Decoder();
-        for (JsonNode f : old.get("frames")) {
-            WorldWire.Frame read = d.decode(HexFormat.of().parseHex(f.get("hex").asString()));
-            if (read instanceof WorldWire.Tick t) {
-                assertEquals(f.get("json"), MAPPER.readTree(MAPPER.writeValueAsString(WorldWire.json(t))));
-                assertEquals(f.get("chat").size(), t.chat().size());
-                for (int i = 0; i < t.chat().size(); i++) {
-                    JsonNode c = f.get("chat").get(i);
-                    assertEquals(c.get("from").asString(), t.chat().get(i).from());
-                    assertEquals(c.get("text").asString(), t.chat().get(i).text());
-                }
-            } else {
-                assertEquals(1, ((WorldWire.Hello) read).format());
-            }
-            assertEquals(f.get("rows"), MAPPER.readTree(MAPPER.writeValueAsString(rows(d))));
-        }
     }
 
     @Test
@@ -327,7 +296,7 @@ class WorldWireTest {
         WorldWire.Decoder d = new WorldWire.Decoder();
         List<byte[]> frames = scenario();
         WorldWire.Hello h = (WorldWire.Hello) d.decode(frames.get(0));
-        assertEquals(new WorldWire.Hello(WorldWire.WORLD_FORMAT, 1, "authentic", "World 1", 1), h);
+        assertEquals(new WorldWire.Hello(1, "authentic", "World 1", 1), h);
         WorldWire.Tick full = (WorldWire.Tick) d.decode(frames.get(1));
         assertTrue(full.full());
         assertEquals(List.of(0L, 5L, 9L, 14L), new ArrayList<>(new TreeMap<>(d.rows("players")).keySet()));
@@ -372,7 +341,7 @@ class WorldWireTest {
         assertTrue(((WorldWire.Tick) d.decode(frames.get(5)))
                 .classes().values().stream().allMatch(WorldWire.ClassDelta::empty));
         assertEquals(
-                19,
+                27,
                 frames.get(5).length,
                 "an empty tick: a head of three bytes, four counts of each class, no chat, no bubble, no tick timed"
                         + " and no memory read");
@@ -556,10 +525,10 @@ class WorldWireTest {
         c.get("players").patch(4, was, was);
         byte[] frame = WorldWire.tick(5, false, c, null);
         assertEquals(
-                21,
+                29,
                 frame.length,
                 "a head of three bytes, the players' empty section, the NPCs' counts, its rank and direction, the"
-                        + " rest, no bubble, no tick timed and no memory read");
+                        + " rest, no bubble, no tick timed, no memory read and the scenery's empty sections");
         WorldWire.Decoder d = new WorldWire.Decoder();
         Map<String, WorldWire.Changes> seed = changes();
         seed.get("npcs").full(3, was);
@@ -620,21 +589,32 @@ class WorldWireTest {
         seed.get("npcs").full(3, r);
         WorldWire.Decoder d = new WorldWire.Decoder();
         d.decode(w.tick(4, true, seed));
-        byte[] gonePatched = {WorldWire.TICK, 0, 5, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0x20, 2, 0, 0, 0, 0, 0};
+        byte[] gonePatched = {
+            WorldWire.TICK, 0, 5, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0x20, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        };
         assertThrows(WorldWire.Malformed.class, () -> d.decode(gonePatched), "gone and patched");
-        byte[] past = {WorldWire.TICK, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0x20, 2, 0, 0, 0, 0, 0};
+        byte[] past = {
+            WorldWire.TICK, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0x20, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        };
         assertThrows(WorldWire.Malformed.class, () -> d.decode(past), "rank 1 of one row");
-        byte[] nowhere = {WorldWire.TICK, 0, 5, 0, 1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        byte[] nowhere = {
+            WorldWire.TICK, 0, 5, 0, 1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        };
         assertThrows(
                 WorldWire.Malformed.class,
                 () -> new WorldWire.Decoder().decode(nowhere),
                 "a full record without a place");
     }
 
-    /**
-     * A tick frame's teleport bubbles follow its chat, from format 4: written and read back, in the JSON delta too; a
-     * reader of format 3 reads a frame without them and refuses one with them.
-     */
+    /** A chat line's head holds six bits; one past them does not read. */
+    @Test
+    void aChatHeadPastItsBitsIsRefused() {
+        byte[] frame = {WorldWire.TICK, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0x40};
+        WorldWire.Malformed e = assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(frame));
+        assertEquals("no such chat head: 64", e.getMessage());
+    }
+
+    /** A tick frame's teleport bubbles follow its chat: written and read back, in the JSON delta too. */
     @Test
     void aTickFramesTeleportBubblesFollowItsChat() {
         List<WorldWire.Bubble> bubbles = List.of(
@@ -646,26 +626,20 @@ class WorldWireTest {
                 List.of(List.of(200L, 650L, 0L, 0L, 200L, 650L), List.of(300L, 1594L, 1L, 6L, 301L, 1590L)),
                 WorldWire.json(t).get("bubbles"));
         byte[] none = WorldWire.tick(7, false, Map.of(), null);
-        assertEquals(0, none[none.length - 3], "none: a count of 0, before the ticks' and the memory's");
+        assertEquals(
+                0, none[none.length - 11], "none: a count of 0, before the ticks', the memory's and the scenery's");
         assertNull(WorldWire.json((WorldWire.Tick) new WorldWire.Decoder().decode(none))
                 .get("bubbles"));
-
-        WorldWire.Decoder former = new WorldWire.Decoder();
-        former.decode(formerHello(3));
-        assertEquals(3, former.format());
-        WorldWire.Tick old = (WorldWire.Tick) former.decode(Arrays.copyOf(none, none.length - 3));
-        assertEquals(List.of(), old.bubbles(), "a frame of format 3 has none");
-        assertThrows(WorldWire.Malformed.class, () -> former.decode(frame), "and reads no bubble list");
         byte[] cut = Arrays.copyOf(frame, frame.length - 1);
         assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(cut), "a bubble cut short");
     }
 
     /**
-     * A line marked distant, or followed by the players it was sent to, is format 6's: its reader is told so, a reader of
-     * format 5 refuses the frame. A reader of format 6 is told whom each line went to, none for a line that names no one.
+     * A line marked distant, or followed by the players it was sent to, reads as written; a line that names no one was
+     * sent to no player.
      */
     @Test
-    void aDistantLineIsMarkedFromFormatSix() {
+    void aLineSaysWhetherItIsDistantAndWhomItWasSentTo() {
         Writer w = new Writer();
         Map<String, WorldWire.Changes> first = w.changes();
         first.get("players").full(1, row(1L, 0L, 120L, 650L, "Alpha"));
@@ -675,29 +649,15 @@ class WorldWireTest {
                 new WorldWire.Chat(
                         "global", "Bravo", -1, null, "far", 8, 1_764_000_000_000L, true, List.of(1L, 9L, 300L)));
         byte[] chat = w.tick(2, false, w.changes(), lines, null);
-        WorldWire.Decoder now = new WorldWire.Decoder();
-        now.decode(WorldWire.hello(1, "r", "w", 1));
-        now.decode(seed);
-        assertEquals(lines, ((WorldWire.Tick) now.decode(chat)).chat());
-        byte[] five = WorldWire.hello(1, "r", "w", 1);
-        five[1] = 5;
-        WorldWire.Decoder before = new WorldWire.Decoder();
-        before.decode(five);
-        before.decode(seed);
-        assertThrows(WorldWire.Malformed.class, () -> before.decode(chat));
-    }
-
-    /** A hello of format {@code format}, before 5: without the game tick's ms. */
-    private static byte[] formerHello(int format) {
-        byte[] hello = WorldWire.hello(1, "r", "w", 1);
-        hello[1] = (byte) format;
-        return Arrays.copyOf(hello, hello.length - 1);
+        WorldWire.Decoder d = new WorldWire.Decoder();
+        d.decode(WorldWire.hello(1, "r", "w", 1));
+        d.decode(seed);
+        assertEquals(lines, ((WorldWire.Tick) d.decode(chat)).chat());
     }
 
     /**
-     * A tick frame's live ticks timed and memory read follow its bubbles, from format 5: written and read back, each
-     * tick as the frame's less it, the unknowns as -1, in the JSON delta too; the hello names the game tick. A reader of
-     * format 4 reads a frame without them and refuses one with them.
+     * A tick frame's live ticks timed and memory read follow its bubbles: written and read back, each tick as the
+     * frame's less it, the unknowns as -1, in the JSON delta too; the hello names the game tick, 0 for unknown.
      */
     @Test
     void aTickFramesTimesFollowItsBubbles() {
@@ -721,13 +681,8 @@ class WorldWireTest {
 
         WorldWire.Hello h = (WorldWire.Hello) new WorldWire.Decoder().decode(WorldWire.hello(1, "r", "w", 1, 430));
         assertEquals(430, h.tickMs());
-        WorldWire.Decoder former = new WorldWire.Decoder();
-        WorldWire.Hello old = (WorldWire.Hello) former.decode(formerHello(4));
-        assertEquals(0, old.tickMs(), "a hello of format 4 does not say");
-        byte[] none = WorldWire.tick(7, false, Map.of(), null);
-        WorldWire.Tick bare = (WorldWire.Tick) former.decode(Arrays.copyOf(none, none.length - 2));
-        assertEquals(List.of(), bare.ticks(), "a frame of format 4 has none");
-        assertThrows(WorldWire.Malformed.class, () -> former.decode(frame), "and reads no list of them");
+        WorldWire.Hello unknown = (WorldWire.Hello) new WorldWire.Decoder().decode(WorldWire.hello(1, "r", "w", 1));
+        assertEquals(0, unknown.tickMs());
         byte[] cut = Arrays.copyOf(frame, frame.length - 1);
         assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(cut), "a record cut short");
     }
@@ -755,9 +710,9 @@ class WorldWireTest {
         assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(more), "a byte after it");
     }
 
-    /** After a hello of format 8, a details record says which of its lists follow; one left out reads as null. */
+    /** A details record says which of its lists follow; one left out reads as null. */
     @Test
-    void aDetailsFrameOfFormat8LeavesListsOut() {
+    void aDetailsRecordLeavesListsOut() {
         List<WorldWire.Held> inv = List.of(new WorldWire.Held(10, 25, 0));
         List<WorldWire.Held> bank = List.of(new WorldWire.Held(546, 300, 0));
         List<WorldWire.PlayerDetails> players = List.of(
@@ -766,13 +721,33 @@ class WorldWireTest {
                 new WorldWire.PlayerDetails(5, "Cy", inv, bank),
                 new WorldWire.PlayerDetails(7, null, List.of(), List.of()));
         WorldWire.Decoder reader = new WorldWire.Decoder();
-        reader.decode(WorldWire.hello(new WorldWire.Hello(WorldWire.DETAILS_FORMAT, 1, "authentic", "1", 1, 640)));
-        byte[] frame = WorldWire.details(4711, players, WorldWire.DETAILS_FORMAT);
-        assertEquals(new WorldWire.Details(4711, players), reader.decode(frame));
-        assertThrows(IllegalArgumentException.class, () -> WorldWire.details(4711, players), "no list left out before format 8");
-        WorldWire.Decoder seven = new WorldWire.Decoder();
-        seven.decode(WorldWire.hello(new WorldWire.Hello(WorldWire.FORMAT, 1, "authentic", "1", 1, 640)));
-        byte[] whole = WorldWire.details(4711, List.of(players.get(2)));
-        assertEquals(new WorldWire.Details(4711, List.of(players.get(2))), seven.decode(whole), "format 7 carries both");
+        reader.decode(WorldWire.hello(1, "authentic", "1", 1, 640));
+        assertEquals(new WorldWire.Details(4711, players), reader.decode(WorldWire.details(4711, players)));
+    }
+
+    /**
+     * A record may leave both lists out; bits naming a list past the bank, or a list the frame stops before, are
+     * malformed.
+     */
+    @Test
+    void aDetailsRecordsBitsAreBounded() {
+        WorldWire.PlayerDetails neither = new WorldWire.PlayerDetails(9, "Di", null, null);
+        byte[] none = WorldWire.details(4711, List.of(neither));
+        assertEquals(
+                new WorldWire.Details(4711, List.of(neither)), new WorldWire.Decoder().decode(none), "no list follows");
+        assertEquals(0, none[none.length - 1], "the record ends with its bits");
+        for (int bits : new int[] {4, 7}) {
+            byte[] bad = none.clone();
+            bad[bad.length - 1] = (byte) bits;
+            assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(bad), "bits " + bits);
+        }
+        byte[] withInventory = WorldWire.details(
+                4711, List.of(new WorldWire.PlayerDetails(9, "Di", List.of(new WorldWire.Held(10, 25, 0)), null)));
+        byte[] cut = Arrays.copyOf(withInventory, none.length);
+        assertEquals(WorldWire.DETAILS_INVENTORY, cut[cut.length - 1]);
+        assertThrows(
+                WorldWire.Malformed.class,
+                () -> new WorldWire.Decoder().decode(cut),
+                "the inventory named and not there");
     }
 }

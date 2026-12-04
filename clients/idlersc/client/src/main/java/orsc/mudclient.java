@@ -31,6 +31,7 @@ import orsc.graphics.two.SpriteArchive.Subspace;
 import orsc.graphics.two.SpriteArchive.Unpacker;
 import orsc.graphics.two.SpriteArchive.Workspace;
 import orsc.multiclient.ClientPort;
+import orsc.net.LauncherApi;
 import orsc.net.Network_Socket;
 import orsc.net.Opcodes;
 import orsc.util.FastMath;
@@ -329,8 +330,18 @@ public final class mudclient implements Runnable {
 	int[] controlCustomAnswer = new int[5];
 	int finishSetRecovery;
 	int qaIndex = -1;
+	boolean attemptedRecovery = false;
 	String[] jfb = new String[5];
 	int[] recoveryQAindices = {0, 1, 2, 3, 4};
+	int instructPassRecovery1;
+	int instructPassRecovery2;
+	int controlPreviousPassword;
+	int controlNewPassword;
+	int controlConfirmation;
+	int passwordRecoverSubmit;
+	int passwordRecoverCancel;
+	int[] controlPassQuestion = new int[5];
+	int[] controlPassAnswer = new int[5];
 	String[] questions = {"Where were you born?",
 		"What was your first teacher's name?",
 		"What is your father's middle name?",
@@ -389,6 +400,7 @@ public final class mudclient implements Runnable {
 	private int combatTimeout = 0;
 	private int controlButtonAppearanceHeadMinus;
 	private int controlButtonAppearanceHeadPlus;
+	private int controlLoginPass;
 	private int controlLoginStatus1;
 	private int controlLoginStatus2;
 	private int controlLoginUser;
@@ -473,6 +485,17 @@ public final class mudclient implements Runnable {
 	private int tabEquipmentIndex = 0;
 	private int settingTab = 0;
 	private int loginButtonExistingUser;
+	private int loginButtonWorlds = -1;
+	private int worldsButtonY;
+	/** The worlds list's foot: above the status lines, over the login screen's picture, where it covers no control. */
+	private int worldsBottom;
+	private boolean worldsOpen;
+	private volatile int worldsRequest;
+	private volatile LauncherApi.Worlds worldsShown;
+	private volatile String worldsError;
+	/** The world asked for at the next login: -1 none, 0 Default, else its number. */
+	private volatile int worldChosen = -1;
+	private boolean worldChoiceLoaded;
 	private int controlButtonAppearanceHair1;
 	private int appearanceHairColour = 2;
 	private int characterBottomColour = 14;
@@ -494,6 +517,7 @@ public final class mudclient implements Runnable {
 	private int controlButtonAppearanceTop1;
 	private int loginScreenNumber = 0;
 	private int m_Xi;
+	private int lostPasswordButtonIdx;
 	private int rememberButtonIdx;
 	private int hideIpButtonIdx;
 	private int m_Zb = 0;
@@ -537,6 +561,7 @@ public final class mudclient implements Runnable {
 	private Panel panelLogin;
 	private Panel panelLoginWelcome;
 	private Panel panelSetRecoveryQuestion;
+	private Panel panelRecovery;
 	private Panel panelContact;
 	private Panel panelMagic;
 	private int panelMessageChat;
@@ -557,8 +582,6 @@ public final class mudclient implements Runnable {
 	private String oldPassword;
 	private String newPassword;
 	private String password = "";
-	/** FastRSC's worlds take no password: the login sends this token, from the site's sign-in, in its place. */
-	private Supplier<String> loginToken = () -> "";
 	private int playerCount = 0;
 	private int playerLocalX;
 	private int playerLocalZ;
@@ -650,6 +673,16 @@ public final class mudclient implements Runnable {
 	private int worldOffsetZ = 0;
 	private int prayerMenuIndex = 0;
 	private int magicMenuIndex = 0;
+	private Panel menuNewUser;
+	private int menuNewUserUsername;
+	private int menuNewUserPassword;
+	private int menuNewUserConfirmPassword;
+	private int menuNewUserEmail;
+	private int menuNewUserStatus;
+	private int menuNewUserStatus2;
+	private int menuNewUserSubmit;
+	private int menuNewUserCancel;
+	private int loginButtonNewUser;
 	//flag consumed by bank interface to sync custom options
 	//gets unset when player logins again after welcome screen
 	private boolean initLoginCleared;
@@ -1768,8 +1801,38 @@ public final class mudclient implements Runnable {
 		clientPort.draw();
 	}
 
-	public void setLoginToken(Supplier<String> loginToken) {
-		this.loginToken = loginToken;
+	private void createPasswordRecoveryPanel() {
+		this.panelRecovery = new Panel(this.getSurface(), 100);
+		int i1 = 10;
+		this.instructPassRecovery1 = this.panelRecovery.addCenteredText(256, i1, "@yel@To prove this is your account please provide the answers to", 1, true);
+		i1 += 15;
+		this.instructPassRecovery2 = this.panelRecovery.addCenteredText(256, i1, "@yel@your security questions. You will then be able to reset your password", 1, true);
+		i1 += 35;
+		for (int j1 = 0; j1 < 5; j1++) {
+			this.panelRecovery.addButtonBackground(256, i1, 410, 30);
+			this.controlPassQuestion[j1] = this.panelRecovery.addCenteredText(256, i1 - 7, (j1 + 1) + ": question?", 1, true);
+			this.controlPassAnswer[j1] = this.panelRecovery.addCenteredTextEntry(256, i1 + 7, 310, 80, 30, 1, true, true);
+			i1 += 35;
+		}
+
+		this.panelRecovery.setFocus(this.controlPassAnswer[0]);
+		this.panelRecovery.addButtonBackground(256, i1, 410, 30);
+		this.panelRecovery.addCenteredText(256, i1 - 7, "If you know it, enter a previous password used on this account", 1, true);
+		this.controlPreviousPassword = this.panelRecovery.addCenteredTextEntry(256, i1 + 7, 310, 80, 30, 1, true, true);
+		i1 += 35;
+		this.panelRecovery.addButtonBackground(151, i1, 200, 30);
+		this.panelRecovery.addCenteredText(151, i1 - 7, "Choose a NEW password", 1, true);
+		this.controlNewPassword = this.panelRecovery.addCenteredTextEntry(146, i1 + 7, 200, 80, 30, 1, true, true);
+		this.panelRecovery.addButtonBackground(361, i1, 200, 30);
+		this.panelRecovery.addCenteredText(361, i1 - 7, "Confirm new password", 1, true);
+		this.controlConfirmation = this.panelRecovery.addCenteredTextEntry(366, i1 + 7, 200, 80, 30, 1, true, true);
+		i1 += 35;
+		this.panelRecovery.addButtonBackground(201, i1, 100, 30);
+		this.panelRecovery.addCenteredText(201, i1, "Submit", 4, true);
+		this.passwordRecoverSubmit = this.panelRecovery.addButton(201, i1, 100, 30);
+		this.panelRecovery.addButtonBackground(311, i1, 100, 30);
+		this.panelRecovery.addCenteredText(311, i1, "Cancel", 4, true);
+		this.passwordRecoverCancel = this.panelRecovery.addButton(311, i1, 100, 30);
 	}
 
 	public void setShowRecoveryDialogue(boolean show) {
@@ -2018,23 +2081,38 @@ public final class mudclient implements Runnable {
 				this.panelLoginWelcome.addCenteredText(halfGameWidth(), halfGameHeight() + 23 + yOffsetWelcome, "Welcome to " + getServerNameWelcome(), 4, true);
 				this.panelLoginWelcome.addCenteredText(halfGameWidth(), halfGameHeight() + 38 + yOffsetWelcome, getWelcomeText(), 4, true);
 
-				panelLoginWelcome.addButtonBackground(halfGameWidth(), halfGameHeight() + 73 + yOffsetWelcome, 120, 35);
-				panelLoginWelcome.addCenteredText(halfGameWidth(), halfGameHeight() + 73 + yOffsetWelcome, "Login", 5, false);
-				loginButtonExistingUser = panelLoginWelcome.addButton(halfGameWidth(), halfGameHeight() + 73 + yOffsetWelcome, 120, 35);
+				panelLoginWelcome.addButtonBackground(halfGameWidth() - 100, halfGameHeight() + 73 + yOffsetWelcome, 120, 35);
+				panelLoginWelcome.addButtonBackground(halfGameWidth() + 100, halfGameHeight() + 73 + yOffsetWelcome, 120, 35);
+
+				panelLoginWelcome.addCenteredText(halfGameWidth() - 100, halfGameHeight() + 73 + yOffsetWelcome, "New User", 5, false);
+				panelLoginWelcome.addCenteredText(halfGameWidth() + 100, halfGameHeight() + 73 + yOffsetWelcome, "Existing User", 5, false);
+
+				loginButtonNewUser = panelLoginWelcome.addButton(halfGameWidth() - 100, halfGameHeight() + 73 + yOffsetWelcome, 120, 35);
+				loginButtonExistingUser = panelLoginWelcome.addButton(halfGameWidth() + 100, halfGameHeight() + 73 + yOffsetWelcome, 120, 35);
 			} else { // Members version
 				this.panelLoginWelcome.addCenteredText(halfGameWidth(), halfGameHeight() + 33 + yOffsetWelcome, "Welcome to " + getServerNameWelcome(), 4, true);
 				this.panelLoginWelcome.addCenteredText(halfGameWidth(), halfGameHeight() + 48 + yOffsetWelcome, getWelcomeText(), 4, true);
 
-				panelLoginWelcome.addButtonBackground(halfGameWidth(), halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
-				panelLoginWelcome.addCenteredText(halfGameWidth(), halfGameHeight() + 83 + yOffsetWelcome, "Login", 5, false);
-				loginButtonExistingUser = panelLoginWelcome.addButton(halfGameWidth(), halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
+				panelLoginWelcome.addButtonBackground(halfGameWidth() - 100, halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
+				panelLoginWelcome.addButtonBackground(halfGameWidth() + 100, halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
+
+				panelLoginWelcome.addCenteredText(halfGameWidth() - 100, halfGameHeight() + 83 + yOffsetWelcome, "New User", 5, false);
+				panelLoginWelcome.addCenteredText(halfGameWidth() + 100, halfGameHeight() + 83 + yOffsetWelcome, "Existing User", 5, false);
+
+				loginButtonNewUser = panelLoginWelcome.addButton(halfGameWidth() - 100, halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
+				loginButtonExistingUser = panelLoginWelcome.addButton(halfGameWidth() + 100, halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
+			}
+			if (launcherLogin()) { // accounts are made on the website
+				this.panelLoginWelcome.hide(this.loginButtonNewUser - 4);
+				this.panelLoginWelcome.hide(this.loginButtonNewUser - 2);
+				this.panelLoginWelcome.hide(this.loginButtonNewUser);
 			}
 
 			this.panelLogin = new Panel(this.getSurface(), 50);
 			short androidHeightOffset = isAndroid() ? (short) 30 : 230;
 			this.controlLoginStatus1 = this.panelLogin.addCenteredText(halfGameWidth(), halfGameHeight() + 35 + yOffsetLogin, "", 4, true);
 			this.controlLoginStatus2 = this.panelLogin.addCenteredText(halfGameWidth(), halfGameHeight() + 55 + yOffsetLogin,
-				"Please enter your username", 4, true);
+				this.loginPrompt(), 4, true);
 			int var6 = androidHeightOffset + 28;
 			this.panelLogin.addButtonBackground(halfGameWidth() - 116, halfGameHeight() + 91 + yOffsetLogin, 200, 40);
 			this.panelLogin.addCenteredText(halfGameWidth() - 116, halfGameHeight() + 81 + yOffsetLogin, "Username:", 4, false);
@@ -2044,10 +2122,20 @@ public final class mudclient implements Runnable {
 				this.drawNPC(51, 106, -15, -96, 26, 108, 22, -63);
 			}
 
+			this.panelLogin.addButtonBackground(halfGameWidth() - 46, halfGameHeight() + 138 + yOffsetLogin, 200, 40);
+			this.panelLogin.addCenteredText(halfGameWidth() - 46, halfGameHeight() + 128 + yOffsetLogin, "Password:", 4, false);
+			this.controlLoginPass = this.panelLogin.addCenteredTextEntry(halfGameWidth() - 46, halfGameHeight() + 146 + yOffsetLogin, 200, 20, 40, 4, true, false);
+
 			if (Remember()) {
 				String cred = ClientPort.loadCredentials();
 				if (cred.length() > 0) {
-					this.panelLogin.setText(this.controlLoginUser, cred.split(",")[0]);
+					String[] split = cred.split(",");
+					if (split.length == 2) {
+						String user = split[0];
+						String pass = split[1];
+						this.panelLogin.setText(this.controlLoginUser, user);
+						this.panelLogin.setText(this.controlLoginPass, pass);
+					}
 				}
 			}
 
@@ -2058,6 +2146,24 @@ public final class mudclient implements Runnable {
 			this.panelLogin.addCenteredText(halfGameWidth() + 154, halfGameHeight() + 113 + yOffsetLogin, "Cancel", 4, false);
 			this.m_Xi = this.panelLogin.addButton(halfGameWidth() + 154, halfGameHeight() + 113 + yOffsetLogin, 120, 25);
 			this.panelLogin.setFocus(this.controlLoginUser);
+			this.panelLogin.addButtonBackground(halfGameWidth() + 154, halfGameHeight() + 143 + yOffsetLogin, 120, 25);
+			this.panelLogin.addCenteredText(halfGameWidth() + 154, halfGameHeight() + 143 + yOffsetLogin, "Forgot password", 4, false);
+			this.lostPasswordButtonIdx = this.panelLogin.addButton(halfGameWidth() + 154, halfGameHeight() + 143 + yOffsetLogin, 120, 25);
+			this.loginButtonWorlds = -1;
+			if (launcherLogin()) { // no password box and no recovery: the password is the launcher's machine token
+				for (int i = this.controlLoginPass - 2; i <= this.controlLoginPass; ++i) {
+					this.panelLogin.hide(i);
+				}
+				for (int i = this.lostPasswordButtonIdx - 2; i <= this.lostPasswordButtonIdx; ++i) {
+					this.panelLogin.hide(i);
+				}
+				this.worldsButtonY = halfGameHeight() + 143 + yOffsetLogin;
+				this.worldsBottom = halfGameHeight() + 20 + yOffsetLogin;
+				this.panelLogin.addButtonBackground(halfGameWidth() + 154, this.worldsButtonY, 120, 25);
+				this.panelLogin.addCenteredText(halfGameWidth() + 154, this.worldsButtonY, this.worldsLabel(), 4, false);
+				this.loginButtonWorlds = this.panelLogin.addButton(halfGameWidth() + 154, this.worldsButtonY, 120, 25);
+				this.loadWorldChoice();
+			}
 
 			//int offRememb = -1;
 			//int offHide = -1;
@@ -2084,6 +2190,66 @@ public final class mudclient implements Runnable {
 				this.panelLogin.addCenteredText(halfGameWidth() - 186, halfGameHeight() + 138 + yOffsetLogin, "Save", 3, false);
 				this.rememberButtonIdx = this.panelLogin.addButton(halfGameWidth() - 186, halfGameHeight() + 138 + yOffsetLogin, 60, 40);
 			}
+
+			/* Registration setup */
+
+			menuNewUser = new Panel(getSurface(), 50);
+			if (isAndroid()) {
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 149, "@whi@To open keyboard press the back button", 5, false);
+			}
+			menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 127, "@whi@Enter a username between 2 and 12 characters long", 1, false);
+			menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 116, "@red@(Only regular letters, numbers and spaces are allowed)", 0, false);
+			menuNewUser.addButtonBackground(halfGameWidth() - 6, halfGameHeight() - 90, 420, 34);
+			menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 99, "Choose a Username (This is the name other users will see)", 4,
+				false);
+			menuNewUserUsername = menuNewUser.addCenteredTextEntry(halfGameWidth() - 6, halfGameHeight() - 82, 200, 12, 40, 4, false, false);
+
+			if (!wantEmail()) { // moves the password box down a bit for a clean look
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 38, "@whi@Password must be at least between 4 and 20 characters long", 1, false);
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 27, "@red@(DO NOT use the same password that you use elsewhere. Regular letters and numbers only)", 0, false);
+
+				menuNewUser.addButtonBackground(halfGameWidth() - 106 - 6, halfGameHeight() - 1, 208, 34);
+				menuNewUser.addCenteredText(halfGameWidth() - 106 - 6, halfGameHeight() - 6, "Choose a Password", 4, false);
+				menuNewUserPassword = menuNewUser.addCenteredTextEntry(halfGameWidth() - 106 - 6, halfGameHeight() + 7, 100, 20, 40, 4, true, false);
+
+				menuNewUser.addButtonBackground(halfGameWidth() + 106 - 6, halfGameHeight() - 1, 208, 34);
+				menuNewUser.addCenteredText(halfGameWidth() + 106 - 6, halfGameHeight() - 6, "Confirm Password", 4, false);
+				menuNewUserConfirmPassword = menuNewUser.addCenteredTextEntry(halfGameWidth() + 106 - 6, halfGameHeight() + 7, 100, 20, 40, 4, true, false);
+			} else { // leaves space for the email box below
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 64, "@whi@Password must be at least between 4 and 20 characters long", 1, false);
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 53, "@red@(DO NOT use the same password that you use elsewhere. Regular letters and numbers only)", 0, false);
+
+				menuNewUser.addButtonBackground(halfGameWidth() - 106 - 6, halfGameHeight() - 28, 208, 34);
+				menuNewUser.addCenteredText(halfGameWidth() - 106 - 6, halfGameHeight() - 37, "Choose a Password", 4, false);
+				menuNewUserPassword = menuNewUser.addCenteredTextEntry(halfGameWidth() - 106 - 6, halfGameHeight() - 20, 100, 20, 40, 4, true, false);
+
+				menuNewUser.addButtonBackground(halfGameWidth() + 106 - 6, halfGameHeight() - 28, 208, 34);
+				menuNewUser.addCenteredText(halfGameWidth() + 106 - 6, halfGameHeight() - 37, "Confirm Password", 4, false);
+				menuNewUserConfirmPassword = menuNewUser.addCenteredTextEntry(halfGameWidth() + 106 - 6, halfGameHeight() - 20, 100, 20, 40, 4, true, false);
+			}
+
+			if (wantEmail()) {
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() - 2, "@whi@It's recommended to use a valid email address", 1, false);
+				menuNewUser.addButtonBackground(halfGameWidth() - 6, halfGameHeight() + 26, 420, 34);
+				menuNewUser.addCenteredText(halfGameWidth() - 6, halfGameHeight() + 17, "E-mail address", 4, false);
+				menuNewUserEmail = menuNewUser.addCenteredTextEntry(halfGameWidth(), halfGameHeight() + 34, 200, 40, 40, 4, false, false);
+			}
+
+			// menuNewUser.addButtonBackground(250, i + 22, 420, 44);
+
+			menuNewUser.addButtonBackground(halfGameWidth() - 81, halfGameHeight() + 66, 270, 34);
+			menuNewUserStatus = menuNewUser.addCenteredText(halfGameWidth() - 81, halfGameHeight() + 57,
+				"To create an account please enter", 4, true);
+			menuNewUserStatus2 = menuNewUser.addCenteredText(halfGameWidth() - 81, halfGameHeight() + 74,
+				"all the requested details", 4, true);
+
+			menuNewUser.addButtonBackground(halfGameWidth() + 94, halfGameHeight() + 66, 70, 34);
+			menuNewUser.addCenteredText(halfGameWidth() + 94, halfGameHeight() + 66, "Submit", 5, false);
+			menuNewUserSubmit = menuNewUser.addButton(halfGameWidth() + 79, halfGameHeight() + 66, 100, 34);
+
+			menuNewUser.addButtonBackground(halfGameWidth() + 169, halfGameHeight() + 66, 70, 34);
+			menuNewUser.addCenteredText(halfGameWidth() + 169, halfGameHeight() + 66, "Cancel", 5, false);
+			menuNewUserCancel = menuNewUser.addButton(halfGameWidth() + 169, halfGameHeight() + 66, 100, 34);
 
 		} catch (RuntimeException var4) {
 			throw GenUtil.makeThrowable(var4, "client.B(" + var1 + ')');
@@ -5954,6 +6120,9 @@ public final class mudclient implements Runnable {
 			if (this.loginScreenNumber == 0) {
 				this.panelLoginWelcome.drawPanel();
 			}
+			if (this.loginScreenNumber == 1) {
+				menuNewUser.drawPanel();
+			}
 			if (this.loginScreenNumber == 2) {
 				String var4 = this.panelLogin.getControlText(this.controlLoginStatus1);
 				if (null != var4 && var4.length() > 0) {
@@ -5961,9 +6130,15 @@ public final class mudclient implements Runnable {
 				}
 
 				this.panelLogin.drawPanel();
+				if (this.worldsOpen) {
+					this.drawWorlds();
+				}
 			}
 			if (this.loginScreenNumber == 3) {
 				panelLoginOptions.drawPanel();
+			}
+			if (this.loginScreenNumber == 4) {
+				this.panelRecovery.drawPanel();
 			}
 
 			this.getSurface().drawSpriteClipping(spriteSelect(GUIPARTS.BLUEBAR.getDef()), 0, getGameHeight(), getGameWidth(), 10, 0, 0, 0, false, 0, 1);
@@ -9108,7 +9283,9 @@ public final class mudclient implements Runnable {
 		int var4 = y - 15;
 		// security settings text
 		y += 5;
-		this.getSurface().drawString("Security settings", 3 + baseX, y, 0, 1);
+		if (!launcherLogin()) { // the account is the website's: no password, recovery or contact details here
+			this.getSurface().drawString("Security settings", 3 + baseX, y, 0, 1);
+		}
 
 		// change password
 		y += 15;
@@ -9117,7 +9294,9 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		this.getSurface().drawString("Change password", 3 + baseX, y, securityColor, 1);
+		if (!launcherLogin()) {
+			this.getSurface().drawString("Change password", 3 + baseX, y, securityColor, 1);
+		}
 
 		// change recovery questions
 		y += 15;
@@ -9126,7 +9305,9 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		this.getSurface().drawString("Change recovery questions", 3 + baseX, y, securityColor, 1);
+		if (!launcherLogin()) {
+			this.getSurface().drawString("Change recovery questions", 3 + baseX, y, securityColor, 1);
+		}
 
 		// change contact details
 		y += 15;
@@ -9134,7 +9315,9 @@ public final class mudclient implements Runnable {
 		if (this.mouseX > x && this.mouseX < x + boxWidth && this.mouseY > y - 12 && this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		this.getSurface().drawString("Change contact details", 3 + baseX, y, securityColor, 1);
+		if (!launcherLogin()) {
+			this.getSurface().drawString("Change contact details", 3 + baseX, y, securityColor, 1);
+		}
 
 		// privacy settings text
 		y += 20;
@@ -9948,7 +10131,7 @@ public final class mudclient implements Runnable {
 
 		// change password
 		yFromTopDistance += 2 * 15 + 5;
-		if (this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.panelPasswordChange_Mode = PasswordChangeMode.OLD_PASSWORD;
 			this.inputTextCurrent = "";
@@ -9960,7 +10143,7 @@ public final class mudclient implements Runnable {
 
 		// change recovery questions
 		yFromTopDistance += 15;
-		if (this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(197);
 			this.packetHandler.getClientStream().finishPacket();
@@ -9968,7 +10151,7 @@ public final class mudclient implements Runnable {
 
 		// change contact details
 		yFromTopDistance += 15;
-		if (this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(247);
 			this.packetHandler.getClientStream().finishPacket();
@@ -10229,7 +10412,9 @@ public final class mudclient implements Runnable {
 		// security settings section
 		y += 15;
 		y += 5;
-		this.getSurface().drawString("Security settings", 3 + baseX, y, 0, 1);
+		if (!launcherLogin()) { // the account is the website's: no password, recovery or contact details here
+			this.getSurface().drawString("Security settings", 3 + baseX, y, 0, 1);
+		}
 
 		// change password
 		y += 15;
@@ -10238,7 +10423,9 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		this.getSurface().drawString("Change password", 3 + baseX, y, securityColor, 1);
+		if (!launcherLogin()) {
+			this.getSurface().drawString("Change password", 3 + baseX, y, securityColor, 1);
+		}
 
 		// change recovery questions
 		y += 15;
@@ -10247,7 +10434,9 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		this.getSurface().drawString("Change recovery questions", 3 + baseX, y, securityColor, 1);
+		if (!launcherLogin()) {
+			this.getSurface().drawString("Change recovery questions", 3 + baseX, y, securityColor, 1);
+		}
 
 		// change contact details
 		y += 15;
@@ -10255,7 +10444,9 @@ public final class mudclient implements Runnable {
 		if (this.mouseX > x && this.mouseX < x + boxWidth && this.mouseY > y - 12 && this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		this.getSurface().drawString("Change contact details", 3 + baseX, y, securityColor, 1);
+		if (!launcherLogin()) {
+			this.getSurface().drawString("Change contact details", 3 + baseX, y, securityColor, 1);
+		}
 
 		/*
 		// this section is left for reference only
@@ -10387,7 +10578,7 @@ public final class mudclient implements Runnable {
 
 		// change password
 		yFromTopDistance += 2 * 15 + 5;
-		if (this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.panelPasswordChange_Mode = PasswordChangeMode.OLD_PASSWORD;
 			this.inputTextCurrent = "";
@@ -10396,7 +10587,7 @@ public final class mudclient implements Runnable {
 
 		// change recovery questions
 		yFromTopDistance += 15;
-		if (this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(197);
 			this.packetHandler.getClientStream().finishPacket();
@@ -10404,7 +10595,7 @@ public final class mudclient implements Runnable {
 
 		// change contact details
 		yFromTopDistance += 15;
-		if (this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(247);
 			this.packetHandler.getClientStream().finishPacket();
@@ -11965,8 +12156,14 @@ public final class mudclient implements Runnable {
 				if (this.loginScreenNumber == 0 && this.panelLoginWelcome != null) {
 					this.panelLoginWelcome.keyPress(key);
 				}
+				if (this.loginScreenNumber == 1 && this.menuNewUser != null) {
+					this.menuNewUser.keyPress(key);
+				}
 				if (this.loginScreenNumber == 2 && null != this.panelLogin) {
 					this.panelLogin.keyPress(key);
+				}
+				if (this.loginScreenNumber == 4 && null != this.panelRecovery) {
+					this.panelRecovery.keyPress(key);
 				}
 			}
 
@@ -12066,19 +12263,84 @@ public final class mudclient implements Runnable {
 
 
 			if (this.loginScreenNumber != 0) {
-				if (this.loginScreenNumber == 2) {
-					this.panelLogin.handleMouse(this.mouseX, this.mouseY, this.currentMouseButtonDown,
+				if (loginScreenNumber == 1) {
+					menuNewUser.handleMouse(this.mouseX, this.mouseY, this.currentMouseButtonDown,
 						this.lastMouseButtonDown);
+					if (menuNewUser.isClicked(menuNewUserUsername)) {
+						enterPressed = false;
+						menuNewUser.setFocus(menuNewUserPassword);
+					}
+					if (menuNewUser.isClicked(menuNewUserPassword)) {
+						enterPressed = false;
+						menuNewUser.setFocus(menuNewUserConfirmPassword);
+					}
+					if (menuNewUser.isClicked(menuNewUserConfirmPassword)) {
+						if (wantEmail()) {
+							enterPressed = false;
+							menuNewUser.setFocus(menuNewUserEmail);
+						} else
+							menuNewUser.setFocus(menuNewUserSubmit);
+					}
+					if (menuNewUser.isClicked(menuNewUserEmail))
+						menuNewUser.setFocus(menuNewUserSubmit);
+					if (menuNewUser.isClicked(menuNewUserCancel))
+						loginScreenNumber = 0;
+					else if (menuNewUser.isClicked(menuNewUserSubmit) || this.enterPressed) {
+						enterPressed = false;
+						if (wantEmail()) {
+							if (menuNewUser.getControlText(menuNewUserUsername) != null
+								&& menuNewUser.getControlText(menuNewUserUsername).length() == 0
+								|| menuNewUser.getControlText(menuNewUserPassword) != null
+								&& menuNewUser.getControlText(menuNewUserPassword).length() == 0
+								|| menuNewUser.getControlText(menuNewUserConfirmPassword) != null
+								&& menuNewUser.getControlText(menuNewUserConfirmPassword).length() == 0
+								|| menuNewUser.getControlText(menuNewUserEmail) != null
+								&& menuNewUser.getControlText(menuNewUserEmail).length() == 0) {
+								menuNewUser.setText(menuNewUserStatus, "Please fill in all requested");
+								menuNewUser.setText(menuNewUserStatus2, "information to continue!");
+								return;
+							}
+						} else {
+							if (menuNewUser.getControlText(menuNewUserUsername) != null
+								&& menuNewUser.getControlText(menuNewUserUsername).length() == 0
+								|| menuNewUser.getControlText(menuNewUserPassword) != null
+								&& menuNewUser.getControlText(menuNewUserPassword).length() == 0
+								|| menuNewUser.getControlText(menuNewUserConfirmPassword) != null
+								&& menuNewUser.getControlText(menuNewUserConfirmPassword).length() == 0) {
+								menuNewUser.setText(menuNewUserStatus, "Please fill in all requested");
+								menuNewUser.setText(menuNewUserStatus2, "information to continue!");
+								return;
+							}
+						}
+
+						menuNewUser.setText(menuNewUserStatus, "Please wait...");
+						menuNewUser.setText(menuNewUserStatus2, "Creating new account");
+
+						String username = menuNewUser.getControlText(menuNewUserUsername);
+						String password = menuNewUser.getControlText(menuNewUserPassword);
+						String confirm = menuNewUser.getControlText(menuNewUserConfirmPassword);
+						String email = menuNewUser.getControlText(menuNewUserEmail);
+
+						sendRegister(username, password, confirm, email);
+					}
+				} else if (this.loginScreenNumber == 2) {
+					boolean worldsClick = this.clickWorlds();
+					this.panelLogin.handleMouse(this.mouseX, this.mouseY, this.currentMouseButtonDown,
+						worldsClick ? 0 : this.lastMouseButtonDown);
 					if (this.panelLogin.isClicked(this.m_Xi)) {
 						this.loginScreenNumber = 0;
+						this.worldsOpen = false;
+					}
+					if (this.loginButtonWorlds >= 0 && this.panelLogin.isClicked(this.loginButtonWorlds)) {
+						this.toggleWorlds();
 					}
 					if (isAndroid() || Remember()) {
-						if (this.panelLogin.isClicked(this.rememberButtonIdx) && !LauncherLogin.active()) {
+						if (this.panelLogin.isClicked(this.rememberButtonIdx)) {
 
-							boolean temp = ClientPort.saveCredentials(this.panelLogin.getControlText(this.controlLoginUser));
+							boolean temp = ClientPort.saveCredentials(this.panelLogin.getControlText(this.controlLoginUser) + "," + this.panelLogin.getControlText(this.controlLoginPass));
 
 							if (temp)
-								this.panelLogin.setText(this.controlLoginStatus2, "@gre@Username Saved");
+								this.panelLogin.setText(this.controlLoginStatus2, "@gre@Credentials Saved");
 						}
 					}
 
@@ -12098,19 +12360,198 @@ public final class mudclient implements Runnable {
 					}
 
 
-					if (this.panelLogin.isClicked(this.controlLoginUser) || this.panelLogin.isClicked(this.m_be) || this.enterPressed) {
+					if (this.panelLogin.isClicked(this.controlLoginUser)) {
+						this.enterPressed = launcherLogin(); // no password box: Enter logs in
+						if (!this.enterPressed) {
+							this.panelLogin.setFocus(this.controlLoginPass);
+						}
+					}
+
+					if (this.panelLogin.isClicked(this.controlLoginPass) || this.panelLogin.isClicked(this.m_be) || this.enterPressed) {
 
 						this.enterPressed = false;
 
 						this.setUsername(this.panelLogin.getControlText(this.controlLoginUser));
-						this.password = this.loginToken.get();
-						if (this.password == null || this.password.isEmpty()) {
-							showLoginScreenStatus("No login token", "Sign in with the FastRSC launcher");
-							return;
-						}
+						this.password = launcherLogin() ? this.launcherToken() : this.panelLogin.getControlText(this.controlLoginPass);
+						if (this.password.equals("")) return;
+						this.worldsOpen = false;
 
 						this.autoLoginTimeout = 2;
 						this.login(-12, this.password, this.getUsername(), false);
+					}
+
+					if (this.panelLogin.isClicked(this.lostPasswordButtonIdx)) {
+						this.username = this.panelLogin.getControlText(this.controlLoginUser);
+						this.username = DataOperations.addCharacters(this.username, 20);
+						if (this.username.trim().length() == 0) {
+							showLoginScreenStatus("You must enter your username to recover your password", "");
+							return;
+						}
+
+						showLoginScreenStatus("Please wait...", "Connecting to server");
+
+						try {
+//							if (is_applet()) {
+//								conn = new Connection(host, this, server_port);
+//							} else {
+//								conn = new Connection(host, (Applet) null, server_port);
+//							}
+
+							if ((Config.SERVER_IP != null)) {
+								String ip = Config.SERVER_IP; // allows override if manually set in Config code
+								int port = Config.SERVER_PORT; // allows override if manually set in Config code
+								this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+								this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
+							} else {
+								String ip = Config.getServerIp(); // loads cached server IP addressed
+								int port = Config.getServerPort(); // loads cached port
+								this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+								this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
+							}
+
+							this.packetHandler.getClientStream().newPacket(4);
+							this.packetHandler.getClientStream().bufferBits.putString(getUsername());
+							this.packetHandler.getClientStream().finishPacketAndFlush();
+							int var11 = this.packetHandler.getClientStream().read();
+
+							System.out.println("Getting response: " + var11);
+							if (var11 == 0) {
+								showLoginScreenStatus("Sorry, the recovery questions for this user have not been set", "");
+								return;
+							}
+
+							int premadeQuestionNum;
+							for (int i = 0; i < 5; ++i) {
+								int len = this.packetHandler.getClientStream().read();
+								byte[] buff = new byte[5000];
+								this.packetHandler.getClientStream().read(buff, 0, len);
+								String question = new String(buff, 0, len - 1);
+								if (question.startsWith("~:")) {
+									question = question.substring(2);
+									premadeQuestionNum = 0;
+
+									try {
+										premadeQuestionNum = Integer.parseInt(question);
+									} catch (Exception e) {
+									}
+
+									question = this.questions[premadeQuestionNum];
+								}
+
+								this.panelRecovery.setText(this.controlPassQuestion[i], question);
+							}
+
+							if (this.attemptedRecovery) {
+								showLoginScreenStatus("Sorry, you have already attempted 1 recovery, try again later", "");
+								return;
+							}
+
+							this.loginScreenNumber = 4;
+							this.panelRecovery.setText(this.instructPassRecovery1,
+								"@yel@To prove this is your account please provide the answers to");
+							this.panelRecovery.setText(this.instructPassRecovery2,
+								"@yel@your security questions. You will then be able to reset your password");
+
+							for (int i = 0; i < 5; ++i) {
+								this.panelRecovery.setText(this.controlPassAnswer[i], "");
+							}
+
+							this.panelRecovery.setText(this.controlPreviousPassword, "");
+							this.panelRecovery.setText(this.controlNewPassword, "");
+							this.panelRecovery.setText(this.controlConfirmation, "");
+							return;
+						} catch (Exception e) {
+							showLoginScreenStatus("Sorry! Unable to connect to server.", "Check your internet settings");
+							return;
+						}
+					}
+				} else if (this.loginScreenNumber == 4) {
+					this.panelRecovery.handleMouse(this.mouseX, this.mouseY, this.currentMouseButtonDown,
+						this.lastMouseButtonDown);
+					if (this.panelRecovery.isClicked(this.passwordRecoverSubmit)) {
+						String newPass = this.panelRecovery.getControlText(this.controlNewPassword);
+						String confPass = this.panelRecovery.getControlText(this.controlConfirmation);
+						if (!newPass.equalsIgnoreCase(confPass)) {
+							this.showLoginScreenStatus("@yel@The two new passwords entered are not the same as each other!", "");
+							return;
+						}
+
+						if (newPass.length() < 4) {
+							this.showLoginScreenStatus("@yel@Your new password must be at least 4 letters long", "");
+							return;
+						}
+
+						this.showLoginScreenStatus("Please wait...", "Connecting to server");
+
+						try {
+							/*if (this.is_applet()) {
+								super.conn = new Connection(super.host, this, super.server_port);
+							} else {
+								super.conn = new Connection(super.host, (Applet) null, super.server_port);
+							}*/
+
+							if ((Config.SERVER_IP != null)) {
+								String ip = Config.SERVER_IP; // allows override if manually set in Config code
+								int port = Config.SERVER_PORT; // allows override if manually set in Config code
+								this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+								this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
+							} else {
+								String ip = Config.getServerIp(); // loads cached server IP addressed
+								int port = Config.getServerPort(); // loads cached port
+								this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+								this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
+							}
+
+							String pPass = DataOperations.addCharacters(this.panelRecovery.getControlText(this.controlPreviousPassword), 20);
+							String nPass = DataOperations.addCharacters(this.panelRecovery.getControlText(this.controlNewPassword), 20);
+							this.packetHandler.getClientStream().newPacket(8);
+							this.packetHandler.getClientStream().bufferBits.putString(getUsername());
+							this.packetHandler.getClientStream().bufferBits.putString(pPass);
+							this.packetHandler.getClientStream().bufferBits.putString(nPass);
+							this.packetHandler.getClientStream().bufferBits.putLong(getUID());
+							String answer;
+							for (int i = 0; i < 5; ++i) {
+								answer = this.panelRecovery.getControlText(this.controlPassAnswer[i]);
+								if (answer.length() > 100) {
+									answer = answer.substring(0, 100);
+								}
+								this.packetHandler.getClientStream().bufferBits.putString(answer);
+							}
+
+							//conn.int_put(this.seed());
+							//conn.enc_cred_put(var13 + var5, var3, this.rsa_exponent, this.rsa_modulus);
+
+							//for (var6 = 0; var6 < 5; ++var6) {
+							//	conn.enc_cred_put(DataUtil.method_13(this.recovery_ui.get_text(this.jlb[var6])), var3,
+							//			this.rsa_exponent, this.rsa_modulus);
+							//}
+
+							this.packetHandler.getClientStream().finishPacketAndFlush();
+							int var7 = this.packetHandler.getClientStream().read();
+							System.out.println("Recover response: " + var7);
+							if (var7 == 0) {
+								this.loginScreenNumber = 2;
+								this.showLoginScreenStatus("Sorry, recovery failed. You may try again in 1 hour", "");
+								this.attemptedRecovery = true;
+								return;
+							}
+
+							if (var7 == 1) {
+								this.loginScreenNumber = 2;
+								this.showLoginScreenStatus("Your pass has been reset. You may now use the new pass to login", "");
+								return;
+							}
+
+							this.loginScreenNumber = 2;
+							this.showLoginScreenStatus("Recovery failed! Attempts exceeded?", "");
+							return;
+						} catch (Exception e) {
+							this.showLoginScreenStatus("Sorry! Unable to connect to server.", "Check your internet settings");
+						}
+					}
+
+					if (this.panelRecovery.isClicked(this.passwordRecoverCancel)) {
+						this.loginScreenNumber = 0;
 					}
 				}
 			} else {
@@ -12120,8 +12561,14 @@ public final class mudclient implements Runnable {
 					if (isAndroid()) clientPort.drawKeyboard(); // launches the Android soft keyboard
 					this.loginScreenNumber = 2;
 					this.panelLogin.setText(this.controlLoginStatus1, "");
-					this.panelLogin.setText(this.controlLoginStatus2, "Please enter your username");
+					this.panelLogin.setText(this.controlLoginStatus2, this.loginPrompt());
 					this.panelLogin.setFocus(this.controlLoginUser);
+				} else if (panelLoginWelcome.isClicked(loginButtonNewUser)) {
+					if (isAndroid()) clientPort.drawKeyboard();
+					loginScreenNumber = 1;
+					this.menuNewUser.setText(this.menuNewUserStatus, "Please fill in all fields");
+					this.menuNewUser.setText(this.menuNewUserStatus2, "and click submit.");
+					menuNewUser.setFocus(menuNewUserUsername);
 				}
 			}
 
@@ -12130,6 +12577,110 @@ public final class mudclient implements Runnable {
 
 		} catch (RuntimeException var3) {
 			throw GenUtil.makeThrowable(var3, "client.BA(" + var1 + ')');
+		}
+	}
+
+	private void sendRegister(String user, String pass, String confirm, String email) {
+		this.m_Zb = 1500;
+		username = user;
+		user = DataOperations.addCharacters(user, 20);
+		password = pass;
+		pass = DataOperations.addCharacters(pass, 20);
+		confirm = DataOperations.addCharacters(confirm, 20);
+
+		if (user.trim().length() == 0) {
+			showLoginScreenStatus("Please fill in all requested", "information to continue!");
+			return;
+		}
+		if (user.trim().length() < 2) {
+			showLoginScreenStatus("Username must be at least 2", "characters long!");
+			return;
+		}
+		if (user.trim().length() > 12) {
+			showLoginScreenStatus("Username is too long, please use", "username with length of 2-12");
+			return;
+		}
+		if (!pass.trim().equalsIgnoreCase(confirm.trim())) {
+			showLoginScreenStatus("The two passwords entered are not", "the same as each other!");
+			return;
+		}
+		if (pass.trim().length() < 4) {
+			showLoginScreenStatus("Password must be at least 4", "characters long!");
+			return;
+		}
+		if (pass.trim().length() > 20) {
+			showLoginScreenStatus("Password is too long, please use", "password with length of 4-20");
+			return;
+		}
+		if (!isValidEmailAddress(email)) {
+			showLoginScreenStatus("Invalid email address", "please use a valid email address");
+		}
+		try {
+			if ((Config.SERVER_IP != null)) {
+				String ip = Config.SERVER_IP; // allows override if manually set in Config code
+				int port = Config.SERVER_PORT; // allows override if manually set in Config code
+				this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+				this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
+			} else {
+				String ip = Config.getServerIp(); // loads cached server IP addressed
+				int port = Config.getServerPort(); // loads cached port
+				this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+				this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
+			}
+			this.packetHandler.getClientStream().newPacket(2);
+			this.packetHandler.getClientStream().bufferBits.putString(user);
+			this.packetHandler.getClientStream().bufferBits.putString(pass);
+			if (wantEmail()) {
+				this.packetHandler.getClientStream().bufferBits.putString(email);
+			}
+			this.packetHandler.getClientStream().finishPacketAndFlush();
+
+			int registerResponse = this.packetHandler.getClientStream().read();
+
+			System.out.println("Registration response:" + registerResponse);
+			if (registerResponse == 0) {
+				// panelLogin.setText(controlLoginUser, username.replaceAll("[^=,\\da-zA-Z\\s]|(?<!,)\\s", " ").trim());
+				// panelLogin.setText(controlLoginPass, password);
+
+				showLoginScreenStatus("Account created", "you can now login with your user");
+				return;
+			}
+			if (registerResponse == -1) {
+				showLoginScreenStatus("Server timed out", "try again");
+				return;
+			}
+			if (registerResponse == 2) {
+				showLoginScreenStatus("Username already taken", "choose a different one");
+				return;
+			}
+			if (registerResponse == 3) {
+				showLoginScreenStatus("E-mail address already in use", "use another E-mail");
+				return;
+			}
+			if (registerResponse == 4) {
+				showLoginScreenStatus("Registration disabled", "try registering from website.");
+				return;
+			}
+			if (registerResponse == 5) {
+				showLoginScreenStatus("You have registered recently", "to prevent flooding, wait an hour.");
+				return;
+			}
+			if (registerResponse == 6) {
+				showLoginScreenStatus("Invalid e-mail address", "please use a valid email address");
+				return;
+			}
+			if (registerResponse == 7) {
+				showLoginScreenStatus("Username must be 2-12", "characters long!");
+				return;
+			}
+			if (registerResponse == 8) {
+				showLoginScreenStatus("Invalid username", "please use an appropriate username");
+				return;
+			}
+			showLoginScreenStatus("Error unable to login.", "Unrecognised response code");
+		} catch (Exception e) {
+			this.showLoginScreenStatus("Sorry! Unable to connect.", "Check internet settings");
+			e.printStackTrace();
 		}
 	}
 
@@ -13426,10 +13977,214 @@ public final class mudclient implements Runnable {
 		}
 	}
 
+	/*
+	 * The fastrsc launcher's login (LauncherApi, which ORSCApplet installs): no password box, the account file's
+	 * password, the machine token; and the login screen's Worlds button, the realm's worlds from the launcher, Default first. A world
+	 * chosen is asked for on the login's own connection (LauncherApi#play); with none the character's file decides.
+	 */
+
+	private static boolean launcherLogin() {
+		return LauncherApi.Holder.get() != null;
+	}
+
+	/** The password, the launcher's machine token: the bot's account file's, read at each login. */
+	private Supplier<String> loginToken = () -> "";
+
+	public void setLoginToken(Supplier<String> loginToken) {
+		this.loginToken = loginToken;
+	}
+
+	private String loginPrompt() {
+		return launcherLogin() ? "Please enter your username" : "Please enter your username and password";
+	}
+
+	/** The account file's password, or "" with the reason shown. */
+	private String launcherToken() {
+		String token = this.loginToken.get();
+		if (token == null || token.isEmpty()) {
+			this.showLoginScreenStatus("No password", "No password in the account file");
+			return "";
+		}
+		return token;
+	}
+
+	/** The launcher refused the world asked for: its reason. */
+	private static final class WorldRefused extends IOException {
+		WorldRefused(String reason) {
+			super(reason);
+		}
+	}
+
+	/** The login's game connection, upgraded to the world chosen, if any, before any game bytes. */
+	private java.net.Socket openLoginSocket(int port, String ip, String token) throws IOException {
+		java.net.Socket s = this.packetHandler.openSocket(port, ip);
+		LauncherApi api = LauncherApi.Holder.get();
+		if (api != null && this.worldChosen >= 0) {
+			try {
+				api.play(s, port, token, this.worldChosen);
+			} catch (IOException e) {
+				try {
+					s.close();
+				} catch (IOException ignored) {
+				}
+				throw new WorldRefused(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+			}
+		}
+		return s;
+	}
+
+	private static final int WORLDS_ROW = 14;
+	private static final int WORLDS_WIDTH = 150;
+
+	private String worldsLabel() {
+		return this.worldChosen < 0 ? "Worlds" : this.worldChosen == 0 ? "Default" : "World " + this.worldChosen;
+	}
+
+	/** The game port: the launcher's API is on the same one. */
+	private static int gamePort() {
+		return Config.SERVER_IP != null ? Config.SERVER_PORT : Config.getServerPort();
+	}
+
+	/**
+	 * Once, at the client's start: the Worlds choice the launcher's for the character the client was started with
+	 * ({@code FASTRSC_CHARACTER}, which fills an empty username box; else a username the box was filled with), its file's
+	 * world; none without one. The choice is the client's from then on, sent with every login of the session.
+	 */
+	private void loadWorldChoice() {
+		if (this.worldChoiceLoaded) {
+			return;
+		}
+		this.worldChoiceLoaded = true;
+		String started = System.getenv("FASTRSC_CHARACTER");
+		String box = this.panelLogin.getControlText(this.controlLoginUser);
+		if (started != null && !started.trim().isEmpty() && (box == null || box.trim().isEmpty())) {
+			this.panelLogin.setText(this.controlLoginUser, started.trim());
+		}
+		final String name = started != null && !started.trim().isEmpty() ? started.trim() : box == null ? "" : box.trim();
+		final LauncherApi api = LauncherApi.Holder.get();
+		final String token = api.token();
+		if (name.isEmpty() || token == null) {
+			return;
+		}
+		final int port = gamePort();
+		Thread t = new Thread(() -> {
+			try {
+				LauncherApi.Worlds w = api.worlds(port, token, name);
+				if (w.current >= 0 && this.worldChosen < 0) {
+					this.worldChosen = w.current;
+					this.panelLogin.setText(this.loginButtonWorlds - 1, this.worldsLabel());
+				}
+			} catch (IOException | RuntimeException e) {
+				// no choice: the character's file decides
+			}
+		}, "Worlds");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private void toggleWorlds() {
+		this.worldsOpen = !this.worldsOpen;
+		if (!this.worldsOpen) {
+			return;
+		}
+		this.worldsShown = null;
+		this.worldsError = null;
+		final LauncherApi api = LauncherApi.Holder.get();
+		final int port = gamePort();
+		final int request = ++this.worldsRequest;
+		Thread t = new Thread(() -> {
+			LauncherApi.Worlds w = null;
+			String error = null;
+			String token = this.loginToken.get();
+			if (token == null || token.isEmpty()) {
+				error = "No password";
+			} else {
+				try {
+					w = api.worlds(port, token, null);
+				} catch (IOException | RuntimeException e) {
+					error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+				}
+			}
+			if (request == this.worldsRequest) {
+				this.worldsError = error;
+				this.worldsShown = w;
+			}
+		}, "Worlds");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private int worldsRows() {
+		LauncherApi.Worlds w = this.worldsShown;
+		int rows = w == null ? 1 : 1 + w.worlds.size();
+		return Math.min(rows, Math.max(1, (this.worldsBottom - 4) / WORLDS_ROW));
+	}
+
+	private int worldsX() {
+		return halfGameWidth() + 214 - WORLDS_WIDTH;
+	}
+
+	private int worldsTop() {
+		return this.worldsBottom - this.worldsRows() * WORLDS_ROW - 4;
+	}
+
+	/** The row under the pointer, -1 for none: 0 is Default, then each world. */
+	private int worldsRowAt(int x, int y) {
+		if (this.worldsShown == null || x < this.worldsX() || x >= this.worldsX() + WORLDS_WIDTH) {
+			return -1;
+		}
+		int row = (y - this.worldsTop() - 2) / WORLDS_ROW;
+		return y < this.worldsTop() + 2 || row >= this.worldsRows() ? -1 : row;
+	}
+
+	/** A click while the list is open: a row chooses its world, and any click closes the list. True when taken. */
+	private boolean clickWorlds() {
+		if (!this.worldsOpen || this.lastMouseButtonDown != 1) {
+			return false;
+		}
+		int row = this.worldsRowAt(this.mouseX, this.mouseY);
+		if (row >= 0) {
+			this.worldChosen = row == 0 ? 0 : this.worldsShown.worlds.get(row - 1).number;
+			this.panelLogin.setText(this.loginButtonWorlds - 1, this.worldsLabel());
+		}
+		this.worldsOpen = false;
+		return true;
+	}
+
+	private void drawWorlds() {
+		LauncherApi.Worlds w = this.worldsShown;
+		String error = this.worldsError;
+		int x = this.worldsX();
+		int top = this.worldsTop();
+		int rows = this.worldsRows();
+		this.getSurface().drawBoxAlpha(x, top, WORLDS_WIDTH, rows * WORLDS_ROW + 4, 0, 220);
+		this.getSurface().drawBoxBorder(x, WORLDS_WIDTH, top, rows * WORLDS_ROW + 4, 0xFFFFFF);
+		int hover = this.worldsRowAt(this.mouseX, this.mouseY);
+		for (int row = 0; row < rows; ++row) {
+			int y = top + 2 + row * WORLDS_ROW + 11;
+			if (w == null) {
+				this.getSurface().drawString(error != null ? error : "Loading...", x + 5, y, error != null ? 0xFF0000 : 0xFFFFFF, 1);
+				break;
+			}
+			int number = row == 0 ? 0 : w.worlds.get(row - 1).number;
+			int colour = row == hover ? 0xFFFF00 : number == this.worldChosen ? 0x00FF00 : 0xFFFFFF;
+			if (row == 0) {
+				this.getSurface().drawString("Default (" + w.defaultWorld + ")", x + 5, y, colour, 1);
+				continue;
+			}
+			LauncherApi.World world = w.worlds.get(row - 1);
+			this.getSurface().drawString("World " + world.number, x + 5, y, colour, 1);
+			String count = world.full ? world.population + " full" : String.valueOf(world.population);
+			this.getSurface().drawString(count, x + WORLDS_WIDTH - 5 - this.getSurface().stringWidth(1, count), y,
+				world.full ? 0xFF0000 : colour, 1);
+		}
+	}
+
 	private void jumpToLogin() {
 		try {
 			this.logoutTimeout = 0;
 			this.loginScreenNumber = 0;
+			this.worldsOpen = false;
 			this.currentViewMode = GameMode.LOGIN;
 
 			this.systemUpdate = 0;
@@ -13972,12 +14727,12 @@ public final class mudclient implements Runnable {
 						if ((Config.SERVER_IP != null)) {
 							ip = Config.SERVER_IP; // allows override if manually set in Config code
 							int port = Config.SERVER_PORT; // allows override if manually set in Config code
-							this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+							this.packetHandler.setClientStream(new Network_Socket(this.openLoginSocket(port, ip, pass), this.packetHandler));
 							this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
 						} else {
 							ip = Config.getServerIp(); // loads cached server IP addressed
 							int port = Config.getServerPort(); // loads cached port
-							this.packetHandler.setClientStream(new Network_Socket(this.packetHandler.openSocket(port, ip), this.packetHandler));
+							this.packetHandler.setClientStream(new Network_Socket(this.openLoginSocket(port, ip, pass), this.packetHandler));
 							this.packetHandler.getClientStream().m_d = MiscFunctions.maxReadTries;
 						}
 
@@ -14054,7 +14809,7 @@ public final class mudclient implements Runnable {
 										this.showLoginScreenStatus("Error unable to login.", "Server timed out");
 									} else if (loginResponse == 3) {
 										this.showLoginScreenStatus("Invalid username or password.",
-											"Try again, or create a new account");
+											launcherLogin() ? "Try again" : "Try again, or create a new account");
 									} else if (loginResponse != 4) {
 										if (loginResponse == 5) {
 											this.showLoginScreenStatus("The client has been updated.", "Please reload this page");
@@ -14137,6 +14892,15 @@ public final class mudclient implements Runnable {
 						return;
 					} catch (Exception var15) {
 						var15.printStackTrace();
+						if (var15 instanceof WorldRefused) {
+							if (reconnecting) {
+								this.password = "";
+								this.setUsername("");
+								this.jumpToLogin();
+							}
+							this.showLoginScreenStatus("The world was refused", var15.getMessage());
+							return;
+						}
 						if (this.autoLoginTimeout <= 0) {
 							if (reconnecting) {
 								this.password = "";
@@ -14654,6 +15418,10 @@ public final class mudclient implements Runnable {
 	private void showLoginScreenStatus(String a, String b) {
 		try {
 
+			if (this.loginScreenNumber == 4) {
+				this.panelRecovery.setText(this.instructPassRecovery1, a);
+				this.panelRecovery.setText(this.instructPassRecovery2, b);
+			}
 			if (this.loginScreenNumber == 2) {
 				if (b != null && b.length() >= 1) {
 					this.panelLogin.setText(this.controlLoginStatus1, a);
@@ -14661,6 +15429,14 @@ public final class mudclient implements Runnable {
 				} else {
 					this.panelLogin.setText(this.controlLoginStatus1, "");
 					this.panelLogin.setText(this.controlLoginStatus2, a);
+				}
+			}
+			if (loginScreenNumber == 1) {
+				if (b != null && b.length() >= 1) {
+					menuNewUser.setText(menuNewUserStatus, a);
+					menuNewUser.setText(menuNewUserStatus2, b);
+				} else {
+					menuNewUser.setText(menuNewUserStatus, a);
 				}
 			}
 
@@ -16351,6 +17127,7 @@ public final class mudclient implements Runnable {
 										this.createLoginPanels(3845);
 										this.createAppearancePanel(var1 ^ 24649, Config.S_CHARACTER_CREATION_MODE);
 										this.createRecoveryQuestionPanel();
+										this.createPasswordRecoveryPanel();
 										this.createContactDetailsPanel();
 										this.resetLoginScreenVariables((byte) -88);
 										this.renderLoginScreenViewports(-116);
@@ -16385,6 +17162,7 @@ public final class mudclient implements Runnable {
 										this.createLoginPanels(3845);
 										this.createAppearancePanel(var1 ^ 24649, Config.S_CHARACTER_CREATION_MODE);
 										this.createRecoveryQuestionPanel();
+										this.createPasswordRecoveryPanel();
 										this.createContactDetailsPanel();
 										this.resetLoginScreenVariables((byte) -88);
 										this.renderLoginScreenViewports(-116);

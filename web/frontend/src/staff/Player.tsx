@@ -6,7 +6,8 @@ import {num} from "../home/numbers";
 import {PageIcon} from "../home/icons";
 import {boot} from "../home/boot";
 import {useNow, useOnce} from "../home/useData";
-import {ApiError} from "../home/api";
+import {ApiError, type Realm} from "../home/api";
+import {RealmSwitch} from "../home/RealmSwitch";
 import {LOG_IN_WITH} from "../home/content";
 import {
     ban,
@@ -23,7 +24,7 @@ import {
 } from "./api";
 import {ActionRows, actionPage, Failed, firstToCome, Head, More, usePages, when} from "./common";
 import {CHARACTER_COLS, HeaderToCome, RowsToCome, sanctionsOf, SESSION_COLS} from "./toCome";
-import {customMinutes, durations, forGood, givableGroups, isMod, maySanction, until} from "./logic";
+import {customMinutes, durations, forGood, givableGroups, isMod, maySanction, playerHref, until} from "./logic";
 
 /** What the viewer may do to the user: ban, mute, lift a ban, kick their characters online, and ban those related. */
 interface Powers {
@@ -46,7 +47,7 @@ function Kick({p, onSet}: {p: PlayerData; onSet: () => void}) {
                 disabled={state.busy}
                 onClick={() => {
                     setState({busy: true, error: null});
-                    kick(p.id).then(
+                    kick(p.handle).then(
                         () => {
                             setState({busy: false, error: null});
                             onSet();
@@ -88,16 +89,16 @@ function Sanctions({p, now, powers, onSet}: {p: PlayerData; now: number; powers:
     const [state, setState] = useState<{busy: boolean; error: unknown}>({busy: false, error: null});
     const muted = until(p.muteExpires, now) != null;
     const all = [
-        {kind: "Banned", end: until(p.bannedUntil, now), lift: powers.unban ? () => ban(p.id, 0, "") : null},
+        {kind: "Banned", end: until(p.bannedUntil, now), lift: powers.unban ? () => ban(p.handle, 0, "") : null},
         {
             kind: "Muted",
             end: until(p.muteExpires, now),
-            lift: powers.mute ? () => mute(p.id, 0, false, false, "", false) : null,
+            lift: powers.mute ? () => mute(p.handle, 0, false, false, "", false) : null,
         },
         {
             kind: "Global mute",
             end: until(p.globalMute, now),
-            lift: powers.mute && !muted ? () => mute(p.id, 0, true, false, "", false) : null,
+            lift: powers.mute && !muted ? () => mute(p.handle, 0, true, false, "", false) : null,
         },
     ].filter((s) => s.end != null);
     const lift = (run: () => Promise<unknown>) => {
@@ -155,7 +156,7 @@ function Sanction({p, viewer, powers, onSet}: {p: PlayerData; viewer: number; po
     const [reason, setReason] = useState("");
     const [shadow, setShadow] = useState(false);
     const [related, setRelated] = useState(false);
-    const [done, setDone] = useState<{message: string; affected: string[]; ids: number[]} | null>(null);
+    const [done, setDone] = useState<{message: string; affected: string[]; users: string[]} | null>(null);
     const [state, setState] = useState<{busy: Act | null; error: unknown; overwrite: Act | null; confirm: Act | null}>({
         busy: null,
         error: null,
@@ -175,11 +176,11 @@ function Sanction({p, viewer, powers, onSet}: {p: PlayerData; viewer: number; po
             setState((s) => ({...s, busy: act, error: null}));
             setDone(null);
             (act === "ban"
-                ? banRelated(p.id, minutes, reason, null)
-                : muteRelated(p.id, minutes, shadow, reason, force, null)
+                ? banRelated(p.handle, minutes, reason, null)
+                : muteRelated(p.handle, minutes, shadow, reason, force, null)
             ).then(
                 (r) => {
-                    setDone({message: r.message, affected: r.affected, ids: r.ids});
+                    setDone({message: r.message, affected: r.affected, users: r.users});
                     setState((s) => ({...s, busy: null, confirm: act}));
                 },
                 (err: unknown) =>
@@ -197,17 +198,17 @@ function Sanction({p, viewer, powers, onSet}: {p: PlayerData; viewer: number; po
             return;
         }
         // The users the preview named, which alone the confirmation may change.
-        const users = done?.ids ?? [];
+        const users = done?.users ?? [];
         setState({busy: act, error: null, overwrite: null, confirm: null});
         setDone(null);
         const call: Promise<unknown> = related
             ? (act === "ban"
-                  ? banRelated(p.id, minutes, reason, users)
-                  : muteRelated(p.id, minutes, shadow, reason, force, users)
-              ).then((r) => setDone({message: r.message, affected: r.affected, ids: r.ids}))
+                  ? banRelated(p.handle, minutes, reason, users)
+                  : muteRelated(p.handle, minutes, shadow, reason, force, users)
+              ).then((r) => setDone({message: r.message, affected: r.affected, users: r.users}))
             : act === "ban"
-              ? ban(p.id, minutes, reason)
-              : mute(p.id, minutes, act === "gmute", shadow, reason, force);
+              ? ban(p.handle, minutes, reason)
+              : mute(p.handle, minutes, act === "gmute", shadow, reason, force);
         call.then(
             () => {
                 setState({busy: null, error: null, overwrite: null, confirm: null});
@@ -345,7 +346,7 @@ function Rank({p, viewer, onSet}: {p: PlayerData; viewer: number | null; onSet: 
             onSubmit={(e) => {
                 e.preventDefault();
                 setState({busy: true, error: null});
-                setRank(p.id, chosen).then(
+                setRank(p.handle, chosen).then(
                     () => {
                         setState({busy: false, error: null});
                         onSet();
@@ -393,7 +394,7 @@ function Header({
                 <span className="avatar">{(p.label.slice(0, 1) || "?").toUpperCase()}</span>
                 <h1>{p.label}</h1>
                 <Rank key={p.rank} p={p} viewer={rankViewer} onSet={onSet} />
-                <span className="muted num">#{p.id}</span>
+                <span className="muted num">{p.handle}</span>
                 {powers.kick && p.onlineLimit.online > 0 && (
                     <>
                         <span className="spacer" />
@@ -416,14 +417,6 @@ function Header({
                         {p.onlineLimit.online} / {p.onlineLimit.limit}
                     </b>
                 </div>
-                {(boot()?.site.gamePasswords ?? true) && (
-                    <div>
-                        <small>Game password</small>
-                        <b className={p.gamePassword ? "ok" : "muted"}>
-                            {p.gamePassword ? <Icon name="check" size={14} /> : "—"}
-                        </b>
-                    </div>
-                )}
                 {p.logins.map((l) => (
                     <div key={`${l.provider}-${l.username}`}>
                         <small>{l.provider === "discord" ? "Discord" : l.provider}</small>
@@ -440,20 +433,34 @@ function Header({
 }
 
 /**
- * Each account's character in each realm: levels, where it is or when last seen, its tile and address where shown; null
- * still to come.
+ * Each account's character in the realm shown (`realm`, switched by its address): levels, where it is or when last seen,
+ * its tile and address where shown; null still to come.
  */
-function Accounts({accounts, now}: {accounts: PlayerAccount[] | null; now: number}) {
-    const rows = (accounts ?? []).flatMap((a) => a.characters.map((c) => ({a, c})));
-    const tiles = rows.some((r) => r.c.x != null);
-    const ips = rows.some((r) => r.c.lastIp != null);
+function Accounts({
+    accounts,
+    realms,
+    realm,
+    href,
+    now,
+}: {
+    accounts: PlayerAccount[] | null;
+    realms: readonly Realm[];
+    realm: string;
+    href: (realm: string) => string;
+    now: number;
+}) {
+    const rows = (accounts ?? []).map((a) => ({a, c: a.characters.find((c) => c.realm === realm) ?? null}));
+    const tiles = rows.some((r) => r.c?.x != null);
+    const ips = rows.some((r) => r.c?.lastIp != null);
     const cls = "st-chars" + (tiles ? " tiles" : "") + (ips ? " ips" : "");
     return (
         <section className="card st-card">
-            <h2 className="card-title">Accounts</h2>
+            <div className="st-titled">
+                <h2 className="card-title">Accounts</h2>
+                <RealmSwitch realms={realms} shown={realm} href={href} />
+            </div>
             <Head className={cls}>
                 <span>Account</span>
-                <span>Realm</span>
                 <span className="r">Combat</span>
                 <span className="r">Total</span>
                 <span className="r">QP</span>
@@ -464,30 +471,29 @@ function Accounts({accounts, now}: {accounts: PlayerAccount[] | null; now: numbe
             </Head>
             {accounts == null && <RowsToCome cls={cls} cols={CHARACTER_COLS} n={2} />}
             {rows.map(({a, c}) => (
-                <div key={c.id} className={`st-row ${cls}`} id={`account-${a.name}`}>
+                <div key={a.name} className={`st-row ${cls}`} id={`account-${a.name}`}>
                     <span className="grow">
                         <b>{a.name}</b>
                         {a.formerNames.length > 0 && (
                             <span className="muted"> was {a.formerNames.map((f) => f.name).join(", ")}</span>
                         )}
                     </span>
-                    <span className="muted">{c.realm}</span>
-                    <span className="num r">{c.combatLevel || "—"}</span>
-                    <span className="num r">{num(c.totalLevel)}</span>
-                    <span className="num r">{c.questPoints}</span>
+                    <span className="num r">{c == null || c.combatLevel === 0 ? "—" : c.combatLevel}</span>
+                    <span className="num r">{c ? num(c.totalLevel) : "—"}</span>
+                    <span className="num r">{c ? c.questPoints : "—"}</span>
                     <span className="r">
-                        {c.online ? (
+                        {c?.online ? (
                             <span className="online">
                                 <span className="dot" />
                                 {c.online.world}
                             </span>
                         ) : (
-                            <span className="num muted">{c.lastWorld ?? "—"}</span>
+                            <span className="num muted">{c?.lastWorld ?? "—"}</span>
                         )}
                     </span>
-                    <span className="num muted r">{c.online ? "now" : ago(c.lastSeenMs, now)}</span>
-                    {tiles && <span className="num muted r">{c.x != null ? `${c.x}, ${c.y}` : "—"}</span>}
-                    {ips && <span className="num muted r st-ip">{c.lastIp ?? "—"}</span>}
+                    <span className="num muted r">{c == null ? "—" : c.online ? "now" : ago(c.lastSeenMs, now)}</span>
+                    {tiles && <span className="num muted r">{c?.x != null ? `${c.x}, ${c.y}` : "—"}</span>}
+                    {ips && <span className="num muted r st-ip">{c?.lastIp ?? "—"}</span>}
                 </div>
             ))}
             {accounts != null && rows.length === 0 && <div className="st-empty muted">—</div>}
@@ -495,8 +501,8 @@ function Accounts({accounts, now}: {accounts: PlayerAccount[] | null; now: numbe
     );
 }
 
-function Activity({user}: {user: number}) {
-    const pages = usePages((cursor) => fetchActivity(user, cursor).then(actionPage), String(user));
+function Activity({user}: {user: string}) {
+    const pages = usePages((cursor) => fetchActivity(user, cursor).then(actionPage), user);
     return (
         <>
             {pages.error != null && <Failed error={pages.error} />}
@@ -520,11 +526,11 @@ function SessionsHead({cls, ips}: {cls: string; ips: boolean}) {
     );
 }
 
-function Sessions({user}: {user: number}) {
+function Sessions({user}: {user: string}) {
     const now = useNow(60_000);
     const pages = usePages(
         (cursor) => fetchSessions(user, cursor).then((p) => ({rows: p.sessions, cursor: p.cursor})),
-        String(user),
+        user,
     );
     const ips = pages.rows.some((s) => s.ip != null);
     const cls = "st-sess" + (ips ? " ips" : "");
@@ -533,8 +539,9 @@ function Sessions({user}: {user: number}) {
             {pages.error != null && <Failed error={pages.error} />}
             <SessionsHead cls={cls} ips={ips} />
             {firstToCome(pages) && <RowsToCome cls={cls} cols={SESSION_COLS} />}
-            {pages.rows.map((s) => (
-                <div key={s.id} className={`st-row ${cls}`}>
+            {pages.rows.map((s, i) => (
+                // The rows only grow at their end, a page at a time, so a row's place is its key.
+                <div key={i} className={`st-row ${cls}`}>
                     <span className="num muted">{when(s.loginAt)}</span>
                     <span className="grow">{s.account ?? s.username}</span>
                     <span className="num r">{s.world}</span>
@@ -555,20 +562,29 @@ function Sessions({user}: {user: number}) {
 
 type Tab = "activity" | "sessions";
 
-/** A player's page: the user's header, its accounts' characters, and its activity and sessions as the viewer may read them. */
+/**
+ * A player's page: the user's header, its accounts' characters in one realm (`?realm=`, the first while none is), and its
+ * activity and sessions, every realm's, as the viewer may read them.
+ */
 export function Player({
     by,
+    realms,
+    search,
     capabilities,
     viewerRank,
     viewerUser,
 }: {
-    by: {account: string} | {user: number};
+    by: {account: string} | {user: string};
+    realms: readonly Realm[];
+    search: string;
     capabilities: readonly string[];
     viewerRank: number;
-    viewerUser: number;
+    viewerUser: string | null;
 }) {
     const now = useNow(30_000);
     const key = "account" in by ? `a:${by.account}` : `u:${by.user}`;
+    const asked = new URLSearchParams(search).get("realm");
+    const realm = realms.find((r) => r.key === asked)?.key ?? realms.at(0)?.key ?? "";
     const player = useOnce(() => fetchPlayer(by), key);
     const tabs: {key: Tab; label: string}[] = [];
     if (capabilities.includes("history")) tabs.push({key: "activity", label: "Activity"});
@@ -586,7 +602,7 @@ export function Player({
         );
     }
     const powers = (q: PlayerData): Powers => {
-        const may = q.id !== viewerUser && maySanction(viewerRank, q.rank);
+        const may = q.handle !== viewerUser && maySanction(viewerRank, q.rank);
         return {
             ban: may && capabilities.includes("ban"),
             mute: may && capabilities.includes("mute"),
@@ -612,7 +628,13 @@ export function Player({
             ) : (
                 <HeaderToCome sanctions={sanctionsOf(capabilities)} />
             )}
-            <Accounts accounts={p?.accounts ?? null} now={now} />
+            <Accounts
+                accounts={p?.accounts ?? null}
+                realms={realms}
+                realm={realm}
+                href={(r) => playerHref(by, r)}
+                now={now}
+            />
             {tab && (
                 <section className="card st-card">
                     <div className="st-tools">
@@ -639,9 +661,9 @@ export function Player({
                             <RowsToCome cls="st-sess" cols={SESSION_COLS} />
                         </>
                     ) : tab === "activity" ? (
-                        <Activity key={changes} user={p.id} />
+                        <Activity key={changes} user={p.handle} />
                     ) : (
-                        <Sessions user={p.id} />
+                        <Sessions user={p.handle} />
                     )}
                 </section>
             )}

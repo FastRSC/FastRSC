@@ -84,7 +84,6 @@ import {
     type Glide,
     Inspector,
     type ItemDefs,
-    LoginForm,
     type MapEntity,
     type MapLayers,
     noop,
@@ -130,15 +129,8 @@ import {WorldChat} from "./WorldChat";
 import {MapWorlds} from "./MapWorlds";
 import {worldRows} from "./worldRows";
 import {loginFromSession} from "./loginState";
-import {
-    staffLogin,
-    staffPlayerKey,
-    type Holdings,
-    type StaffStatus,
-    type WorldChatFrame,
-    type WorldInfo,
-} from "./worldApi";
-import {carriedSelection, selectedPlayerKey} from "./audience";
+import {type Holdings, type StaffStatus, type WorldChatFrame, type WorldInfo} from "./worldApi";
+import {selectedPlayerKey} from "./audience";
 import {type HoldingsOf, holdingsSource, putHoldings, resetHoldings, wantHoldings} from "./holdings";
 import {WORLDS_EVERY_MS, fetchWorlds} from "../home/api";
 import {useSite} from "../home/boot";
@@ -269,7 +261,7 @@ const typing = (e: KeyboardEvent) => {
 };
 
 type StartPanel = "worlds" | "search" | null;
-type EndPanel = "layers" | "players" | "login" | null;
+type EndPanel = "layers" | "players" | null;
 
 /**
  * The world map of fastrsc's realms: anyone sees the public map, every world's players without their names, its NPCs
@@ -287,22 +279,8 @@ export default function App({
     initialStaff: StaffStatus;
 }) {
     const pageRef = usePageLock();
-    // Who the page shows logged in: as each socket's `session` event names the login it is served as, and as a login or
-    // a logout here answers until the socket opened after it says.
+    // Who the page shows logged in: as each socket's `session` event names the login it is served as.
     const [staffStatus, setStaffStatus] = useState<StaffStatus>(initialStaff);
-    // Counts the logins and logouts here: each opens a new socket, under the cookie it set or dropped.
-    const [sessionsMade, setSessionsMade] = useState(0);
-    // Set from a login's or logout's answer until the socket opened after it replaces the old one: a session event of
-    // the old socket landing meanwhile is not let undo the answer.
-    const answeredRef = useRef(false);
-    const loggedInOrOut = useCallback((s: StaffStatus) => {
-        answeredRef.current = true;
-        setStaffStatus(s);
-        setSessionsMade((n) => n + 1);
-    }, []);
-    useLayoutEffect(() => {
-        answeredRef.current = false;
-    }, [sessionsMade]);
     // The session logged in, staff's or an owner's of characters.
     const staff = staffStatus.authed ? staffStatus : null;
     const isStaff = staff != null && staff.staff !== false;
@@ -416,14 +394,6 @@ export default function App({
     );
     const following = followFor != null && followFor === selection;
     const selectedPlayer = selectedPlayerKey(selection);
-    // Carries the selected player `was`, and the follow on it, across logging in or out under the key the new
-    // audience knows it by: unless another selection was made meanwhile.
-    const carryPlayer = useCallback((was: Selection | null, key: number | null) => {
-        const next = carriedSelection(was, key);
-        if (next === was) return;
-        setSelection((cur) => (cur === was ? next : cur));
-        setFollowFor((f) => (f === was ? next : f));
-    }, []);
     const selectedNpc = selection?.npc ?? null;
     // Where the results stack over the inspector, they fold to their summary on each pick until it is clicked, or the
     // query changes.
@@ -485,7 +455,6 @@ export default function App({
                     break;
                 }
                 case "session": {
-                    if (answeredRef.current) break;
                     setStaffStatus((prev) => loginFromSession(prev, data));
                     break;
                 }
@@ -566,7 +535,7 @@ export default function App({
         connection,
         world: liveWorld,
         send,
-    } = useLiveStream(sessionsMade, {
+    } = useLiveStream(undefined, {
         onEvent,
         onDisconnect,
         onWorldChat,
@@ -1344,30 +1313,7 @@ export default function App({
         </>
     );
     const endPanel: ReactNode =
-        end === "login" && !staff ? (
-            <Panel title="Log in" onClose={() => setEnd(null)} control="login-panel">
-                <LoginForm
-                    submit={(v) => staffLogin(v.username, v.password)}
-                    onLoggedIn={(s) => {
-                        setEnd(null);
-                        // The selected player under staff's key, found while the session is new.
-                        const id = selectedPlayerKey(selection);
-                        // An owner keeps the public's ids.
-                        if (!s.authed || !s.staff || id == null || watching == null) {
-                            loggedInOrOut(s);
-                            return;
-                        }
-                        const was = selection;
-                        void staffPlayerKey(watching, id)
-                            .catch(() => null)
-                            .then((key) => {
-                                carryPlayer(was, key);
-                                loggedInOrOut(s);
-                            });
-                    }}
-                />
-            </Panel>
-        ) : end === "players" && isStaff ? (
+        end === "players" && isStaff ? (
             <Panel title={`Players (${liveWorld.players.length})`} onClose={() => setEnd(null)} control="players-panel">
                 <div className="panel-filter">
                     <span className="field">
@@ -1550,8 +1496,8 @@ export default function App({
                     </div>
                     <span className="spacer" />
                     {!narrow && viewToggle(false)}
-                    {/* The site's user, a link to their account page, as the map's session has it; while signed out its Log in: the map's own
-                        password login while the website takes one, else the site's sign-in (loginHref). */}
+                    {/* The site's user, a link to their account page, as the map's session has it; while signed out its Log in, the
+                        site's sign-in (loginHref). */}
                     {staff ? (
                         <UserLink
                             name={staff.username ?? "?"}
@@ -1560,16 +1506,6 @@ export default function App({
                             control="account"
                             tag={isStaff ? <span className="pill">Staff</span> : undefined}
                         />
-                    ) : site?.passwordLogin ? (
-                        <button
-                            type="button"
-                            className="btn hm-login"
-                            data-control="login"
-                            aria-expanded={end === "login"}
-                            onClick={() => openEnd(end === "login" ? null : "login")}
-                        >
-                            Log in
-                        </button>
                     ) : site ? (
                         <a className="btn hm-login" href={loginHref(site)} data-control="login">
                             Log in

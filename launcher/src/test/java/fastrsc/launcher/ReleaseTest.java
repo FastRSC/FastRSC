@@ -89,7 +89,7 @@ class ReleaseTest {
         keys();
         Path manifest = Files.createDirectories(dir.resolve("made")).resolve(Release.FILE);
         String text = "{\"format\":1,\"serial\":7,\"tag\":\"v7\",\"runtimes\":[],\"clients\":[{\"id\":\"java\","
-                + "\"name\":\"Java client\",\"version\":\"1\",\"runtime\":null,\"main\":\"c.jar\",\"realms\":[\"cabbage\"],"
+                + "\"name\":\"Java client\",\"version\":\"1\",\"runtime\":null,\"main\":\"c.jar\",\"realms\":[\"kimchi\"],"
                 + "\"artifacts\":[{\"os\":\"any\",\"arch\":\"any\",\"asset\":\"client-java.zip\",\"sha256\":\""
                 + "0".repeat(64) + "\",\"size\":1}]}]}\n";
         Files.writeString(manifest, text);

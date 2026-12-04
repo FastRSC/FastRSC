@@ -1,17 +1,19 @@
 package fastrsc.server.net;
 
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * One channel of a bot transport link (docs/bot-transport.md §2): a {@link Connection} of its own to the world, with its
- * own ordinal, frame decoder, session and player, which never sees the link. The custom client's stream runs inside it,
- * as on a socket after the login's answer: the login itself is the transport's OPEN, handed to the world as the custom
- * login packet its plain mode sends, and the answer byte the world writes back is turned into OPENED.
+ * One channel of a bot transport link (docs/bot-transport.md §2, §12.2): a {@link Connection} of its own to its world,
+ * with its own ordinal, frame decoder, session and player, which never sees the link. Its family's stream runs inside it,
+ * as on a socket after the login's answer but with no ISAAC: the login itself is the transport's OPEN, handed to the world
+ * as the custom login packet its plain mode sends whatever the family, and the answer byte the world writes back is turned
+ * into OPENED.
  *
- * <p>The channel outlives its link: a lost link leaves a joined channel's player in the world for the hold, writes to it
- * dropped, and an OPEN of the same account with the same token on any link of the world reattaches the channel there
- * (§3.10). A deliberate deviation (design §2, D-bot-reattach).
+ * <p>The channel outlives its link: a lost link leaves a joined channel's player in the world as a connection cut where
+ * the world sees nothing leaves it, writes to it dropped, until the world's own rules take it out, the 30 s with no packet
+ * (GameStateUpdater.java:116-118) or a logout, and meanwhile an OPEN of the same account and family with the same session
+ * token on any link of the JVM reattaches the channel there (§3.10). A deliberate deviation (design §2, D-bot-reattach).
+ * A CLOSE is its client's leaving, as a socket its client closes: the world told at once, with no hold.
  */
 final class BotChannel implements Connection {
 
@@ -20,7 +22,7 @@ final class BotChannel implements Connection {
         LOGIN,
         /** Answered OK: the world's bytes go out as DATA. */
         OPEN,
-        /** Its link lost or closed by the client, its player held: writes dropped. */
+        /** Its link lost, its player in the world until the world closes it: writes dropped. */
         DETACHED,
         /** Taken up by an OPEN on a link, the world asked to send the full login state: writes dropped until it has. */
         REATTACHING,
@@ -29,7 +31,11 @@ final class BotChannel implements Connection {
     }
 
     private final BotTransport transport;
+    final BotTransport.World world;
     private final int ordinal;
+    /** The version OPEN named, whose family the channel carries. */
+    final int version;
+    private final fastrsc.server.protocol.ClientProfile.Family family;
     final String host;
     final boolean tls;
     final String client;
@@ -39,13 +45,13 @@ final class BotChannel implements Connection {
     private final FrameDecoder decoder = new FrameDecoder();
     private final AtomicLong handled = new AtomicLong();
     private final AtomicLong written = new AtomicLong();
+    private final long created = System.nanoTime();
 
     /** Written under this; {@code id} and {@code state} read by the link's reader without it, so volatile. */
     BotLink link;
     volatile int id;
     volatile State state = State.LOGIN;
     private int successCode;
-    private ScheduledFuture<?> hold;
     private boolean told;
     /**
      * What waits for the link {@code queuedOn} to write of this channel, in its batch {@code queuedBatch}: the DATA bytes,
@@ -62,9 +68,12 @@ final class BotChannel implements Connection {
     private volatile boolean closed;
     private volatile String player;
 
-    BotChannel(BotTransport transport, int ordinal, BotLink link, int id, String name, byte[] tokenHash) {
-        this.transport = transport;
+    BotChannel(BotTransport.World world, int ordinal, BotLink link, int id, String name, byte[] tokenHash, int version) {
+        this.transport = world.transport();
+        this.world = world;
         this.ordinal = ordinal;
+        this.version = version;
+        this.family = fastrsc.server.protocol.ClientProfile.Family.of(version);
         this.link = link;
         this.id = id;
         this.host = link.host;
@@ -75,10 +84,16 @@ final class BotChannel implements Connection {
         decoder.markCustom();
     }
 
-    /** The world told of the channel, then its login packet read. Link reader. */
+    /**
+     * The world told of the channel, then its login packet read, the custom client's; then the family's framing, so a
+     * frame the client sends once it has OPENED is read as its family's whenever the join comes.
+     */
     void start(byte[] loginFrame) {
-        transport.sink.accept(new NetEvent.Accepted(this));
+        world.sink.accept(new NetEvent.Accepted(this));
         feed(loginFrame, loginFrame.length);
+        if (family != fastrsc.server.protocol.ClientProfile.Family.CUSTOM) {
+            decoder.plain(FrameReader.Framing.valueOf(fastrsc.server.protocol.Codecs.channelFraming(family).name()));
+        }
     }
 
     /**
@@ -99,7 +114,7 @@ final class BotChannel implements Connection {
 
     private void feed(byte[] b, int n) {
         decoder.feed(b, n, joined, f -> {
-            transport.sink.accept(new NetEvent.Read(this, f));
+            world.sink.accept(new NetEvent.Read(this, f));
             handled.addAndGet(f.wireBytes());
         });
         if (decoder.broken()) {
@@ -109,23 +124,19 @@ final class BotChannel implements Connection {
     }
 
     /**
-     * An OPEN with the token {@code hash} as {@code to}'s channel {@code toId} takes the channel up, when its player has
-     * joined and is not leaving and the token is the one it opened with: the old link, if still open, told it was taken
-     * over; the world asked to send the login state, after which OPENED answers. False, and nothing done, otherwise.
-     * Link reader of {@code to}.
+     * An OPEN of {@code family} with the session token {@code hash} as {@code to}'s channel {@code toId} takes the channel
+     * up, when its player has joined and is not leaving, the token is the one it opened with and the family its own: the
+     * old link, if still open, told it was taken over; the world asked to send the login state, after which OPENED
+     * answers. False, and nothing done, otherwise. Link reader of {@code to}.
      */
-    boolean tryReattach(BotLink to, int toId, byte[] hash) {
+    boolean tryReattach(BotLink to, int toId, byte[] hash, fastrsc.server.protocol.ClientProfile.Family family) {
         synchronized (this) {
-            if (!joined || closing || !(state == State.OPEN || state == State.DETACHED)
+            if (!joined || closing || !(state == State.OPEN || state == State.DETACHED) || family != this.family
                     || !java.security.MessageDigest.isEqual(hash, tokenHash)) {
                 return false;
             }
             to.openSent();
             to.put(toId, this);
-            if (hold != null) {
-                hold.cancel(false);
-                hold = null;
-            }
             if (state == State.OPEN && link != null) {
                 link.closeChannel(id, this, BotWire.TAKEN_OVER);
                 transport.log.accept("bot link " + link.id + " channel " + id + " (" + player + ") taken over by link " + to.id);
@@ -135,7 +146,7 @@ final class BotChannel implements Connection {
             id = toId;
             decoder.discardPartial();
         }
-        transport.hooks.reattach(this, ok -> reattached(to, toId, ok));
+        world.hooks.reattach(this, ok -> reattached(to, toId, ok));
         return true;
     }
 
@@ -147,19 +158,24 @@ final class BotChannel implements Connection {
         }
         if (ok) {
             state = State.OPEN;
-            to.opened(toId, BotWire.OK, successCode, 0);
+            to.opened(world, toId, BotWire.OK, successCode, 0);
             transport.log.accept("bot link " + to.id + " channel " + toId + " reattached " + player);
         } else {
             // The player is leaving or gone: the open is refused as already logged in, which the client retries, and the
             // channel ends as a lost connection.
             to.forget(toId, this);
-            to.opened(toId, BotWire.REFUSED, 4, 0);
+            to.opened(world, toId, BotWire.REFUSED, BotTransport.code(version, 4), 0);
             end();
         }
     }
 
-    /** The link the channel is on was lost, or the client closed the channel. Link reader. */
-    synchronized void detach(BotLink from) {
+    /**
+     * The link the channel is on was lost, or with {@code leaving} the client closed the channel: a closed channel is a
+     * closed socket, its player asked to leave (RSCConnectionHandler.java:137-151); a lost link's joined player is told
+     * nothing, as a world whose client's connection was cut silently hears nothing, and leaves by the world's rules, the
+     * activity time-out (GameStateUpdater.java:116-118) or a logout, whose close ends the channel. Link reader.
+     */
+    synchronized void detach(BotLink from, boolean leaving) {
         if (link != from) {
             return;
         }
@@ -170,10 +186,8 @@ final class BotChannel implements Connection {
                 end();
             }
             case OPEN -> {
-                int seconds = transport.settings.holdSeconds();
-                if (joined && !closing && seconds > 0) {
+                if (joined && !closing && !leaving) {
                     state = State.DETACHED;
-                    hold = transport.timers.schedule(this::holdOver, seconds, java.util.concurrent.TimeUnit.SECONDS);
                 } else {
                     end();
                 }
@@ -183,23 +197,13 @@ final class BotChannel implements Connection {
         }
     }
 
-    private synchronized void holdOver() {
-        if (state == State.DETACHED) {
-            end();
-        }
-    }
-
     /** Ended: the world told its read side ended, once, and the transport's counts let go. */
     private void end() {
         state = State.ENDED;
-        if (hold != null) {
-            hold.cancel(false);
-            hold = null;
-        }
         transport.ended(this);
         if (!told) {
             told = true;
-            transport.sink.accept(new NetEvent.Closed(this));
+            world.sink.accept(new NetEvent.Closed(this));
             closed = true;
         }
     }
@@ -217,6 +221,12 @@ final class BotChannel implements Connection {
     @Override
     public String hostAddress() {
         return host;
+    }
+
+    /** When its OPEN made it: it has no socket of its own, and is sent no session id. */
+    @Override
+    public long acceptedNanos() {
+        return created;
     }
 
     @Override
@@ -256,28 +266,34 @@ final class BotChannel implements Connection {
     }
 
     /**
-     * The custom login's answer byte (LoginPacketHandler.java:545-548): a code with 0x40 joins, any other is a refusal,
-     * after which the world closes the connection.
+     * The login's answer byte, its family's code: from 205 a code with 0x40 joins (LoginPacketHandler.java:198-205,
+     * :545-548), up to 204 a 0 or 1 does (LoginRequest.java:293-296, translateNewToOld's success and reconnect); any other
+     * is a refusal, after which the world closes the connection.
      */
     private void answered(int code) {
         BotLink l = link;
         l.openAnswered();
-        if ((code & 0x40) != 0) {
+        if (version > 204 ? (code & 0x40) != 0 : code == 0 || code == 1) {
             successCode = code;
             state = State.OPEN;
-            l.opened(id, BotWire.OK, code, 0);
+            l.opened(world, id, BotWire.OK, code, 0);
             return;
         }
+        // 3, 5 and 7 are each family's own for a wrong password, a client to update and too many logins, but below 93,
+        // where 7 is 100 (RegisterLoginResponse.java:81-119).
         int status = switch (code) {
-            case 3 -> BotWire.TOKEN_REJECTED;
+            case 3 -> BotWire.NOT_YOURS;
             case 7 -> BotWire.THROTTLED;
             case 5 -> BotWire.NOT_TAKEN;
             default -> BotWire.REFUSED;
         };
         l.forget(id, this);
-        l.opened(id, status, code, status == BotWire.THROTTLED ? 1000 : 0);
+        l.opened(world, id, status, code, status == BotWire.THROTTLED ? 1000 : 0);
         if (status != BotWire.THROTTLED) {
             transport.refund(host);
+        }
+        if (status == BotWire.NOT_YOURS) {
+            transport.recheck(l);
         }
         state = State.DETACHED;
         link = null;
@@ -302,12 +318,12 @@ final class BotChannel implements Connection {
                 // client retries.
                 link.openAnswered();
                 link.forget(id, this);
-                link.opened(id, BotWire.THROTTLED, 7, 1000);
+                link.opened(world, id, BotWire.THROTTLED, BotTransport.code(version, 7), 1000);
             }
             case OPEN -> link.closeChannel(id, this, BotWire.BY_SERVER);
             case REATTACHING -> {
                 link.forget(id, this);
-                link.opened(id, BotWire.REFUSED, 4, 0);
+                link.opened(world, id, BotWire.REFUSED, BotTransport.code(version, 4), 0);
             }
             default -> {}
         }
@@ -333,12 +349,12 @@ final class BotChannel implements Connection {
     }
 
     @Override
-    public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.protocol.Codecs.OpcodeCheck check) {
-        throw new UnsupportedOperationException("a bot channel carries the custom family alone");
+    public void authentic(fastrsc.server.protocol.Isaac in, FrameReader.OpcodeCheck check) {
+        throw new UnsupportedOperationException("a bot channel carries no ISAAC: its family's frames go in the clear");
     }
 
     @Override
-    public void plain(fastrsc.server.protocol.Codecs.Framing framing) {
+    public void plain(FrameReader.Framing framing) {
         decoder.plain(framing);
     }
 

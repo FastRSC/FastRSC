@@ -126,7 +126,7 @@ final class Servers {
                 "expiry_seconds = 60",
                 "heartbeat_seconds = 5",
                 "bus_retention_minutes = 60",
-                "realms = authentic, cabbage"));
+                "realms = radium, kimchi"));
         for (World w : worlds) {
             String at = "world." + w.number() + ".";
             // --feed-token <file>: each world's feed on, on 127.0.0.1 at --feed-port (44000) plus its number.

@@ -36,8 +36,6 @@ import tools.jackson.databind.ObjectMapper;
 public final class WorldHub {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldHub.class);
-    /** The format of the frames a page is sent, after each world's hello naming it: with the live scenery's sections. */
-    private static final WorldWire.Hello PAGE_HELLO = new WorldWire.Hello(WorldWire.FORMAT, 0, null, null, 0);
 
     /** One viewer's socket and the world it watches. */
     public static final class Watcher {
@@ -268,8 +266,8 @@ public final class WorldHub {
                     restart(world, a, e);
                     return true;
                 }
-                w.client.offer(new BinaryMessage(WorldWire.hello(new WorldWire.Hello(
-                        WorldWire.FORMAT, number, world.realm(), world.name(), world.interval(), world.tickMs()))));
+                w.client.offer(new BinaryMessage(
+                        WorldWire.hello(number, world.realm(), world.name(), world.interval(), world.tickMs())));
                 w.client.offer(seed);
                 long last = published.getOrDefault(world, 0L);
                 List<HeardLine> heard = new ArrayList<>();
@@ -764,8 +762,8 @@ public final class WorldHub {
         java.util.function.@Nullable LongFunction<@Nullable List<@Nullable Object>> speakers =
                 pool.scope().ownIds("players") ? null : key -> pool.held("players", key);
         long t0 = System.nanoTime();
-        byte[] frame = WorldWire.tick(
-                PAGE_HELLO, Math.max(0, world.tick()), full, changes, lines, speakers, bubbles, ticks, memory);
+        byte[] frame =
+                WorldWire.tick(Math.max(0, world.tick()), full, changes, lines, speakers, bubbles, ticks, memory);
         long t1 = System.nanoTime();
         encodeNanos.add(t1 - t0);
         if (!full && !deflateTicks) {

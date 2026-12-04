@@ -97,14 +97,15 @@ final class PlayerFields {
                 pairs("kills", "count", p.kills, o);
             }
             case Digest.PLAYERS_CACHE -> {
+                Map<String, Object> cache = withMutes(p);
                 int live = 0;
-                for (Object v : p.cache.values()) {
+                for (Object v : cache.values()) {
                     if (v != null) {
                         live++;
                     }
                 }
                 o.list("cache", live);
-                for (Map.Entry<String, Object> e : p.cache.entrySet()) {
+                for (Map.Entry<String, Object> e : cache.entrySet()) {
                     Object v = e.getValue();
                     if (v == null) {
                         continue;
@@ -191,5 +192,25 @@ final class PlayerFields {
             o.close();
         }
         o.close();
+    }
+
+    /**
+     * The player's cache as the reference's holds it: with the user's mutes under their keys, which upstream's cache
+     * keeps (Player.java:1346-1376), sorted as the cache's keys are.
+     */
+    private static Map<String, Object> withMutes(Player p) {
+        fastrsc.server.persist.CharacterStore.UserFlags f = p.flags;
+        if (f.muteExpires() == null && f.globalMute() == null && f.shadowMute() == null) {
+            return p.cache;
+        }
+        Map<String, Object> out = new java.util.TreeMap<>(p.cache);
+        for (fastrsc.server.persist.CharacterStore.Flag k : java.util.List.of(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES,
+                fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, fastrsc.server.persist.CharacterStore.Flag.SHADOW_MUTE)) {
+            Object v = f.get(k);
+            if (v != null) {
+                out.put(k.key, v);
+            }
+        }
+        return out;
     }
 }

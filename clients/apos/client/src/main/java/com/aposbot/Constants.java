@@ -49,8 +49,10 @@ public final class Constants {
 
 	public static final Random RANDOM = new BobRand();
 
-	public static final String RSAKEY_URANIUM_MEMB = "7112866275597968156550007489163685737528267584779959617759901583041864787078477876689003422509099353805015177703670715380710894892460637136582066351659813";
-	public static final String RSAEXPONENT_URANIUM_MEMB = "65537";
+	// The FastRSC launcher's login key, launcher/src/main/resources/fastrsc/launcher/login-rsa.pub.pem: APOS logs in to
+	// the launcher on this machine, which ends the login with its private half.
+	public static final String RSA_MODULUS = "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961";
+	public static final String RSA_EXPONENT = "65537";
 
 	public static final int OP_NPC_ATTACK = 190;
 	public static final int OP_NPC_ACTION = 202;

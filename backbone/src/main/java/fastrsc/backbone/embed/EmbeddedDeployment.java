@@ -197,7 +197,7 @@ public final class EmbeddedDeployment implements AutoCloseable {
      * The login history's tables, left out: staff's record of sessions and refused logins, which its writer drains on a
      * thread of its own a second at a time, holding nothing a player sees or a save writes.
      */
-    private static final java.util.Set<String> UNDIGESTED = java.util.Set.of("login_sessions", "login_refusals");
+    private static final java.util.Set<String> UNDIGESTED = java.util.Set.of("game_session_log", "login_refusals");
 
     /**
      * The deployment's rows, JSON {@code {"<table>":{"rows":n,"sha256":"<hex>"},…}} by table name: every table of the

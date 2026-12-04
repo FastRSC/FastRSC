@@ -10,7 +10,7 @@ import fastrsc.backbone.importer.NameChooser;
 import fastrsc.backbone.importer.WebsiteExport;
 import fastrsc.backbone.social.Wire;
 import fastrsc.backbone.store.AccountRows;
-import fastrsc.backbone.store.LoginTokenRows;
+import fastrsc.backbone.store.SessionTokenRows;
 import fastrsc.backbone.store.PgCharacterStore;
 import fastrsc.server.login.Logins;
 import fastrsc.server.login.Passwords;
@@ -131,7 +131,7 @@ public final class Accounts {
      */
     public record Account(long id, String username, String formerName, long createdAt, String creationIp, Session session, int group,
             String groupName, long bannedUntil, long muteExpires, long globalMute, List<Character> characters, List<FormerName> formerNames,
-            boolean recoveryQuestions, List<Import> imports, long userId) {}
+            List<Import> imports, long userId) {}
 
     /** The world holding the account's session; {@code live} while that world is up with a fresh heartbeat. */
     public record Session(int world, String worldName, boolean live) {}
@@ -356,7 +356,7 @@ public final class Accounts {
         }
         Session session = null;
         try (PreparedStatement p = c.prepareStatement("SELECT s.world, coalesce(w.name, ''), w.up AND w.instance = s.instance"
-                + " AND w.heartbeat > now() - make_interval(secs => ?) FROM sessions s LEFT JOIN worlds w ON w.number = s.world"
+                + " AND w.heartbeat > now() - make_interval(secs => ?) FROM game_sessions s LEFT JOIN worlds w ON w.number = s.world"
                 + " WHERE s.account_id = ? AND s.world IS NOT NULL")) {
             p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
             p.setLong(2, i.id);
@@ -368,14 +368,12 @@ public final class Accounts {
         }
         long muteExpires;
         long globalMute;
-        try (PreparedStatement p = c.prepareStatement("SELECT (SELECT k.v FROM unnest(u.cache_key, u.cache_value) k(k, v)"
-                + " JOIN cache_keys n ON n.id = k.k WHERE n.name = 'mute_expires'), (SELECT k.v FROM unnest(u.cache_key,"
-                + " u.cache_value) k(k, v) JOIN cache_keys n ON n.id = k.k WHERE n.name = 'global_mute') FROM users u WHERE u.id = ?")) {
+        try (PreparedStatement p = c.prepareStatement("SELECT mute_until_ms, global_mute_until_ms FROM users WHERE id = ?")) {
             p.setLong(1, i.user);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();
-                muteExpires = longOf(rs.getString(1));
-                globalMute = longOf(rs.getString(2));
+                muteExpires = rs.getLong(1);
+                globalMute = rs.getLong(2);
             }
         }
         List<Character> characters = new ArrayList<>();
@@ -398,14 +396,6 @@ public final class Accounts {
                 }
             }
         }
-        boolean recovery;
-        try (PreparedStatement p = c.prepareStatement("SELECT EXISTS (SELECT 1 FROM account_recovery WHERE account_id = ? AND NOT pending)")) {
-            p.setLong(1, i.id);
-            try (ResultSet rs = p.executeQuery()) {
-                rs.next();
-                recovery = rs.getBoolean(1);
-            }
-        }
         List<Import> imports = new ArrayList<>();
         try (PreparedStatement p = c.prepareStatement("SELECT i.id, i.source_server, i.source_account, i.source_username, r.name"
                 + " FROM imports i LEFT JOIN realms r ON r.id = i.realm WHERE i.account_id = ? AND i.outcome = 'imported' ORDER BY i.id")) {
@@ -417,7 +407,7 @@ public final class Accounts {
             }
         }
         return new Account(i.id, i.username, i.formerName, i.createdAt, i.creationIp, session, i.rank,
-                ImportPolicy.GROUPS.getOrDefault(i.rank, "unknown"), i.banned, muteExpires, globalMute, characters, former, recovery,
+                ImportPolicy.GROUPS.getOrDefault(i.rank, "unknown"), i.banned, muteExpires, globalMute, characters, former,
                 imports, i.user);
     }
 
@@ -484,7 +474,7 @@ public final class Accounts {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
                     if (!rs.next()) {
-                        throw new Refused(Refusal.NOT_FOUND, "no user #" + user);
+                        throw new Refused(Refusal.NOT_FOUND, "no such user");
                     }
                     rank = rs.getInt(1);
                 }
@@ -634,18 +624,19 @@ public final class Accounts {
 
     /**
      * An offline mute (PlayerModerator.java:293-371) of the account, in every realm: {@code mute_expires} and
-     * {@code global_mute} (a regular mute covers global chat too, :303-309), or {@code global_mute} alone, as a Long
-     * cache value: -1 for good, 0 lifts it, else now plus the minutes (GameDatabase.java:1108-1127); a key already there
-     * keeps its type (MySqlQueries.java updateMute). A player online takes it where it plays.
+     * {@code global_mute} (a regular mute covers global chat too, :303-309), or {@code global_mute} alone, the user's:
+     * -1 for good, 0 lifts it, else now plus the minutes (GameDatabase.java:1108-1127). A player online takes it where it
+     * plays.
      */
     public Mute mute(String name, long minutes, boolean globalOnly) {
         if (minutes < -1) {
             throw new Refused(Refusal.RULES, "a mute is -1 minutes (for good), 0 (lifted) or more");
         }
         long until = minutes == -1 || minutes == 0 ? minutes : clock.getAsLong() + minutes * 60_000L;
-        List<CharacterStore.KeyChange> keys = new ArrayList<>();
-        for (String key : globalOnly ? List.of("global_mute") : List.of("mute_expires", "global_mute")) {
-            keys.add(new CharacterStore.KeyChange(key, until, CharacterStore.KeyMode.UPSERT_KEEPING_TYPE, null));
+        List<CharacterStore.FlagChange> keys = new ArrayList<>();
+        for (CharacterStore.Flag f : globalOnly ? List.of(CharacterStore.Flag.GLOBAL_MUTE)
+                : List.of(CharacterStore.Flag.MUTE_EXPIRES, CharacterStore.Flag.GLOBAL_MUTE)) {
+            keys.add(new CharacterStore.FlagChange(f, until, CharacterStore.FlagMode.SET));
         }
         return change(c -> null, new CharacterStore.AccountChange(name, null, null, keys, false, "operator", "mute", null, null),
                 (a, s) -> new Mute(until, globalOnly));
@@ -820,12 +811,12 @@ public final class Accounts {
 
     /** The account's session row locked, made first if missing; the world holding it, or null for a free session. */
     private Held lockSession(Connection c, long account) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO sessions (account_id) VALUES (?) ON CONFLICT DO NOTHING")) {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) VALUES (?) ON CONFLICT DO NOTHING")) {
             p.setLong(1, account);
             p.executeUpdate();
         }
         try (PreparedStatement p = c.prepareStatement("SELECT s.world, coalesce(w.name, ''), coalesce(w.up AND w.instance = s.instance"
-                + " AND w.heartbeat > now() - make_interval(secs => ?), false), a.username, s.epoch FROM sessions s JOIN accounts a"
+                + " AND w.heartbeat > now() - make_interval(secs => ?), false), a.username, s.epoch FROM game_sessions s JOIN accounts a"
                 + " ON a.id = s.account_id LEFT JOIN worlds w ON w.number = s.world WHERE s.account_id = ? FOR UPDATE OF s")) {
             p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
             p.setLong(2, account);
@@ -839,7 +830,7 @@ public final class Accounts {
 
     /** A free session moved on, as {@link #moveEpoch}; one a world holds keeps its epoch, or that world's saves are refused. */
     private static void moveFreeEpoch(Connection c, long account) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("UPDATE sessions SET epoch = epoch + 1 WHERE account_id = ? AND world IS NULL")) {
+        try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL WHERE account_id = ? AND world IS NULL")) {
             p.setLong(1, account);
             p.executeUpdate();
         }
@@ -847,7 +838,7 @@ public final class Accounts {
 
     /** The session moved on: a login that read the character before this change reads it again at its claim. */
     private static void moveEpoch(Connection c, long account) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("UPDATE sessions SET epoch = epoch + 1 WHERE account_id = ?")) {
+        try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL WHERE account_id = ?")) {
             p.setLong(1, account);
             p.executeUpdate();
         }
@@ -924,43 +915,31 @@ public final class Accounts {
     static final long MAP_RENEW_MS = 60_000;
     private static final java.util.regex.Pattern MAP_TOKEN = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{43}");
     private static final java.security.SecureRandom SESSION_IDS = new java.security.SecureRandom();
-    /** What a login by a name no account has is checked against, so it costs what a wrong password costs. */
-    private static final String NO_ACCOUNT_HASH = Passwords.hash("no account", "no account's password", "");
 
     /**
      * Which website logins the admin API takes, and how long their sessions last: {@code idle} after the last use,
      * renewed by each use, and {@code max} after the login at most.
      *
      * @param players every user's logins, not only staff members'
-     * @param passwordLogins whether a login with an account's name and the game password is taken; off, the sessions such
-     *     logins started end at their next resolve, and only a provider's logins sign in
      */
-    public record MapPolicy(boolean players, java.time.Duration idle, java.time.Duration max, boolean passwordLogins) {
+    public record MapPolicy(boolean players, java.time.Duration idle, java.time.Duration max) {
         public static final java.time.Duration IDLE = java.time.Duration.ofDays(30);
         public static final java.time.Duration MAX = java.time.Duration.ofDays(90);
 
-        public MapPolicy(boolean players, java.time.Duration idle, java.time.Duration max) {
-            this(players, idle, max, true);
-        }
-
-        /** Staff's logins alone, or every account's, with the default lengths. */
+        /** Staff's logins alone, or every user's, with the default lengths. */
         public static MapPolicy of(boolean players) {
             return new MapPolicy(players, IDLE, MAX);
-        }
-
-        public MapPolicy withPasswordLogins(boolean on) {
-            return new MapPolicy(players, idle, max, on);
         }
     }
 
     /**
      * A website session: its id, which logs and its end name; its token, the browser's credential, in the login's answer
      * alone (null elsewhere); when it expires unless used again; its user ({@code userId}) as it is: the name it is shown
-     * by (the account's a password login named, else the provider login's display name, else the user's label), whether
+     * by (the provider login's display name, else its username, else the user's label), whether
      * it is a staff member's (a rank holding any staff capability: {@link StaffRules#staff}, the deployment's rules), the
      * names of every account the user owns (each one's character in every realm bears it), and the staff capabilities it
-     * holds now, by the same rules: none for a session that is not staff's, a banned staff member's among them; and how it
-     * signed in ({@code via}): a provider's id, or {@code password}.
+     * holds now, by the same rules: none for a session that is not staff's, a banned staff member's among them; and the
+     * provider it signed in with ({@code via}).
      */
     public record MapSession(String id, String token, long expiresMs, String username, int group, String groupName, boolean staff,
             List<String> characters, java.util.Set<StaffRules.Capability> capabilities, long userId, String via) {
@@ -977,57 +956,14 @@ public final class Accounts {
     public record MapSessionState(String id, String username, int group, String groupName, boolean staff, boolean valid) {}
 
     /**
-     * A website login with an account's name and its user's game password (docs/2026-11-24-world-map.md §3.2, §6.13,
-     * §6.15), checked as a game login checks it ({@link Passwords#check}): of any account, a banned user's too (its session
-     * a player's, with no staff capability: a ban refuses the game's login alone), of a staff member's rank unless the
-     * policy takes every user's, while the policy takes password logins. It starts the user's session, naming the account
-     * and keeping the password's digest so a change of it ends the session: a new random token, of which the {@code
-     * website_sessions} row keeps only the SHA-256, and a staff row ({@link #MAP_SESSION}, {@code {"event": "login",
-     * "session": <id>, "peer": <the viewer's address>}}). Every other login is refused alike ({@link Refusal#DENIED}), and
-     * costs as long: the password is checked first, whatever the account.
-     */
-    public MapSession mapLogin(String name, String password, String peer, String userAgent, MapPolicy policy) {
-        String where = mapField("peer", peer);
-        String agent = agent(userAgent);
-        if (name == null || password == null) {
-            throw new Refused(Refusal.DENIED, "not a staff member's name and password");
-        }
-        record Login(long id, String username, long user, String hash, String salt, int rank, boolean staff) {}
-        Login a = db.snapshot(c -> {
-            try (PreparedStatement p = c.prepareStatement("SELECT a.id, a.username, u.id, u.password, u.password_salt, u.rank FROM accounts a"
-                    + " JOIN users u ON u.id = a.user_id WHERE lower(a.username) = lower(?)")) {
-                p.setString(1, name.strip());
-                try (ResultSet rs = p.executeQuery()) {
-                    if (!rs.next()) {
-                        return null;
-                    }
-                    int rank = rs.getInt(6);
-                    return new Login(rs.getLong(1), rs.getString(2), rs.getLong(3), rs.getString(4), rs.getString(5), rank,
-                            StaffRuleRows.read(c).staff(rank));
-                }
-            }
-        });
-        // Read trimmed, as every family's login reads it (passwordRule); checked as LoginRequest.java:265 checks it.
-        boolean matches;
-        if (a == null) {
-            Passwords.check(password.strip(), "", NO_ACCOUNT_HASH);
-            matches = false;
-        } else {
-            matches = Passwords.check(password.strip(), a.salt(), a.hash());
-        }
-        // A ban refuses the game's login, never the website's: a banned user's session is its own, a player's whatever
-        // its rank, so it can see why it is banned.
-        if (!matches || !policy.passwordLogins() || (!policy.players() && !a.staff())) {
-            throw new Refused(Refusal.DENIED, "not a staff member's name and password");
-        }
-        return start(a.user(), a.id(), null, passwordDigest(a.hash(), a.salt()), a.staff(), where, agent, policy);
-    }
-
-    /**
      * A website login by the provider login {@code login} of the user {@code user}, which the caller has just proved (an
-     * OAuth grant): a new session as {@link #mapLogin} starts one, naming the login, so unlinking it ends the session.
-     * Refused ({@link Refusal#DENIED}) for a login that is not the user's, and for a user who is not staff while the
-     * policy takes staff alone.
+     * OAuth grant) (docs/2026-11-24-world-map.md §3.2, §6.13, §6.15): of any user, a banned one's too (its session a
+     * player's, with no staff capability: a ban refuses the game's login alone), of a staff member's rank unless the
+     * policy takes every user's. It starts the user's session, naming the login, so unlinking it ends the session: a new
+     * random token, of which the {@code website_sessions} row keeps only the SHA-256, and a staff row ({@link
+     * #MAP_SESSION}, {@code {"event": "login", "session": <id>, "peer": <the viewer's address>}}). Refused ({@link
+     * Refusal#DENIED}) for a login that is not the user's, and for a user who is not staff while the policy takes staff
+     * alone.
      */
     public MapSession userLogin(long user, long login, String peer, String userAgent, MapPolicy policy) {
         String where = mapField("peer", peer);
@@ -1045,49 +981,39 @@ public final class Accounts {
         if (staff == null || (!policy.players() && !staff)) {
             throw new Refused(Refusal.DENIED, "no such login");
         }
-        return start(user, null, login, null, staff, where, agent, policy);
+        return start(user, login, staff, where, agent, policy);
     }
 
-    private MapSession start(long user, Long account, Long login, byte[] password, boolean groupStaff, String where, String agent,
-            MapPolicy policy) {
+    private MapSession start(long user, long login, boolean groupStaff, String where, String agent, MapPolicy policy) {
         String id = sessionId(16);
         String token = token();
         long now = clock.getAsLong();
         long expires = Math.min(now + policy.idle().toMillis(), now + policy.max().toMillis());
         db.tx(c -> {
-            // A renewal never moves expires_ms past the login plus the longest length, so it alone finds every lapsed row;
-            // while password logins are off, every session one started has lapsed too, used again or not.
-            List<MapRow> lapsed = mapRows(c, "s.expires_ms <= ? OR (? AND s.password_sha256 IS NOT NULL)", p -> {
-                p.setLong(1, now);
-                p.setBoolean(2, !policy.passwordLogins());
-            }, true);
+            // A renewal never moves expires_ms past the login plus the longest length, so it alone finds every lapsed row.
+            List<MapRow> lapsed = mapRows(c, "s.expires_ms <= ?", p -> p.setLong(1, now), true);
             for (MapRow r : lapsed) {
                 String why = r.ended(now, policy);
                 endRow(c, r, why != null ? why : "expired");
             }
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO website_sessions (id, token_sha256, user_id, account_id, login_id,"
-                    + " staff, password_sha256, created_ms, last_seen_ms, expires_ms, peer, user_agent)"
-                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff,"
+                    + " created_ms, last_seen_ms, expires_ms, peer, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 p.setString(1, id);
                 p.setBytes(2, sha256(token));
                 p.setLong(3, user);
-                p.setObject(4, account, java.sql.Types.BIGINT);
-                p.setObject(5, login, java.sql.Types.BIGINT);
-                p.setBoolean(6, groupStaff);
-                p.setBytes(7, password);
-                p.setLong(8, now);
-                p.setLong(9, now);
-                p.setLong(10, expires);
-                p.setString(11, where);
-                p.setString(12, agent);
+                p.setLong(4, login);
+                p.setBoolean(5, groupStaff);
+                p.setLong(6, now);
+                p.setLong(7, now);
+                p.setLong(8, expires);
+                p.setString(9, where);
+                p.setString(10, agent);
                 p.executeUpdate();
             }
-            if (login != null) {
-                try (PreparedStatement p = c.prepareStatement("UPDATE user_logins SET last_used_ms = ? WHERE id = ?")) {
-                    p.setLong(1, now);
-                    p.setLong(2, login);
-                    p.executeUpdate();
-                }
+            try (PreparedStatement p = c.prepareStatement("UPDATE user_logins SET last_used_ms = ? WHERE id = ?")) {
+                p.setLong(1, now);
+                p.setLong(2, login);
+                p.executeUpdate();
             }
             return null;
         });
@@ -1138,10 +1064,10 @@ public final class Accounts {
 
     private MapSession session(MapRow r, String token, long expires, long now) {
         return new MapSession(r.id(), token, expires, r.username(), r.rank(), ImportPolicy.GROUPS.getOrDefault(r.rank(), "unknown"),
-                r.staff(now), r.characters(), r.capabilities(), r.user(), r.login() != null ? r.provider() : "password");
+                r.staff(now), r.characters(), r.capabilities(), r.user(), r.provider());
     }
 
-    /** The session {@link #mapLogin} started, as its user stands now, read without renewing or ending it. */
+    /** The session {@link #userLogin} started, as its user stands now, read without renewing or ending it. */
     public MapSessionState mapSession(String session, MapPolicy policy) {
         return db.snapshot(c -> {
             MapRow r = mapRow(c, "s.id = ?", p -> p.setString(1, session), false);
@@ -1188,12 +1114,12 @@ public final class Accounts {
         if (r == null || r.ended(now, policy) != null) {
             throw new Refused(Refusal.DENIED, "no live world map session");
         }
-        return new StaffActor(r.account() == null ? 0 : r.account(), r.user(), r.username(), until(r.banned(), now) ? StaffRules.USER
+        return new StaffActor(r.user(), r.username(), until(r.banned(), now) ? StaffRules.USER
                 : r.rank(), r.id(), where, r.provider(), r.createdMs());
     }
 
     /**
-     * The end of a session {@link #mapLogin} started: its row deleted, and a staff row written ({@link #MAP_SESSION},
+     * The end of a session {@link #userLogin} started: its row deleted, and a staff row written ({@link #MAP_SESSION},
      * {@code {"event": "end", "session": <id>, "reason": <why>}}). A session ended before is no longer found.
      */
     public void mapLogout(String session, String reason) {
@@ -1210,7 +1136,7 @@ public final class Accounts {
 
     /**
      * {@link #mapLogout} of the session whose token is {@code token}, which needs no resolve first, and every browser login
-     * token of its user revoked ({@link LoginTokenRows#revokeBrowser}); false when no session has the token.
+     * token of its user revoked ({@link SessionTokenRows#revokeBrowser}); false when no session has the token.
      */
     public boolean mapLogoutByToken(String token, String reason) {
         String why = mapField("reason", reason);
@@ -1224,7 +1150,7 @@ public final class Accounts {
                 return false;
             }
             endRow(c, r, why);
-            LoginTokenRows.revokeBrowser(c, r.user());
+            SessionTokenRows.revokeBrowser(c, r.user());
             return true;
         });
     }
@@ -1244,7 +1170,7 @@ public final class Accounts {
                         if (!r.next()) {
                             throw new Refused(Refusal.NOT_FOUND, "no account " + name);
                         }
-                        out.put(name, LoginTokenRows.mintFor(c, r.getLong(2), r.getLong(1), validMs, validMs));
+                        out.put(name, SessionTokenRows.mintFor(c, r.getLong(2), r.getLong(1), validMs, validMs));
                     }
                 }
             }
@@ -1263,11 +1189,11 @@ public final class Accounts {
         int n = db.tx(c -> {
             kicked.clear();
             List<MapRow> rows = mapRows(c, "s.user_id = ?", p -> p.setLong(1, user), true);
-            kicked.addAll(LoginTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user)));
+            kicked.addAll(SessionTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user)));
             for (MapRow r : rows) {
                 endRow(c, r, why);
             }
-            LoginTokenRows.revokeAll(c, user);
+            SessionTokenRows.revokeAll(c, user);
             return rows.size();
         });
         launchers.kick(kicked, "log out everywhere");
@@ -1287,7 +1213,7 @@ public final class Accounts {
             if (r == null || r.user() != user) {
                 return false;
             }
-            kicked.addAll(LoginTokenRows.openedBy(c, "t.website_session = ?", p -> p.setString(1, session)));
+            kicked.addAll(SessionTokenRows.openedBy(c, "t.website_session = ?", p -> p.setString(1, session)));
             endRow(c, r, why);
             return true;
         });
@@ -1325,7 +1251,7 @@ public final class Accounts {
             for (MapRow r : mapRows(c, "s.user_id = ?", p -> p.setLong(1, user), false)) {
                 if (r.ended(now, policy) == null) {
                     out.add(new UserSession(r.id(), r.createdMs(), r.lastSeenMs(), r.expiresMs(), r.peer(), r.userAgent(),
-                            r.login() != null ? r.provider() : "password"));
+                            r.provider()));
                 }
             }
             out.sort(java.util.Comparator.comparingLong(UserSession::createdMs).reversed());
@@ -1336,16 +1262,12 @@ public final class Accounts {
     /**
      * A session's row and its user's as it stands now.
      *
-     * @param account the account a password login named, null for a provider's
-     * @param accountUser that account's user now, which is the session's while the account stays the user's
      * @param staffAtLogin whether the user's rank was a staff member's at the login, a ban aside
-     * @param passwordAtLogin a password login's digest of the game password then; null for a provider's
      * @param groupStaff whether the user's rank is a staff member's under the deployment's rules now, a ban aside
      */
-    private record MapRow(String id, long user, Long account, Long accountUser, Long login, String provider, boolean staffAtLogin,
-            byte[] passwordAtLogin, long createdMs, long lastSeenMs, long expiresMs, String username, int rank, long banned, String hash,
-            String salt, String peer, String userAgent, List<String> characters, boolean groupStaff,
-            java.util.Set<StaffRules.Capability> capabilities) {
+    private record MapRow(String id, long user, String provider, boolean staffAtLogin, long createdMs, long lastSeenMs,
+            long expiresMs, String username, int rank, long banned, String peer, String userAgent, List<String> characters,
+            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities) {
 
         /** Whether the session is staff's at {@code now}: its rank's, and no ban holding the user. */
         boolean staff(long now) {
@@ -1357,20 +1279,11 @@ public final class Accounts {
             if (now >= expiresMs || now >= createdMs + policy.max().toMillis()) {
                 return "expired";
             }
-            if (passwordAtLogin != null && !java.security.MessageDigest.isEqual(passwordAtLogin, passwordDigest(hash, salt))) {
-                return "revoked: password changed";
-            }
-            if (account != null && (accountUser == null || accountUser != user)) {
-                return "revoked: account moved";
-            }
             if (groupStaff != staffAtLogin) {
                 return "revoked: group changed";
             }
             if (!groupStaff && !policy.players()) {
                 return "revoked: staff only";
-            }
-            if (passwordAtLogin != null && !policy.passwordLogins()) {
-                return "revoked: password logins off";
             }
             return null;
         }
@@ -1388,12 +1301,11 @@ public final class Accounts {
 
     private static List<MapRow> mapRows(Connection c, String where, Bind bind, boolean lock) throws SQLException {
         List<MapRow> out = new ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT s.id, s.user_id, s.account_id, a.user_id, s.login_id, l.provider, s.staff,"
-                + " s.password_sha256, s.created_ms, s.last_seen_ms, s.expires_ms, coalesce(a.username, nullif(l.display_name, ''),"
-                + " nullif(l.username, ''), u.label), u.rank, u.banned_until_ms, u.password, u.password_salt, s.peer, s.user_agent,"
-                + " ARRAY(SELECT o.username FROM accounts o WHERE o.user_id = s.user_id ORDER BY lower(o.username))"
-                + " FROM website_sessions s JOIN users u ON u.id = s.user_id LEFT JOIN accounts a ON a.id = s.account_id"
-                + " LEFT JOIN user_logins l ON l.id = s.login_id WHERE " + where + " ORDER BY s.id" + (lock ? " FOR UPDATE OF s" : ""))) {
+        try (PreparedStatement p = c.prepareStatement("SELECT s.id, s.user_id, l.provider, s.staff, s.created_ms, s.last_seen_ms,"
+                + " s.expires_ms, coalesce(nullif(l.display_name, ''), nullif(l.username, ''), u.label), u.rank, u.banned_until_ms,"
+                + " s.peer, s.user_agent, ARRAY(SELECT o.username FROM accounts o WHERE o.user_id = s.user_id ORDER BY lower(o.username))"
+                + " FROM website_sessions s JOIN users u ON u.id = s.user_id JOIN user_logins l ON l.id = s.login_id"
+                + " WHERE " + where + " ORDER BY s.id" + (lock ? " FOR UPDATE OF s" : ""))) {
             bind.on(p);
             try (ResultSet rs = p.executeQuery()) {
                 StaffRules rules = null;
@@ -1401,11 +1313,10 @@ public final class Accounts {
                     if (rules == null) {
                         rules = StaffRuleRows.read(c);
                     }
-                    int rank = rs.getInt(13);
-                    out.add(new MapRow(rs.getString(1), rs.getLong(2), (Long) rs.getObject(3), (Long) rs.getObject(4),
-                            (Long) rs.getObject(5), rs.getString(6), rs.getBoolean(7), rs.getBytes(8), rs.getLong(9), rs.getLong(10),
-                            rs.getLong(11), rs.getString(12), rank, rs.getLong(14), rs.getString(15), rs.getString(16), rs.getString(17),
-                            rs.getString(18), List.of((String[]) rs.getArray(19).getArray()), rules.staff(rank), rules.held(rank)));
+                    int rank = rs.getInt(9);
+                    out.add(new MapRow(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getBoolean(4), rs.getLong(5), rs.getLong(6),
+                            rs.getLong(7), rs.getString(8), rank, rs.getLong(10), rs.getString(11), rs.getString(12),
+                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank)));
                 }
             }
         }
@@ -1420,9 +1331,9 @@ public final class Accounts {
         sessionRow(c, r, mapDetail("end", r.id(), "reason", reason));
     }
 
-    /** A session's staff row: by the user, of the account a password login named. */
+    /** A session's staff row: by the user, about the user. */
     private static void sessionRow(Connection c, MapRow r, String detail) throws SQLException {
-        AccountRows.staffRow(c, 0, r.account(), r.username(), r.account(), r.user(), r.user(), MAP_SESSION, detail);
+        AccountRows.staffRow(c, 0, null, r.username(), null, r.user(), r.user(), MAP_SESSION, detail);
     }
 
     private static String agent(String userAgent) {
@@ -1474,11 +1385,6 @@ public final class Accounts {
         }
     }
 
-    /** What a session keeps of its account's password: the SHA-256 of the stored hash and salt, never the hash itself. */
-    private static byte[] passwordDigest(String hash, String salt) {
-        return sha256(hash + "\n" + salt);
-    }
-
     /**
      * Registration's password length (CharacterCreateRequest.java:166), and no space at either end, which no login
      * keeps: every family's login reads its password trimmed.
@@ -1491,17 +1397,6 @@ public final class Accounts {
             return "a password has no space at either end";
         }
         return null;
-    }
-
-    private static long longOf(String v) {
-        if (v == null) {
-            return 0;
-        }
-        try {
-            return Long.parseLong(v.trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 
     private static Refused notFound(String name) {

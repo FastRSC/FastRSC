@@ -36,7 +36,7 @@ import java.util.function.IntUnaryOperator;
  *       refused at "repeat"; {@code imports_once} holds it against two imports at once.
  *   <li><b>The source's bans, mutes and offences are ignored.</b> They are recorded as provenance and nothing more: the
  *       account has no ban ({@code banned_until_ms} 0) and no mute, as the cache's mutes ({@code mute_expires},
- *       {@code global_mute}, {@code shadow_mute}, Player.java:1351-1374), the account's keys, are not carried.
+ *       {@code global_mute}, {@code shadow_mute}, Player.java:1351-1374), the user's flags, are not carried.
  *   <li><b>The name is the importer's choice,</b> by default the old one. It must pass registration's rules for the
  *       realm's conf, upstream's reserved names among them, and be free across the deployment; a taken or refused name
  *       is answered at "name" and the chooser is asked again ({@link NameChooser}), so a reserved old name ("Mod Bob")
@@ -247,7 +247,7 @@ public final class Importer {
         } catch (UpstreamSchema.Unreadable e) {
             UpstreamAccount stub = new UpstreamAccount(id, "", "", "", "", 10, 0, 0, 0, 0, 0, 0, 0, 0, true, false, false, 0, 0, 0, 0, 0,
                     0, true, 0, "", 0, "", "0", "0", 0, 0, 0, 0, 0, Map.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-                    Map.of(), List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), Map.of(), UpstreamAccount.Security.NONE);
+                    Map.of(), List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), Map.of());
             ImportPolicy.Candidate c = new ImportPolicy.Candidate(source.server(), id, "", source.exportedAt());
             return refuse(c, stub, source, new ImportPolicy.Sanctions("0", "0", 0), null, "read", e.getMessage());
         }
@@ -486,8 +486,8 @@ public final class Importer {
         List<Map<String, Object>> badCache = new ArrayList<>();
         List<String> mutes = new ArrayList<>();
         for (UpstreamAccount.Cache k : a.cache()) {
-            // The account's keys are the source's mutes (Player.java:1351-1374), which are ignored.
-            if (CharacterStore.ACCOUNT_KEYS.contains(k.key())) {
+            // The user's flags' keys are the source's mutes (Player.java:1351-1374), which are ignored.
+            if (CharacterStore.Flag.NAMES.contains(k.key())) {
                 mutes.add(k.key() + "=" + k.value());
                 continue;
             }
@@ -691,11 +691,10 @@ public final class Importer {
         short realmId = PgCharacterStore.realmId(c, realm);
         // The character's row and the account's socials: a friend named twice kept once, at its first place; the ignores as
         // the source lists them, a repeated hash included, as upstream's list keeps one (Social.java:39-42).
-        long character = PgCharacterStore.insertCharacter(c, account, realmId, r, a.creationIp(), true, keys);
+        long character = PgCharacterStore.insertCharacter(c, account, realmId, r, true, keys);
         // Its character in every other realm, as an account made there is made with it.
         news.addAll(PgCharacterStore.newCharacters(c, account, keys));
         Map<String, List<Map<String, Object>>> leftovers = new LinkedHashMap<>(t.leftovers());
-        security(c, account, a.security(), warnings);
         if (market instanceof ImportPolicy.MarketDecision.Carry) {
             AuctionStore.Answer carried = carryMarket(c, realmId, a, character, accountName(c, account), leftovers, warnings);
             if (!carried.auctions().isEmpty() || !carried.claims().isEmpty()) {
@@ -729,72 +728,6 @@ public final class Importer {
             }
         }
         return new long[] {account, character, importId};
-    }
-
-    /**
-     * The account's security rows, as its password is the account's: the recovery questions and their pending change
-     * ({@code account_recovery}; a password before the current one that was never set reads as none, as
-     * {@code checkPassword} of null is false), the contact details, the recovery attempts under new ids, and the last
-     * try pointed at its new id. Upstream's {@code player_security_changes} are not carried, so the account starts with no
-     * {@code security_events}.
-     */
-    private static void security(Connection c, long account, UpstreamAccount.Security s, List<String> warnings) throws SQLException {
-        for (UpstreamAccount.Recovery r : java.util.Arrays.asList(s.recovery(), s.pendingRecovery())) {
-            if (r == null) {
-                continue;
-            }
-            boolean pending = r == s.pendingRecovery();
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO account_recovery (account_id, pending, questions, answers, set_ws,"
-                    + " set_ip, previous_pass, earlier_pass) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-                p.setLong(1, account);
-                p.setBoolean(2, pending);
-                p.setArray(3, c.createArrayOf("text", r.questions().toArray()));
-                p.setArray(4, c.createArrayOf("text", r.answers().toArray()));
-                p.setLong(5, r.dateSet());
-                p.setString(6, r.ipSet());
-                p.setString(7, pending || r.previousPass() == null ? "" : r.previousPass());
-                p.setString(8, pending || r.earlierPass() == null ? "" : r.earlierPass());
-                p.executeUpdate();
-            }
-        }
-        UpstreamAccount.ContactDetails d = s.contactDetails();
-        if (d != null) {
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO account_contact_details (account_id, full_name, zip_code, country,"
-                    + " email, modified_ws, ip) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-                p.setLong(1, account);
-                p.setString(2, d.fullName());
-                p.setString(3, d.zipCode());
-                p.setString(4, d.country());
-                p.setString(5, d.email());
-                p.setLong(6, d.dateModified());
-                p.setString(7, d.ip());
-                p.executeUpdate();
-            }
-        }
-        Long lastTry = null;
-        for (UpstreamAccount.RecoveryAttempt at : s.attempts()) {
-            try (PreparedStatement p = c.prepareStatement(
-                    "INSERT INTO account_recovery_attempts (account_id, username, at_ws, ip) VALUES (?, ?, ?, ?) RETURNING id")) {
-                p.setLong(1, account);
-                p.setString(2, at.username());
-                p.setLong(3, at.time());
-                p.setString(4, at.ip());
-                try (ResultSet rs = p.executeQuery()) {
-                    rs.next();
-                    if (s.lastRecoveryTry() != null && s.lastRecoveryTry() == at.dbid()) {
-                        lastTry = rs.getLong(1);
-                    }
-                }
-            }
-        }
-        if (s.lastRecoveryTry() != null && lastTry == null) {
-            warnings.add("the last recovery try " + s.lastRecoveryTry() + " is not among the account's attempts");
-        }
-        try (PreparedStatement p = c.prepareStatement("UPDATE accounts SET last_recovery_try = ? WHERE id = ?")) {
-            p.setObject(1, lastTry);
-            p.setLong(2, account);
-            p.executeUpdate();
-        }
     }
 
     /**

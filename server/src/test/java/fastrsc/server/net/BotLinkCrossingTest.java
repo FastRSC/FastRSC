@@ -31,6 +31,7 @@ class BotLinkCrossingTest {
     private final List<NetEvent> events = new CopyOnWriteArrayList<>();
     private final List<Consumer<Boolean>> reattaches = new CopyOnWriteArrayList<>();
     private BotTransport transport;
+    private BotTransport.World world;
 
     private BotLink link() {
         return new BotLink(transport(), new BotLink.Pipe() {
@@ -48,8 +49,9 @@ class BotLinkCrossingTest {
 
     private BotTransport transport() {
         if (transport == null) {
-            BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 15, 64, List.of(), true, 1);
-            transport = new BotTransport(s, events::add, () -> 0, x -> {}, new BotTransport.Hooks() {
+            BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1);
+            transport = new BotTransport(s, "test");
+            world = transport.attach(new TestHooks(x -> {}) {
                 public int world() {
                     return 1;
                 }
@@ -61,7 +63,7 @@ class BotLinkCrossingTest {
                 public void reattach(Connection c, Consumer<Boolean> done) {
                     reattaches.add(done);
                 }
-            }, () -> null, a -> false);
+            }, events::add, () -> 0);
         }
         return transport;
     }
@@ -130,7 +132,7 @@ class BotLinkCrossingTest {
             }, "127.0.0.1", false, false, map);
             link.start();
             BotWire.Out o = new BotWire.Out(64).raw(BotWire.PREAMBLE, 0, 5);
-            o.frame(BotWire.control(BotWire.HELLO), new BotWire.Out(16).str("test/1").uv(0));
+            o.frame(BotWire.control(BotWire.HELLO), new BotWire.Out(32).str("test/1").str(TestBotLink.SESSION).uv(0));
             read(o);
             assertTrue(link.welcomed, "welcomed");
         }
@@ -144,7 +146,7 @@ class BotLinkCrossingTest {
 
         /** The ERROR frames waiting to be written: the link's own failures. */
         List<String> errors() throws IOException {
-            ByteArrayInputStream b = new ByteArrayInputStream(link.pendingBytes());
+            ByteArrayInputStream b = new ByteArrayInputStream(link.pendingBytes(null));
             List<String> out = new ArrayList<>();
             for (BotWire.Frame f; (f = BotWire.read(b, Integer.MAX_VALUE)) != null;) {
                 if (!f.data() && f.type() == BotWire.ERROR) {
@@ -171,7 +173,7 @@ class BotLinkCrossingTest {
 
     /** A channel opened on {@code l} as {@code id}, answered OK and joined. */
     private BotChannel open(BotLink l, int id) {
-        BotChannel c = new BotChannel(transport, id, l, id, "bot", new byte[32]);
+        BotChannel c = new BotChannel(world, id, l, id, "bot", new byte[32], 10010);
         l.put(id, c);
         l.openSent();
         c.write(new byte[] {0x40});
@@ -196,7 +198,7 @@ class BotLinkCrossingTest {
         BotLink a = link();
         BotLink b = link();
         BotChannel c = open(a, 3);
-        assertTrue(c.tryReattach(b, 7, new byte[32]));
+        assertTrue(c.tryReattach(b, 7, new byte[32], fastrsc.server.protocol.ClientProfile.Family.CUSTOM));
         assertFalse(a.has(3), "gone from the old link");
         assertTrue(c.received(a, 3, new byte[] {0, 1, 67}), "the old link's reader looked it up first: dropped, not an error");
         assertEquals(0, reads());
@@ -271,7 +273,7 @@ class BotLinkCrossingTest {
     @Test
     void data_before_the_login_is_answered_is_not_open() {
         BotLink a = link();
-        BotChannel c = new BotChannel(transport, 5, a, 5, "bot", new byte[32]);
+        BotChannel c = new BotChannel(world, 5, a, 5, "bot", new byte[32], 10010);
         a.put(5, c);
         assertFalse(c.received(a, 5, new byte[] {0, 1, 67}));
     }

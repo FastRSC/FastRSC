@@ -38,15 +38,15 @@ class OnlineLimitTest {
     private final List<PgCharacterStore> stores = new ArrayList<>();
     private PgCharacterStore one;
     private PgCharacterStore two;
-    private PgCharacterStore cabbage;
+    private PgCharacterStore kimchi;
 
     @BeforeEach
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "online limit test", Endpoint.Mode.STEPPED);
-        one = world(1, Fixtures.AUTHENTIC);
-        two = world(2, Fixtures.AUTHENTIC);
-        cabbage = world(3, Fixtures.CABBAGE);
+        one = world(1, Fixtures.RADIUM);
+        two = world(2, Fixtures.RADIUM);
+        kimchi = world(3, Fixtures.KIMCHI);
     }
 
     @AfterEach
@@ -87,7 +87,7 @@ class OnlineLimitTest {
     }
 
     private long held() {
-        return Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL");
+        return Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL");
     }
 
     @Test
@@ -95,16 +95,16 @@ class OnlineLimitTest {
         user(3, "Ann", "Bea", "Cat", "Dot");
         CharacterRow ann = claim(one, "Ann", true).orElseThrow();
         claim(two, "Bea", false).orElseThrow();
-        claim(cabbage, "Cat", true).orElseThrow();
+        claim(kimchi, "Cat", true).orElseThrow();
         refused(one, "Dot", true);
         refused(two, "Dot", false);
-        refused(cabbage, "Dot", true);
+        refused(kimchi, "Dot", true);
         assertEquals(3, held(), "a refused claim takes nothing");
         assertEquals(0, Pg.one(url, "SELECT count(*) FROM characters c JOIN accounts a ON a.id = c.account_id WHERE a.username = 'Dot'"
                 + " AND c.holder <> 0"));
 
         one.saveAndRelease(Fixtures.played(ann, 1)).join();
-        assertTrue(cabbage.claim(cabbage.load("Dot").join().orElseThrow()).join().isPresent(), "a logout frees a place, in any realm");
+        assertTrue(kimchi.claim(kimchi.load("Dot").join().orElseThrow()).join().isPresent(), "a logout frees a place, in any realm");
         refused(one, "Ann", true);
     }
 
@@ -129,7 +129,7 @@ class OnlineLimitTest {
         Pg.exec(url, "UPDATE users SET rank = 3 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Kai')");
         claim(one, "Kai", true).orElseThrow();
         claim(two, "Lou", true).orElseThrow();
-        claim(cabbage, "Max", false).orElseThrow();
+        claim(kimchi, "Max", false).orElseThrow();
         Pg.exec(url, "UPDATE users SET rank = 8 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Kai')");
         assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Max' AND online_admits(id, 30)"),
                 "a Player Moderator is a player, held to the limit");
@@ -143,7 +143,7 @@ class OnlineLimitTest {
         refused(one, "Jon", true);
         Pg.exec(url, "UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 2");
         assertTrue(claim(one, "Jon", true).isPresent(), "world 2's session no longer counts");
-        assertEquals(1, Pg.one(url, "SELECT count(*) FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Ivy'"
+        assertEquals(1, Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Ivy'"
                 + " AND s.world = 2"), "its session is still held until it is reaped");
     }
 
@@ -155,7 +155,7 @@ class OnlineLimitTest {
     void claims_at_once_on_several_worlds_never_pass_the_limit_together() throws Exception {
         List<String> names = List.of("Kai", "Lea", "Max", "Ned", "Oli", "Pam", "Quin", "Rex", "Sue");
         user(4, names.toArray(String[]::new));
-        List<PgCharacterStore> worlds = List.of(one, two, cabbage);
+        List<PgCharacterStore> worlds = List.of(one, two, kimchi);
         for (int round = 0; round < 4; round++) {
             CountDownLatch go = new CountDownLatch(1);
             List<CompletableFuture<Optional<CharacterRow>>> claims = new ArrayList<>();

@@ -83,14 +83,12 @@ void test("a tick's health is its median's share of the tick", () => {
 
 const NOW = 1_800_000_000_000;
 
-function account(id: number, name: string, chars: [string, number, number | null, number][]): Account {
+function account(name: string, chars: [string, number, number | null, number][]): Account {
     return {
-        id,
         name,
         createdMs: 0,
-        characters: chars.map(([realm, total, world, seen], i) => ({
+        characters: chars.map(([realm, total, world, seen]) => ({
             realm,
-            id: id * 10 + i,
             totalLevel: total,
             combatLevel: 3,
             questPoints: 0,
@@ -103,10 +101,10 @@ function account(id: number, name: string, chars: [string, number, number | null
 
 void test("characters filter by name and online, and sort online first by last seen", () => {
     const all = rows([
-        account(1, "Mossy", [["radium", 1204, 2, NOW]]),
-        account(2, "Pebble", [["radium", 140, null, NOW - 60_000]]),
-        account(3, "Moss", [["radium", 612, null, NOW - 7_200_000]]),
-        account(4, "Pebbles", [["radium", 0, null, 0]]),
+        account("Mossy", [["radium", 1204, 2, NOW]]),
+        account("Pebble", [["radium", 140, null, NOW - 60_000]]),
+        account("Moss", [["radium", 612, null, NOW - 7_200_000]]),
+        account("Pebbles", [["radium", 0, null, 0]]),
     ]);
     assert.deepEqual(
         filterRows(all, "", false, "seen").map((c) => c.account),
@@ -127,8 +125,8 @@ void test("characters filter by name and online, and sort online first by last s
 });
 
 void test("by last seen, a character never logged in sorts by when its account was made", () => {
-    const fresh = {...account(3, "Fresh", [["radium", 0, null, 0]]), createdMs: NOW - 1000};
-    const all = rows([account(1, "Mossy", [["radium", 1204, null, NOW - 60_000]]), fresh]);
+    const fresh = {...account("Fresh", [["radium", 0, null, 0]]), createdMs: NOW - 1000};
+    const all = rows([account("Mossy", [["radium", 1204, null, NOW - 60_000]]), fresh]);
     assert.deepEqual(
         filterRows(all, "", false, "seen").map((c) => c.account),
         ["Fresh", "Mossy"],
@@ -247,8 +245,8 @@ void test("page links: the first, the last, and two either side, gaps marked", (
 });
 
 void test("a row's Play: the browser client on the world given, as the character", () => {
-    assert.equal(playHref(1002, 21), "/play/web?world=1002&character=21");
-    assert.equal(playHref(null, 21), "/play/web?character=21");
+    assert.equal(playHref(1002, "Wren"), "/play/web?world=1002&character=Wren");
+    assert.equal(playHref(null, "Big Wren"), "/play/web?character=Big%20Wren", "a space encoded");
 });
 
 void test("a world's load: its median tick's share of its tick, else the realm's; a whole percentage", () => {
@@ -270,13 +268,11 @@ void test("a world's name says only what its realm and number do not", () => {
 });
 
 void test("the browser client logs in as the character asked for, else the one seen last", () => {
-    const acc = (id: number, made: number, chars: [string, number, number][]): Account => ({
-        id,
+    const acc = (id: number, made: number, chars: [string, number][]): Account => ({
         name: `A${id}`,
         createdMs: made,
-        characters: chars.map(([realm, cid, seen]) => ({
+        characters: chars.map(([realm, seen]) => ({
             realm,
-            id: cid,
             totalLevel: 0,
             combatLevel: 3,
             questPoints: 0,
@@ -287,23 +283,24 @@ void test("the browser client logs in as the character asked for, else the one s
     });
     const accounts = [
         acc(1, 100, [
-            ["radium", 11, 5000],
-            ["kimchi", 12, 0],
+            ["radium", 5000],
+            ["kimchi", 0],
         ]),
         acc(2, 200, [
-            ["radium", 21, 0],
-            ["kimchi", 22, 0],
+            ["radium", 0],
+            ["kimchi", 0],
         ]),
     ];
-    assert.equal(playAs(accounts, "radium", 21), 21);
-    assert.equal(playAs(accounts, "radium", 22), 11, "another realm's character: the one seen last");
-    assert.equal(playAs(accounts, "radium", null), 11);
-    assert.equal(playAs(accounts, "kimchi", null), 22, "none seen: the newest account's");
+    assert.equal(playAs(accounts, "radium", "A2"), "A2");
+    assert.equal(playAs(accounts, "radium", "a2"), "A2", "the name in any case, as the account spells it");
+    assert.equal(playAs(accounts, "radium", "Nobody"), "A1", "no such account: the one seen last");
+    assert.equal(playAs(accounts, "radium", null), "A1");
+    assert.equal(playAs(accounts, "kimchi", null), "A2", "none seen: the newest account's");
     assert.equal(playAs([], "radium", null), null);
 });
 
 void test("a page to go back to after signing in is a path of the site's own, else none", () => {
-    assert.equal(safeReturn("/play/web?world=1&character=21"), "/play/web?world=1&character=21");
+    assert.equal(safeReturn("/play/web?world=1&character=Wren"), "/play/web?world=1&character=Wren");
     assert.equal(safeReturn("/characters#characters"), "/characters#characters");
     for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "/api/me", "evil.com", "/a b", null]) {
         assert.equal(safeReturn(bad), null, String(bad));

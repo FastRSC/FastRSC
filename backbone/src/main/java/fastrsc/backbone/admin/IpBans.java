@@ -161,7 +161,7 @@ public final class IpBans {
             }
             d.put("session", staff.session());
             d.put("peer", staff.peer());
-            AccountRows.staffRow(c, 0, found == null ? null : found.account(), staff.name(), staff.issuerAccount(), staff.userId(),
+            AccountRows.staffRow(c, 0, found == null ? null : found.account(), staff.name(), null, staff.userId(),
                     found == null ? null : found.user(), mute ? "ipmute" : "ipban", Json.write(d));
             if (!mute && minutes != 0 && found != null && found.online()) {
                 AccountRows.change(c, new CharacterStore.AccountChange(found.name(), null, null, List.of(), true, staff.name(), "kick", null, null),
@@ -170,8 +170,8 @@ public final class IpBans {
             if (mute && minutes == 0) {
                 for (String name : lastLoggedInFrom(c, host)) {
                     AccountRows.change(c, new CharacterStore.AccountChange(name, null, null, List.of(
-                            new CharacterStore.KeyChange("mute_expires", "0", CharacterStore.KeyMode.UPDATE_KEEPING_TYPE, null),
-                            new CharacterStore.KeyChange("global_mute", "0", CharacterStore.KeyMode.UPDATE_KEEPING_TYPE, null)), false,
+                            new CharacterStore.FlagChange(CharacterStore.Flag.MUTE_EXPIRES, 0L, CharacterStore.FlagMode.UPDATE),
+                            new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 0L, CharacterStore.FlagMode.UPDATE)), false,
                             staff.name(), "unmute by IP", null, null), 0, keys, m -> accounts.within(c, after, m), null);
                 }
             }
@@ -218,8 +218,8 @@ public final class IpBans {
     private record Found(long account, long user, String name, String host, int rank, boolean online) {}
 
     private static Found found(Connection c, String name, boolean publicOnly) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT a.id, a.user_id, a.username, u.rank, EXISTS (SELECT 1 FROM sessions s"
-                + " WHERE s.account_id = a.id AND s.world IS NOT NULL), ch.last_ip, ch.creation_ip FROM accounts a JOIN users u"
+        try (PreparedStatement p = c.prepareStatement("SELECT a.id, a.user_id, a.username, u.rank, EXISTS (SELECT 1 FROM game_sessions s"
+                + " WHERE s.account_id = a.id AND s.world IS NOT NULL), ch.last_ip, a.creation_ip FROM accounts a JOIN users u"
                 + " ON u.id = a.user_id JOIN LATERAL (SELECT * FROM characters x WHERE x.account_id = a.id ORDER BY x.last_login_ws DESC,"
                 + " x.id LIMIT 1) ch ON true WHERE lower(a.username) = lower(?)")) {
             p.setString(1, name);

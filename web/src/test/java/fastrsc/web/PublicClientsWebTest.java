@@ -40,20 +40,16 @@ class PublicClientsWebTest {
         if (f != null) {
             f.close();
         }
-        if (provider != null) {
-            provider.close();
-        }
     }
 
     private void start(String... more) throws Exception {
-        provider = new FakeProvider();
-        Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
         Files.writeString(dir.resolve("launcher.txt"), "# world, address\n1 wss://fastrsc.example/ws/1\n");
-        List<String> settings = new ArrayList<>(provider.settings("discord-secret"));
+        List<String> settings = new ArrayList<>();
         settings.addAll(List.of("map.client_address_header = " + CF, "map.public_clients_only = true", "site.launcher = true",
                 "site.launcher_addresses = launcher.txt", "site.rate_limit_writes = 1000", "site.rate_limit_reads = 1000"));
         settings.addAll(List.of(more));
         f = new WebFixture(dir, settings.toArray(String[]::new));
+        provider = f.provider;
         f.start();
     }
 
@@ -141,17 +137,13 @@ class PublicClientsWebTest {
     }
 
     @Test
-    void a_password_login_staff_rows_and_a_launchers_sign_in_record_no_address_but_a_public_one() throws Exception {
+    void a_sign_in_staff_rows_and_a_launchers_sign_in_record_no_address_but_a_public_one() throws Exception {
         start();
         HttpResponse<String> in = f.login("Kestrel");
-        assertEquals(200, in.statusCode(), "a website login is no sign-up: taken from anywhere");
+        assertEquals("/?login=ok", in.headers().firstValue("Location").orElse(""), "a sign-in of a user is no sign-up: taken from anywhere");
         String mod = WebFixture.cookie(WebFixture.token(in));
-        HttpResponse<String> lan = f.send("POST", "/api/auth/login", "{\"username\":\"Wren\",\"password\":\"" + WebFixture.PASSWORD
-                + "\"}", CF, "172.16.0.9");
-        assertEquals(200, lan.statusCode());
-        HttpResponse<String> pub = f.send("POST", "/api/auth/login", "{\"username\":\"Wren\",\"password\":\"" + WebFixture.PASSWORD
-                + "\"}", CF, PUBLIC);
-        assertEquals(200, pub.statusCode());
+        assertEquals("/?login=ok", f.login("Wren", CF, "172.16.0.9").headers().firstValue("Location").orElse(""));
+        assertEquals("/?login=ok", f.login("Wren", CF, PUBLIC).headers().firstValue("Location").orElse(""));
         assertEquals(List.of("0.0.0.0", "0.0.0.0", PUBLIC), sessionPeers());
 
         assertEquals(200, f.get("/api/staff/players?account=Wren", "Cookie", mod).statusCode());

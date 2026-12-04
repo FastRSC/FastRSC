@@ -61,7 +61,7 @@ class SocialTwoJvmTest {
         overrides.put("want_clans", "true");
         overrides.put("want_global_rules_agreement", "false");
         DeploymentConfig config = new DeploymentConfig(Deployed.database(url), false, Fixtures.EXPIRY, Duration.ofSeconds(2),
-                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.AUTHENTIC, Fixtures.CABBAGE), List.of(new DeploymentConfig.World(1, one.name(),
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), List.of(new DeploymentConfig.World(1, one.name(),
                         one.realm(), one.dataRoot(), one.conf(), overrides, false, one.storeLanes(), one.logDir(), false)), Map.of(), "off");
         try (Worlds worlds = Worlds.boot(config)) {
             int childPort = childPort(child);

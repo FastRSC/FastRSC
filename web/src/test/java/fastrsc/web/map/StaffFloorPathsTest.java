@@ -42,6 +42,8 @@ class StaffFloorPathsTest {
 
     private static final String FLOOR = "api/map/floor/0.png of uranium";
 
+    private static final FakeSessions SESSIONS = new FakeSessions().staff("Kestrel", 1, "Admin").player("Wren", List.of("Wren"));
+
     @BeforeAll
     static void start() throws Exception {
         Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
@@ -61,9 +63,7 @@ class StaffFloorPathsTest {
         service = MapService.start(
                 settings,
                 realms,
-                new FakeSessions()
-                        .staff("Kestrel", "hunter22", 1, "Admin")
-                        .player("Wren", "hunter22", List.of("Wren")),
+                SESSIONS,
                 ViewScope.PUBLIC);
     }
 
@@ -225,22 +225,8 @@ class StaffFloorPathsTest {
         assertFalse(a.head().contains(CachePolicy.NEVER), a.head());
     }
 
-    /** A session cookie of {@code name}'s, logged in with the test's password. */
-    private static String cookie(String name) throws Exception {
-        String body = "{\"username\":\"" + name + "\",\"password\":\"hunter22\"}";
-        try (Socket s = new Socket("127.0.0.1", Objects.requireNonNull(service).port())) {
-            s.setSoTimeout(10_000);
-            String req = "POST /api/auth/login HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
-                    + "Content-Length: " + body.length() + "\r\nConnection: close\r\n\r\n" + body;
-            s.getOutputStream().write(req.getBytes(StandardCharsets.ISO_8859_1));
-            String text = new String(s.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1);
-            for (String line : text.split("\r\n")) {
-                if (line.toLowerCase(java.util.Locale.ROOT).startsWith("set-cookie:")) {
-                    String c = line.substring("set-cookie:".length()).strip();
-                    return c.substring(0, c.indexOf(';'));
-                }
-            }
-            throw new AssertionError("no cookie for " + name + ": " + text);
-        }
+    /** A session cookie of {@code name}'s, as a sign-in starts one. */
+    private static String cookie(String name) {
+        return StaffAuth.COOKIE + "=" + SESSIONS.start(name, "").token();
     }
 }

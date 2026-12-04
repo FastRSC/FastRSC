@@ -92,7 +92,7 @@ public final class FilterWords {
             }
             long version = WordLists.bump(c, kind);
             Change ch = check.run(c, WordLists.words(c, kind));
-            WordLists.change(c, 0, kind, ch.removed(), ch.added(), staff.name(), staff.issuerAccount(), staff.userId(),
+            WordLists.change(c, 0, kind, ch.removed(), ch.added(), staff.name(), null, staff.userId(),
                     java.util.Map.of("session", staff.session(), "peer", staff.peer()));
             Message m = WordLists.order(new StaffOrder.FilterWordsChanged(kind, ch.removed(), ch.added(), version, 0));
             if (!deployment.bus().announceWithin(c, m)) {

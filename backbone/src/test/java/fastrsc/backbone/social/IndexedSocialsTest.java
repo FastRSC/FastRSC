@@ -50,9 +50,9 @@ class IndexedSocialsTest {
         String url = Pg.fresh();
         try (Deployment d = memory ? Fixtures.memory(url, "indexed socials", new MemoryBus(Endpoint.Mode.STEPPED))
                 : Fixtures.pg(url, "indexed socials", Endpoint.Mode.STEPPED)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode n2 = d.register(2, "Two", Fixtures.AUTHENTIC, false);
-            WorldNode n3 = d.register(3, "Three", Fixtures.CABBAGE, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode n2 = d.register(2, "Two", Fixtures.RADIUM, false);
+            WorldNode n3 = d.register(3, "Three", Fixtures.KIMCHI, false);
             List<SimWorld> worlds = List.of(new SimWorld(n1, indexed), new SimWorld(n2, indexed), new SimWorld(n3, indexed));
             for (int i = 0; i < ACCOUNTS; i++) {
                 worlds.get(i % 2).register(name(i));

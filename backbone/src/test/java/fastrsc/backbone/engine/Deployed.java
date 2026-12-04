@@ -30,7 +30,7 @@ import java.util.Properties;
 /**
  * What the tests that boot real worlds on a deployment share: the data root ({@code -Dfastrsc.dataRoot}, else the test
  * is skipped, with a fresh login RSA pair), the accounts made before any world boots, and the deployment config of Uranium worlds of the realm
- * {@code authentic}.
+ * {@code radium}.
  */
 final class Deployed {
 
@@ -53,7 +53,7 @@ final class Deployed {
 
     /** Accounts in Lumbridge, logged in before (no tutorial), with {@link #PASSWORD} under bcrypt, made by a world that then stops. */
     static void accounts(String url, Path dataRoot, String... names) {
-        accountsOf(url, dataRoot, CONF, Fixtures.AUTHENTIC, names);
+        accountsOf(url, dataRoot, CONF, Fixtures.RADIUM, names);
     }
 
     /** As {@link #accounts}, the characters those of {@code realm} with the skills of {@code conf}. */
@@ -88,7 +88,7 @@ final class Deployed {
         overrides.put("server_name", name(number));
         overrides.put("server_port", "0");
         overrides.put("session_id_sender_timer", "0");
-        return new DeploymentConfig.World(number, name(number), Fixtures.AUTHENTIC, dataRoot, CONF, overrides, false, 4, logs, true);
+        return new DeploymentConfig.World(number, name(number), Fixtures.RADIUM, dataRoot, CONF, overrides, false, 4, logs, true);
     }
 
     static String name(int number) {
@@ -105,12 +105,12 @@ final class Deployed {
             worlds.add(world(n, dataRoot, logs));
         }
         return new DeploymentConfig(database(url), false, Fixtures.EXPIRY, Duration.ofSeconds(2), Duration.ofMinutes(10),
-                java.util.OptionalInt.empty(), List.of(Fixtures.AUTHENTIC, Fixtures.CABBAGE), worlds, Map.of(), "off");
+                java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), worlds, Map.of(), "off");
     }
 
     /** The same deployment as a properties file names it, for a JVM of its own running world {@code number}. */
     static Properties properties(String url, Path dataRoot, Path logs, int number) {
-        return propertiesOf(url, dataRoot, logs, number, CONF, Fixtures.AUTHENTIC);
+        return propertiesOf(url, dataRoot, logs, number, CONF, Fixtures.RADIUM);
     }
 
     /** As {@link #properties}, the world one of {@code realm} on {@code conf}. */
@@ -122,7 +122,7 @@ final class Deployed {
         p.setProperty("bus", "postgres");
         p.setProperty("expiry_seconds", String.valueOf(Fixtures.EXPIRY.toSeconds()));
         p.setProperty("heartbeat_seconds", "2");
-        p.setProperty("realms", Fixtures.AUTHENTIC + ", " + Fixtures.CABBAGE);
+        p.setProperty("realms", Fixtures.RADIUM + ", " + Fixtures.KIMCHI);
         String at = "world." + number + ".";
         p.setProperty(at + "name", name(number));
         p.setProperty(at + "realm", realm);

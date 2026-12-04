@@ -194,11 +194,11 @@ class WebsiteExportTest {
 
             String url = Pg.fresh();
             try (Deployment d = Fixtures.pg(url, "export import", Endpoint.Mode.STEPPED)) {
-                ImportPolicy policy = ImportPolicy.builder().realms(Map.of("cabbage", Fixtures.CABBAGE)).build();
+                ImportPolicy policy = ImportPolicy.builder().realms(Map.of("cabbage", Fixtures.KIMCHI)).build();
                 Importer importer = new Importer(d, policy, ImporterTest.realms());
                 ImportReport r = WebsiteExport.importInto(importer, c, dir, (cand, refused) -> refused == null ? "Zezima Two" : null);
                 assertEquals(1, r.imported().size(), r.toString());
-                assertEquals(List.of("website-export cabbage 77 Zezima 1731500000000 true cabbage 0 -1 2"), rows(d,
+                assertEquals(List.of("website-export cabbage 77 Zezima 1731500000000 true kimchi 0 -1 2"), rows(d,
                         "SELECT i.source_kind, i.source_server, i.source_account, i.source_username, i.exported_ms, i.signed, r.name,"
                                 + " i.source_banned, i.source_muted, i.source_offences FROM imports i JOIN realms r ON r.id = i.realm"));
                 // The export's mute and offences are recorded and ignored, its name the one chosen.
@@ -243,7 +243,7 @@ class WebsiteExportTest {
                 id -> id == key.getKeyID() ? key.getPublicKey() : null);
 
         try (Deployment d = Fixtures.pg(Pg.fresh(), "export shape", Endpoint.Mode.STEPPED)) {
-            ImportPolicy policy = ImportPolicy.builder().realms(Map.of("coleslaw", Fixtures.CABBAGE))
+            ImportPolicy policy = ImportPolicy.builder().realms(Map.of("coleslaw", Fixtures.KIMCHI))
                     .market(new ImportPolicy.MarketDecision.Carry()).build();
             Importer importer = new Importer(d, policy, ImporterTest.realms());
             ImportReport r = WebsiteExport.importInto(importer, c, dir, NameChooser.OLD_NAME);
@@ -285,14 +285,14 @@ class WebsiteExportTest {
         WebsiteExport.Contents c = WebsiteExport.read(export(inner, sign(key, zip(inner)), Map.of()),
                 id -> id == key.getKeyID() ? key.getPublicKey() : null);
         try (Deployment d = Fixtures.pg(Pg.fresh(), "banned export", Endpoint.Mode.STEPPED)) {
-            Importer importer = new Importer(d, ImportPolicy.builder().realms(Map.of("coleslaw", Fixtures.CABBAGE)).build(),
+            Importer importer = new Importer(d, ImportPolicy.builder().realms(Map.of("coleslaw", Fixtures.KIMCHI)).build(),
                     ImporterTest.realms());
             ImportReport r = WebsiteExport.importInto(importer, c, dir, NameChooser.OLD_NAME);
             assertEquals(ImportReport.Outcome.IMPORTED, r.entries().getFirst().outcome(), r.toString());
             assertEquals(List.of("ignored: banned 1731600000000, muted -1, offences 1"), r.entries().getFirst().warnings());
             assertEquals(List.of("0"), rows(d, ImporterTest.SANCTIONED));
             assertEquals(List.of("1731600000000 -1 1"), rows(d, "SELECT source_banned, source_muted, source_offences FROM imports"));
-            fastrsc.backbone.WorldNode node = d.register(6, "Six", Fixtures.CABBAGE, false);
+            fastrsc.backbone.WorldNode node = d.register(6, "Six", Fixtures.KIMCHI, false);
             try (fastrsc.backbone.store.PgCharacterStore store = new fastrsc.backbone.store.PgCharacterStore(node, Fixtures.defaults(), 1)) {
                 assertEquals(0, store.loginData("still banned").join().orElseThrow().banned());
             } finally {

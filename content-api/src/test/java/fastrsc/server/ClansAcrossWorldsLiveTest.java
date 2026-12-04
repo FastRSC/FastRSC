@@ -44,7 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ClansAcrossWorldsLiveTest {
 
-    private static final String REALM = "authentic";
+    private static final String REALM = "radium";
     private static final String CONF = "uranium.conf";
     private static final int ADMIN = 1;
     private static final int USER = 10;

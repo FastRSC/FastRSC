@@ -1,7 +1,6 @@
 package com.aposbot;
 
 import com.aposbot._default.IClientInit;
-import com.aposbot._default.ISleepListener;
 import com.aposbot.gui.BotFrame;
 import com.aposbot.gui.EntryFrame;
 
@@ -45,8 +44,6 @@ public final class BotLoader {
 
 		for (String s : argv) {
 			switch (s.toLowerCase().split("=")[0]) {
-				case "--launcher":
-					break;
 				case "--no-console":
 					showConsole = false;
 					System.out.println("Disabling console.");
@@ -117,23 +114,6 @@ public final class BotLoader {
 			}
 		}
 
-		if (java.util.Arrays.asList(argv).contains("--launcher")) {
-			LauncherLogin.tokenFile(Constants.PATH_USER.resolve("fastrsc-login.txt"));
-			startFromLauncher(clientInit);
-			return;
-		}
-
-		// Run from its folder: the world the launcher last named, every account logging in with its token.
-		final java.nio.file.Path login = Constants.PATH_USER.resolve("fastrsc-login.txt");
-		if (java.nio.file.Files.isRegularFile(login)) {
-			try {
-				LauncherLogin.readWorld(login);
-			} catch (final IOException | RuntimeException e) {
-				System.out.println("The launcher's login file could not be read: " + e.getMessage());
-				System.exit(2);
-			}
-		}
-
 		EntryFrame entryFrame = new EntryFrame(this, clientInit);
 
 		if (cmdUsername.isEmpty() || entryFrame.accountNames.length == 0) {
@@ -155,29 +135,20 @@ public final class BotLoader {
 
 	}
 
-	/** Started by the fastrsc launcher: its login read, the bot started on it at once, autologin on (LauncherLogin). */
-	private void startFromLauncher(final IClientInit clientInit) {
+	/** The game server's host: bot.properties' {@code host}, which the fastrsc launcher sets to its own. */
+	public static String getServerHost() {
+		final Properties p = getProperties();
+		return p == null ? "game.openrsc.com" : p.getProperty("host", "game.openrsc.com");
+	}
+
+	/** The game server's port: bot.properties' {@code port}, the client's {@code 40000 + nodeid}. */
+	public static int getServerPort() {
+		final Properties p = getProperties();
 		try {
-			LauncherLogin.read(System.in);
-		} catch (final IOException | RuntimeException e) {
-			// System.out and System.err are the console window's by now
-			new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true)
-				.println("The launcher's login could not be read: " + e.getMessage());
-			System.exit(2);
-			return;
+			return p == null ? 43601 : Integer.parseInt(p.getProperty("port", "43601").trim());
+		} catch (final NumberFormatException e) {
+			return 43601;
 		}
-		clientInit.getLoginListener().setAccount(LauncherLogin.account(), LauncherLogin.token());
-		for (final ISleepListener.OCRType ocrType : ISleepListener.OCRType.VALUES) {
-			if (ocrType.getIndex() == defaultOCR) {
-				clientInit.getSleepListener().setOCRType(ocrType);
-			}
-		}
-		final BotFrame botFrame = new BotFrame(clientInit, getConsoleTextArea(), LauncherLogin.account());
-		clientInit.getScriptListener().setBotFrame(botFrame);
-		clientInit.getLoginListener().setBotFrame(botFrame);
-		clientInit.getLoginListener().setEnabled(true);
-		botFrame.setVisible(true);
-		setConsoleFrameVisible();
 	}
 
 	public static Dimension getHeightWidth() {

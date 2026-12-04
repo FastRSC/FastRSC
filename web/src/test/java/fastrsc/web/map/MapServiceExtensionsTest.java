@@ -68,7 +68,7 @@ class MapServiceExtensionsTest {
     private MapService start(MapService.Extensions extensions) throws Exception {
         if (!Files.exists(dir.resolve("bake"))) {
             Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
-            MapRealmsTest.bake(dir.resolve("bake"), "authentic", false);
+            MapRealmsTest.bake(dir.resolve("bake"), "radium", false);
         }
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");

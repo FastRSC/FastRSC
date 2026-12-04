@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""publish-recordings: the recordings a replay set needs, pushed to the private recordings repository as one orphan
+commit on the set's branch, for the replay workflow (.github/workflows/replays.yml) to clone.
+
+    tools/replays/publish-recordings --baseline REPORT [--set full] [--corpus DIR] [--corpora FILE] [--quick FILE]
+                                     [--data-root DIR]... [--zone ZONE] [--locale TAG] [--dry-run]
+        The whole set: every recording of the corpora FILE names (default tools/replays/full-set.corpora) under the
+        corpus directory (default ~/projects/openrsc/fastrsc-corpus), the data roots (default every directory under
+        /tmp/openrsc-server-embedded-user, links followed), the quick tier (default tools/replays/quick-tier.list),
+        and the expected verdicts: REPORT, an `rrec verify` report over at least the whole set.
+
+    tools/replays/publish-recordings --baseline REPORT --expected-only [--set full]
+        The branch's recordings and data roots kept, only the expected verdicts and the per-file times replaced:
+        after main's verdicts moved, from a full run's report (the pool's, or gh-replays's combined one).
+
+The commit's tree:
+    MANIFEST          the set, the replay JVM's zone and locale, each data root's digest, then one line per recording:
+                      path, bytes, the baseline's replay time in ms, and `quick` for the quick tier's
+    expected.txt      the baseline's lines and divergence reports for the set's recordings (compare-verdicts.py reads it)
+    fastrsc-corpus/   the recordings, at their paths under the corpus directory
+    data-roots/<dir>  each data root, links followed: a replay picks the one whose digest its META names
+
+Only the objects the repository lacks are sent: the local mirror (FASTRSC_DATA/replay-recordings.git, or
+REPLAY_RECORDINGS_GIT) keeps the branch's last commit. RECORDINGS_URL overrides the repository
+(default https://github.com/FastRSC/replay-recordings.git): git's own credentials push to it.
+"""
+import argparse
+import hashlib
+import importlib.util
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+URL = os.environ.get('RECORDINGS_URL', 'https://github.com/FastRSC/replay-recordings.git')
+# GitHub refuses a file over 100 MB.
+MAX_FILE = 100 * 1024 * 1024
+EXTENSIONS = ('.rrec', '.rrec.zst')
+
+
+def compare_verdicts():
+    spec = importlib.util.spec_from_file_location('compare_verdicts', os.path.join(HERE, 'compare-verdicts.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CV = compare_verdicts()
+TIME = re.compile(r'\((\d+) ms\)\s*$')
+
+
+def die(msg):
+    sys.exit(f'publish-recordings: {msg}')
+
+
+def git(*args, input=None, env=None, cwd=None):
+    r = subprocess.run(['git', *args], input=input, capture_output=True, env=env, cwd=cwd)
+    if r.returncode:
+        die(f'git {" ".join(args[:3])}: {r.stderr.decode(errors="replace").strip()}')
+    return r.stdout
+
+
+def mirror():
+    data = os.environ.get('FASTRSC_DATA', os.path.expanduser('~/projects/openrsc/fastrsc-data'))
+    path = os.environ.get('REPLAY_RECORDINGS_GIT') or os.path.join(data, 'replay-recordings.git')
+    if not os.path.isdir(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        git('init', '-q', '--bare', path)
+    return path
+
+
+def report_blocks(path):
+    """Each recording's block of the report as it is, normalised: path -> (lines, ms)."""
+    blocks, current = {}, None
+    for raw in open(path, errors='replace'):
+        line = CV.norm(raw.rstrip('\n'))
+        m = CV.RESULT.match(line)
+        if m:
+            current = m.group(2)
+            t = TIME.search(line)
+            blocks[current] = [[line], int(t.group(1)) if t else 0]
+        elif line.startswith(('total:', 'warning:', 'build-pool:', 'verify ', 'the worlds ')):
+            current = None
+        elif current is not None:
+            blocks[current][0].append(line)
+    return blocks
+
+
+def read_manifest(text):
+    head, rows = [], []
+    for line in text.splitlines():
+        if line.startswith('#') or not line.strip():
+            head.append(line)
+        else:
+            rows.append(line.split('\t'))
+    return head, rows
+
+
+def walk_files(root):
+    for d, dirs, files in os.walk(root, followlinks=True):
+        dirs.sort()
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            if os.path.isfile(p):
+                yield p
+
+
+def root_digest(root):
+    """DataRoots.digest: SHA-256 over each file's path, NUL, its content's hex SHA-256 and LF, in path order."""
+    h = hashlib.sha256()
+    for rel in sorted(os.path.relpath(p, root).replace(os.sep, '/') for p in walk_files(root)):
+        with open(os.path.join(root, rel), 'rb') as f:
+            h.update(rel.encode() + b'\0' + hashlib.sha256(f.read()).hexdigest().encode() + b'\n')
+    return h.hexdigest()
+
+
+def hash_files(git_dir, paths):
+    """Each file's blob id, written into the mirror."""
+    if not paths:
+        return []
+    out = git('--git-dir', git_dir, 'hash-object', '-w', '--no-filters', '--stdin-paths',
+              input=''.join(p + '\n' for p in paths).encode())
+    return out.decode().split()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--baseline', required=True)
+    ap.add_argument('--set', default='full')
+    ap.add_argument('--expected-only', action='store_true')
+    ap.add_argument('--corpus', default=os.path.expanduser('~/projects/openrsc/fastrsc-corpus'))
+    ap.add_argument('--corpora', default=os.path.join(HERE, 'full-set.corpora'))
+    ap.add_argument('--quick', default=os.path.join(HERE, 'quick-tier.list'))
+    ap.add_argument('--data-root', action='append')
+    ap.add_argument('--zone', default='Europe/Amsterdam')
+    ap.add_argument('--locale', default='en-US')
+    ap.add_argument('--dry-run', action='store_true', help='build the commit, do not push it')
+    a = ap.parse_args()
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', a.set):
+        die(f'a set is named in lower case letters, digits and dashes: {a.set}')
+
+    git_dir = mirror()
+    branch = f'refs/remotes/origin/{a.set}'
+    fetched = subprocess.run(['git', '--git-dir', git_dir, 'fetch', '-q', '--depth', '1', URL, f'+refs/heads/{a.set}:{branch}'],
+                             capture_output=True)
+    have = fetched.returncode == 0
+    if a.expected_only and not have:
+        die(f'--expected-only: {URL} has no branch {a.set} to keep the recordings of')
+
+    blocks = report_blocks(a.baseline)
+    index = tempfile.NamedTemporaryFile(prefix='publish-recordings-index.', delete=False).name
+    os.unlink(index)
+    env = dict(os.environ, GIT_INDEX_FILE=index)
+    try:
+        if a.expected_only:
+            git('--git-dir', git_dir, 'read-tree', branch, env=env)
+            head, rows = read_manifest(git('--git-dir', git_dir, 'show', f'{branch}:MANIFEST').decode())
+            head = [h for h in head if not h.startswith(('# baseline ', '# path\t'))]
+            recordings = [(r[0], int(r[1]), 'quick' in r[3:]) for r in rows]
+        else:
+            corpus = os.path.realpath(a.corpus)
+            corpora = [c.strip() for c in open(a.corpora) if c.strip() and not c.startswith('#')]
+            quick = set()
+            for line in open(a.quick):
+                line = line.strip()
+                if line and '/fastrsc-corpus/' in line:
+                    quick.add('fastrsc-corpus/' + line.split('/fastrsc-corpus/', 1)[1])
+            files = []
+            for c in corpora:
+                if not os.path.isdir(os.path.join(corpus, c)):
+                    die(f'no corpus {c} under {corpus}')
+                files += [p for p in walk_files(os.path.join(corpus, c)) if p.endswith(EXTENSIONS)]
+            recordings, entries = [], []
+            for p, oid in zip(files, hash_files(git_dir, files)):
+                size = os.path.getsize(p)
+                if size > MAX_FILE:
+                    die(f'{p} is {size} bytes, over the 100 MB GitHub takes')
+                rel = 'fastrsc-corpus/' + os.path.relpath(p, corpus)
+                recordings.append((rel, size, rel in quick))
+                entries.append(f'100644 {oid}\t{rel}')
+            missing = quick - {r[0] for r in recordings}
+            if missing:
+                die(f'{len(missing)} quick-tier recording(s) are not in the set')
+            roots = a.data_root or sorted(
+                os.path.join('/tmp/openrsc-server-embedded-user', d) for d in os.listdir('/tmp/openrsc-server-embedded-user'))
+            head = [f'# fastrsc replay recordings: set {a.set}', f'# zone {a.zone}', f'# locale {a.locale}']
+            names = set()
+            for r in roots:
+                name = os.path.basename(os.path.normpath(r))
+                if name in names:
+                    die(f'two data roots named {name}')
+                names.add(name)
+                paths = list(walk_files(r))
+                for p, oid in zip(paths, hash_files(git_dir, paths)):
+                    entries.append(f'100644 {oid}\tdata-roots/{name}/{os.path.relpath(p, r)}')
+                head.append(f'# data-root data-roots/{name} {root_digest(r)}')
+            git('--git-dir', git_dir, 'update-index', '--add', '--index-info', input=('\n'.join(entries) + '\n').encode(), env=env)
+
+        keys = {'/' + rel: rel for rel, _, _ in recordings}
+        absent = [k for k in keys if k not in blocks]
+        if absent:
+            die(f'the baseline has no line for {len(absent)} of the set\'s {len(keys)} recordings, such as {absent[0][1:]}')
+        head.append(f'# baseline {os.path.basename(a.baseline)}')
+        manifest = '\n'.join(head) + '\n# path\tbytes\tbaseline ms\ttier\n' + ''.join(
+            f'{rel}\t{size}\t{blocks["/" + rel][1]}\t{"quick" if q else ""}\n' for rel, size, q in recordings)
+        expected = ''.join('\n'.join(blocks[k][0]) + '\n' for k in keys)
+        verdicts = {}
+        for k in keys:
+            v = blocks[k][0][0].split()[0]
+            verdicts[v] = verdicts.get(v, 0) + 1
+        for name, text in (('MANIFEST', manifest), ('expected.txt', expected)):
+            oid = git('--git-dir', git_dir, 'hash-object', '-w', '--stdin', input=text.encode()).decode().strip()
+            git('--git-dir', git_dir, 'update-index', '--add', '--cacheinfo', f'100644,{oid},{name}', env=env)
+        tree = git('--git-dir', git_dir, 'write-tree', env=env).decode().strip()
+    finally:
+        if os.path.exists(index):
+            os.unlink(index)
+
+    if have and git('--git-dir', git_dir, 'rev-parse', f'{branch}^{{tree}}').decode().strip() == tree:
+        print(f'{a.set}: unchanged ({len(keys)} recordings)')
+        return
+    msg = f'Set {a.set}: {len(keys)} recordings, expected verdicts from {os.path.basename(a.baseline)}'
+    commit = git('--git-dir', git_dir, '-c', 'user.name=fastrsc replays', '-c', 'user.email=replays@fastrsc.invalid',
+                 'commit-tree', tree, '-m', msg).decode().strip()
+    size = sum(r[1] for r in recordings)
+    print(f'{a.set}: {len(keys)} recordings ({size / 1e6:.0f} MB, {sum(1 for r in recordings if r[2])} in the quick tier), '
+          f'expected {", ".join(f"{k} {v}" for k, v in sorted(verdicts.items()))}; commit {commit[:12]}')
+    if a.dry_run:
+        print('dry run: not pushed')
+        return
+    r = subprocess.run(['git', '--git-dir', git_dir, 'push', '-q', URL, f'+{commit}:refs/heads/{a.set}'])
+    if r.returncode:
+        die('push failed')
+    git('--git-dir', git_dir, 'update-ref', branch, commit)
+    print(f'pushed to {a.set}')
+
+
+if __name__ == '__main__':
+    main()

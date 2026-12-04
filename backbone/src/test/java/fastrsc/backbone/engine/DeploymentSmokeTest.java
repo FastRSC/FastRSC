@@ -117,7 +117,7 @@ class DeploymentSmokeTest {
                 assertTrue(s.ticks() > 0, "world " + w.config().number() + " ticked");
             }
         }
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"), "every session released");
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "every session released");
         report.forEach(System.out::println);
         String out = System.getProperty("fastrsc.smoke.out");
         if (out != null) {

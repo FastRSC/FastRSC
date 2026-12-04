@@ -215,12 +215,7 @@ public final class Wire {
                     out.writeInt(st.rank());
                     out.writeLong(st.version());
                     out.writeLong(st.banned());
-                    out.writeShort(st.keys().size());
-                    for (java.util.Map.Entry<String, Object> e : st.keys().entrySet()) {
-                        out.writeUTF(e.getKey());
-                        out.writeByte(fastrsc.backbone.store.CharacterRows.type(e.getValue()));
-                        out.writeUTF(String.valueOf(e.getValue()));
-                    }
+                    flags(out, st.flags());
                     string(out, a.previousName());
                     // A kick's world and epoch where an older jar reads them: a session read for anything else is
                     // after them, which it does not read.
@@ -285,14 +280,8 @@ public final class Wire {
                     int rank = in.readInt();
                     long version = in.readLong();
                     long banned = in.readLong();
-                    java.util.Map<String, Object> keys = new java.util.TreeMap<>();
-                    for (int k = in.readShort(); k > 0; k--) {
-                        String key = in.readUTF();
-                        int type = in.readByte();
-                        keys.put(key, fastrsc.backbone.store.CharacterRows.value(type, in.readUTF()));
-                    }
                     fastrsc.server.persist.CharacterStore.AccountState state = new fastrsc.server.persist.CharacterStore.AccountState(id,
-                            username, formerName, rank, version, banned, keys);
+                            username, formerName, rank, version, banned, flags(in));
                     String previous = string(in);
                     int kickWorld = in.readInt();
                     long kickEpoch = in.readLong();
@@ -474,6 +463,29 @@ public final class Wire {
 
     private static String string(DataInputStream in) throws IOException {
         return in.readBoolean() ? in.readUTF() : null;
+    }
+
+    /** The user's flags: a byte of which are set (1 the mute's end, 2 the global mute's, 4 the shadow mute), then each. */
+    private static void flags(DataOutputStream out, fastrsc.server.persist.CharacterStore.UserFlags f) throws IOException {
+        out.writeByte((f.muteExpires() != null ? 1 : 0) | (f.globalMute() != null ? 2 : 0) | (f.shadowMute() != null ? 4 : 0));
+        if (f.muteExpires() != null) {
+            out.writeLong(f.muteExpires());
+        }
+        if (f.globalMute() != null) {
+            out.writeLong(f.globalMute());
+        }
+        if (f.shadowMute() != null) {
+            out.writeBoolean(f.shadowMute());
+        }
+        out.writeBoolean(f.mapHidden());
+    }
+
+    private static fastrsc.server.persist.CharacterStore.UserFlags flags(DataInputStream in) throws IOException {
+        int set = in.readByte();
+        Long muteExpires = (set & 1) != 0 ? in.readLong() : null;
+        Long globalMute = (set & 2) != 0 ? in.readLong() : null;
+        Boolean shadowMute = (set & 4) != 0 ? in.readBoolean() : null;
+        return new fastrsc.server.persist.CharacterStore.UserFlags(muteExpires, globalMute, shadowMute, in.readBoolean());
     }
 
     private static void longs(DataOutputStream out, long[] v) throws IOException {

@@ -20,10 +20,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * No compiled main class of {@code server}, {@code world}, {@code content-api}, {@code content} or {@code backbone} but
- * {@code Item} itself writes a field of a player's {@code Item}: its id, amount, noted and wielded change through its
- * setters, which count the change in the {@code ItemList} holding it, so that a list whose count is unchanged holds the
- * same items as it did.
+ * No compiled main class of {@code net}, {@code server}, {@code world}, {@code content-api}, {@code content} or
+ * {@code backbone} but {@code Item} itself writes a field of a player's {@code Item}: its id, amount, noted and wielded
+ * change through its setters, which count the change in the {@code ItemList} holding it, so that a list whose count is
+ * unchanged holds the same items as it did.
  */
 class ItemWritesTest {
 

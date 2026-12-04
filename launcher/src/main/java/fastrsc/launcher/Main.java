@@ -1,22 +1,22 @@
 package fastrsc.launcher;
 
-import java.net.InetAddress;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 
 /**
  * The launcher (docs/launcher.md): double-clicked, it opens its window ({@link Window}). For a test:
  *
  * <pre>
- * java -jar fastrsc-launcher.jar [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
+ * java -jar fastrsc-launcher.jar [ * java -jar fastrsc-launcher.jar [tunnel] [--sitelt;command * java -jar fastrsc-launcher.jar [tunnel] [--sitegt;] [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
  *     [--home &lt;dir&gt;] [--client-java &lt;java&gt;]
  * </pre>
+ *
+ * A first word of {@link Headless#COMMANDS} runs it with no window ({@link Headless}), loading no class of AWT or Swing:
+ * {@code tunnel} signs in by a printed code and holds the realms' ports and the links until it is stopped.
  *
  * {@code --site} the website (the live one by default); {@code --release} the folder the release's manifest is read from
  * (the latest GitHub release's by default); {@code --trust-key} one more release key, taken only for a release on
@@ -39,6 +39,23 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
+        String command = args.length > 0 && Headless.COMMANDS.contains(args[0]) ? args[0] : null;
+        List<String> words = new ArrayList<>();
+        if (command != null) {
+            System.setProperty("java.awt.headless", "true");
+            List<String> options = new ArrayList<>();
+            for (int i = 1; i < args.length; i++) {
+                if (args[i].startsWith("--") && !args[i].equals("--update") && !args[i].equals("--regenerate")) {
+                    options.add(args[i]);
+                    if (i + 1 < args.length) {
+                        options.add(args[++i]);
+                    }
+                } else {
+                    words.add(args[i]);
+                }
+            }
+            args = options.toArray(new String[0]);
+        }
         Options o;
         try {
             o = options(args);
@@ -48,6 +65,19 @@ public final class Main {
             return;
         }
         Places places = Places.current(o.home());
+        MachineToken token;
+        try {
+            token = MachineToken.load(MachineToken.file(System.getenv(), places.folders()));
+        } catch (java.io.IOException e) {
+            System.err.println("The machine token cannot be read or written: " + e.getMessage());
+            System.exit(1);
+            return;
+        }
+        if (command != null) {
+            System.exit(headless(command, words, o, places, token, args));
+            return;
+        }
+        String[] given = args;
         List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), args);
         if (newer != null) {
             try {
@@ -59,17 +89,42 @@ public final class Main {
                 // this launcher runs on
             }
         }
-        SwingUtilities.invokeLater(() -> {
-            if (!Theme.install()) {
-                try {
-                    UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-                } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
-                    // the default look stays
-                }
+        // Swing is reached through Window alone, so the headless commands' classes load none of it.
+        Window.open(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel(false), token,
+                () -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given));
+    }
+
+    /**
+     * A command with no window: run by the newer launcher installed, when there is one, as a child this one waits for,
+     * so a service manager keeps one process to stop; else here.
+     */
+    private static int headless(String command, List<String> words, Options o, Places places, MachineToken token,
+            String[] options) {
+        List<String> all = new ArrayList<>(List.of(command));
+        all.addAll(words);
+        all.addAll(List.of(options));
+        List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), all.toArray(new String[0]));
+        if (newer != null) {
+            try {
+                ProcessBuilder b = new ProcessBuilder(newer).inheritIO();
+                b.environment().put(Updater.HANDED_OVER, VERSION);
+                Process p = b.start();
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    p.destroy();
+                    try {
+                        p.waitFor();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+                return p.waitFor();
+            } catch (java.io.IOException e) {
+                // this launcher runs it
+            } catch (InterruptedException e) {
+                return 1;
             }
-            new Window(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel(),
-                    () -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), args)).show();
-        });
+        }
+        return new Headless(new SiteApi(o.site(), o.release()), places, o.trusted(), token, machineLabel(true)).run(command, words);
     }
 
     static Options options(String[] args) {
@@ -83,7 +138,7 @@ public final class Main {
             String a = args[i];
             if (i + 1 >= args.length) {
                 throw new IllegalArgumentException(
-                        "usage: [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]");
+                        "usage: [<command>] [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]");
             }
             String v = args[++i];
             switch (a) {
@@ -122,20 +177,15 @@ public final class Main {
         return h.equals("localhost") || h.equals("127.0.0.1") || h.equals("[::1]") || h.equals("::1");
     }
 
-    /** What this machine is called in the user's list: its host name, at most 64 characters. */
-    static String machineLabel() {
-        String name = System.getenv("COMPUTERNAME");
-        if (name == null || name.isBlank()) {
-            try {
-                name = InetAddress.getLocalHost().getHostName();
-            } catch (java.io.IOException e) {
-                name = null;
-            }
-        }
-        if (name == null || name.isBlank()) {
-            name = "this computer";
-        }
-        name = name.strip().replaceAll("\\p{Cntrl}", "");
-        return name.length() > 64 ? name.substring(0, 64) : name;
+    /**
+     * What this machine is called in the user's list: its system's name and {@code launcher}, {@code (headless)} after
+     * it for the headless commands. Nothing of the machine's own, such as its host name, leaves it.
+     */
+    static String machineLabel(boolean headless) {
+        String name = System.getProperty("os.name", "").replaceAll("[^\\p{Alnum} ]", "").strip();
+        String os = name.toLowerCase(Locale.ROOT);
+        String system = os.startsWith("windows") ? "Windows" : os.startsWith("mac") ? "macOS" : os.startsWith("linux") ? "Linux"
+                : name.isEmpty() ? "Java" : name.substring(0, Math.min(32, name.length()));
+        return system + " launcher" + (headless ? " (headless)" : "");
     }
 }

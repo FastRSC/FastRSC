@@ -258,38 +258,6 @@ public final class UpstreamSchema implements AutoCloseable {
         if (!durable.isEmpty()) {
             leftovers.put("itemstatuses.durability", durable);
         }
-        UpstreamAccount.Recovery recovery = null;
-        UpstreamAccount.Recovery pending = null;
-        for (String t : List.of("player_recovery", "player_change_recovery")) {
-            for (Map<String, Object> r : rows(t, "`playerID` = ?", "`playerID`", id)) {
-                List<String> q = new ArrayList<>();
-                List<String> a = new ArrayList<>();
-                for (int k = 1; k <= 5; k++) {
-                    q.add(string(r, "question" + k, ""));
-                    a.add(string(r, "answer" + k, ""));
-                }
-                UpstreamAccount.Recovery made = new UpstreamAccount.Recovery(q, a, number(r, "date_set"), string(r, "ip_set", "0.0.0.0"),
-                        (String) r.get("previous_pass"), (String) r.get("earlier_pass"));
-                if (t.equals("player_recovery")) {
-                    recovery = made;
-                } else {
-                    pending = made;
-                }
-            }
-        }
-        UpstreamAccount.ContactDetails contact = null;
-        for (Map<String, Object> r : rows("player_contact_details", "`playerID` = ?", "`playerID`", id)) {
-            contact = new UpstreamAccount.ContactDetails(string(r, "fullname", ""), string(r, "zipcode", ""), string(r, "country", ""),
-                    (String) r.get("email"), number(r, "date_modified"), string(r, "ip", "0.0.0.0"));
-        }
-        List<UpstreamAccount.RecoveryAttempt> attempts = new ArrayList<>();
-        for (Map<String, Object> r : rows("recovery_attempts", "`playerID` = ?", "`dbid`", id)) {
-            attempts.add(new UpstreamAccount.RecoveryAttempt(number(r, "dbid"), string(r, "username", ""), number(r, "time"),
-                    string(r, "ip", "0.0.0.0")));
-        }
-        Object lastTry = p.get("lastrecoverytryid");
-        UpstreamAccount.Security security = new UpstreamAccount.Security(recovery, pending, contact, attempts,
-                lastTry == null ? null : number(p, "lastrecoverytryid"));
         return new UpstreamAccount(id, string(p, "username", ""), string(p, "former_name", ""), string(p, "pass", ""),
                 string(p, "salt", ""), integer(p, "group_id", 10), integer(p, "x", 216), integer(p, "y", 451), integer(p, "fatigue", 0),
                 integer(p, "combatstyle", 0), integer(p, "block_chat", 0), integer(p, "block_private", 0), integer(p, "block_trade", 0),
@@ -300,7 +268,7 @@ public final class UpstreamSchema implements AutoCloseable {
                 string(p, "login_ip", "0.0.0.0"), string(p, "banned", "0"), string(p, "muted", "0"), integer(p, "offences", 0),
                 integer(p, "kills", 0), integer(p, "deaths", 0), integer(p, "npc_kills", 0), integer(p, "quest_points", 0), skills,
                 inventory, equipped, bank, cache, quests, kills, friends, ignores, ironMan, former, auctions, expired, bankPresets,
-                leftovers, security);
+                leftovers);
     }
 
     /** A skill a table has no row for. */

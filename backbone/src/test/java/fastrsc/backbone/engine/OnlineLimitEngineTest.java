@@ -66,12 +66,10 @@ class OnlineLimitEngineTest {
             for (String name : new String[] {"Arya", "Brienne", "Cersei"}) {
                 users.createAccount(in.user(), name, "10.0.0.1");
             }
-            users.setGamePassword(in.user(), "gamepass", null);
+            accounts.setPassword("Arya", "gamepass");
             users.setOnlineLimit(null, in.user(), 2);
             Accounts.MapSession site = accounts.userLogin(in.user(), in.login(), "10.0.0.1", "", Accounts.MapPolicy.of(true));
-            long brienne = Pg.one(url, "SELECT c.id FROM characters c JOIN accounts a ON a.id = c.account_id WHERE a.username = 'Brienne'"
-                    + " AND c.realm = (SELECT realm FROM worlds WHERE number = 1)");
-            Users.PlayToken token = users.playToken(in.user(), site.id(), brienne, 1, 120_000, 900_000);
+            Users.PlayToken token = users.playToken(in.user(), site.id(), "Brienne", 1, 120_000, 900_000);
 
             int[] answer = new int[1];
             try (Client arya = loggedIn(port, "Arya", "gamepass", keys, answer, false);

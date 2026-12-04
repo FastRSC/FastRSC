@@ -29,6 +29,8 @@ public final class PreLogin {
 
     /** {@code OpcodeIn.FORGOT_PASSWORD} before a login (ReverseOpcodeLookup.java:16). */
     private static final int FORGOT_PASSWORD = 4;
+    /** In a session's waiting frames, where its timer decided its session id ({@link NetEvent.SessionIdDecided}). */
+    private static final Frame SESSION_ID_DECIDED = new Frame(-1, new byte[0], 0, false);
 
     private final GameWorld world;
     private final int sessionIdTimer;
@@ -43,6 +45,7 @@ public final class PreLogin {
     private final PlayerPackets playerPackets;
     private final fastrsc.server.net.PacketFilter filter;
     private final boolean idleLogins;
+    private final SessionIdTimers sessionIdTimers;
     private boolean pending;
 
     /** Where a packet read while the connection had a player goes. */
@@ -50,12 +53,27 @@ public final class PreLogin {
         void queue(Session s, Frame f);
     }
 
-    /** @param idleLogins whether an idle pass hands logins over too (live) */
+    /**
+     * Where a session id drawn at a connection's admission goes, for the connection's own timer to send
+     * ({@link fastrsc.server.net.PreLoginGate}).
+     */
+    public interface SessionIdTimers {
+        void drawn(Connection c, int id);
+    }
+
+    /**
+     * @param idleLogins whether an idle pass hands logins over too (live)
+     * @param sessionIdTimers where the session ids go for each connection's timer to send, off the game thread and on the
+     *     wall clock as upstream's thread sends them (live); null for the game thread to send each at a tick start, as the
+     *     reference does in lockstep
+     */
     public PreLogin(GameWorld world, byte[] configFrame, Consumer<Session> loginHandler, Consumer<Session> closeHandler,
-            PlayerPackets playerPackets, fastrsc.server.net.PacketFilter filter, boolean idleLogins) {
+            PlayerPackets playerPackets, fastrsc.server.net.PacketFilter filter, boolean idleLogins,
+            SessionIdTimers sessionIdTimers) {
         this.world = world;
         this.filter = filter;
         this.idleLogins = idleLogins;
+        this.sessionIdTimers = sessionIdTimers;
         this.sessionIdTimer = world.config.game().sessionIdSenderTimer();
         this.configFrame = configFrame;
         this.loginHandler = loginHandler;
@@ -83,6 +101,15 @@ public final class PreLogin {
                     pending = true;
                 } else {
                     playerPackets.queue(s, r.frame());
+                }
+            }
+            case NetEvent.SessionIdDecided d -> {
+                Session s = sessions.get(d.connection());
+                if (s != null) {
+                    // In order with the frames waiting before it: a login read before the timer ran has none yet.
+                    s.waiting.add(SESSION_ID_DECIDED);
+                    due.put(s.ordinal(), s);
+                    pending = true;
                 }
             }
             case NetEvent.Closed c -> {
@@ -207,10 +234,16 @@ public final class PreLogin {
                 && (f.length() > 8 || s.connection.client() == fastrsc.server.net.FrameDecoder.Client.CUSTOM);
     }
 
-    /** The session id: at admission with no timer, else at the first tick start the timer has run out by. */
+    /**
+     * The session id: at admission with no timer; else drawn now for the connection's timer to send; else, in lockstep, at
+     * the first tick start the timer has run out by.
+     */
     private void admitted(Session s) {
         if (sessionIdTimer <= 0) {
             decideSessionId(s);
+        } else if (sessionIdTimers != null) {
+            s.drawnSessionId = drawSessionId(s);
+            sessionIdTimers.drawn(s.connection, s.drawnSessionId);
         } else {
             s.admittedAt = world.gameTime();
             timerPending.add(s);
@@ -246,7 +279,7 @@ public final class PreLogin {
      * a session request was read; else four when nothing has been read yet, none otherwise (RSCSessionIdSender.java:30-44).
      */
     private void decideSessionId(Session s) {
-        int id = world.streams.once(Purpose.SESSION_ID, s.ordinal()).nextInt(Integer.MAX_VALUE);
+        int id = drawSessionId(s);
         s.sessionId = id;
         byte[] b = {(byte) (id >> 24), (byte) (id >> 16), (byte) (id >> 8), (byte) id};
         if (s.longSessionId) {
@@ -256,8 +289,16 @@ public final class PreLogin {
         }
     }
 
+    private int drawSessionId(Session s) {
+        return world.streams.once(Purpose.SESSION_ID, s.ordinal()).nextInt(Integer.MAX_VALUE);
+    }
+
     /** {@code RSCConnectionHandler.read} for a packet read before the player joined. */
     private void read(Session s, Frame f) {
+        if (f == SESSION_ID_DECIDED) {
+            s.sessionId = s.drawnSessionId;
+            return;
+        }
         s.canSendSessionId = false;
         if (f.joined()) {
             playerPackets.queue(s, f);

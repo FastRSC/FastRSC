@@ -120,16 +120,24 @@ class PublicScopeTest {
                 "[[121,648,0,0,121,648]]",
                 anon.nextWorld().get("bubbles").toString(),
                 "Alpha's teleport's bubble, without the opted-out player's telegrab");
+        JsonNode t114 = anon.nextWorld();
+        assertEquals(0, anon.rows.get("objects").size(), "not the fire in the wilderness: " + t114);
+        assertEquals(1, anon.rows.get("walls").size(), "the doorframe: " + t114);
+        List<@Nullable Object> doorframe = anon.rows.get("walls").values().iterator().next();
         assertEquals(
-                "[[113,4321,12,1464,null]]",
+                Arrays.asList(1L, 134L, 654L, "Doorframe", 1L),
+                doorframe.subList(1, doorframe.size()),
+                "its id, place, name and direction");
+        assertEquals(
+                "[[115,4321,12,1464,null]]",
                 anon.nextWorld().get("ticks").toString(),
                 "a live tick's time, in a frame of nothing else, without the players online");
         JsonNode timed = anon.nextWorld();
         assertEquals(
-                "[[114,650123,0,null,null],[115,2000,0,0,null],[116,3000,1,2,null]]",
+                "[[116,650123,0,null,null],[117,2000,0,0,null],[118,3000,1,2,null]]",
                 timed.get("ticks").toString());
         assertEquals(
-                "[[114,307200,524288,0,0,null],[116,286720,524288,3,4,1]]",
+                "[[116,307200,524288,0,0,null],[118,286720,524288,3,4,1]]",
                 timed.get("memory").toString());
         anon.drainQuiet();
 

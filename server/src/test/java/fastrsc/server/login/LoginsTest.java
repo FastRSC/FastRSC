@@ -29,19 +29,6 @@ class LoginsTest {
         assertEquals(Logins.usernameToHash("abcdefghijkl"), Logins.usernameToHash("abcdefghijklmnop"));
     }
 
-    /**
-     * The welcome box's days since a pending recovery change (ActionSender.java:1115-1117, Player.java:1261-1264): -1 with
-     * none (0), else the whole days, which past fourteen the clients show as no notice.
-     */
-    @Test
-    void the_welcome_box_counts_whole_days_since_a_pending_recovery_change() {
-        long now = 1_794_618_000_000L;
-        assertEquals(-1, WorldEntry.daysSinceRecoveryChange(now, 0));
-        assertEquals(0, WorldEntry.daysSinceRecoveryChange(now, now / 1000 - 86_399));
-        assertEquals(3, WorldEntry.daysSinceRecoveryChange(now, now / 1000 - 3 * 86_400 - 1));
-        assertEquals(20, WorldEntry.daysSinceRecoveryChange(now, now / 1000 - 20 * 86_400));
-    }
-
     @Test
     void sanitizing_keeps_letters_digits_commas_and_equals() {
         assertEquals("a b", Logins.sanitize("a_b"));

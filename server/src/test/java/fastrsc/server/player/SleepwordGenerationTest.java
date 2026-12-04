@@ -149,7 +149,7 @@ class SleepwordGenerationTest {
             assertEquals(List.of("sleep_salmon_0.png", "sleep_salmon_1.png"), files.map(f -> f.getFileName().toString()).sorted().toList());
         }
         // An authentic client keeps upstream's "asleep", which nothing caches.
-        assertArrayEquals(Captcha.ASLEEP, sleep.captcha().generate(player(world, "authentic", 235)));
+        assertArrayEquals(Captcha.ASLEEP, sleep.captcha().generate(player(world, "radium", 235)));
     }
 
     /** A picture the cache paints is upstream's own: the same word and the same bytes as with every key unset. */

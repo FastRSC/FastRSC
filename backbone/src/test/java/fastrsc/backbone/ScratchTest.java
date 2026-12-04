@@ -35,7 +35,6 @@ class ScratchTest {
                 CharacterRow a = world.store().create(ALICE).join();
                 CharacterRow b = world.store().create(BOB).join();
                 assertEquals(List.of(1L, 2L), List.of(a.id(), b.id()));
-                assertEquals(1, world.store().addRecoveryAttempt("Alice", 2_000, "10.0.0.1").join());
                 assertEquals(1, world.node().instance(), "the world's first instance");
             } finally {
                 Database.dropScratch(TestPostgres.config(TestPostgres.url(), "scratch"), db);

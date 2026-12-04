@@ -90,11 +90,14 @@ final class Theme {
         return true;
     }
 
-    /** The gold primary button, as the site's {@code .btn.primary}. */
+    /**
+     * The gold primary button, as the site's {@code .btn.primary}; disabled, the site's {@code .btn:disabled}, the whole
+     * button at half opacity, mixed over the white card it sits on.
+     */
     static JButton primary(JButton b) {
         b.putClientProperty(FlatClientProperties.STYLE, "background:#e9b949; foreground:#1b1405; borderColor:#e9b949;"
                 + " hoverBackground:#dcae43; pressedBackground:#cfa33f; focusedBorderColor:#0a62c9; font:bold;"
-                + " disabledBackground:#f3dfae; disabledText:#6b5a2e");
+                + " disabledBackground:#f4dca4; disabledBorderColor:#f4dca4; disabledText:#8d8a82");
         return b;
     }
 

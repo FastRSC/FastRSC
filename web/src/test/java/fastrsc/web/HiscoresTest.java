@@ -39,17 +39,17 @@ class HiscoresTest {
      */
     private long character(String account, int level, long xp, String ironMode, String expCapped, String killNpc,
             String killCount, int npcKills) throws Exception {
-        return Long.parseLong(f.query("INSERT INTO characters (account_id, realm, created_ws, creation_ip, last_login_ws, last_ip,"
+        return Long.parseLong(f.query("INSERT INTO characters (account_id, realm, last_login_ws, last_ip,"
                 + " hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male, block_chat, block_private,"
                 + " block_trade, block_duel, camera_auto, one_mouse, sound_off, iron_mode, exp_capped, cache_key, cache_type,"
                 + " cache_value, quest_id, quest_stage, kill_npc, kill_count, eq_slot, eq_item, eq_amount, eq_noted, inv_item,"
                 + " inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp, quest_points, pk_kills, pk_deaths, npc_kills,"
-                + " combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000, '0.0.0.0', 1700000000, '0.0.0.0', 2, 8, 14, 0, 1, 2,"
+                + " combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000, '0.0.0.0', 2, 8, 14, 0, 1, 2,"
                 + " true, 0, 0, 0, 0, false, false, false, " + ironMode + ", " + expCapped + ", '{}', '{}', '{}', '{}', '{}', '"
                 + killNpc + "', '" + killCount + "', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', array_fill(" + level
                 + ", ARRAY[18]), array_fill(" + level + ", ARRAY[18]), array_fill(" + (xp * 4) + "::bigint, ARRAY[18]), 0, 0, 0, "
                 + npcKills + ", 0, 0, 122, 648 FROM accounts a, realms r WHERE a.username = '" + account
-                + "' AND r.name = 'authentic' RETURNING id").getFirst());
+                + "' AND r.name = 'radium' RETURNING id").getFirst());
     }
 
     private long plain(String account, int level, long xp) throws Exception {
@@ -61,7 +61,7 @@ class HiscoresTest {
     }
 
     private JsonNode get(String query) throws Exception {
-        HttpResponse<String> r = f.get("/api/hiscores/authentic" + query);
+        HttpResponse<String> r = f.get("/api/hiscores/radium" + query);
         assertEquals(200, r.statusCode(), query + ": " + r.body());
         assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
         return WebFixture.MAPPER.readTree(r.body());
@@ -84,9 +84,7 @@ class HiscoresTest {
         f.operator.accounts().setGroup("Boss", "1", false);
         f.query("UPDATE users SET banned_until_ms = -1 FROM accounts a WHERE a.user_id = users.id AND a.username = 'Banned'"
                 + " RETURNING users.id");
-        f.query("INSERT INTO cache_keys (name) VALUES ('map_hidden') ON CONFLICT (name) DO NOTHING RETURNING id");
-        f.query("UPDATE users SET cache_key = ARRAY[(SELECT id FROM cache_keys WHERE name = 'map_hidden')], cache_type = '{2}',"
-                + " cache_value = '{true}' FROM accounts a WHERE a.user_id = users.id AND a.username = 'Hidden' RETURNING users.id");
+        f.query("UPDATE users SET map_hidden = true FROM accounts a WHERE a.user_id = users.id AND a.username = 'Hidden' RETURNING users.id");
         plain("Wren", 40, 40_000);
         plain("Tied", 40, 50_000);
         plain("Helper", 30, 20_000);
@@ -201,7 +199,7 @@ class HiscoresTest {
         f.start();
         assertEquals(404, f.get("/api/hiscores/nowhere").statusCode());
         for (String q : List.of("?table=skill:99", "?table=fishing", "?table=npc:x", "?mode=4")) {
-            HttpResponse<String> r = f.get("/api/hiscores/authentic" + q);
+            HttpResponse<String> r = f.get("/api/hiscores/radium" + q);
             assertEquals(400, r.statusCode(), q + ": " + r.body());
             assertEquals("rules", WebFixture.MAPPER.readTree(r.body()).path("error").asString());
         }
@@ -222,7 +220,7 @@ class HiscoresTest {
         session(gone, now - 5 * 86_400_000L, now - 4 * 86_400_000L);
         session(online, now - 10 * 86_400_000L, null);
         JsonNode a = WebFixture.MAPPER.readTree(f.get("/api/activity").body());
-        assertEquals("authentic", a.path("realms").get(0).path("realm").asString());
+        assertEquals("radium", a.path("realms").get(0).path("realm").asString());
         JsonNode realm = a.path("realms").get(0);
         assertEquals(2, realm.path("recent").asInt(), "Wren once, and Online still on: " + a);
         assertEquals(3, realm.path("characters").asInt());
@@ -233,7 +231,7 @@ class HiscoresTest {
     }
 
     private void session(long character, long loginMs, Long logoutMs) throws Exception {
-        f.query("INSERT INTO login_sessions (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, port,"
+        f.query("INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, port,"
                 + " websocket, client_version, android, reconnect, response, logout_ms) SELECT " + loginMs + ", 1, "
                 + (loginMs % 100_000) + ", 1, ch.realm, ch.account_id, ch.id, 'x', '0.0.0.0', 1, false, 235, false, false, 0, "
                 + logoutMs + " FROM characters ch WHERE ch.id = " + character + " RETURNING login_ms");

@@ -50,7 +50,7 @@ class JointSaveTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "joint test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
         store = new PgCharacterStore(one, Fixtures.defaults(), 8);
     }
 
@@ -74,7 +74,7 @@ class JointSaveTest {
     }
 
     /** The realm whose characters {@link #writer} reads: the far store's, once a test has one. */
-    private String realm = Fixtures.AUTHENTIC;
+    private String realm = Fixtures.RADIUM;
 
     /** The transaction that last wrote the character's head row in {@link #realm}. */
     private long writer(String name) {
@@ -161,8 +161,8 @@ class JointSaveTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode two = far.register(2, "Two", Fixtures.CABBAGE, false);
-            realm = Fixtures.CABBAGE;
+            WorldNode two = far.register(2, "Two", Fixtures.KIMCHI, false);
+            realm = Fixtures.KIMCHI;
             try (PgCharacterStore cut = new PgCharacterStore(two, Fixtures.defaults(), 8)) {
                 List<CharacterRow> rows = new ArrayList<>();
                 for (String name : NAMES) {
@@ -214,8 +214,8 @@ class JointSaveTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode two = far.register(2, "Two", Fixtures.CABBAGE, false);
-            realm = Fixtures.CABBAGE;
+            WorldNode two = far.register(2, "Two", Fixtures.KIMCHI, false);
+            realm = Fixtures.KIMCHI;
             try (PgCharacterStore store = new PgCharacterStore(two, Fixtures.defaults(), 8)) {
                 test.run(proxy, store);
             } finally {
@@ -412,12 +412,12 @@ class JointSaveTest {
         store.saveAndRelease(full).join();
         store.removeItem("Alice", alice.id(), 0, carried).join();
         store.setItemAmount("Alice", alice.id(), 2, banked, 1).join();
-        long epoch = Pg.one(url, "SELECT s.epoch FROM sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = " + alice.id());
+        long epoch = Pg.one(url, "SELECT s.epoch FROM game_sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = " + alice.id());
         store.moveCharacter("Alice", alice.id(), 300, 400).join();
         assertEquals(items - 1, Pg.one(url, count));
         assertEquals(1, Pg.one(url, "SELECT amount[1] FROM character_banks WHERE character_id = " + alice.id()));
         assertEquals(300, Pg.one(url, "SELECT x FROM characters WHERE id = " + alice.id()));
-        assertEquals(epoch + 1, Pg.one(url, "SELECT s.epoch FROM sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = "
+        assertEquals(epoch + 1, Pg.one(url, "SELECT s.epoch FROM game_sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = "
                 + alice.id()), "a login that read the character before reads it again");
     }
 
@@ -453,7 +453,7 @@ class JointSaveTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode two = far.register(2, "Two", Fixtures.CABBAGE, false);
+            WorldNode two = far.register(2, "Two", Fixtures.KIMCHI, false);
             try (PgCharacterStore cut = new PgCharacterStore(two, Fixtures.defaults(), 1)) {
                 CharacterRow taker = held(cut, "Alice");
                 CharacterRow giver = held(cut, "Bob");
@@ -517,7 +517,7 @@ class JointSaveTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode two = far.register(2, "Two", Fixtures.CABBAGE, false);
+            WorldNode two = far.register(2, "Two", Fixtures.KIMCHI, false);
             try (PgCharacterStore cut = new PgCharacterStore(two, Fixtures.defaults(), 1)) {
                 CharacterRow taker = held(cut, "Alice");
                 CharacterRow giver = held(cut, "Bob");

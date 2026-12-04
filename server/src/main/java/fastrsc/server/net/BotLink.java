@@ -12,10 +12,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * One bot transport link (docs/bot-transport.md §3): a connection's preamble and HELLO, then its frames demultiplexed to
- * its channels. Everything it sends waits in one buffer, written as one batch ended by BATCH at the world's flush point
- * (after a tick's update phase), or 5 ms after the first write between ticks (§3.7). With zstd granted, every byte after
- * WELCOME is one zstd stream, compressed and flushed a batch at a time on the writer's thread (§7).
+ * One bot transport link (docs/bot-transport.md §3, §12.2): a connection's preamble and HELLO, its session token checked,
+ * then its frames demultiplexed to its channels on the JVM's worlds. What it sends for a world waits in that world's
+ * buffer, written as one batch ended by BATCH at the world's flush point (after its tick's update phase), or 5 ms after
+ * the world's first write between ticks (§3.7); a frame of no world waits in the link's own. The worlds' game threads
+ * write into their buffers at once, under one lock. With zstd granted, every byte after WELCOME is one zstd stream,
+ * compressed and flushed a batch at a time on the writer's thread (§7).
  */
 final class BotLink {
 
@@ -28,7 +30,16 @@ final class BotLink {
 
         void flush() throws IOException;
 
+        /** Closes at once: the peer is gone, or does not keep up. */
         void close();
+
+        /**
+         * Ends as the wire ends a link it closes in order: a WebSocket's Close of {@code status} (RFC 6455 §7.4.1), the
+         * socket closed once the client's answers it; TCP's socket closed at once.
+         */
+        default void close(int status) {
+            close();
+        }
     }
 
     /** The most of a batch written as one WebSocket message: a peer's message limit is never met by a crowded tick. */
@@ -59,23 +70,57 @@ final class BotLink {
      */
     private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
     private final java.util.concurrent.locks.Condition wake = lock.newCondition();
-    private BotWire.Out pending = new BotWire.Out(4096);
+    /**
+     * What waits to be written of one world, or of none: its frames, when the first came, whether its flush point asked
+     * for it, and how many batches of it have gone (a channel's 4 MiB is counted within one). Under {@link #lock}.
+     */
+    private static final class Pending {
+        /** Its world; null for the link's own. */
+        final BotTransport.World world;
+        BotWire.Out out = new BotWire.Out(4096);
+        long first;
+        boolean flushAsked;
+        long generation;
+        /** Whether the writer was woken for what waits. */
+        boolean woke;
+        /** Where WELCOME ends, in the link's own: the bytes before it go uncompressed. */
+        int plainUntil;
+
+        Pending(BotTransport.World world) {
+            this.world = world;
+        }
+
+        boolean due(long now) {
+            return out.size() > 0 && (flushAsked || (world == null || !world.inTick()) && now - first >= BETWEEN_TICKS_NANOS);
+        }
+    }
+
+    /** The link's own frames: WELCOME, PING, PONG, ERROR, and OPENED refusals of no world. */
+    private final Pending own = new Pending(null);
+    /** Each attached world's, by its slot. */
+    private Pending[] byWorld = new Pending[0];
     private BotWire.Out spare = new BotWire.Out(4096);
     private long seq;
-    /** Under {@link #lock}: whether what follows WELCOME is compressed, and where in {@link #pending} WELCOME ends. */
+    /** Under {@link #lock}: whether what follows WELCOME is compressed. */
     private boolean zstdOn;
-    private int plainUntil;
     /** The window zstd was granted with, as a log; the writer's alone, as is {@link #zstd} and {@link #wire}. */
     private volatile int zstdWindowLog;
     private BotZstd zstd;
     private BotWire.Out wire;
-    private long firstPending;
-    private boolean flushAsked;
     private boolean failing;
+    /** The ERROR's code, once {@link #failing}. */
+    private int failCode;
     private long lastSent = System.nanoTime();
     volatile long lastRead = System.nanoTime();
     final long opened = System.nanoTime();
     volatile boolean welcomed;
+    /** HELLO's session token and its SHA-256, which every channel of the link logs in with; set before WELCOME. */
+    volatile String sessionToken;
+    volatile byte[] sessionHash;
+    /** When the session token was last checked, in {@code System.nanoTime}. */
+    volatile long sessionChecked = System.nanoTime();
+    /** A check of the session asked within 5 s of the last, which the transport's watch makes once they have passed. */
+    volatile boolean recheckDue;
     /** Whether the transport counted it against its host's links; a link refused at once is not. */
     volatile boolean counted = true;
     private final AtomicBoolean lost = new AtomicBoolean();
@@ -130,14 +175,51 @@ final class BotLink {
         var _ = endedBy.compareAndSet(null, why);
     }
 
-    /** What waits to be written, for a test. */
-    byte[] pendingBytes() {
+    /** What waits to be written for {@code w}, or of no world for null, for a test. */
+    byte[] pendingBytes(BotTransport.World w) {
         lock.lock();
         try {
-            return java.util.Arrays.copyOf(pending.array(), pending.size());
+            Pending p = w == null ? own : pending(w);
+            return java.util.Arrays.copyOf(p.out.array(), p.out.size());
         } finally {
             lock.unlock();
         }
+    }
+
+    /** {@code w}'s buffer, made when its slot is new or held a world since detached. Under {@link #lock}. */
+    private Pending pending(BotTransport.World w) {
+        if (w.slot >= byWorld.length) {
+            byWorld = java.util.Arrays.copyOf(byWorld, w.slot + 1);
+        }
+        Pending p = byWorld[w.slot];
+        if (p == null || p.world != w) {
+            p = new Pending(w);
+            byWorld[w.slot] = p;
+        }
+        return p;
+    }
+
+    /** {@code w} detached: what waits of it dropped. */
+    void forgetWorld(BotTransport.World w) {
+        lock.lock();
+        try {
+            if (w.slot < byWorld.length && byWorld[w.slot] != null && byWorld[w.slot].world == w) {
+                byWorld[w.slot] = null;
+            }
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** The bytes waiting in every buffer. Under {@link #lock}. */
+    private long waiting() {
+        long n = own.out.size();
+        for (Pending p : byWorld) {
+            if (p != null) {
+                n += p.out.size();
+            }
+        }
+        return n;
     }
 
     int opensInFlight() {
@@ -173,7 +255,7 @@ final class BotLink {
         // Marked before it goes: the reader, which looks the id up without a lock, never finds it neither open nor closed.
         closedByServer.add(channel);
         if (channels.remove(channel, c)) {
-            control(BotWire.CLOSED, new BotWire.Out(8).uv(channel).u8(reason));
+            control(c.world, BotWire.CLOSED, new BotWire.Out(8).uv(channel).u8(reason));
         }
     }
 
@@ -212,7 +294,8 @@ final class BotLink {
                 }
             }
             if (preamble[4] != BotWire.PROTOCOL) {
-                throw new BotWire.ProtocolException(BotWire.UNSUPPORTED, "protocol " + preamble[4] + " is not served; 1 is");
+                throw new BotWire.ProtocolException(BotWire.UNSUPPORTED, "protocol " + preamble[4] + " is not served; "
+                        + BotWire.PROTOCOL + " is: update the launcher");
             }
             BotWire.Frame hello = BotWire.read(in, BotWire.MAX_FRAME);
             if (hello == null) {
@@ -224,6 +307,7 @@ final class BotLink {
             }
             BotWire.In h = new BotWire.In(hello.payload());
             client = h.str(256).replaceAll("[^\\x20-\\x7e]", "?");
+            String session = h.str(64);
             long capabilities = h.more() ? h.uv() : 0;
             boolean offered = (capabilities & BotWire.ZSTD) != 0;
             int window = 0;
@@ -238,6 +322,14 @@ final class BotLink {
                 throw new BotWire.ProtocolException(BotWire.COMPRESSION_REQUIRED, "zstd required: offer it in HELLO (capabilities"
                         + " bit 0 and zstd_max_window_log); only a link from loopback may go uncompressed");
             }
+            byte[] hash = fastrsc.server.login.SessionTokens.digest(session);
+            if (!fastrsc.server.login.SessionTokens.shaped(session) || !transport.sessionLive(hash)) {
+                throw new BotWire.ProtocolException(BotWire.SESSION_REJECTED, "the session token is unknown, lapsed or revoked: sign"
+                        + " in again");
+            }
+            sessionToken = session;
+            sessionHash = hash;
+            sessionChecked = System.nanoTime();
             welcome(offered && transport.settings.compression() ? Math.min(window, BotWire.MAX_WINDOW_LOG) : 0);
             while (true) {
                 BotWire.Frame f = BotWire.read(in, BotWire.MAX_FRAME);
@@ -269,10 +361,10 @@ final class BotLink {
                         if (c == null) {
                             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "CLOSE of channel " + channel + ", not open");
                         }
-                        c.detach(this);
-                        control(BotWire.CLOSED, new BotWire.Out(8).uv(channel).u8(BotWire.ANSWER));
+                        c.detach(this, true);
+                        control(c.world, BotWire.CLOSED, new BotWire.Out(8).uv(channel).u8(BotWire.ANSWER));
                     }
-                    case BotWire.PING -> control(BotWire.PONG, new BotWire.Out(10).uv(p.uv()));
+                    case BotWire.PING -> control(null, BotWire.PONG, new BotWire.Out(10).uv(p.uv()));
                     case BotWire.BATCH, BotWire.PONG -> {}
                     case BotWire.ERROR -> {
                         endedBy("ended by its client: ERROR " + p.uv() + " " + p.str(1024).replaceAll("[^\\x20-\\x7e]", "?"));
@@ -293,11 +385,18 @@ final class BotLink {
 
     /** WELCOME, uncompressed; with a {@code zstdWindowLog} other than 0, every byte after it compressed with that window. */
     private void welcome(int zstdWindowLog) {
-        BotTransport.Hooks hooks = transport.hooks;
         BotSettings s = transport.settings;
-        BotWire.Out w = new BotWire.Out(512).uv(BotWire.PROTOCOL).uv(zstdWindowLog > 0 ? BotWire.ZSTD : 0).uv(hooks.world())
-                .uv(s.maxChannels()).uv(BotWire.MAX_FRAME).uv(s.opensInFlight()).uv(s.heartbeatSeconds()).uv(s.holdSeconds())
-                .bytes(hooks.configFrame());
+        java.util.List<BotTransport.World> worlds = java.util.List.copyOf(transport.worlds());
+        BotWire.Out w = new BotWire.Out(512).uv(BotWire.PROTOCOL).uv(zstdWindowLog > 0 ? BotWire.ZSTD : 0).str(transport.realm)
+                .uv(worlds.size());
+        for (BotTransport.World x : worlds) {
+            w.uv(x.number);
+        }
+        // The JVM's worlds are one realm's, whose configs are one (docs/launcher-tunnel.md §6). The hold is the activity
+        // time-out, the most a lost channel's player stays with no packet.
+        w.uv(s.maxChannels()).uv(BotWire.MAX_FRAME).uv(s.opensInFlight()).uv(s.heartbeatSeconds())
+                .uv(fastrsc.server.player.PlayerEvents.CLIENT_TIMEOUT_MS / 1000)
+                .bytes(worlds.isEmpty() ? new byte[0] : worlds.getFirst().hooks.configFrame());
         welcomed = true;
         transport.welcomed(this);
         this.zstdWindowLog = zstdWindowLog;
@@ -307,16 +406,17 @@ final class BotLink {
             if (dead) {
                 return;
             }
-            pending.frame(BotWire.control(BotWire.WELCOME), w);
+            own.out.frame(BotWire.control(BotWire.WELCOME), w);
             if (zstdWindowLog > 0) {
                 zstdOn = true;
-                plainUntil = pending.size();
+                own.plainUntil = own.out.size();
             }
-            queued();
+            queued(own);
+            own.flushAsked = true;
+            wake.signalAll();
         } finally {
             lock.unlock();
         }
-        flushNow();
     }
 
     /** Whether the link's bytes after WELCOME are compressed, for a test. */
@@ -332,9 +432,13 @@ final class BotLink {
                 return;
             }
             failing = true;
+            failCode = code;
             BotWire.Out e = new BotWire.Out(64 + text.length()).uv(code).str(text);
-            pending.frame(BotWire.control(BotWire.ERROR), e);
-            flushAsked = true;
+            if (own.out.size() == 0) {
+                own.first = System.nanoTime();
+            }
+            own.out.frame(BotWire.control(BotWire.ERROR), e);
+            own.flushAsked = true;
             wake.signalAll();
         } finally {
             lock.unlock();
@@ -351,8 +455,22 @@ final class BotLink {
 
     /** The socket closed: the reader ends, and with it the link. */
     void kill() {
+        end(-1);
+    }
+
+    /** Ended in order for {@code why}, the wire's close saying {@code status}: the reader ends, and with it the link. */
+    private void end(String why, int status) {
+        endedBy(why);
+        end(status);
+    }
+
+    private void end(int status) {
         dead = true;
-        pipe.close();
+        if (status < 0) {
+            pipe.close();
+        } else {
+            pipe.close(status);
+        }
         lock.lock();
         try {
             wake.signalAll();
@@ -381,7 +499,7 @@ final class BotLink {
         held.sort(Map.Entry.comparingByKey());
         channels.clear();
         for (Map.Entry<Integer, BotChannel> e : held) {
-            e.getValue().detach(this);
+            e.getValue().detach(this, false);
         }
         transport.linkLost(this);
         long now = System.nanoTime();
@@ -394,22 +512,26 @@ final class BotLink {
 
     // ---- writing ----
 
-    /** A control frame, in order with every DATA frame before it. */
-    void control(int type, BotWire.Out body) {
+    /** A control frame in {@code w}'s batch, or the link's own for null, in order with every frame before it there. */
+    void control(BotTransport.World w, int type, BotWire.Out body) {
         lock.lock();
         try {
             if (dead) {
                 return;
             }
-            pending.frame(BotWire.control(type), body);
-            queued();
+            Pending p = w == null ? own : pending(w);
+            if (p.out.size() == 0) {
+                p.first = System.nanoTime();
+            }
+            p.out.frame(BotWire.control(type), body);
+            queued(p);
         } finally {
             lock.unlock();
         }
     }
 
-    void opened(int channel, int status, int code, int retryAfterMs) {
-        control(BotWire.OPENED, new BotWire.Out(16).uv(channel).u8(status).u8(code).uv(retryAfterMs));
+    void opened(BotTransport.World w, int channel, int status, int code, int retryAfterMs) {
+        control(w, BotWire.OPENED, new BotWire.Out(16).uv(channel).u8(status).u8(code).uv(retryAfterMs));
     }
 
     /** {@code c}'s bytes as DATA on {@code channel}; past a socket's 4 MiB queued, the channel dropped instead. Under {@code c}. */
@@ -420,9 +542,13 @@ final class BotLink {
             if (dead) {
                 return;
             }
-            if (c.queuedOn != this || c.queuedBatch != seq) {
+            Pending p = pending(c.world);
+            if (p.out.size() == 0) {
+                p.first = System.nanoTime();
+            }
+            if (c.queuedOn != this || c.queuedBatch != p.generation) {
                 c.queuedOn = this;
-                c.queuedBatch = seq;
+                c.queuedBatch = p.generation;
                 c.queuedBytes = 0;
             }
             c.queuedBytes += len;
@@ -434,37 +560,44 @@ final class BotLink {
                 drop = channels.remove(channel, c);
             }
             if (drop) {
-                int dropped = pending.dropData(channel);
+                int dropped = p.out.dropData(channel);
                 transport.log.accept("bot link " + id + " from " + host + " channel " + channel + ": " + c.queuedBytes + " bytes queued, past "
                         + SocketTransport.MAX_QUEUED + ": dropped as lost, " + dropped + " bytes with it");
                 c.queuedBytes = 0;
-                pending.frame(BotWire.control(BotWire.CLOSED), new BotWire.Out(8).uv(channel).u8(BotWire.LINK_RULES));
+                p.out.frame(BotWire.control(BotWire.CLOSED), new BotWire.Out(8).uv(channel).u8(BotWire.LINK_RULES));
             } else {
-                pending.data(channel, b, off, len);
+                p.out.data(channel, b, off, len);
             }
-            queued();
+            queued(p);
         } finally {
             lock.unlock();
         }
         if (drop) {
-            c.detach(this);
+            c.detach(this, false);
         }
     }
 
-    private void queued() {
-        if (firstPending == 0) {
-            firstPending = System.nanoTime();
+    /** {@code p} written to; the writer woken for its first frame. Under {@link #lock}. */
+    private void queued(Pending p) {
+        if (!p.woke) {
+            p.woke = true;
             wake.signalAll();
         }
-        if (pending.size() > queuePeak) {
-            queuePeak = pending.size();
+        long waiting = waiting();
+        if (waiting > queuePeak) {
+            queuePeak = waiting;
         }
         long bound = Math.max(4L << 20, (long) transport.settings.queueKibPerPlayer() * 1024 * channels.size());
-        if (pending.size() > bound && !dead) {
+        if (waiting > bound && !dead) {
             // A link's worth of U7's bound: the link goes, every channel as lost.
-            endedBy(pending.size() + " bytes queued, past " + bound + ": dropped");
+            endedBy(waiting + " bytes queued, past " + bound + ": dropped");
             dead = true;
-            pending.reset();
+            own.out.reset();
+            for (Pending x : byWorld) {
+                if (x != null) {
+                    x.out.reset();
+                }
+            }
             Thread.ofVirtual().start(() -> {
                 pipe.close();
                 lost();
@@ -472,12 +605,12 @@ final class BotLink {
         }
     }
 
-    /** The world's flush point: what is pending goes as one batch. */
-    void flushPoint() {
+    /** {@code w}'s flush point: what waits of it goes as one batch. */
+    void flushPoint(BotTransport.World w) {
         lock.lock();
         try {
-            if (pending.size() > 0) {
-                flushAsked = true;
+            if (w.slot < byWorld.length && byWorld[w.slot] != null && byWorld[w.slot].world == w && byWorld[w.slot].out.size() > 0) {
+                byWorld[w.slot].flushAsked = true;
                 wake.signalAll();
             }
         } finally {
@@ -485,8 +618,34 @@ final class BotLink {
         }
     }
 
-    private void flushNow() {
-        flushPoint();
+    /**
+     * The buffer to write next: the link's own first, then the worlds' in slot order; null for none due. Under {@link
+     * #lock}.
+     */
+    private Pending due(long now) {
+        if (own.due(now)) {
+            return own;
+        }
+        for (Pending p : byWorld) {
+            if (p != null && p.due(now)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** How long until a buffer not yet due is due by its 5 ms, at least 1 ms; {@code otherwise} with none waiting. */
+    private long untilDue(long now, long otherwise) {
+        long least = Long.MAX_VALUE;
+        if (own.out.size() > 0) {
+            least = BETWEEN_TICKS_NANOS - (now - own.first);
+        }
+        for (Pending p : byWorld) {
+            if (p != null && p.out.size() > 0) {
+                least = Math.min(least, BETWEEN_TICKS_NANOS - (now - p.first));
+            }
+        }
+        return least == Long.MAX_VALUE ? otherwise : Math.max(least, 1_000_000);
     }
 
     private void writeLoop() {
@@ -498,31 +657,35 @@ final class BotLink {
                 int plain;
                 lock.lock();
                 try {
+                    Pending p;
                     while (true) {
                         if (dead) {
                             return;
                         }
                         long now = System.nanoTime();
-                        if (pending.size() > 0 && (flushAsked || !transport.inTick() && now - firstPending >= BETWEEN_TICKS_NANOS)) {
+                        p = due(now);
+                        if (p != null) {
                             break;
                         }
-                        if (pending.size() == 0 && welcomed && now - lastSent >= heartbeat) {
-                            pending.frame(BotWire.control(BotWire.PING), new BotWire.Out(10).uv(now & 0x7FFFFFFF));
+                        if (waiting() == 0 && welcomed && now - lastSent >= heartbeat) {
+                            own.out.frame(BotWire.control(BotWire.PING), new BotWire.Out(10).uv(now & 0x7FFFFFFF));
+                            p = own;
                             break;
                         }
-                        long waitNanos = pending.size() > 0 ? Math.max(BETWEEN_TICKS_NANOS - (now - firstPending), 1_000_000)
-                                : heartbeat - (now - lastSent);
+                        long waitNanos = untilDue(now, heartbeat - (now - lastSent));
                         var _ = wake.await(Math.max(1, TimeUnit.NANOSECONDS.toMillis(waitNanos)), TimeUnit.MILLISECONDS);
                     }
-                    pending.frame(BotWire.control(BotWire.BATCH), new BotWire.Out(10).uv(seq++));
-                    out = pending;
-                    pending = spare;
+                    p.out.frame(BotWire.control(BotWire.BATCH), new BotWire.Out(10).uv(seq++));
+                    out = p.out;
+                    p.out = spare;
                     spare = out;
-                    firstPending = 0;
-                    flushAsked = false;
-                    closeAfter = failing;
-                    plain = zstdOn ? plainUntil : -1;
-                    plainUntil = 0;
+                    p.flushAsked = false;
+                    p.woke = false;
+                    p.generation++;
+                    // An ERROR is the link's last frame, in its own buffer.
+                    closeAfter = failing && p == own;
+                    plain = zstdOn ? p.plainUntil : -1;
+                    p.plainUntil = 0;
                     lastSent = System.nanoTime();
                 } finally {
                     lock.unlock();
@@ -568,7 +731,7 @@ final class BotLink {
                     }
                 }
                 if (closeAfter) {
-                    kill("its ERROR written");
+                    end("its ERROR written", failCode == BotWire.STOPPING ? WebSocketWire.GOING_AWAY : WebSocketWire.NORMAL);
                     return;
                 }
             }
@@ -579,7 +742,7 @@ final class BotLink {
             kill("the writer interrupted");
         } catch (RuntimeException | Error e) {
             // Whatever ends the writer ends the link: a link that reads on and never writes holds its players unseen.
-            kill("the writer failed: " + e);
+            end("the writer failed: " + e, WebSocketWire.INTERNAL_ERROR);
             throw e;
         } finally {
             if (zstd != null) {

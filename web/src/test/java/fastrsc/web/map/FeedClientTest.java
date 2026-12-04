@@ -175,7 +175,7 @@ class FeedClientTest {
         List<byte[]> golden = GoldenFramesTest.goldenBinary();
         byte[] hello = golden.getFirst().clone();
         assertEquals(WorldWire.HELLO, hello[1], "a length, then the hello");
-        hello[2] = (byte) (WorldWire.DETAILS_FORMAT + 1);
+        hello[2] = (byte) (WorldWire.FORMAT + 1);
         List<byte[]> frames = new java.util.ArrayList<>(golden);
         frames.set(0, hello);
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 4);
@@ -196,9 +196,8 @@ class FeedClientTest {
             Thread.sleep(20);
         }
         assertEquals(
-                "the feed's frames are of format " + (WorldWire.DETAILS_FORMAT + 1) + "; this map service reads formats "
-                        + WorldWire.OLDEST_FORMAT + " to " + WorldWire.DETAILS_FORMAT
-                        + " only, so it reads none of them: upgrade the map service",
+                "the feed's frames are of format " + (WorldWire.FORMAT + 1) + "; this map service reads format "
+                        + WorldWire.FORMAT + " only, so it reads none of them: run the map service and the worlds of one build",
                 client.lastError());
         assertEquals(0, w.count("players"));
         assertTrue(!w.live());

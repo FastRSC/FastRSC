@@ -5,7 +5,7 @@ import {ApiError, checkName, createAccount, type Me, type Realm} from "./api";
 import {CharacterDetail} from "./CharacterDetail";
 import {NAME_REASONS, NO_PUBLIC_ADDRESS} from "./content";
 import {PageIcon} from "./icons";
-import {ago, filterRows, nextAccount, playHref, rows, sanction, type CharSort, type Row} from "./logic";
+import {ago, filterRows, nextAccount, playHref, rows, sameName, sanction, type CharSort, type Row} from "./logic";
 import {num} from "./numbers";
 import {follow, navigate} from "./router";
 import {useNow} from "./useData";
@@ -157,7 +157,7 @@ const SORTS: {key: CharSort; label: string}[] = [
 
 /**
  * The user's characters in the play page's realm, the page's lower half (`#characters`): one table of every account's
- * character there, searched, filtered by online and sorted; a character's detail beside it (`?c=<id>`
+ * character there, searched, filtered by online and sorted; a character's detail beside it (`?c=<account name>`
  * on the play page, `base`), or in its place on a phone.
  */
 export function Characters({
@@ -177,7 +177,8 @@ export function Characters({
     base: string;
     /** The realm the play page shows: the table's. */
     realm: string;
-    open: number | null;
+    /** The account whose character in the realm is open, its name in any case. */
+    open: string | null;
     /** An account just made, highlighted, the table's search, filter and sort reset to show it. */
     made?: string | null;
     /** The world the play page shows, which a row's Play logs its character in to. */
@@ -232,7 +233,7 @@ export function Characters({
     const all = rows(me.user.accounts);
     const here = all.filter((c) => c.realm === realm);
     const list = filterRows(here, q, online, by);
-    const selected = open == null ? null : (all.find((c) => c.id === open) ?? null);
+    const selected = open == null ? null : (here.find((c) => sameName(c.account, open)) ?? null);
     useEffect(() => {
         if (fresh == null) return;
         document.querySelector(".ch-row.fresh")?.scrollIntoView({block: "nearest"});
@@ -309,11 +310,15 @@ export function Characters({
                                     key={c.key}
                                     className={
                                         "ch-row" +
-                                        (selected?.id === c.id ? " on" : "") +
+                                        (selected?.key === c.key ? " on" : "") +
                                         (fresh === c.account ? " fresh" : "")
                                     }
                                 >
-                                    <a className="ch-open" href={`${base}?c=${c.id}#characters`} onClick={follow}>
+                                    <a
+                                        className="ch-open"
+                                        href={`${base}?c=${encodeURIComponent(c.account)}#characters`}
+                                        onClick={follow}
+                                    >
                                         <span className="ch-name">{c.account}</span>
                                         <span className="num r">{c.combatLevel}</span>
                                         <span className="num r">{num(c.totalLevel)}</span>
@@ -330,7 +335,7 @@ export function Characters({
                                     </a>
                                     <a
                                         className="btn sm icon primary ch-play"
-                                        href={playHref(world, c.id)}
+                                        href={playHref(world, c.account)}
                                         onClick={follow}
                                         aria-label={`Play ${c.account}`}
                                     >

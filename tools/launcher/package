@@ -119,7 +119,7 @@ launcher_program() {
 
 cfg() {
   local sep=$1
-  printf '[Application]\napp.classpath=$APPDIR%sfastrsc-launcher.jar\napp.mainclass=fastrsc.launcher.Main\n\n[JavaOptions]\njava-options=-Djpackage.app-version=%s\n' \
+  printf '[Application]\napp.classpath=$APPDIR%sfastrsc-launcher.jar\napp.mainclass=fastrsc.launcher.Main\n\n[JavaOptions]\njava-options=-Djpackage.app-version=%s\njava-options=--enable-native-access=ALL-UNNAMED\n' \
     "$sep" "$VERSION"
 }
 

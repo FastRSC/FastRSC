@@ -25,8 +25,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The client pointers of the example deployment in {@code deploy/} (docs/deploy.md), on a data root of upstream's
- * {@code connections.conf} and a fresh pair: every world for the custom client, authentic's alone for the authentic
- * clients, as Cabbage's {@code custom_sprites} refuses them; no web client without TLS files.
+ * {@code connections.conf} and a fresh pair: every world for the custom client, Radium's alone for the authentic
+ * clients, as Coleslaw's {@code custom_sprites} refuses them; no web client without TLS files.
  */
 class ClientPointerToolTest {
 
@@ -63,7 +63,7 @@ class ClientPointerToolTest {
 
     private List<ClientPointerTool.Target> examples(String extra) throws Exception {
         List<DeploymentConfig.World> worlds = new ArrayList<>();
-        for (String realm : List.of("authentic", "cabbage")) {
+        for (String realm : List.of("radium", "kimchi")) {
             worlds.addAll(ClientPointerTool.read(example(realm, extra)).worlds());
         }
         return ClientPointerTool.targets(worlds);
@@ -106,13 +106,13 @@ class ClientPointerToolTest {
         String launcher = Files.readString(out.resolve("launcher.txt"));
         assertTrue(launcher.contains("ConfigCreator.java:33-70"), launcher);
         assertTrue(launcher.contains("\n1      43591  -          yes                any version\n"), launcher);
-        assertTrue(launcher.contains("\n1005   43605  -          no                 version 10010\n"), launcher);
+        assertTrue(launcher.contains("\n1005   43605  -          no                 any version\n"), launcher);
     }
 
     @Test
     void a_world_with_its_tls_files_has_the_web_clients() throws Exception {
         Path out = dir.resolve("out");
-        String tls = "\nrealm.authentic.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
+        String tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
                 + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem\n";
         ClientPointerTool.write(HOST, examples(tls), out);
         String web = Files.readString(out.resolve("web.txt"));
@@ -127,11 +127,11 @@ class ClientPointerToolTest {
     @Test
     void a_world_served_on_a_path_of_its_own_is_that_path_on_the_pages_origin() throws Exception {
         Path out = dir.resolve("out");
-        String tls = "\nrealm.authentic.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
-                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, ws_server_path=/ws/authentic\n";
+        String tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
+                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, ws_server_path=/ws/radium\n";
         ClientPointerTool.write(HOST, examples(tls), out);
         String web = Files.readString(out.resolve("web.txt"));
-        assertTrue(web.contains("\n1 /ws/authentic\n"), web);
+        assertTrue(web.contains("\n1 /ws/radium\n"), web);
         assertTrue(web.contains("# 1001: no WebSocket listener\n"), web);
     }
 
@@ -154,8 +154,8 @@ class ClientPointerToolTest {
         assertThrows(FileAlreadyExistsException.class, () -> ClientPointerTool.write(HOST, examples(""), out));
         assertEquals("kept\n", Files.readString(out.resolve("web.txt")));
 
-        List<DeploymentConfig.World> twice = new ArrayList<>(ClientPointerTool.read(example("authentic", "")).worlds());
-        twice.addAll(ClientPointerTool.read(example("authentic", "")).worlds());
+        List<DeploymentConfig.World> twice = new ArrayList<>(ClientPointerTool.read(example("radium", "")).worlds());
+        twice.addAll(ClientPointerTool.read(example("radium", "")).worlds());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> ClientPointerTool.targets(twice));
         assertEquals("world 1 is in two of the files", e.getMessage());
     }

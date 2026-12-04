@@ -67,13 +67,13 @@ class UsersOnRunningWorldsTest {
             users.createAccount(in.user(), "Arya", "10.0.0.1");
             users.createAccount(in.user(), "Brienne", "10.0.0.1");
             assertEquals(3, loginOnce(port, "Arya", "firstpass", keys), "no game password set yet: no login matches");
-            users.setGamePassword(in.user(), "firstpass", null);
+            op.accounts().setPassword("Arya", "firstpass");
 
             assertEquals(64, loginOnce(port, "Arya", "firstpass", keys) & 0x7f, "the user's password logs in its account");
             assertEquals(64, loginOnce(port, "Brienne", "firstpass", keys) & 0x7f, "and every other account of theirs");
             assertEquals(64, loginOnce(port, "Arya", "firstpass", keys) & 0x7f, "again, from the login cache");
 
-            users.setGamePassword(in.user(), "secondpass", null);
+            op.accounts().setPassword("Arya", "secondpass");
             assertEquals(3, loginOnce(port, "Arya", "firstpass", keys), "the old password refused at the next login, cache or not");
             assertEquals(3, loginOnce(port, "Brienne", "firstpass", keys));
             assertEquals(64, loginOnce(port, "Brienne", "secondpass", keys) & 0x7f, "the new one taken");

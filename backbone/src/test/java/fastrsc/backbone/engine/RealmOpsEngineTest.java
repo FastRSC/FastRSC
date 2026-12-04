@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Three live worlds in one JVM, two of the realm {@code authentic} and one of {@code cabbage}, over real sockets:
+ * Three live worlds in one JVM, two of the realm {@code radium} and one of {@code kimchi}, over real sockets:
  * {@code max_players_per_ip} counts a host's players across its realm's worlds and answers the login past it with
  * upstream's IP_IN_USE, 6 (LoginRequest.java:248-252), while another realm and another host count their own; and the
  * JVM's metrics endpoint shows each world, its realm, the logins and their refusals by code, and its place in the
@@ -45,7 +45,7 @@ class RealmOpsEngineTest {
         DeploymentConfig.World w = Deployed.world(number, root, logs);
         Map<String, String> o = new LinkedHashMap<>(w.overrides());
         o.put("max_players_per_ip", String.valueOf(LIMIT));
-        o.put("want_pcap_logging", String.valueOf(realm.equals(Fixtures.CABBAGE)));
+        o.put("want_pcap_logging", String.valueOf(realm.equals(Fixtures.KIMCHI)));
         o.putAll(extra);
         return new DeploymentConfig.World(number, w.name(), realm, w.dataRoot(), w.conf(), o, false, w.storeLanes(), logs, w.lazyAutosaves());
     }
@@ -86,9 +86,9 @@ class RealmOpsEngineTest {
         Map<String, String> discord = Map.of("want_discord_staff_commands", "true",
                 "discord_staff_commands_webhook_url", "http://127.0.0.1:" + webhook.getAddress().getPort() + "/staff");
         DeploymentConfig config = new DeploymentConfig(Deployed.database(url), false, Fixtures.EXPIRY, Duration.ofSeconds(1),
-                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.AUTHENTIC, Fixtures.CABBAGE),
-                List.of(world(1, Fixtures.AUTHENTIC, root, logs, discord), world(2, Fixtures.AUTHENTIC, root, logs, Map.of()),
-                        world(3, Fixtures.CABBAGE, root, logs, Map.of())),
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI),
+                List.of(world(1, Fixtures.RADIUM, root, logs, discord), world(2, Fixtures.RADIUM, root, logs, Map.of()),
+                        world(3, Fixtures.KIMCHI, root, logs, Map.of())),
                 Map.of(), "off");
         List<Client> online = new ArrayList<>();
         try (Worlds worlds = Worlds.boot(config); MetricsEndpoint metrics = MetricsEndpoint.start("127.0.0.1:0")) {
@@ -105,23 +105,23 @@ class RealmOpsEngineTest {
 
                 String body = scrape(metrics.port());
                 for (String line : List.of(
-                        "fastrsc_world_info{world=\"1\",realm=\"authentic\",name=\"One\"} 1",
-                        "fastrsc_world_info{world=\"3\",realm=\"cabbage\",name=\"W3\"} 1",
-                        "fastrsc_players_online{world=\"1\",realm=\"authentic\"} 2",
-                        "fastrsc_players_online{world=\"2\",realm=\"authentic\"} 1",
-                        "fastrsc_realm_players_online{realm=\"authentic\"} 3",
-                        "fastrsc_realm_players_online{realm=\"cabbage\"} 1",
-                        "fastrsc_players_by_family{world=\"1\",realm=\"authentic\",family=\"custom\"} 2",
-                        "fastrsc_logins_total{world=\"1\",realm=\"authentic\"} 2",
-                        "fastrsc_login_refusals_total{world=\"1\",realm=\"authentic\",code=\"6\"} 1",
-                        "fastrsc_login_refusals_total{world=\"2\",realm=\"authentic\",code=\"6\"} 1",
-                        "fastrsc_connections{world=\"1\",realm=\"authentic\",transport=\"tcp\"} 2",
-                        "fastrsc_database_up{world=\"1\",realm=\"authentic\"} 1",
-                        "fastrsc_fenced{world=\"2\",realm=\"authentic\"} 0",
-                        "fastrsc_bus_lag_messages{world=\"3\",realm=\"cabbage\"} ")) {
+                        "fastrsc_world_info{world=\"1\",realm=\"radium\",name=\"One\"} 1",
+                        "fastrsc_world_info{world=\"3\",realm=\"kimchi\",name=\"W3\"} 1",
+                        "fastrsc_players_online{world=\"1\",realm=\"radium\"} 2",
+                        "fastrsc_players_online{world=\"2\",realm=\"radium\"} 1",
+                        "fastrsc_realm_players_online{realm=\"radium\"} 3",
+                        "fastrsc_realm_players_online{realm=\"kimchi\"} 1",
+                        "fastrsc_players_by_family{world=\"1\",realm=\"radium\",family=\"custom\"} 2",
+                        "fastrsc_logins_total{world=\"1\",realm=\"radium\"} 2",
+                        "fastrsc_login_refusals_total{world=\"1\",realm=\"radium\",code=\"6\"} 1",
+                        "fastrsc_login_refusals_total{world=\"2\",realm=\"radium\",code=\"6\"} 1",
+                        "fastrsc_connections{world=\"1\",realm=\"radium\",transport=\"tcp\"} 2",
+                        "fastrsc_database_up{world=\"1\",realm=\"radium\"} 1",
+                        "fastrsc_fenced{world=\"2\",realm=\"radium\"} 0",
+                        "fastrsc_bus_lag_messages{world=\"3\",realm=\"kimchi\"} ")) {
                     assertTrue(body.contains(line), line + " in\n" + body);
                 }
-                assertTrue(body.matches("(?s).*fastrsc_tick_seconds_count\\{world=\"2\",realm=\"authentic\"} [1-9].*"), body);
+                assertTrue(body.matches("(?s).*fastrsc_tick_seconds_count\\{world=\"2\",realm=\"radium\"} [1-9].*"), body);
 
                 // a1 leaves world 1: its host's count in the realm falls, and the next from it gets in on world 2.
                 Client a1 = online.removeFirst();

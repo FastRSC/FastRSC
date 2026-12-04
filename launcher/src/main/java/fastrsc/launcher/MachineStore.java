@@ -20,15 +20,15 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * The machine token on disk (docs/launcher.md §5.1): one site's token, the machine's id and label, in a properties file
+ * The machine token on disk (docs/launcher.md §5.1): one site's token and the machine's label, in a properties file
  * only its owner can read. On a POSIX system the directory is 0700 and the file 0600; on Windows the file's ACL names its
  * owner alone. A write goes to a new file in the same directory, made private before the token is in it, then moved over
  * the old one.
  */
 final class MachineStore {
 
-    /** A machine signed in: the site it is signed in to, its token, id and label. */
-    record Machine(String site, String token, long id, String label) {}
+    /** A machine signed in: the site it is signed in to, its token and label. */
+    record Machine(String site, String token, String label) {}
 
     private final Path file;
 
@@ -50,13 +50,7 @@ final class MachineStore {
         if (s == null || !s.equals(site) || token == null || token.isEmpty()) {
             return null;
         }
-        long id;
-        try {
-            id = Long.parseLong(p.getProperty("machine", "0"));
-        } catch (NumberFormatException e) {
-            id = 0;
-        }
-        return new Machine(s, token, id, p.getProperty("label", ""));
+        return new Machine(s, token, p.getProperty("label", ""));
     }
 
     void save(Machine m) throws IOException {
@@ -69,7 +63,6 @@ final class MachineStore {
             Properties p = new Properties();
             p.setProperty("site", m.site());
             p.setProperty("token", m.token());
-            p.setProperty("machine", String.valueOf(m.id()));
             p.setProperty("label", m.label());
             try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
                 p.store(w, "fastrsc launcher: this machine's sign-in. Keep it private.");

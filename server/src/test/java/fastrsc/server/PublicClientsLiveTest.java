@@ -109,7 +109,7 @@ class PublicClientsLiveTest {
         }
         try (java.sql.Connection c = java.sql.DriverManager.getConnection(database.url(), database.user(), database.password());
                 java.sql.Statement st = c.createStatement()) {
-            assertEquals(List.of("local1 0.0.0.0", "pub1 5.6.7.8"), rows(st, "SELECT username || ' ' || ip FROM login_sessions"
+            assertEquals(List.of("local1 0.0.0.0", "pub1 5.6.7.8"), rows(st, "SELECT username || ' ' || ip FROM game_session_log"
                     + " ORDER BY username"), "the login history records an operator-local session as 0.0.0.0");
             assertEquals(List.of("other1 0.0.0.0", "other1 0.0.0.0"), rows(st, "SELECT name || ' ' || ip FROM login_refusals"
                     + " ORDER BY id"), "and a login refused for its address alike");

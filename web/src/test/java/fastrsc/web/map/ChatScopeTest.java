@@ -19,9 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
  * characters' game clients was sent (the feed names them: {@link WorldWire.Chat#heard}) and every line they sent; a
  * staff member every line its group reads ({@link StaffScope}: others' private lines from an Admin up), and every line
  * of its own characters, each one in none of their characters' chat marked distant; no public line of invisible staff
- * of a senior group. A feed that names no one has
- * them estimated: a public line to every player in range ({@link FeedWorld#HEARING_TILES}, on its floor), a private
- * one to its recipient.
+ * of a senior group. A line that names no one was sent to no one, in JSON as in binary.
  */
 class ChatScopeTest {
 
@@ -84,7 +82,7 @@ class ChatScopeTest {
             "other clan*",
             "me");
 
-    /** The same lines from a feed that does not say whom each went to. */
+    /** The same lines, each naming no one it went to. */
     private static final String UNSAID = SENT.replaceAll(",\"h\":\\[[0-9,]*\\]", "");
 
     private static String player(int key, int x, int z, String name) {
@@ -185,34 +183,34 @@ class ChatScopeTest {
     }
 
     @Test
-    void aFeedThatNamesNoOneHasTheLinesEstimated() throws Exception {
+    void aLineThatNamesNoOneReachedNoOne() throws Exception {
         Feed f = new Feed();
         Viewer staff = join(f, "staff", ViewScope.staff(ViewScope.EVERYTHING, Set.of("Alpha")));
         f.frame("," + UNSAID);
         staff.next("world");
         assertEquals(
                 List.of(
-                        "near",
-                        "blocked",
+                        "near*",
+                        "blocked*",
                         "upstairs*",
                         "mine",
-                        "to me",
+                        "to me*",
                         "psst*",
-                        "refused",
+                        "refused*",
                         "everyone*",
                         "ignored*",
                         "clan meet*",
                         "other clan*",
                         "me"),
                 texts(staff.next("chat").get("lines")),
-                "public lines in range, private ones to their recipient, global and clan ones to no one");
+                "only Alpha's own lines are in its chat");
         Viewer carol = new Viewer(true);
         f.hub.join(carol.client, "carol", ViewScope.owner(ViewScope.PUBLIC, Set.of("carol")), WorldHub.FIRST);
         carol.next("world");
         assertEquals(
-                List.of("near", "blocked", "mine", "to me", "psst", "everyone", "other clan"),
+                List.of("to me", "everyone", "other clan"),
                 texts(carol.next("chat-history").get("lines")),
-                "Bravo's lines from a tile off, Alpha's from 12 and 12 off not");
+                "Carol's own lines alone");
     }
 
     @Test

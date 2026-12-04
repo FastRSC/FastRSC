@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Where a world's login history goes (V6__login_history.sql): its sessions' opens into {@code login_sessions}, their
+ * Where a world's login history goes (V6__login_history.sql): its sessions' opens into {@code game_session_log}, their
  * closes onto those rows, and its refused logins into {@code login_refusals}, a batch in one transaction on a connection
  * that commits without waiting for the flush. A session opened and closed in the same batch is one insert. No row is
  * refused for what it holds (docs/schema.md §2.1, rule 5): text loses its NUL characters, and an address that is not a
@@ -30,11 +30,11 @@ public final class LoginHistoryRows {
      * The insert's values: the character's account taken from its row, so a character no row has (deleted since) leaves
      * no session. A session written already (a batch asked again after its commit's answer was lost) is left as it is.
      */
-    private static final String INSERT_SESSION = "INSERT INTO login_sessions (" + SESSION_COLUMNS + ", user_id) SELECT ?, ?, ?, ?, ?,"
+    private static final String INSERT_SESSION = "INSERT INTO game_session_log (" + SESSION_COLUMNS + ", user_id) SELECT ?, ?, ?, ?, ?,"
             + " ch.account_id, ch.id, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::session_end, ?, ?,"
             + " ?, ?, ?, ?, ?, ?, a.user_id FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE ch.id = ?"
             + " ON CONFLICT (instance, seq, login_ms) DO NOTHING";
-    private static final String CLOSE_SESSION = "UPDATE login_sessions SET logout_ms = greatest(login_ms, ?),"
+    private static final String CLOSE_SESSION = "UPDATE game_session_log SET logout_ms = greatest(login_ms, ?),"
             + " logout_reason = ?::session_end, logout_detail = ?, logout_estimated = false, logout_x = ?, logout_y = ?,"
             + " logout_combat = ?, logout_total = ?, logout_coins = ?, logout_wealth = ?, logout_played_ms = ?"
             + " WHERE instance = ? AND seq = ? AND login_ms = ?";

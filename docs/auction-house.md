@@ -2,7 +2,7 @@
 
 The user's requirement (2026-11-19): "The AH needs to be accessible from each cabbage world, and is shared between all
 worlds. I'd expect it to just have its own database or something like that, which all worlds connect to." It is
-Cabbage's house: the authentic realm has none (`deploy/authentic.conf`, `spawn_auction_npcs: false`). The first rule:
+Cabbage's house: the Radium realm has none (`deploy/radium.conf`, `spawn_auction_npcs: false`). The first rule:
 the house is no vector for duplicates or lost items. Paths are relative to the repo; `S/` is
 `server/src/main/java/fastrsc/server/`, `B/` `backbone/src/main/java/fastrsc/backbone/`. Upstream cites `File.java:line`
 at `273e630b6`; the market's tasks are in `content/market/task/`.
@@ -127,12 +127,12 @@ listings and claims go into the shared house under the book's ids, announced on 
 pass (`MarketRows`, `marketJoint`, `Joint.market`) give way to the operations above.
 
 **The importer** carries into the shared house by default (`D-import-auctions`). A realm whose conf has no auction house
-(`spawn_auction_npcs` off, the authentic realm's) takes a carried account's rows into its bank, as `import_market = bank`
+(`spawn_auction_npcs` off, the Radium realm's) takes a carried account's rows into its bank, as `import_market = bank`
 does, and says so. Only a source with the house's add-on tables holds such rows: a Coleslaw or Cabbage database (MySQL
-or SQLite) or a website export of one. The authentic realm's sources run without the house: a real Uranium export has
+or SQLite) or a website export of one. The Radium realm's sources run without the house: a real Uranium export has
 none of its tables (`docs/backbone.md`, Real exports), and Preservation's conf has it off (preservation.conf:179), where
 upstream's market is null. With `deploy/import.properties`' map, none reaches the bank case; it guards a Cabbage source
-mapped to the authentic realm.
+mapped to the Radium realm.
 
 ## 5. Outages and a world's death
 

@@ -1,11 +1,12 @@
 module plutonium
 
-go 1.23
+go 1.21.0
+
+toolchain go1.22.4
 
 require github.com/go-python/gpython v0.2.1-0.20250704170033-bbe47265af95
 
 require (
-	github.com/coder/websocket v1.8.15
 	github.com/olekukonko/tablewriter v0.0.5
 	github.com/pelletier/go-toml/v2 v2.2.3
 )

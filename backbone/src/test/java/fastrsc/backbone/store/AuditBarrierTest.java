@@ -40,7 +40,7 @@ class AuditBarrierTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "audit barrier test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
         store = new PgCharacterStore(one, Fixtures.defaults(), 4);
     }
 

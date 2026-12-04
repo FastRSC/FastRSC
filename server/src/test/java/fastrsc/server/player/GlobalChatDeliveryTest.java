@@ -226,14 +226,11 @@ class GlobalChatDeliveryTest {
         }
         p.cache.put("accepted_global_rules", true);
         switch (r.nextInt(20)) {
-            case 0 -> p.cache.put("mute_expires", -1L);
-            case 1 -> p.cache.put("mute_expires", world.wallTime() + 3_600_000L);
-            case 2 -> {
-                p.cache.put("mute_expires", -1L);
-                p.cache.put("shadow_mute", true);
-            }
-            case 3 -> p.cache.put("global_mute", -1L);
-            case 4 -> p.cache.put("global_mute", world.wallTime() + 3_600_000L);
+            case 0 -> p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, -1L);
+            case 1 -> p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, world.wallTime() + 3_600_000L);
+            case 2 -> p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, -1L).with(fastrsc.server.persist.CharacterStore.Flag.SHADOW_MUTE, true);
+            case 3 -> p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, -1L);
+            case 4 -> p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, world.wallTime() + 3_600_000L);
             default -> {}
         }
         return p;

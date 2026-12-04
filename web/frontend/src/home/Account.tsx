@@ -1,89 +1,18 @@
 import {useState} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {
-    ApiError,
     fetchHistory,
     fetchSessions,
     logout,
     logoutEverywhere,
     revokeLauncherSession,
     revokeWebSession,
-    setGamePassword,
     type Me,
 } from "./api";
 import {PageIcon} from "./icons";
-import {boot} from "./boot";
 import {nameWidth, Sk, skRows} from "./Skeleton";
 import {browserName, lasted, sanction, sinceUse} from "./logic";
 import {useNow, useOnce} from "./useData";
-
-/** The game password, set or changed: 4 to 20 characters, as registration takes it. */
-function GamePassword({me, onChanged}: {me: Me; onChanged: () => void}) {
-    const [editing, setEditing] = useState(false);
-    const [pw, setPw] = useState("");
-    const [state, setState] = useState<{busy: boolean; error: string | null}>({busy: false, error: null});
-    const viaPassword = me.session.via === "password";
-    const submit = () => {
-        setState({busy: true, error: null});
-        setGamePassword(pw).then(
-            () => {
-                setState({busy: false, error: null});
-                setEditing(false);
-                setPw("");
-                onChanged();
-            },
-            (e: unknown) => setState({busy: false, error: e instanceof ApiError ? e.message : "not set"}),
-        );
-    };
-    return (
-        <div className="ac-row">
-            <PageIcon name="key" />
-            <span className="grow">Game password</span>
-            {!editing ? (
-                <>
-                    <span className={me.user.gamePassword ? "ok" : "muted"}>
-                        {me.user.gamePassword ? <Icon name="check" size={14} /> : "—"}
-                    </span>
-                    <button type="button" className="btn sm" disabled={viaPassword} onClick={() => setEditing(true)}>
-                        {me.user.gamePassword ? "Change" : "Set"}
-                    </button>
-                </>
-            ) : (
-                <form
-                    className="ac-pw"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        submit();
-                    }}
-                >
-                    <label className="field">
-                        <input
-                            type="password"
-                            value={pw}
-                            minLength={4}
-                            maxLength={20}
-                            autoComplete="new-password"
-                            placeholder="New"
-                            onChange={(e) => setPw(e.target.value)}
-                        />
-                    </label>
-                    <button type="submit" className="btn sm primary" disabled={state.busy || pw.length < 4}>
-                        Save
-                    </button>
-                    <button
-                        type="button"
-                        className="btn sm ghost"
-                        aria-label="Cancel"
-                        onClick={() => setEditing(false)}
-                    >
-                        <Icon name="x" size={14} />
-                    </button>
-                    {state.error && <span className="ac-error">{state.error}</span>}
-                </form>
-            )}
-        </div>
-    );
-}
 
 /** The Sessions card's rows while they are still to come: this browser's, then one with its Revoke. */
 function SessionsToCome() {
@@ -227,8 +156,8 @@ function Sessions({now, ending, setEnding}: {now: number; ending: boolean; setEn
     );
 }
 
-/** The user's account settings: the game password, the linked logins, their sessions, and the game's login history. */
-export function Account({me, onChanged}: {me: Me; onChanged: () => void}) {
+/** The user's account settings: the linked logins, their sessions, and the game's login history. */
+export function Account({me}: {me: Me}) {
     const now = useNow(30_000);
     const history = useOnce(fetchHistory);
     const [ending, setEnding] = useState(false);
@@ -245,9 +174,8 @@ export function Account({me, onChanged}: {me: Me; onChanged: () => void}) {
             )}
             <section className="card ac-card">
                 <h2 className="card-title">Account</h2>
-                {(boot()?.site.gamePasswords ?? true) && <GamePassword me={me} onChanged={onChanged} />}
                 {me.user.logins.map((l) => (
-                    <div key={l.id} className="ac-row">
+                    <div key={`${l.provider}:${l.subject}`} className="ac-row">
                         <PageIcon name={l.provider === "discord" ? "discord" : "key"} />
                         <span className="grow">{l.provider === "discord" ? "Discord" : l.provider}</span>
                         <span className="muted">{l.displayName || l.username}</span>

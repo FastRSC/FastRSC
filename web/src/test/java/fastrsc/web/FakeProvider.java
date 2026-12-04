@@ -21,7 +21,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * {@code identify} at the authorization URL the website sent the browser to (its state, redirect URI and PKCE challenge
  * kept with the code), {@link #deny} the person refusing; {@code POST /token} takes a code once, checking the client's
  * Basic credentials, the redirect URI and the PKCE verifier against the challenge, and {@code GET /users/@me} answers the
- * bearer's user object. Each refusal is kept in {@link #refusals}.
+ * bearer's user object. Each refusal is kept in {@link #refusals}. For a person at a browser (the hosts, the {@code e2e/}
+ * checks), {@code GET /authorize} lists the people {@link #offer}ed, each a link that grants as them ({@code as=<name>})
+ * and sends the browser to the redirect URI; with {@code path} as well it answers the callback's path as text instead,
+ * for a website reached at an address of its own.
  */
 final class FakeProvider implements AutoCloseable {
 
@@ -34,6 +37,7 @@ final class FakeProvider implements AutoCloseable {
     private final Map<String, Code> codes = new ConcurrentHashMap<>();
     private final Map<String, String> tokens = new ConcurrentHashMap<>();
     private final Map<String, String[]> people = new ConcurrentHashMap<>();
+    private final Map<String, String> offered = new ConcurrentHashMap<>();
     final List<String> refusals = new CopyOnWriteArrayList<>();
     final List<String> scopes = new CopyOnWriteArrayList<>();
 
@@ -41,6 +45,7 @@ final class FakeProvider implements AutoCloseable {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/token", this::token);
         server.createContext("/users/@me", this::user);
+        server.createContext("/authorize", this::authorize);
         server.start();
     }
 
@@ -62,6 +67,48 @@ final class FakeProvider implements AutoCloseable {
         String code = "code-" + OAuth.nonce();
         codes.put(code, new Code(subject, username, display, q.getOrDefault("code_challenge", ""), q.get("redirect_uri")));
         return callback(q, "code=" + code + "&state=" + enc(q.get("state")));
+    }
+
+    /** {@code name}, Discord's {@code subject}, among the people {@code GET /authorize} offers to grant as. */
+    FakeProvider offer(String name, String subject) {
+        offered.put(name, subject);
+        return this;
+    }
+
+    private void authorize(HttpExchange x) throws IOException {
+        Map<String, String> q = query(x.getRequestURI());
+        String as = q.get("as");
+        if (as == null) {
+            StringBuilder page = new StringBuilder("<!doctype html><title>Authorize</title><ul>");
+            for (String name : offered.keySet().stream().sorted().toList()) {
+                page.append("<li><a data-as=\"").append(name).append("\" href=\"/authorize?").append(x.getRequestURI().getRawQuery())
+                        .append("&amp;as=").append(enc(name)).append("\">").append(name).append("</a>");
+            }
+            byte[] b = page.append("</ul>").toString().getBytes(StandardCharsets.UTF_8);
+            x.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+            x.sendResponseHeaders(200, b.length);
+            x.getResponseBody().write(b);
+            x.close();
+            return;
+        }
+        String subject = offered.get(as);
+        if (subject == null) {
+            send(x, 404, "{}");
+            return;
+        }
+        String path = grant(x.getRequestURI(), subject, as.toLowerCase(java.util.Locale.ROOT), as);
+        if (q.containsKey("path")) {
+            byte[] b = path.getBytes(StandardCharsets.UTF_8);
+            x.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+            x.sendResponseHeaders(200, b.length);
+            x.getResponseBody().write(b);
+            x.close();
+            return;
+        }
+        URI r = URI.create(q.get("redirect_uri"));
+        x.getResponseHeaders().set("Location", r.getScheme() + "://" + r.getRawAuthority() + path);
+        x.sendResponseHeaders(302, -1);
+        x.close();
     }
 
     /** The person refuses the grant. */

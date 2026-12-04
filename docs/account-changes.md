@@ -110,8 +110,8 @@ Readers that join on `characters.group_id` today, all of which move to the ident
 
 ## 3. The windows today
 
-Durations: an autosave is 300 s on the authentic realm (`deploy/authentic.conf:29`) and 60 s on cabbage
-(`deploy/cabbage.conf:30`).
+Durations: an autosave is 300 s on the Radium realm (`deploy/radium.conf:29`) and 240 s on cabbage
+(`deploy/kimchi.conf:29`).
 
 | Item | Stale reads | Lost writes |
 |---|---|---|
@@ -163,8 +163,8 @@ keep their order, and outages are waited out as saves are):
 5. The notification, posted within the transaction (`postWithin`, `docs/backbone.md`, Messaging), so it is on the bus
    exactly when the change commits.
 
-**On the issuing world, when the target is here**, content's upstream path runs unchanged: `setGroupID`, the cache's
-mute keys, the kick, the lines. These are the in-play effects, at once, as upstream's. The facade then queues the account
+**On the issuing world, when the target is here**, content's upstream path runs unchanged: `setGroupID`, the
+mutes (the facade's setters, into the player's `flags`), the kick, the lines. These are the in-play effects, at once, as upstream's. The facade then queues the account
 change; it does not wait for it. The player's copy is marked *pending* until the world reads its own notification back.
 
 **When the target is not here**, the account change is queued, and nothing applies here but the indexes. A target
@@ -196,7 +196,7 @@ sender reads its own back in the bus's order. The body:
   its save.
 - **The holding world** applies the snapshot to its player when the version is higher:
   - the group, as `setGroupID` does: the field, the appearance flag, `socialsChanged`;
-  - the mute keys into the cache at their places;
+  - the user's flags (the mutes, `map_hidden`) into the player's `flags`;
   - the kick when the epoch is the player's (§4.4);
   - the effects' lines.
   A player whose own world has a change in flight (*pending*) takes nothing until its own notification is back, then
@@ -220,12 +220,12 @@ A kick has no stored state. It targets the identity's session:
 ### 4.5 The save never writes account state
 
 By construction, not by version checks:
-- The save's head row has no group. The mute keys are left out of the cache rows it writes, and out of the store's
-  image it diffs against.
-- **The in-play copy is where content reads today**, so content and the engine are unchanged: `p.groupId`, and the
-  three keys in `p.cache`.
-  - The login puts them there from the account snapshot its claim read, at the places the cache rows' load gives them
-    today, so the cache's iteration order (`::getcache`, the facade's hash order) is unchanged.
+- The save's head row has no group. The user's flags are no cache keys: they are columns of the user's row
+  (`CharacterStore.UserFlags`), and a key of the play's cache named as one (`::setcachekey`) is left out of the cache
+  rows a save writes (D-user-flags).
+- **The in-play copy is where content reads**: `p.groupId`, and the user's flags in `p.flags`, which the facade's mute
+  getters and setters (`getMuteExpires`, `isGlobalMuted`, `setShadowMute`, `setMapHidden`) read and write.
+  - The login puts them there from the account snapshot its claim read.
   - The issuing world's command and the notifications change them; nothing else does.
 - **Friends and ignores** stay the holder's to write, entry by entry (keyed by the friend's hash) rather than whole
   lists, so a save writes only the entries its player changed. A rename's change to another identity's entry is never
@@ -236,8 +236,8 @@ By construction, not by version checks:
   "the account's news to the other worlds" (`docs/item-integrity.md` §13, Saving) goes away, because no save carries
   account news any more. The deferred rename stays: upstream renames at the logout's save.
 - **SAVED** (`docs/engine-skeleton.md`) loads each stored character offline and digests it. That load reads the
-  identity's rank and mutes into the digest's group and cache, as upstream's `players` and `player_cache` rows hold
-  them. `saved()` waits for the account lanes as it waits for the saves.
+  identity's rank and mutes into the digest's group and cache (`PlayerFields`, the mutes as the cache entries upstream's
+  `player_cache` rows are), as upstream's `players` and `player_cache` rows hold them. `saved()` waits for the account lanes as it waits for the saves.
 
 ### 4.6 Ordering and idempotence
 

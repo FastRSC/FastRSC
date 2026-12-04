@@ -14,8 +14,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// CheckResultTest and ItemWritesTest read the compiled main classes of the engine, the world image, the content API,
-// the plugins and the backbone: their class directories, not their jars or dependencies.
+// CheckResultTest and ItemWritesTest read the compiled main classes of the connection layer, the engine, the world image,
+// the content API, the plugins and the backbone: their class directories, not their jars or dependencies.
 val scanned: Configuration by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
@@ -29,7 +29,7 @@ val scanned: Configuration by configurations.creating {
 }
 
 dependencies {
-    for (module in listOf(":server", ":world", ":content-api", ":content", ":backbone")) {
+    for (module in listOf(":net", ":server", ":world", ":content-api", ":content", ":backbone")) {
         scanned(project(module))
     }
 }

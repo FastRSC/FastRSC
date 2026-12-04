@@ -208,6 +208,9 @@ void mudclient_resize(mudclient *mud) {
         panel_destroy(mud->panel_login_welcome);
         free(mud->panel_login_welcome);
 
+        panel_destroy(mud->panel_login_new_user);
+        free(mud->panel_login_new_user);
+
         panel_destroy(mud->panel_login_worldlist);
         free(mud->panel_login_worldlist);
 
@@ -246,6 +249,11 @@ void mudclient_resize(mudclient *mud) {
         if (mud->panel_login_welcome != NULL) {
             mud->panel_login_welcome->offset_x = dynamic_offset_x;
             mud->panel_login_welcome->offset_y = dynamic_offset_y;
+        }
+
+        if (mud->panel_login_new_user != NULL) {
+            mud->panel_login_new_user->offset_x = dynamic_offset_x;
+            mud->panel_login_new_user->offset_y = dynamic_offset_y;
         }
 
         if (mud->panel_login_existing_user != NULL) {
@@ -397,6 +405,10 @@ void mudclient_handle_key_press(mudclient *mud, int key_code) {
             panel_key_press(mud->panel_login_welcome, key_code);
         }
 
+        if (mud->login_screen == LOGIN_STAGE_NEW && mud->panel_login_new_user) {
+            panel_key_press(mud->panel_login_new_user, key_code);
+        }
+
         if (mud->login_screen == LOGIN_STAGE_EXISTING &&
             mud->panel_login_existing_user) {
             panel_key_press(mud->panel_login_existing_user, key_code);
@@ -411,7 +423,8 @@ void mudclient_handle_key_press(mudclient *mud, int key_code) {
             return;
         }
 
-        if (mud->show_dialog_social_input == 0 &&
+        if (mud->show_change_password_step == PASSWORD_STEP_NONE &&
+            mud->show_dialog_social_input == 0 &&
             mud->show_dialog_offer_x == 0 &&
             !(mud->bank_search_focus && mud->show_dialog_bank) &&
             /*mud->show_dialog_report_abuse_step == 0 &&*/
@@ -423,6 +436,11 @@ void mudclient_handle_key_press(mudclient *mud, int key_code) {
             if (!is_option_number) {
                 panel_key_press(mud->panel_message_tabs, key_code);
             }
+        }
+
+        if (mud->show_change_password_step == PASSWORD_STEP_MISMATCH ||
+            mud->show_change_password_step == PASSWORD_STEP_FINISHED) {
+            mud->show_change_password_step = PASSWORD_STEP_NONE;
         }
     }
 }
@@ -2065,6 +2083,13 @@ void mudclient_login(mudclient *mud, char *username, char *password,
         goto login_fail;
     }
 
+#ifdef WITH_LAUNCHER
+    if (worldlist_play(mud) < 0) {
+        packet_stream_close(mud->packet_stream);
+        return;
+    }
+#endif
+
 #ifdef REVISION_177
     int session_id = packet_stream_get_int(mud->packet_stream);
     mud->session_id = session_id;
@@ -2154,17 +2179,13 @@ void mudclient_login(mudclient *mud, char *username, char *password,
         strcpy(mud->options->username,
                mud->options->remember_username ? username : "");
 
-#ifdef WITH_LAUNCHER
-        /* the launcher's token is never saved */
-        int remember_password =
-            mud->options->remember_password && !launcher_active();
-#else
-        int remember_password = mud->options->remember_password;
+#ifndef WITH_LAUNCHER /* the password is options.ini's: never blanked */
+        strcpy(mud->options->password,
+               mud->options->remember_password ? password : "");
 #endif
 
-        strcpy(mud->options->password, remember_password ? password : "");
-
-        if (mud->options->remember_username || remember_password) {
+        if (mud->options->remember_username ||
+            mud->options->remember_password) {
             options_save(mud->options);
         }
 
@@ -2189,9 +2210,14 @@ void mudclient_login(mudclient *mud, char *username, char *password,
                                            "Server timed out");
         return;
     case 3:
+#ifdef WITH_LAUNCHER
+        mudclient_show_login_screen_status(mud, "Invalid username or password.",
+                                           "Try again");
+#else
         mudclient_show_login_screen_status(
             mud, "Invalid username or password.",
             "Try again, or create a new account");
+#endif
         return;
     case 4:
         mudclient_show_login_screen_status(
@@ -2301,6 +2327,220 @@ login_fail:
     mudclient_show_login_screen_status(
         mud, "Sorry! Unable to connect.",
         "Check internet settings or try another world");
+}
+
+void mudclient_registration_login(mudclient *mud) {
+    char *username =
+        panel_get_text(mud->panel_login_new_user, mud->control_register_user);
+
+    char *password = panel_get_text(mud->panel_login_new_user,
+                                    mud->control_register_password);
+
+    mud->login_screen = 2;
+
+    panel_update_text(mud->panel_login_existing_user, mud->control_login_status,
+                      "Please enter your username and password");
+
+    panel_update_text(mud->panel_login_existing_user,
+                      mud->control_login_username, username);
+
+    panel_update_text(mud->panel_login_existing_user,
+                      mud->control_login_password, password);
+
+    mudclient_draw_login_screens(mud);
+    mudclient_reset_timings(mud);
+    mudclient_login(mud, username, password, 0);
+}
+
+void mudclient_register(mudclient *mud, char *username, char *password) {
+    if (mud->world_full_timeout > 0) {
+        mudclient_show_login_screen_status(mud, "Please wait...",
+                                           "Connecting to server");
+
+        delay_ticks(2000);
+
+        mudclient_show_login_screen_status(
+            mud, "Sorry! The server is currently full.",
+            "Please try again later");
+
+        return;
+    }
+
+    char formatted_username[USERNAME_LENGTH + 1] = {0};
+    format_auth_string(username, USERNAME_LENGTH, formatted_username);
+
+    char formatted_password[PASSWORD_LENGTH + 1] = {0};
+    format_auth_string(password, PASSWORD_LENGTH, formatted_password);
+
+    mudclient_show_login_screen_status(mud, "Please wait...",
+                                       "Connecting to server");
+
+    free(mud->packet_stream);
+    mud->packet_stream = malloc(sizeof(PacketStream));
+    packet_stream_new(mud->packet_stream, mud);
+
+    if (mud->packet_stream->closed) {
+        goto register_fail;
+    }
+
+#ifdef REVISION_177
+    int session_id = packet_stream_get_int(mud->packet_stream);
+    mud->session_id = session_id;
+#else
+    packet_stream_new_packet(mud->packet_stream, CLIENT_SESSION);
+
+    int64_t encoded_username = encode_username(formatted_username);
+
+    packet_stream_put_byte(mud->packet_stream,
+                           (int)((encoded_username >> 16) & 31));
+
+    if (packet_stream_flush_packet(mud->packet_stream) < 0) {
+        goto register_fail;
+    }
+
+    int64_t session_id = packet_stream_get_long(mud->packet_stream);
+    mud->session_id = session_id;
+#endif
+
+    if (mud->session_id == 0) {
+        mudclient_show_login_screen_status(mud, "Login server offline.",
+                                           "Please try again in a few mins");
+        return;
+    }
+
+#ifdef REVISION_177
+    mud_log("Session id: %d\n", session_id);
+
+    packet_stream_new_packet(mud->packet_stream, CLIENT_REGISTER);
+    packet_stream_put_short(mud->packet_stream, VERSION);
+
+    packet_stream_put_long(mud->packet_stream,
+                           encode_username(formatted_username));
+
+    /* refer id */
+    packet_stream_put_short(mud->packet_stream, 0);
+
+    packet_stream_put_password(mud->packet_stream, session_id,
+                               formatted_password);
+
+    /* uid/randomDat */
+    packet_stream_put_int(mud->packet_stream, 0);
+
+    if (packet_stream_flush_packet(mud->packet_stream) < 0) {
+        goto register_fail;
+    }
+
+    packet_stream_get_byte(mud->packet_stream);
+#else
+    mud_log("Verb: Session id: %ld\n", session_id);
+
+    uint32_t keys[4] = {0};
+    keys[0] = (int)(((float)rand() / (float)RAND_MAX) * (float)99999999);
+    keys[1] = (int)(((float)rand() / (float)RAND_MAX) * (float)99999999);
+    keys[2] = (int32_t)(session_id >> 32);
+    keys[3] = (int32_t)(session_id);
+
+    packet_stream_new_packet(mud->packet_stream, CLIENT_REGISTER);
+    packet_stream_put_byte(mud->packet_stream, 0);
+    packet_stream_put_short(mud->packet_stream, VERSION);
+    packet_stream_put_byte(mud->packet_stream, 0); /* limit30 */
+
+    packet_stream_put_login_block(mud->packet_stream, formatted_username,
+                                  formatted_password, keys, 0);
+
+    if (packet_stream_flush_packet(mud->packet_stream) < 0) {
+        goto register_fail;
+    }
+#endif
+
+    int response = packet_stream_get_byte(mud->packet_stream);
+    mud_log("Newplayer response: %d\n", response);
+
+    switch (response) {
+    case 2:
+        mudclient_registration_login(mud);
+        return;
+    case 13:
+    case 3:
+        mudclient_show_login_screen_status(mud, "Username already taken.",
+                                           "Please choose another username");
+        return;
+    case 4:
+        mudclient_show_login_screen_status(mud,
+                                           "That username is already in use.",
+                                           "Wait 60 seconds then retry");
+        return;
+    case 5:
+        mudclient_show_login_screen_status(mud, "The client has been updated.",
+                                           "Please reload this page");
+        return;
+    case 6:
+        mudclient_show_login_screen_status(
+            mud, "You may only use 1 character at once.",
+            "Your ip-address is already in use");
+        return;
+    case 7:
+        mudclient_show_login_screen_status(mud, "Login attempts exceeded!",
+                                           "Please try again in 5 minutes");
+        return;
+    case 11:
+        mudclient_show_login_screen_status(
+            mud, "Account has been temporarily disabled",
+            "for cheating or abuse");
+        return;
+    case 12:
+        mudclient_show_login_screen_status(
+            mud, "Account has been permanently disabled",
+            "for cheating or abuse");
+        /* ^ this would be "Check your message inbox for details." */
+        return;
+    case 14:
+        mudclient_show_login_screen_status(
+            mud, "Sorry! The server is currently full.",
+            "Please try again later");
+
+        mud->world_full_timeout = 1500;
+        return;
+    case 15:
+        mudclient_show_login_screen_status(mud, "You need a members account",
+                                           "to login to this server");
+        return;
+    case 16:
+        mudclient_show_login_screen_status(mud,
+                                           "Please login to a members server",
+                                           "to access member-only features");
+        return;
+    default:
+        mudclient_show_login_screen_status(mud,
+                                           "Error unable to create username.",
+                                           "Unrecognised response code");
+        return;
+    }
+
+register_fail:
+    mudclient_show_login_screen_status(
+        mud, "Sorry! Unable to connect.",
+        "Check internet settings or try another world");
+}
+
+void mudclient_change_password(mudclient *mud, char *old_password,
+                               char *new_password) {
+    char formatted_old_password[PASSWORD_LENGTH + 1] = {0};
+    format_auth_string(old_password, 20, formatted_old_password);
+
+    char formatted_new_password[PASSWORD_LENGTH + 1] = {0};
+    format_auth_string(new_password, 20, formatted_new_password);
+
+    char passwords[(PASSWORD_LENGTH * 2) + 1] = {0};
+    sprintf(passwords, "%s%s", formatted_old_password, formatted_new_password);
+
+    packet_stream_new_packet(mud->packet_stream, CLIENT_CHANGE_PASSWORD);
+
+#ifdef REVISION_177
+    packet_stream_put_password(mud->packet_stream, mud->session_id, passwords);
+#endif
+
+    packet_stream_flush_packet(mud->packet_stream);
 }
 
 #if defined(RENDER_GL) || defined(RENDER_3DS_GL)
@@ -4042,6 +4282,8 @@ void mudclient_draw_ui(mudclient *mud) {
                 mudclient_create_top_mouse_menu(mud);
             }
         }
+    } else if (mud->show_change_password_step != 0) {
+        mudclient_draw_change_password(mud);
     } else if (mud->show_dialog_social_input != 0) {
         mudclient_draw_social_input(mud);
     } else {
@@ -5401,16 +5643,6 @@ int main(int argc, char **argv) {
 
 #ifdef EMSCRIPTEN
     global_mud = mud;
-#endif
-
-#ifdef WITH_LAUNCHER
-    if (argc > 1 && strcmp(argv[1], "--launcher") == 0) {
-        if (launcher_read(mud, stdin) < 0) {
-            return 2;
-        }
-
-        argc = 1;
-    }
 #endif
 
     if (argc > 1 && strlen(argv[1]) > 0) {

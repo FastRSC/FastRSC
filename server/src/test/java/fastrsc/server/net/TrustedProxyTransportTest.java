@@ -39,7 +39,7 @@ class TrustedProxyTransportTest {
         transport.trust(rules);
         transport.preambleMs(preambleMs);
         transport.start(0, events::add);
-        ws = transport.listen(0, new WebSocketWire(WebSocketWireTest::tls,
+        ws = transport.listen(0, new WebSocketWire(NetFixtures::tls,
                 new WebSocketWire.Options(path, java.util.Set.copyOf(rules.headers()), java.util.Set.of())));
     }
 
@@ -106,7 +106,7 @@ class TrustedProxyTransportTest {
             assertEquals(19, next(NetEvent.Read.class).frame().opcode());
         }
         try (Socket s = tcp()) {
-            send(s, ProxyHeaderTest.v2("2001:db8::7", "2001:db8::1", new byte[] {0x04, 0, 1, 'x'}), CONFIG_REQUEST);
+            send(s, NetFixtures.proxyV2("2001:db8::7", "2001:db8::1", new byte[] {0x04, 0, 1, 'x'}), CONFIG_REQUEST);
             assertEquals("2001:db8:0:0:0:0:0:0", next(NetEvent.Accepted.class).connection().hostAddress(), "by its /64");
             assertEquals(19, next(NetEvent.Read.class).frame().opcode());
         }
@@ -137,7 +137,7 @@ class TrustedProxyTransportTest {
             assertTrue(refused(s), "malformed");
         }
         try (Socket s = tcp()) {
-            send(s, ProxyHeaderTest.v2(0, 0, new byte[0]), CONFIG_REQUEST);
+            send(s, NetFixtures.proxyV2(0, 0, new byte[0]), CONFIG_REQUEST);
             assertTrue(refused(s), "LOCAL, a health check of the proxy's own, is no player's under required");
         }
         assertNoneAccepted("the world never saw any");
@@ -145,7 +145,7 @@ class TrustedProxyTransportTest {
         events.clear();
         start(ClientAddresses.of("127.0.0.1", "", "optional"), "/");
         try (Socket s = tcp()) {
-            send(s, ProxyHeaderTest.v2(0, 0, new byte[0]), CONFIG_REQUEST);
+            send(s, NetFixtures.proxyV2(0, 0, new byte[0]), CONFIG_REQUEST);
             assertEquals("127.0.0.1", next(NetEvent.Accepted.class).connection().hostAddress(), "LOCAL under optional: the peer");
             assertEquals(19, next(NetEvent.Read.class).frame().opcode());
         }
@@ -235,14 +235,14 @@ class TrustedProxyTransportTest {
             transport = new SocketTransport(false, lines::add);
             transport.trust(ClientAddresses.of("127.0.0.1", "CF-Connecting-IP", mode, true, ""));
             transport.start(0, events::add);
-            ws = transport.listen(0, new WebSocketWire(WebSocketWireTest::tls,
+            ws = transport.listen(0, new WebSocketWire(NetFixtures::tls,
                     new WebSocketWire.Options("/", java.util.Set.of("cf-connecting-ip"), java.util.Set.of())));
             try (Socket s = tcp()) {
                 send(s, CONFIG_REQUEST);
                 assertTrue(refused(s), mode + ": no PROXY header");
             }
             try (Socket s = tcp()) {
-                send(s, ProxyHeaderTest.v2(0, 0, new byte[0]), CONFIG_REQUEST);
+                send(s, NetFixtures.proxyV2(0, 0, new byte[0]), CONFIG_REQUEST);
                 assertTrue(refused(s), mode + ": LOCAL");
             }
             try (Socket s = tcp()) {
@@ -299,7 +299,7 @@ class TrustedProxyTransportTest {
         transport = new SocketTransport(false, line -> {});
         transport.bindTo(java.net.InetAddress.ofLiteral("127.0.0.1"));
         transport.start(0, events::add);
-        ws = transport.listen(0, new WebSocketWire(WebSocketWireTest::tls,
+        ws = transport.listen(0, new WebSocketWire(NetFixtures::tls,
                 new WebSocketWire.Options("/", java.util.Set.of(), java.util.Set.of())));
         for (int port : new int[] {transport.port(), ws}) {
             try (Socket s = new Socket("127.0.0.1", port)) {

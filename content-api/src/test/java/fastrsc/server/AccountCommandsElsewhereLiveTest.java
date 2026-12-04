@@ -51,7 +51,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class AccountCommandsElsewhereLiveTest {
 
-    private static final String AUTHENTIC = "authentic";
+    private static final String RADIUM = "radium";
     /** A second realm on Uranium's conf too: one JVM holds one skill table. */
     private static final String SECOND = "second";
     private static final String URANIUM = "uranium.conf";
@@ -67,10 +67,10 @@ class AccountCommandsElsewhereLiveTest {
         Database db = Database.open(database);
         try (Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.STEPPED, Duration.ofMillis(200)), Duration.ofSeconds(30),
                 Duration.ofMinutes(10))) {
-            d.defineRealm(AUTHENTIC);
+            d.defineRealm(RADIUM);
             d.defineRealm(SECOND);
             int number = 90;
-            for (String realm : List.of(AUTHENTIC, SECOND)) {
+            for (String realm : List.of(RADIUM, SECOND)) {
                 String conf = URANIUM;
                 ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                         .read(dataRoot.resolve(conf)), dataRoot, conf);
@@ -95,11 +95,11 @@ class AccountCommandsElsewhereLiveTest {
         return new DeploymentConfig.World(number, name, realm, dataRoot, URANIUM, overrides, false, 4, logs, true);
     }
 
-    /** Worlds One and Two of the authentic realm and Three of the second, each with {@code extra} over its overrides. */
+    /** Worlds One and Two of the Radium realm and Three of the second, each with {@code extra} over its overrides. */
     private static DeploymentConfig threeWorlds(Database.Config database, Path dataRoot, Path logs, Map<String, String> extra) {
         return new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofMinutes(10),
-                java.util.OptionalInt.empty(), List.of(AUTHENTIC, SECOND), List.of(world(1, "One", AUTHENTIC, dataRoot, logs, extra),
-                        world(2, "Two", AUTHENTIC, dataRoot, logs, extra), world(3, "Three", SECOND, dataRoot, logs, extra)), Map.of(), "off");
+                java.util.OptionalInt.empty(), List.of(RADIUM, SECOND), List.of(world(1, "One", RADIUM, dataRoot, logs, extra),
+                        world(2, "Two", RADIUM, dataRoot, logs, extra), world(3, "Three", SECOND, dataRoot, logs, extra)), Map.of(), "off");
     }
 
     private static Path dataRoot() {
@@ -177,7 +177,7 @@ class AccountCommandsElsewhereLiveTest {
             Thread.sleep(500);
             return false;
         }, name + " logged out");
-        ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM sessions s JOIN accounts i ON i.id = s.account_id"
+        ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                 + " WHERE lower(i.username) = lower('" + name + "') AND s.world IS NULL").size() == 1, name + "'s final save");
     }
 
@@ -201,15 +201,14 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("elsewhere");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("carol", USER, AUTHENTIC),
-                new Made("dave", ADMIN, AUTHENTIC), new Made("erin", USER, AUTHENTIC), new Made("frank", USER, AUTHENTIC),
-                new Made("big bob", USER, AUTHENTIC), new Made("bob", USER, SECOND)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("carol", USER, RADIUM),
+                new Made("dave", ADMIN, RADIUM), new Made("erin", USER, RADIUM), new Made("frank", USER, RADIUM),
+                new Made("big bob", USER, RADIUM), new Made("bob", USER, SECOND)));
         try (Database db = Database.open(database)) {
             // erin, frank and dave were made from one address: ::muteall's linked accounts (PlayerModerator.java:546-548).
             db.tx(c -> {
                 try (Statement st = c.createStatement()) {
-                    st.executeUpdate("UPDATE characters SET creation_ip = '10.9.8.7' WHERE account_id IN"
-                            + " (SELECT id FROM accounts WHERE username IN ('erin', 'frank', 'dave'))");
+                    st.executeUpdate("UPDATE accounts SET creation_ip = '10.9.8.7' WHERE username IN ('erin', 'frank', 'dave')");
                 }
                 return null;
             });
@@ -244,8 +243,8 @@ class AccountCommandsElsewhereLiveTest {
                 admin.command("mute carol 10");
                 told(admin, "You have given carol a 10 minute mute.");
                 told(carol, "You have received a 10 minute mute.");
-                ContentLiveWorld.waitFor(() -> of(two, "carol", p -> p.cache.get("mute_expires")) instanceof Long l && l > 0
-                        && Boolean.FALSE.equals(of(two, "carol", p -> p.cache.get("shadow_mute"))), "the mute in carol's play, not shadowed");
+                ContentLiveWorld.waitFor(() -> of(two, "carol", p -> p.flags.muteExpires()) instanceof Long l && l > 0
+                        && Boolean.FALSE.equals(of(two, "carol", p -> p.flags.shadowMute())), "the mute in carol's play, not shadowed");
 
                 // A stored character's tile is written only while no world holds it: a deliberate deviation (design §2, D-stored-writes-held).
                 String notOnline = "Invalid name or player is not online";
@@ -258,17 +257,17 @@ class AccountCommandsElsewhereLiveTest {
                 admin.command("teleport erin 125 650");
                 told(admin, "You have teleported erin to");
                 assertEquals(List.of("120"), query(db, "SELECT c.x FROM characters c JOIN accounts a ON a.id = c.account_id JOIN realms r ON r.id = c.realm"
-                        + " WHERE a.username = 'carol' AND r.name = '" + AUTHENTIC + "'"),
+                        + " WHERE a.username = 'carol' AND r.name = '" + RADIUM + "'"),
                         "carol's stored tile untouched");
                 assertEquals(List.of("125"), query(db, "SELECT c.x FROM characters c JOIN accounts a ON a.id = c.account_id JOIN realms r ON r.id = c.realm"
-                        + " WHERE a.username = 'erin' AND r.name = '" + AUTHENTIC + "'"));
+                        + " WHERE a.username = 'erin' AND r.name = '" + RADIUM + "'"));
 
                 admin.command("muteall erin 5");
                 told(admin, "2 account(s) related to erin have been muted. (1 staff skipped)");
                 told(frank, "You have received a 5 minute mute.");
-                ContentLiveWorld.waitFor(() -> of(two, "frank", p -> p.cache.get("mute_expires")) instanceof Long l && l > 0,
+                ContentLiveWorld.waitFor(() -> of(two, "frank", p -> p.flags.muteExpires()) instanceof Long l && l > 0,
                         "the mute in frank's play on world Two");
-                assertFalse(of(two, "dave", p -> p.cache.get("mute_expires")) instanceof Long d && d > 0, "dave, of the issuer's rank, not muted");
+                assertFalse(of(two, "dave", p -> p.flags.muteExpires()) instanceof Long d && d > 0, "dave, of the issuer's rank, not muted");
 
                 admin.command("copypassword erin carol");
                 told(admin, "The player 'carol' is currently online, please try again later.");
@@ -291,7 +290,7 @@ class AccountCommandsElsewhereLiveTest {
                         .anyMatch(e -> "Manual Unregister Player".equals(e.name())), 10_000), "world Three's later unregister, as ::kick's here");
                 ContentLiveWorld.waitFor(() -> of(three, "bob", p -> p) == null, "world Three logs bob out");
                 told(admin, "bob has been kicked.");
-                ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM sessions s JOIN accounts i ON i.id = s.account_id"
+                ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                         + " WHERE i.username = 'bob' AND s.world IS NULL").size() == 1, "bob's final save");
                 assertEquals(List.of("8"), query(db, userColumn("rank", "bob")), "world Three's saves leave the rank");
 
@@ -306,9 +305,9 @@ class AccountCommandsElsewhereLiveTest {
                         + " JOIN characters c ON c.id = (s.detail->>'affected_character')::bigint AND c.account_id = a.id"
                         + " JOIN realms r ON r.id = c.realm WHERE s.world = 1 AND s.action LIKE 'staff_log %'";
                 ContentLiveWorld.waitFor(() -> query(db, named).size() == 5, "the staff log rows written");
-                assertEquals(List.of("staff_log 0 carol carol authentic 0,0,",
-                        "staff_log 0 frank frank authentic 0,0,", "staff_log 11 carol carol authentic 0,0,",
-                        "staff_log 6 big bob big bob authentic 0,0,", "staff_log 6 bob bob second 0,0,"),
+                assertEquals(List.of("staff_log 0 carol carol radium 0,0,",
+                        "staff_log 0 frank frank radium 0,0,", "staff_log 11 carol carol radium 0,0,",
+                        "staff_log 6 big bob big bob radium 0,0,", "staff_log 6 bob bob second 0,0,"),
                         query(db, named).stream().sorted().toList());
                 assertEquals(List.of("[]"), query(db, "SELECT '[' || (s.detail->>'affected_player') || ']' FROM staff_actions s"
                         + " WHERE s.world = 1 AND s.action = 'staff_log 0' AND s.detail->>'extra' LIKE 'erin %' AND s.account_id IS NULL"),
@@ -332,8 +331,8 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("parked");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("gus", USER, AUTHENTIC),
-                new Made("lister1", USER, AUTHENTIC), new Made("lister3", USER, SECOND)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("gus", USER, RADIUM),
+                new Made("lister1", USER, RADIUM), new Made("lister3", USER, SECOND)));
         try (Database setup = Database.open(database)) {
             setup.tx(c -> {
                 for (String lister : List.of("lister1", "lister3")) {
@@ -480,8 +479,8 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("racing");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("admin2", ADMIN, AUTHENTIC),
-                new Made("tom", USER, AUTHENTIC)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("admin2", ADMIN, RADIUM),
+                new Made("tom", USER, RADIUM)));
         try (Worlds worlds = Worlds.boot(threeWorlds(database, dataRoot, dir, Map.of())); Database db = Database.open(database)) {
             GameServer one = worlds.worlds().get(0).server();
             GameServer two = worlds.worlds().get(1).server();
@@ -514,7 +513,7 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("refused");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("carol", USER, AUTHENTIC)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("carol", USER, RADIUM)));
         try (Worlds worlds = Worlds.boot(threeWorlds(database, dataRoot, dir, Map.of())); Database db = Database.open(database)) {
             GameServer one = worlds.worlds().get(0).server();
             GameServer two = worlds.worlds().get(1).server();
@@ -578,7 +577,7 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("twice");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("tom", USER, AUTHENTIC)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("tom", USER, RADIUM)));
         try (Worlds worlds = Worlds.boot(threeWorlds(database, dataRoot, dir, Map.of())); Database db = Database.open(database)) {
             GameServer one = worlds.worlds().get(0).server();
             GameServer two = worlds.worlds().get(1).server();
@@ -595,7 +594,7 @@ class AccountCommandsElsewhereLiveTest {
                 admin.command("unban tom");
                 told(admin, "Tom has been unbanned.");
                 ContentLiveWorld.waitFor(() -> query(db, userColumn("banned_until_ms", "tom")).equals(List.of("0"))
-                        && query(db, "SELECT 1 FROM sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'tom'"
+                        && query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'tom'"
                                 + " AND s.world IS NULL").size() == 1, "unbanned, tom's session free");
                 try (ContentLiveWorld.Client tom = ContentLiveWorld.connect(two.port(), keys, "tom")) {
                     // The mute takes the online path only once world One sees tom elsewhere (Elsewhere.online).
@@ -630,8 +629,8 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("user mute");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("carol", USER, AUTHENTIC),
-                new Made("carl", USER, AUTHENTIC)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("carol", USER, RADIUM),
+                new Made("carl", USER, RADIUM)));
         try (Database db = Database.open(database)) {
             db.tx(c -> {
                 try (Statement st = c.createStatement()) {
@@ -656,7 +655,7 @@ class AccountCommandsElsewhereLiveTest {
                 told(admin, "You have given carl a 10 minute mute.");
                 told(carl, "You have received a 10 minute mute.");
                 told(carol, "You have received a 10 minute mute.");
-                ContentLiveWorld.waitFor(() -> of(two, "carol", p -> p.cache.get("mute_expires")) instanceof Long l && l > 0,
+                ContentLiveWorld.waitFor(() -> of(two, "carol", p -> p.flags.muteExpires()) instanceof Long l && l > 0,
                         "the mute in carol's play on world Two");
 
                 admin.command("unmute carol");
@@ -671,7 +670,7 @@ class AccountCommandsElsewhereLiveTest {
                 told(carol, "You have received a 5 minute mute.");
                 admin.command("mute carl 7 true");
                 told(admin, "You have given carl a 7 minute mute.");
-                ContentLiveWorld.waitFor(() -> of(two, "carol", p -> p.cache.get("mute_expires")) instanceof Long l
+                ContentLiveWorld.waitFor(() -> of(two, "carol", p -> p.flags.muteExpires()) instanceof Long l
                         && l > two.call(() -> two.world().wallTime(), 10_000) + 6 * 60_000L, "the 7 minute mute in carol's play");
                 Thread.sleep(500);
                 assertFalse(carol.text().contains("You have received a 7 minute mute."), "a shadow mute tells no one");
@@ -697,7 +696,7 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("globalchat");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("carol", USER, AUTHENTIC),
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("carol", USER, RADIUM),
                 new Made("bob", USER, SECOND)));
         try (Worlds worlds = Worlds.boot(threeWorlds(database, dataRoot, dir, Map.of("want_global_rules_agreement", "false")))) {
             GameServer one = worlds.worlds().get(0).server();
@@ -710,7 +709,7 @@ class AccountCommandsElsewhereLiveTest {
                         && one.call(() -> one.world().onlineElsewhere.test(Logins.usernameToHash("bob")), 10_000), "everyone in, bob seen");
 
                 admin.command("gmute bob 10");
-                ContentLiveWorld.waitFor(() -> of(three, "bob", p -> p.cache.get("global_mute")) instanceof Long g && g > 0,
+                ContentLiveWorld.waitFor(() -> of(three, "bob", p -> p.flags.globalMute()) instanceof Long g && g > 0,
                         "bob's global mute in play on world Three");
                 global(bob, "muted words");
                 told(bob, "minutes from global chat.");
@@ -718,7 +717,7 @@ class AccountCommandsElsewhereLiveTest {
                 // Upstream's online lift sets the key to now (PlayerModerator.java:319-328, Player.java:1363-1365).
                 admin.command("ungmute bob");
                 told(bob, "global chat mute has been lifted.");
-                ContentLiveWorld.waitFor(() -> of(three, "bob", p -> p.cache.get("global_mute")) instanceof Long g
+                ContentLiveWorld.waitFor(() -> of(three, "bob", p -> p.flags.globalMute()) instanceof Long g
                         && g <= three.call(() -> three.world().wallTime(), 10_000), "bob's global mute lifted on world Three");
                 global(bob, "free words");
                 told(carol, "@gre@bob@ora@]: @cya@Free words");
@@ -727,11 +726,11 @@ class AccountCommandsElsewhereLiveTest {
         }
     }
 
-    /** Worlds One and Two of the authentic realm. */
+    /** Worlds One and Two of the Radium realm. */
     private static DeploymentConfig twoWorlds(Database.Config database, Path dataRoot, Path logs) {
         return new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2), Duration.ofMinutes(10),
-                java.util.OptionalInt.empty(), List.of(AUTHENTIC), List.of(world(1, "One", AUTHENTIC, dataRoot, logs, Map.of()),
-                        world(2, "Two", AUTHENTIC, dataRoot, logs, Map.of())), Map.of(), "off");
+                java.util.OptionalInt.empty(), List.of(RADIUM), List.of(world(1, "One", RADIUM, dataRoot, logs, Map.of()),
+                        world(2, "Two", RADIUM, dataRoot, logs, Map.of())), Map.of(), "off");
     }
 
     /**
@@ -845,8 +844,8 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("olderchange");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("tom", USER, AUTHENTIC),
-                new Made("pat", USER, AUTHENTIC)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("tom", USER, RADIUM),
+                new Made("pat", USER, RADIUM)));
         try (Worlds worlds = Worlds.boot(twoWorlds(database, dataRoot, dir)); Database db = Database.open(database)) {
             worlds.watch(() -> {});
             GameServer one = worlds.worlds().get(0).server();
@@ -869,7 +868,7 @@ class AccountCommandsElsewhereLiveTest {
                 String log = Files.readString(dir.resolve("two.log"));
                 assertEquals(1, log.split(java.util.regex.Pattern.quote(PASSED_OVER), -1).length - 1, "passed over, logged once");
                 assertEquals(10, (int) of(two, "tom", p -> p.groupId), "tom's group in play as it was");
-                assertEquals(Boolean.FALSE, of(two, "tom", p -> p.cache.containsKey("mute_expires")), "no mute in tom's play");
+                assertEquals(Boolean.FALSE, of(two, "tom", p -> (p.flags.muteExpires() != null)), "no mute in tom's play");
                 assertFalse(tom.text().contains("has set your group to") || tom.text().contains("You have received"), "tom told nothing");
                 logOut(tom, two, db, "tom");
             }
@@ -878,7 +877,7 @@ class AccountCommandsElsewhereLiveTest {
                 ContentLiveWorld.waitFor(() -> of(two, "tom", p -> p) != null, "tom back on world Two");
                 assertEquals(8, (int) of(two, "tom", p -> p.groupId), "the group at tom's next login there");
                 long now = two.call(() -> two.world().wallTime(), 10_000);
-                assertTrue(of(two, "tom", p -> p.cache.get("mute_expires")) instanceof Long end && end > now, "the mute at tom's next login there");
+                assertTrue(of(two, "tom", p -> p.flags.muteExpires()) instanceof Long end && end > now, "the mute at tom's next login there");
             }
         }
     }
@@ -894,7 +893,7 @@ class AccountCommandsElsewhereLiveTest {
         Path dataRoot = dataRoot();
         RsaKeys keys = RsaKeys.load(dataRoot);
         Database.Config database = TestPostgres.scratch("olderrename");
-        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, AUTHENTIC), new Made("gus", USER, AUTHENTIC)));
+        characters(database, dataRoot, List.of(new Made("admin1", ADMIN, RADIUM), new Made("gus", USER, RADIUM)));
         try (Worlds worlds = Worlds.boot(twoWorlds(database, dataRoot, dir)); Database db = Database.open(database)) {
             worlds.watch(() -> {});
             GameServer one = worlds.worlds().get(0).server();

@@ -3,8 +3,8 @@ package orsc;
 import com.openrsc.client.model.Sprite;
 import orsc.graphics.two.Fonts;
 import orsc.multiclient.ClientPort;
-import orsc.net.ServerAddress;
-import orsc.net.WebSocketSocket;
+import orsc.net.LauncherApi;
+import orsc.net.LauncherHttp;
 import orsc.util.GenUtil;
 
 import javax.imageio.ImageIO;
@@ -48,7 +48,7 @@ public class ORSCApplet extends Panel implements ComponentListener, ImageObserve
 	public static float oldRenderingScalar = 1.0f;
 
 	static {
-		ServerAddress.setWebSocketTransport(WebSocketSocket::connect);
+		LauncherApi.Holder.install(new LauncherHttp());
 	}
 
 	public MouseHandler getMouseHandler() {

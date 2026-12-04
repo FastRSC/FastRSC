@@ -75,7 +75,8 @@ q --dbname="$target" --field-separator=' ' --command="
     SELECT 'migrations', string_agg(name, ',' ORDER BY name) FROM schema_migrations
     UNION ALL SELECT 'accounts', count(*)::text FROM accounts
     UNION ALL SELECT 'characters', count(*)::text FROM characters
-    UNION ALL SELECT 'sessions held', count(*)::text FROM sessions WHERE world IS NOT NULL
+    UNION ALL SELECT 'sessions held', (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM '
+        || coalesce(to_regclass('game_sessions'), to_regclass('sessions')) || ' WHERE world IS NOT NULL', false, true, '')))[1]::text
     UNION ALL SELECT 'imports', count(*)::text FROM imports
     UNION ALL SELECT 'last save', coalesce(max(saved_at)::text, 'none') FROM characters" | sed 's/^/  /'
 

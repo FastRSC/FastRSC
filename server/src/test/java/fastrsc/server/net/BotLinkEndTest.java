@@ -21,10 +21,12 @@ class BotLinkEndTest {
     private final List<String> lines = new CopyOnWriteArrayList<>();
     private final CountDownLatch pipeClosed = new CountDownLatch(1);
     private BotTransport transport;
+    private BotTransport.World world;
 
     private BotLink link(BotLink.Pipe pipe) {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 15, 64, List.of(), true, 1);
-        transport = new BotTransport(s, e -> {}, () -> 0, lines::add, new BotTransport.Hooks() {
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1);
+        transport = new BotTransport(s, "test");
+        world = transport.attach(new TestHooks(lines::add) {
             public int world() {
                 return 1;
             }
@@ -36,7 +38,7 @@ class BotLinkEndTest {
             public void reattach(Connection c, Consumer<Boolean> done) {
                 done.accept(false);
             }
-        }, () -> null, a -> false);
+        }, e -> {}, () -> 0);
         return new BotLink(transport, pipe, "127.0.0.1", false, false);
     }
 
@@ -88,8 +90,8 @@ class BotLinkEndTest {
             throw new IllegalStateException("a broken encoder");
         }));
         l.start();
-        l.control(BotWire.PING, new BotWire.Out(10).uv(1));
-        l.flushPoint();
+        l.control(null, BotWire.PING, new BotWire.Out(10).uv(1));
+        l.flushPoint(world);
         assertTrue(pipeClosed.await(5, TimeUnit.SECONDS), "the link closed");
         String line = endLine();
         assertTrue(line.matches("bot link " + l.id + " from 127\\.0\\.0\\.1 ended after \\d+ s: the writer failed:"
@@ -102,8 +104,8 @@ class BotLinkEndTest {
         long[] written = new long[1];
         BotLink l = link(pipe(n -> written[0] += n));
         l.start();
-        l.control(BotWire.PING, new BotWire.Out(10).uv(1));
-        l.flushPoint();
+        l.control(null, BotWire.PING, new BotWire.Out(10).uv(1));
+        l.flushPoint(world);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (l.stats(System.nanoTime()).bytesOut() == 0 && System.nanoTime() < deadline) {
             Thread.sleep(10);

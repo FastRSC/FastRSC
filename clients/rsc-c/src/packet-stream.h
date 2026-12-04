@@ -37,10 +37,6 @@
 #include "lib/rsa/rsa.h"
 #endif
 
-#ifdef WITH_LAUNCHER
-#include "launcher/websocket.h"
-#endif
-
 #if !defined(WIN32) && !defined(WII)
 #define HAVE_SIGNALS
 #endif
@@ -82,10 +78,6 @@ struct PacketStream {
     int8_t available_buffer[PACKET_BUFFER_LENGTH];
     int available_length;
     int available_offset;
-
-#ifdef WITH_LAUNCHER
-    struct websocket *websocket;
-#endif
 
 #ifndef NO_RSA
     struct rsa rsa;

@@ -331,6 +331,12 @@ final class TestSetup {
         for (String key : remove) {
             p.cache.remove(key);
         }
+        // Upstream's cache holds the mute's end as mute_expires, which goes with the other keys; global_mute and
+        // shadow_mute are kept (TestSetup.java:676-692).
+        if (p.flags.muteExpires() != null) {
+            p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, null);
+            return remove.size() + 1;
+        }
         return remove.size();
     }
 

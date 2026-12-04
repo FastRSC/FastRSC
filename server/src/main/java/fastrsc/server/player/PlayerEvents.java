@@ -14,6 +14,11 @@ import fastrsc.server.model.player.Player;
 public final class PlayerEvents {
 
     /**
+     * The activity time-out: a player with no packet read for this long is asked to leave once any fight ends
+     * (GameStateUpdater.java:116-118).
+     */
+    public static final long CLIENT_TIMEOUT_MS = 30_000;
+    /**
      * The authentic confs' {@code game_tick} and {@code idle_timer} (preservation.conf:15, :19), and Jagex's movement
      * counts at them.
      */
@@ -333,7 +338,7 @@ public final class PlayerEvents {
             triggers.handle(fastrsc.server.action.Triggers.Trigger.TIMED_EVENT, p);
             p.lastTimedEvent = now;
         }
-        if (now - p.lastClientActivity >= 30000) {
+        if (now - p.lastClientActivity >= CLIENT_TIMEOUT_MS) {
             p.unregister(Player.Force.WAIT_UNTIL_COMBAT_ENDS, fastrsc.server.persist.LoginHistory.End.CLIENT_TIMEOUT, null);
         }
         int timeoutLimit = game.idleTimer();

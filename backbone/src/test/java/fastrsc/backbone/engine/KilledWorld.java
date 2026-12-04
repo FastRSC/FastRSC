@@ -57,11 +57,11 @@ final class KilledWorld implements AutoCloseable {
     /** Which world is booted: its conf, its realm, and what of its conf the packets depend on. */
     record Kind(String conf, String realm, boolean dropX, boolean notes) {}
 
-    static final Kind URANIUM = new Kind(Deployed.CONF, Fixtures.AUTHENTIC, false, false);
+    static final Kind URANIUM = new Kind(Deployed.CONF, Fixtures.RADIUM, false, false);
     /** Parties, drop-X and bank notes ({@code want_parties}, {@code want_drop_x}, {@code want_bank_notes}). */
-    static final Kind COLESLAW = new Kind("rsccoleslaw.conf", Fixtures.CABBAGE, true, true);
+    static final Kind COLESLAW = new Kind("rsccoleslaw.conf", Fixtures.KIMCHI, true, true);
     /** Cabbage: the auction house too ({@code spawn_auction_npcs}). */
-    static final Kind CABBAGE = new Kind("rsccabbage.conf", Fixtures.CABBAGE, true, true);
+    static final Kind CABBAGE = new Kind("rsccabbage.conf", Fixtures.KIMCHI, true, true);
     /**
      * An auction clerk, in Varrock's east bank by its bankers (NpcLocsAuction.json), and the options packet's kind for the
      * auction house (InterfaceOptions.java).
@@ -667,7 +667,7 @@ final class KilledWorld implements AutoCloseable {
         clients.remove(c);
         until(() -> {
             try {
-                return Pg.one(url, "SELECT count(*) FROM sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = "
+                return Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = "
                         + character(name) + " AND s.world IS NULL") == 1;
             } catch (IllegalStateException e) {
                 // The database down a moment (a restart the test makes): not yet.

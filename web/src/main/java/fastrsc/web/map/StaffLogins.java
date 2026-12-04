@@ -6,12 +6,11 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where an account's name and password are checked, and the map's sessions kept: the website's accounts, in its process
- * ({@code fastrsc.web.WebSessions}). Which accounts it takes is its own setting (staff's, or every one's), and so is how
- * long a session lasts: it keeps each session, by a hash of its token, from its login to its logout, its expiry or its
- * revocation, so a session outlives the map service. A login may take a bcrypt check's time; each call throws {@link
- * IOException} when the store cannot be reached or answers what it never should. Its methods may be called from any
- * thread.
+ * Where the map's sessions are kept: the website's users, in its process ({@code fastrsc.web.WebSessions}), whose
+ * sessions a provider's sign-in starts. Which users it takes is its own setting (staff's, or every one's), and so is how
+ * long a session lasts: it keeps each session, by a hash of its token, from its sign-in to its logout, its expiry or its
+ * revocation, so a session outlives the map service. Each call throws {@link IOException} when the store cannot be
+ * reached or answers what it never should. Its methods may be called from any thread.
  */
 public interface StaffLogins {
 
@@ -55,17 +54,13 @@ public interface StaffLogins {
      */
     record Live(Login login, long expiresMs) {}
 
-    /** A session a login started: the token the browser's cookie holds, which the API hands out at the login alone. */
+    /** A session a sign-in started: the token the browser's cookie holds, which the API hands out at the sign-in alone. */
     record Started(String token, Live live) {}
-
-    /** A new session of an account's name and password; null when the API takes no login of them. */
-    @Nullable
-    Started login(String name, String password, String peer, String userAgent) throws IOException;
 
     /**
      * The live session whose token is {@code token}, renewed by the asking; null when it has none: a token no login handed
-     * out, or a session that expired, ended, or was revoked (its account banned, its password changed, its account
-     * staff's when it was not or the other way).
+     * out, or a session that expired, ended, or was revoked (its login unlinked, its user staff's when it was not or the
+     * other way).
      */
     @Nullable
     Live resolve(String token) throws IOException;
@@ -75,8 +70,8 @@ public interface StaffLogins {
 
     /**
      * How long, after the last answer for it, a session is held to that answer while these logins cannot be asked (one
-     * answered for just before they could not be: {@link StaffAuth}): two minutes, since a ban or a password change may
-     * reach the accounts behind them meanwhile. Logins whose sessions change only through the store they cannot reach
+     * answered for just before they could not be: {@link StaffAuth}): two minutes, since a change of group or an unlink
+     * may reach the users behind them meanwhile. Logins whose sessions change only through the store they cannot reach
      * hold each to its end ({@link #UNTIL_ITS_END}).
      */
     default Duration heldWhileUnreachable() {

@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
  * The world feed's scenery: the {@code objects} and {@code walls} classes, each a place whose object differs from the
  * world's boot, keyed by {@link WorldFeed#objectKey}: a fire lit and burnt out, a door opened and closed, a tree cut to
  * a stump or a rock mined and grown back, each in and out of the wilderness, the flags column marking the wilderness's for the map
- * service's public view to leave out; a full snapshot of the places that differ; a reader of format 6 sent none of it.
- * Each sample is read back from the JSON lines and from the binary frames of format 7, which must agree. Runs only with
+ * service's public view to leave out; a full snapshot of the places that differ.
+ * Each sample is read back from the JSON lines and from the binary frames, which must agree. Runs only with
  * {@code -Dfastrsc.dataRoot}.
  */
 class WorldFeedSceneryTest {
@@ -39,21 +39,18 @@ class WorldFeedSceneryTest {
     private FeedRecorder recorder;
     private WorldFeed.Reader json;
     private WorldFeed.Reader binary;
-    private WorldFeed.Reader six;
     private final FeedJson.Model jsonModel = new FeedJson.Model();
     private final FeedBinary binaryModel = new FeedBinary();
-    private final FeedBinary sixModel = new FeedBinary();
     private long tick;
 
     @BeforeEach
     void boot() throws Exception {
         world = TestWorld.of("uranium.conf");
         world.populate();
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
         recorder = feed.recorder(world);
         json = feed.subscribe(64);
-        binary = feed.subscribe(64, true, FeedWire.FORMAT);
-        six = feed.subscribe(64, true, FeedWire.FORMAT_CHAT);
+        binary = feed.subscribe(64, true);
         sample();
     }
 
@@ -69,23 +66,14 @@ class WorldFeedSceneryTest {
         }
         for (byte[] f; (f = binary.frames.poll()) != null; ) {
             binaryModel.apply(f);
-            frames++;
-        }
-        for (byte[] f; (f = six.frames.poll()) != null; ) {
-            sixModel.apply(f);
         }
         assertEquals(jsonModel.classes, binaryModel.classes, "the binary frames leave the world the JSON ones do, tick " + tick);
-        assertEquals(0, sixModel.sceneryFrames, "a reader of format 6 is sent no scenery");
-        assertEquals(frames, binaryModel.sceneryFrames, "every tick frame of format 7 carries it");
         List<int[]> held = feed.heldForTest();
         assertEquals(binaryModel.classes.get("objects").keySet().stream().sorted().toList(),
                 java.util.Arrays.stream(held.get(3)).mapToObj(k -> (long) k).toList());
         assertEquals(binaryModel.classes.get("walls").keySet().stream().sorted().toList(),
                 java.util.Arrays.stream(held.get(4)).mapToObj(k -> (long) k).toList());
     }
-
-    /** The frames the reader of format 7 was sent. */
-    private int frames;
 
     private Map<Long, List<Object>> objects() {
         return jsonModel.rows("objects");
@@ -237,7 +225,7 @@ class WorldFeedSceneryTest {
         List<Object> wildFire = row(FIRE, b[0], b[1], sceneryName(FIRE), 0);
         assertEquals(Map.of(wildFire.getFirst(), wildFire), objects(), "the fire lit and out between samples is never sent");
 
-        WorldFeed.Reader late = feed.subscribe(64, true, FeedWire.FORMAT);
+        WorldFeed.Reader late = feed.subscribe(64, true);
         FeedBinary lateModel = new FeedBinary();
         sample();
         for (byte[] f; (f = late.frames.poll()) != null; ) {
@@ -311,7 +299,7 @@ class WorldFeedSceneryTest {
         SceneryLoc tree = spawn(0, withCommand("chop"), false);
         early.sceneryChanges.register(new SceneryLoc(FIRE, a[0], a[1], 0, 0));
         early.sceneryChanges.unregister(early.sceneryChanges.sceneryAt(tree.x(), tree.y()));
-        WorldFeed late = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+        WorldFeed late = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
         FeedRecorder r = late.recorder(early);
         WorldFeed.Reader reader = late.subscribe(64);
         assertTrue(r.begin(0));

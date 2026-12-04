@@ -16,7 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
  * What the pages show while their reads are still to come, in a headless Chromium against the website over a real
  * database ({@link WebFixture}), each read held back in the page until the check lets it go: the hiscores' table a
  * page of rows, its pager and its modes; the account page's sessions and history; a character's map and stats tab; a
- * realm card's map; a staff player's page, the search's rows and the audit's. Each is a placeholder in the content's
+ * realm card's map; a staff player's page, a realm's characters, the logins and the audit's. Each is
+ * a placeholder in the content's
  * place, and the content lands where it stood: the boxes around it do not move. At a desktop's width and a phone's,
  * each page's capture while it waits and once its content is in is in {@code web/build/browser/placeholders/}. Run by
  * {@code :web:browserTest}, which needs a Chromium ({@link Chromium}).
@@ -67,17 +68,17 @@ class PlaceholdersBrowserTest {
         // A realm that makes iron men, so its hiscores offer the modes, and an iron man in it.
         f.query("UPDATE characters SET iron_mode = 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Kestrel')"
                 + " RETURNING id");
-        String mine = f.query("SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
-                + " WHERE a.username = 'Kestrel'").getFirst();
+        f.query("INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms) SELECT user_id, 'discord', 'w',"
+                + " 'wren', 'Wren', 1000 FROM accounts WHERE username = 'Wren' RETURNING id");
+        String mine = f.query("SELECT r.name || '/' || a.username FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                + " JOIN realms r ON r.id = ch.realm WHERE a.username = 'Kestrel'").getFirst();
         f.start();
         site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.send("Page.enable", Map.of());
         browser.send("Page.addScriptToEvaluateOnNewDocument", Map.of("source", HOLD));
         browser.navigate(site + "/news");
-        assertEquals(200, browser.eval("fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': "
-                + "'application/json'}, body: JSON.stringify({username: 'Kestrel', password: '" + WebFixture.PASSWORD
-                + "'})}).then(r => r.status)").asInt());
+        f.signIn(browser, site, "Kestrel", "/news");
 
         for (String width : new String[] {"desktop", "phone"}) {
             boolean phone = width.equals("phone");
@@ -144,22 +145,26 @@ class PlaceholdersBrowserTest {
             browser.waitFor("document.querySelector('.st-player .sk') != null"
                     + " && document.querySelectorAll('.st-chars.st-row .sk').length > 0"
                     + " && document.querySelectorAll('.st-act.st-row .sk').length > 0");
-            String[] player = {".st-head", ".st-player", ".st-card:nth-of-type(2) .card-title"};
+            String[] player = {".st-head", ".st-player", ".st-card:nth-of-type(2) .card-title", ".st-card:nth-of-type(2) .realm-switch",
+                ".st-chars.st-thead"};
             Map<String, String> staff = boxes(player);
             shot(width + "-staff-player-loading");
             release("document.querySelector('.st-page .sk') == null && document.querySelectorAll('.st-chars.st-row').length === 1"
                     + " && document.querySelector('.st-act.st-row, .st-card .st-empty') != null");
-            assertEquals(staff, boxes(player), "the player's head, and the accounts under it, where they were");
+            assertEquals(staff, boxes(player), "the player's head, and the accounts and their realm switch under it, where they were");
             shot(width + "-staff-player-loaded");
 
-            held("/staff?q=wre", "/api/staff/");
-            browser.waitFor("document.querySelectorAll('.st-found.st-row .sk').length > 0");
-            String[] search = {".st-found.st-thead", ".st-found.st-row"};
-            Map<String, String> found = boxes(search);
-            shot(width + "-staff-search-loading");
-            release("document.querySelector('.st-page .sk') == null && document.querySelector('.st-found.st-row a.st-link') != null");
-            assertEquals(found, boxes(search), "the search's first row where its placeholder was");
-            shot(width + "-staff-search-loaded");
+            for (String list : new String[] {"clist", "llist"}) {
+                held(list.equals("clist") ? "/staff/characters" : "/staff/logins", "/api/staff/");
+                browser.waitFor("document.querySelectorAll('.st-" + list + ".st-row .sk').length > 0");
+                assertTrue(browser.eval("document.querySelector('.st-foot') == null").asBoolean(), "no More while the first page comes");
+                String[] rows = {".st-tools", ".st-" + list + ".st-thead", ".st-" + list + ".st-row"};
+                Map<String, String> listed = boxes(rows);
+                shot(width + "-staff-" + list + "-loading");
+                release("document.querySelector('.st-page .sk') == null && document.querySelector('.st-" + list + ".st-row a.st-link') != null");
+                assertEquals(listed, boxes(rows), "the list's tools, head and first row where their placeholders were");
+                shot(width + "-staff-" + list + "-loaded");
+            }
 
             held("/staff/audit", "/api/staff/");
             browser.waitFor("document.querySelectorAll('.st-act.st-row .sk').length > 0");

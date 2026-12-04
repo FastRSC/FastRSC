@@ -84,7 +84,7 @@ final class FeedTick {
     // ---- bits ----
     static final int IN_COMBAT = 1;
     static final int SKULLED = 2;
-    /** Hidden from the public map: the account's {@code map_hidden}, or upstream's {@code setting_hide_online}. */
+    /** Hidden from the public map: the user's {@code map_hidden}, or upstream's {@code setting_hide_online}. */
     static final int OPTED_OUT = 4;
     /** Staff made invisible ({@code invisible} in the cache). */
     static final int HIDDEN = 8;

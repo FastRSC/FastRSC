@@ -29,12 +29,12 @@ import java.util.TreeSet;
  * bus_retention_minutes = 60
  * game_log_retention_days = 90                              (optional; unset keeps every day of game_log)
  * login_history_retention_days = 365                        (optional; unset keeps every month of the login history)
- * realms = authentic, cabbage
- * realm.authentic.data_root = /srv/fastrsc/server           (optional; each world of the realm's, unless it names one)
- * realm.authentic.conf = /etc/fastrsc/authentic.conf        (optional; likewise: the realm's rules)
- * realm.authentic.overrides = spawn_auction_npcs=false      (optional; before each world's own)
+ * realms = radium, kimchi
+ * realm.radium.data_root = /srv/fastrsc/server              (optional; each world of the realm's, unless it names one)
+ * realm.radium.conf = /etc/fastrsc/radium.conf              (optional; likewise: the realm's rules)
+ * realm.radium.overrides = spawn_auction_npcs=false         (optional; before each world's own)
  * world.1.name = Uranium
- * world.1.realm = authentic
+ * world.1.realm = radium
  * world.1.data_root = /srv/fastrsc/uranium                  (its realm's unless set)
  * world.1.conf = uranium.conf                               (its realm's unless set)
  * world.1.overrides = server_port=43594, server_name=Uranium
@@ -42,10 +42,10 @@ import java.util.TreeSet;
  * world.1.store_lanes = 8
  * world.1.lazy_autosaves = true                             (optional: false makes autosaves wait for the log's flush)
  * world.1.log_dir = /var/log/fastrsc                        (optional; the data root's logs by default)
- * import.preservation = authentic                           (the importer's source servers, by name, to realms)
- * import.uranium = authentic
- * import.cabbage = cabbage
- * import.coleslaw = cabbage
+ * import.preservation = radium                              (the importer's source servers, by name, to realms)
+ * import.uranium = radium
+ * import.cabbage = kimchi
+ * import.coleslaw = kimchi
  * metrics.listen = 127.0.0.1:9460                           (this JVM's metrics endpoint, host:port or off)
  * </pre>
  *
@@ -204,7 +204,7 @@ public record DeploymentConfig(Database.Config database, boolean memoryBus, Dura
     /**
      * {@code game_log_retention_days}: how many days before today {@code game_log} keeps, a whole day dropped once its
      * every line is older; unset keeps every day. Abuse reports, staff rows and hand-overs are kept whatever it says.
-     * {@code login_history_retention_days}: likewise for the login history ({@code login_sessions}, {@code login_refusals}),
+     * {@code login_history_retention_days}: likewise for the login history ({@code game_session_log}, {@code login_refusals}),
      * a whole month dropped once its every row is older.
      */
     private static OptionalInt retentionDays(String key, String value) {

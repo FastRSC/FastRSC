@@ -14,6 +14,11 @@ import org.junit.jupiter.api.Test;
 class WireTest {
 
     @Test
+    void the_preamble_names_protocol_2() {
+        assertArrayEquals(new byte[] {'F', 'R', 'B', 'T', 2}, Wire.preamble());
+    }
+
+    @Test
     void varints_round_trip_at_every_edge() throws Exception {
         long[] values = {0, 1, 127, 128, 255, 16_383, 16_384, 2_097_151, 2_097_152, 1L << 35, Long.MAX_VALUE};
         for (long v : values) {
@@ -79,6 +84,12 @@ class WireTest {
         TokenFile t = TokenFile.load(p);
         assertEquals("Abcdefghij0123456789", t.token("stress0001"));
         assertEquals(null, t.token("Stress0002"));
+        java.nio.file.Files.writeString(
+                p, "Stress0001\tAbcdefghij0123456789\nStress0002\tAbcdefghij0123456789\n*\tZyxwvutsrq9876543210\n");
+        TokenFile shared = TokenFile.load(p);
+        assertEquals("Abcdefghij0123456789", shared.token("STRESS0002"), "accounts of one user share its session");
+        assertEquals("Zyxwvutsrq9876543210", shared.token("Anyone"), "the * line opens every account not named");
+        assertEquals(2, shared.sessions().size());
         java.nio.file.Files.writeString(p, "Stress0001\tshort\n");
         assertThrows(java.io.IOException.class, () -> TokenFile.load(p));
         java.nio.file.Files.writeString(p, "Stress0001\tAbcdefghij0123456789\n");

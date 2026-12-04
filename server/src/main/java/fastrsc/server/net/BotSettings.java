@@ -24,7 +24,6 @@ import java.util.Optional;
  * @param maxPendingPerIp {@code bot_transport_max_pending_per_ip}: a host's links not yet past WELCOME
  * @param handshakeBurst {@code bot_transport_handshakes_per_ip}: a host's bucket of TCP connects, refilled at one a second
  * @param handshakesPerSecond {@code bot_transport_handshakes_per_second}: the TCP port's connects a second, every host's
- * @param holdSeconds {@code bot_transport_hold_seconds}: how long a lost channel's player stays for a reattach, 0 for none
  * @param heartbeatSeconds {@code bot_transport_heartbeat_seconds}: a PING after this long with nothing sent; a link silent
  *     three times as long is closed
  * @param queueKibPerPlayer {@code bot_transport_queue_kib_per_player}: what one link may have waiting to be written, this
@@ -37,10 +36,10 @@ import java.util.Optional;
  * @param zstdLevel {@code bot_transport_zstd_level}: zstd's level for a link's stream, -7 to 19
  */
 public record BotSettings(boolean enabled, int port, int maxChannels, int opensInFlight, int openBurst, int openRefill,
-        int maxPlayersPerIp, int maxLinksPerIp, int maxPendingPerIp, int handshakeBurst, int handshakesPerSecond, int holdSeconds,
+        int maxPlayersPerIp, int maxLinksPerIp, int maxPendingPerIp, int handshakeBurst, int handshakesPerSecond,
         int heartbeatSeconds, int queueKibPerPlayer, List<String> exemptHosts, boolean compression, int zstdLevel) {
 
-    public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 15, 64, List.of(), true, 1);
+    public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1);
 
     public BotSettings {
         exemptHosts = List.copyOf(exemptHosts);
@@ -71,6 +70,10 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
             throw new ConfigException("bot_transport_max_queued_mib is gone: bot_transport_queue_kib_per_player (64) bounds a link's"
                     + " queue at that many KiB a channel, never less than 4 MiB");
         }
+        if (raw.get("bot_transport_hold_seconds").isPresent()) {
+            throw new ConfigException("bot_transport_hold_seconds is gone: a lost link's player stays as a silent connection's"
+                    + " does, until the 30 s activity time-out or a logout, and a reattach takes it up until then");
+        }
         boolean enabled = bool(raw, "bot_transport");
         int port = integer(raw, "bot_transport_port", 0, 0, 65535);
         BotSettings d = OFF;
@@ -84,7 +87,6 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
                 integer(raw, "bot_transport_max_pending_per_ip", d.maxPendingPerIp, 1, 1 << 16),
                 integer(raw, "bot_transport_handshakes_per_ip", d.handshakeBurst, 1, 1 << 16),
                 integer(raw, "bot_transport_handshakes_per_second", d.handshakesPerSecond, 1, 1 << 20),
-                integer(raw, "bot_transport_hold_seconds", d.holdSeconds, 0, 3600),
                 integer(raw, "bot_transport_heartbeat_seconds", d.heartbeatSeconds, 1, 600),
                 integer(raw, "bot_transport_queue_kib_per_player", d.queueKibPerPlayer, 1, 1 << 20),
                 hosts(raw.get("bot_transport_exempt_hosts")),

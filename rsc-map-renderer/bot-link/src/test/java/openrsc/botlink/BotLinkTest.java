@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -22,14 +23,14 @@ import org.junit.jupiter.api.Test;
 
 class BotLinkTest {
 
-    private static final String TOKEN = "Abcdefghij0123456789";
+    private static final String SESSION = FakeBotServer.SESSION;
 
     private static BotLink.Options options() {
         return BotLink.Options.defaults("test/1").openTimeout(Duration.ofSeconds(10));
     }
 
     private static BotLink.OpenRequest open(String name) {
-        return new BotLink.OpenRequest(10010, name, TOKEN, 42L, new byte[] {1, 2, 3});
+        return new BotLink.OpenRequest(1002, 10010, name, 42L, new byte[] {1, 2, 3});
     }
 
     /** Answers every OPEN with OK, code 64. */
@@ -44,12 +45,14 @@ class BotLinkTest {
     @Test
     void the_handshake_says_hello_and_takes_the_welcome() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             FakeBotServer.Conn c = s.next();
             assertEquals("test/1", c.client);
+            assertEquals(SESSION, c.session, "HELLO carries the session");
             BotLink.Welcome w = link.welcome();
-            assertEquals(1, w.protocol());
-            assertEquals(1002, w.world());
+            assertEquals(2, w.protocol());
+            assertEquals("Kimchi", w.realm());
+            assertEquals(java.util.List.of(1002), w.worlds());
             assertEquals(256, w.maxChannels());
             assertEquals(15, w.holdS());
             assertArrayEquals(new byte[] {0, 4, 19, 7}, w.configs());
@@ -59,15 +62,15 @@ class BotLinkTest {
     @Test
     void an_open_carries_its_fields_and_its_channel_carries_both_ways() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             Channel ch = link.open(open("Alice"));
             FakeBotServer.Open o = FakeBotServer.Open.of(c.take());
             assertEquals(0, o.channel());
+            assertEquals(1002, o.world());
             assertEquals(10010, o.version());
             assertEquals("Alice", o.username());
-            assertEquals(TOKEN, o.token());
             assertEquals(42L, o.uid());
             assertArrayEquals(new byte[] {1, 2, 3}, o.limits());
             assertEquals(64, ch.code());
@@ -94,7 +97,7 @@ class BotLinkTest {
         BotLink.Options slow = new BotLink.Options(
                 "t", Duration.ofSeconds(5), Duration.ofSeconds(5), 60_000, false, x -> {}, BotLink.Compression.AUTO);
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), slow)) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, slow)) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             Channel ch = link.open(open("Alice"));
@@ -107,28 +110,32 @@ class BotLinkTest {
         }
     }
 
+    /** The custom family's login code for each OPENED status, by its wire number. */
+    private static final int[] CODES = {64, 4, 3, 6, 7, 5, 24};
+
     @Test
     void refusals_map_to_their_statuses_and_free_the_id() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             AtomicInteger status = new AtomicInteger();
             s.onFrame = (c, f) -> {
                 if (!f.data() && f.type() == Wire.OPEN) {
                     int st = status.get();
-                    c.opened(FakeBotServer.Open.of(f).channel(), st, new int[] {64, 4, 3, 6, 7, 5}[st], 0);
+                    c.opened(FakeBotServer.Open.of(f).channel(), st, CODES[st], 0);
                 }
             };
             s.next();
             for (BotLink.Status st : new BotLink.Status[] {
                 BotLink.Status.REFUSED,
-                BotLink.Status.TOKEN_REJECTED,
+                BotLink.Status.NOT_YOURS,
                 BotLink.Status.BOT_LIMIT,
-                BotLink.Status.NOT_TAKEN
+                BotLink.Status.NOT_TAKEN,
+                BotLink.Status.NO_WORLD
             }) {
                 status.set(st.ordinal());
                 BotLink.OpenRefused e = assertThrows(BotLink.OpenRefused.class, () -> link.open(open("Bob")));
                 assertEquals(st, e.status());
-                assertEquals(new int[] {64, 4, 3, 6, 7, 5}[st.ordinal()], e.code());
+                assertEquals(CODES[st.ordinal()], e.code());
                 assertEquals(0, link.load(), "the id is free again");
             }
         }
@@ -137,7 +144,7 @@ class BotLinkTest {
     @Test
     void a_throttled_open_waits_its_retry_and_opens_again() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             AtomicInteger opens = new AtomicInteger();
             s.onFrame = (c, f) -> {
                 if (!f.data() && f.type() == Wire.OPEN) {
@@ -161,7 +168,7 @@ class BotLinkTest {
     @Test
     void opens_throttled_together_retry_apart_and_never_before_the_hint() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             Map<String, Long> throttledAt = new ConcurrentHashMap<>();
             Map<String, Long> retriedAt = new ConcurrentHashMap<>();
             s.onFrame = (c, f) -> {
@@ -204,6 +211,48 @@ class BotLinkTest {
     }
 
     @Test
+    void a_throttled_open_is_the_callers_when_the_options_say_so() throws Exception {
+        try (FakeBotServer s = new FakeBotServer();
+                BotLink link = BotLink.connect(s.uri(), SESSION, options().waitOutThrottled(false))) {
+            LinkedBlockingQueue<String> opened = new LinkedBlockingQueue<>();
+            s.onFrame = (c, f) -> {
+                if (!f.data() && f.type() == Wire.OPEN) {
+                    FakeBotServer.Open o = FakeBotServer.Open.of(f);
+                    opened.add(o.username());
+                    if (o.username().equals("Carol")) {
+                        c.opened(o.channel(), BotLink.Status.THROTTLED.ordinal(), 7, 1000);
+                    } else {
+                        c.opened(o.channel(), 0, 64, 0);
+                    }
+                }
+            };
+            s.next();
+            BotLink.OpenRefused e = assertThrows(BotLink.OpenRefused.class, () -> link.open(open("Carol")));
+            assertEquals(BotLink.Status.THROTTLED, e.status());
+            assertEquals(7, e.code(), "the login code a socket would have read");
+            assertEquals(1000, e.retryAfterMs());
+            link.open(open("Dan"));
+            assertEquals(java.util.List.of("Carol", "Dan"), java.util.List.copyOf(opened), "Carol's open made once");
+        }
+    }
+
+    @Test
+    void a_retry_waits_its_hint_and_up_to_as_long_again_within_what_the_deadline_leaves() {
+        long min = Long.MAX_VALUE;
+        long max = 0;
+        for (int i = 0; i < 2000; i++) {
+            long w = BotLink.retryWaitMs(200, 10_000);
+            assertTrue(w >= 200 && w < 400, String.valueOf(w));
+            min = Math.min(min, w);
+            max = Math.max(max, w);
+            long near = BotLink.retryWaitMs(200, 300);
+            assertTrue(near >= 200 && near < 250, "half of what the hint leaves: " + near);
+        }
+        assertTrue(max - min > 100, "spread over " + (max - min) + " ms");
+        assertEquals(200, BotLink.retryWaitMs(200, 200), "no time left for any more");
+    }
+
+    @Test
     void opens_in_flight_are_held_to_the_welcomes_number() throws Exception {
         try (FakeBotServer s = new FakeBotServer()) {
             s.opensInFlight = 2;
@@ -213,7 +262,7 @@ class BotLinkTest {
                     waiting.add(FakeBotServer.Open.of(f).channel());
                 }
             };
-            try (BotLink link = BotLink.connect(s.uri(), options())) {
+            try (BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
                 FakeBotServer.Conn c = s.next();
                 CompletableFuture<?>[] opens = new CompletableFuture<?>[3];
                 for (int i = 0; i < 3; i++) {
@@ -242,7 +291,7 @@ class BotLinkTest {
     @Test
     void a_lost_link_ends_its_channels_and_their_reads() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             Channel ch = link.open(open("Dave"));
@@ -260,7 +309,7 @@ class BotLinkTest {
     @Test
     void closed_ends_a_channel_with_its_reason_and_pings_are_answered() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             Channel ch = link.open(open("Fay"));
@@ -282,7 +331,7 @@ class BotLinkTest {
     @Test
     void a_closed_channel_refuses_writes_before_the_server_answers() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             Channel ch = link.open(open("Gus"));
@@ -304,7 +353,7 @@ class BotLinkTest {
     @Test
     void a_server_error_ends_the_link() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             FakeBotServer.Conn c = s.next();
             c.send(new Wire.Out().uv(6).str("too many links").control(Wire.ERROR));
             Throwable t = link.lost().get(5, TimeUnit.SECONDS);
@@ -315,7 +364,7 @@ class BotLinkTest {
     @Test
     void a_managed_channel_reattaches_on_a_new_link_and_stays_out_once_taken_over() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                LinkPool pool = new LinkPool(s.uri(), options(), 4)) {
+                LinkPool pool = new LinkPool(s.uri(), SESSION, options(), 4)) {
             acceptAll(s);
             LinkedBlockingQueue<Channel> reattached = new LinkedBlockingQueue<>();
             CompletableFuture<Channel.End> ended = new CompletableFuture<>();
@@ -344,10 +393,115 @@ class BotLinkTest {
         }
     }
 
+    /** A managed channel's listener, its outcomes kept. */
+    private static final class Outcome implements LinkPool.Managed.Listener {
+        final LinkedBlockingQueue<Channel> reattached = new LinkedBlockingQueue<>();
+        final CompletableFuture<IOException> ended = new CompletableFuture<>();
+
+        @Override
+        public void reattached(Channel c) {
+            reattached.add(c);
+        }
+
+        @Override
+        public void ended(Channel.End why, IOException error) {
+            ended.complete(error);
+        }
+    }
+
+    /** OPENs past the first link's, by when each came; each answered THROTTLED with {@code retryMs} until it is OK. */
+    private static Map<Integer, Long> throttleReopens(FakeBotServer s, long retryMs, AtomicInteger throttles) {
+        Map<Integer, Long> at = new ConcurrentHashMap<>();
+        s.onFrame = (c, f) -> {
+            if (!f.data() && f.type() == Wire.OPEN) {
+                int ch = FakeBotServer.Open.of(f).channel();
+                if (s.conns.indexOf(c) == 0) {
+                    c.opened(ch, 0, 64, 0);
+                    return;
+                }
+                at.put(at.size(), System.nanoTime());
+                if (throttles.getAndDecrement() > 0) {
+                    c.opened(ch, BotLink.Status.THROTTLED.ordinal(), 7, retryMs);
+                } else {
+                    c.opened(ch, 0, 64, 0);
+                }
+            }
+        };
+        return at;
+    }
+
+    @Test
+    void a_managed_reopen_left_throttled_waits_the_hint_and_reattaches() throws Exception {
+        AtomicInteger throttles = new AtomicInteger(1);
+        try (FakeBotServer s = new FakeBotServer();
+                LinkPool pool = new LinkPool(s.uri(), SESSION, options().waitOutThrottled(false), 4)) {
+            Map<Integer, Long> at = throttleReopens(s, 600, throttles);
+            Outcome o = new Outcome();
+            pool.openManaged(open("Gil"), o);
+            s.next().drop();
+            assertNotNull(o.reattached.poll(15, TimeUnit.SECONDS), "reattached after the THROTTLED");
+            assertEquals(2, at.size());
+            long waited = at.get(1) - at.get(0);
+            assertTrue(waited >= TimeUnit.MILLISECONDS.toNanos(590), "retried after " + waited / 1_000_000 + " ms");
+            assertTrue(!o.ended.isDone());
+        }
+    }
+
+    @Test
+    void a_managed_reopen_throttled_to_its_deadline_ends_the_channel() throws Exception {
+        AtomicInteger throttles = new AtomicInteger(Integer.MAX_VALUE);
+        try (FakeBotServer s = new FakeBotServer()) {
+            s.holdS = 1;
+            try (LinkPool pool = new LinkPool(s.uri(), SESSION, options().waitOutThrottled(false), 4)) {
+                Map<Integer, Long> at = throttleReopens(s, 100, throttles);
+                Outcome o = new Outcome();
+                pool.openManaged(open("Hob"), o);
+                long lostAt = System.nanoTime();
+                s.next().drop();
+                IOException e = o.ended.get(20, TimeUnit.SECONDS);
+                assertTrue(
+                        e instanceof BotLink.OpenRefused r && r.status() == BotLink.Status.THROTTLED,
+                        String.valueOf(e));
+                assertTrue(
+                        System.nanoTime() - lostAt < TimeUnit.SECONDS.toNanos(4 + 10),
+                        "ended by four hold times, give or take a slow open");
+                assertTrue(at.size() >= 3, "retried: " + at.size() + " opens");
+                long backoff = 250;
+                for (int i = 1; i < at.size(); i++) {
+                    long waited = at.get(i) - at.get(i - 1);
+                    assertTrue(
+                            waited >= TimeUnit.MILLISECONDS.toNanos(backoff - 10),
+                            "open " + i + " after " + waited / 1_000_000 + " ms, under the backoff of " + backoff);
+                    backoff = Math.min(4_000, backoff * 2);
+                }
+                assertTrue(o.reattached.isEmpty());
+            }
+        }
+    }
+
+    @Test
+    void a_managed_reopen_throttled_past_the_open_timeout_ends_the_channel_by_default() throws Exception {
+        AtomicInteger throttles = new AtomicInteger(Integer.MAX_VALUE);
+        try (FakeBotServer s = new FakeBotServer();
+                LinkPool pool = new LinkPool(s.uri(), SESSION, options(), 4)) {
+            Map<Integer, Long> at = throttleReopens(s, 60_000, throttles);
+            Outcome o = new Outcome();
+            pool.openManaged(open("Ivo"), o);
+            s.next().drop();
+            IOException e = o.ended.get(15, TimeUnit.SECONDS);
+            assertTrue(
+                    e instanceof BotLink.OpenRefused r
+                            && r.status() == BotLink.Status.THROTTLED
+                            && r.retryAfterMs() == 60_000,
+                    String.valueOf(e));
+            assertEquals(1, at.size(), "the open waited it out as far as it could: not retried");
+        }
+    }
+
     @Test
     void the_pool_spreads_channels_over_links_up_to_its_bound() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                LinkPool pool = new LinkPool(s.uri(), options(), 2)) {
+                LinkPool pool = new LinkPool(s.uri(), SESSION, options(), 2)) {
             s.maxChannels = 2;
             acceptAll(s);
             for (int i = 0; i < 4; i++) {
@@ -361,7 +515,7 @@ class BotLinkTest {
     @Test
     void many_channels_write_at_once_without_losing_a_byte() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             int n = 100;
@@ -414,7 +568,7 @@ class BotLinkTest {
     @Test
     void the_link_runs_over_a_websocket_with_the_bot_subprotocol() throws Exception {
         try (FakeBotServer s = new FakeBotServer(true);
-                BotLink link = BotLink.connect(s.uri(), options())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             assertEquals("test/1", c.client);
@@ -444,7 +598,7 @@ class BotLinkTest {
         BotLink.Options slow = new BotLink.Options(
                 "t", Duration.ofSeconds(5), Duration.ofSeconds(5), 60_000, false, x -> {}, BotLink.Compression.AUTO);
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), slow)) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, slow)) {
             acceptAll(s);
             FakeBotServer.Conn c = s.next();
             Channel ch = link.open(open("Hal"));
@@ -470,7 +624,7 @@ class BotLinkTest {
     @Test
     void a_pool_of_one_link_connects_a_new_one_after_its_link_dies_mid_use() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                LinkPool pool = new LinkPool(s.uri(), options(), 1)) {
+                LinkPool pool = new LinkPool(s.uri(), SESSION, options(), 1)) {
             acceptAll(s);
             Channel a = pool.open(open("Ann"));
             FakeBotServer.Conn first = s.next();
@@ -488,7 +642,7 @@ class BotLinkTest {
     @Test
     void a_link_whose_bytes_arrive_but_whose_pongs_do_not_is_lost_and_replaced() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                LinkPool pool = new LinkPool(s.uri(), quick(), 1)) {
+                LinkPool pool = new LinkPool(s.uri(), SESSION, quick(), 1)) {
             acceptAll(s);
             s.deafLinks.set(1);
             Channel a = pool.open(open("Cid"));
@@ -519,7 +673,7 @@ class BotLinkTest {
     @Test
     void an_open_whose_opened_never_comes_loses_its_link_and_opens_on_a_new_one() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                LinkPool pool = new LinkPool(s.uri(), quick(), 1)) {
+                LinkPool pool = new LinkPool(s.uri(), SESSION, quick(), 1)) {
             s.onFrame = (c, f) -> {
                 if (!f.data() && f.type() == Wire.OPEN && s.conns.indexOf(c) > 0) {
                     c.opened(FakeBotServer.Open.of(f).channel(), 0, 64, 0);
@@ -536,7 +690,7 @@ class BotLinkTest {
     @Test
     void a_link_with_channels_open_and_no_data_on_any_is_lost() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), quick())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, quick())) {
             acceptAll(s);
             Channel ch = link.open(open("Flo"));
             Throwable t = link.lost().get(10, TimeUnit.SECONDS);
@@ -548,7 +702,7 @@ class BotLinkTest {
     @Test
     void an_open_waiting_long_on_a_link_whose_channels_carry_data_keeps_the_link() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), quick())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, quick())) {
             AtomicInteger opens = new AtomicInteger();
             s.onFrame = (c, f) -> {
                 if (!f.data() && f.type() == Wire.OPEN && opens.getAndIncrement() == 0) {
@@ -577,7 +731,7 @@ class BotLinkTest {
     @Test
     void a_link_that_answers_its_probes_and_carries_data_stays_up() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), quick())) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, quick())) {
             acceptAll(s);
             Channel ch = link.open(open("Gia"));
             FakeBotServer.Conn c = s.next();
@@ -587,5 +741,68 @@ class BotLinkTest {
             }
             assertTrue(link.alive(), String.valueOf(link.lost().getNow(null)));
         }
+    }
+
+    @Test
+    void closing_a_link_closes_each_channel_as_a_leaving_client_would() throws Exception {
+        try (FakeBotServer s = new FakeBotServer()) {
+            acceptAll(s);
+            BotLink link = BotLink.connect(s.uri(), SESSION, options());
+            FakeBotServer.Conn c = s.next();
+            Channel a = link.open(open("Ada"));
+            Channel b = link.open(open("Bo"));
+            Channel d = link.open(open("Di"));
+            for (int i = 0; i < 3; i++) {
+                c.take();
+            }
+            b.close();
+            Wire.Reader.Frame early = c.take();
+            assertEquals(Wire.CLOSE, early.type());
+            a.out().write(new byte[] {0, 1, 67});
+            a.out().flush();
+            link.close();
+            assertTrue(c.take().data(), "what was written goes first");
+            assertEquals(Wire.BATCH, c.take().type());
+            assertEquals(a.id(), new Wire.In(c.take().payload()).uv(), "a CLOSE for each channel still open");
+            assertEquals(d.id(), new Wire.In(c.take().payload()).uv());
+            assertEquals(null, c.frames.poll(300, TimeUnit.MILLISECONDS), "none again for one closed already");
+            assertEquals(Channel.End.CLOSED, a.ended().get(5, TimeUnit.SECONDS), "closed by this side, not lost");
+            assertEquals(Channel.End.CLOSED, d.ended().get(5, TimeUnit.SECONDS));
+            assertTrue(link.lost().get(5, TimeUnit.SECONDS) instanceof IOException);
+        }
+    }
+
+    @Test
+    void a_link_lost_abruptly_ends_its_channels_lost_and_sends_no_close() throws Exception {
+        try (FakeBotServer s = new FakeBotServer();
+                BotLink link = BotLink.connect(s.uri(), SESSION, options())) {
+            acceptAll(s);
+            FakeBotServer.Conn c = s.next();
+            Channel a = link.open(open("Ada"));
+            c.take();
+            c.send(new Wire.Out().uv(7).str("server stopping").control(Wire.ERROR));
+            assertEquals(Channel.End.LINK_LOST, a.ended().get(5, TimeUnit.SECONDS), "held for a reattach");
+            assertEquals(null, c.frames.poll(300, TimeUnit.MILLISECONDS), "no CLOSE");
+        }
+    }
+
+    @Test
+    void plaintext_goes_only_to_loopback_unless_allowed() throws Exception {
+        for (String u : new String[] {"tcp://192.0.2.1:43594", "ws://192.0.2.1:43594/ws/1002"}) {
+            long t0 = System.nanoTime();
+            IOException e = assertThrows(IOException.class, () -> BotLink.connect(URI.create(u), SESSION, options()));
+            assertTrue(e.getMessage().contains("in the clear"), e.getMessage());
+            assertTrue(System.nanoTime() - t0 < TimeUnit.SECONDS.toNanos(1), "refused before any connect");
+        }
+        BotLink.Options anywhere = new BotLink.Options(
+                        "t", Duration.ofMillis(300), Duration.ofSeconds(1), 5, false, x -> {}, BotLink.Compression.AUTO)
+                .plaintextAnywhere(true);
+        IOException tried = assertThrows(
+                IOException.class, () -> BotLink.connect(URI.create("tcp://192.0.2.1:43594"), SESSION, anywhere));
+        String why = tried.getMessage() == null ? "" : tried.getMessage();
+        assertTrue(!why.contains("in the clear"), "connected, or tried to: " + tried);
+        assertTrue(Pipe.plaintext(URI.create("ws://x/ws/1")) && Pipe.plaintext(URI.create("tcp://x:1")));
+        assertTrue(!Pipe.plaintext(URI.create("wss://x/ws/1")) && !Pipe.plaintext(URI.create("tls://x:1")));
+        assertTrue(Pipe.loopback(URI.create("tcp://localhost:1")) && Pipe.loopback(URI.create("ws://[::1]:1/")));
     }
 }

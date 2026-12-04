@@ -56,7 +56,7 @@ class WorldFeedCostBench {
         out.append(String.format("%-34s %12s %12s %14s %12s %12s %12s%n", "load", "cleanup µs", "cleanup+feed µs", "feed alloc B",
                 "feed thr µs", "thr alloc B", "frame B"));
         for (double walking : new double[] {1.0, 0.1, 0.0}) {
-            WorldFeed feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+            WorldFeed feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
             FeedRecorder recorder = feed.recorder(world);
             WorldFeed.Reader reader = feed.subscribe(4);
             long[] base = new long[1];

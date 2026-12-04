@@ -1,11 +1,12 @@
 package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.launcher.SignIn;
-import fastrsc.server.login.LoginTokens;
+import fastrsc.server.login.SessionTokens;
 import java.net.URI;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
@@ -52,7 +53,7 @@ class LauncherEndpointsTest {
         f = new WebFixture(dir, all.toArray(String[]::new));
         f.start();
         f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) SELECT 1, id, 'Authentic 1', 0,"
-                + " false, now(), now() FROM realms WHERE name = 'authentic' RETURNING number");
+                + " false, now(), now() FROM realms WHERE name = 'radium' RETURNING number");
     }
 
     /** A device code of kind {@code kind} called {@code label}: its device code and its user code. */
@@ -132,14 +133,19 @@ class LauncherEndpointsTest {
         HttpResponse<String> taken = poll(d[0]);
         assertEquals(200, taken.statusCode(), taken.body());
         String token = json(taken).path("token").asString();
-        assertTrue(LoginTokens.shaped(token), "a login token's shape: every client sends it as its password, unchanged");
+        assertTrue(SessionTokens.shaped(token), "a login token's shape: every client sends it as its password, unchanged");
         assertEquals("box", json(taken).path("session").path("label").asString());
+        JsonNode number = json(taken).path("session").path("id");
+        assertTrue(number.isIntegralNumber(), "a released launcher reads a whole number here: " + taken.body());
+        assertEquals(LauncherEndpoints.legacyNumber(f.query("SELECT handle FROM session_tokens").getFirst()), number.asLong(),
+                "the session's handle's number, not its row's id");
+        HomeEndpointsTest.assertNoId(json(taken), "/api/launcher/token", java.util.Set.of("session.id"));
         assertEquals("expired_token", json(poll(d[0])).path("error").asString(), "once");
         assertEquals(0, count("launcher_grants"));
-        assertEquals(List.of("launcher " + HexFormat.of().formatHex(LoginTokens.digest(token)) + " true true box"),
-                f.query("SELECT kind, encode(token_hash, 'hex'), account_id IS NULL, realm IS NULL, label FROM login_tokens"),
+        assertEquals(List.of("launcher " + HexFormat.of().formatHex(SessionTokens.digest(token)) + " true true box"),
+                f.query("SELECT kind, encode(token_hash, 'hex'), account_id IS NULL, realm IS NULL, label FROM session_tokens"),
                 "kept as its SHA-256 alone, of every account and every realm");
-        assertEquals(90, Long.parseLong(f.query("SELECT idle_ms / 86400000 FROM login_tokens").getFirst()), "90 days unused");
+        assertEquals(90, Long.parseLong(f.query("SELECT idle_ms / 86400000 FROM session_tokens").getFirst()), "90 days unused");
 
         assertEquals(401, f.get("/api/me", "Authorization", "Bearer " + token).statusCode(), "no website session");
         assertEquals(401, f.get("/api/me/sessions", "Authorization", "Bearer " + token).statusCode(), "nor the user's sessions");
@@ -196,8 +202,8 @@ class LauncherEndpointsTest {
     @Test
     void the_session_reads_the_users_characters_and_the_worlds() throws Exception {
         start();
-        long wren = PlayTokenTest.character(f, "Wren", "authentic");
-        PlayTokenTest.character(f, "Kestrel", "authentic");
+        long wren = PlayTokenTest.character(f, "Wren", "radium");
+        PlayTokenTest.character(f, "Kestrel", "radium");
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
         String token = launcher(cookie);
 
@@ -206,18 +212,34 @@ class LauncherEndpointsTest {
         JsonNode me = json(r);
         assertEquals(1, me.path("characters").size(), "the user's own characters alone");
         assertEquals("Wren", me.path("characters").get(0).path("account").asString());
-        assertEquals(wren, me.path("characters").get(0).path("id").asLong());
-        assertEquals("authentic", me.path("characters").get(0).path("realm").asString());
+        JsonNode number = me.path("characters").get(0).path("id");
+        assertTrue(number.isIntegralNumber(), "a released launcher reads a whole number here: " + me);
+        assertNotEquals(wren, number.asLong(), "not the character's row's id");
+        assertEquals(LauncherEndpoints.legacyNumber("radium/wren"), number.asLong(), "its realm's and account's number, the same at each call");
+        assertTrue(me.path("session").path("id").isIntegralNumber(), me.toString());
+        assertEquals(LauncherEndpoints.legacyNumber(f.query("SELECT handle FROM session_tokens").getFirst()), me.path("session").path("id").asLong());
+        HomeEndpointsTest.assertNoId(me, "/api/launcher/me", java.util.Set.of("session.id", "characters[].id"));
+        assertEquals("radium", me.path("characters").get(0).path("realm").asString());
         assertEquals("wss://fastrsc.example/ws/1", me.path("worlds").get(0).path("address").asString());
-        assertEquals("authentic", me.path("worlds").get(0).path("realm").asString());
+        assertEquals("radium", me.path("worlds").get(0).path("realm").asString());
+        HttpResponse<String> listed = f.get("/api/launcher/worlds", "Authorization", "Bearer " + token);
+        assertEquals(200, listed.statusCode(), listed.body());
+        assertEquals("no-store", listed.headers().firstValue("Cache-Control").orElse(""));
+        JsonNode world = json(listed).get(0);
+        assertEquals(1, json(listed).size());
+        assertEquals(1, world.path("world").asInt());
+        assertEquals("radium", world.path("realm").asString());
+        assertTrue(world.path("players").isNull(), "no population while the world is down");
+        assertTrue(!world.path("full").asBoolean());
+        assertEquals("wss://fastrsc.example/ws/1", world.path("address").asString(), "its JVM's link address");
+        assertEquals(me.path("worlds"), json(listed), "the list /me carries");
+        HomeEndpointsTest.assertNoId(json(listed), "/api/launcher/worlds");
+        assertEquals(401, f.get("/api/launcher/worlds").statusCode(), "the session's alone");
         assertEquals("launcher", me.path("session").path("kind").asString());
         String user = "(SELECT user_id FROM accounts WHERE username = 'Wren')";
-        assertEquals(f.query("SELECT label FROM users WHERE id = " + user).getFirst(), me.path("user").path("name").asString(),
-                "with no provider login, the user's label");
-        f.query("INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms) SELECT " + user
-                + ", 'discord', '42', 'wren_', 'Wren the Bold', 0 RETURNING 1");
+        f.query("UPDATE user_logins SET display_name = 'Wren the Bold' WHERE user_id = " + user + " RETURNING 1");
         assertEquals("Wren the Bold", json(me(token)).path("user").path("name").asString(), "the name the website shows the user");
-        assertTrue(Long.parseLong(f.query("SELECT last_used_ms FROM login_tokens").getFirst()) > 0, "its use is kept");
+        assertTrue(Long.parseLong(f.query("SELECT last_used_ms FROM session_tokens").getFirst()) > 0, "its use is kept");
 
         assertEquals(200, f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie).statusCode());
         assertEquals(200, me(token).statusCode(), "a website logout leaves the launcher signed in");
@@ -258,7 +280,7 @@ class LauncherEndpointsTest {
         HttpResponse<String> taken = f.send("POST", "/api/launcher/token", poll);
         assertEquals(200, taken.statusCode(), taken.body());
         String token = json(taken).path("token").asString();
-        assertTrue(LoginTokens.shaped(token));
+        assertTrue(SessionTokens.shaped(token));
         assertEquals("runner", json(me(token)).path("session").path("kind").asString());
         assertEquals("expired_token", json(f.send("POST", "/api/launcher/token", poll)).path("error").asString(), "spent");
         assertEquals("expired_token", json(f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + "x".repeat(43) + "\"}"))
@@ -280,7 +302,7 @@ class LauncherEndpointsTest {
         assertEquals("expired_token", json(poll(d[0])).path("error").asString(), "once");
         assertEquals(404, link(cookie, d[1], true).statusCode(), "spent: nothing left to approve");
         assertEquals(404, f.send("POST", "/api/launcher/deny", "{\"userCode\":\"" + d[1] + "\"}", "Cookie", cookie).statusCode());
-        assertEquals(0, count("login_tokens"));
+        assertEquals(0, count("session_tokens"));
     }
 
     @Test
@@ -314,7 +336,7 @@ class LauncherEndpointsTest {
             assertEquals(200, link(cookie, d[1], true).statusCode());
             assertEquals(200, poll(d[0]).statusCode(), "each signed in");
         }
-        assertEquals(3, count("login_tokens"));
+        assertEquals(3, count("session_tokens"));
         String[] r = device("runner", "r");
         assertEquals("authorization_pending", json(f.send("POST", "/api/launcher/token", "{\"deviceCode\":\"" + r[0] + "\"}"))
                 .path("error").asString());
@@ -339,12 +361,16 @@ class LauncherEndpointsTest {
         assertEquals("box", launchers.get(0).path("label").asString());
         assertEquals("launcher", launchers.get(0).path("kind").asString());
         assertEquals("127.0.0.1", launchers.get(0).path("lastIp").asString());
-        long id = launchers.get(0).path("id").asLong();
+        String id = launchers.get(0).path("id").asString();
+        assertTrue(id.matches("[0-9a-f]{32}"), "the session's handle: " + body);
+        HomeEndpointsTest.assertNoId(body, "/api/me/sessions", java.util.Set.of("sessions[].id", "launchers[].id"));
+        assertEquals(404, f.send("POST", "/api/me/launchers/" + f.query("SELECT id FROM session_tokens LIMIT 1").getFirst() + "/revoke", "{}",
+                "Cookie", cookie).statusCode(), "not by its row's id");
 
         String kestrel = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
         assertEquals(404, f.send("POST", "/api/me/launchers/" + id + "/revoke", "{}", "Cookie", kestrel).statusCode(), "another's");
         assertEquals(200, f.send("POST", "/api/me/launchers/" + id + "/revoke", "{}", "Cookie", cookie).statusCode());
-        assertEquals(1, count("login_tokens"));
+        assertEquals(1, count("session_tokens"));
         String left = me(first).statusCode() == 200 ? first : second;
         assertEquals(401, me(left.equals(first) ? second : first).statusCode(), "the revoked one");
 
@@ -361,12 +387,12 @@ class LauncherEndpointsTest {
 
         launcher(cookie);
         assertEquals(200, f.send("POST", "/api/me/logout-everywhere", "{}", "Cookie", cookie).statusCode());
-        assertEquals(0, count("login_tokens"), "log out everywhere ends every launcher's session");
+        assertEquals(0, count("session_tokens"), "log out everywhere ends every launcher's session");
 
         String again = WebFixture.cookie(WebFixture.token(f.login("Wren")));
         String token = launcher(again);
         f.operator.accounts().ban("Wren", 60, "operator");
-        assertEquals(0, count("login_tokens"), "and so does a ban");
+        assertEquals(0, count("session_tokens"), "and so does a ban");
         assertEquals(401, me(token).statusCode());
     }
 

@@ -8,8 +8,7 @@ VANILLA_IS_DEFAULT ?= 0
 USE_LOCOLOUR ?= 0
 USE_TOONSCAPE ?= 0
 WITH_OPENSSL ?= 1
-# fastrsc's launcher (src/launcher): --launcher and the WebSocket, on the
-# static libraries of an mbedTLS built in MBEDTLS
+# fastrsc's launcher (src/launcher): the Worlds panel filled from its API
 WITH_LAUNCHER ?= 0
 
 DESTDIR?=
@@ -87,9 +86,7 @@ endif
 
 ifeq ($(WITH_LAUNCHER), 1)
 SRC += $(wildcard src/launcher/*.c)
-CFLAGS += -DWITH_LAUNCHER -I$(MBEDTLS)/include
-LDFLAGS += $(MBEDTLS)/library/libmbedtls.a $(MBEDTLS)/library/libmbedx509.a \
-	$(MBEDTLS)/library/libmbedcrypto.a
+CFLAGS += -DWITH_LAUNCHER
 endif
 
 # Faster RSA encryption

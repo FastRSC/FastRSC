@@ -115,7 +115,7 @@ function StatsToCome({skills}: {skills: number}) {
  * and its bank. Tabs side by side; on a phone, one under another.
  */
 export function CharacterDetail({row, realm, now}: {row: Row; realm: Realm | null; now: number}) {
-    const detail = useOnce(() => fetchCharacter(row.id), String(row.id));
+    const detail = useOnce(() => fetchCharacter(row.realm, row.account), row.key);
     const root = realm?.root ?? null;
     useEffect(() => {
         // The item and skill sprites are the character's realm's.

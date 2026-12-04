@@ -13,8 +13,8 @@ info:
     a player online waits for their logout on the world holding them, which tells them so, and players listing the
     account follow it on every world; it is refused with 409 "online" while a world that is down or whose heartbeat is
     stale holds the account's session. Names follow upstream's registration rules in every realm, its reserved names (a staff word
-    such as "Mod" alone or set apart, "Global") refused. There is no password recovery: recovery questions set in game
-    are stored, and nothing recovers a password with them.
+    such as "Mod" alone or set apart, "Global") refused. There is no password recovery, and recovery questions and
+    contact details set in game are not kept.
 servers:
   - url: http://127.0.0.1:43480
 security:
@@ -299,54 +299,14 @@ paths:
         "409": {$ref: "#/components/responses/Conflict"}
         "413": {$ref: "#/components/responses/BadRequest"}
         "422": {$ref: "#/components/responses/Rules"}
-  /v1/map-sessions:
-    post:
-      summary: Log in to the world map.
-      description: |
-        The world map service calls it when a viewer logs in. The name and password are checked as a game login checks
-        them, for any account, a banned one too (whose session is a player's, with no staff capability), of a staff
-        group (one the staff rules give a capability) only when the config's admin.map_player_logins is false; it is
-        true by default, which takes every account. The session is a website_sessions row, which keeps only
-        the SHA-256 of its token: the answer's token is the browser's cookie, and is never given again. It lasts
-        admin.map_session_days after its last use (resolve renews it), and admin.map_session_max_days after the login
-        at most. The answer says whether the account is staff's and names the characters it owns, in every realm. The
-        session's start is written as a staff row (staff_actions, action map_session, detail {"event": "login",
-        "session", "peer"}). Every other login, a name no account has among them, is refused alike with 403 "denied".
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name, password, peer]
-              properties:
-                name: {type: string}
-                password: {type: string}
-                peer: {type: string, maxLength: 64, description: "the viewer's address, as the map service saw it"}
-                userAgent: {type: string, description: "the viewer's User-Agent, for the record; cut to 256 characters"}
-      responses:
-        "201":
-          description: Logged in.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - {$ref: "#/components/schemas/MapSession"}
-                  - type: object
-                    properties:
-                      token: {type: string, description: "the session's token: 43 characters of URL-safe base64, 256 random bits"}
-        "400": {$ref: "#/components/responses/BadRequest"}
-        "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/Denied"}
-        "422": {$ref: "#/components/responses/Rules"}
   /v1/map-sessions/resolve:
     post:
       summary: The live world map session of a token, renewed.
       description: |
         The map service calls it for a browser's cookie. A session that holds has its expiry moved to
         admin.map_session_days from now (at most once a minute), never past admin.map_session_max_days from its login.
-        A session that expired, or whose account was banned, had its password changed, became staff's or stopped being
-        staff's, or is not staff's while admin.map_player_logins is off, is ended (an end staff row, reason "expired"
+        A session that expired, or whose user became staff's or stopped being staff's, or is not staff's while
+        admin.map_player_logins is off, is ended (an end staff row, reason "expired"
         or "revoked: ...") and answered 404, as a token no session has is.
       requestBody:
         required: true
@@ -394,8 +354,8 @@ paths:
     get:
       summary: A world map session as its account stands now.
       description: |
-        Read without renewing or ending it. valid is false once the session has expired, once the account is banned,
-        its password changed, it became staff's or stopped being staff's, or it is below Moderator while
+        Read without renewing or ending it. valid is false once the session has expired, once its user became staff's
+        or stopped being staff's, or it is below Moderator while
         admin.map_player_logins is off. staff says whether the account is Moderator or above now. A session that ended
         is not found.
       responses:
@@ -763,11 +723,6 @@ components:
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
-    Denied:
-      description: Not the name and password of a staff member who may log in ("denied").
-      content:
-        application/json:
-          schema: {$ref: "#/components/schemas/Error"}
     NotStaff:
       description: |
         The read is not for a live session: no X-Map-Session, or one not live ("denied"); or the reader's group is below
@@ -847,7 +802,6 @@ components:
               changedAt: {type: integer, format: int64}
               changedBy: {type: string}
               reason: {type: string}
-        recoveryQuestionsSet: {type: boolean}
         imports:
           type: array
           items:

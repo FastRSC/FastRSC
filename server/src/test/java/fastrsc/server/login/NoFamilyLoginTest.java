@@ -329,6 +329,11 @@ class NoFamilyLoginTest {
         }
 
         @Override
+        public long acceptedNanos() {
+            return 0;
+        }
+
+        @Override
         public long bytesHandled() {
             return 0;
         }
@@ -370,12 +375,12 @@ class NoFamilyLoginTest {
         }
 
         @Override
-        public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.protocol.Codecs.OpcodeCheck check) {
+        public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.net.FrameReader.OpcodeCheck check) {
             throw new AssertionError("no player joins");
         }
 
         @Override
-        public void plain(fastrsc.server.protocol.Codecs.Framing framing) {
+        public void plain(fastrsc.server.net.FrameReader.Framing framing) {
             throw new AssertionError("no player joins");
         }
     }

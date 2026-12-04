@@ -74,7 +74,7 @@ class WorldFeedReplayBench {
 
     private static Result replay(Path recording, long from, long to, boolean binary, boolean none) throws IOException {
         Result res = new Result();
-        WorldFeed feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+        WorldFeed feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
         WorldFeed.Reader reader = feed.subscribe(4, binary);
         if (none) {
             feed.unsubscribe(reader);

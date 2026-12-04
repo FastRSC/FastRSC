@@ -39,20 +39,16 @@ class SignInGateTest {
         if (f != null) {
             f.close();
         }
-        if (provider != null) {
-            provider.close();
-        }
     }
 
     private void start() throws Exception {
-        provider = new FakeProvider();
-        Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
         Files.writeString(dir.resolve("web.txt"), "1 ws://127.0.0.1:9/\n");
-        List<String> settings = new ArrayList<>(provider.settings("discord-secret"));
+        List<String> settings = new ArrayList<>();
         settings.addAll(List.of("map.play_client = client", "map.play_addresses = web.txt"));
         f = new WebFixture(dir, settings.toArray(String[]::new));
+        provider = f.provider;
         f.start();
     }
 
@@ -84,26 +80,27 @@ class SignInGateTest {
     @Test
     void signed_out_each_guarded_page_goes_to_the_login_page_and_comes_back_to_it() throws Exception {
         start();
-        for (String path : List.of("/play/web?world=1&character=21", "/play/web", "/play/web/", "/characters", "/characters/12",
-                "/account", "/welcome", "/account?tab=1", "/staff", "/staff/p/Wren", "/staff/u/2", "/staff/audit?action=ban")) {
+        for (String path : List.of("/play/web?world=1&character=Wren", "/play/web", "/play/web/", "/characters", "/characters/radium/Big%20Wren",
+                "/account", "/welcome", "/account?tab=1", "/staff", "/staff/p/Wren", "/staff/u/k3v9q2xa", "/staff/audit?action=ban",
+                "/staff/characters?realm=radium", "/staff/logins")) {
             assertEquals(path, loginReturn(f.get(path), path), "the page asked for, its query kept");
         }
-        assertEquals("/play/web?world=1&character=21", loginReturn(f.get("/play/web/frame?world=1&character=21"), "the frame"),
+        assertEquals("/play/web?world=1&character=Wren", loginReturn(f.get("/play/web/frame?world=1&character=Wren"), "the frame"),
                 "the frame's return is its page's");
-        for (String path : List.of("/", "/worlds/authentic", "/play/1", "/login", "/hiscores", "/news")) {
+        for (String path : List.of("/", "/worlds/radium", "/play/1", "/login", "/hiscores", "/news")) {
             assertEquals(200, f.get(path).statusCode(), path + " needs no sign-in");
         }
-        assertEquals(404, f.get("/characters/x/y").statusCode(), "no page there, signed in or not");
+        assertEquals(404, f.get("/characters/x/y/z").statusCode(), "no page there, signed in or not");
         assertEquals(404, f.get("/staff/x").statusCode(), "no staff page there");
 
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
-        for (String path : List.of("/play/web?world=1&character=21", "/characters", "/account", "/welcome", "/staff",
+        for (String path : List.of("/play/web?world=1&character=Wren", "/characters", "/account", "/welcome", "/staff",
                 "/staff/p/Wren")) {
             HttpResponse<String> page = f.get(path, "Cookie", cookie);
             assertEquals(200, page.statusCode(), path);
             assertTrue(page.body().contains("<title>FastRSC</title>"), path);
         }
-        HttpResponse<String> frame = f.get("/play/web/frame?world=1&character=21", "Cookie", cookie);
+        HttpResponse<String> frame = f.get("/play/web/frame?world=1&character=Wren", "Cookie", cookie);
         assertEquals(200, frame.statusCode());
         assertTrue(frame.body().contains("/play/web/client/teavm/classes.js"), frame.body());
     }
@@ -111,8 +108,8 @@ class SignInGateTest {
     @Test
     void a_sign_in_begun_from_the_login_page_comes_back_to_the_page_asked_for() throws Exception {
         start();
-        String back = loginReturn(f.get("/play/web?world=1&character=21"), "the client's page");
-        assertEquals("/play/web?world=1&character=21&login=ok", signInBackTo(back, "5001"));
+        String back = loginReturn(f.get("/play/web?world=1&character=Wren"), "the client's page");
+        assertEquals("/play/web?world=1&character=Wren&login=ok", signInBackTo(back, "5001"));
         assertEquals("/characters?login=ok", signInBackTo(loginReturn(f.get("/characters"), "/characters"), "5002"));
     }
 

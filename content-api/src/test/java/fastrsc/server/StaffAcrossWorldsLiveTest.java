@@ -59,19 +59,19 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class StaffAcrossWorldsLiveTest {
 
-    private static final String REALM = "authentic";
+    private static final String REALM = "radium";
     private static final String CONF = "uranium.conf";
     private static final int ADMIN = 1;
     private static final int SUPER_MODERATOR = 2;
     private static final int USER = 10;
     private static final int LOGOUT = 102;
 
-    /** The account's mute keys ({@code mute_expires}, {@code global_mute}) stored, by name, those of {@code value} alone when given. */
+    /** The user's mutes ({@code mute_expires}, {@code global_mute}) stored, by name, those ending at {@code value} alone when given. */
     private static String mutes(String username, String value) {
-        return "SELECT k.name FROM accounts a JOIN users w ON w.id = a.user_id, unnest(w.cache_key, w.cache_value) u (id, v)"
-                + " JOIN cache_keys k ON k.id = u.id"
-                + " WHERE a.username = '" + username + "' AND k.name IN ('mute_expires', 'global_mute')"
-                + (value == null ? "" : " AND u.v = '" + value + "'") + " ORDER BY k.name";
+        return "SELECT m.k FROM accounts a JOIN users w ON w.id = a.user_id CROSS JOIN LATERAL (VALUES ('mute_expires', w.mute_until_ms),"
+                + " ('global_mute', w.global_mute_until_ms)) m (k, v)"
+                + " WHERE a.username = '" + username + "' AND m.v IS NOT NULL"
+                + (value == null ? "" : " AND m.v::text = '" + value + "'") + " ORDER BY m.k";
     }
 
     private static void characters(Database.Config database, Path dataRoot, Map<String, Integer> groups) throws Exception {
@@ -175,8 +175,8 @@ class StaffAcrossWorldsLiveTest {
                 assertNotNull(of(two, "carol", p -> p), "the ban is bob's alone");
 
                 admin.command("mute carol -1");
-                ContentLiveWorld.waitFor(() -> Long.valueOf(-1).equals(of(two, "carol", p -> p.cache.get("mute_expires")))
-                        && Long.valueOf(-1).equals(of(two, "carol", p -> p.cache.get("global_mute"))), "the mute in carol's cache on world Two");
+                ContentLiveWorld.waitFor(() -> Long.valueOf(-1).equals(of(two, "carol", p -> p.flags.muteExpires()))
+                        && Long.valueOf(-1).equals(of(two, "carol", p -> p.flags.globalMute())), "the mute in carol's play on world Two");
                 // World Two's logout save, which writes no account state.
                 ContentLiveWorld.waitFor(() -> {
                     if (of(two, "carol", p -> p) == null) {
@@ -186,7 +186,7 @@ class StaffAcrossWorldsLiveTest {
                     Thread.sleep(500);
                     return false;
                 }, "carol logged out");
-                ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM sessions s JOIN accounts i ON i.id = s.account_id"
+                ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                         + " WHERE i.username = 'carol' AND s.world IS NULL").size() == 1, "world Two's final save released carol");
                 assertEquals(List.of("global_mute", "mute_expires"), query(db, mutes("carol", "-1")), "world Two's save kept the mute");
             }
@@ -240,15 +240,14 @@ class StaffAcrossWorldsLiveTest {
                 assertTrue(wall > 59 * 60_000 && wall <= 60 * 60_000, "an hour from now by the wall clock, as the tools read it: " + wall);
                 assertEquals(List.of(String.valueOf(end)), query(db, "SELECT u.banned_until_ms FROM accounts a"
                         + " JOIN users u ON u.id = a.user_id WHERE a.username = 'pat'"));
-                StaffIndex.CacheValue muted = indexed(one, "pat").muteExpires;
-                assertTrue(query(db, mutes("pat", muted.value())).contains("mute_expires"), "the mute's end as made");
+                Long muted = indexed(one, "pat").muteExpires;
+                assertTrue(query(db, mutes("pat", String.valueOf(muted))).contains("mute_expires"), "the mute's end as made");
                 // Upstream writes the offline mute's two keys one after the other, each its own end (PlayerModerator.java:302-308):
                 // the global mute's is the regular one's, or a tick later where the game time moved on between them.
                 ContentLiveWorld.waitFor(() -> query(db, mutes("pat", null)).size() == 2, "both of pat's mute keys in the store");
-                long global = Long.parseLong(query(db, "SELECT u.v FROM accounts a JOIN users w ON w.id = a.user_id,"
-                        + " unnest(w.cache_key, w.cache_value) u (id, v)"
-                        + " JOIN cache_keys k ON k.id = u.id WHERE a.username = 'pat' AND k.name = 'global_mute'").getFirst());
-                long apart = global - Long.parseLong(muted.value());
+                long global = Long.parseLong(query(db, "SELECT w.global_mute_until_ms FROM accounts a JOIN users w ON w.id = a.user_id"
+                        + " WHERE a.username = 'pat'").getFirst());
+                long apart = global - muted;
                 assertTrue(apart >= 0 && apart <= one.config().game().gameTick(), "the global mute's end a tick at most after: " + apart);
                 ContentLiveWorld.waitFor(() -> indexed(two, "pat").banned == end && muted.equals(indexed(two, "pat").muteExpires),
                         "world Two holds the same ends");
@@ -270,7 +269,7 @@ class StaffAcrossWorldsLiveTest {
                     assertEquals(List.of(), query(db, mutes(admin, null)), admin);
                 }
                 assertNotNull(of(two, "adminthere", p -> p), "still playing on world Two");
-                assertNull(of(two, "adminthere", p -> p.cache.get("mute_expires")), "and not muted there");
+                assertNull(of(two, "adminthere", p -> p.flags.muteExpires()), "and not muted there");
             }
         }
     }

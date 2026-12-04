@@ -448,7 +448,7 @@ The deviations of design §2 that are edits to the plugins, one row per site: th
 comment carries the marker "a deliberate deviation (design §2, Unn)" with its number; `HandEditsTest`
 (the content module's tests) counts the markers by file and number and checks them against this
 table both ways, so an edit missing from it fails, and so does a stale row. A deviation that is no upstream bug carries its
-`docs/deviations.tsv` row's `D-` name in the number's place. 576 sites.
+`docs/deviations.tsv` row's `D-` name in the number's place. 577 sites.
 
 | File | Upstream | U | What fastrsc does instead | Commit |
 |---|---|---|---|---|
@@ -500,6 +500,7 @@ table both ways, so an edit missing from it fails, and so does a stale row. A de
 | `authentic/commands/Moderator.java` | `Moderator.java:1032-1068` | D-account-target-elsewhere | `::kick` of a player online on another world: a kick of its session where held, the line once made, the not-online line when no world held it (`kickPlayerElsewhere`) | `account-paths` |
 | `authentic/commands/Moderator.java` | `Moderator.java:1037-1041` | D-account-target-elsewhere | `::kick` of a player online on another world takes the online path instead of "Invalid name or player is not online" | `account-paths` |
 | `authentic/commands/Moderator.java` | `Moderator.java:1248` | D-account-target-elsewhere | `::ban` and `::unban` of a player online on another world: the ban made in the store, the rank tested on the stored group, the reply once made | `account-paths` |
+| `authentic/commands/Moderator.java` | `Moderator.java:1268-1271` | D-user-flags | `::checkcache` of `mute_expires`, `global_mute`, `shadow_mute` or `map_hidden` answers that the player does not have the key set: they are the user's columns, no cache keys | `schema-cache` |
 | `authentic/commands/Moderator.java` | `Moderator.java:49-51` | D-staff-rules-in-game | `::ban` and `::unban` run for the groups the staff rules give `ban`, `::kick` `kick`, and the six word commands `manage_filter`, upstream's test by default; the plugin's other commands keep its test | `staff-sanctions` |
 | `authentic/commands/PlayerModerator.java` | `PlayerModerator.java:293-371` | D-account-target-elsewhere | the mutes' online path for a player on another world: the keys and the shadow mute in the store, the rank tested on the stored group, the target told there, the lines once made (`muteElsewhere`) | `account-paths` |
 | `authentic/commands/PlayerModerator.java` | `PlayerModerator.java:299-300` | D-account-target-elsewhere | a mute of a player online on another world takes the online path instead of the offline one | `account-paths` |
@@ -534,8 +535,8 @@ table both ways, so an edit missing from it fails, and so does a stale row. A de
 | `authentic/commands/SuperModerator.java` | `SuperModerator.java:662` | D-sanction-reach | `::ipmute` below Admin refuses to shorten a host's mute they could not give, with "IP <host> has a longer mute in force.", the store read off the game thread as `::mute`'s is | `staff-sanctions` |
 | `authentic/commands/SuperModerator.java` | `SuperModerator.java:62-65` | D-sanction-reach | `::unbanall` and `::banall` take their turns in the world's sanction queue, after every sanction command issued before them | `staff-sanctions` |
 | `authentic/commands/SuperModerator.java` | `SuperModerator.java:37-39` | D-staff-rules-in-game | `::banall` and `::unbanall` run for the groups the staff rules give `ban_related`; `::ipban`, `::ipmute`, `::viewipbans`, `::viewipmutes`, `::syncipbans` and `::syncipmutes` `ip_sanctions`, upstream's test by default; the plugin's other commands keep its test | `staff-sanctions` |
-| `authentic/commands/SuperModerator.java` | `SuperModerator.java:118-120` | D-staff-rules-in-game | `::setcache` of a mute's key (`mute_expires`, `global_mute`, `shadow_mute`) runs for the groups the staff rules give `mute`, else "Can not change that cache value. Use ::mute instead.", as for `invulnerable` | `staff-sanctions` |
-| `authentic/commands/SuperModerator.java` | `SuperModerator.java:161-163` | D-staff-rules-in-game | `::deletecache` of a mute's key, as `::setcache`'s | `staff-sanctions` |
+| `authentic/commands/SuperModerator.java` | `SuperModerator.java:115-120` | D-user-flags | `::setcache` of `mute_expires`, `global_mute` or `shadow_mute` is refused for every group with "Can not change that cache value. Use ::mute instead.", of `map_hidden` with "... Use ::mapoptout instead.", as for `invulnerable` | `schema-cache` |
+| `authentic/commands/SuperModerator.java` | `SuperModerator.java:161-163` | D-user-flags | `::deletecache` of one of the user's flags, as `::setcache`'s | `schema-cache` |
 | `authentic/commands/Moderator.java` | `Moderator.java:836-838` | D-staff-ips | `::info` leaves out the IP and Last IP lines for a staff member below the staff rules' IP rank | `staff-command-switches` |
 | `authentic/commands/PlayerModerator.java` | `PlayerModerator.java:196` | D-staff-ips | `::check` shows the login IP to the staff rules' IP rank, an administrator by default | `staff-command-switches` |
 | `authentic/commands/SuperModerator.java` | `SuperModerator.java:486-494` | D-staff-ips | `::viewipbans` leaves each line's IP out below the IP rank | `staff-command-switches` |

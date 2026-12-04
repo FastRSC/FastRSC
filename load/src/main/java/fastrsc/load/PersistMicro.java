@@ -67,9 +67,9 @@ final class PersistMicro {
                 keys.add(row("micro", 0).cache().keySet());
                 try (Statement s = c.createStatement()) {
                     s.execute("CREATE EXTENSION IF NOT EXISTS pg_stat_statements");
-                    s.execute("INSERT INTO realms (name) VALUES ('authentic') ON CONFLICT DO NOTHING");
+                    s.execute("INSERT INTO realms (name) VALUES ('radium') ON CONFLICT DO NOTHING");
                 }
-                short realm = PgCharacterStore.realmId(c, "authentic");
+                short realm = PgCharacterStore.realmId(c, "radium");
                 c.setAutoCommit(false);
                 b.append("| Save | Statements | Rows | WAL bytes | ms (mean) | What it wrote |\n|---|---|---|---|---|---|\n");
                 List<long[]> ids = new ArrayList<>();
@@ -174,7 +174,7 @@ final class PersistMicro {
      */
     private static long[] insert(Connection c, short realm, String name, CacheKeys keys) throws SQLException {
         long account = PgCharacterStore.insertAccount(c, name, Logins.usernameToHash(name), "x", 10, 0, "127.0.0.1");
-        long id = PgCharacterStore.insertCharacter(c, account, realm, blank(row(name, 0)), "127.0.0.1", false, keys);
+        long id = PgCharacterStore.insertCharacter(c, account, realm, blank(row(name, 0)), false, keys);
         return new long[] {account, id, 0};
     }
 
@@ -247,7 +247,7 @@ final class PersistMicro {
         long slots = 0;
         long t0 = System.nanoTime();
         for (int i = 0; i < reps; i++) {
-            CharacterRow r = PgCharacterStore.readCharacter(c, "authentic", "micro" + i, keys);
+            CharacterRow r = PgCharacterStore.readCharacter(c, "radium", "micro" + i, keys);
             slots += r.inventory().size() + r.bank().size();
         }
         long nanos = System.nanoTime() - t0;

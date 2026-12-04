@@ -33,6 +33,7 @@ class BotZstdTest {
 
     private final List<String> lines = new CopyOnWriteArrayList<>();
     private BotTransport transport;
+    private BotTransport.World world;
 
     /** One link's pipe: what the test hands it to read, and each write the link made. */
     private static final class FakePipe implements BotLink.Pipe {
@@ -83,8 +84,9 @@ class BotZstdTest {
     }
 
     private BotLink link(String host, boolean required, FakePipe pipe) {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 15, 64, List.of(), required, 1);
-        transport = new BotTransport(s, e -> {}, () -> 0, lines::add, new BotTransport.Hooks() {
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), required, 1);
+        transport = new BotTransport(s, "test");
+        world = transport.attach(new TestHooks(lines::add) {
             public int world() {
                 return 1;
             }
@@ -96,7 +98,7 @@ class BotZstdTest {
             public void reattach(Connection c, Consumer<Boolean> done) {
                 done.accept(false);
             }
-        }, () -> null, a -> false);
+        }, e -> {}, () -> 0);
         BotLink l = new BotLink(transport, pipe, host, true, true);
         l.start();
         return l;
@@ -111,7 +113,7 @@ class BotZstdTest {
 
     /** The preamble and a HELLO offering {@code capabilities}, with {@code windowLog} when it offers zstd. */
     private static byte[] hello(int capabilities, int windowLog) {
-        BotWire.Out body = new BotWire.Out(32).str("test/1").uv(capabilities);
+        BotWire.Out body = new BotWire.Out(48).str("test/1").str(TestBotLink.SESSION).uv(capabilities);
         if ((capabilities & BotWire.ZSTD) != 0) {
             body.u8(windowLog);
         }
@@ -176,7 +178,7 @@ class BotZstdTest {
             List<BotWire.Frame> afterWelcome = frames(inflate(d, first, welcomeEnds));
             assertEquals(List.of(BotWire.BATCH), afterWelcome.stream().map(BotWire.Frame::type).toList(), "the batch WELCOME went in");
 
-            BotChannel c = new BotChannel(transport, 0, l, 4, "bot", new byte[32]);
+            BotChannel c = new BotChannel(world, 0, l, 4, "bot", new byte[32], 10010);
             l.put(4, c);
             l.openSent();
             c.write(new byte[] {0x40});
@@ -190,9 +192,9 @@ class BotZstdTest {
             long raw = 0;
             long sent = 0;
             for (int tick = 0; tick < 20; tick++) {
-                transport.tickStarted();
+                world.tickStarted();
                 c.write(view);
-                transport.flushPoint();
+                world.flushPoint();
                 byte[] b = pipe.nextWrite();
                 List<BotWire.Frame> fs = frames(inflate(d, b, 0));
                 assertEquals(2, fs.size(), "a DATA frame and BATCH, whole from this write alone");
@@ -230,7 +232,7 @@ class BotZstdTest {
         FakePipe pipe = new FakePipe();
         link("198.51.100.1", true, pipe);
         BotWire.Out o = new BotWire.Out(64).raw(BotWire.PREAMBLE, 0, 5);
-        o.frame(BotWire.control(BotWire.HELLO), new BotWire.Out(32).str("old/1"));
+        o.frame(BotWire.control(BotWire.HELLO), new BotWire.Out(48).str("old/1").str(TestBotLink.SESSION));
         pipe.toRead.add(java.util.Arrays.copyOf(o.array(), o.size()));
         BotWire.In e = new BotWire.In(frames(pipe.nextWrite()).getFirst().payload());
         assertEquals(BotWire.COMPRESSION_REQUIRED, e.uv());

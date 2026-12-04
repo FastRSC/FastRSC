@@ -1,14 +1,28 @@
 package bot;
 
 import bot.cli.ParseResult;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.Properties;
 
 public class Config extends ParseResult {
 
-  /** FastRSC's worlds take only the launcher's token: read at each login, so a renewed one is used. */
+  /**
+   * The account file's password, read again at each login: the launcher rewrites it there when its
+   * machine token changes.
+   */
   @Override
   public String getPassword() {
-    String token = UserFolder.token();
-    return token != null ? token : super.getPassword();
+    String name = getPropertiesFileName();
+    if (name == null || name.isEmpty()) return super.getPassword();
+    Properties p = new Properties();
+    try (InputStream in = Files.newInputStream(UserFolder.ACCOUNTS.resolve(name + ".properties"))) {
+      p.load(in);
+    } catch (IOException e) {
+      return super.getPassword();
+    }
+    return p.getProperty("account-password", p.getProperty("password", super.getPassword()));
   }
 
   /**
@@ -42,7 +56,6 @@ public class Config extends ParseResult {
 
     setCustomIp(parseResult.getCustomIp());
     setCustomPort(parseResult.getCustomPort());
-    setServerAddress(parseResult.getServerAddress());
 
     // setServerId(parseResult.getServerId());
 

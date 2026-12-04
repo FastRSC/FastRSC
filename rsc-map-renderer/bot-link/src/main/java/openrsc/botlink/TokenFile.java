@@ -14,10 +14,15 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Login tokens by account name, from a file of {@code name<TAB>token} lines ({@code #} comments and blank lines
- * skipped). Names match in any case. A token is 20 characters of {@code [A-Za-z0-9]}.
+ * The session token that opens each account, from a file of {@code name<TAB>token} lines ({@code #} comments and blank
+ * lines skipped): a link says HELLO with the token, and opens the accounts of its session's user. The usual file is one
+ * line, {@code *} and a runner's session token, for every account; a named line gives one account another token. Names
+ * match in any case. A token is 20 characters of {@code [A-Za-z0-9]}.
  */
 public final class TokenFile {
+
+    /** The name of the line whose token opens every account not named. */
+    public static final String ANY = "*";
 
     private final Map<String, String> tokens;
 
@@ -62,9 +67,20 @@ public final class TokenFile {
         return new TokenFile(out);
     }
 
-    /** The token of {@code name}; null when the file has none. */
+    /** One token for every account. */
+    public static TokenFile session(String token) {
+        return of(Map.of(ANY, token));
+    }
+
+    /** The token of {@code name}, else the {@code *} line's; null when the file has neither. */
     public @Nullable String token(String name) {
-        return tokens.get(key(name));
+        String t = tokens.get(key(name));
+        return t != null ? t : tokens.get(ANY);
+    }
+
+    /** The distinct tokens, in no order. */
+    public Set<String> sessions() {
+        return Set.copyOf(tokens.values());
     }
 
     public int size() {

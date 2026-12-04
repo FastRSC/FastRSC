@@ -71,6 +71,7 @@ public final class EntryFrame extends Frame {
 					final Properties p = new Properties();
 					final String u = EntryFrame.this.authFrame.getUsername();
 					p.put("username", u);
+					p.put("password", EntryFrame.this.authFrame.getPassword());
 					final File file = Constants.PATH_ACCOUNT.resolve(u + ".properties").toFile();
 					try (final FileOutputStream out = new FileOutputStream(file)) {
 						p.store(out, null);
@@ -170,8 +171,7 @@ public final class EntryFrame extends Frame {
 		final File file = Constants.PATH_ACCOUNT.resolve(name + ".properties").toFile();
 		try (final FileInputStream stream = new FileInputStream(file)) {
 			p.load(stream);
-			// No password: LoginListener logs in with the launcher's token (LauncherLogin.password).
-			clientInit.getLoginListener().setAccount(p.getProperty("username"), "");
+			clientInit.getLoginListener().setAccount(p.getProperty("username"), p.getProperty("password"));
 		} catch (final Throwable t) {
 			System.out.println("Error loading account " + name + ": " + t);
 		}

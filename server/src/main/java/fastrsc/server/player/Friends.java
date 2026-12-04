@@ -574,7 +574,7 @@ public final class Friends implements Notice.Receiver {
      * total past the reading requirement of a player neither muted nor muted from global chat (Skills.java:278-285).
      */
     public void becameEligibleForGlobalChat(Player p) {
-        if (Mutes.isMuted(world, p) || globalMuted(p)) {
+        if (Mutes.isMuted(world, p) || Mutes.isGlobalMuted(world, p)) {
             return;
         }
         if (!world.config.custom().wantGlobalFriend()) {
@@ -587,17 +587,6 @@ public final class Friends implements Notice.Receiver {
         } else {
             Items.message(p, "@gre@You have now met the total level requirement to participate in Global chat!");
         }
-    }
-
-    /** {@code Player.isGlobalMuted} (Player.java:2130-2136), on wall time. */
-    private boolean globalMuted(Player p) {
-        if (!p.cache.containsKey("global_mute")) {
-            return false;
-        }
-        if (!(p.cache.get("global_mute") instanceof Long g)) {
-            throw new IllegalArgumentException("Object found, but not a Long: global_mute");
-        }
-        return g - world.wallTime() > 0 || g == -1;
     }
 
     private static void quest(Player p, String text) {

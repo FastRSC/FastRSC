@@ -12,14 +12,19 @@ java {
 
 dependencies {
     implementation(project(":world"))
+    api(project(":prelogin"))
+    api(project(":net"))
     // The inbound log's segments on disk (fastrsc.server.ops.InboundLogWriter), loaded only where a world keeps them.
     implementation("com.github.luben:zstd-jni:1.5.6-9")
 
+    testImplementation(testFixtures(project(":net")))
     testImplementation(project(":authentic-replays"))
     // A world's store is Postgres, the backbone module's: the tests that boot one take it, and an embedded Postgres,
     // from its test fixtures.
     testImplementation(project(":backbone"))
     testImplementation(testFixtures(project(":backbone")))
+    // Accounts' constructor names a PGP key type, which a test revoking a session through it compiles against.
+    testImplementation("org.bouncycastle:bcpg-jdk18on:1.80.2")
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

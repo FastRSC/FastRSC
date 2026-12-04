@@ -31,20 +31,33 @@ final class SiteApi {
         }
     }
 
-    /** A character of the user's, in one realm. */
-    record Character(long id, String account, String realm, int combatLevel, int totalLevel, Integer online) {}
+    /** A character of the user's: its account's name and its realm name it. */
+    record Character(String account, String realm, int combatLevel, int totalLevel, Integer online) {}
 
-    /** A world the launcher's clients can reach. */
-    record WorldAddress(int world, String realm, String address) {}
+    /**
+     * A world the launcher can reach: its address, and its JVM's link ({@code link}, the address where the website names
+     * none), which every world of that JVM shares (docs/launcher-tunnel.md §6).
+     */
+    record WorldAddress(int world, String realm, String address, String link) {}
 
-    /** What {@code /api/launcher/me} answers: the user by the name the website shows them, its session, characters, worlds. */
-    record Me(String user, long session, String sessionLabel, List<Character> characters, List<WorldAddress> worlds) {
+    /** What {@code /api/launcher/me} answers: the user by the name the website shows them, its session's label, characters, worlds. */
+    record Me(String user, String sessionLabel, List<Character> characters, List<WorldAddress> worlds) {
 
         /** The address of world {@code world} for the clients; null for none. */
         String address(int world) {
             for (WorldAddress w : worlds) {
                 if (w.world() == world) {
                     return w.address();
+                }
+            }
+            return null;
+        }
+
+        /** The link of world {@code world}'s JVM; null for none. */
+        String link(int world) {
+            for (WorldAddress w : worlds) {
+                if (w.world() == world) {
+                    return w.link();
                 }
             }
             return null;
@@ -59,9 +72,6 @@ final class SiteApi {
      * (false where unsaid).
      */
     record Realm(String key, String label, boolean authentic) {}
-
-    /** A login for one client: the account's name, the session's token, and where to connect. */
-    record Login(String account, String token, String address) {}
 
     final URI site;
     /** The folder the release's manifest is read from (docs/launcher.md §6.1). */
@@ -90,13 +100,13 @@ final class SiteApi {
     }
 
     /**
-     * A poll of device code {@code deviceCode}: the session's token, its id and label once approved; before, a {@link
+     * A poll of device code {@code deviceCode}: the session's token and label once approved; before, a {@link
      * Failed} whose code is {@code authorization_pending}, {@code slow_down} or {@code expired_token}.
      */
     MachineStore.Machine poll(String deviceCode) throws IOException {
         Map<String, Object> o = post("/api/launcher/token", null, Map.of("deviceCode", deviceCode));
         Map<String, Object> m = Json.map(o, "session");
-        return new MachineStore.Machine(site.toString(), Json.string(o, "token"), Json.number(m, "id"), Json.string(m, "label"));
+        return new MachineStore.Machine(site.toString(), Json.string(o, "token"), Json.string(m, "label"));
     }
 
     Me me(String token) throws IOException {
@@ -104,17 +114,18 @@ final class SiteApi {
         List<Character> characters = new java.util.ArrayList<>();
         for (Map<String, Object> c : Json.maps(o, "characters")) {
             Object online = c.get("online");
-            characters.add(new Character(Json.number(c, "id"), Json.string(c, "account"), Json.string(c, "realm"),
+            characters.add(new Character(Json.string(c, "account"), Json.string(c, "realm"),
                     (int) Json.number(c, "combatLevel"), (int) Json.number(c, "totalLevel"),
                     online instanceof Long l ? Integer.valueOf(l.intValue()) : null));
         }
         List<WorldAddress> worlds = new java.util.ArrayList<>();
         for (Map<String, Object> w : Json.maps(o, "worlds")) {
-            worlds.add(new WorldAddress((int) Json.number(w, "world"), Json.stringOr(w, "realm", ""), Json.string(w, "address")));
+            String address = Json.string(w, "address");
+            worlds.add(new WorldAddress((int) Json.number(w, "world"), Json.stringOr(w, "realm", ""), address,
+                    Json.stringOr(w, "link", address)));
         }
         Map<String, Object> session = Json.map(o, "session");
-        return new Me(Json.string(Json.map(o, "user"), "name"), Json.number(session, "id"), Json.string(session, "label"),
-                characters, worlds);
+        return new Me(Json.string(Json.map(o, "user"), "name"), Json.string(session, "label"), characters, worlds);
     }
 
     void signOut(String token) throws IOException {

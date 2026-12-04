@@ -58,9 +58,9 @@ class BusTest {
     @ValueSource(strings = {"memory", "pg"})
     void one_order_for_every_world(String transport) {
         try (Deployment d = deployment(transport, Pg.fresh())) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
-            WorldNode three = d.register(3, "Three", Fixtures.CABBAGE, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
+            WorldNode three = d.register(3, "Three", Fixtures.KIMCHI, false);
             List<WorldNode> all = List.of(one, two, three);
             one.endpoint().post(text(Message.EVERY_WORLD, "a1"));
             two.endpoint().post(text(Message.EVERY_WORLD, "b1"));
@@ -88,8 +88,8 @@ class BusTest {
     @ValueSource(strings = {"memory", "pg"})
     void a_message_from_no_world_reaches_every_world(String transport) {
         try (Deployment d = deployment(transport, Pg.fresh())) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.CABBAGE, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.KIMCHI, false);
             List<WorldNode> all = List.of(one, two);
             one.endpoint().post(text(Message.EVERY_WORLD, "a1"));
             step(all);
@@ -132,8 +132,8 @@ class BusTest {
     void keyed_state_and_world_down(String transport) {
         String url = Pg.fresh();
         try (Deployment d = deployment(transport, url)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             one.endpoint().post(text(Message.EVERY_WORLD, "k5 epoch 2").keyed(5, 2, false));
             two.endpoint().post(text(Message.EVERY_WORLD, "k5 epoch 1").keyed(5, 1, false));
             one.endpoint().post(text(Message.EVERY_WORLD, "k6").keyed(6, 1, false));
@@ -142,7 +142,7 @@ class BusTest {
             step(List.of(one, two));
             assertEquals(List.of("1:k5 epoch 2", "1:k6"), arrived(two.endpoint()));
             assertEquals(List.of("2:k5 epoch 1", "2:k7", "2:k7 retired"), arrived(one.endpoint()));
-            WorldNode three = d.register(3, "Three", Fixtures.AUTHENTIC, false);
+            WorldNode three = d.register(3, "Three", Fixtures.RADIUM, false);
             Function<Endpoint, List<String>> kept = e -> e.joined().state().stream()
                     .map(m -> m.key().key() + "@" + m.key().epoch() + ":" + new String(m.body(), StandardCharsets.UTF_8)).toList();
             assertEquals(List.of("5@2:k5 epoch 2", "6@1:k6"), kept.apply(three.endpoint()));
@@ -151,7 +151,7 @@ class BusTest {
             step(List.of(one, two, three));
             assertEquals(List.of("down 1"), arrived(two.endpoint()));
             assertEquals(List.of("down 1"), arrived(three.endpoint()));
-            WorldNode four = d.register(4, "Four", Fixtures.AUTHENTIC, false);
+            WorldNode four = d.register(4, "Four", Fixtures.RADIUM, false);
             assertEquals(List.of(), kept.apply(four.endpoint()));
             one.endpoint().post(text(Message.EVERY_WORLD, "from the grave"));
             step(List.of(one, two, three, four));
@@ -171,8 +171,8 @@ class BusTest {
     void a_live_reader_resumes_after_its_connection_is_cut() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "bus live", Endpoint.Mode.LIVE)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             List<String> got = new ArrayList<>();
             one.endpoint().post(text(2, "m1"));
             await(two.endpoint(), got, 1);
@@ -205,8 +205,8 @@ class BusTest {
     void a_live_reader_reads_once_a_tick() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "bus paced", Endpoint.Mode.LIVE)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             int count = 400;
             Thread writer = Thread.ofVirtual().start(() -> {
                 for (int i = 0; i < count; i++) {
@@ -251,8 +251,8 @@ class BusTest {
     void a_live_writer_drops_a_batch_the_database_refuses_and_writes_on() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "bus refused", Endpoint.Mode.LIVE)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             Pg.exec(url, "CREATE FUNCTION refuse_kind_99() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.kind = 99 THEN"
                     + " RAISE EXCEPTION 'kind 99 refused' USING ERRCODE = '23514'; END IF; RETURN NEW; END $$");
             Pg.exec(url, "CREATE TRIGGER refuse_kind_99 BEFORE INSERT ON bus_messages FOR EACH ROW EXECUTE FUNCTION refuse_kind_99()");
@@ -286,8 +286,8 @@ class BusTest {
         try (fastrsc.backbone.TcpProxy proxy = new fastrsc.backbone.TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), url.substring(url.lastIndexOf('/') + 1)), "bus far", Endpoint.Mode.LIVE);
                 Deployment near = Fixtures.pg(url, "bus near", Endpoint.Mode.LIVE)) {
-            WorldNode one = far.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = near.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = far.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = near.register(2, "Two", Fixtures.RADIUM, false);
             // World 1's first transaction that writes a message sleeps at its commit.
             Pg.exec(url, "CREATE SEQUENCE stalls");
             Pg.exec(url, "CREATE FUNCTION stall() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN"
@@ -338,8 +338,8 @@ class BusTest {
     void a_reader_behind_the_pruning_resyncs() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "bus prune", Endpoint.Mode.STEPPED)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             one.endpoint().post(text(Message.EVERY_WORLD, "kept").keyed(9, 1, false));
             one.endpoint().post(text(Message.EVERY_WORLD, "old"));
             one.endpoint().flush().join();

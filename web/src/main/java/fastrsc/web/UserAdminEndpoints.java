@@ -23,12 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Staff's user tools (docs/2026-11-27-users-and-accounts.md, The API), under {@code /api/staff/users} behind {@link StaffGuard}: a user found
- * by a provider's subject id, a login's name, an account's name or the user's id; a user's page; a provider login linked
- * or unlinked; the game password set; the online limit set. Each is the {@code users} capability's (Admin unless the
+ * by a provider's subject id, a login's name, an account's name or the user's handle; a user's page; a provider login linked
+ * or unlinked; the online limit set. Each is the {@code users} capability's (Admin unless the
  * deployment's {@code staff_rules} move it; 403 {@code forbidden} below it), and each call is a staff row, lookups
  * included ({@link Users}). A user's rank is the {@code manage_ranks} capability's, a ban the {@code ban} capability's and
  * a mute the {@code mute} capability's, a kick the {@code kick} capability's, and the users related to a user by address
  * banned the {@code ban_related} capability's and muted the {@code mute} capability's, each posted to the staff Discord channel as a change ({@link StaffPosts}). The staff member is the session's user as the database answers for it at the call.
+ * A user is named by its handle, in the path and in every answer.
  */
 @RestController
 class UserAdminEndpoints {
@@ -53,74 +54,75 @@ class UserAdminEndpoints {
         try {
             how = Users.By.valueOf(by.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, "by is subject, login, account or id");
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "by is subject, login, account or handle");
         }
         StaffActor a = actor(request);
         List<Users.Found> found = backend.call(op -> op.accounts().users().find(a, how, q));
-        return ok(Map.of("users", found));
+        return ok(Map.of("users", found.stream().map(UserAdminEndpoints::found).toList()));
     }
 
-    @GetMapping("/api/staff/users/{id}")
-    ResponseEntity<Users.User> user(@PathVariable long id, HttpServletRequest request) {
+    /** A user found as staff see it: {@link Users.Found} without the database's ids. */
+    private static Map<String, Object> found(Users.Found f) {
+        Map<String, Object> o = new java.util.LinkedHashMap<>();
+        o.put("handle", f.handle());
+        o.put("label", f.label());
+        o.put("rank", f.rank());
+        o.put("groupName", f.groupName());
+        o.put("logins", f.logins().stream().map(SiteEndpoints::ownLogin).toList());
+        o.put("accounts", f.accounts());
+        return o;
+    }
+
+    @GetMapping("/api/staff/users/{user}")
+    ResponseEntity<Map<String, Object>> user(@PathVariable String user, HttpServletRequest request) {
         StaffActor a = actor(request);
-        return ok(backend.call(op -> op.accounts().users().look(a, id)));
+        return ok(SiteEndpoints.ownUser(backend.call(op -> op.accounts().users().look(a, op.accounts().users().userOf(user))), true));
     }
 
     public record LinkBody(@Nullable String provider, @Nullable String subject, @Nullable Boolean move) {}
 
     /** A provider's subject linked as the user's login of that provider: a recovery's new login. */
-    @PostMapping("/api/staff/users/{id}/logins")
-    ResponseEntity<Users.User> link(@PathVariable long id, @RequestBody(required = false) @Nullable LinkBody body,
+    @PostMapping("/api/staff/users/{user}/logins")
+    ResponseEntity<Map<String, Object>> link(@PathVariable String user, @RequestBody(required = false) @Nullable LinkBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
         LinkBody b = body == null ? new LinkBody(null, null, null) : body;
-        return ok(backend.call(op -> {
+        return ok(SiteEndpoints.ownUser(backend.call(op -> {
+            long id = op.accounts().users().userOf(user);
             op.accounts().users().link(a, id, b.provider(), b.subject(), Boolean.TRUE.equals(b.move()));
             return op.accounts().users().user(id);
-        }));
+        }), true));
     }
 
     /** The user's login of {@code provider} unlinked, and the sessions it started ended. */
-    @PostMapping("/api/staff/users/{id}/logins/{provider}/unlink")
-    ResponseEntity<Users.User> unlink(@PathVariable long id, @PathVariable String provider, HttpServletRequest request) {
+    @PostMapping("/api/staff/users/{user}/logins/{provider}/unlink")
+    ResponseEntity<Map<String, Object>> unlink(@PathVariable String user, @PathVariable String provider, HttpServletRequest request) {
         StaffActor a = actor(request);
-        return ok(backend.call(op -> {
+        return ok(SiteEndpoints.ownUser(backend.call(op -> {
+            long id = op.accounts().users().userOf(user);
             op.accounts().users().unlink(a, id, provider);
             return op.accounts().users().user(id);
-        }));
-    }
-
-    public record PasswordBody(@Nullable String password) {}
-
-    @PutMapping("/api/staff/users/{id}/game-password")
-    ResponseEntity<Map<String, Object>> gamePassword(@PathVariable long id, @RequestBody(required = false) @Nullable PasswordBody body,
-            HttpServletRequest request) {
-        StaffActor a = actor(request);
-        backend.call(op -> {
-            op.accounts().users().setGamePassword(id, body == null ? null : body.password(), a);
-            return null;
-        });
-        return ok(Map.of("gamePassword", true));
+        }), true));
     }
 
     /** A group by its id (upstream's, {@code ImportPolicy.GROUPS}). */
     public record RankBody(@Nullable Integer rank) {}
 
     /** The user's rank, below the staff member's own and only for a user below it ({@link Users#setRank}). */
-    @PutMapping("/api/staff/users/{id}/rank")
-    ResponseEntity<Map<String, Object>> rank(@PathVariable long id, @RequestBody(required = false) @Nullable RankBody body,
+    @PutMapping("/api/staff/users/{user}/rank")
+    ResponseEntity<Map<String, Object>> rank(@PathVariable String user, @RequestBody(required = false) @Nullable RankBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
         if (body == null || body.rank() == null) {
             throw new Accounts.Refused(Accounts.Refusal.RULES, "rank is a group's id");
         }
-        Users.RankChange r = backend.call(op -> op.accounts().users().setRank(a, id, body.rank()));
+        Users.RankChange r = backend.call(op -> op.accounts().users().setRank(a, op.accounts().users().userOf(user), body.rank()));
         String before = ImportPolicy.GROUPS.get(r.before());
         String after = ImportPolicy.GROUPS.get(r.after());
         // Upstream's staff log line of ::setgroup (Event.java:1054-1056).
         posts.changed(a, "has changed " + r.label() + "'s group to " + after + " from " + before);
         Map<String, Object> o = new java.util.LinkedHashMap<>();
-        o.put("user", r.user());
+        o.put("user", user);
         o.put("rank", r.after());
         o.put("groupName", after);
         o.put("before", r.before());
@@ -131,8 +133,8 @@ class UserAdminEndpoints {
     public record BanBody(@Nullable Long minutes, @Nullable String reason) {}
 
     /** The user banned, or their ban lifted ({@link Users#ban}); every character of theirs online kicked. */
-    @PutMapping("/api/staff/users/{id}/ban")
-    ResponseEntity<Map<String, Object>> ban(@PathVariable long id, @RequestBody(required = false) @Nullable BanBody body,
+    @PutMapping("/api/staff/users/{user}/ban")
+    ResponseEntity<Map<String, Object>> ban(@PathVariable String user, @RequestBody(required = false) @Nullable BanBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
         if (body == null || body.minutes() == null) {
@@ -140,13 +142,13 @@ class UserAdminEndpoints {
         }
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         String reason = body.reason() == null ? "" : body.reason().strip();
-        Users.Sanctioned s = backend.call(op -> op.accounts().users().ban(a, id, minutes, reason));
+        Users.Sanctioned s = backend.call(op -> op.accounts().users().ban(a, op.accounts().users().userOf(user), minutes, reason));
         // Upstream's staff log line of ::ban and ::unban (GameDatabase.java:471-475), the player named once (U112), its
         // doubled space gone and the reason added.
         posts.changed(a, minutes == 0 ? s.label() + " was unbanned by " + a.name()
                 : s.label() + " was banned by " + a.name() + (minutes == -1 ? " permanently." : " for " + minutes + " minutes.")
                         + reason(reason));
-        return ok(sanctioned(s, "bannedUntil"));
+        return ok(sanctioned(user, s, "bannedUntil"));
     }
 
     /**
@@ -157,8 +159,8 @@ class UserAdminEndpoints {
             @Nullable Boolean force) {}
 
     /** The user muted, or their mute lifted ({@link Users#mute}); every character of theirs online told. */
-    @PutMapping("/api/staff/users/{id}/mute")
-    ResponseEntity<Map<String, Object>> mute(@PathVariable long id, @RequestBody(required = false) @Nullable MuteBody body,
+    @PutMapping("/api/staff/users/{user}/mute")
+    ResponseEntity<Map<String, Object>> mute(@PathVariable String user, @RequestBody(required = false) @Nullable MuteBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
         if (body == null || body.minutes() == null) {
@@ -167,33 +169,34 @@ class UserAdminEndpoints {
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         boolean global = Boolean.TRUE.equals(body.global());
         String reason = body.reason() == null ? "" : body.reason().strip();
-        Users.Sanctioned s = backend.call(op -> op.accounts().users().mute(a, id, minutes, global, Boolean.TRUE.equals(body.shadow()),
+        Users.Sanctioned s = backend.call(op -> op.accounts().users().mute(a, op.accounts().users().userOf(user), minutes, global,
+                Boolean.TRUE.equals(body.shadow()),
                 reason, Boolean.TRUE.equals(body.force())));
         // Upstream's staff log line of the mutes (PlayerModerator.java:349-360), its doubled spaces gone and a space before
         // the reason.
         String muteText = global ? "global chat " : "";
         posts.changed(a, minutes == 0 ? s.label() + " had their " + muteText + "mute lifted."
                 : s.label() + " was given a " + (minutes == -1 ? "permanent " : minutes + " minute ") + muteText + "mute." + reason(reason));
-        return ok(sanctioned(s, global ? "globalMute" : "muteExpires"));
+        return ok(sanctioned(user, s, global ? "globalMute" : "muteExpires"));
     }
 
     /**
      * A related ban's or mute's minutes, -1 for good and 0 to lift; a mute's {@code shadow} and {@code force}; a reason;
-     * {@code preview} for who it would change, nothing written, or else {@code users}, the ids that preview answered,
+     * {@code preview} for who it would change, nothing written, or else {@code users}, the handles that preview answered,
      * which alone it may change.
      */
     public record RelatedBody(@Nullable Long minutes, @Nullable Boolean shadow, @Nullable String reason, @Nullable Boolean force,
-            @Nullable Boolean preview, @Nullable List<Long> users) {
+            @Nullable Boolean preview, @Nullable List<String> users) {
 
         /** The users a preview named, or null. */
-        @Nullable List<Long> previewed() {
+        @Nullable List<String> previewed() {
             return users;
         }
     }
 
     /** Every user related to the user by address banned, or their bans lifted ({@link Users#banRelated}). */
-    @PutMapping("/api/staff/users/{id}/ban-related")
-    ResponseEntity<Map<String, Object>> banRelated(@PathVariable long id, @RequestBody(required = false) @Nullable RelatedBody body,
+    @PutMapping("/api/staff/users/{user}/ban-related")
+    ResponseEntity<Map<String, Object>> banRelated(@PathVariable String user, @RequestBody(required = false) @Nullable RelatedBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
         if (body == null || body.minutes() == null) {
@@ -202,19 +205,20 @@ class UserAdminEndpoints {
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         String reason = body.reason() == null ? "" : body.reason().strip();
         boolean preview = Boolean.TRUE.equals(body.preview());
-        Users.Related r = backend.call(op -> op.accounts().users().banRelated(a, id, minutes, reason, preview, body.previewed()));
+        Users.Related r = backend.call(op -> op.accounts().users().banRelated(a, op.accounts().users().userOf(user), minutes, reason, preview,
+                body.previewed()));
         String action = minutes == 0 ? "unbanned" : "banned";
         String duration = duration(minutes);
         if (!r.webclientOnly() && !preview) {
             // Upstream's staff log line of ::banall (SuperModerator.java:424-427), users for accounts, and the reason after it.
             posts.changed(a, action + " " + r.affected().size() + " user(s) related to " + r.label() + duration + list(r, action, reason));
         }
-        return ok(related(r, action, duration, preview));
+        return ok(related(user, r, action, duration, preview));
     }
 
     /** Every user related to the user by address muted, or their mutes lifted ({@link Users#muteRelated}). */
-    @PutMapping("/api/staff/users/{id}/mute-related")
-    ResponseEntity<Map<String, Object>> muteRelated(@PathVariable long id, @RequestBody(required = false) @Nullable RelatedBody body,
+    @PutMapping("/api/staff/users/{user}/mute-related")
+    ResponseEntity<Map<String, Object>> muteRelated(@PathVariable String user, @RequestBody(required = false) @Nullable RelatedBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
         if (body == null || body.minutes() == null) {
@@ -223,7 +227,8 @@ class UserAdminEndpoints {
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         String reason = body.reason() == null ? "" : body.reason().strip();
         boolean preview = Boolean.TRUE.equals(body.preview());
-        Users.Related r = backend.call(op -> op.accounts().users().muteRelated(a, id, minutes, Boolean.TRUE.equals(body.shadow()), reason,
+        Users.Related r = backend.call(op -> op.accounts().users().muteRelated(a, op.accounts().users().userOf(user), minutes,
+                Boolean.TRUE.equals(body.shadow()), reason,
                 Boolean.TRUE.equals(body.force()), preview, body.previewed()));
         String action = minutes == 0 ? "unmuted" : "muted";
         if (!preview && r.webclientOnly()) {
@@ -236,7 +241,7 @@ class UserAdminEndpoints {
             posts.changed(a, action + " " + r.affected().size() + " user(s) related to " + r.label() + duration(minutes)
                     + list(r, action, reason));
         }
-        return ok(related(r, action, minutes == 0 ? "." : duration(minutes), preview));
+        return ok(related(user, r, action, minutes == 0 ? "." : duration(minutes), preview));
     }
 
     private static String duration(long minutes) {
@@ -253,18 +258,18 @@ class UserAdminEndpoints {
 
     /**
      * The answer, with upstream's line to the staff member (SuperModerator.java:366, :413-415; PlayerModerator.java:649-651),
-     * a preview's saying what would be.
+     * a preview's saying what would be; the user named by {@code user}, its handle.
      */
-    private static Map<String, Object> related(Users.Related r, String action, String duration, boolean preview) {
+    private static Map<String, Object> related(String user, Users.Related r, String action, String duration, boolean preview) {
         Map<String, Object> o = new java.util.LinkedHashMap<>();
-        o.put("user", r.user());
+        o.put("user", user);
         o.put("affected", r.affected());
         o.put("skipped", r.skipped());
         o.put("staff", r.staff());
         o.put("longer", r.longer());
         o.put("gone", r.gone());
         o.put("unpreviewed", r.unpreviewed());
-        o.put("ids", r.ids());
+        o.put("users", r.users());
         o.put("preview", preview);
         o.put("message", r.webclientOnly() ? r.label() + " was a webclient-only player."
                 : r.affected().size() + " user(s) related to " + r.label() + (preview ? " will be " : " have been ") + action + duration
@@ -277,22 +282,22 @@ class UserAdminEndpoints {
     }
 
     /** Every character of the user's online kicked ({@link Users#kick}). */
-    @PostMapping("/api/staff/users/{id}/kick")
-    ResponseEntity<Map<String, Object>> kick(@PathVariable long id, HttpServletRequest request) {
+    @PostMapping("/api/staff/users/{user}/kick")
+    ResponseEntity<Map<String, Object>> kick(@PathVariable String user, HttpServletRequest request) {
         StaffActor a = actor(request);
-        Users.Sanctioned s = backend.call(op -> op.accounts().users().kick(a, id));
+        Users.Sanctioned s = backend.call(op -> op.accounts().users().kick(a, op.accounts().users().userOf(user)));
         // Upstream's staff log line of ::kick (Moderator.java:1052-1054).
         posts.changed(a, s.label() + " has been kicked by " + a.name());
-        return ok(Map.of("user", s.user(), "online", s.online()));
+        return ok(Map.of("user", user, "online", s.online()));
     }
 
     private static String reason(String reason) {
         return reason.isEmpty() ? "" : " Reason: " + reason;
     }
 
-    private static Map<String, Object> sanctioned(Users.Sanctioned s, String key) {
+    private static Map<String, Object> sanctioned(String user, Users.Sanctioned s, String key) {
         Map<String, Object> o = new java.util.LinkedHashMap<>();
-        o.put("user", s.user());
+        o.put("user", user);
         o.put(key, s.until());
         o.put("online", s.online());
         return o;
@@ -301,14 +306,15 @@ class UserAdminEndpoints {
     /** How many characters the user may have logged in at once; {@code limit} null for the policy's default. */
     public record OnlineLimitBody(@Nullable Integer limit) {}
 
-    @PutMapping("/api/staff/users/{id}/online-limit")
-    ResponseEntity<Users.User> onlineLimit(@PathVariable long id, @RequestBody(required = false) @Nullable OnlineLimitBody body,
+    @PutMapping("/api/staff/users/{user}/online-limit")
+    ResponseEntity<Map<String, Object>> onlineLimit(@PathVariable String user, @RequestBody(required = false) @Nullable OnlineLimitBody body,
             HttpServletRequest request) {
         StaffActor a = actor(request);
-        return ok(backend.call(op -> {
+        return ok(SiteEndpoints.ownUser(backend.call(op -> {
+            long id = op.accounts().users().userOf(user);
             op.accounts().users().setOnlineLimit(a, id, body == null ? null : body.limit());
             return op.accounts().users().user(id);
-        }));
+        }), true));
     }
 
     private StaffActor actor(HttpServletRequest request) {

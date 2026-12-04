@@ -25,13 +25,13 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Global chat and clans across four worlds of three realms in lockstep (design §8): One (authentic) without clans, Two
- * (cabbage) with clans, Three (coleslaw) with clans and without the global friend, Four (cabbage) without clans. A global
+ * Global chat and clans across four worlds of three realms in lockstep (design §8): One (radium) without clans, Two
+ * (kimchi) with clans, Three (coleslaw) with clans and without the global friend, Four (kimchi) without clans. A global
  * line from One reaches Two and not Three, and Three neither sends nor shows one; a clan made on Two takes a member of Two
  * and, by an invitation across worlds and realms, one of Three, which then sees its rank, the settings and its kick from
  * Two; a member that hops to Four keeps the membership, is shown nothing of it there, and hears One's next line there.
  * Content's {@code ::c} and {@code ::g} go the same ways as the clan chat and the global line they make. One's player
- * then logs in on Four, a first login in the cabbage realm, whose new character is stamped with Four's game
+ * then logs in on Four, a first login in the Kimchi realm, whose new character is stamped with Four's game
  * time. Recorded once from the host's side on Postgres's bus, then replayed twice, in this JVM and in a fresh one: both clean
  * against the recording on every world (bytes, digests, the bus, saved characters) and on the deployment's rows (the
  * clans' among them), and the two replays the same.
@@ -93,12 +93,12 @@ class SocialReplayTest {
     /** The scenario, recorded: every exchange it relies on checked as it happens. */
     private static void record(LocalPostgres pg, String url, Path jar, Path dataRoot, Path logs, Path out) throws IOException {
         RsaKeys keys = RsaKeys.load(dataRoot);
-        List<Recorder.WorldSpec> worlds = List.of(world(1, "One", "authentic", 11, Map.of()),
-                world(2, "Two", "cabbage", 22, Map.of("want_clans", "true")),
+        List<Recorder.WorldSpec> worlds = List.of(world(1, "One", "radium", 11, Map.of()),
+                world(2, "Two", "kimchi", 22, Map.of("want_clans", "true")),
                 world(3, "Three", "coleslaw", 33, Map.of("want_clans", "true", "want_global_friend", "false")),
-                world(4, "Four", "cabbage", 44, Map.of()));
+                world(4, "Four", "kimchi", 44, Map.of()));
         try (Recorder rec = Recorder.start(jar, dataRoot, logs, url, pg.user(), "postgres",
-                List.of("authentic", "cabbage", "coleslaw"), worlds, out, "social-postgres")) {
+                List.of("radium", "kimchi", "coleslaw"), worlds, out, "social-postgres")) {
             List<Player> online = new ArrayList<>();
             Player ann = new Player("ann", rec.connect(1));
             Player bea = new Player("bea", rec.connect(2));
@@ -188,7 +188,7 @@ class SocialReplayTest {
             until(rec, online, 10, () -> heard(bea, d[1], "[@gre@ann@ora@]: @cya@Still") && heard(there, e, "[@gre@ann@ora@]: @cya@Still"),
                     "Two and Four hear One again");
 
-            // ann's first login in the cabbage realm: Four's store makes its character at Four's game time.
+            // ann's first login in the Kimchi realm: Four's store makes its character at Four's game time.
             ann.logout();
             online.remove(ann);
             Player annOnFour = hop(rec, online, "ann", 4, keys);

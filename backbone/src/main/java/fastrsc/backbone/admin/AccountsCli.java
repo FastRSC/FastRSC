@@ -205,7 +205,6 @@ public final class AccountsCli {
         for (Accounts.Import i : a.imports()) {
             out.println("  imported from " + i.sourceServer() + " #" + i.sourceAccount() + " " + i.sourceUsername() + " into " + i.realm());
         }
-        out.println("  recovery questions " + (a.recoveryQuestions() ? "set (no password is recovered with them)" : "not set"));
     }
 
     /** The password: the file's first line, else the console twice, else standard input's first line. */

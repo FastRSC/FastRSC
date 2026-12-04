@@ -87,24 +87,16 @@ public final class Player extends fastrsc.server.model.Mob {
     public boolean warnedXpOff;
     /** The player cache: Integer, String, Boolean or Long values. */
     public final PlayerCache cache = new PlayerCache();
+    /** The user's mutes and map opt-out in play ({@code setMuteExpires} and the rest, Player.java:1346-1376). */
+    public fastrsc.server.persist.CharacterStore.UserFlags flags = fastrsc.server.persist.CharacterStore.UserFlags.NONE;
     /**
-     * The account's state as this world last knew it stored (docs/account-changes.md §4.5): its rank and its
-     * account-level cache keys, at {@link #accountVersion}. The play is compared with it at each tick boundary, and what
-     * differs is an account change; a later state from another world is taken into both.
+     * The account's state as this world last knew it stored (docs/account-changes.md §4.5): its rank and its user's
+     * flags, at {@link #accountVersion}. The play is compared with it at each tick boundary, and what differs is an
+     * account change; a later state from another world is taken into both.
      */
     public int accountRank;
-    public Map<String, Object> accountKeys = Map.of();
-    /**
-     * {@link PlayerCache#accountWrites} when {@link #accountKeys} was last found equal to the cache's account keys; -1 when
-     * it has not been since {@link #accountKeys} was set.
-     */
-    public long accountKeysAt = -1;
+    public fastrsc.server.persist.CharacterStore.UserFlags accountFlags = fastrsc.server.persist.CharacterStore.UserFlags.NONE;
     public long accountVersion;
-    /**
-     * {@code lastRecoveryChangeRequest} (Player.java:248): the wall second of the account's pending recovery change as the
-     * load read it, 0 for none; the welcome box counts the days since it.
-     */
-    public long lastRecoveryChangeRequest;
     /** The account changes of this player's play not yet committed: while any is, a later state waits in {@link #accountLater}. */
     public int accountPending;
     public fastrsc.server.persist.CharacterStore.AccountState accountLater;

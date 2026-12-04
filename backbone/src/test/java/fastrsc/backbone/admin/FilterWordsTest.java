@@ -46,10 +46,9 @@ class FilterWordsTest {
             Pg.exec(url, "WITH u AS (INSERT INTO users (label, rank, password, created_ms) VALUES ('" + a[0] + "', " + a[1] + ", 'x', 0)"
                     + " RETURNING id) INSERT INTO accounts (username, username_hash, user_id, created_ws, creation_ip) SELECT '" + a[0] + "', "
                     + hash++ + ", id, 0, '127.0.0.1' FROM u");
-            long id = Pg.one(url, "SELECT id FROM accounts WHERE username = '" + a[0] + "'");
             long user = Pg.one(url, "SELECT user_id FROM accounts WHERE username = '" + a[0] + "'");
             actors.put(((String) a[0]).toLowerCase(java.util.Locale.ROOT),
-                    new StaffActor(id, user, (String) a[0], (Integer) a[1], "s-" + a[0], "10.0.0.9"));
+                    new StaffActor(user, (String) a[0], (Integer) a[1], "s-" + a[0], "10.0.0.9", "discord", 0));
         }
     }
 
@@ -95,7 +94,7 @@ class FilterWordsTest {
                 + " AND detail ->> 'peer' = '10.0.0.9' AND detail ->> 'session' LIKE 's-%'"));
         assertEquals(2, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE action = 'staff_read' AND detail ->> 'op' = 'filter_words'"),
                 "each read a staff read's row");
-        assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions s JOIN accounts a ON a.id = s.issuer_id"
+        assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions s JOIN accounts a ON a.user_id = s.issuer_user_id"
                 + " WHERE a.username = 'Admin' AND s.issuer = 'Admin' AND s.detail ->> 'list' = 'bad'"));
     }
 

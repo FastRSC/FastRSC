@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A change of an online player's account state in play (its group, a mute key) is written to the account at the next tick
+ * A change of an online player's account state in play (its group, a mute) is written to the account at the next tick
  * boundary, before and apart from the player's save, where upstream's store has it only at that save:
  * a deliberate deviation (design §2, D-account-state-at-once).
  */
@@ -76,13 +76,12 @@ class AccountChangeLiveTest {
             Player p = world.online("muted");
             long saved = writer(world, "muted");
             world.call(() -> {
-                p.cache.put("global_mute", -1L);
+                p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, -1L);
                 p.groupId = 4;
                 return null;
             });
             LiveWorld.waitFor(() -> world.one("SELECT rank FROM users WHERE id = " + user("muted")) == 4
-                    && world.one("SELECT count(*) FROM users w, unnest(w.cache_key, w.cache_value) u (id, v) JOIN cache_keys k"
-                            + " ON k.id = u.id WHERE w.id = " + user("muted") + " AND k.name = 'global_mute' AND u.v = '-1'") == 1,
+                    && world.one("SELECT count(*) FROM users WHERE id = " + user("muted") + " AND global_mute_until_ms = -1") == 1,
                     "the account holds the change");
             assertEquals(saved, writer(world, "muted"), "no save wrote it");
             assertEquals(1, world.one("SELECT version FROM accounts WHERE id = " + account("muted")));
@@ -90,12 +89,11 @@ class AccountChangeLiveTest {
         }
     }
 
-    /** The stored value of the account's key, as text; null without it. */
-    private static Long stored(LiveWorld world, String name, String key) throws Exception {
+    /** The stored end of the user's regular mute; null for none. */
+    private static Long stored(LiveWorld world, String name) throws Exception {
         try (java.sql.Connection c = world.sql(); java.sql.Statement s = c.createStatement();
-                java.sql.ResultSet rs = s.executeQuery("SELECT u.v FROM users w, unnest(w.cache_key, w.cache_value) u (id, v)"
-                        + " JOIN cache_keys k ON k.id = u.id WHERE w.id = " + user(name) + " AND k.name = '" + key + "'")) {
-            return rs.next() ? Long.valueOf(rs.getString(1)) : null;
+                java.sql.ResultSet rs = s.executeQuery("SELECT mute_until_ms FROM users WHERE id = " + user(name))) {
+            return rs.next() ? rs.getObject(1, Long.class) : null;
         }
     }
 
@@ -112,21 +110,19 @@ class AccountChangeLiveTest {
                 Player p = world.online("muted");
                 long set = world.call(() -> {
                     long e = world.server.world().wallTime() + thirty;
-                    p.cache.put("mute_expires", e);
+                    p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, e);
                     return e;
                 });
-                LiveWorld.waitFor(() -> stored(world, "muted", "mute_expires") != null, "the mute stored");
-                assertEquals(set, stored(world, "muted", "mute_expires"), "stored as played");
-                long off = stored(world, "muted", "mute_expires") - (System.currentTimeMillis() + thirty);
+                LiveWorld.waitFor(() -> stored(world, "muted") != null, "the mute stored");
+                assertEquals(set, stored(world, "muted"), "stored as played");
+                long off = stored(world, "muted") - (System.currentTimeMillis() + thirty);
                 assertTrue(Math.abs(off) < 60_000, "thirty minutes from now by the wall clock, off by " + off);
             }
             long end = System.currentTimeMillis() + thirty;
-            world.exec("INSERT INTO cache_keys (name) VALUES ('mute_expires') ON CONFLICT DO NOTHING");
-            world.exec("UPDATE users SET cache_key = ARRAY[(SELECT id FROM cache_keys WHERE name = 'mute_expires')]::smallint[],"
-                    + " cache_type = ARRAY[3]::smallint[], cache_value = ARRAY['" + end + "'] WHERE id = " + user("other"));
+            world.exec("UPDATE users SET mute_until_ms = " + end + " WHERE id = " + user("other"));
             try (LiveWorld.Client c = world.logIn("other")) {
-                assertEquals(end, (long) world.of("other", q -> (Long) q.cache.get("mute_expires")), "played as stored");
-                long left = world.of("other", q -> (Long) q.cache.get("mute_expires") - world.server.world().wallTime());
+                assertEquals(end, (long) world.of("other", q -> q.flags.muteExpires()), "played as stored");
+                long left = world.of("other", q -> q.flags.muteExpires() - world.server.world().wallTime());
                 assertTrue(Math.abs(left - thirty) < 60_000, "thirty minutes from the world's now, off by " + (left - thirty));
             }
         }

@@ -16,6 +16,11 @@ rootProject.name = "fastrsc"
 
 include(":harness")
 include(":world")
+// The game's protocol before a login, which the server and the launcher share.
+include(":prelogin")
+// The connection layer: accepting, the TCP and WebSocket wires, each connection's ordered reads and bounded writes, which
+// the server and the launcher share.
+include(":net")
 include(":server")
 
 // The content port: its tools (inventory, codemod, slice survey), the content API with the script
@@ -49,13 +54,14 @@ include(":backbone")
 // Phase 6: the load generator and its bench (design §11), off the replay path.
 include(":load")
 
-// The launcher (docs/launcher.md): a jar of its own, on Java 17, with no other module's code.
+// The launcher (docs/launcher.md): a jar of its own, on Java 26, with no other module's code but :prelogin's, :net's and
+// rsc-map-renderer's bot-link.
 include(":launcher")
 
 // The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
-// libraries and compiles its viewer's and live map's pages, built from that build's own folder: the vendored
-// rsc-map-renderer/ (gradle.properties), or another checkout of it, -Pfastrsc.mapRenderer=<a headless-bot-java
-// checkout's rsc-map-renderer>. On the build pool a folder outside this checkout goes along: BUILD_POOL_SHIP=<it>.
+// libraries and compiles its viewer's and live map's pages, and the launcher's links (bot-link), built from that
+// build's own folder: the vendored rsc-map-renderer/ (gradle.properties), or another checkout of it,
+// -Pfastrsc.mapRenderer=<a headless-bot-java checkout's rsc-map-renderer>. On the build pool a folder outside this checkout goes along: BUILD_POOL_SHIP=<it>.
 val mapRenderer = settingsDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get())
 require(mapRenderer.resolve("settings.gradle.kts").isFile && mapRenderer.resolve("live-map").isDirectory) {
     "fastrsc.mapRenderer names $mapRenderer, which is not an rsc-map-renderer checkout"

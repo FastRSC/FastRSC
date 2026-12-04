@@ -42,12 +42,12 @@ class LoginHistoryEngineTest {
     }
 
     private static long sessions(String url, String name, String and) {
-        return Pg.one(url, "SELECT count(*) FROM login_sessions WHERE account_id = " + account(name) + and);
+        return Pg.one(url, "SELECT count(*) FROM game_session_log WHERE account_id = " + account(name) + and);
     }
 
     /** The account's one session's {@code columns}, '|'-joined (concat_ws, which leaves nulls out). */
     private static String session(String url, String name, String columns) {
-        return Pg.text(url, "SELECT concat_ws('|', " + columns + ") FROM login_sessions WHERE account_id = " + account(name));
+        return Pg.text(url, "SELECT concat_ws('|', " + columns + ") FROM game_session_log WHERE account_id = " + account(name));
     }
 
     private static void ended(String url, String name) throws InterruptedException {
@@ -123,7 +123,7 @@ class LoginHistoryEngineTest {
 
             try (Client dave = in(port, "dave", keys, 0)) {
                 // Another world's claim: the session's epoch and the character's holder moved on together (docs/schema.md §2.3).
-                Pg.exec(url, "WITH s AS (UPDATE sessions SET epoch = epoch + 1 WHERE account_id = " + account("dave")
+                Pg.exec(url, "WITH s AS (UPDATE game_sessions SET epoch = epoch + 1 WHERE account_id = " + account("dave")
                         + " RETURNING account_id, epoch) UPDATE characters c SET holder = s.epoch FROM s WHERE c.account_id = s.account_id");
                 assertTrue(dave.await(f -> f.opcode() == Client.LOGGED_OUT, WAIT) != null, "the next autosave lets dave go");
             }
@@ -155,8 +155,8 @@ class LoginHistoryEngineTest {
         }
         // erin's close: her connection's end and the stop race; whichever the world decided, the world closed the row.
         assertEquals(1L, sessions(url, "erin", " AND logout_ms IS NOT NULL AND NOT logout_estimated"));
-        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM login_sessions WHERE logout_ms IS NULL"), "nothing left open");
-        assertEquals(1L, Pg.one(url, "SELECT count(DISTINCT instance) FROM login_sessions"));
+        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM game_session_log WHERE logout_ms IS NULL"), "nothing left open");
+        assertEquals(1L, Pg.one(url, "SELECT count(DISTINCT instance) FROM game_session_log"));
     }
 
     @Test

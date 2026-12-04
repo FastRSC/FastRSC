@@ -36,15 +36,9 @@ class SiteSettingsTest {
     }
 
     @Test
-    void none_is_the_password_login_alone() {
+    void none_is_no_provider() {
         SiteSettings s = read(of());
-        assertTrue(s.passwordLogin());
         assertTrue(s.providers().isEmpty());
-        assertFalse(read(of("site.password_login", "false")).passwordLogin());
-        assertThrows(IllegalArgumentException.class, () -> read(of("site.password_login", "maybe")));
-        assertTrue(s.gamePasswords());
-        assertFalse(read(of("site.game_passwords", "false")).gamePasswords());
-        assertThrows(IllegalArgumentException.class, () -> read(of("site.game_passwords", "maybe")));
         assertTrue(s.realmLabels().isEmpty());
     }
 

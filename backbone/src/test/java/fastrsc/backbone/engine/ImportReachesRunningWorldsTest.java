@@ -66,7 +66,7 @@ class ImportReachesRunningWorldsTest {
             UpstreamFixture.Sqlite upstream = UpstreamFixture.create(dir.resolve("upstream.db"), true);
             UpstreamFixture.account(upstream, 1, IMPORTED, "", "");
             String report = importCli(config, upstream.file());
-            assertTrue(report.contains("Uranium#1 " + IMPORTED + ": imported into authentic"), report);
+            assertTrue(report.contains("Uranium#1 " + IMPORTED + ": imported into radium"), report);
 
             // The identity is on the bus. The next tick's boundary comes before that step's exchange reads it, so a request in
             // that tick is still refused; the exchange brings it to both worlds, and the boundary of the tick after applies it.
@@ -89,12 +89,12 @@ class ImportReachesRunningWorldsTest {
         spec.put("database.user", "postgres");
         spec.put("database.pool", "8");
         spec.put("bus", "postgres");
-        spec.put("realms", Fixtures.AUTHENTIC);
+        spec.put("realms", Fixtures.RADIUM);
         spec.put("worlds", "1,2");
         for (int n : new int[] {1, 2}) {
             String at = "world." + n + ".";
             spec.put(at + "name", Deployed.name(n));
-            spec.put(at + "realm", Fixtures.AUTHENTIC);
+            spec.put(at + "realm", Fixtures.RADIUM);
             spec.put(at + "conf", Deployed.CONF);
             spec.put(at + "store_lanes", "2");
             spec.put(at + "override.server_name", Deployed.name(n));
@@ -111,7 +111,7 @@ class ImportReachesRunningWorldsTest {
     /** The deployment as {@code ImportCli} reads it: its database, Postgres's bus, Uranium mapped to the realm. */
     private static Path importConfig(Path dir, String url, Path root) throws IOException {
         Properties props = Deployed.properties(url, root, dir.resolve("logs"), 1);
-        props.setProperty("import.uranium", Fixtures.AUTHENTIC);
+        props.setProperty("import.uranium", Fixtures.RADIUM);
         Path config = dir.resolve("deployment.properties");
         try (Writer w = Files.newBufferedWriter(config)) {
             props.store(w, "the deployment the import goes into");

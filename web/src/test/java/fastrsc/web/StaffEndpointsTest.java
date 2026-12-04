@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.backbone.admin.Users;
 import fastrsc.server.staff.StaffRules;
 import java.io.InputStream;
 import java.net.URLEncoder;
@@ -43,12 +44,15 @@ class StaffEndpointsTest {
         }
     }
 
+    /** Each test character's login row its own {@code seq}: two made in one millisecond share the rest of its key. */
+    private static final java.util.concurrent.atomic.AtomicInteger LOGIN_SEQ = new java.util.concurrent.atomic.AtomicInteger();
+
     /** A stored character of {@code account} in the fixture's realm, offline, last seen an hour ago. */
     static void character(WebFixture f, String account) throws Exception {
         try (java.sql.Connection c = f.operator.deployment().db().connection()) {
-            int realm = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'authentic'");
-            HomeDemoHost.character(c, account, "authentic", realm, 18, 30, new java.util.Random(1), 1, false,
-                    System.currentTimeMillis() - 3_600_000, null, 0);
+            int realm = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'radium'");
+            HomeDemoHost.character(c, account, "radium", realm, 18, 30, new java.util.Random(1), 1, false,
+                    System.currentTimeMillis() - 3_600_000, null, LOGIN_SEQ.getAndIncrement());
             c.commit();
         }
     }
@@ -73,7 +77,24 @@ class StaffEndpointsTest {
         HttpResponse<String> r = f.get(path, "Cookie", cookie);
         assertEquals(status, r.statusCode(), path + ": " + r.body());
         assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""), path);
-        return WebFixture.MAPPER.readTree(r.body());
+        JsonNode body = WebFixture.MAPPER.readTree(r.body());
+        HomeEndpointsTest.assertNoId(body, path, GAME_IDS);
+        return body;
+    }
+
+    /** The ids a staff answer may carry: a quest's, in the stored character, which is game data, not a row. */
+    private static final java.util.Set<String> GAME_IDS = java.util.Set.of("quests[].id");
+
+    /** The handle of the user of account {@code account}. */
+    private String handle(String account) throws Exception {
+        return f.query("SELECT u.handle FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = '" + account + "'").getFirst();
+    }
+
+    /** {@code r}'s body read, held to {@link HomeEndpointsTest#assertNoId}. */
+    private static JsonNode body(HttpResponse<String> r) throws Exception {
+        JsonNode body = WebFixture.MAPPER.readTree(r.body());
+        HomeEndpointsTest.assertNoId(body, r.request().uri().getPath(), GAME_IDS);
+        return body;
     }
 
     private long readRows() throws Exception {
@@ -125,18 +146,19 @@ class StaffEndpointsTest {
         String mod = cookie("Kestrel");
         String superMod = cookie("Heron");
         String player = cookie("Wren");
-        String wrenUser = f.query("SELECT user_id FROM accounts WHERE username = 'Wren'").getFirst();
-        Map<String, String> asked = Map.of(
-                "/api/staff/search", "/api/staff/search?q=Wr",
-                "/api/staff/players", "/api/staff/players?account=wren",
-                "/api/staff/players/activity", "/api/staff/players/activity?user=" + wrenUser,
-                "/api/staff/players/sessions", "/api/staff/players/sessions?user=" + wrenUser,
-                "/api/staff/accounts/{name}/characters/{realm}", "/api/staff/accounts/Wren/characters/authentic",
-                "/api/staff/actions", "/api/staff/actions",
-                "/api/staff/ips", "/api/staff/ips",
-                "/api/staff/logs", "/api/staff/logs",
-                "/api/staff/reports", "/api/staff/reports",
-                "/api/staff/reports/{id}", "/api/staff/reports/1");
+        String wrenUser = handle("Wren");
+        Map<String, String> asked = Map.ofEntries(
+                Map.entry("/api/staff/characters", "/api/staff/characters?realm=radium"),
+                Map.entry("/api/staff/logins", "/api/staff/logins"),
+                Map.entry("/api/staff/players", "/api/staff/players?account=wren"),
+                Map.entry("/api/staff/players/activity", "/api/staff/players/activity?user=" + wrenUser),
+                Map.entry("/api/staff/players/sessions", "/api/staff/players/sessions?user=" + wrenUser),
+                Map.entry("/api/staff/accounts/{name}/characters/{realm}", "/api/staff/accounts/Wren/characters/radium"),
+                Map.entry("/api/staff/actions", "/api/staff/actions"),
+                Map.entry("/api/staff/ips", "/api/staff/ips"),
+                Map.entry("/api/staff/logs", "/api/staff/logs"),
+                Map.entry("/api/staff/reports", "/api/staff/reports"),
+                Map.entry("/api/staff/reports/{id}", "/api/staff/reports/1"));
         for (Map.Entry<String, Map<String, Object>> op : operations().entrySet()) {
             String path = asked.get(op.getKey());
             assertNotNull(path, op.getKey() + " is asked by this test");
@@ -172,26 +194,41 @@ class StaffEndpointsTest {
         f.start();
         String mod = cookie("Kestrel");
         String admin = cookie("Heron");
-        long user = Long.parseLong(f.query("SELECT user_id FROM accounts WHERE username = 'Sparrow'").getFirst());
+        String userId = f.query("SELECT user_id FROM accounts WHERE username = 'Sparrow'").getFirst();
+        String user = handle("Sparrow");
 
         JsonNode p = read("/api/staff/players?account=SPARROW", mod, 200);
-        assertEquals(user, p.path("id").asLong());
+        assertEquals(user, p.path("handle").asString());
         assertEquals("Sparrow", p.path("accounts").path(0).path("name").asString());
         assertFalse(p.toString().contains("10.4.4.4"), "no address for a Moderator: " + p);
         assertTrue(p.path("accounts").path(0).path("characters").path(0).path("x").isNumber(), "the tile for a Moderator");
-        assertEquals(List.of(String.valueOf(user)), f.query("SELECT user_id FROM staff_actions WHERE action = 'staff_read'"
+        assertEquals(List.of(userId), f.query("SELECT user_id FROM staff_actions WHERE action = 'staff_read'"
                 + " ORDER BY id DESC LIMIT 1"), "the row names the user looked at");
-        assertEquals(p, read("/api/staff/players?user=" + user, mod, 200), "by the user's id alike");
+        assertEquals(p, read("/api/staff/players?user=" + user, mod, 200), "by the user's handle alike");
+        assertEquals("not_found", read("/api/staff/players?user=" + userId, mod, 404).path("error").asString(), "never by its id");
+        JsonNode reads = read("/api/staff/actions?action=staff_read&issuer=Kestrel", admin, 200);
+        String kestrel = handle("Kestrel");
+        assertTrue(java.util.stream.StreamSupport.stream(reads.path("actions").spliterator(), false).anyMatch(r -> user.equals(
+                r.path("user").asString()) && kestrel.equals(r.path("issuerUser").asString())
+                && r.path("detail").toString().contains("\"user\":\"" + user + "\"")), "the read by handle, in the row and its detail: " + reads);
         assertEquals("10.4.4.4", read("/api/staff/players?user=" + user, admin, 200).path("accounts").path(0).path("creationIp").asString());
 
-        JsonNode found = read("/api/staff/search?q=" + URLEncoder.encode("10.4.4.4", StandardCharsets.UTF_8), admin, 200);
-        assertEquals("Sparrow", found.path("accounts").path(0).path("name").asString(), found.toString());
-        assertEquals(0, read("/api/staff/search?q=10.4.4.4", mod, 200).path("accounts").size(), "no search by address below Admin");
+        JsonNode found = read("/api/staff/characters?realm=radium&q=" + URLEncoder.encode("10.4.4.4", StandardCharsets.UTF_8), admin, 200);
+        assertEquals("Sparrow", found.path("characters").path(0).path("account").asString(), found.toString());
+        assertEquals(1, found.path("characters").size(), found.toString());
+        assertEquals(0, read("/api/staff/characters?realm=radium&q=10.4.4.4", mod, 200).path("characters").size(),
+                "no match by address below Admin");
+        f.query("INSERT INTO account_former_names (account_id, ord, former_name, change_type, changed_ws, changed_by, reason)"
+                + " SELECT id, 0, 'Sparky', 1, 1000, 'Kestrel', '' FROM accounts WHERE username = 'Sparrow' RETURNING account_id");
+        JsonNode former = read("/api/staff/characters?realm=radium&q=spark", mod, 200).path("characters");
+        assertEquals("Sparrow Sparky", former.path(0).path("account").asString() + " " + former.path(0).path("formerName").asString(),
+                former.toString());
+        assertTrue(read("/api/staff/characters?realm=radium&q=spar", mod, 200).path("characters").path(0).path("formerName").isNull(),
+                "no former name where the name itself matched");
 
         assertEquals("rules", read("/api/staff/players", mod, 400).path("error").asString());
-        assertEquals("rules", read("/api/staff/players?user=x", mod, 400).path("error").asString());
-        assertEquals("not_found", read("/api/staff/players?user=999999", mod, 404).path("error").asString());
-        assertEquals("rules", read("/api/staff/search", mod, 400).path("error").asString());
+        assertEquals("not_found", read("/api/staff/players?user=zzzzzzzz", mod, 404).path("error").asString());
+        assertEquals(404, f.get("/api/staff/search?q=Sp", "Cookie", mod).statusCode(), "no search of its own");
     }
 
     /**
@@ -219,16 +256,18 @@ class StaffEndpointsTest {
             f.start();
             String mod = cookie("Kestrel");
             String admin = cookie("Heron");
-            long user = Long.parseLong(f.query("SELECT user_id FROM accounts WHERE username = 'Sparrow'").getFirst());
-            read("/api/staff/search?q=Sp", admin, 200);
+            String userId = f.query("SELECT user_id FROM accounts WHERE username = 'Sparrow'").getFirst();
+            String user = handle("Sparrow");
+            read("/api/staff/characters?realm=radium&q=Sp", admin, 200);
             read("/api/staff/players?user=" + user, admin, 200);
 
             HttpResponse<String> refused = f.send("PUT", "/api/staff/users/" + user + "/rank", "{\"rank\":3}", "Cookie", mod);
             assertEquals(403, refused.statusCode(), refused.body());
+            f.ageSignIns("Heron", Users.STEP_UP_MS + 1);
             HttpResponse<String> unproved = f.send("PUT", "/api/staff/users/" + user + "/rank", "{\"rank\":3}", "Cookie", admin);
             assertEquals(403, unproved.statusCode(), unproved.body());
-            assertEquals("step_up", WebFixture.MAPPER.readTree(unproved.body()).path("error").asString(), "a password login's session");
-            f.stepUp("Heron");
+            assertEquals("step_up", WebFixture.MAPPER.readTree(unproved.body()).path("error").asString(), "a sign-in not fresh");
+            f.ageSignIns("Heron", -(Users.STEP_UP_MS + 1));
             HttpResponse<String> above = f.send("PUT", "/api/staff/users/" + user + "/rank", "{\"rank\":1}", "Cookie", admin);
             assertEquals(403, above.statusCode(), "not to the Admin's own rank: " + above.body());
             HttpResponse<String> set = f.send("PUT", "/api/staff/users/" + user + "/rank", "{\"rank\":3}", "Cookie", admin);
@@ -237,7 +276,8 @@ class StaffEndpointsTest {
             assertEquals(3, r.path("rank").asInt());
             assertEquals("Moderator", r.path("groupName").asString());
             assertEquals(10, r.path("before").asInt());
-            assertEquals(List.of("3"), f.query("SELECT rank FROM users WHERE id = " + user));
+            assertEquals(List.of("3"), f.query("SELECT rank FROM users WHERE id = " + userId));
+            assertEquals(user, body(set).path("user").asString());
 
             WebFixture.eventually(() -> !posts.isEmpty(), 10_000, "the change posted");
             Thread.sleep(300);
@@ -277,7 +317,8 @@ class StaffEndpointsTest {
             String mod = cookie("Kestrel");
             String superMod = cookie("Heron");
             String player = cookie("Wren");
-            long user = Long.parseLong(f.query("SELECT user_id FROM accounts WHERE username = 'Sparrow'").getFirst());
+            String userId = f.query("SELECT user_id FROM accounts WHERE username = 'Sparrow'").getFirst();
+            String user = handle("Sparrow");
             String ban = "/api/staff/users/" + user + "/ban";
             String mute = "/api/staff/users/" + user + "/mute";
 
@@ -286,7 +327,10 @@ class StaffEndpointsTest {
             HttpResponse<String> banned = f.send("PUT", ban, "{\"minutes\":60,\"reason\":\"spam\"}", "Cookie", mod);
             assertEquals(200, banned.statusCode(), banned.body());
             long until = WebFixture.MAPPER.readTree(banned.body()).path("bannedUntil").asLong();
-            assertEquals(List.of(String.valueOf(until)), f.query("SELECT banned_until_ms FROM users WHERE id = " + user));
+            assertEquals(List.of(String.valueOf(until)), f.query("SELECT banned_until_ms FROM users WHERE id = " + userId));
+            assertEquals(user, body(banned).path("user").asString());
+            assertEquals(404, f.send("PUT", "/api/staff/users/" + userId + "/ban", "{\"minutes\":60}", "Cookie", mod).statusCode(),
+                    "never by its id");
             assertEquals(200, f.send("PUT", ban, "{\"minutes\":0}", "Cookie", mod).statusCode());
 
             HttpResponse<String> muted = f.send("PUT", mute, "{\"minutes\":60,\"global\":true,\"reason\":\"caps\"}", "Cookie", mod);
@@ -307,15 +351,16 @@ class StaffEndpointsTest {
                     "Super Moderator's");
             assertEquals(400, f.send("PUT", "/api/staff/users/" + user + "/mute-related", "{\"minutes\":30}", "Cookie", mod).statusCode(),
                     "neither a preview nor the users one named");
-            HttpResponse<String> related = f.send("PUT", "/api/staff/users/" + user + "/mute-related", "{\"minutes\":30,\"users\":[" + user + "]}",
-                    "Cookie", mod);
+            HttpResponse<String> related = f.send("PUT", "/api/staff/users/" + user + "/mute-related",
+                    "{\"minutes\":30,\"users\":[\"" + user + "\"]}", "Cookie", mod);
             assertEquals(200, related.statusCode(), related.body());
+            assertEquals("[\"" + user + "\"]", body(related).path("users").toString());
             assertEquals("Sparrow was a webclient-only player.", WebFixture.MAPPER.readTree(related.body()).path("message").asString(),
                     "no character, so no address: muted alone");
             HttpResponse<String> preview = f.send("PUT", "/api/staff/users/" + user + "/mute-related", "{\"minutes\":30,\"preview\":true}",
                     "Cookie", mod);
             assertEquals(200, preview.statusCode(), preview.body());
-            assertEquals("[\"Sparrow\"]", WebFixture.MAPPER.readTree(preview.body()).path("affected").toString(), "a preview, posted nowhere");
+            assertEquals("[\"Sparrow\"]", body(preview).path("affected").toString(), "a preview, posted nowhere");
 
             String ipBan = "{\"target\":\"10.7.7.7\",\"minutes\":60,\"reason\":\"spam\"}";
             assertEquals(403, f.send("PUT", "/api/staff/ips/ban", ipBan, "Cookie", mod).statusCode(), "Super Moderator's");
@@ -347,6 +392,97 @@ class StaffEndpointsTest {
         }
     }
 
+    /**
+     * The lists with no search: a realm's characters and every login, each newest made first, a page at a time by a sealed
+     * cursor to the end, every row's user by its handle; addresses for an Admin alone, no provider's subject; narrowed by
+     * the start of a name, a login's by its user's label too; an unknown realm refused; one staff row a call.
+     */
+    @Test
+    void theCharactersAndTheLoginsAreListedNewestFirstWithNoSearch() throws Exception {
+        f = new WebFixture(dir);
+        f.operator.accounts().create("Heron", WebFixture.PASSWORD, "10.3.3.3");
+        f.operator.accounts().setGroup("Heron", "Admin", false);
+        for (String name : List.of("Sparrow", "Finch", "Robin")) {
+            f.operator.accounts().create(name, WebFixture.PASSWORD, "10.4.4.4");
+        }
+        f.start();
+        for (String name : List.of("Wren", "Sparrow", "Finch", "Robin")) {
+            character(f, name);
+        }
+        // Finch and Robin made in the same second: the later row first.
+        f.query("UPDATE accounts a SET created_ws = 1800000000 + v.n FROM (VALUES ('Wren', 1), ('Sparrow', 2), ('Finch', 3), ('Robin', 3))"
+                + " v(name, n) WHERE a.username = v.name RETURNING a.id");
+        f.query("UPDATE characters ch SET last_ip = '10.4.4.' || v.n FROM (VALUES ('Wren', 1), ('Sparrow', 2),"
+                + " ('Finch', 3), ('Robin', 3)) v(name, n), accounts a WHERE a.id = ch.account_id AND a.username = v.name RETURNING ch.id");
+        String mod = cookie("Kestrel");
+        String admin = cookie("Heron");
+
+        List<String> want = f.query("SELECT a.username FROM characters ch JOIN accounts a ON a.id = ch.account_id JOIN realms r"
+                + " ON r.id = ch.realm WHERE r.name = 'radium' ORDER BY a.created_ws DESC, a.id DESC");
+        assertEquals(List.of("Robin", "Finch", "Sparrow", "Wren"), want.subList(0, 4));
+        long before = readRows();
+        List<String> listed = new ArrayList<>();
+        String cursor = null;
+        int pages = 0;
+        do {
+            JsonNode page = read("/api/staff/characters?realm=radium&limit=2" + (cursor == null ? "" : "&cursor=" + cursor), mod, 200);
+            assertTrue(page.path("characters").size() <= 2, page.toString());
+            page.path("characters").forEach(c -> {
+                listed.add(c.path("account").asString());
+                assertTrue(c.path("lastIp").isNull(), "no address for a Moderator: " + c);
+            });
+            cursor = page.path("cursor").isNull() ? null : page.path("cursor").asString();
+            pages++;
+        } while (cursor != null);
+        assertEquals(want, listed, "every character, newest first, none twice");
+        assertEquals(before + pages, readRows(), "one staff row a page");
+
+        JsonNode robin = read("/api/staff/characters?realm=radium", admin, 200).path("characters").path(0);
+        assertEquals("Robin", robin.path("account").asString());
+        assertEquals(handle("Robin"), robin.path("user").asString());
+        assertEquals("Robin", robin.path("label").asString());
+        assertEquals("User", robin.path("groupName").asString());
+        assertEquals(1_800_000_003_000L, robin.path("createdMs").asLong());
+        assertTrue(robin.path("combatLevel").asInt() > 0, robin.toString());
+        assertTrue(robin.path("online").isNull(), robin.toString());
+        assertEquals("10.4.4.3", robin.path("lastIp").asString(), "an Admin's");
+
+        assertEquals(List.of("Sparrow"), names(read("/api/staff/characters?realm=radium&q=sP", mod, 200).path("characters"), "account"));
+        assertEquals("not_found", read("/api/staff/characters?realm=nowhere", mod, 404).path("error").asString());
+        assertEquals("rules", read("/api/staff/characters", mod, 400).path("error").asString());
+        assertEquals("rules", read("/api/staff/characters?realm=radium&cursor=AAAA", mod, 400).path("error").asString());
+
+        f.query("INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT a.user_id,"
+                + " 'discord', 'subject-' || a.username, lower(a.username) || '_dc', a.username || ' D', v.at, v.at + 5 FROM (VALUES ('Wren', 1000),"
+                + " ('Sparrow', 2000), ('Finch', 3000), ('Robin', 3000)) v(name, at) JOIN accounts a ON a.username = v.name RETURNING id");
+        List<String> logins = new ArrayList<>();
+        cursor = null;
+        do {
+            JsonNode page = read("/api/staff/logins?limit=3" + (cursor == null ? "" : "&cursor=" + cursor), mod, 200);
+            assertFalse(page.toString().contains("subject"), "no provider's subject: " + page);
+            page.path("logins").forEach(l -> logins.add(l.path("username").asString()));
+            cursor = page.path("cursor").isNull() ? null : page.path("cursor").asString();
+        } while (cursor != null);
+        assertEquals(List.of("Heron", "Kestrel", "robin_dc", "finch_dc", "sparrow_dc", "wren_dc"), logins,
+                "newest linked first, the later row first: the staff's own, linked at their sign-ins, first of all");
+        JsonNode wren = read("/api/staff/logins?q=WREN", mod, 200).path("logins");
+        assertEquals(1, wren.size(), wren.toString());
+        assertEquals("discord", wren.path(0).path("provider").asString());
+        assertEquals("Wren D", wren.path(0).path("displayName").asString());
+        assertEquals(handle("Wren"), wren.path(0).path("user").asString());
+        assertEquals("Wren", wren.path(0).path("label").asString());
+        assertEquals(1000, wren.path(0).path("linkedMs").asLong());
+        assertEquals(1005, wren.path(0).path("lastUsedMs").asLong());
+        f.query("UPDATE users SET label = 'Chaffinch' WHERE id = (SELECT user_id FROM accounts WHERE username = 'Finch') RETURNING id");
+        assertEquals(List.of("finch_dc"), names(read("/api/staff/logins?q=chaff", mod, 200).path("logins"), "username"), "by its user's label");
+    }
+
+    private static List<String> names(JsonNode rows, String field) {
+        List<String> out = new ArrayList<>();
+        rows.forEach(r -> out.add(r.path(field).asString()));
+        return out;
+    }
+
     /** The audit: a Moderator's own rows alone and no other issuer; an Admin's everyone's, by issuer and action. */
     @Test
     void theAuditIsOnesOwnBelowAdmin() throws Exception {
@@ -356,8 +492,8 @@ class StaffEndpointsTest {
         f.start();
         String mod = cookie("Kestrel");
         String admin = cookie("Heron");
-        read("/api/staff/search?q=Wr", mod, 200);
-        read("/api/staff/search?q=Wr", admin, 200);
+        read("/api/staff/characters?realm=radium&q=Wr", mod, 200);
+        read("/api/staff/characters?realm=radium&q=Wr", admin, 200);
         JsonNode own = read("/api/staff/actions?action=staff_read", mod, 200);
         assertTrue(own.path("actions").size() > 0);
         own.path("actions").forEach(a -> assertEquals("Kestrel", a.path("issuer").asString(), a.toString()));
@@ -368,5 +504,17 @@ class StaffEndpointsTest {
         long now = System.currentTimeMillis();
         assertEquals(0, read("/api/staff/actions?from=" + (now + 3_600_000), admin, 200).path("actions").size());
         assertEquals("rules", read("/api/staff/actions?from=yesterday", admin, 400).path("error").asString());
+
+        String wrenId = f.query("SELECT user_id FROM accounts WHERE username = 'Wren'").getFirst();
+        f.query("INSERT INTO staff_actions (world, issuer, issuer_user_id, action, detail) SELECT 0, 'Heron', user_id, 'user_lookup',"
+                + " '{\"read\": \"users\", \"by\": \"id\", \"q\": \"" + wrenId + "\", \"found\": [" + wrenId + "]}'::jsonb FROM accounts WHERE username = 'Heron' RETURNING id");
+        JsonNode lookup = read("/api/staff/actions?action=user_lookup&issuer=Heron", admin, 200).path("actions").path(0).path("detail");
+        assertEquals(handle("Wren"), lookup.path("q").asString(), "a lookup by id shows the user's handle: " + lookup);
+        assertEquals("handle", lookup.path("by").asString());
+        assertEquals(handle("Wren"), lookup.path("found").path(0).asString(), "the found ids show as handles: " + lookup);
+        assertEquals(1, lookup.path("found").size());
+
+        String bad = read("/api/staff/actions?cursor=AAAA", admin, 400).toString();
+        assertFalse(bad.matches(".*\\d.*"), "a refused cursor's answer echoes none of it: " + bad);
     }
 }

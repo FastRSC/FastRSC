@@ -136,6 +136,12 @@ abstract class FeedWireGolden : CommandLineArgumentProvider {
 
 val renderer = rootDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).normalize()
 
+// The world feed's golden frames, which the server's WorldFeedGoldenTest pins, on the test classpath at the server's
+// path (GoldenFramesTest).
+tasks.processTestResources {
+    from(rootDir.resolve("server/src/test/resources")) { include("fastrsc/server/feed/*golden.*") }
+}
+
 tasks.withType<Test>().configureEach {
     maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("512m")
     jvmArgs("--enable-native-access=ALL-UNNAMED")

@@ -14,9 +14,11 @@ public final class BotWire {
 
     private BotWire() {}
 
-    public static final byte[] PREAMBLE = {'F', 'R', 'B', 'T', 1};
-    public static final int PROTOCOL = 1;
-    public static final String SUBPROTOCOL = "fastrsc-bot.1";
+    /** The preamble's last byte is the protocol; a link naming another is answered {@link #UNSUPPORTED}. */
+    public static final byte[] PREAMBLE = {'F', 'R', 'B', 'T', 2};
+    public static final int PROTOCOL = 2;
+    /** The WebSocket subprotocol ({@link WebSocketWire#BOT_SUBPROTOCOL}). */
+    public static final String SUBPROTOCOL = WebSocketWire.BOT_SUBPROTOCOL;
     public static final int MAX_FRAME = 1 << 20;
 
     /** HELLO's and WELCOME's capability bit: zstd, server to client (§3.3, §7). */
@@ -37,13 +39,23 @@ public final class BotWire {
     public static final int PONG = 8;
     public static final int ERROR = 9;
 
+    /**
+     * OPEN's flags, an optional {@code uv} after its limits: a reopen after a lost link, which takes up the account's held
+     * player or is refused, never a fresh login.
+     */
+    public static final int REATTACH_ONLY = 1;
+
     /** OPENED's statuses. */
     public static final int OK = 0;
     public static final int REFUSED = 1;
-    public static final int TOKEN_REJECTED = 2;
+    /** The character is not the link's user's, or the link's session no longer opens it: the family's 3. */
+    public static final int NOT_YOURS = 2;
     public static final int BOT_LIMIT = 3;
     public static final int THROTTLED = 4;
+    /** A version of no family the server serves. */
     public static final int NOT_TAKEN = 5;
+    /** A world the link's JVM does not run, or no longer does. */
+    public static final int NO_WORLD = 6;
 
     /** CLOSED's reasons. */
     public static final int BY_SERVER = 0;
@@ -64,6 +76,8 @@ public final class BotWire {
     public static final int TLS_REQUIRED = 9;
     /** A HELLO from a remote host that offered no zstd, under {@code bot_transport_compression: required}. */
     public static final int COMPRESSION_REQUIRED = 10;
+    /** HELLO's session token unknown, lapsed or revoked, or revoked since. */
+    public static final int SESSION_REJECTED = 11;
 
     /** A malformed frame: the link answers ERROR(3) and closes. */
     public static final class ProtocolException extends IOException {

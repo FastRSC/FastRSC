@@ -346,7 +346,7 @@ export function useLiveStream(reconnectKey?: unknown, options: LiveStreamOptions
                         .then(() => wire.frame(data))
                         .then((frame) => {
                             if (frame === null || failed || wsRef.current !== ws || connGenRef.current !== gen) return;
-                            const t = applyWorldFrame(poolMapsRef.current, frame, wire.format);
+                            const t = applyWorldFrame(poolMapsRef.current, frame);
                             if (t.full) optionsRef.current.onFullWorld?.(wire.world);
                             landWorld(t.changed, t.tick);
                             if (t.chat.length > 0 && wire.world !== null) {

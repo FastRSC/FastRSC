@@ -154,7 +154,7 @@ public final class Deployment implements AutoCloseable {
             p.executeUpdate();
         }
         closeHistory(c, world, instance);
-        try (PreparedStatement p = c.prepareStatement("WITH f AS (UPDATE sessions SET world = NULL, instance = NULL"
+        try (PreparedStatement p = c.prepareStatement("WITH f AS (UPDATE game_sessions SET world = NULL, instance = NULL"
                 + " WHERE world = ? AND instance = ? RETURNING account_id, epoch)"
                 + " UPDATE characters ch SET holder = 0 FROM f WHERE ch.account_id = f.account_id AND ch.holder = f.epoch")) {
             p.setInt(1, world);
@@ -172,7 +172,7 @@ public final class Deployment implements AutoCloseable {
      * clock, as {@code server_stop}, {@code logout_estimated}.
      */
     static void closeHistory(Connection c, int world, long instance) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("UPDATE login_sessions SET logout_ms = greatest(login_ms, coalesce((SELECT"
+        try (PreparedStatement p = c.prepareStatement("UPDATE game_session_log SET logout_ms = greatest(login_ms, coalesce((SELECT"
                 + " (extract(epoch FROM heartbeat) * 1000)::bigint FROM worlds WHERE number = ? AND instance = ?),"
                 + " (extract(epoch FROM now()) * 1000)::bigint)), logout_reason = 'server_stop', logout_estimated = true"
                 + " WHERE world = ? AND instance = ? AND logout_ms IS NULL")) {

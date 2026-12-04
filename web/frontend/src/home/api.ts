@@ -27,9 +27,9 @@ export interface World {
     browser: boolean;
 }
 
+/** A character of an account's: the account's name and its realm name it. */
 export interface Character {
     realm: string;
-    id: number;
     totalLevel: number;
     combatLevel: number;
     questPoints: number;
@@ -40,14 +40,12 @@ export interface Character {
 }
 
 export interface Account {
-    id: number;
     name: string;
     createdMs: number;
     characters: Character[];
 }
 
 export interface Login {
-    id: number;
     provider: string;
     subject: string;
     username: string;
@@ -58,7 +56,8 @@ export interface Login {
 }
 
 export interface User {
-    id: number;
+    /** The user's handle, which the staff pages name users by: a staff session's alone, the only one they open for. */
+    handle?: string;
     label: string;
     rank: number;
     groupName: string;
@@ -67,7 +66,6 @@ export interface User {
     banReason: string | null;
     muteExpires: number;
     globalMute: number;
-    gamePassword: boolean;
     createdMs: number;
     /** Its characters logged in now, over every realm, and how many may be at once. */
     onlineLimit: {online: number; limit: number; override: number | null};
@@ -82,7 +80,7 @@ export interface Me {
     /** No account yet: the first is made before the rest of the user's own pages and routes answer. */
     needsFirstCharacter: boolean;
     /** `capabilities`: the staff capabilities its group holds (`StaffRules`), none for a player. */
-    session: {id: number; via: string; staff: boolean; capabilities: string[]; expiresMs: number};
+    session: {via: string; staff: boolean; capabilities: string[]; expiresMs: number};
 }
 
 /** One of the user's website sessions (`/api/me/sessions`). */
@@ -98,7 +96,8 @@ export interface WebSession {
 
 /** One of the user's launcher or runner sessions (docs/launcher.md §4.1). */
 export interface LauncherSession {
-    id: number;
+    /** Its handle. */
+    id: string;
     kind: "launcher" | "runner";
     label: string;
     createdMs: number;
@@ -125,9 +124,8 @@ export interface Stack {
     worn: boolean;
 }
 
-/** A character of the user's in full (`/api/me/characters/{id}`): its skills in the world's order, xp whole. */
+/** A character of the user's in full (`/api/me/characters/{realm}/{name}`): its skills in the world's order, xp whole. */
 export interface CharacterDetail {
-    id: number;
     account: string;
     realm: string;
     skillCur: number[];
@@ -280,9 +278,6 @@ export interface SiteRealm {
 }
 export interface SiteFacts {
     providers: Provider[];
-    passwordLogin: boolean;
-    /** Whether the site shows a user's game password; off, every client logs in with a token. */
-    gamePasswords: boolean;
     /** How many characters a user may have logged in at once. */
     onlineLimit: number;
     realms: SiteRealm[];
@@ -290,7 +285,8 @@ export interface SiteFacts {
 export const fetchSite = () => json<SiteFacts>("/api/site");
 export const fetchMe = () => json<Me>("/api/me");
 export const fetchHistory = () => json<{sessions: GameSession[]}>("/api/me/history?limit=20");
-export const fetchCharacter = (id: number) => json<CharacterDetail>(`/api/me/characters/${id}`);
+export const fetchCharacter = (realm: string, account: string) =>
+    json<CharacterDetail>(`/api/me/characters/${encodeURIComponent(realm)}/${encodeURIComponent(account)}`);
 export const checkName = (name: string) =>
     json<{name: string; available: boolean; code: string | null; reason: string | null}>(
         `/api/names/${encodeURIComponent(name)}`,
@@ -301,13 +297,12 @@ export const linkCode = (userCode: string, approve: boolean) =>
     write<{label: string; ip: string; ageSeconds: number}>("POST", "/api/launcher/link", {userCode, approve});
 /** A sign-in's user code refused, which spends it: the launcher or runner polling stops. */
 export const denyCode = (userCode: string) => write<object>("POST", "/api/launcher/deny", {userCode});
-export const setGamePassword = (password: string) =>
-    write<{gamePassword: boolean}>("PUT", "/api/me/game-password", {password});
 export const fetchSessions = () =>
     json<{current: string; sessions: WebSession[]; launchers: LauncherSession[]}>("/api/me/sessions");
 export const revokeWebSession = (id: string) =>
     write<unknown>("POST", `/api/me/sessions/${encodeURIComponent(id)}/revoke`, {});
-export const revokeLauncherSession = (id: number) => write<unknown>("POST", `/api/me/launchers/${id}/revoke`, {});
+export const revokeLauncherSession = (id: string) =>
+    write<unknown>("POST", `/api/me/launchers/${encodeURIComponent(id)}/revoke`, {});
 export const logout = () => write<unknown>("POST", "/api/auth/logout", {});
 /** The invite code for this browser's held first sign-in: where to go, the sign-in's outcome on it. */
 export const sendInvite = (code: string) => write<{to: string}>("POST", "/api/auth/oauth/invite", {code});

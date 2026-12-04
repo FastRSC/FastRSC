@@ -9,6 +9,7 @@ import fastrsc.backbone.Pg;
 import fastrsc.backbone.WorldNode;
 import fastrsc.backbone.bus.Endpoint;
 import fastrsc.server.persist.CharacterRow;
+import fastrsc.server.persist.CharacterStore;
 import fastrsc.server.persist.GameLogRow;
 import fastrsc.server.persist.GameLogWriter;
 import fastrsc.server.persist.StaffIndex;
@@ -33,7 +34,7 @@ class StaffRowsTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "staff rows test", Endpoint.Mode.STEPPED);
-        one = deployment.register(3, "Three", Fixtures.AUTHENTIC, false);
+        one = deployment.register(3, "Three", Fixtures.RADIUM, false);
         store = new PgCharacterStore(one, Fixtures.defaults(), 4);
     }
 
@@ -45,16 +46,17 @@ class StaffRowsTest {
     }
 
     /**
-     * Mutes inserted, updated (their type kept, an insert's too) and cleared by login IP, bans replaced, a password copied and a tile
+     * Mutes inserted, updated (only where one is stored) and cleared by login IP, bans replaced, a password copied and a tile
      * moved: each in its rows, and the staff index loads them back by id.
      */
     @Test
     void staff_writes_reach_the_rows_and_the_index() {
         CharacterRow alice = store.create(Fixtures.registration("Alice", "pw")).join();
         CharacterRow bob = store.create(Fixtures.registration("Bob", "pw2")).join();
-        store.insertCache("Alice", List.of(alice.id(), bob.id()), "mute_expires", 3, "5000").join();
-        store.updateCache("Alice", List.of(bob.id()), "mute_expires", "6000").join();
-        store.insertCache("Alice", List.of(alice.id()), "global_mute", 3, "-1").join();
+        store.insertMute("Alice", List.of(alice.id(), bob.id()), CharacterStore.Flag.MUTE_EXPIRES, 5000).join();
+        store.updateMute("Alice", List.of(bob.id()), CharacterStore.Flag.MUTE_EXPIRES, 6000).join();
+        store.updateMute("Alice", List.of(bob.id()), CharacterStore.Flag.GLOBAL_MUTE, 6000).join();
+        store.insertMute("Alice", List.of(alice.id()), CharacterStore.Flag.GLOBAL_MUTE, -1).join();
         store.banAll(List.of("bob"), 9000, List.of()).join();
         store.banAll(List.of("Bob"), 7000, List.of()).join();
 
@@ -63,22 +65,22 @@ class StaffRowsTest {
         StaffIndex.Entry a = index.get(0);
         StaffIndex.Entry b = index.get(1);
         assertEquals(List.of(alice.id(), 10, 0L, "0.0.0.0", "10.0.0.1"), List.of(a.id, a.groupId, a.banned, a.loginIp, a.creationIp));
-        assertEquals(new StaffIndex.CacheValue(3, "5000"), a.muteExpires);
-        assertEquals(new StaffIndex.CacheValue(3, "-1"), a.globalMute);
-        assertEquals(new StaffIndex.CacheValue(3, "6000"), b.muteExpires);
-        assertNull(b.globalMute);
+        assertEquals(5000L, a.muteExpires);
+        assertEquals(-1L, a.globalMute);
+        assertEquals(6000L, b.muteExpires);
+        assertNull(b.globalMute, "an update makes none");
         assertEquals(7000L, b.banned, "a ban replaces the last one, as upstream's one column does");
 
         store.clearMutesByLoginIp("0.0.0.0").join();
         index = store.staffIndex().join();
-        assertEquals(new StaffIndex.CacheValue(3, "0"), index.get(0).muteExpires);
-        assertEquals(new StaffIndex.CacheValue(3, "0"), index.get(0).globalMute);
-        assertEquals(new StaffIndex.CacheValue(3, "0"), index.get(1).muteExpires);
+        assertEquals(0L, index.get(0).muteExpires);
+        assertEquals(0L, index.get(0).globalMute);
+        assertEquals(0L, index.get(1).muteExpires);
+        assertNull(index.get(1).globalMute, "a lift makes none");
 
-        store.insertCache("Bob", List.of(bob.id()), "global_mute", 1, "x").join();
-        store.insertCache("Bob", List.of(bob.id()), "global_mute", 3, "-1").join();
-        assertEquals(new StaffIndex.CacheValue(1, "-1"), store.staffIndex().join().get(1).globalMute,
-                "an insert over a key the index missed sets its value, its type kept");
+        store.insertMute("Bob", List.of(bob.id()), CharacterStore.Flag.GLOBAL_MUTE, 9).join();
+        store.insertMute("Bob", List.of(bob.id()), CharacterStore.Flag.GLOBAL_MUTE, -1).join();
+        assertEquals(-1L, store.staffIndex().join().get(1).globalMute, "an insert over one the index missed sets it");
 
         store.copyPassword("alice", "Bob").join();
         assertEquals("pw", store.loginData("bob").join().orElseThrow().password());

@@ -41,7 +41,7 @@ class DeployWebExampleTest {
             }
         }
         MapSettings s = MapSettings.of(map, dir);
-        assertEquals(List.of("authentic", "cabbage"), s.realms().stream().map(MapSettings.Realm::key).toList());
+        assertEquals(List.of("radium", "kimchi"), s.realms().stream().map(MapSettings.Realm::key).toList());
         assertEquals(10, s.worlds().size());
         assertEquals(Path.of("/var/lib/fastrsc-web/public-ids.json"), s.publicIdsFile());
         assertTrue(s.clientAddress().publicOnly(), "the website signs up only a public client, as the worlds log one in");
@@ -66,7 +66,7 @@ class DeployWebExampleTest {
         Files.writeString(copy, Files.readString(DEPLOY.resolve("web.properties"))
                 .replace("/etc/fastrsc/database-password", password.toString()));
         DeploymentConfig c = DeploymentConfig.read(copy);
-        assertEquals(List.of("authentic", "cabbage"), c.realms());
+        assertEquals(List.of("radium", "kimchi"), c.realms());
         assertTrue(AdminApi.Settings.mapPolicy(ImportCli.properties(copy)).players(), "every account logs in by default");
     }
 

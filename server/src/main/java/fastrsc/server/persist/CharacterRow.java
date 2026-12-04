@@ -15,12 +15,11 @@ import java.util.Map;
  * @param xp the experience by skill, in quarter points: the true count, never negative ({@code Xp.stored})
  * @param expCaps {@code Skills.expCaps} (Skills.java:28, :220-224): by skill, the wall second it first reached the
  *     experience limit, 0 for never; null where it is not known, which leaves the stored ones as they are
- * @param accountVersion the version of the account's state the row's group and account keys are (docs/account-changes.md
+ * @param accountVersion the version of the account's state the row's group and user flags are (docs/account-changes.md
  *     §4.6), 0 where it is not known; no save writes it
  * @param accountBanned the account's ban as the row read it, on the deployment's clock (0 none, -1 for good, else its
  *     end); no save writes it
- * @param recoveryChangeSet the wall second the account's pending change of its recovery questions was asked at, as the
- *     row read it, 0 for none ({@code loadPlayerLastRecoveryChangeRequest}, PlayerService.java:388-395); no save writes it
+ * @param userFlags the user's mutes and map opt-out as the row read them; no save writes them
  */
 public record CharacterRow(
         long id,
@@ -54,9 +53,9 @@ public record CharacterRow(
         long[] expCaps,
         long accountVersion,
         long accountBanned,
-        long recoveryChangeSet) {
+        CharacterStore.UserFlags userFlags) {
 
-    /** A row of an account whose pending recovery change is not known: none. */
+    /** A row of a user whose flags are not known: none. */
     public CharacterRow(long id, String username, String password, int groupId, int x, int y, long createdAt, long lastLogin,
             String lastIp, int fatigue, int combatStyle, int questPoints, int[] level, int[] maxLevel, long[] xp, List<Slot> inventory,
             List<Slot> equipment, List<Slot> bank, Map<String, Object> cache, Map<Integer, Integer> quests, Map<Integer, Integer> kills,
@@ -64,7 +63,7 @@ public record CharacterRow(
             List<Preset> presets, long[] expCaps, long accountVersion, long accountBanned) {
         this(id, username, password, groupId, x, y, createdAt, lastLogin, lastIp, fatigue, combatStyle, questPoints, level, maxLevel, xp,
                 inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan, friends, ignores, presets, expCaps,
-                accountVersion, accountBanned, 0);
+                accountVersion, accountBanned, CharacterStore.UserFlags.NONE);
     }
 
     /** A row of an account whose version is not known. */

@@ -39,8 +39,8 @@ class PartitionTest {
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED);
                 Deployment near = Fixtures.pg(url, "near", Endpoint.Mode.STEPPED)) {
-            WorldNode one = far.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = near.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = far.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = near.register(2, "Two", Fixtures.RADIUM, false);
             PgCharacterStore a = new PgCharacterStore(one, Fixtures.defaults(), 2);
             PgCharacterStore b = new PgCharacterStore(two, Fixtures.defaults(), 2);
             CharacterRow held = a.claim(a.create(Fixtures.registration("Alice", "pw")).join()).join().orElseThrow();
@@ -90,8 +90,8 @@ class PartitionTest {
     void a_claim_from_a_stale_world_reaps_it_and_its_group_save_commits_no_member(boolean readJustBefore) {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "stale", Endpoint.Mode.STEPPED)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             try (PgCharacterStore a = new PgCharacterStore(one, Fixtures.defaults(), 2);
                     PgCharacterStore b = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
                 CharacterRow alice = a.claim(a.create(Fixtures.registration("Alice", "pw")).join()).join().orElseThrow();
@@ -135,8 +135,8 @@ class PartitionTest {
     void a_claim_never_reaps_a_fresh_holder() {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "fresh", Endpoint.Mode.STEPPED)) {
-            WorldNode one = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
             try (PgCharacterStore a = new PgCharacterStore(one, Fixtures.defaults(), 2);
                     PgCharacterStore b = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
                 CharacterRow alice = a.claim(a.create(Fixtures.registration("Alice", "pw")).join()).join().orElseThrow();
@@ -164,7 +164,7 @@ class PartitionTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode one = far.register(1, "One", Fixtures.AUTHENTIC, false);
+            WorldNode one = far.register(1, "One", Fixtures.RADIUM, false);
             try (PgCharacterStore a = new PgCharacterStore(one, Fixtures.defaults(), 2)) {
                 a.create(Fixtures.registration("Alice", "pw")).join();
                 proxy.partition();
@@ -198,7 +198,7 @@ class PartitionTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode one = far.register(1, "One", Fixtures.AUTHENTIC, false);
+            WorldNode one = far.register(1, "One", Fixtures.RADIUM, false);
             try (PgCharacterStore a = new PgCharacterStore(one, Fixtures.defaults(), 2)) {
                 CharacterRow alice = a.create(Fixtures.registration("Alice", "pw")).join();
                 proxy.partition();

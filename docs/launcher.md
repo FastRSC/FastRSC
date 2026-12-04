@@ -8,7 +8,8 @@ checks their signatures, and starts them logged in. Paths are relative to the re
 
 ## 1. Decisions
 
-The user's, 2026-11-30 to 2026-12-02:
+The user's, 2026-11-30 to 2026-12-02. The launcher's tunnel (`docs/launcher-tunnel.md`, the user's, 2026-12-04)
+overrides those its §9 lists: every client connects to the launcher, which carries it to the worlds.
 
 - **The launcher ships every client:** OpenRSC's Java client, rsc-c, IdleRSC, APOS and Plutonium, each built from
   fastrsc's `clients/` (§3). The site offers exactly three ways to play: the map, Play in browser, and the launcher.
@@ -56,9 +57,10 @@ starts, which sends it in the login packet's password field, where the browser c
 ## 3. Where the code lives
 
 - **The launcher: `launcher/` in fastrsc.** The API and the launcher change together, and one build tests the launcher
-  against the real website (`LauncherEndpointsTest` runs the launcher's sign-in against `WebFixture`). It stands alone:
-  no other module, one library (FlatLaf, its look, packed in without its native libraries), `--release 17`, a 980 kB
-  jar.
+  against the real website (`LauncherEndpointsTest` runs the launcher's sign-in against `WebFixture`). It stands alone
+  but for the two modules it shares with the server, `:prelogin` (the login's decoding) and `:net` (the connection
+  layer its local ports run on, `docs/launcher-tunnel.md` §4), and rsc-map-renderer's `bot-link`; FlatLaf, its look,
+  and zstd-jni are packed into its jar (`launcher/build.gradle.kts`), which runs on Java 26 or later.
 - **The clients: `clients/` in fastrsc,** each a `git subtree --squash` folder (`clients/README.md`). The release (§6.4)
   builds every client from `clients/` and signs it from the same commit, so one commit names the server, the website,
   the launcher and every client a player gets. No client is distributed from a repo of its own.
@@ -67,21 +69,21 @@ starts, which sends it in the login packet's password field, where the browser c
 
 ### 4.1 The session token
 
-A row of the login tokens (`V15__login_tokens.sql`, `V18__launcher.sql`, `B/store/LoginTokenRows.java`), beside the
+A row of the login tokens (`V15__login_tokens.sql`, `V18__launcher.sql`, `B/store/SessionTokenRows.java`), beside the
 browser client's kind.
 
 | | |
 |---|---|
-| What | 20 characters of `[A-Za-z0-9]`, 119 bits: the browser kind's shape (`LoginTokens`), which every client's password block carries unchanged, so the world's lookup keeps its shape |
+| What | 20 characters of `[A-Za-z0-9]`, 119 bits: the browser kind's shape (`SessionTokens`), which every client's password block carries unchanged, so the world's lookup keeps its shape |
 | Kind | `launcher` or `runner`, each signed in by a device code (§4.3) |
-| Stored | its SHA-256, the user, no account, no realm, a label (the machine's host name as reported, at most 64 characters), made, last used, the last address, its expiry |
+| Stored | its SHA-256, the user, no account, no realm, a label (the launcher's: its system and `launcher`, such as `Linux launcher`, `(headless)` after it for the `tunnel` mode; at most 64 characters), made, last used, the last address, its expiry |
 | Scope | every account of the user, in every realm; the launcher's API (§4.2) |
-| Lifetime | 90 days unused (`site.launcher_idle_days`). Every API call, every login it opens and every logout of one restart the 90 days; while a character it logged in plays, its world restarts them once a minute when half are gone (`LoginTokenRows.keepOpen`), so a session in use never ends. A lapsed session a world still holds a login of is listed on the Sessions card and never swept; the others are deleted at each device code (`LoginTokenRows.sweep`) |
-| Revoked by | its own Sign out; the user on the account page; "log out everywhere"; a ban; a write of the game password (the V15 trigger), in game or on the website, which kicks its characters as a revoke does |
+| Lifetime | 90 days unused (`site.launcher_idle_days`). Every API call, every login it opens and every logout of one restart the 90 days; while a character it logged in plays, its world restarts them once a minute when half are gone (`SessionTokenRows.keepOpen`), so a session in use never ends. A lapsed session a world still holds a login of is listed on the Sessions card and never swept; the others are deleted at each device code (`SessionTokenRows.sweep`) |
+| Revoked by | its own Sign out; the user on the account page; "log out everywhere"; a ban; a write of the game password (the V15 trigger), in game or by the operator, which kicks its characters as a revoke does |
 | Not revoked by | a website logout |
-| Revoking kicks | the characters it logged in, whose game session is still that login (`token_logins`, §5.3) |
+| Revoking kicks | the characters it logged in, whose game session is still that login (`game_sessions.token_hash`, §5.3) |
 
-The world's login read changes in one place: `LoginTokenRows.OPENS` matches a token row of the account **or of none**
+The world's login read changes in one place: `SessionTokenRows.OPENS` matches a token row of the account **or of none**
 (`t.account_id = a.id OR t.account_id IS NULL`), still the account's user's, of the realm or of every realm. A token
 with no account opens the user's every account; the shape, the hash, the one read and every answer are as before.
 
@@ -127,7 +129,8 @@ Typing the code:
   lookup is counted before it is made and taken back on a match, so lookups at once never pass 10.
 - **Per address:** `RateLimit`'s 20 writes a minute on `/api/launcher/device`, `/link` and `/deny`. The poll is held to
   its interval by its device code (`slow_down`) instead, so launchers behind one address sign in side by side.
-- **The label** the launcher or runner sends (its host name) is at most 64 characters with no control, format
+- **The label** the launcher or runner sends (the launcher's `<system> launcher`, `Windows launcher`, `macOS launcher` or
+  `Linux launcher`, with ` (headless)` after it in the `tunnel` mode: never the host name) is at most 64 characters with no control, format
   (bidirectional or invisible) or line-separator character; it names the session on the Sessions card, never on `/link`.
 
 ### 4.4 The site's pages
@@ -187,11 +190,22 @@ JSON; errors `{"error", "message"}` as the users API's. Every answer `no-store`.
 | `POST /api/launcher/link` `{userCode, approve}` | cookie | `{label, ip, ageSeconds}`: the sign-in waiting, approved when `approve`; 404 alike for every code none waits with; 403 a banned user; 429 after 10 misses in 10 minutes |
 | `POST /api/launcher/deny` `{userCode}` | cookie | `{}`: the sign-in refused, its code spent; 404 and 429 as `/link`'s |
 | `POST /api/launcher/token` `{deviceCode}` | none | `{token, session: {id, label}}`; 400 `authorization_pending`, `slow_down`, `expired_token`, `access_denied` |
-| `GET /api/launcher/me` | token | `{user: {label, name}, session: {id, kind, label}, characters: [{id, account, realm, combatLevel, totalLevel, online, lastSeenMs}], worlds: [{world, realm, address}]}`; 401 a token unknown or lapsed |
+| `GET /api/launcher/me` | token | `{user: {label, name}, session: {id, kind, label}, characters: [{id, account, realm, combatLevel, totalLevel, online, lastSeenMs}], worlds: [{world, realm, players, full, address}]}`; 401 a token unknown or lapsed |
+| `GET /api/launcher/worlds` | token | `[{world, realm, players, full, address}]`, as `/me`'s `worlds`: `players` null while the world is down, `address` its JVM's link (`docs/launcher-tunnel.md` §6); 401 as `/me`'s |
 | `POST /api/launcher/signout` | token | its session revoked, its characters kicked |
-| `GET /api/me/sessions` | cookie | `{current, sessions: [website sessions], launchers: [{id, kind, label, createdMs, lastUsedMs, lastIp}]}` |
+| `GET /api/me/sessions` | cookie | `{current, sessions: [website sessions], launchers: [{id, kind, label, createdMs, lastUsedMs, lastIp}]}`: a launcher's `id` its handle |
 | `POST /api/me/sessions/{id}/revoke` | cookie | a website session ended, this one too (its cookie dropped); the characters its browser tokens logged in kicked; 404 another user's |
-| `POST /api/me/launchers/{id}/revoke` | cookie | a launcher's or runner's session revoked, its characters kicked; 404 another user's |
+| `POST /api/me/launchers/{id}/revoke` | cookie | a launcher's or runner's session, by its handle, revoked, its characters kicked; 404 another user's |
+
+No answer carries a row's id. A launcher's or runner's session is named by its handle (`session_tokens.handle`, 32 random
+hex characters, as a website session's id is), a character by its account's name and its realm.
+
+The `id` of `/token`'s and `/me`'s `session` and of each of `/me`'s `characters` stays a whole number: a released
+launcher reads both with `Json.number`, which fails on anything else or on none, and sends no version a server could
+tell it by, so the field keeps its type and holds an opaque number, the first 52 bits of the SHA-256 of the session's
+handle, or of `<realm>/<account name in lower case>` (`LauncherEndpoints.legacyNumber`). It is the same session's or
+character's at each call, as a released launcher's saved choice of character needs, and no row's id. This launcher
+reads neither: it keys a character by its account and realm.
 
 The token travels as `Authorization: Bearer`, never in a URL. The device, link and deny routes are rate limited per
 address (`RateLimit`); the token route by each device code's interval.
@@ -240,19 +254,16 @@ address (`RateLimit`); the token route by each device code's interval.
     installed one of its name (`bot.UserFolder`). They are defined in IdleRSC's own class loader, in the installed
     scripts' packages, so an old script that reaches a package-private member of IdleRSC's (`IdleScript.controller`)
     runs as a stock one; a loader defines a class once, so an edit takes at IdleRSC's next start. The jar's manifest
-    opens `java.lang` for it (`Add-Opens`). Started by the launcher, each runs in a working folder of each account's
-    (`instances/<id>/<account>`), as its sleep word's image, cache and logs are one session's, and is told the folder.
+    opens `java.lang` for it (`Add-Opens`). Started by the launcher, each runs in its folder, as its run script does,
+    its sessions sharing what they write there (IdleRSC's `Cache`, whose `discord_inuse.txt` lets one session alone
+    load the Discord library) as upstream's run from one folder do; `workdir` is for a launcher that knows no folder.
   - **Plutonium** is run by hand, headless (`byHand` in the manifest): Play readies its folder and opens it, starting
     nothing. Run with no account given, it keeps its user's files in its working directory, its own scripts before the
     installed ones, and runs every account file there that is enabled.
-  - **Logins are the token alone:** FastRSC's worlds are played with the launcher's token, from the site's sign-in,
-    which expires and renews; no password. The launcher keeps it in `~/FastRSC/.token` (0600 where the system has
-    modes) at each start and sign-in once `~/FastRSC` is there, and at each Play or Script folder; it deletes it at
-    sign-out. Each bot's folder gets `fastrsc-login.txt`, no secret: `address=`, the world last played there, and
-    `token-file=`, the token's file. A bot run from its folder plays that world, every account with the token, read
-    from its file at each login so a renewed one is used: IdleRSC (`Config#getPassword`), APOS
-    (`LauncherLogin#password`), Plutonium (`launcherToken`). Anyone who can read `.token` can play the user's characters
-    until the session is signed out.
+  - **Logins are the machine token** (`docs/launcher-tunnel.md` §5, §8), on `127.0.0.1` at the realm's port: each
+    bot's password in its own account files, the Java client's in `FASTRSC_TOKEN_FILE` (default `~/FastRSC/.token`).
+    IdleRSC reads it again at each login. Anyone who can read those files can play the user's characters until the
+    token is revoked.
   - **Account files:** the manifest's `accounts` (`idlersc`, `apos`, `plutonium`) names the form of a bot's own; the
     launcher makes one in its `accounts/` for each of the user's characters of the realms the bot plays that has none,
     with no password, and never touches one there. A Plutonium account made at a Play is enabled for the character
@@ -261,39 +272,25 @@ address (`RateLimit`); the token route by each device code's interval.
 
 ### 5.2 Handing a client its login
 
-The launcher starts the client with `--launcher` and writes three lines to its standard input, then closes it:
-
-```
-address=wss://<site>/ws/1001
-account=Wren
-token=Abcdefghij0123456789
-```
-
-Not the command line (`ps`, `/proc/<pid>/cmdline`), not the environment (inherited by every child, `/proc/<pid>/environ`),
-not a file (a crash leaves it). Every client language reads a line from stdin.
-
-Every client refuses an address that is not `wss://` unless its host is a loopback address written out (`127.x.y.z` in
-plain decimal, or `[::1]`, which rsc-c, on IPv4 alone, does not take), and exits naming it: over `ws://` or `tcp://` the
-token, and an authentic client's RSA key, would cross the network in the clear. No name is looked up for it, `localhost`
-included, and the address is parsed once, its host the one connected to; one with a user, a query or a fragment is
-refused. `ws://` and `tcp://` are for a test on one machine (§14). In launcher mode a client saves no
-login: the "remember" buttons of the Java client, IdleRSC and rsc-c skip the token, and rsc-c hides its world list, so
-the token goes to the launcher's world alone.
+Replaced by the tunnel (`docs/launcher-tunnel.md` §4, §8): a client logs in to `127.0.0.1` at its realm's port with
+the machine token as its password, from its own config file, which the launcher writes; the website's session token
+never leaves the launcher. A started client gets `FASTRSC_TOKEN_FILE` and nothing on its standard input or command
+line; no client but the browser client opens a WebSocket of its own.
 
 ### 5.3 A token compromised
 
 - **The token leaked** (a bot's folder shared, a malicious script) opens every character of the user until revoked.
   The account page shows each session's last use and address; revoking it, or "log out everywhere", ends it.
-- **Revoking kicks.** A world's claim of a login a token opened writes `token_logins` (the account, the token's hash,
-  the session's epoch). Revoking a token, ending a website session (its browser tokens), "log out everywhere" and a
-  launcher's own Sign out find the accounts whose held session is still that epoch and kick each where it plays, as
+- **Revoking kicks.** A world's claim of a login a token opened records the token's hash on the account's game session
+  (`game_sessions.token_hash`, for that epoch alone: every statement that moves the epoch on clears it). Revoking a token, ending a website session (its browser tokens), "log out everywhere" and a
+  launcher's own Sign out find the accounts whose held session still names the token and kick each where it plays, as
   `::kick` does (`Accounts.kick`). A later login by another token or the password changes the epoch, so nothing else
   is kicked. A game password written (in game, on the website, or copied by staff's `::copypassword`) kicks the same
   way before the V15 trigger revokes.
-- **A revoke racing a login.** The world's claim moves the token's expiry and writes `token_logins` in one transaction,
-  and only while the token row is still there and open; a revoke locks the token rows first (`openedBy`, by hash
-  order), then reads `token_logins`, then deletes. So a claim either lands before the revoke, which kicks it, or finds
-  no token, and the login is refused as a wrong password and its session released (`LoginTokenRefused`).
+- **A revoke racing a login.** The world's claim moves the token's expiry and records the token on the game session in
+  one transaction, and only while the token row is still there and open; a revoke locks the token rows first
+  (`openedBy`, by hash order), then reads the game sessions, then deletes. So a claim either lands before the revoke, which kicks it, or finds
+  no token, and the login is refused as a wrong password and its session released (`SessionTokenRefused`).
 - **The website account** cannot be taken over with it (§4.2).
 - **A tampered download** fails its SHA-256 against the signed manifest; a tampered manifest fails its signature; an
   older signed manifest is refused (§6.2). A compromised website or Cloudflare can withhold updates, not ship a build.
@@ -477,7 +474,7 @@ asks again.
 | `windows-x64` | under Wine 11.23: `FastRSC.exe` started the Windows JDK 27 runtime, signed in through the browser, installed the Windows runtime, started the client on its `javaw.exe`, logged in |
 | `macos-arm64`, `macos-x64` | not run (no Mac): the layout matches jpackage's, every Mach-O file is signed ad hoc (rcodesign `print-signature-info`), the programs are Mach-O arm64 and x86_64 |
 
-**The fallback:** the bare `fastrsc-launcher.jar` runs on any Java 17 or later; it installs the release's runtime for the
+**The fallback:** the bare `fastrsc-launcher.jar` runs on any Java 26 or later (bot-link's); it installs the release's runtime for the
 clients as the packages do, and hands over to a newer launcher on that runtime.
 
 **The clients' Java:** the release's runtime for the system (installed once, shared), else the launcher's own;
@@ -485,9 +482,8 @@ clients as the packages do, and hands over to a newer launcher on that runtime.
 
 **rsc-c:** its Makefiles, in `:clients:rsc-c:dist`, each a zip of the client beside its `cache/`: Linux, and Windows
 cross-built by its `Makefile.windows` with mingw-w64 (32-bit, beside its `SDL2.dll`), on Linux; both Macs on macOS
-(`clang -arch`, beside SDL2's universal framework from its release, the linker signing ad hoc). mbedTLS is linked
-statically from its release, fetched and checked by its SHA-256; the RSA is rsc-c's own, so Linux needs the system's
-SDL2 alone.
+(`clang -arch`, beside SDL2's universal framework from its release, the linker signing ad hoc). The RSA is rsc-c's
+own, so Linux needs the system's SDL2 alone.
 **Plutonium:** `GOOS`/`GOARCH` builds, all four on Linux (`:clients:plutonium:dist`, no cgo), each a zip of the binary
 beside its data; Go signs a darwin/arm64 binary ad hoc as it links it.
 
@@ -520,19 +516,16 @@ Every one pads its password to 20 characters and maps anything outside `[A-Za-z0
 through each unchanged. RSC has no character select: a character is its account's name in the world's realm. Custom
 worlds take only the custom clients; authentic worlds take every family.
 
-**Each client opens its own WebSocket.** The game wire is the same bytes over TCP or a WebSocket (protocol-layer §7.2),
-so each change is a socket that frames bytes into binary messages, under the client's own stream code:
+**Each client speaks plain TCP to the launcher's local port** (`docs/launcher-tunnel.md` §4, §8), by its own server
+setting; the launcher carries it to the world. The browser client alone opens a WebSocket, its page's.
 
-| Client | WebSocket | Login from the launcher | Effort |
-|---|---|---|---|
-| Java client | built (`clients/openrsc`: `ServerAddress`, `WebSocketSocket`) | built: `--launcher`, stdin, the token in the login packet; again after a drop and after a logout | done |
-| IdleRSC | built: `ServerAddress` and `WebSocketSocket` from `clients/openrsc` in its copy of the client | built: `--launcher` in `bot.Main`: stdin into its account in memory, started and logging in at once (again after a drop), nothing read from or written to `accounts/`; the address by a flag of its own, `--server-address`; a working directory per account (`workdir`, §6.2) | done |
-| APOS | built: Jagex's client opens its game connection with `new Socket(InetAddress, int)` in its class `client`; `clients/java/apos`'s ASM pass (`RemapApplet`, beside its `java.applet` rewrite) makes those calls `LauncherLogin.socket`, which opens a `ws://` or `wss://` address through the Java client's `WebSocketSocket`, built into `bot.jar` for Java 11 and found by name, as APOS itself is built for Java 8 | built: `--launcher` in `BotLoader`: name and token from stdin into `LoginListener` with autologin on (again after a drop), straight to the bot's frame, no account file; a `tcp://` address's host and port in place of the codebase and `40000 + nodeid` (`BotFrame.java:389-412`); the world's RSA key in place of Uranium's (`Constants.java:37-38`); a working directory per account for its settings, screenshots and scripts of the user's own, what ships with it read from `bot.jar`'s folder (`Constants.PATH_INSTALL`) | done |
-| Plutonium | built: a `net.Conn` over a WebSocket (coder/websocket's `NetConn`, ISC) in place of `net.DialTimeout` (`launcher.go`'s `dialServer`) | built: `-launcher`, stdin; the server from the launcher; the RSA key read from the world's configs at start, as `-d` reads it; each `account=` line a character, its script from an account file naming it; a working directory per account for its account files, scripts of the user's own, progress reports and `settings.toml` (the install's when it has none) | done |
-| rsc-c | built: RFC 6455 client framing (`src/launcher/websocket.c`: the upgrade, masking, frames, pings) under `packet-stream.c`'s reads and writes, `wss://` over mbedTLS (Apache-2.0), the server's certificate verified by the system (on Windows CryptoAPI's chain and SSL policy, `CertGetCertificateChain` and `CertVerifyCertificateChainPolicy`, so a root Windows fetches on demand counts; the usual bundle files elsewhere; `SSL_CERT_FILE` in their place) | built: `--launcher` (`src/launcher/launcher.c`): stdin, logged in at start from the existing-user screen; after a logout (`mudclient.c:3078-3086` wipes the login) that screen holds the account and token again, a click from logging in; a drop logs in again as before; the token never written to `options.ini` with "remember password" on | done |
-
-**The bridge** (the launcher carrying a client's TCP over `wss://` on `127.0.0.1`) is not needed for any of the five.
-It stays the last resort for a client that cannot be changed: none today.
+| Client | Password | Worlds button |
+|---|---|---|
+| Java client | `FASTRSC_TOKEN_FILE`, else `~/FastRSC/.token` (`LauncherHttp`) | `mudclient`, beside Ok and Cancel |
+| IdleRSC | its account file's `account-password=`, read at each login (`Config#getPassword`) | its copy of the client's, the same |
+| APOS | the Java client's, read at each login (`LoginWorlds#password`); its autologin, its account list's password | `LoginWorlds`, added to Jagex's login panel by `RemapApplet` |
+| Plutonium | each account's `.toml` `pass =` | none: headless |
+| rsc-c | `options.ini` `password` | the welcome screen's world list and the login screen, from the API (`WITH_LAUNCHER`) |
 
 **Bot multi-account:** IdleRSC and APOS run one account a process, so a swarm is N launches with the one token.
 Plutonium runs every file in `accounts/`: the launcher hands it N `account=` lines and the token once, or a runner uses
@@ -547,8 +540,7 @@ its token on the bot transport (§11).
 | APOS | GPL-3.0 | as IdleRSC |
 | apos-patcher | BSD-2-Clause | its notice and disclaimer kept |
 | Plutonium | MIT | its copyright and permission notice kept |
-| rsc-c | AGPL-3.0; SDL2 zlib, mbedTLS Apache-2.0 | as the Java client; each library's notice beside the binary (`COPYING`, `LICENSE-mbedtls.txt`, `LICENSE-SDL2.txt` where SDL2 is shipped) |
-| coder/websocket | ISC | its notice kept |
+| rsc-c | AGPL-3.0; SDL2 zlib | as the Java client; each notice beside the binary (`COPYING`, `LICENSE-SDL2.txt` where SDL2 is shipped) |
 | FlatLaf (in the launcher's jar) | Apache-2.0 | its licence kept, as `META-INF/LICENSE-flatlaf` in the jar |
 | The runtime (Temurin; Zulu for Intel Macs) | GPLv2 with the Classpath Exception | redistributed unchanged but for jlink's selection; its `legal/` and the JDK's `NOTICE` inside it |
 | `fastrsc.applet` (§9.2) | AGPL-3.0, fastrsc's own | the `java.applet` API's names and signatures, written anew on `java.awt.Panel` |
@@ -579,27 +571,45 @@ account.
 
 ## 10. What still depends on the game password
 
-The site's pages are the user's to design; this is a proposal. Main's `site.game_passwords = false` already hides the
-account page's and the staff page's game password.
+The game password is upstream's: the world's own login, registration and in-game change keep and check it. No website
+or launcher flow sets or shows it; live logins are login tokens.
 
-| Where | What | Proposal |
+| Where | What | State |
 |---|---|---|
-| `/account` "Game password" row, `PUT /api/me/game-password`, `/api/me`'s `gamePassword` | hidden by `site.game_passwords = false` | turn it off live; later remove the row and the field |
-| Play page, signed in | "Log in with any of your characters using your game password" | "Play with the launcher", or nothing |
-| `site.password_login`, `POST /api/auth/login`, the map's and staff pages' password forms | off live since 2026-11-30 | keep off; local tests use it as Discord's stand-in |
-| `users.password`, `password_salt` | the hash the server checks | keep: the server's path stays for parity and replays |
-| The trigger on `users` (V15) | a write of the password revokes every token | keep |
-| Staff: `PUT /api/staff/users/{id}/game-password`, `UsersCli password`, `AccountsCli create` | setting a password | keep for the operator's test accounts |
+| `/account`'s Game password row, `PUT /api/me/game-password`, `/api/me`'s `gamePassword`, `site.game_passwords` | | removed |
+| Play page, signed in | "Log in with any of your characters using your game password" | "Play with the launcher", or nothing (proposed) |
+| `site.password_login`, `POST /api/auth/login`, the map's and staff pages' password forms | | removed: every website session is a provider's sign-in; tests sign in through a Discord stand-in (`FakeProvider`) |
+| `users.password`, `password_salt` | upstream's game password and legacy salt, which the world's login checks | kept: the replays, the imported bank PINs' legacy salt and the load and operator test accounts log in by it |
+| The trigger on `users` (V15) | a write of the password revokes every token | kept |
+| `PUT /api/staff/users/{id}/game-password`, `UsersCli password` | | removed |
+| `AccountsCli create` and `password`, the admin API's `PUT /v1/accounts/{name}/password` | the operator setting a test account's game password | kept |
 | In-game registration and password change | `want_packet_register` is off in the authentic conf | turn it off in every realm's conf; the launched clients hide New User |
 | `docs/2026-11-27-users-and-accounts.md` decision 4 ("the game protocol is unchanged") | | reword: a client logs in with a token, the password path kept for parity |
 
 ## 11. The bot transport
 
-The bot transport's OPEN takes a token in the login tokens' shape and checks it with `LoginTokenRows.OPENS`
+The bot transport's OPEN takes a token in the login tokens' shape and checks it with `SessionTokenRows.OPENS`
 (`docs/bot-transport.md` §4, §12.3). With `OPENS` matching a row of no account, **a runner opens every account of its
 user with its one session token and each account's name.** No change to the bot transport; its §4.3's per-account
 tokens and rotation stay unbuilt. A runner signs in by the device flow (§4.3) and keeps its token in its config folder,
 as the launcher does (§5.1).
+
+### 11.1 Headless
+
+`fastrsc-launcher tunnel` runs the launcher with no window, for a server with no display: the device code printed,
+the ports and links held in the foreground, SIGTERM a clean stop; `token`, `characters`, `world`, `ports` and
+`connection` do what the window does. Updates are checked at start and installed with `--update` for the next start
+(`docs/launcher-tunnel.md` §10).
+
+The program to run is the package's own:
+
+| System | Headless | Run |
+|---|---|---|
+| Linux | `FastRSC/bin/FastRSC tunnel` (the `.tar.gz`) | unpacked fresh, no `DISPLAY` or `WAYLAND_DISPLAY`: the device code, the ports and a client's login through them; `token`, `characters`, `world`, `ports` and `connection` print to the terminal; SIGTERM exits 0 with the links closed |
+| Windows | `FastRSC\runtime\bin\java.exe -jar FastRSC\app\fastrsc-launcher.jar tunnel` | not run: `FastRSC.exe` is jpackage's GUI launcher, with no console, so its output would go nowhere |
+| macOS | `FastRSC.app/Contents/MacOS/FastRSC tunnel` | not run (no Mac) |
+
+The launcher's folders follow Java's `user.home` (the account's home directory, not `$HOME`), as the window's do.
 
 ## 12. Milestones
 
@@ -616,11 +626,12 @@ as the launcher does (§5.1).
 
 On fastrsc branch `launcher`.
 
-- **Schema** (`V18__launcher.sql`): the `launcher` and `runner` kinds of `login_tokens`, with no account, an id, a
-  label and the last address; `launcher_grants` (device codes, with the address that asked and the lookups);
-  `token_logins`; a ban also deletes the user's grants.
+- **Schema** (`V18__launcher.sql`): the `launcher` and `runner` kinds of `session_tokens`, with no account, an id, a
+  label and the last address (`V21__public_handles.sql`: a handle); `launcher_grants` (device codes, with the address that asked and the lookups);
+  the opener of each game session (`token_logins`, folded into `game_sessions.token_hash` by V23); a ban also deletes
+  the user's grants.
 - **Backbone:** `B/admin/Launchers.java` (device, link with its limits, poll, resolve, sessions, revoke and kick);
-  `LoginTokenRows` (`OPENS` of a row of no account, `mintSession`, the claim refused once revoked, `token_logins`,
+  `SessionTokenRows` (`OPENS` of a row of no account, `mintSession`, the claim refused once revoked, the session's opener,
   `openedBy` locking first, `keepOpen`, `sweep`); `Accounts.kick`, `endSessionOf`, `logoutUser` and a game password's
   write (`AccountRows.kickTokenLogins`) kicking the characters its tokens logged in.
 - **Website** (`W/LauncherEndpoints.java`, `SiteEndpoints` sessions; `site.launcher`, `site.launcher_addresses`,
@@ -640,10 +651,10 @@ On fastrsc branch `launcher`.
   when the manifest says so, and finds a program's Windows build by its `.exe`. Run through the launcher against
   `LauncherLocalHost --ws` (§14): IdleRSC (in its own folder, `instances/idlersc/wren`) and Plutonium (Linux, and the
   Windows build under Wine) each logged in as `Wren` over `ws://` with the session's token (answer 64), Plutonium with
-  the RSA key read from the world. Plutonium is for the authentic realm alone (`"realms": ["authentic"]`): it speaks
+  the RSA key read from the world. Plutonium is for the realms whose worlds take the authentic clients alone (`"realms": ["authentic"]`): it speaks
   OpenRSC's own protocol (client version 10010) but reads a ground item without the noted byte a bank-notes world adds
   (`supportBankNotes`).
-- **Milestone 6, APOS and rsc-c** (§9): the same, for the authentic realm alone (`"realms": ["authentic"]`), each
+- **Milestone 6, APOS and rsc-c** (§9): the same, for the realms whose worlds take the authentic clients alone (`"realms": ["authentic"]`), each
   reading the world's RSA key from the world. The catalog names `client-apos.zip` (`bot.jar`, on the release's runtime,
   `workdir` `account`, as Plutonium's) and `rsc-c-<system>.zip` for the four systems (`mudclient`, native;
   `:clients:rsc-c:dist`, §7). Run through the launcher against `LauncherLocalHost --ws`: APOS and rsc-c (Linux) each
@@ -654,7 +665,7 @@ On fastrsc branch `launcher`.
   once; labels refused for hidden characters; one answer for every wrong code, a code spent after 5 lookups, a user
   barred after 10 misses; the token's shape and that it opens no website route; the user's name; sessions listed and revoked, website ones too;
   "log out everywhere" and a ban; the pages' sign-in gate; the launcher's own `SignIn` against the website);
-  `LoginTokensEngineTest.Launcher` (on a running world: the token logs in two characters of its user and no other
+  `SessionTokensEngineTest.Launcher` (on a running world: the token logs in two characters of its user and no other
   user's, revoking it kicks both, then it is a wrong password; a revoke between a login's check and its claim refuses
   the login; a lapsed session in use is listed, not swept, and kept open by its world; a game password change kicks); the launcher's `ReleaseTest` (a spec from an asset list
   and the files; a manifest made elsewhere signed byte for byte; files fetched from the manifest's own tag; anything
@@ -664,7 +675,7 @@ On fastrsc branch `launcher`.
 
 ## 14. A local run
 
-`LauncherLocalHost` (web tests) runs a scratch database, one world of `rsccabbage.conf` on TCP
+`LauncherLocalHost` (web tests) runs a scratch database, one world of `rsccoleslaw.conf` (the Kimchi realm's conf) on TCP
 (`tcp://127.0.0.1:43591`) and the website on `http://127.0.0.1:43620` with `site.launcher` on; it serves `<dir>/downloads`
 at `http://127.0.0.1:43621/`, which stands in for the GitHub release.
 
@@ -681,20 +692,31 @@ tar -xzf launcher/build/dist/fastrsc-launcher-linux-x64.tar.gz -C <dir>
     --trust-key <dev key> --home <dir>/launcher-home
 ```
 
+For the launcher's tunnel (`docs/launcher-tunnel.md`), `--worlds 2 --bot <port>` boots two worlds on the one JVM with
+the bot transport on that TCP port, the website naming it as both worlds' address, and makes `Otto`, another user's
+character; `--overrides "enforce_custom_client_version=false, client_version=10009"` runs them as the custom realm
+runs live, for IdleRSC's 10009. `fastrsc-launcher tunnel --site http://127.0.0.1:43620` signs in by the device code as
+the window does. With `--ws <port> --cert <cert.pem> --key <key.pem>` as well, the WebSocket port takes the links too
+and the website names `wss://127.0.0.1:<port>/`, which a launcher reaches only trusting the self-signed certificate:
+`fastrsc.launcher.TrustingTunnel`, on the launcher's test classpath, is the headless `tunnel` so, offering zstd even to
+this machine.
+
 For the clients' WebSocket, `--ws <port> --cert <cert.pem> --key <key.pem>` has the world take WebSocket connections on
 that port too (TLS or plain) and gives the launcher `ws://127.0.0.1:<port>/` for it; any self-signed pair does:
 `openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout key.pem -out cert.pem -subj /CN=localhost
 -addext subjectAltName=DNS:localhost,IP:127.0.0.1`. The other clients' zips are `:clients:idlersc:dist`'s,
 `:clients:plutonium:dist`'s and `:clients:rsc-c:dist`'s, and APOS's is `clients/java/apos/build/apos` zipped (§13), each a
-client of the spec as the catalog names it; APOS and rsc-c take the `authentic` realm (`--realm authentic --conf
-uranium.conf`). rsc-c takes a self-signed certificate for `wss://` from `SSL_CERT_FILE`.
+client of the spec as the catalog names it; APOS and rsc-c take the `radium` realm (`--realm radium --conf
+uranium.conf`). On Tutorial Island the 235 client's options panel takes a click on "Click here to logout" only in its
+top six pixel rows: its click area stops 265 pixels below the panel's top, and the "Skip the tutorial" line pushes the
+logout line past it. A click lower sends nothing, on any server. rsc-c takes a self-signed certificate for `wss://` from `SSL_CERT_FILE`.
 
 `spec.json` names a `tag` and `launcher/build/dist/runtime-<target>.zip` per system (`"java": "bin/java"`, `"bin/javaw.exe"` on
 Windows), the Java client's zip (`clients/java/desktop/build/libs/Open_RSC_Client.jar` and
 `clients/openrsc/Client_Base/Cache/`, `"runtime"` that runtime) and optionally a launcher jar of a higher
 `Implementation-Version` to see the update. `--release` and `--trust-key` are for a test: a key given on the command line
-is trusted only for a release on loopback. Press Sign in, then in the browser sign in with the website's password login
-as `Wren` (`hunter22`), Discord's stand-in here, type the launcher's code and Approve. On Windows under Wine: `wine FastRSC.exe` with the same options, from the unpacked
+is trusted only for a release on loopback. Press Sign in, then in the browser Log in with Discord: the host's Discord stand-in
+lists `Wren`, who it grants as; type the launcher's code and Approve. On Windows under Wine: `wine FastRSC.exe` with the same options, from the unpacked
 `fastrsc-launcher-windows-x64.zip`.
 
 ## 15. Open questions for the user

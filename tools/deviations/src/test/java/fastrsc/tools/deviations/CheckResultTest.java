@@ -42,8 +42,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * No call in the compiled main classes of {@code server}, {@code world}, {@code content-api}, {@code content} (the
- * plugins) and {@code backbone} drops the result of a method marked {@code fastrsc.server.CheckResult}, or of an override
+ * No call in the compiled main classes of {@code net}, {@code server}, {@code world}, {@code content-api}, {@code content}
+ * (the plugins) and {@code backbone} drops the result of a method marked {@code fastrsc.server.CheckResult}, or of an override
  * of one: neither as a statement ({@code POP}, {@code POP2}) nor as a method reference made into an interface that returns
  * nothing. A result dropped on purpose is held in {@code var _}.
  */

@@ -11,7 +11,7 @@ import java.sql.PreparedStatement;
  * java -cp load/build/libs/fastrsc-load.jar tools/real-client/Relocate.java &lt;jdbc url&gt; &lt;username&gt; &lt;x&gt; &lt;y&gt;
  * </pre>
  *
- * A {@code jdbc:postgresql:} url is a fastrsc deployment's store ({@code authentic.properties}' {@code database.url});
+ * A {@code jdbc:postgresql:} url is a fastrsc deployment's store ({@code radium.properties}' {@code database.url});
  * a {@code jdbc:mariadb:} or {@code jdbc:mysql:} one is the reference's upstream schema, whose {@code players} row
  * holds the position.
  */

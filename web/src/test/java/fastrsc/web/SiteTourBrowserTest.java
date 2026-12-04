@@ -33,8 +33,8 @@ import tools.jackson.databind.JsonNode;
  * each break (the pages' {@code max-width} 1239, 1099, 1023 and 719, a phone and a small one, touch screens both), in the
  * dark scheme, and at the widest and a phone's in the light one too, for a look at each: two realms
  * as the deploy has them, one world of each fed by {@code e2e/fakes.py} and the rest down, the user's dozen accounts
- * with a character in each realm, the hiscores pages enough to page, the staff pages as a Moderator (the search, Wren's
- * player page, the audit), and a new user's first-character step. Each page
+ * with a character in each realm, the hiscores pages enough to page, the staff pages as a Moderator (the characters
+ * filtered, Wren's player page, the audit), and a new user's first-character step. Each page
  * is taken whole, scrolled a screen at a time under the top bar, into {@code web/build/browser/tour/<width>/}; its
  * geometry checks (sideways scroll, the content's edges against the top bar's, boxes overflowing or overlapping,
  * one-line labels wrapping, controls of a row at uneven heights, icons off their text's centre) are listed in
@@ -75,10 +75,9 @@ class SiteTourBrowserTest {
 
     @Test
     void everyPageAtEveryWidth() throws Exception {
-        try (FakeProvider provider = new FakeProvider()) {
-            int authenticFeed = feed(1, "authentic");
-            int cabbageFeed = feed(1001, "cabbage");
-            Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
+        try {
+            int radiumFeed = feed(1, "radium");
+            int kimchiFeed = feed(1001, "kimchi");
             Files.createDirectories(dir.resolve("client/teavm"));
             Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {"
                     + " var c = document.createElement('canvas'); c.width = 512; c.height = 346;"
@@ -86,15 +85,15 @@ class SiteTourBrowserTest {
                     + " document.body.appendChild(c); }\n");
             Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n1001 wss://game.example.org:43493/\n");
             SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
-            realms.put("authentic", List.of(1, 2, 3));
-            realms.put("cabbage", List.of(1001, 1002));
-            List<String> settings = new ArrayList<>(provider.settings("discord-secret"));
+            realms.put("radium", List.of(1, 2, 3));
+            realms.put("kimchi", List.of(1001, 1002));
+            List<String> settings = new ArrayList<>();
             settings.addAll(List.of("map.play_client = client", "map.play_addresses = web.txt",
-                    "site.realm.authentic.label = Authentic", "site.realm.cabbage.label = Custom content",
-                    "map.realm.authentic.worlds = 1=127.0.0.1:" + authenticFeed + ", 2=127.0.0.1:9, 3=127.0.0.1:9",
-                    "map.realm.cabbage.worlds = 1001=127.0.0.1:" + cabbageFeed + ", 1002=127.0.0.1:9"));
+                    "site.realm.radium.label = Authentic", "site.realm.kimchi.label = Custom content",
+                    "map.realm.radium.worlds = 1=127.0.0.1:" + radiumFeed + ", 2=127.0.0.1:9, 3=127.0.0.1:9",
+                    "map.realm.kimchi.worlds = 1001=127.0.0.1:" + kimchiFeed + ", 1002=127.0.0.1:9"));
             f = new WebFixture(dir, realms, settings.toArray(String[]::new));
-            long detail = seed();
+            String detail = seed();
             f.start();
             site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
             browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
@@ -103,18 +102,14 @@ class SiteTourBrowserTest {
                 viewport(w);
                 signedOut(w);
             }
-            assertEquals(200, browser.eval("fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': "
-                    + "'application/json'}, body: JSON.stringify({username: 'Wren', password: '" + WebFixture.PASSWORD
-                    + "'})}).then(r => r.status)").asInt());
+            f.signIn(browser, site, "Wren", "/news");
             for (String w : widths()) {
                 viewport(w);
                 signedIn(w, detail);
             }
             assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
                     + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
-            assertEquals(200, browser.eval("fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': "
-                    + "'application/json'}, body: JSON.stringify({username: 'Kestrel', password: '" + WebFixture.PASSWORD
-                    + "'})}).then(r => r.status)").asInt());
+            f.signIn(browser, site, "Kestrel", "/news");
             for (String w : widths()) {
                 viewport(w);
                 staff(w);
@@ -124,7 +119,7 @@ class SiteTourBrowserTest {
             browser.viewport(1440, 900, false);
             browser.navigate(site + "/api/auth/oauth/discord/start?return=/characters");
             browser.waitFor("location.href.includes('/authorize?')");
-            String back = provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4001", "fresh",
+            String back = f.provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4001", "fresh",
                     "Fresh");
             browser.navigate(site + back);
             browser.waitFor("location.pathname === '/welcome'");
@@ -140,19 +135,19 @@ class SiteTourBrowserTest {
 
     private void signedOut(String w) throws Exception {
         page(w, "out-home", "/", "document.querySelectorAll('.hm-realm .hm-figs .fig').length >= 2");
-        page(w, "out-worlds", "/worlds/authentic", "document.querySelectorAll('.pl-big').length === 3"
+        page(w, "out-worlds", "/worlds/radium", "document.querySelectorAll('.pl-big').length === 3"
                 + " && document.querySelector('.wl-row.on') != null");
-        page(w, "out-worlds-cabbage", "/worlds/cabbage", "document.querySelectorAll('.pl-big').length === 3"
+        page(w, "out-worlds-kimchi", "/worlds/kimchi", "document.querySelectorAll('.pl-big').length === 3"
                 + " && document.querySelector('.wl-row.on') != null");
         page(w, "out-play-2", "/play/2", "document.querySelectorAll('.pl-big').length === 3");
         page(w, "out-client", "/play/web?world=1", "document.querySelector('.lg-card .btn') != null");
         map(w, "out");
         page(w, "out-hiscores", "/hiscores", "document.querySelectorAll('.hs-row:not([aria-hidden])').length === 21"
                 + " && document.querySelector('.hs-pager .btn') != null");
-        page(w, "out-hiscores-page3", "/hiscores/authentic?skill=fishing&page=3",
+        page(w, "out-hiscores-page3", "/hiscores/radium?skill=fishing&page=3",
                 "document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0"
                         + " && document.querySelector('.hs-pager .btn.on') != null");
-        page(w, "out-hiscores-cabbage", "/hiscores/cabbage", "document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
+        page(w, "out-hiscores-kimchi", "/hiscores/kimchi", "document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
         page(w, "out-hiscores-none", "/hiscores?name=Nobodyhere", "document.querySelector('.hs-empty') != null"
                 + " || document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
         page(w, "out-rules", "/rules", "document.body.innerText.includes('Welcome. You may play')");
@@ -162,15 +157,15 @@ class SiteTourBrowserTest {
         page(w, "out-account", "/account", "location.pathname === '/login' && document.querySelector('.lg-card .btn') != null");
     }
 
-    private void signedIn(String w, long detail) throws Exception {
+    private void signedIn(String w, String detail) throws Exception {
         page(w, "in-home", "/", "document.querySelector('a.hm-user') != null"
                 + " && document.querySelectorAll('.hm-realm .hm-figs .fig').length >= 2");
-        page(w, "in-worlds", "/worlds/authentic", "document.querySelectorAll('.pl-big').length === 3"
+        page(w, "in-worlds", "/worlds/radium", "document.querySelectorAll('.pl-big').length === 3"
                 + " && document.querySelectorAll('.ch-row').length === 12");
-        viewportOnly(w, "in-worlds-at-characters", "/worlds/authentic#characters",
+        viewportOnly(w, "in-worlds-at-characters", "/worlds/radium#characters",
                 "document.querySelectorAll('.ch-row').length === 12"
                         + " && (scrollY > 0 || document.documentElement.scrollHeight <= innerHeight)");
-        page(w, "in-worlds-cabbage", "/worlds/cabbage", "document.querySelectorAll('.pl-big').length === 3"
+        page(w, "in-worlds-kimchi", "/worlds/kimchi", "document.querySelectorAll('.pl-big').length === 3"
                 + " && document.querySelectorAll('.ch-row').length === 12");
         page(w, "in-character", "/characters/" + detail,
                 "document.querySelectorAll('.cd .stats-panel .stats-skill').length === 18");
@@ -197,8 +192,9 @@ class SiteTourBrowserTest {
     private void staff(String w) throws Exception {
         String strip = "document.querySelectorAll('.st-world').length === 5"
                 + " && document.querySelectorAll('.st-world.down').length === 3";
-        page(w, "staff-search", "/staff?q=" + "W", strip + " && document.querySelectorAll('.st-found.st-row:not([aria-hidden])').length > 0");
-        page(w, "staff-player", "/staff/p/Wren", strip + " && document.querySelectorAll('.st-chars.st-row').length === 24"
+        page(w, "staff-characters", "/staff?q=" + "W", strip + " && location.pathname === '/staff/characters'"
+                + " && document.querySelectorAll('.st-clist.st-row:not([aria-hidden])').length > 0");
+        page(w, "staff-player", "/staff/p/Wren", strip + " && document.querySelectorAll('.st-chars.st-row').length === 12"
                 + " && document.querySelector('.st-act.st-row:not([aria-hidden]), .st-empty') != null");
         page(w, "staff-audit", "/staff/audit", strip + " && document.querySelectorAll('.st-act.st-row:not([aria-hidden])').length > 0");
     }
@@ -327,7 +323,7 @@ class SiteTourBrowserTest {
      * Wren's user holding a dozen accounts, each with a character in each realm (two of them online), and a dozen
      * other players' over the hiscores, each realm's tables three pages and more: the character opened in full.
      */
-    private long seed() throws Exception {
+    private String seed() throws Exception {
         Accounts accounts = f.operator.accounts();
         Users users = accounts.users();
         long user = Long.parseLong(f.query("SELECT user_id FROM accounts WHERE username = 'Wren'").getFirst());
@@ -343,11 +339,11 @@ class SiteTourBrowserTest {
         }
         Random rng = new Random(7);
         long now = System.currentTimeMillis();
-        long detail;
+        String detail;
         try (Connection c = f.operator.deployment().db().connection()) {
             Map<String, Integer> realmIds = new LinkedHashMap<>();
-            Map<String, List<Integer>> worlds = Map.of("authentic", List.of(1, 2, 3), "cabbage", List.of(1001, 1002));
-            for (String r : List.of("authentic", "cabbage")) {
+            Map<String, List<Integer>> worlds = Map.of("radium", List.of(1, 2, 3), "kimchi", List.of(1001, 1002));
+            for (String r : List.of("radium", "kimchi")) {
                 realmIds.put(r, (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = '" + r + "'"));
                 for (int w : worlds.get(r)) {
                     try (Statement s = c.createStatement()) {
@@ -363,7 +359,7 @@ class SiteTourBrowserTest {
             for (int i = 0; i < mine.size(); i++) {
                 for (String r : realmIds.keySet()) {
                     long seen = now - (long) (Math.pow(rng.nextDouble(), 3) * 30 * 86_400_000L);
-                    boolean online = r.equals("authentic") && (i == 1 || i == 4);
+                    boolean online = r.equals("radium") && (i == 1 || i == 4);
                     seq = HomeDemoHost.character(c, mine.get(i), r, realmIds.get(r), 18, 1 + rng.nextInt(85), rng,
                             worlds.get(r).getFirst(), online, seen, user, seq);
                 }
@@ -375,8 +371,9 @@ class SiteTourBrowserTest {
                 }
             }
             c.commit();
-            detail = HomeDemoHost.one(c, "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
-                    + " JOIN realms r ON r.id = ch.realm WHERE a.username = 'Pebble' AND r.name = 'authentic'");
+            HomeDemoHost.one(c, "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                    + " JOIN realms r ON r.id = ch.realm WHERE a.username = 'Pebble' AND r.name = 'radium'");
+            detail = "radium/Pebble";
             c.commit();
         }
         return detail;

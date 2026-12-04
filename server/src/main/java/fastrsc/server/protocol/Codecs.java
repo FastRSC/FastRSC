@@ -11,7 +11,8 @@ public final class Codecs {
      * {@code isPossiblyValid}, which the decoder asks of an ISAAC family's frame with a one-byte length and decodes it
      * again on false (RSCProtocolDecoder.java:180-214). {@code length} counts the opcode.
      */
-    public interface OpcodeCheck {
+    public interface OpcodeCheck extends fastrsc.server.net.FrameReader.OpcodeCheck {
+        @Override
         boolean possiblyValid(int opcode, int length);
     }
 
@@ -30,6 +31,15 @@ public final class Codecs {
             case R115, R140, R177 -> Framing.CLEAR;
             default -> Framing.ISAAC;
         };
+    }
+
+    /**
+     * A family's framing on a bot channel (docs/bot-transport.md §12.2), which has no ISAAC: its own, but an ISAAC family's
+     * frames with their opcodes in the clear, as 93 to 182 frame them. A deliberate deviation (design §2, D-bot-transport).
+     */
+    public static Framing channelFraming(ClientProfile.Family family) {
+        Framing f = framing(family);
+        return f == Framing.ISAAC ? Framing.CLEAR : f;
     }
 
     public static Decoder decoder(ClientProfile.Family family) {

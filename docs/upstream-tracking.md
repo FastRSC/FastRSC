@@ -220,7 +220,7 @@ There is no hand-kept map. The map is the citations, plus the facade's mirror by
 3. **Run `:world:differentialTest -Pworld.referenceJar=<B jar> -Pworld.upstreamServer=<upstream B>/server`.** It
    compares every `ServerConfiguration` field upstream assigns with fastrsc's `ServerConfig`, and the world image with
    the reference's loaded world. A new conf key fails as "no fastrsc component".
-4. **Update the realm confs.** Copy B's `uranium.conf` and `rsccabbage.conf` into
+4. **Update the realm confs.** Copy B's `uranium.conf` and `rsccoleslaw.conf` into
    `backbone/src/test/resources/fastrsc/backbone/upstream/`. `DeployExamplesTest` then fails until `deploy/*.conf` has
    the new keys, in upstream's order and with upstream's values.
 5. **Update the recorded confs.** A recording carries its confs in META, and Coleslaw's comes from the bot's checkout.

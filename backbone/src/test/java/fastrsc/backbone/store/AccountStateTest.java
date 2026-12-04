@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The account's state (its rank, ban and mute keys) is the account row's, in every realm, written by an account change
+ * The account's state (its rank, ban and its user's mutes) is the user row's, in every realm, written by an account change
  * and never by a character's save: a deliberate deviation (design §2, D-account-state).
  */
 class AccountStateTest {
@@ -36,8 +36,8 @@ class AccountStateTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "account state test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
-        two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
+        two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
         a = new PgCharacterStore(one, Fixtures.defaults(), 2);
         b = new PgCharacterStore(two, Fixtures.defaults(), 2);
     }
@@ -59,9 +59,9 @@ class AccountStateTest {
     }
 
     /**
-     * A holding world that changed a mute key in its own play before another world's change of the account reached it
-     * saves its player with its own value: the save leaves the account's keys, its rank and its ban as the change wrote
-     * them, and the next load takes them from the account.
+     * A holding world whose player's cache holds keys named as the user's mutes when another world's change of the account
+     * reaches it saves them with it: the save leaves the user's mutes, its rank and its ban as the change wrote them,
+     * writes no such key into the character's row, and the next load takes the mutes from the user.
      */
     @Test
     void a_holding_worlds_save_never_writes_over_an_account_change() {
@@ -70,10 +70,10 @@ class AccountStateTest {
         a.save(played).join();
 
         CharacterStore.AccountState changed = b.changeAccount(new CharacterStore.AccountChange("alice", 4, 5_000L,
-                List.of(new CharacterStore.KeyChange("mute_expires", -1L, CharacterStore.KeyMode.SET, null),
-                        new CharacterStore.KeyChange("global_mute", -1L, CharacterStore.KeyMode.SET, null)),
+                List.of(new CharacterStore.FlagChange(CharacterStore.Flag.MUTE_EXPIRES, -1L, CharacterStore.FlagMode.SET),
+                        new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, -1L, CharacterStore.FlagMode.SET)),
                 false, "Mod", "mute", null, null), null).join().made().orElseThrow();
-        assertEquals(Map.of("mute_expires", -1L, "global_mute", -1L), changed.keys());
+        assertEquals(new CharacterStore.UserFlags(-1L, -1L, null, false), changed.flags());
 
         Map<String, Object> own = new TreeMap<>(played.cache());
         own.put("mute_expires", 12_345L);
@@ -82,20 +82,20 @@ class AccountStateTest {
 
         CharacterRow loaded = a.load("Alice").join().orElseThrow();
         assertEquals(4, loaded.groupId());
-        assertEquals(-1L, loaded.cache().get("mute_expires"));
-        assertEquals(-1L, loaded.cache().get("global_mute"));
+        assertEquals(new CharacterStore.UserFlags(-1L, -1L, null, false), loaded.userFlags());
+        assertNull(loaded.cache().get("mute_expires"), "no cache key of a user's flag");
         assertNull(loaded.cache().get("shadow_mute"), "a key the account does not hold is not the save's to add");
         assertEquals(changed.version(), loaded.accountVersion());
         assertEquals(5_000L, Pg.one(url, "SELECT u.banned_until_ms FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Alice'"));
         assertEquals(0L, Pg.one(url, "SELECT count(*) FROM characters c, unnest(c.cache_key) k (id) JOIN cache_keys n ON n.id = k.id"
-                + " WHERE n.name IN ('mute_expires', 'global_mute', 'shadow_mute')"), "no character row holds an account key");
+                + " WHERE n.name IN ('mute_expires', 'global_mute', 'shadow_mute', 'map_hidden')"), "no character row holds a user's flag");
         // Every other part of the save is written: the character's own keys and the rest of its row.
         assertEquals(Fixtures.played(held, 2).x(), loaded.x());
         assertEquals("x1", loaded.cache().get("death_location"));
         CharacterRow elsewhere = b.load("Alice").join().orElseThrow();
         assertEquals(4, elsewhere.groupId(), "another realm's load");
-        assertEquals(-1L, elsewhere.cache().get("mute_expires"));
-        assertFalse(elsewhere.cache().containsKey("shadow_mute"));
+        assertEquals(-1L, elsewhere.userFlags().muteExpires());
+        assertNull(elsewhere.userFlags().shadowMute());
     }
 
     /** The account's state is the same in a realm the change was not made in: rank, ban and mutes have no realm. */
@@ -103,10 +103,11 @@ class AccountStateTest {
     void the_accounts_state_is_every_realms() {
         CharacterRow made = a.create(Fixtures.registration("Bob", "pw")).join();
         a.changeAccount(new CharacterStore.AccountChange("Bob", 2, -1L,
-                List.of(new CharacterStore.KeyChange("global_mute", 600_000L, CharacterStore.KeyMode.SET, null)), false, "Admin", "ban", null, null), null).join();
+                List.of(new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 600_000L, CharacterStore.FlagMode.SET)), false, "Admin", "ban",
+                null, null), null).join();
         CharacterRow there = b.claim(b.load("Bob").join().orElseThrow()).join().orElseThrow();
         assertEquals(2, there.groupId());
-        assertEquals(600_000L, there.cache().get("global_mute"));
+        assertEquals(600_000L, there.userFlags().globalMute());
         CharacterRow here = a.load("Bob").join().orElseThrow();
         assertEquals(2, here.groupId());
         assertEquals(made.id(), here.id());
@@ -177,7 +178,7 @@ class AccountStateTest {
         CharacterRow hal = a.create(Fixtures.registration("Hal", "pw")).join();
         try (fastrsc.backbone.TcpProxy proxy = new fastrsc.backbone.TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), url.substring(url.lastIndexOf('/') + 1)), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode three = far.register(3, "Three", Fixtures.AUTHENTIC, false);
+            WorldNode three = far.register(3, "Three", Fixtures.RADIUM, false);
             List<String> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
             three.log(logged::add);
             PgCharacterStore store = new PgCharacterStore(three, Fixtures.defaults(), 1);
@@ -215,17 +216,17 @@ class AccountStateTest {
     void a_conditional_key_change_leaves_a_later_value() {
         a.create(Fixtures.registration("Erin", "pw")).join();
         a.changeAccount(new CharacterStore.AccountChange("Erin", null, null, List.of(
-                new CharacterStore.KeyChange("global_mute", -1L, CharacterStore.KeyMode.SET, null)), false, "Mod", "mute", null, null), null).join();
+                new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, -1L, CharacterStore.FlagMode.SET)), false, "Mod", "mute", null, null), null).join();
         b.changeAccount(new CharacterStore.AccountChange("Erin", null, null, List.of(
-                new CharacterStore.KeyChange("global_mute", 99_000L, CharacterStore.KeyMode.SET, null)), false, "Mod", "mute", null, null), null).join();
+                new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 99_000L, CharacterStore.FlagMode.SET)), false, "Mod", "mute", null, null), null).join();
         CharacterStore.AccountState lifted = a.changeAccount(new CharacterStore.AccountChange("Erin", null, null, List.of(
-                new CharacterStore.KeyChange("global_mute", 0L, CharacterStore.KeyMode.SET_IF, -1L)), false, null, "ip unmute", null, null), null)
+                new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 0L, CharacterStore.FlagMode.SET_IF, -1L)), false, null, "ip unmute", null, null), null)
                 .join().made().orElseThrow();
-        assertEquals(99_000L, lifted.keys().get("global_mute"), "the later mute stands");
+        assertEquals(99_000L, lifted.flags().globalMute(), "the later mute stands");
         CharacterStore.AccountState again = a.changeAccount(new CharacterStore.AccountChange("Erin", null, null, List.of(
-                new CharacterStore.KeyChange("global_mute", 0L, CharacterStore.KeyMode.SET_IF, 99_000L)), false, null, "ip unmute", null, null), null)
+                new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 0L, CharacterStore.FlagMode.SET_IF, 99_000L)), false, null, "ip unmute", null, null), null)
                 .join().made().orElseThrow();
-        assertEquals(0L, again.keys().get("global_mute"), "one made on the value stored is written");
+        assertEquals(0L, again.flags().globalMute(), "one made on the value stored is written");
     }
 
     /**
@@ -242,7 +243,7 @@ class AccountStateTest {
             ban.setAutoCommit(false);
             try (java.sql.Statement s = ban.createStatement()) {
                 // An account change's kick, in its lock order: the session shared, then the user, then the account.
-                s.execute("SELECT 1 FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE username = 'Fern') FOR SHARE");
+                s.execute("SELECT 1 FROM game_sessions WHERE account_id = (SELECT id FROM accounts WHERE username = 'Fern') FOR SHARE");
                 s.execute("UPDATE users SET banned_until_ms = -1 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Fern')");
                 s.execute("UPDATE accounts SET version = version + 1 WHERE username = 'Fern'");
             }
@@ -274,7 +275,7 @@ class AccountStateTest {
         Pg.exec(url, "UPDATE characters SET save_seq = save_seq + 1 WHERE id = " + held.id());
         a.saveAndRelease(Fixtures.played(held, 2)).join();
         assertEquals(Fixtures.played(held, 2).x(), Pg.one(url, "SELECT x FROM characters WHERE id = " + held.id()));
-        assertEquals(1L, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NULL AND account_id = (SELECT account_id FROM characters"
+        assertEquals(1L, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NULL AND account_id = (SELECT account_id FROM characters"
                 + " WHERE id = " + held.id() + ")"), "released");
     }
 
@@ -318,7 +319,7 @@ class AccountStateTest {
         assertEquals(version, Pg.one(url, "SELECT version FROM accounts WHERE username = 'Hal'"), "a kick of nobody writes nothing");
 
         CharacterRow held = a.claim(a.load("Hal").join().orElseThrow()).join().orElseThrow();
-        long epoch = Pg.one(url, "SELECT epoch FROM sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'Hal'");
+        long epoch = Pg.one(url, "SELECT epoch FROM game_sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'Hal'");
         CharacterStore.ChangeOutcome made = b.changeAccount(command("Hal", 4, false, 1, false, List.of("told")), null).join();
         assertEquals(CharacterStore.Changed.MADE, made.changed());
         assertEquals(1, made.heldBy());
@@ -474,12 +475,11 @@ class AccountStateTest {
     void a_copied_password_kicks_what_the_users_tokens_logged_in() {
         a.create(Fixtures.registration("Jan", "pw1")).join();
         b.claim(b.create(Fixtures.registration("Kim", "pw2")).join()).join().orElseThrow();
-        Pg.exec(url, "INSERT INTO login_tokens (token_hash, kind, user_id, created_ms, last_used_ms, expires_ms, idle_ms, label)"
+        Pg.exec(url, "INSERT INTO session_tokens (token_hash, kind, user_id, created_ms, last_used_ms, expires_ms, idle_ms, label)"
                 + " SELECT '\\x01'::bytea, 'launcher', user_id, 0, 0, 9000000000000, 86400000, 'box' FROM accounts WHERE username = 'Kim'");
-        Pg.exec(url, "INSERT INTO token_logins (account_id, token_hash, epoch) SELECT s.account_id, '\\x01'::bytea, s.epoch FROM sessions s"
-                + " JOIN accounts x ON x.id = s.account_id WHERE x.username = 'Kim'");
+        Pg.exec(url, "UPDATE game_sessions s SET token_hash = '\\x01'::bytea FROM accounts x WHERE x.id = s.account_id AND x.username = 'Kim'");
         a.copyPassword("jan", "Kim").join();
-        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM login_tokens"), "revoked");
+        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM session_tokens"), "revoked");
         assertEquals(1L, Pg.one(url, "SELECT count(*) FROM staff_actions s JOIN accounts x ON x.id = s.account_id WHERE x.username = 'Kim'"
                 + " AND s.action = 'kick'"), "and the character it logged in kicked");
     }

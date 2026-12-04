@@ -100,7 +100,7 @@ final class PersistServers {
     static final String PG_ALIVE = PG_STORE + "::alive";
     static final String PG_READ = PG_STORE + "::read";
 
-    /** {@code fastrsc.backbone.Main} on a deployment file: one world, realm authentic, on the bench's Postgres. */
+    /** {@code fastrsc.backbone.Main} on a deployment file: one world, realm radium, on the bench's Postgres. */
     static Process deployment(Map<String, String> opts, Path out, Path root, String conf, int port, String pgUrl, String autoSave)
             throws Exception {
         Path props = out.resolve("deployment.properties");
@@ -112,9 +112,9 @@ final class PersistServers {
                 "expiry_seconds = 30",
                 "heartbeat_seconds = 5",
                 "bus_retention_minutes = 60",
-                "realms = authentic",
+                "realms = radium",
                 "world.1.name = Bench",
-                "world.1.realm = authentic",
+                "world.1.realm = radium",
                 "world.1.data_root = " + root,
                 "world.1.conf = " + conf,
                 "world.1.overrides = server_port=" + port + ", server_name=Bench" + (autoSave != null ? ", auto_save=" + autoSave : ""),

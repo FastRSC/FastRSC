@@ -44,6 +44,7 @@ class AdminApiTest {
     Path dir;
     private Deployment deployment;
     private PGPKeyPair key;
+    private Accounts accounts;
     private AdminApi api;
     private final List<String> log = new ArrayList<>();
     private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
@@ -52,7 +53,7 @@ class AdminApiTest {
     void up() throws Exception {
         deployment = Fixtures.pg(Pg.fresh(), "admin api test", Endpoint.Mode.STEPPED);
         key = Exports.key();
-        Accounts accounts = AccountsTest.accounts(deployment, key, dir);
+        accounts = AccountsTest.accounts(deployment, key, dir);
         api = AdminApi.start(accounts, new AdminApi.Settings(new InetSocketAddress("127.0.0.1", 0), SECRET.getBytes(StandardCharsets.UTF_8),
                 1 << 20, dir), line -> {
                     synchronized (log) {
@@ -68,6 +69,11 @@ class AdminApiTest {
     }
 
     private record Got(int status, String body) {}
+
+    /** A website session of the account {@code name}'s user, started as a provider's sign-in starts one. */
+    private Accounts.MapSession signIn(String name, String peer, boolean players) {
+        return SignIns.of(accounts, name, peer, "", Accounts.MapPolicy.of(players));
+    }
 
     private Got call(String method, String path, String json) throws Exception {
         return call(method, path, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json), SECRET,
@@ -85,9 +91,9 @@ class AdminApiTest {
     }
 
     /**
-     * With {@code admin.map_player_logins} on, every account's name and password log in to the world map, a player's
-     * as no staff member's; a banned account's, a wrong password and a name no account has are still refused alike, and
-     * a session is valid while its account is not banned, staff or not. Off, a player's login is refused as before.
+     * With {@code admin.map_player_logins} on, every user's sign-in starts a website session, a player's as no staff
+     * member's, a banned one's too, and a session is valid while its user is not demoted from staff; off, a player's
+     * sign-in starts none, and a player's session made while it was on is not valid.
      */
     @Test
     void with_player_logins_on_every_account_logs_in_to_the_map() throws Exception {
@@ -96,44 +102,31 @@ class AdminApiTest {
         assertEquals(201, call("POST", "/v1/accounts", "{\"name\":\"Banned Bob\",\"password\":\"hunter22\"}").status());
         assertEquals(200, call("PUT", "/v1/accounts/" + enc("Kestrel") + "/group", "{\"group\":\"Moderator\"}").status());
         assertEquals(201, call("POST", "/v1/accounts/" + enc("Banned Bob") + "/bans", "{\"minutes\":5}").status());
-        String joe = "{\"name\":\"plain joe\",\"password\":\"hunter22\",\"peer\":\"10.0.0.8\"}";
-        Got off = call("POST", "/v1/map-sessions", joe);
-        assertEquals(403, off.status(), "off by default: a player is refused");
-        assertEquals(Map.of("error", "denied", "message", "not a staff member's name and password"), obj(off));
+        Accounts.Refused off = assertThrows(Accounts.Refused.class, () -> signIn("Plain Joe", "10.0.0.8", false));
+        assertEquals(Accounts.Refusal.DENIED, off.kind(), "off: a player's sign-in starts no session");
 
         api.close();
         api = AdminApi.start(AccountsTest.accounts(deployment, key, dir), new AdminApi.Settings(new InetSocketAddress("127.0.0.1", 0),
                 SECRET.getBytes(StandardCharsets.UTF_8), 1 << 20, dir, true), line -> {});
-        Got in = call("POST", "/v1/map-sessions", joe);
-        assertEquals(201, in.status(), in.body());
-        assertEquals("Plain Joe", obj(in).get("username"));
-        assertEquals(false, obj(in).get("staff"));
-        assertEquals(List.of("Plain Joe"), obj(in).get("characters"));
-        String session = (String) obj(in).get("session");
-        Got state = call("GET", "/v1/map-sessions/" + session, null);
+        Accounts.MapSession in = signIn("Plain Joe", "10.0.0.8", true);
+        assertEquals("Plain Joe", in.username());
+        assertFalse(in.staff());
+        assertEquals(List.of("Plain Joe"), in.characters());
+        Got state = call("GET", "/v1/map-sessions/" + in.id(), null);
         assertEquals(true, obj(state).get("valid"));
         assertEquals(false, obj(state).get("staff"));
-        Got mod = call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\",\"peer\":\"p\"}");
-        assertEquals(true, obj(mod).get("staff"), "a moderator is staff still");
-        String modSession = (String) obj(mod).get("session");
+        Accounts.MapSession mod = signIn("Kestrel", "p", true);
+        assertTrue(mod.staff(), "a moderator is staff still");
         assertEquals(200, call("PUT", "/v1/accounts/" + enc("Kestrel") + "/group", "{\"group\":10}").status());
-        Got demoted = call("GET", "/v1/map-sessions/" + modSession, null);
+        Got demoted = call("GET", "/v1/map-sessions/" + mod.id(), null);
         assertEquals(List.of(false, false), List.of(obj(demoted).get("valid"), obj(demoted).get("staff")),
-                "a demoted moderator's session ends, so the next login is a player's");
-        String player = (String) obj(call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\",\"peer\":\"p\"}"))
-                .get("session");
-        assertEquals(true, obj(call("GET", "/v1/map-sessions/" + player, null)).get("valid"), "and the player's login holds");
+                "a demoted moderator's session ends, so the next sign-in is a player's");
+        String player = signIn("Kestrel", "p", true).id();
+        assertEquals(true, obj(call("GET", "/v1/map-sessions/" + player, null)).get("valid"), "and the player's session holds");
 
-        Got bob = call("POST", "/v1/map-sessions", "{\"name\":\"Banned Bob\",\"password\":\"hunter22\",\"peer\":\"p\"}");
-        assertEquals(201, bob.status(), "a banned player logs in to the website, to see why: " + bob.body());
-        for (String body : new String[] {"{\"name\":\"Plain Joe\",\"password\":\"wrong1\",\"peer\":\"p\"}",
-                "{\"name\":\"Nobody Here\",\"password\":\"hunter22\",\"peer\":\"p\"}"}) {
-            Got refused = call("POST", "/v1/map-sessions", body);
-            assertEquals(403, refused.status(), body);
-            assertEquals(Map.of("error", "denied", "message", "not a staff member's name and password"), obj(refused), body);
-        }
+        assertFalse(signIn("Banned Bob", "p", true).staff(), "a banned player signs in to the website, to see why");
         assertEquals(201, call("POST", "/v1/accounts/" + enc("Plain Joe") + "/bans", "{\"minutes\":5}").status());
-        assertEquals(true, obj(call("GET", "/v1/map-sessions/" + session, null)).get("valid"), "a banned player's session holds");
+        assertEquals(true, obj(call("GET", "/v1/map-sessions/" + in.id(), null)).get("valid"), "a banned player's session holds");
 
         api.close();
         api = AdminApi.start(AccountsTest.accounts(deployment, key, dir), new AdminApi.Settings(new InetSocketAddress("127.0.0.1", 0),
@@ -248,7 +241,7 @@ class AdminApiTest {
         assertEquals(400, call("POST", "/v1/accounts", "[]").status());
 
         assertEquals(204, call("PUT", "/v1/accounts/bob/password", "{\"password\":\"newpass1\"}").status());
-        WorldNode node = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(1, "One", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             var login = store.loginData("Bob").join().orElseThrow();
             assertTrue(Passwords.check("newpass1", login.salt(), login.password()));
@@ -275,7 +268,7 @@ class AdminApiTest {
         assertEquals(8L, obj(group).get("before"));
         assertEquals(422, call("PUT", "/v1/accounts/Bob/group", "{\"group\":0}").status());
         assertEquals(200, call("PUT", "/v1/accounts/Bob/group", "{\"group\":0,\"owner\":true}").status());
-        Got realm = call("PUT", "/v1/accounts/Bob/group", "{\"realm\":\"authentic\",\"group\":3}");
+        Got realm = call("PUT", "/v1/accounts/Bob/group", "{\"realm\":\"radium\",\"group\":3}");
         assertEquals(422, realm.status(), "a realm named is refused, not widened to every realm");
         assertEquals("rules", obj(realm).get("error"));
 
@@ -285,15 +278,15 @@ class AdminApiTest {
         assertEquals(201, call("POST", "/v1/accounts/Bob/bans", "{\"minutes\":5}").status());
         assertEquals(422, call("POST", "/v1/accounts/Bob/bans", "{\"minutes\":0}").status());
         assertEquals(400, call("POST", "/v1/accounts/Bob/bans", "{\"minutes\":\"5\"}").status());
-        assertEquals(422, call("POST", "/v1/accounts/Bob/bans", "{\"minutes\":5,\"realm\":\"cabbage\"}").status());
-        assertEquals(422, call("DELETE", "/v1/accounts/Bob/bans?realm=cabbage", null).status());
+        assertEquals(422, call("POST", "/v1/accounts/Bob/bans", "{\"minutes\":5,\"realm\":\"kimchi\"}").status());
+        assertEquals(422, call("DELETE", "/v1/accounts/Bob/bans?realm=kimchi", null).status());
         assertEquals(Map.of("lifted", 1L), obj(call("DELETE", "/v1/accounts/Bob/bans", null)));
         assertEquals(Map.of("lifted", 0L), obj(call("DELETE", "/v1/accounts/Bob/bans", null)));
 
         Got mute = call("PUT", "/v1/accounts/Bob/mute", "{\"minutes\":-1,\"globalChatOnly\":true}");
         assertEquals(200, mute.status(), mute.body());
         assertEquals("{\"until\":-1,\"globalChatOnly\":true}", mute.body());
-        assertEquals(422, call("PUT", "/v1/accounts/Bob/mute", "{\"minutes\":5,\"realm\":\"authentic\"}").status());
+        assertEquals(422, call("PUT", "/v1/accounts/Bob/mute", "{\"minutes\":5,\"realm\":\"radium\"}").status());
 
         Got renamed = call("POST", "/v1/accounts/Bob/rename", "{\"newName\":\"Robert\",\"reason\":\"asked\"}");
         assertEquals(200, renamed.status(), renamed.body());
@@ -315,8 +308,9 @@ class AdminApiTest {
     }
 
     /**
-     * A world map login: a moderator's name and password start a session, written as a staff row with its end; a
-     * player's, a wrong password, a banned moderator's and a name no account has are all refused alike.
+     * A moderator's sign-in starts a website session, written as a staff row with its end; a Player Moderator's is
+     * staff's too. The session is resolved by its id while its user stays staff, a ban taking its staff view, and ends
+     * once.
      */
     @Test
     void a_staff_member_logs_in_to_the_map() throws Exception {
@@ -325,32 +319,20 @@ class AdminApiTest {
         assertEquals(200, call("PUT", "/v1/accounts/" + enc("Kestrel") + "/group", "{\"group\":\"Moderator\"}").status());
         assertEquals(200, call("PUT", "/v1/accounts/" + enc("Plain Joe") + "/group", "{\"group\":\"Player Moderator\"}").status());
 
-        Got in = call("POST", "/v1/map-sessions", "{\"name\":\"kestrel\",\"password\":\" hunter22 \",\"peer\":\"10.0.0.7\"}");
-        assertEquals(201, in.status(), in.body());
-        assertEquals("Kestrel", obj(in).get("username"));
-        assertEquals(3L, obj(in).get("group"));
-        assertEquals("Moderator", obj(in).get("groupName"));
-        assertEquals(true, obj(in).get("staff"));
+        Accounts.MapSession in = signIn("Kestrel", "10.0.0.7", false);
+        assertEquals("Kestrel", in.username());
+        assertEquals(3, in.group());
+        assertEquals("Moderator", in.groupName());
+        assertTrue(in.staff());
         assertEquals(
                 List.of("account", "audit_own", "ban", "character", "history", "kick", "logs_chat", "logs_play", "manage_filter", "mute",
                         "reports", "search", "sessions", "worlds"),
-                obj(in).get("capabilities"),
+                in.capabilities().stream().map(c -> c.name().toLowerCase(java.util.Locale.ROOT)).sorted().toList(),
                 "a Moderator's, by the rules: no private messages, no addresses");
-        assertEquals(List.of("Kestrel"), obj(in).get("characters"), "the account's own character, in every realm");
-        String session = (String) obj(in).get("session");
+        assertEquals(List.of("Kestrel"), in.characters(), "the account's own character, in every realm");
+        String session = in.id();
         assertEquals(32, session.length(), session);
-
-        Got pmod = call("POST", "/v1/map-sessions", "{\"name\":\"Plain Joe\",\"password\":\"hunter22\",\"peer\":\"p\"}");
-        assertEquals(201, pmod.status(), "a Player Moderator holds staff capabilities, and logs in as staff: " + pmod.body());
-        assertEquals(true, obj(pmod).get("staff"));
-        for (String body : new String[] {"{\"name\":\"Kestrel\",\"password\":\"wrong1\",\"peer\":\"p\"}",
-                "{\"name\":\"Nobody Here\",\"password\":\"hunter22\",\"peer\":\"p\"}"}) {
-            Got refused = call("POST", "/v1/map-sessions", body);
-            assertEquals(403, refused.status(), body);
-            assertEquals(Map.of("error", "denied", "message", "not a staff member's name and password"), obj(refused), body);
-        }
-        assertEquals(400, call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\"}").status());
-        assertEquals(422, call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\",\"peer\":\"\"}").status());
+        assertTrue(signIn("Plain Joe", "p", false).staff(), "a Player Moderator holds staff capabilities, and signs in as staff");
 
         Got state = call("GET", "/v1/map-sessions/" + session, null);
         assertEquals(200, state.status(), state.body());
@@ -364,9 +346,7 @@ class AdminApiTest {
         Got banned = call("GET", "/v1/map-sessions/" + session, null);
         assertEquals(List.of(true, false), List.of(obj(banned).get("valid"), obj(banned).get("staff")),
                 "a ban leaves the session, and takes its staff view");
-        Got bannedIn = call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\",\"peer\":\"p\"}");
-        assertEquals(201, bannedIn.status(), "a banned moderator logs in to the website: " + bannedIn.body());
-        assertEquals(false, obj(bannedIn).get("staff"), "as a player");
+        assertFalse(signIn("Kestrel", "p", true).staff(), "a banned moderator signs in to the website as a player");
         assertEquals(200, call("DELETE", "/v1/accounts/" + enc("Kestrel") + "/bans", null).status());
         assertEquals(true, obj(call("GET", "/v1/map-sessions/" + session, null)).get("valid"));
 
@@ -377,7 +357,7 @@ class AdminApiTest {
 
         List<String> rows = deployment.db().snapshot(c -> {
             List<String> out = new ArrayList<>();
-            try (var p = c.prepareStatement("SELECT world, issuer, detail::text, account_id = (SELECT id FROM accounts WHERE username = 'Kestrel')"
+            try (var p = c.prepareStatement("SELECT world, issuer, detail::text, issuer_user_id = (SELECT user_id FROM accounts WHERE username = 'Kestrel')"
                     + " FROM staff_actions WHERE action = 'map_session' ORDER BY id")) {
                 try (var rs = p.executeQuery()) {
                     while (rs.next()) {
@@ -387,13 +367,10 @@ class AdminApiTest {
             }
             return out;
         });
-        // The session's own rows: the other logins above have theirs.
+        // The session's own rows: the other sign-ins above have theirs.
         rows.removeIf(r -> !r.contains("\"" + session + "\""));
         assertEquals(List.of("0 Kestrel {\"peer\": \"10.0.0.7\", \"event\": \"login\", \"session\": \"" + session + "\"} true",
                 "0 Kestrel {\"event\": \"end\", \"reason\": \"logout\", \"session\": \"" + session + "\"} true"), rows);
-        synchronized (log) {
-            assertTrue(log.stream().noneMatch(l -> l.contains("hunter22") || l.contains("wrong1")), log.toString());
-        }
     }
 
     /** {@code call} for the staff member whose map session's token is {@code token}, as the website forwards it. */
@@ -426,13 +403,13 @@ class AdminApiTest {
     void a_moderator_manages_the_chat_filters_lists() throws Exception {
         assertEquals(201, call("POST", "/v1/accounts", "{\"name\":\"Kestrel\",\"password\":\"hunter22\"}").status());
         assertEquals(200, call("PUT", "/v1/accounts/Kestrel/group", "{\"group\":\"Moderator\"}").status());
-        Map<String, Object> in = obj(call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\",\"peer\":\"p\"}"));
-        String session = (String) in.get("session");
-        String token = (String) in.get("token");
+        Accounts.MapSession in = signIn("Kestrel", "p", false);
+        String session = in.id();
+        String token = in.token();
 
         assertEquals(Map.of("bad", List.of(), "good", List.of(), "alert", List.of()), obj(acting("GET", "/v1/filter-words", null, token)));
         assertEquals(1, count("SELECT count(*) FROM staff_actions WHERE action = 'staff_read' AND detail ->> 'op' = 'filter_words'"
-                + " AND issuer_id = (SELECT id FROM accounts WHERE username = 'Kestrel')"), "a read writes its staff row");
+                + " AND issuer_user_id = (SELECT user_id FROM accounts WHERE username = 'Kestrel')"), "a read writes its staff row");
         Got put = acting("POST", "/v1/filter-words/bad", "{\"word\":\"Foo Bar\"}", token);
         assertEquals(200, put.status(), put.body());
         assertEquals(Map.of("list", "bad", "words", List.of("foo bar")), obj(put));
@@ -443,7 +420,7 @@ class AdminApiTest {
         assertEquals(Map.of("list", "bad", "words", List.of()), obj(off));
         assertEquals(404, acting("DELETE", "/v1/filter-words/bad/zap", null, token).status());
         assertEquals(2, count("SELECT count(*) FROM staff_actions WHERE action = 'filter_words' AND issuer = 'Kestrel'"
-                + " AND issuer_id = (SELECT id FROM accounts WHERE username = 'Kestrel') AND detail ->> 'session' = '" + session + "'"));
+                + " AND issuer_user_id = (SELECT user_id FROM accounts WHERE username = 'Kestrel') AND detail ->> 'session' = '" + session + "'"));
 
         for (String who : new String[] {session, null, "0123", "x".repeat(43)}) {
             Got refused = acting("GET", "/v1/filter-words", null, who);
@@ -457,21 +434,18 @@ class AdminApiTest {
     }
 
     /**
-     * A map login's answer carries its token, which resolves to the session, renewed, until its logout; the session is the
-     * database's, so it outlives the admin API's restart. No log line holds a token, and a token no login handed out, or
+     * A sign-in's session carries its token, which resolves to the session, renewed, until its logout; the session is the
+     * database's, so it outlives the admin API's restart. No log line holds a token, and a token no sign-in handed out, or
      * no token at all, answers as no session does.
      */
     @Test
     void a_map_session_is_resolved_by_its_token_across_a_restart() throws Exception {
         assertEquals(201, call("POST", "/v1/accounts", "{\"name\":\"Kestrel\",\"password\":\"hunter22\"}").status());
         assertEquals(200, call("PUT", "/v1/accounts/Kestrel/group", "{\"group\":\"Moderator\"}").status());
-        Got in = call("POST", "/v1/map-sessions", "{\"name\":\"Kestrel\",\"password\":\"hunter22\",\"peer\":\"10.0.0.7\","
-                + "\"userAgent\":\"Mozilla/5.0\"}");
-        assertEquals(201, in.status(), in.body());
-        String token = (String) obj(in).get("token");
-        String session = (String) obj(in).get("session");
+        Accounts.MapSession in = SignIns.of(accounts, "Kestrel", "10.0.0.7", "Mozilla/5.0", Accounts.MapPolicy.of(false));
+        String token = in.token();
+        String session = in.id();
         assertTrue(token.matches("[A-Za-z0-9_-]{43}"), token);
-        assertTrue(obj(in).get("expiresAt") instanceof Long, in.body());
 
         api.close();
         api = AdminApi.start(AccountsTest.accounts(deployment, key, dir), new AdminApi.Settings(new InetSocketAddress("127.0.0.1", 0),
@@ -486,7 +460,7 @@ class AdminApiTest {
         assertEquals("Kestrel", obj(found).get("username"));
         assertEquals(true, obj(found).get("staff"));
         assertEquals(List.of("Kestrel"), obj(found).get("characters"));
-        assertFalse(obj(found).containsKey("token"), "a token is handed out at its login alone");
+        assertFalse(obj(found).containsKey("token"), "a token is handed out at its sign-in alone");
 
         for (String body : new String[] {"{\"token\":\"" + "A".repeat(43) + "\"}", "{\"token\":\"garbage\"}", "{\"token\":\"\"}"}) {
             Got none = call("POST", "/v1/map-sessions/resolve", body);
@@ -501,7 +475,7 @@ class AdminApiTest {
         assertEquals(404, call("POST", "/v1/map-sessions/logout", "{\"token\":\"" + token + "\"}").status(), "once");
         assertEquals(404, call("POST", "/v1/map-sessions/" + session + "/end", "{\"reason\":\"logout\"}").status());
         synchronized (log) {
-            assertTrue(log.stream().noneMatch(l -> l.contains(token) || l.contains("hunter22")), log.toString());
+            assertTrue(log.stream().noneMatch(l -> l.contains(token)), log.toString());
             assertTrue(log.contains("admin API: POST /v1/map-sessions/resolve 200"), log.toString());
         }
     }
@@ -533,7 +507,7 @@ class AdminApiTest {
         Got in = call("POST", "/v1/imports?name=" + enc("Old Boss"), HttpRequest.BodyPublishers.ofByteArray(zip), SECRET, "application/zip");
         assertEquals(201, in.status(), in.body());
         assertEquals("Old Boss", obj(in).get("username"));
-        assertEquals("authentic", obj(in).get("realm"));
+        assertEquals("radium", obj(in).get("realm"));
         assertTrue(in.body().contains("source group 1 (Admin) imported as 10"), in.body());
         Got repeat = call("POST", "/v1/imports?name=Another", HttpRequest.BodyPublishers.ofByteArray(zip), SECRET, "application/zip");
         assertEquals(409, repeat.status());
@@ -558,7 +532,7 @@ class AdminApiTest {
         }
         assertEquals(List.of("/v1/health", "/v1/names/{name}", "/v1/accounts", "/v1/accounts/{name}", "/v1/accounts/{name}/password",
                 "/v1/accounts/{name}/group", "/v1/accounts/{name}/bans", "/v1/accounts/{name}/mute", "/v1/accounts/{name}/rename",
-                "/v1/imports", "/v1/map-sessions", "/v1/map-sessions/resolve", "/v1/map-sessions/logout", "/v1/map-sessions/{session}", "/v1/map-sessions/{session}/end",
+                "/v1/imports", "/v1/map-sessions/resolve", "/v1/map-sessions/logout", "/v1/map-sessions/{session}", "/v1/map-sessions/{session}/end",
                 "/v1/logins", "/v1/logins/online", "/v1/logins/ips", "/v1/logins/accounts", "/v1/login-refusals",
                 "/v1/filter-words", "/v1/filter-words/{list}", "/v1/filter-words/{list}/{word}", "/openapi.yaml"), paths);
         for (String p : paths) {

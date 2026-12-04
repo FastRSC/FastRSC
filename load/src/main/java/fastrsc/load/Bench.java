@@ -127,7 +127,7 @@ final class Bench {
                 : new int[] {43300, 43349};
         java.util.Set<Integer> usedPorts = new java.util.HashSet<>();
         List<String[]> specs = new ArrayList<>();
-        for (String r : opts.getOrDefault("realms", "authentic=uranium.conf:1").split(",")) {
+        for (String r : opts.getOrDefault("realms", "radium=uranium.conf:1").split(",")) {
             String[] kv = r.trim().split("[=:]");
             specs.add(kv);
         }

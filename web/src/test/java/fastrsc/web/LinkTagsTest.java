@@ -82,7 +82,7 @@ class LinkTagsTest {
         assertEquals("Play · FastRSC", LinkTags.card("/play/77", null, REALMS, listing).title());
         assertEquals("Play · FastRSC", LinkTags.card("/worlds/nowhere", null, REALMS, listing).title());
         assertEquals("FAQ · FastRSC", LinkTags.card("/faq", null, REALMS, listing).title());
-        assertEquals("Characters · FastRSC", LinkTags.card("/characters/12", null, REALMS, listing).title());
+        assertEquals("Characters · FastRSC", LinkTags.card("/characters/radium/Wren", null, REALMS, listing).title());
         assertNull(LinkTags.card("/", null, REALMS, List.of(world(1, "radium", null))).description(), "no count known");
     }
 
@@ -107,19 +107,19 @@ class LinkTagsTest {
     @Test
     void aServedPageCarriesItsTagsAndTheCardTheyName() throws Exception {
         SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
-        realms.put("authentic", List.of(1));
+        realms.put("radium", List.of(1));
         realms.put("kimchi", List.of(1001));
         f = new WebFixture(dir, realms, "site.public_url = https://cards.example/a&b");
         f.start();
         String base = "https://cards.example/a&amp;b";
         Map<String, String> images = new LinkedHashMap<>();
-        images.put("/", "authentic");
+        images.put("/", "radium");
         images.put("/worlds/kimchi", "kimchi");
         images.put("/play/1001", "kimchi");
         images.put("/hiscores/kimchi", "kimchi");
         images.put("/map?world=1001&x=1", "kimchi");
-        images.put("/map", "authentic");
-        images.put("/faq", "authentic");
+        images.put("/map", "radium");
+        images.put("/faq", "radium");
         for (Map.Entry<String, String> e : images.entrySet()) {
             String page = f.get(e.getKey()).body();
             String image = meta(page, "og:image");

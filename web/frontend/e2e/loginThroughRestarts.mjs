@@ -5,14 +5,14 @@
 // public's; and it shows the notice that the login cannot be checked exactly while its socket's `session` event says so.
 //
 //   node e2e/loginThroughRestarts.mjs --props <web.properties> [--jar <fastrsc-web.jar>] [--only <step,…>]
-//                                     [--control <url>] [--prefix <key prefix>] [--staff <name>] [--password <its>]
+//                                     [--control <url>] [--prefix <key prefix>] [--staff <name>]
 //
 // The script runs the website itself (java -jar, stopped and started again at each restart) over e2e/fakes.py, which
 // it runs too, its feed at the port the properties' one world names. The properties are the web module's E2eHost's
 // (jank.mjs's, without --serve), which keeps the database and its accounts across the restarts; --control names its
 // control port, which cuts the database and mends it (the fakes' /fake/down and /fake/up) and ends every session
 // (/fake/revoke). The page is the website's own, through a proxy that answers 502 while the website is down, as a
-// tunnel in front of it does, and fails a login status on demand. Kestrel logs in as staff, with password hunter22.
+// tunnel in front of it does, and fails a login status on demand. Kestrel signs in as staff with E2eHost's Discord.
 // Exits 1 when a step fails. The browser is as cdp.mjs says.
 
 import {spawn} from "node:child_process";
@@ -33,7 +33,6 @@ const ONLY = option(args, "--only", null)?.split(",") ?? null;
 const CONTROL = option(args, "--control", "http://127.0.0.1:48373");
 const PREFIX = option(args, "--prefix", "map.");
 const STAFF = option(args, "--staff", "Kestrel");
-const PASSWORD = option(args, "--password", "hunter22");
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 const props = Object.fromEntries(
@@ -231,10 +230,32 @@ async function watch(page, ctx, ms) {
 
 const opened = (page) => page.evaluate("window.__e2e.opened");
 
+// Signs in as STAFF with E2eHost's Discord: the sign-in begun on the page's address, the provider's authorization page
+// granting as STAFF and answering the callback's path (its `path` form), which the page then takes on its own address.
 async function login(page) {
-    const st = await page.evaluate(`fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type':
-        'application/json'}, body: JSON.stringify({username: ${JSON.stringify(STAFF)}, password: ${JSON.stringify(PASSWORD)}})}).then((r) => r.status)`);
-    if (st !== 200) throw new Error(`login: ${st}`);
+    const base = await page.evaluate("location.origin");
+    const at = async (url, ready) => {
+        await page.send("Page.navigate", {url});
+        for (let i = 0; i < 120; i++) {
+            if (await page.evaluate(ready).catch(() => false)) return;
+            await sleep(250);
+        }
+        throw new Error(`login: ${url} never loaded`);
+    };
+    await at(
+        `${base}/api/auth/oauth/discord/start?return=/`,
+        "location.pathname === '/authorize' && document.readyState === 'complete'",
+    );
+    const authorize = await page.evaluate("location.href");
+    await at(
+        `${authorize}&as=${encodeURIComponent(STAFF)}&path`,
+        "document.readyState === 'complete' && document.body?.innerText.startsWith('/')",
+    );
+    const back = (await page.evaluate("document.body.innerText")).trim();
+    await at(`${base}${back}`, `location.origin === ${JSON.stringify(base)} && document.readyState === 'complete'`);
+    if (!(await page.evaluate("fetch('/api/auth/status').then((r) => r.json()).then((j) => j.authed)"))) {
+        throw new Error("login: not signed in");
+    }
 }
 
 async function open(page, base) {

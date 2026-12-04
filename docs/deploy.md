@@ -7,11 +7,11 @@ The example files are in `deploy/`.
 
 | File | Goes to | What |
 |---|---|---|
-| `deploy/authentic.properties` | `/etc/fastrsc/authentic.properties` | the authentic realm's JVM: worlds 1 to 5 |
-| `deploy/cabbage.properties` | `/etc/fastrsc/cabbage.properties` | the Cabbage realm's JVM: worlds 1001 to 1005 |
+| `deploy/radium.properties` | `/etc/fastrsc/radium.properties` | the Radium realm's JVM: worlds 1 to 5 |
+| `deploy/kimchi.properties` | `/etc/fastrsc/kimchi.properties` | the Kimchi realm's JVM: worlds 1001 to 1005 |
 | `deploy/import.properties` | `/etc/fastrsc/import.properties` | the operator tools' view: both realms, the realm map, the import policy, the admin API |
-| `deploy/authentic.conf`, `cabbage.conf` | `/etc/fastrsc/` | each realm's rules: Uranium's and Cabbage's upstream confs |
-| `deploy/fastrsc@.service` | `/etc/systemd/system/` | one realm's JVM, `fastrsc@authentic`, `fastrsc@cabbage` |
+| `deploy/radium.conf`, `kimchi.conf` | `/etc/fastrsc/` | each realm's rules: Uranium's and Coleslaw's upstream confs |
+| `deploy/fastrsc@.service` | `/etc/systemd/system/` | one realm's JVM, `fastrsc@radium`, `fastrsc@kimchi` |
 | `deploy/fastrsc-backup.sh`, `fastrsc-restore.sh` | `/opt/fastrsc/bin/fastrsc-backup`, `fastrsc-restore` | the database's dump and restore |
 | `deploy/fastrsc-backup.service`, `.timer` | `/etc/systemd/system/` | a dump every day |
 | `deploy/fastrsc-web.service`, `deploy/web.properties` | `/etc/systemd/system/`, `/etc/fastrsc/` | the website: both realms' world map, its logins and the staff pages, with the accounts in process (The website) |
@@ -28,8 +28,8 @@ tests read; the files in `deploy/` are the layout this document describes, and `
 | Process | Holds | Started by |
 |---|---|---|
 | Postgres 19 | the deployment's database: accounts, characters, sessions, clans, the bus, imports | its own unit |
-| `fastrsc@authentic` | worlds 1 to 5 in one JVM, the authentic realm | `java -jar fastrsc-deployment.jar /etc/fastrsc/authentic.properties` |
-| `fastrsc@cabbage` | worlds 1001 to 1005 in one JVM, the Cabbage realm | the same with `cabbage.properties` |
+| `fastrsc@radium` | worlds 1 to 5 in one JVM, the Radium realm | `java -jar fastrsc-deployment.jar /etc/fastrsc/radium.properties` |
+| `fastrsc@kimchi` | worlds 1001 to 1005 in one JVM, the Kimchi realm | the same with `kimchi.properties` |
 | `fastrsc-backup.timer` | a daily `pg_dump` | systemd |
 | `ImportCli` | an import, when the operator runs one | the operator |
 | `AccountsCli` | an account made, a password, a group, a ban, a mute, a rename, a lookup | the operator |
@@ -310,17 +310,17 @@ The files at the top of the data root that it does not list are not checked: the
 word files, which staff's commands rewrite, and a world on its own's `logs/` and conf. Every other file is the reference's
 or was given to the tool, so there is no override for an edit of one.
 
-**The realm confs.** A realm is one ruleset, which each of its worlds runs (design §8). `deploy/authentic.conf` is
-Uranium's `uranium.conf` and `deploy/cabbage.conf` Cabbage's `rsccabbage.conf`, at upstream's `273e630b6`, key for key
-and in upstream's order (the user's choice), so every setting a player can observe is upstream's until an operator
+**The realm confs.** A realm is one ruleset, which each of its worlds runs (design §8). `deploy/radium.conf` is
+Uranium's `uranium.conf` and `deploy/kimchi.conf` Coleslaw's `rsccoleslaw.conf`, at upstream's `273e630b6`, key for
+key and in upstream's order (the user's choice), so every setting a player can observe is upstream's until an operator
 changes it. `DeployExamplesTest` reads each beside the upstream conf it follows into the same config and fails on any
 difference but these, which each file's header lists:
 
 - left out: `db_name` (the database is the deployment's); `server_name`, `server_port`, `ws_server_port` and
   `world_number`, each world's own, which the properties files set; `milliseconds_between_spells` and
   `timed_events_interval`, which nothing reads, upstream included (ServerConfiguration.java:410, :649);
-- `want_discord_*` false where Uranium has true (Discord built but off, the user's decision; Event sinks, below), and
-  Cabbage's `want_pcap_logging` false (Session recording, below);
+- `want_discord_*` false where Uranium or Coleslaw has true (Discord built but off, the user's decision; Event sinks,
+  below);
 - fastrsc's own section at the end:
   - `stop_countdown_seconds: 60`, the update countdown a stop runs first (systemd, below), the user's choice; 0 stops
     at once;
@@ -358,8 +358,8 @@ difference but these, which each file's header lists:
   - `security_change_interval_seconds` (1, 0 for none): the fewest seconds of game time between two password changes a
     player asks for, and between two recovery questions changes; one of the kind still waiting refuses another whatever
     this is (`D-change-password-rate`). Each change is one bcrypt or five on the login lane that every login waits behind.
-    The recovery and contact details screens and a recovery change's cancel are read from the store at most once each
-    in it (`D-security-screen-rate`).
+    The recovery and contact details screens and a recovery change's cancel are answered at most once each in it
+    (`D-security-screen-rate`).
   - `login_reads_per_second` (100, 0 for none): the login and registration packets a host may have read in a second,
     each an RSA decryption or more, or twice `max_logins_per_second` if that is more; past it the connection closes
     unanswered (`D-login-read-rate`). An IPv6 /64 counts as one host; 127.0.0.1 and an admin's host are not held to it.
@@ -383,10 +383,10 @@ Change a realm's rules in its conf, never in one world's overrides: its worlds s
 `connections.conf` sets cannot be changed in a conf: it is read first, and the first file to set a key keeps it
 (`ConfSettings`, YMLReader.java:29-82). The TLS files are such keys (TLS, below).
 
-The load-test deployment's authentic realm conf sets `max_logins_per_server_per_tick: 40` (upstream's 5, so 62 logins a second a world at 640 ms, not 7.8), the user's decision of 2026-12-02; `deploy/authentic.conf` keeps 5.
+The load-test deployment's Radium realm conf sets `max_logins_per_server_per_tick: 40` (upstream's 5, so 62 logins a second a world at 640 ms, not 7.8), the user's decision of 2026-12-02; `deploy/radium.conf` keeps 5.
 
 The movement time-out counts as Jagex's did (500 ticks out of combat to the warning, 600 to the time-out) only on a conf
-at `game_tick: 640` and `idle_timer: 300000`, as `authentic.conf` has them; any other pair runs upstream's timer
+at `game_tick: 640` and `idle_timer: 300000`, as `radium.conf` has them; any other pair runs upstream's timer
 (`PlayerEvents`, U202).
 
 ## Postgres
@@ -427,8 +427,8 @@ psql and a replica beside them. A lane's connection opens at its first save and 
 | `expiry_seconds`, `heartbeat_seconds` | 30, 5 | a crashed world's sessions free once its heartbeat is this stale; an expiry under three heartbeats is refused at boot (`docs/backbone.md`, Heartbeat and expiry) |
 | `bus_retention_minutes` | 60 | a world away longer starts over from a snapshot |
 | `game_log_retention_days` | 180 | how many days before today `game_log` keeps: a day is dropped whole once its every line is that old, never a row deleted; unset keeps every day, about 20 B a line packed (docs/schema.md §3.5, §5 decision 4). Abuse reports, staff rows and hand-overs are kept whatever it says. Set it alike in both realms' files: the worlds' partition upkeep takes turns, so the shorter one set holds |
-| `login_history_retention_days` | 365 | likewise for the login history (`login_sessions`, `login_refusals`, with each login's address): a month is dropped whole once its every row is that old; unset keeps every month. Set it alike in both realms' files |
-| `realms` | `authentic, cabbage` | declared at boot; both files declare both |
+| `login_history_retention_days` | 365 | likewise for the login history (`game_session_log`, `login_refusals`, with each login's address): a month is dropped whole once its every row is that old; unset keeps every month. Set it alike in both realms' files |
+| `realms` | `radium, kimchi` | declared at boot; both files declare both |
 | `realm.R.data_root`, `.conf` | `/srv/fastrsc/server`, `/etc/fastrsc/R.conf` | each world of the realm's, unless the world names its own |
 | `realm.R.overrides` | none | applied before each world's own |
 | `metrics.listen` | `127.0.0.1:9461` (authentic), `127.0.0.1:9462` (cabbage) | the JVM's metrics endpoint (Metrics, below); `off` for none, as the importer's |
@@ -441,15 +441,15 @@ psql and a replica beside them. A lane's connection opens at its first save and 
 
 - **World numbers** are unique across the deployment (`worlds.number`), and `world_number` must equal each: a private
   message carries it, and with the world's own count it tells messages apart across worlds.
-- **World numbers and names** are the user's: authentic 1 to 5, Cabbage 1001 to 1005, each named by its number. They live
+- **World numbers and names** are the user's: Radium 1 to 5, Kimchi 1001 to 1005, each named by its number. They live
   in the properties files alone, so renumbering is an edit there. A number is 1 to 65,535: a 235 client's private message
   carries it in two bytes. A client before 205 is sent a friend's world in one byte; one numbered past what it can show
   is shown online on a world it cannot number (D-friend-world-number in `docs/deviations.md`).
-- **Ports**: authentic's world N listens on 43590+N (TCP) and 43490+N (WebSocket), Cabbage's 100N on 43600+N and
+- **Ports**: Radium's world N listens on 43590+N (TCP) and 43490+N (WebSocket), Kimchi's 100N on 43600+N and
   43500+N, in the examples.
 - **The auction house** is Cabbage's alone: every world whose realm conf has `spawn_auction_npcs` serves it, through the
   deployment's database (`docs/auction-house.md`). No world override turns it off.
-- **Players per IP** (`max_players_per_ip`, upstream's 10 on Uranium and 3 on Cabbage) count across the realm's worlds,
+- **Players per IP** (`max_players_per_ip`, upstream's 10 on Uranium and 20 on Coleslaw) count across the realm's worlds,
   the user's rule: a host with that many players in any of the realm's worlds is answered upstream's IP_IN_USE, 6
   (LoginRequest.java:248-252, LoginResponse.java:11), on each of them, and counts its own in the other realm. Upstream
   counts one server's players, and the check is upstream's but for the count it reads. 127.0.0.1 is exempt, as upstream's
@@ -534,8 +534,7 @@ and name their accounts in `operator_local_accounts`; through the WebSocket port
 on the box sets, and are refused.
 
 Under `public_clients_only` no row of the world's records a session's address that is not public: the login history's
-sessions and refusals, a login nonce, contact details, recovery questions, security changes and the staff log have
-0.0.0.0. An address not public links no characters: `::banall` and `::muteall` of a character never seen at a public
+sessions and refusals, a login nonce and the staff log have 0.0.0.0. An address not public links no characters: `::banall` and `::muteall` of a character never seen at a public
 address act on no one, and say so in upstream's words (`… was a webclient-only player.`); `::ban` it by name.
 
 Whatever the policy, accounts relate by the exact address, an IPv6 one by its /64, never by upstream's `LIKE '%ip%'`
@@ -560,7 +559,7 @@ world's conf and `client.pem` as the world boots them; it reads neither the data
 
 ```sh
 sudo -u fastrsc /opt/fastrsc/jdk/bin/java -cp /opt/fastrsc/fastrsc-deployment.jar fastrsc.backbone.ClientPointerTool \
-    game.example.org /var/lib/fastrsc/clients /etc/fastrsc/authentic.properties /etc/fastrsc/cabbage.properties
+    game.example.org /var/lib/fastrsc/clients /etc/fastrsc/radium.properties /etc/fastrsc/kimchi.properties
 ```
 
 | File | For | What |
@@ -571,9 +570,9 @@ sudo -u fastrsc /opt/fastrsc/jdk/bin/java -cp /opt/fastrsc/fastrsc-deployment.ja
 | `old-clients.txt` | the clients before 235 | WinRune's arguments as OpenRSC's launcher passes them; rsc-c's arguments (a 177 build) and `options.ini` lines, the key in hexadecimal; the 177 and 38 web builds' `#fragment` |
 | `launcher.txt` | a fork of OpenRSC's launcher | where its servers are compiled in (`ConfigCreator.java`, `ClientLauncher.java`, `ClientUpdater.java`), and each world's ports and the clients it takes |
 
-The authentic clients are pointed only at the worlds that take them: `custom_sprites` (Cabbage's conf) refuses every
-client but the custom one at `client_version` (LoginRequest.java:218-224), so the example writes rscplus and old-client
-pointers for worlds 1 to 5 and custom ones for all ten. A world has web pointers only where its WebSocket listener
+The authentic clients are pointed only at the worlds that take them: `custom_sprites` (Coleslaw's conf) refuses every
+client below 10000, and `enforce_custom_client_version: false` lets in the custom client of any version
+(LoginRequest.java:218-224), so the example writes rscplus and old-client pointers for worlds 1 to 5 and custom ones for all ten. A world has web pointers only where its WebSocket listener
 starts (TLS, above). The directory must be new or empty, a world may be in one file only, and a public pair (as
 `LiveCheck` refuses) is refused. Run it again after a change of host, ports or key, into a fresh directory.
 
@@ -585,7 +584,7 @@ fastrsc yet (`docs/live-readiness.md`, O6, Q22).
 ```sh
 install -m 0644 deploy/fastrsc@.service deploy/fastrsc-backup.service deploy/fastrsc-backup.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now fastrsc@authentic fastrsc@cabbage fastrsc-backup.timer
+systemctl enable --now fastrsc@radium fastrsc@kimchi fastrsc-backup.timer
 ```
 
 - **The JVM** (`fastrsc@.service`): a fixed 4 GB heap a realm (`-Xms` = `-Xmx`), generational ZGC and compact object
@@ -594,7 +593,7 @@ systemctl enable --now fastrsc@authentic fastrsc@cabbage fastrsc-backup.timer
   24 hours (`fastrsc.Tick` among its events). `/etc/fastrsc/<realm>.env` can set `FASTRSC_HEAP` and add flags in
   `FASTRSC_JVM_EXTRA`. `-XX:+ExitOnOutOfMemoryError` is not set: a JVM that runs out stays up, sick, until someone stops
   it with its saves; one that exits loses everything since each player's last save, and the unit then restarts it.
-- **Stopping** (`systemctl stop fastrsc@authentic`) sends SIGTERM, which the shutdown hook answers: with
+- **Stopping** (`systemctl stop fastrsc@radium`) sends SIGTERM, which the shutdown hook answers: with
   `stop_countdown_seconds` set (60 in the realm confs), every world runs `::update`'s countdown and message at once
   (players see the client's system update timer) and waits for it; then each world, last booted first, logs everyone
   out and saves them (once its auction house's operations in flight have answered, up to 10 s), writes its clans, then
@@ -627,7 +626,7 @@ systemctl enable --now fastrsc@authentic fastrsc@cabbage fastrsc-backup.timer
 
 | Where | What |
 |---|---|
-| `journalctl -u fastrsc@authentic` | every world's log lines, each at its priority and named for its world (`<4>[2] Tick 812 is late: slip 92ms, took 712ms`), the backbone before a world has its log, and the content's own log lines (`LOGGER` in the ported plugins, at INFO by the unit's flags; without them only errors print) |
+| `journalctl -u fastrsc@radium` | every world's log lines, each at its priority and named for its world (`<4>[2] Tick 812 is late: slip 92ms, took 712ms`), the backbone before a world has its log, and the content's own log lines (`LOGGER` in the ported plugins, at INFO by the unit's flags; without them only errors print) |
 | `/var/log/fastrsc/<server name>.log` | the world's log, each line `<instant> <LEVEL> <text>`: its settings (`not_built: contain`), logins and logouts, a summary each minute, late and skipped ticks, failures of saves, logins and events, the packet filter's bans, outages, `fenced`, and each contained gap |
 | `/var/log/fastrsc/audit/<server name>-<yyyyMMdd>-<HH>.audit` | the world's audit log (`AuditLog`): hand-overs and saves, an hour a file (UTC), gzipped once its hour is over; on unless the conf sets `audit_log: false`, `audit_movements: true` adds every container change. `fastrsc.server.audit.AuditTool` reads it (`docs/item-integrity.md` §14.6). Nothing removes old files |
 | `/var/log/fastrsc/crashes/<yyyyMMdd-HHmmss-SSS>-<server name>-<kind>/` | a crash report (`CrashReports`), one directory each, made whole before it appears: `crash.txt` (what failed, the world, realm, tick, jar SHA-256 and the stack), `state.txt` (the players involved, their containers, fence, saves, events and regions) and `inbound.txt` (their packets as the inbound log's ring holds them, parsed, and the disk segment to look in for more). Written when the world fails fast (an unbuildable save row, its structures disagreeing on who is in it), when a tick throws, and when the game thread dies; the same failure at most once in ten minutes, any but a fail-fast at most once a minute, an `ALERT crash report written: <path>` line naming each. `crash_dir` moves them; past `crash_dir_cap_mb` (256) the oldest go. Not a recording: nothing in it replays. `java -cp <server jar> fastrsc.server.ops.CrashTool list <dir>`, `show <report>` or `show <dir> last` reads them |
@@ -690,7 +689,7 @@ A row no partition covers goes to the table's default partition, which is empty 
 -- the worlds and their heartbeats
 SELECT number, name, realm, up, now() - heartbeat AS since_beat, booted_at FROM worlds ORDER BY number;
 -- players online, by world
-SELECT world, count(*) FROM sessions WHERE world IS NOT NULL GROUP BY world ORDER BY world;
+SELECT world, count(*) FROM game_sessions WHERE world IS NOT NULL GROUP BY world ORDER BY world;
 -- the game log is read through two functions: the lines of a span of wall seconds (to the second not included), and a
 -- character's lines; a read of the view game_log by at_ws alone unpacks every chunk of the days it reads
 SELECT at_ws, kind, actor, target, message, detail FROM game_log_between(1795874400, 1795874460) WHERE world = 1
@@ -708,7 +707,7 @@ Tick times, players and NPCs per tick, each phase's time and the bytes sent are 
 ## Metrics
 
 Each realm's JVM serves its metrics in Prometheus's text format at `metrics.listen` (`http://127.0.0.1:9461/metrics`
-for the authentic realm, `:9462` for Cabbage), on the loopback address only unless the file says otherwise: there is
+for the Radium realm, `:9462` for Cabbage), on the loopback address only unless the file says otherwise: there is
 no authentication, so put a scraper on the box or a tunnel in front, never an open port. `GET` and `HEAD` of `/metrics`;
 anything else is 405. Every world's series carry `world`, `realm` (and `fastrsc_world_info` the name).
 
@@ -775,7 +774,7 @@ the boot, so a fire burnt out is forgotten.
 ```sh
 head -c 48 /dev/urandom | base64 > /etc/fastrsc/world-feed-token
 chown root:fastrsc /etc/fastrsc/world-feed-token && chmod 0640 /etc/fastrsc/world-feed-token
-# in authentic.properties, world 1's feed on 127.0.0.1:44001:
+# in radium.properties, world 1's feed on 127.0.0.1:44001:
 world.1.overrides = world_number=1, server_port=43591, ws_server_port=43491, world_feed=44001, world_feed_token_file=/etc/fastrsc/world-feed-token
 ```
 
@@ -785,36 +784,25 @@ written by `FeedWire` and specified in `docs/2026-11-24-world-map.md` §6.2. A w
 seventeenth reader 503. The first frame is the hello (the format, the world's number, realm and name, the interval,
 the game tick's ms), then one tick frame a sample: the first a full snapshot, each after it a delta of each class (players, NPCs, ground
 items: rows gone, rows new, steps, rows changed; a row the reader holds named by its rank among them, a step a bit of
-a bitmap and three of direction), the chat, the teleport bubbles, and the live ticks timed and the JVM's memory read
-since the last sample (each tick's time on the game thread, how late it started, what it allocated there and the
-players online; the heap and the collections every second or so). A player's key is its server index, an NPC's its index, a ground item's
-a number the feed gives it; `z` is the tile's y, its floor `z / 944`. A reader more than 256 frames behind loses them
-and is sent a full snapshot instead. A sample is encoded only in the formats its readers read.
+a bitmap and three of direction), the chat with the players each line was sent to, the teleport bubbles, the live ticks
+timed and the JVM's memory read since the last sample (each tick's time on the game thread, how late it started, what
+it allocated there and the players online; the heap and the collections every second or so), and the scenery. A
+player's key is its server index, an NPC's its index, a ground item's a number the feed gives it; `z` is the tile's y,
+its floor `z / 944`. A reader more than 256 frames behind loses them and is sent a full snapshot instead. A sample is
+encoded only in the encodings its readers read.
 
-**Scenery, format 7:** a binary reader that asks for it (`?wire=7`) is sent, after each frame's memory, a section each of
-the `objects` and `walls` classes, the same as the bot runner's and the session proxy's maps carry (live-map's
-`WorldPool`): a row a place whose object differs from the boot, keyed by its tile and direction (`BotLiveEncoder.objectKey`),
-its id the object there now (a nullable varint) and with id -1 the booted object gone; a place back as it booted is a row
-gone. A row's flags carry the wilderness (1), which the public map leaves out as it does an NPC's. A reader of 6 (`?wire=6`)
-or 5 is sent the same frames without the two sections. The JSON lines carry `objects` and `walls` for every reader.
+**Scenery:** after each frame's memory, a section each of the `objects` and `walls` classes, the same as the bot
+runner's and the session proxy's maps carry (live-map's `WorldPool`): a row a place whose object differs from the boot,
+keyed by its tile and direction (`BotLiveEncoder.objectKey`), its id the object there now (a nullable varint) and with
+id -1 the booted object gone; a place back as it booted is a row gone. A row's flags carry the wilderness (1), which the
+public map leaves out as it does an NPC's.
 
-**Details, format 8:** a reader that asks for it (`?wire=8`) is sent format 7's frames, its details records each saying,
-after the player's name, which of its lists follow (1 the inventory, 2 the bank); a list left out is as that reader's last
-record of the player left it. A player it has just begun to watch, and every watched player after a full snapshot, comes
-with both. A reader of 7 or before is sent both lists in every record, and the JSON lines carry both. The map service asks
-for 8 and reads 1 to 8, so either side may be upgraded first.
-
-**Deploy the website first:** the frames are format 5 (format 4 and the ticks' times; 4 is 3 and the teleport
-bubbles; 3 is 2 and players' worn items); a website built for format 5 reads a feed of format 1 to 5 (the hello
-says which), and one built for an older format refuses a feed of format 5 (it logs `the feed's frames are of format 5;
-this map service reads formats 1 to 4 only ...`, shows the world empty and asks again every 30 s). So upgrade
-the website before the worlds; a world upgraded first leaves an older website with that world empty until the
-service is upgraded too, and nothing else breaks. A map page loaded before the service's upgrade meets the new
-service's hello, says the map has been updated, and asks for a reload. (A map service built before the binary frames
-reads only the JSON lines.)
-
-A binary reader is sent format 5 unless it asks for 6 with `?wire=6` (a website built for format 6 does), so
-a map service of format 5 reads an upgraded world as before, without the players each chat line reached.
+**One format, one build:** the feed writes one format, 8, and the map service and the pages read that one alone. A map
+service of another build refuses a feed of another format at its hello (it logs `the feed's frames are of format N;
+this map service reads format 8 only ...`, shows the world empty and asks again every 30 s), and a map page loaded
+before the service's upgrade meets the new service's hello, says the map has been updated, and asks for a reload. So
+deploy the map service and the worlds of one build together; while they differ, the map shows the worlds empty, and
+nothing else breaks.
 
 `GET /v1/feed?format=ndjson` serves the same frames as newline-delimited JSON, for reading by hand, each
 `{"e": event, "d": data}` (live-map's `Frame`):
@@ -825,7 +813,8 @@ curl -sN -H "Authorization: Bearer $(cat /etc/fastrsc/world-feed-token)" 'http:/
 
 The first is `hello`: the world's number, realm and name, the interval, `tickMs`, the columns and the flag bits. Each
 `tick` carries, per class, live-map's `WorldPool` delta: `u` rows new or replacing one, `p` `[key, column, value, ...]`
-patches, `r` keys gone; then `chat`, `{"k": public|private|clan|global, "f": from, "i": its index, "t": to, "m": line}`;
+patches, `r` keys gone; then `chat`, `{"k": public|private|clan|global, "f": from, "i": its index, "t": to, "m": line,
+"h": [the keys of the players it was sent to]}`, `h` left out for none;
 `bubbles`; `ticks`, `[tick, µs, µs late, KiB allocated or null, players]`; and `memory`, `[tick, KiB used, KiB
 committed, collections, ms paused, the last pause's ms or null]`, each when there are any.
 A row's columns are `WorldPool`'s in its order (key, id, x, z, name, dir, inCombat, hp, maxHp, combatLvl, appearance,
@@ -839,8 +828,11 @@ renderer's token.
 without the token; 404 a reader not streaming; 400 a body that does not read; 413 too many players or too large a body.
 From the next sample on the stream carries, after a sample's tick frame, a frame of the inventory and bank of each
 watched player whose changed (kind 4; in JSON a `details` line), every watched player's after a full snapshot, and a
-record without a name for one that left. The game thread reads a player's inventory and bank only while some reader
-watches it. The format stays 5: a map service that never sets a watch never meets the frame.
+record without a name for one that left. A record carries the lists its sample changed (in binary, bits after the name:
+1 the inventory, 2 the bank; in JSON, `inv` and `bank`); a list left out is as that reader's last record of the player
+left it, and a player just watched, and every watched player after a full snapshot, comes with both. The game thread
+reads a player's inventory and bank only while some reader watches it. A map service that never sets a watch never
+meets the frame.
 
 ```sh
 curl -s -X PUT -H "Authorization: Bearer $(cat /etc/fastrsc/world-feed-token)" \
@@ -858,8 +850,8 @@ world map (`fastrsc.web.map`, The world map, below) on rsc-map-renderer's live m
 module's accounts in its own process. It serves the map at `/map` (`/` redirects there, 302, keeping the query, so a link
 to the map at the root still opens it), the logins to it, the Play now page, the staff pages at `/staff` and their routes
 under `/api/staff` (`web/src/main/resources/fastrsc/web/staff-api.yaml`), and, when asked, the admin
-API's HTTP surface on loopback (The admin API, below). Its login is the whole website's, every account's of any group
-(Logins, below), called in process (`WebSessions` over `Accounts.mapLogin`, `mapResolve` and the logout), so it needs
+API's HTTP surface on loopback (The admin API, below). Its login is the whole website's, every user's of any group
+(Logins, below), called in process (`WebSessions` over `Accounts.userLogin`, `mapResolve` and the logout), so it needs
 no admin API process and no shared secret; its cookie is `fastrsc_session`, and a browser logged in to the map under
 `worldmap_session` stays logged in.
 
@@ -891,7 +883,7 @@ install -d -o fastrsc -g fastrsc /var/lib/fastrsc/admin
 install -m 0644 deploy/fastrsc-web.service /etc/systemd/system/ && systemctl daemon-reload
 systemctl disable --now fastrsc-map fastrsc-admin     # when they ran before; their sessions are the database's, and stay
 systemctl enable --now fastrsc-web
-journalctl -u fastrsc-web    # "the website serves http://127.0.0.1:43620/map: the map of authentic, cabbage"
+journalctl -u fastrsc-web    # "the website serves http://127.0.0.1:43620/map: the map of radium, kimchi"
 ```
 
 With `admin.bind` set (and `admin.port`, `admin.secret_file`), the website also serves the admin API's HTTP surface
@@ -918,7 +910,7 @@ The map service (`docs/2026-11-24-world-map.md` §3.2, `web/src/main/java/fastrs
 one for every realm. It reads every world feed of each realm (above), keeps each world as its frames leave it, and serves each
 realm's 2D and 3D map from the realm's bake, made ahead of time by rsc-map-renderer's bake tool, `map-bake`
 (`:map-bake:shadowJar`, `rsc-map-renderer/map-bake/target/map-bake.jar`), from that realm's data root, conf and
-landscape (Cabbage's `Custom_Landscape.orsc`) and the client's cache. The service bakes nothing and reads none of the
+landscape (Coleslaw's `Custom_Landscape.orsc`) and the client's cache. The service bakes nothing and reads none of the
 realm's data: a realm whose bake is missing, of another format or changed since it was baked stops it at its start (exit
 2), naming the command that bakes it (Baking the map, below). The world
 picker lists every realm's worlds under the realm's name; a world of another realm opens that realm's map with the camera
@@ -936,14 +928,14 @@ message; a viewer's seed goes deflated, a tick's frame raw. The socket takes up 
 deflate each viewer's copy again). It reads nothing else of fastrsc's, and
 the feed's wire format is all that ties the two.
 
-**Logins** are the website's: every game account, of any group, a banned one too (with the operator's switch
+**Logins** are the website's, a provider's sign-in (Users and Discord, below): every user, of any group, a banned one too (with the operator's switch
 `admin.map_player_logins = false`, staff alone: the admin API, below). What a session sees is its group's staff
 capabilities (`StaffRules`): with `worlds`, the staff's view of every world (`StaffScope`), of which others' private
 lines need `see_private`, the public, global and clan lines `logs_chat`, and a player's inventory and bank `character`,
 and in which invisible staff of a senior group are hidden, as the game hides them (Player.java:3683-3685); otherwise its
 own characters. A change of group or of the rules sends its open maps the new view within 15 s. None of it decides
-whether it may log in. A login is checked by the admin module in the website's process (`Accounts.mapLogin`:
-the password as a login checks it). A session is a `website_sessions` row (`V2__map_sessions`,
+whether it may log in. A sign-in's session is started by the admin module in the website's process (`Accounts.userLogin`, once the
+provider has proved the login). A session is a `website_sessions` row (`V2__map_sessions`,
 renamed by `V9__website_sessions` with every row kept), which the admin module keeps and the map only asks about, so a
 login outlives a restart of the website, the admin API and the realms. The login hands out a random token (256 bits),
 which the browser holds in a cookie, `session_cookie` (`worldmap_session` unless set; the website's is
@@ -964,11 +956,11 @@ are counted at once. The map's sockets are capped: 8 anonymous ones an address, 
 ```sh
 head -c 48 /dev/urandom | base64 > /etc/fastrsc/world-feed-token     # once, for every world (The world feed)
 chown root:fastrsc /etc/fastrsc/world-feed-token && chmod 0640 /etc/fastrsc/world-feed-token
-# each world's overrides gain world_feed=4400<n> (authentic.properties) or world_feed=4401<n> (cabbage.properties, world
+# each world's overrides gain world_feed=4400<n> (radium.properties) or world_feed=4401<n> (kimchi.properties, world
 # 100<n>), and world_feed_token_file=/etc/fastrsc/world-feed-token
 install -d -o fastrsc -g fastrsc /var/lib/fastrsc-map
 # each realm's bake, made where the jars are built (Baking the map) and copied in: a folder per bake, then bake.json
-rsync -a bake-authentic/ bake-cabbage/ … /var/lib/fastrsc-map/{authentic,cabbage}/
+rsync -a bake-radium/ bake-kimchi/ … /var/lib/fastrsc-map/{radium,kimchi}/
 systemctl restart fastrsc-web
 ```
 
@@ -1082,12 +1074,12 @@ commit `fastrsc-web.jar` was built with, from the data root and conf the realm r
 the service starts on it:
 
 ```sh
-java -Xmx1g -jar map-bake.jar --out bake-authentic --data-root /srv/fastrsc/server --conf /etc/fastrsc/authentic.conf \
-    --client-cache /opt/fastrsc-map/cache --key authentic        # a few minutes; nothing when the inputs are unchanged
-java -Xmx1g -jar map-bake.jar --out bake-cabbage --data-root /srv/fastrsc/server --conf /etc/fastrsc/cabbage.conf \
-    --client-cache /opt/fastrsc-map/cache --key cabbage
-h=$(jq -r .hash bake-authentic/bake.json)
-rsync -a bake-authentic/$h /var/lib/fastrsc-map/authentic/ && rsync bake-authentic/bake.json /var/lib/fastrsc-map/authentic/
+java -Xmx1g -jar map-bake.jar --out bake-radium --data-root /srv/fastrsc/server --conf /etc/fastrsc/radium.conf \
+    --client-cache /opt/fastrsc-map/cache --key radium           # a few minutes; nothing when the inputs are unchanged
+java -Xmx1g -jar map-bake.jar --out bake-kimchi --data-root /srv/fastrsc/server --conf /etc/fastrsc/kimchi.conf \
+    --client-cache /opt/fastrsc-map/cache --key kimchi
+h=$(jq -r .hash bake-radium/bake.json)
+rsync -a bake-radium/$h /var/lib/fastrsc-map/radium/ && rsync bake-radium/bake.json /var/lib/fastrsc-map/radium/
 systemctl restart fastrsc-web
 ```
 
@@ -1136,7 +1128,7 @@ setting is refused by name before any world boots, a command answers one line.
 | `want_experience_elixirs` | true | experience elixirs and their timer |
 | `want_improved_pathfinding` | true | the A* chase of aggressive NPCs |
 | `skip_tutorial_gives_items` | true | the tutorial's items given on a skip |
-| `form_fitting_chainmail` | true with `custom_sprites` and without `want_equipment_tab` | chainmail fitted to the wearer in the inventory; with the equipment tab, as Cabbage has it, it is supported |
+| `form_fitting_chainmail` | true with `custom_sprites` and without `want_equipment_tab` | chainmail fitted to the wearer in the inventory; with the equipment tab, as Coleslaw has it, it is supported |
 | `custom_sprites` | true without `want_custom_quests` and without `want_openpk_points` | the King Black Dragon's custom rare table, which only custom quests fill: upstream's kill throws there. Cabbage and Coleslaw set both |
 | `max_walking_speed` | above 1 | more than one tile a tick |
 | `want_discord_bot` | true with a `cross_chat_channel` and a `<server name>.tok` in the data root | the Discord bot; without the token file the world logs upstream's "not found. Cannot start bot." and boots |
@@ -1173,7 +1165,7 @@ below it the command does what upstream's does for them, nothing. The world logs
 
 ## Session recording
 
-`want_pcap_logging` (upstream's key, off in both realm confs; Cabbage's upstream conf has it on) records each player's
+`want_pcap_logging` (upstream's key, off in both realm confs, as in Uranium's and Coleslaw's) records each player's
 session from its login to its logout as upstream's `PcapLogger` does (PcapLogger.java): one gzipped pcap a session,
 `/var/log/fastrsc/pcaps/<server name>/<player>/<yyyy-MM>/<yyyy-MM-dd_HH.mm.ss player>.pcap.gz`, its first record the
 session's metadata, then every frame sent and packet received in rscminus's framing, which rscminus reads. Upstream
@@ -1282,7 +1274,7 @@ still waiting, and a JVM that dies during one loses what its players did since t
 fastrsc-restore /var/backups/fastrsc/fastrsc-<stamp>.dump              # into fastrsc_restored_<stamp>, then a report
 systemctl stop 'fastrsc@*'
 fastrsc-restore /var/backups/fastrsc/fastrsc-<stamp>.dump --replace    # and put it in place of fastrsc
-systemctl start fastrsc@authentic fastrsc@cabbage
+systemctl start fastrsc@radium fastrsc@kimchi
 ```
 
 The restore never writes the deployment's database: it checks the dump's sha256, restores it in one transaction into a
@@ -1298,7 +1290,7 @@ with its provenance row, so that source character can be imported again.
 ## Upgrades
 
 1. `fastrsc-backup`.
-2. `systemctl stop fastrsc@authentic fastrsc@cabbage`: both realms, since they share the schema.
+2. `systemctl stop fastrsc@radium fastrsc@kimchi`: both realms, since they share the schema.
 3. Install the new jar.
 4. Start them. The first JVM up runs the new migrations.
 
@@ -1422,9 +1414,15 @@ $J -cp $CP $TOOLS /etc/fastrsc/import.properties rename <name> <new name> [--ina
   so ("Bob is online: renamed to Robert at their logout"); anyone with the name on their friends or ignore list follows
   on every world. A rename is refused only while a world that is down or whose heartbeat is stale holds the session:
   run it again once the deployment frees it. Refusals exit 1.
-- **There is no password recovery** (the user's decision): recovery questions set in game are stored, but every client's
-  forgotten password and recovery attempt are answered as for an account without questions. A lost password is reset
-  with `password`.
+- **There is no password recovery** (the user's decision): recovery questions and contact details set in game are not
+  kept (`D-security-details-unkept`), and every client's forgotten password and recovery attempt are answered as for an
+  account without questions. A lost game password is reset with `password`.
+- **Password logins** can be turned off: `password_logins: false` in a realm's conf (or a world's overrides) logs a
+  character in only by a token, the website's login token, a launcher's or runner's session token in the password's
+  place, or a bot link's channel (`D-password-logins`). Any other password, the right one too, is answered as a wrong
+  password and counted as a guess. Every client the operator runs must then carry a session token, the operator's own
+  bots and probes among them. Unset, it is `true`, upstream's: a deployment without the website logs players in by
+  their game passwords.
 - **The password, the group, a ban and a mute are the account's user's** (Users and Discord, below): every account the
   user owns shares them. `create <name>` alone makes the account a user of its own with the password asked, as a
   registration does; `create <name> --user <user>` gives it to a user, whose game password it takes (none asked).
@@ -1434,8 +1432,8 @@ $J -cp $CP $TOOLS /etc/fastrsc/import.properties rename <name> <new name> [--ina
 A person is a **user** (`docs/2026-11-27-users-and-accounts.md`): they sign in to the website with Discord, own as many
 accounts as they make, may have up to their **online limit** of characters logged in at once over every world of every
 realm (100 unless set; a login past it is answered "You may only use 1 character at once."), and have one **game
-password** that every account of theirs logs in to the game with, by the account's name. There is no email and no website password: a lost Discord or game password is an
-admin's to mend (the staff routes under `/api/staff/users`, or `UsersCli`).
+password** that every account of theirs logs in to the game with, by the account's name. There is no email and no website password: a lost Discord is an admin's to mend (the
+staff routes under `/api/staff/users`, or `UsersCli`), a lost game password the operator's (`AccountsCli password`).
 
 **What the operator makes in the Discord developer portal** (<https://discord.com/developers/applications>):
 
@@ -1454,7 +1452,6 @@ site.oauth.providers = discord
 site.oauth.discord.client_id = <the Client ID>
 site.oauth.discord.client_secret_file = /etc/fastrsc/discord-client-secret
 # or site.oauth.discord.client_secret_env = FASTRSC_DISCORD_SECRET, set in the unit's environment
-#site.password_login = true
 ```
 
 ```sh
@@ -1488,8 +1485,8 @@ GitHub release, which also holds the launcher's clients, runtimes and updates (`
 
 **The launcher's sign-in.** `site.launcher = true` (false unless set) serves the launcher's and runners' routes and the
 `/link` approval page (`docs/launcher.md` §4); off, they are 404 and nothing on the site links to them.
-With it, `site.launcher_addresses = <file>` names each world's address for the launcher's clients, a line each,
-`<world> <address>`, `wss://<site>/ws/<world>` live (`tcp://host:port` for a test), and `site.launcher_idle_days` (90)
+With it, `site.launcher_addresses = <file>` names each world's address for the launcher, its JVM's bot link (the worlds of
+one JVM may name one address), a line each, `<world> <address>`, `wss://<site>/ws/<world>` live (`tcp://host:port` for a test), and `site.launcher_idle_days` (90)
 how long a launcher's or runner's session lasts unused; one in use never ends. `site.public_url` is the device flow's
 address (`<public url>/link`).
 
@@ -1510,11 +1507,8 @@ $J -cp $CP $U /etc/fastrsc/import.properties give <another account of yours> dis
 An account given to your user takes your user's game password and group from then on; its own user is left with no
 account. Leave the bots as they are: each keeps its own password and group.
 
-Sign in at the site with Discord once to check it, then **turn the password login off**: `site.password_login = false`
-and restart the website. Until then the website also takes an account's name and its user's game password (the map's
-login form); once off, that form is refused and the sessions it started end at their next check (a page's next call,
-or within 30 s on an open map), or at the next sign-in of anyone's, whichever comes first. Turn it off only
-after a Discord sign-in works, or the operator is locked out of the staff pages (`UsersCli` still works).
+Sign in at the site with Discord once to check it. The website signs in with a provider alone: until your Discord is
+linked to your user, `UsersCli` is the only way to the staff pages' powers.
 
 **Every user tool** (a user is `#<id>`, `discord:<subject>`, `account:<name>`, `label:<label>` only one user has, or a
 bare name, refused when it is one user's account and another's label):
@@ -1524,7 +1518,6 @@ $J -cp $CP $U <config> show <user>
 $J -cp $CP $U <config> new <label>                                  # a user with no login yet
 $J -cp $CP $U <config> link <user> discord <subject> [--move]       # --move: from a user with no account, no rank
 $J -cp $CP $U <config> unlink <user> discord                        # ends the sessions it started
-$J -cp $CP $U <config> password <user> [--password-file <file>]
 $J -cp $CP $U <config> group <user> <group id or name> [--owner]
 $J -cp $CP $U <config> online-limit <user> <characters, or default>
 $J -cp $CP $U <config> give <account> <user>                        # the account takes that user's password and group
@@ -1599,7 +1592,7 @@ importer):
   database); a source not mapped is refused;
 - upstream staff import as players; `import_group.<n>` maps a source group to another, `keep`, or `refuse`;
 - clans start empty: the source's clan membership is kept aside, not carried;
-- bank presets come over into a realm whose conf keeps them (`want_bank_presets`, Cabbage's); in another they are kept
+- bank presets come over into a realm whose conf keeps them (`want_bank_presets`, Coleslaw's); in another they are kept
   aside;
 - an account's auction listings and claims: `import_market = carry` (the default, the user's decision) makes each
   listing still on sale a listing of the new character's on its realm's auction house, and each uncollected claim
@@ -1635,10 +1628,10 @@ yourself, with JDK 27 as `java`:
 ```sh
 ./gradlew :backbone:fatJar                                   # in the fastrsc checkout
 JAR=$PWD/backbone/build/libs/fastrsc-deployment.jar
-mkdir -p ~/fastrsc-try && cp deploy/authentic.conf ~/fastrsc-try/ && cd ~/fastrsc-try
+mkdir -p ~/fastrsc-try && cp deploy/radium.conf ~/fastrsc-try/ && cd ~/fastrsc-try
 java -cp $JAR fastrsc.server.login.RsaKeyTool generate rsa
 java -cp $JAR fastrsc.server.DataRootTool assemble root --reference <b62470c93.jar> --rsa rsa
-mv authentic.conf root/                                      # a conf at the top of the data root is not checked
+mv radium.conf root/                                      # a conf at the top of the data root is not checked
 printf '%s\n' '<the password>' > database-password
 ```
 
@@ -1648,11 +1641,11 @@ printf '%s\n' '<the password>' > database-password
 database.url = jdbc:postgresql://localhost/fastrsc
 database.user = fastrsc
 database.password_file = database-password
-realms = authentic
-realm.authentic.data_root = root
-realm.authentic.conf = authentic.conf
+realms = radium
+realm.radium.data_root = root
+realm.radium.conf = radium.conf
 world.1.name = 1
-world.1.realm = authentic
+world.1.realm = radium
 world.1.overrides = world_number=1, server_port=43591, ws_server_port=43491, stop_countdown_seconds=0
 world.1.log_dir = logs
 ```

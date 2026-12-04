@@ -49,9 +49,6 @@ public final class UserFolder {
   public static final Path ACCOUNTS = PATH.resolve("accounts");
   public static final Path SCRIPTS = PATH.resolve("scripts");
 
-  /** The launcher's login file in the folder: the world's address, the token's file. */
-  public static final Path LOGIN_FILE = PATH.resolve("fastrsc-login.txt");
-
   /**
    * Where the sources are compiled: {@code .compiled/<sha256>}, the SHA-256 of the sources, the
    * classpath and the Java's version, so sources as they were are not compiled again, and two
@@ -62,26 +59,6 @@ public final class UserFolder {
   private static List<Class<?>> defined = List.of();
 
   private UserFolder() {}
-
-  /**
-   * The launcher's token, read from the file the login file names ({@code token-file}) at each call,
-   * so a renewed one is used; null when there is none. FastRSC's worlds take no other password.
-   */
-  public static String token() {
-    try {
-      if (!Files.isRegularFile(LOGIN_FILE)) return null;
-      for (String line : Files.readAllLines(LOGIN_FILE, StandardCharsets.UTF_8)) {
-        int eq = line.indexOf('=');
-        if (!line.startsWith("#") && eq > 0 && line.substring(0, eq).trim().equals("token-file")) {
-          String t = Files.readString(Paths.get(line.substring(eq + 1).trim())).trim();
-          return t.isEmpty() ? null : t;
-        }
-      }
-    } catch (IOException | RuntimeException e) {
-      System.out.println("The launcher's token could not be read: " + e);
-    }
-    return null;
-  }
 
   /** The user's classes {@link #define} defined, in the order defined. */
   public static synchronized List<Class<?>> defined() {

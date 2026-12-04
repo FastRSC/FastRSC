@@ -63,7 +63,7 @@ class AuctionDeathTest {
             w.at(n, X, Y).skill(n, KilledWorld.ATTACK, 99, 99);
         }
         w.give("seller", PICKAXE, 1).give("buyer", COINS, 100);
-        Pg.exec(w.url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'cabbage'");
+        Pg.exec(w.url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'kimchi'");
         return w;
     }
 

@@ -44,9 +44,9 @@ class MapRealmsTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
-    /** One staff member, {@code Kestrel}, and one player, {@code Wren}, each with the password {@code hunter22}. */
-    private static final StaffLogins ONE_STAFF =
-            new FakeSessions().staff("Kestrel", "hunter22", 1, "Admin").player("Wren", "hunter22", List.of("Wren"));
+    /** One staff member, {@code Kestrel}, and one player, {@code Wren}. */
+    private static final FakeSessions ONE_STAFF =
+            new FakeSessions().staff("Kestrel", 1, "Admin").player("Wren", List.of("Wren"));
 
     @BeforeAll
     static void start() throws Exception {
@@ -229,13 +229,9 @@ class MapRealmsTest {
                 "2.walls-lines.tiles/0/0_0.png")) {
             assertKept(CachePolicy.NEVER, 403, get(root("uranium") + "/api/map/floor/" + path), "anyone: " + path);
         }
-        StaffAuth.Result player = Objects.requireNonNull(service).auth().login("Wren", "hunter22", "127.0.0.1", null);
-        String playerCookie = StaffAuth.COOKIE + "="
-                + Objects.requireNonNull(player.session()).token();
+        String playerCookie = StaffAuth.COOKIE + "=" + ONE_STAFF.start("Wren", "").token();
         assertKept(CachePolicy.NEVER, 403, get(staffFloor, "Cookie", playerCookie), "a player's session");
-        StaffAuth.Result in = Objects.requireNonNull(service).auth().login("Kestrel", "hunter22", "127.0.0.1", null);
-        String cookie =
-                StaffAuth.COOKIE + "=" + Objects.requireNonNull(in.session()).token();
+        String cookie = StaffAuth.COOKIE + "=" + ONE_STAFF.start("Kestrel", "").token();
         HttpResponse<byte[]> staff = get(staffFloor, "Cookie", cookie);
         assertKept(CachePolicy.STAFF, 200, staff, "a staff session");
         assertEquals("api/map/floor/0.png of uranium", text(staff));
@@ -259,9 +255,7 @@ class MapRealmsTest {
         for (String path : List.of("/api/auth/player?world=1&public=12345", "/api/auth/public-id?world=1&key=7")) {
             assertKept(CachePolicy.NEVER, 401, get(path), "anyone: " + path);
         }
-        StaffAuth.Result in = Objects.requireNonNull(service).auth().login("Kestrel", "hunter22", "127.0.0.1", null);
-        String cookie =
-                StaffAuth.COOKIE + "=" + Objects.requireNonNull(in.session()).token();
+        String cookie = StaffAuth.COOKIE + "=" + ONE_STAFF.start("Kestrel", "").token();
         assertKept(CachePolicy.NEVER, 404, get("/api/auth/player?world=1&public=12345", "Cookie", cookie), "no one");
         assertKept(CachePolicy.NEVER, 404, get("/api/auth/public-id?world=1&key=7", "Cookie", cookie), "no one");
     }

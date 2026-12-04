@@ -1,6 +1,14 @@
 #include <stdbool.h>
 #include "options-tab.h"
 
+#ifdef WITH_LAUNCHER
+/* fastrsc's builds: the account is the website's, so the security settings,
+ * and where to change them, are hidden; the tab keeps its layout */
+#define SECURITY_SHOWN 0
+#else
+#define SECURITY_SHOWN 1
+#endif
+
 static bool sound_visible(mudclient *mud) {
     return mud->options->members && !mud->options->lowmem;
 }
@@ -13,6 +21,155 @@ void mudclient_send_privacy_settings(mudclient *mud, int chat, int private_chat,
     packet_stream_put_byte(mud->packet_stream, trade);
     packet_stream_put_byte(mud->packet_stream, duel);
     packet_stream_send_packet(mud->packet_stream);
+}
+
+void mudclient_draw_change_password(mudclient *mud) {
+    int dialog_x = (mud->surface->width / 2) - (CHANGE_PASSWORD_WIDTH / 2);
+
+    int dialog_y =
+        (mud->surface->height / 2) - (CHANGE_PASSWORD_HEIGHT / 2) + 7;
+
+    int x = mud->surface->width / 2;
+    int y = dialog_y + 22;
+
+    if (mud->mouse_button_click != 0) {
+        mud->mouse_button_click = 0;
+
+        if (mud->mouse_x >= dialog_x &&
+            mud->mouse_x <= dialog_x + CHANGE_PASSWORD_WIDTH &&
+            mud->mouse_y >= y + 4 && mud->mouse_y <= y + 34 &&
+            (mud->show_change_password_step == PASSWORD_STEP_CURRENT ||
+             mud->show_change_password_step == PASSWORD_STEP_CONFIRM ||
+             mud->show_appearance_change == PASSWORD_STEP_NEW)) {
+            mudclient_trigger_keyboard(
+                mud, mud->input_text_current, 1, dialog_x - 2, y + 6,
+                CHANGE_PASSWORD_WIDTH, 30, FONT_BOLD_14, 1);
+        } else if (mud->mouse_x < dialog_x || mud->mouse_y < dialog_y ||
+                   mud->mouse_x > CHANGE_PASSWORD_WIDTH + dialog_x ||
+                   mud->mouse_y > CHANGE_PASSWORD_HEIGHT + dialog_y) {
+            mud->show_change_password_step = PASSWORD_STEP_NONE;
+            return;
+        }
+    }
+
+    surface_draw_box(mud->surface, dialog_x, dialog_y, CHANGE_PASSWORD_WIDTH,
+                     CHANGE_PASSWORD_HEIGHT, BLACK);
+
+    surface_draw_border(mud->surface, dialog_x, dialog_y, CHANGE_PASSWORD_WIDTH,
+                        CHANGE_PASSWORD_HEIGHT, WHITE);
+
+    char password_input[PASSWORD_LENGTH + 2] = {0};
+
+    if (mud->show_change_password_step == PASSWORD_STEP_CURRENT) {
+        surface_draw_string_centre(mud->surface,
+                                   "Please enter your current password", x, y,
+                                   FONT_BOLD_14, WHITE);
+
+        y += 25;
+
+        size_t current_length = strlen(mud->input_text_current);
+
+        for (size_t i = 0; i < current_length; i++) {
+            password_input[i] = 'X';
+        }
+
+        password_input[current_length] = '*';
+
+        surface_draw_string_centre(mud->surface, password_input, x, y,
+                                   FONT_BOLD_14, WHITE);
+
+        if (strlen(mud->input_text_final) > 0) {
+            strcpy(mud->change_password_old, mud->input_text_final);
+            memset(mud->input_text_current, '\0', INPUT_TEXT_LENGTH + 1);
+            memset(mud->input_text_final, '\0', INPUT_TEXT_LENGTH + 1);
+            mud->show_change_password_step = 1;
+        }
+    } else if (mud->show_change_password_step == PASSWORD_STEP_NEW) {
+        surface_draw_string_centre(mud->surface,
+                                   "Please enter your new password", x, y,
+                                   FONT_BOLD_14, WHITE);
+
+        y += 25;
+
+        size_t current_length = strlen(mud->input_text_current);
+
+        for (size_t i = 0; i < current_length; i++) {
+            password_input[i] = 'X';
+        }
+
+        password_input[current_length] = '*';
+
+        surface_draw_string_centre(mud->surface, password_input, x, y,
+                                   FONT_BOLD_14, WHITE);
+
+        if (strlen(mud->input_text_final) > 0) {
+            strcpy(mud->change_password_new, mud->input_text_final);
+            memset(mud->input_text_current, '\0', INPUT_TEXT_LENGTH + 1);
+            memset(mud->input_text_final, '\0', INPUT_TEXT_LENGTH + 1);
+
+            if (strlen(mud->change_password_new) >= 5) {
+                mud->show_change_password_step = PASSWORD_STEP_CONFIRM;
+            } else {
+                mud->show_change_password_step = PASSWORD_STEP_SHORT;
+            }
+        }
+    } else if (mud->show_change_password_step == PASSWORD_STEP_CONFIRM) {
+        surface_draw_string_centre(mud->surface,
+                                   "Enter password again to confirm", x, y,
+                                   FONT_BOLD_14, WHITE);
+
+        y += 25;
+
+        size_t current_length = strlen(mud->input_text_current);
+
+        for (size_t i = 0; i < current_length; i++) {
+            password_input[i] = 'X';
+        }
+
+        password_input[current_length] = '*';
+
+        surface_draw_string_centre(mud->surface, password_input, x, y,
+                                   FONT_BOLD_14, WHITE);
+
+        if (strlen(mud->input_text_final) > 0) {
+            if (strcasecmp(mud->input_text_final, mud->change_password_new) ==
+                0) {
+                mud->show_change_password_step = PASSWORD_STEP_FINISHED;
+
+                mudclient_change_password(mud, mud->change_password_old,
+                                          mud->change_password_new);
+            } else {
+                mud->show_change_password_step = PASSWORD_STEP_MISMATCH;
+            }
+        }
+    } else {
+        if (mud->show_change_password_step == PASSWORD_STEP_MISMATCH) {
+            surface_draw_string_centre(mud->surface, "Passwords do not match!",
+                                       x, y, FONT_BOLD_14, WHITE);
+
+            y += 25;
+
+            surface_draw_string_centre(mud->surface, "Press any key to close",
+                                       x, y, FONT_BOLD_14, WHITE);
+        } else if (mud->show_change_password_step == PASSWORD_STEP_FINISHED) {
+            surface_draw_string_centre(mud->surface,
+                                       "Ok, your request has been sent", x, y,
+                                       FONT_BOLD_14, WHITE);
+
+            y += 25;
+
+            surface_draw_string_centre(mud->surface, "Press any key to close",
+                                       x, y, FONT_BOLD_14, WHITE);
+        } else if (mud->show_change_password_step == 5) {
+            surface_draw_string_centre(mud->surface, "Password must be at", x,
+                                       y, FONT_BOLD_14, WHITE);
+
+            y += 25;
+
+            surface_draw_string_centre(mud->surface, "least 5 letters long", x,
+                                       y, FONT_BOLD_14, WHITE);
+        }
+    }
 }
 
 void mudclient_draw_ui_tab_options(mudclient *mud, int no_menus) {
@@ -173,40 +330,92 @@ void mudclient_draw_ui_tab_options(mudclient *mud, int no_menus) {
         y += OPTIONS_LINE_BREAK;
     }
 
-    if (!is_compact) {
-        surface_draw_string(mud->surface, "To change your contact details,",
-                            x, y, FONT_REGULAR_11, WHITE);
+    if (mud->options->account_management || !SECURITY_SHOWN) {
+        if (!is_compact) {
+            y += 5;
 
-        y += OPTIONS_LINE_BREAK;
+            if (SECURITY_SHOWN) {
+                surface_draw_string(mud->surface, "Security settings", x, y,
+                                    FONT_BOLD_12, BLACK);
+            }
 
-        surface_draw_string(mud->surface,
-                            "password, recovery questions, etc..", x, y,
-                            FONT_REGULAR_11, WHITE);
-
-        y += OPTIONS_LINE_BREAK;
-
-        surface_draw_string(mud->surface,
-                            "Please select 'account management'", x, y,
-                            FONT_REGULAR_11, WHITE);
-
-        y += OPTIONS_LINE_BREAK;
-
-        char *location = "";
-
-        if (mud->refer_id == 0) {
-            location = "from the runescape.com front page";
-        } else if (mud->refer_id == 1) {
-            location = "from the link below the gamewindow";
-        } else {
-            location = "from the runescape front webpage";
+            y += OPTIONS_LINE_BREAK;
         }
 
-        surface_draw_string(mud->surface, location, x, y, FONT_REGULAR_11,
-                            WHITE);
+        if (is_touch) {
+            y -= 1;
 
-        y += OPTIONS_LINE_BREAK + 5;
-    } else {
+            if (SECURITY_SHOWN) {
+                surface_draw_string(mud->surface, "Security settings", x, y,
+                                    FONT_BOLD_12, BLACK);
+            }
+
+            y += OPTIONS_LINE_BREAK - 3;
+        }
+
+        int text_colour = WHITE;
+
+        if (mud->mouse_x > x && mud->mouse_x < x + OPTIONS_WIDTH &&
+            mud->mouse_y > y - 12 && mud->mouse_y < y + 4) {
+            text_colour = YELLOW;
+        }
+
+        if (SECURITY_SHOWN) {
+            surface_draw_string(mud->surface, "Change password", x, y,
+                                FONT_BOLD_12, text_colour);
+        }
+
         y += OPTIONS_LINE_BREAK;
+
+        /*text_colour = WHITE;
+
+        if (mud->mouse_x > x && mud->mouse_x < x + OPTIONS_WIDTH &&
+            mud->mouse_y > y - 12 && mud->mouse_y < y + 4) {
+            text_colour = YELLOW;
+        }
+
+        surface_draw_string(mud->surface, "Change recovery questions", x, y,
+                            FONT_BOLD_12, text_colour);*/
+
+        if (!is_compact) {
+            y += OPTIONS_LINE_BREAK * 2;
+        }
+    } else {
+        if (!is_compact) {
+            surface_draw_string(mud->surface, "To change your contact details,",
+                                x, y, FONT_REGULAR_11, WHITE);
+
+            y += OPTIONS_LINE_BREAK;
+
+            surface_draw_string(mud->surface,
+                                "password, recovery questions, etc..", x, y,
+                                FONT_REGULAR_11, WHITE);
+
+            y += OPTIONS_LINE_BREAK;
+
+            surface_draw_string(mud->surface,
+                                "Please select 'account management'", x, y,
+                                FONT_REGULAR_11, WHITE);
+
+            y += OPTIONS_LINE_BREAK;
+
+            char *location = "";
+
+            if (mud->refer_id == 0) {
+                location = "from the runescape.com front page";
+            } else if (mud->refer_id == 1) {
+                location = "from the link below the gamewindow";
+            } else {
+                location = "from the runescape front webpage";
+            }
+
+            surface_draw_string(mud->surface, location, x, y, FONT_REGULAR_11,
+                                WHITE);
+
+            y += OPTIONS_LINE_BREAK + 5;
+        } else {
+            y += OPTIONS_LINE_BREAK;
+        }
     }
 
     if (!is_compact) {
@@ -377,6 +586,25 @@ void mudclient_draw_ui_tab_options(mudclient *mud, int no_menus) {
             y += OPTIONS_LINE_BREAK + 5;
         } else if (is_touch) {
             y += OPTIONS_LINE_BREAK - 4;
+        }
+
+        if (mud->options->account_management && SECURITY_SHOWN) {
+            if (mud->mouse_x > x && mud->mouse_x < x + OPTIONS_WIDTH &&
+                mud->mouse_y > y - 12 && mud->mouse_y < y + 4 &&
+                mud->mouse_button_click == 1) {
+                mud->show_change_password_step = PASSWORD_STEP_CURRENT;
+                mud->input_text_current[0] = '\0';
+                mud->input_text_final[0] = '\0';
+            }
+
+            /*if (mud->mouse_x > x && mud->mouse_x < x + OPTIONS_WIDTH &&
+                mud->mouse_y > y - 12 && mud->mouse_y < y + 4 &&
+                mud->mouse_button_click == 1) {
+                packet_stream_new_packet(mud->packet_stream,
+                                         CLIENT_RECOVER_SET_REQUEST);
+
+                packet_stream_send_packet(mud->packet_stream);
+            }*/
         }
 
         int has_changed_setting = 0;

@@ -174,7 +174,7 @@ class CodecDifferentialTest {
             List<Seen> a = new ArrayList<>(feed(theirs, login));
             List<Seen> b = new ArrayList<>(feed(mine, login));
             assertEquals(a, b, "the login");
-            mine.plain(Codecs.framing(family.family));
+            mine.plain(fastrsc.server.net.FrameReader.Framing.valueOf(Codecs.framing(family.family).name()));
             join(theirs, family.version());
             int at = login.length;
             while (at < bytes.length) {

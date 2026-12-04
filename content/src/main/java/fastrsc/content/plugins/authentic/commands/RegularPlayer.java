@@ -198,15 +198,14 @@ public final class RegularPlayer implements CommandTrigger {
 	}
 
 	/**
-	 * The account's {@code map_hidden}, an account key: written to the account at the next tick boundary, on every world,
-	 * and read by the world feed with the player's next sample.
+	 * The user's {@code map_hidden}: written to the user at the next tick boundary, on every world, and read by the world
+	 * feed with the player's next sample.
 	 */
 	private void setMapHidden(Player player, boolean hidden) {
+		player.setMapHidden(hidden);
 		if (hidden) {
-			player.getCache().store("map_hidden", true);
 			player.playerServerMessage(MessageType.QUEST, "You are now hidden from the world map.");
 		} else {
-			player.getCache().remove("map_hidden");
 			player.playerServerMessage(MessageType.QUEST, "You are now shown on the world map.");
 		}
 	}
@@ -724,9 +723,9 @@ public final class RegularPlayer implements CommandTrigger {
 			}
 			return;
 		}
-		if (player.getCache().hasKey("global_mute") && (player.getCache().getLong("global_mute") - player.getWorld().wallTime() > 0 || player.getCache().getLong("global_mute") == -1) && command.equals("g")) {
-			long globalMuteDelay = player.getCache().getLong("global_mute");
-			player.message(messagePrefix + "You are " + (globalMuteDelay == -1 ? "permanently muted" : "temporary muted for " + (int) ((player.getCache().getLong("global_mute") - player.getWorld().wallTime()) / 1000 / 60) + " minutes") + " from the ::g chat.");
+		if (player.isGlobalMuted() && command.equals("g")) {
+			long globalMuteDelay = player.getGlobalMuteExpires();
+			player.message(messagePrefix + "You are " + (globalMuteDelay == -1 ? "permanently muted" : "temporary muted for " + (int) ((globalMuteDelay - player.getWorld().wallTime()) / 1000 / 60) + " minutes") + " from the ::g chat.");
 			return;
 		}
 		long sayDelay = 0;

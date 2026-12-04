@@ -1,31 +1,22 @@
 import {decodeRow, type PoolKey, type WorldPoolMaps} from "./worldPools.ts";
 
 /**
- * The world's binary frames (live-map's `WorldWire`): a tick's changes to the players, NPCs and ground items, a step
- * in a bit of a bitmap and three of direction. A frame's head is its kind ({@link TICK}), its flags (1 full) and its
- * tick; then a section per class of {@link CLASSES}: the rows gone, the full records (rows new or replacing another's),
- * the steps and the patch records; then the chat lines. A row the page holds is named by its rank among the keys of
- * its class it held before the frame, ascending; a full record's row by its key; then (format 4) the teleport bubbles;
- * then (format 5) the live ticks timed and the memory read. A chat line's head marks (format 6) a line that reaches
- * none of the viewer's own characters, and one the players it was sent to follow. Format 7 adds the sections of the
- * scenery and boundaries that differ from the map's ({@link SCENERY}) after the memory, their ids nullable numbers.
- * Rows are kept in the columns of
- * live-map's JSON world delta, so a page reads them as it reads that delta's.
+ * The world's binary frames (live-map's `WorldWire`), of one format, {@link FORMAT}: a tick's changes to the players,
+ * NPCs and ground items, a step in a bit of a bitmap and three of direction. A frame's head is its kind ({@link TICK}),
+ * its flags (1 full) and its tick; then a section per class of {@link CLASSES}: the rows gone, the full records (rows new
+ * or replacing another's), the steps and the patch records; then the chat lines, the teleport bubbles, the live ticks
+ * timed and the memory read; then the sections of the scenery and boundaries that differ from the map's
+ * ({@link SCENERY}), their ids nullable numbers. A row the page holds is named by its rank among the keys of its class it
+ * held before the frame, ascending; a full record's row by its key. A chat line's head marks a line that reaches none
+ * of the viewer's own characters, and one the players it was sent to follow. Rows are kept in the columns of live-map's
+ * JSON world delta, so a page reads them as it reads that delta's.
  */
 
 /**
- * The newest format this page reads. A socket's first binary frame is a hello, its kind and then the format of every frame
- * after it as a varint, in every format; it is never deflated.
+ * The format this page reads. A socket's first binary frame is a hello, its kind and then its format as a varint; it is
+ * never deflated. A hello of any other format is refused.
  */
-export const FORMAT = 7;
-/** The format of a world feed's frames, which {@link applyWorldFrame} reads unless told another. */
-export const WORLD_FORMAT = 6;
-/**
- * The oldest format this page reads: 5 is 6 without a chat line's distant mark and receivers, 4 is 5 without the ticks'
- * times, 3 is 4 without the teleport bubbles and 2 is 3 without the worn items, so a service not yet upgraded still
- * serves it.
- */
-export const OLDEST_FORMAT = 2;
+export const FORMAT = 8;
 
 export const HELLO = 1;
 export const TICK = 2;
@@ -34,7 +25,7 @@ export const DEFLATED = 3;
 
 /** The classes of a frame in its order, as the page's pools name them. */
 const CLASSES: PoolKey[] = ["players", "npcs", "groundItems"];
-/** The scenery's classes (format 7 on), after the memory, as the page's pools name them. */
+/** The scenery's classes, after the memory, as the page's pools name them. */
 const SCENERY: PoolKey[] = ["objects", "wallObjects"];
 const ALL_POOLS: PoolKey[] = ["npcs", "players", "objects", "wallObjects", "groundItems"];
 
@@ -72,8 +63,7 @@ const CHAT_HEARD = 1 << 5;
 
 /**
  * A chat line of a frame: its speaker's player key, -1 for none; its number and when it was read, epoch ms; whether it
- * reaches none of the viewer's own characters, and the keys of the players it was sent to, when a frame says (format 6;
- * null before).
+ * reaches none of the viewer's own characters, and the keys of the players it was sent to, empty for none.
  */
 export interface WireChat {
     kind: string;
@@ -84,7 +74,7 @@ export interface WireChat {
     seq: number;
     at: number;
     distant: boolean;
-    heard: number[] | null;
+    heard: number[];
 }
 
 /**
@@ -133,7 +123,7 @@ export interface WireTick {
     changed: PoolKey[];
     chat: WireChat[];
     bubbles: WireBubble[];
-    /** Format 5 on; a seed's hold the last minute or so. */
+    /** A seed's hold the last minute or so. */
     ticks: WireTickTime[];
     memory: WireMemory[];
 }
@@ -148,7 +138,7 @@ export class UnknownFormat extends Error {
         super(
             format === null
                 ? "the service sent a world frame before its hello"
-                : `the service sends format ${format}; this page reads formats ${OLDEST_FORMAT} to ${FORMAT}`,
+                : `the service sends format ${format}; this page reads format ${FORMAT} only`,
         );
         this.name = "UnknownFormat";
         this.format = format;
@@ -156,7 +146,7 @@ export class UnknownFormat extends Error {
 }
 
 /**
- * One socket's binary frames: the first must be a hello of {@link OLDEST_FORMAT} to {@link FORMAT}, which is checked before anything else of the
+ * One socket's binary frames: the first must be a hello of {@link FORMAT}, which is checked before anything else of the
  * frames is read; each after it is a tick for {@link applyWorldFrame}. Throws {@link UnknownFormat} for a socket of
  * another format.
  */
@@ -164,9 +154,7 @@ export class WorldSocket {
     private greeted = false;
     /** The world of the last hello: the world the frames after it are of. */
     world: number | null = null;
-    /** The format of the last hello: the format the frames after it are of. */
-    format = FORMAT;
-    /** The game tick's ms the last hello named; null when it does not say (format 4 and before). */
+    /** The game tick's ms the last hello named; null for unknown (0). */
     tickMs: number | null = null;
 
     /** The frame `data` holds, inflated; null for the socket's hello. */
@@ -175,14 +163,13 @@ export class WorldSocket {
         if (b[0] === HELLO) {
             const hello = new In(b.subarray(1));
             const format = hello.uvarint();
-            if (format < OLDEST_FORMAT || format > FORMAT) throw new UnknownFormat(format);
-            this.format = format;
+            if (format !== FORMAT) throw new UnknownFormat(format);
             this.world = hello.uvarint();
             const table: string[] = [];
             hello.nstring(table);
             hello.nstring(table);
             hello.uvarint();
-            const tickMs = format >= 5 ? hello.uvarint() : 0;
+            const tickMs = hello.uvarint();
             this.tickMs = tickMs > 0 ? tickMs : null;
             this.greeted = true;
             return null;
@@ -518,11 +505,11 @@ function section(inp: In, pool: Pool, tick: number, nintIds = false): Section {
 
 /**
  * Applies one binary tick frame to the page's pools, as `applyWorldDelta` applies a JSON one: the rows gone, then the
- * full records, then the steps and patches, then the chat's lines over heads, each row also decoded to its entity; a
- * frame of `format` 4 or later then holds its teleport bubbles, and of 5 or later its ticks timed and memory read. Throws on a frame that does not read; the pools may
- * then hold part of it, and the page waits for the next seed.
+ * full records, then the steps and patches, then the chat's lines over heads, then the scenery, each row also decoded
+ * to its entity. Throws on a frame that does not read; the pools may then hold part of it, and the page waits for the
+ * next seed.
  */
-export function applyWorldFrame(maps: WorldPoolMaps, frame: ArrayBuffer | Uint8Array, format = WORLD_FORMAT): WireTick {
+export function applyWorldFrame(maps: WorldPoolMaps, frame: ArrayBuffer | Uint8Array): WireTick {
     const inp = new In(frame instanceof Uint8Array ? frame : new Uint8Array(frame));
     const kind = inp.u8();
     if (kind !== TICK) throw new Error(`not a tick frame: ${kind}`);
@@ -547,26 +534,23 @@ export function applyWorldFrame(maps: WorldPoolMaps, frame: ArrayBuffer | Uint8A
         const table: string[] = [];
         for (let i = 0; i < lines; i++) {
             const head = inp.u8();
-            if (head >= (format >= 6 ? 64 : 16)) throw new Error(`no such chat head: ${head}`);
+            if (head >= 64) throw new Error(`no such chat head: ${head}`);
             if (seq > 0 && i > 0) seq += 1 + inp.uvarint();
             let from = head & CHAT_FROM_SPEAKER ? null : inp.nstring(table);
             const index = inp.nint() ?? -1;
             const to = inp.nstring(table);
             const text = inp.nstring(table) ?? "";
-            let heard: number[] | null = null;
-            if (format >= 6) {
-                heard = [];
-                if (head & CHAT_HEARD) {
-                    const n = inp.uvarint();
-                    if (n > inp.b.length - inp.at)
-                        throw new Error(`${n} players a line went to in ${inp.b.length - inp.at} bytes`);
-                    let last = 0;
-                    for (let h = 0; h < n; h++) {
-                        const gap = inp.uvarint();
-                        if (gap === 0 && h > 0) throw new Error("the players a line went to out of order");
-                        last += gap;
-                        heard.push(last);
-                    }
+            const heard: number[] = [];
+            if (head & CHAT_HEARD) {
+                const n = inp.uvarint();
+                if (n > inp.b.length - inp.at)
+                    throw new Error(`${n} players a line went to in ${inp.b.length - inp.at} bytes`);
+                let last = 0;
+                for (let h = 0; h < n; h++) {
+                    const gap = inp.uvarint();
+                    if (gap === 0 && h > 0) throw new Error("the players a line went to out of order");
+                    last += gap;
+                    heard.push(last);
                 }
             }
             if (head & (CHAT_FROM_SPEAKER | CHAT_OVERHEAD)) {
@@ -596,59 +580,55 @@ export function applyWorldFrame(maps: WorldPoolMaps, frame: ArrayBuffer | Uint8A
         }
     }
     const bubbles: WireBubble[] = [];
-    if (format >= 4) {
-        const n = inp.uvarint();
-        if (n > inp.b.length - inp.at) throw new Error(`${n} bubbles in ${inp.b.length - inp.at} bytes`);
-        for (let i = 0; i < n; i++) {
-            bubbles.push({
-                x: inp.uvarint(),
-                z: inp.uvarint(),
-                kind: inp.uvarint(),
-                flags: inp.uvarint(),
-                aboutX: inp.uvarint(),
-                aboutZ: inp.uvarint(),
-            });
-        }
+    const nb = inp.uvarint();
+    if (nb > inp.b.length - inp.at) throw new Error(`${nb} bubbles in ${inp.b.length - inp.at} bytes`);
+    for (let i = 0; i < nb; i++) {
+        bubbles.push({
+            x: inp.uvarint(),
+            z: inp.uvarint(),
+            kind: inp.uvarint(),
+            flags: inp.uvarint(),
+            aboutX: inp.uvarint(),
+            aboutZ: inp.uvarint(),
+        });
     }
     const ticks: WireTickTime[] = [];
-    const memory: WireMemory[] = [];
-    if (format >= 5) {
-        const n = inp.uvarint();
-        if (n > inp.b.length - inp.at) throw new Error(`${n} ticks in ${inp.b.length - inp.at} bytes`);
-        for (let i = 0; i < n; i++) {
-            const at = tick - inp.uvarint();
-            const micros = inp.uvarint();
-            const lateMicros = inp.uvarint();
-            const kib = inp.uvarint();
-            const players = inp.uvarint();
-            ticks.push({
-                tick: at,
-                micros,
-                lateMicros,
-                allocatedKib: kib === 0 ? null : kib - 1,
-                players: players === 0 ? null : players - 1,
-            });
-        }
-        const m = inp.uvarint();
-        if (m > inp.b.length - inp.at) throw new Error(`${m} memory records in ${inp.b.length - inp.at} bytes`);
-        for (let i = 0; i < m; i++) {
-            const at = tick - inp.uvarint();
-            const usedKib = inp.uvarint();
-            const committedKib = inp.uvarint();
-            const collections = inp.uvarint();
-            const pausedMs = inp.uvarint();
-            const last = inp.uvarint();
-            memory.push({
-                tick: at,
-                usedKib,
-                committedKib,
-                collections,
-                pausedMs,
-                lastPauseMs: last === 0 ? null : last - 1,
-            });
-        }
+    const nt = inp.uvarint();
+    if (nt > inp.b.length - inp.at) throw new Error(`${nt} ticks in ${inp.b.length - inp.at} bytes`);
+    for (let i = 0; i < nt; i++) {
+        const at = tick - inp.uvarint();
+        const micros = inp.uvarint();
+        const lateMicros = inp.uvarint();
+        const kib = inp.uvarint();
+        const players = inp.uvarint();
+        ticks.push({
+            tick: at,
+            micros,
+            lateMicros,
+            allocatedKib: kib === 0 ? null : kib - 1,
+            players: players === 0 ? null : players - 1,
+        });
     }
-    const scenery = format >= 7 ? SCENERY.map((cls) => section(inp, maps[cls], tick, true)) : [];
+    const memory: WireMemory[] = [];
+    const nm = inp.uvarint();
+    if (nm > inp.b.length - inp.at) throw new Error(`${nm} memory records in ${inp.b.length - inp.at} bytes`);
+    for (let i = 0; i < nm; i++) {
+        const at = tick - inp.uvarint();
+        const usedKib = inp.uvarint();
+        const committedKib = inp.uvarint();
+        const collections = inp.uvarint();
+        const pausedMs = inp.uvarint();
+        const last = inp.uvarint();
+        memory.push({
+            tick: at,
+            usedKib,
+            committedKib,
+            collections,
+            pausedMs,
+            lastPauseMs: last === 0 ? null : last - 1,
+        });
+    }
+    const scenery = SCENERY.map((cls) => section(inp, maps[cls], tick, true));
     if (!inp.done()) throw new Error("bytes after the frame");
     CLASSES.forEach((cls, i) => {
         maps[cls].keys = sections[i].after();

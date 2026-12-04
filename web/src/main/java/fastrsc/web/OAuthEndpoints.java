@@ -32,8 +32,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Signing in with a provider ({@link SiteSettings}, Discord): {@code GET /api/auth/oauth/<provider>/start?return=<path>}
  * sends the browser to the provider to grant {@code identify}, and {@code GET /api/auth/oauth/<provider>/callback} takes
- * it back, its first sign-in making the user ({@link Users#signIn}), and starts a website session as the password login
- * does (the session cookie, the request's own session ended, a new token every time), then sends the browser to the
+ * it back, its first sign-in making the user ({@link Users#signIn}), and starts a website session (the session cookie,
+ * the request's own session ended, a new token every time), then sends the browser to the
  * path it began on. Every outcome is a redirect to a path of the site, the callback's with {@code login=<outcome>}
  * added: {@code ok}, {@code denied} (the person refused the grant), {@code expired} (a state no sign-in of this
  * browser's holds: never begun, used before, older than ten minutes, begun before a restart), {@code failed} (the

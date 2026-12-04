@@ -38,7 +38,7 @@ class WorldFeedDetailsTest {
     void boot() throws Exception {
         world = TestWorld.of("uranium.conf");
         world.populate();
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), log::add);
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), log::add);
         recorder = feed.recorder(world);
     }
 
@@ -308,8 +308,10 @@ class WorldFeedDetailsTest {
         assertEquals(List.of("details", "tick", "details"), f.stream().map(m -> m.get("e")).toList());
         assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), records(f.subList(0, 1)),
                 "what the sample before left, at once");
-        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 26, 0)), List.of()), record(1, "Bravo", List.of(), List.of())),
-                records(f.subList(2, 3)), "the waiting sample's change, and the login it brought");
+        Map<String, Object> changed = record(0, "Alpha", List.of(item(COINS, 26, 0)), List.of());
+        changed.remove("bank");
+        assertEquals(List.of(changed, record(1, "Bravo", List.of(), List.of())),
+                records(f.subList(2, 3)), "the waiting sample's change alone, and the login it brought whole");
     }
 
     /**
@@ -359,23 +361,21 @@ class WorldFeedDetailsTest {
     }
 
     /**
-     * A reader of format 8 is sent only the list a sample changed, and fills the other from its last record; one of
-     * format 7 is sent both. A reader that begins to watch, or takes a full snapshot, is sent both.
+     * A binary reader is sent only the list a sample changed, and fills the other from its last record; a JSON reader
+     * is sent the same. A reader that begins to watch, or takes a full snapshot, is sent both.
      */
     @Test
-    void format8SendsTheChangedListAlone() {
+    @SuppressWarnings("unchecked")
+    void aDetailsRecordCarriesTheChangedListAlone() {
         Player a = join("Alpha", 0, 120, 648);
         a.inventory.add(new Item(COINS, 25, false, false));
         a.bank.add(new Item(BRONZE_ARROWS, 300, false, false));
         WorldFeed.Reader json = feed.subscribe(64);
-        WorldFeed.Reader eight = feed.subscribe(64, true);
-        WorldFeed.Reader seven = feed.subscribe(64, true, FeedWire.FORMAT_SCENERY);
-        for (WorldFeed.Reader r : List.of(json, eight, seven)) {
+        WorldFeed.Reader binary = feed.subscribe(64, true);
+        for (WorldFeed.Reader r : List.of(json, binary)) {
             feed.watch(r, new int[] {0});
         }
-        FeedBinary read8 = new FeedBinary();
-        FeedBinary read7 = new FeedBinary();
-        read7.apply(feed.binaryHello(FeedWire.FORMAT_SCENERY));
+        FeedBinary read = new FeedBinary();
         List<Map<String, Object>> fromJson = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             if (i == 1 || i == 2) {
@@ -386,18 +386,17 @@ class WorldFeedDetailsTest {
             }
             sample();
             fromJson.addAll(details(frames(json)));
-            for (byte[] f; (f = eight.frames.poll()) != null; ) {
-                read8.apply(f);
-            }
-            for (byte[] f; (f = seven.frames.poll()) != null; ) {
-                read7.apply(f);
+            for (byte[] f; (f = binary.frames.poll()) != null; ) {
+                read.apply(f);
             }
         }
         assertEquals(4, fromJson.size(), "the first copy, two inventory changes, the bank's");
-        assertEquals(fromJson, read8.details, "filled in, format 8 says what the JSON lines do");
-        assertEquals(fromJson, read7.details);
-        assertEquals(3, read8.listsLeftOut, "the bank twice, then the inventory");
-        assertEquals(0, read7.listsLeftOut);
+        assertEquals(List.of(List.of("inv", "bank"), List.of("inv"), List.of("inv"), List.of("bank")),
+                fromJson.stream().map(d -> ((List<Map<String, Object>>) d.get("players")).getFirst().keySet().stream()
+                        .filter(k -> k.equals("inv") || k.equals("bank")).toList()).toList(),
+                "a JSON record leaves out the list its sample did not change");
+        assertEquals(3, read.listsLeftOut, "the bank twice, then the inventory");
+        assertEquals(fromJson.size(), read.details.size());
     }
 
     /**
@@ -411,7 +410,7 @@ class WorldFeedDetailsTest {
 
     private List<Object> watchedWalk(boolean watched) throws Exception {
         GameWorld w = TestWorld.of("uranium.conf");
-        WorldFeed f = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), log::add);
+        WorldFeed f = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), log::add);
         FeedRecorder rec = f.recorder(w);
         w.feed = rec;
         Player a = TestWorld.player(w, "Alpha", 0, 120, 648);

@@ -5,6 +5,7 @@ import bot.ocrlib.OCRType;
 import bot.ui.components.ComboBoxPanel;
 import bot.ui.components.CustomCheckBox;
 import bot.ui.components.TextFieldPanel;
+import bot.ui.components.models.TextFieldPanelType;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -16,7 +17,7 @@ import javax.swing.*;
 import utils.Extractor;
 
 public class AccountTab extends AbstractBaseTab {
-  public TextFieldPanel username, ocrServer;
+  public TextFieldPanel username, password, ocrServer;
   public ComboBoxPanel initChoice, serverIpChoice, ocrChoice;
   public CustomCheckBox autoLogin, sideBar, logWindow, debug, helpMenu, showVersion;
   public JLabel portIcon;
@@ -31,6 +32,9 @@ public class AccountTab extends AbstractBaseTab {
   public void initializeComponents() {
     Component[] comps = {
       username = new TextFieldPanel("Username:", "The account's username"),
+      password =
+          new TextFieldPanel(
+              null, "Password:", "The account's password", TextFieldPanelType.PASSWORD, null),
       serverIpChoice =
           new ComboBoxPanel(
               "Game Server Address:",
@@ -116,6 +120,13 @@ public class AccountTab extends AbstractBaseTab {
     sl.putConstraint(SpringLayout.WEST, username, 4, SpringLayout.WEST, this);
     sl.putConstraint(SpringLayout.EAST, username, compWidth, SpringLayout.WEST, username);
 
+    sl.putConstraint(SpringLayout.NORTH, password, 4, SpringLayout.SOUTH, username);
+    sl.putConstraint(SpringLayout.WEST, password, 0, SpringLayout.WEST, username);
+    sl.putConstraint(SpringLayout.EAST, password, 0, SpringLayout.EAST, username);
+    sl.putConstraint(SpringLayout.HEIGHT, password, 0, SpringLayout.HEIGHT, username);
+
+    // the password hidden, the launcher's machine token, kept in the file as loaded
+    password.setVisible(false);
     sl.putConstraint(SpringLayout.NORTH, serverIpChoice, 4, SpringLayout.SOUTH, username);
     sl.putConstraint(
         SpringLayout.SOUTH, serverIpChoice, compHeight, SpringLayout.NORTH, serverIpChoice);
@@ -178,6 +189,7 @@ public class AccountTab extends AbstractBaseTab {
   @Override
   public void loadSettings(Properties p) {
     username.setText(getMigratedProperty(p, "account-name", "username", ""));
+    password.setText(getMigratedProperty(p, "account-password", "password", ""));
 
     try {
       customIp = getMigratedProperty(p, "account-server-custom-address", "custom-ip", "localhost");
@@ -217,6 +229,7 @@ public class AccountTab extends AbstractBaseTab {
   @Override
   public void setDefaultValues() {
     username.setText("");
+    password.setText("");
     initChoice.setSelectedIndex(0);
     serverIpChoice.setSelectedIndex(0);
     ocrChoice.setSelectedIndex(0);

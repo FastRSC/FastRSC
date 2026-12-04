@@ -60,7 +60,7 @@ jobs:
           go-version: "1.23"
           cache: false
       # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS, IdleRSC and
-      # the launcher's jar, which runs on any Java 17 or later; and Plutonium for every system, as Go cross-builds it.
+      # the launcher's jar, which runs on any Java 26 or later; and Plutonium for every system, as Go cross-builds it.
       - name: Build
         run: |
           tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
@@ -268,7 +268,7 @@ jobs:
           - **Windows:** [installer]($at/fastrsc-launcher-windows-x64.exe) · [zip]($at/fastrsc-launcher-windows-x64.zip)
           - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
           - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
-          - **Any system with Java 17 or later:** [jar]($at/fastrsc-launcher.jar)
+          - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
 
           EOF
           gh release create "$TAG" dist/* --repo "$REPO" --draft --target "$GITHUB_SHA" --title "$TAG" \

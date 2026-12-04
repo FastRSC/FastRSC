@@ -50,7 +50,7 @@ class ClaimRaceTest {
     }
 
     private PgCharacterStore world(int number) {
-        WorldNode node = deployment.register(number, "W" + number, Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(number, "W" + number, Fixtures.RADIUM, false);
         nodes.add(node);
         PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 2);
         stores.add(store);
@@ -96,7 +96,7 @@ class ClaimRaceTest {
             }
             assertTrue(winner != null, "round " + round + ": no grant");
             assertEquals(1, got.stream().filter(Optional::isPresent).count(), "round " + round + ": one claim granted");
-            assertEquals(round, Pg.one(url, "SELECT epoch FROM sessions"));
+            assertEquals(round, Pg.one(url, "SELECT epoch FROM game_sessions"));
             winner.saveAndRelease(Fixtures.played(won, round)).join();
         }
     }
@@ -122,8 +122,8 @@ class ClaimRaceTest {
     void on_three_worlds_in_three_jvms(@TempDir Path dir) throws Exception {
         PgCharacterStore one = world(1);
         one.create(Fixtures.registration("Alice", "pw")).join();
-        try (ChildWorld two = new ChildWorld(url, 2, "W2", Fixtures.AUTHENTIC, dir.resolve("two.err"));
-                ChildWorld three = new ChildWorld(url, 3, "W3", Fixtures.AUTHENTIC, dir.resolve("three.err"))) {
+        try (ChildWorld two = new ChildWorld(url, 2, "W2", Fixtures.RADIUM, dir.resolve("two.err"));
+                ChildWorld three = new ChildWorld(url, 3, "W3", Fixtures.RADIUM, dir.resolve("three.err"))) {
             List<ChildWorld> children = List.of(two, three);
             for (int round = 1; round <= ROUNDS; round++) {
                 CharacterRow loaded = one.load("Alice").join().orElseThrow();
@@ -138,7 +138,7 @@ class ClaimRaceTest {
                 List<Boolean> granted = new ArrayList<>(List.of(mine.isPresent()));
                 claims.forEach(f -> granted.add(f.join()));
                 assertEquals(1, granted.stream().filter(g -> g).count(), "round " + round + ": " + granted);
-                assertEquals(round, Pg.one(url, "SELECT epoch FROM sessions"));
+                assertEquals(round, Pg.one(url, "SELECT epoch FROM game_sessions"));
                 if (mine.isPresent()) {
                     one.saveAndRelease(Fixtures.played(mine.get(), round)).join();
                 } else {

@@ -60,7 +60,7 @@ class PartitionsTest {
         }
         // The login history's months are the wall clock's, the day's: 2026-11 and the month after, but for those the
         // migration made, the database's this month and next.
-        for (String table : List.of("login_sessions", "login_refusals")) {
+        for (String table : List.of("game_session_log", "login_refusals")) {
             for (String m : List.of("202611", "202612")) {
                 if (!months.contains(m)) {
                     made.add(table + "_" + m);
@@ -137,7 +137,7 @@ class PartitionsTest {
     /** {@code login_history_retention_days}: a month of the login history is dropped once its every row is that old. */
     @Test
     void a_login_history_retention_drops_the_months_past_it() throws Exception {
-        for (String t : List.of("login_sessions", "login_refusals")) {
+        for (String t : List.of("game_session_log", "login_refusals")) {
             for (String m : List.of("2026-01", "2026-05")) {
                 java.time.YearMonth ym = java.time.YearMonth.parse(m);
                 Pg.exec(url, "CREATE TABLE " + t + "_" + m.replace("-", "") + " PARTITION OF " + t + " FOR VALUES FROM ("
@@ -149,9 +149,9 @@ class PartitionsTest {
         Pg.exec(url, "INSERT INTO staff_actions (world, action, detail) VALUES (1, 'test', '{}')");
 
         Partitions.Pass p = Partitions.upkeep(db, D * DAY + NOON, OptionalInt.empty(), OptionalInt.of(200), lines::add);
-        assertEquals(List.of("login_refusals_202601", "login_sessions_202601"), p.dropped().stream().sorted().toList(),
+        assertEquals(List.of("game_session_log_202601", "login_refusals_202601"), p.dropped().stream().sorted().toList(),
                 "January's every row is more than 200 days old; May's last day is not");
-        assertTrue(partitions("login_sessions").contains("login_sessions_202605"));
+        assertTrue(partitions("game_session_log").contains("game_session_log_202605"));
         assertTrue(partitions("login_refusals").contains("login_refusals_202605"));
         assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions"), "staff rows are kept whatever the retention");
         assertEquals(List.of(), lines);
@@ -161,7 +161,7 @@ class PartitionsTest {
     @Test
     void a_row_before_any_day_partition_lands_in_the_default_and_is_not_refused() throws Exception {
         try (Deployment deployment = Fixtures.pg(url, "partitions store", Endpoint.Mode.STEPPED);
-                WorldNode node = deployment.register(3, "Three", Fixtures.AUTHENTIC, false)) {
+                WorldNode node = deployment.register(3, "Three", Fixtures.RADIUM, false)) {
             PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1);
             try {
                 store.gameLogs().write(List.of(GameLogRow.of(GameLogRow.Table.CHAT_LOGS, D * DAY + NOON, 0, 0, "Alice", "early")));
@@ -203,7 +203,7 @@ class PartitionsTest {
     @Test
     void a_live_heartbeat_keeps_the_partitions() throws Exception {
         try (Deployment deployment = Fixtures.pg(url, "partitions beat", Endpoint.Mode.STEPPED);
-                WorldNode node = deployment.register(3, "Three", Fixtures.AUTHENTIC, false)) {
+                WorldNode node = deployment.register(3, "Three", Fixtures.RADIUM, false)) {
             node.log(lines::add);
             node.startHeartbeat(Duration.ofMillis(100));
             node.wallClock(() -> (D * DAY + NOON) * 1000);
@@ -327,8 +327,8 @@ class PartitionsTest {
     @Test
     void the_retention_is_unset_by_default_and_a_day_at_least() throws Exception {
         java.util.Properties p = new java.util.Properties();
-        p.putAll(java.util.Map.of("database.url", "jdbc:postgresql://localhost/x", "database.user", "x", "realms", "authentic",
-                "world.1.name", "One", "world.1.realm", "authentic", "world.1.data_root", "/srv", "world.1.conf", "a.conf"));
+        p.putAll(java.util.Map.of("database.url", "jdbc:postgresql://localhost/x", "database.user", "x", "realms", "radium",
+                "world.1.name", "One", "world.1.realm", "radium", "world.1.data_root", "/srv", "world.1.conf", "a.conf"));
         java.nio.file.Path base = java.nio.file.Path.of("/");
         assertEquals(OptionalInt.empty(), DeploymentConfig.of(p, base).gameLogRetentionDays());
         p.setProperty("game_log_retention_days", " 90 ");

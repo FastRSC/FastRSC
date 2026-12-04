@@ -120,6 +120,14 @@ public interface WorldHost {
         return "world";
     }
 
+    /**
+     * The bot transports the host's worlds share, one a realm, so a JVM's worlds of a realm are served by one link
+     * (docs/launcher-tunnel.md §6); null for a world that serves its own.
+     */
+    default fastrsc.server.net.BotTransport.Shared botTransports() {
+        return null;
+    }
+
     /** Lets go of what the host opened for the world, once the world has stopped and its store is closed. */
     default void close() {}
 

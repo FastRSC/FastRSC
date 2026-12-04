@@ -25,8 +25,8 @@ import org.jspecify.annotations.Nullable;
  *       {@code admin.max_export_bytes};
  *   <li>the admin API's HTTP surface ({@link AdminApi}), off unless {@code admin.bind} is set: then on that loopback
  *       address and {@code admin.port}, behind {@code admin.secret_file}, for scripts and {@code curl};
- *   <li>sign-up and sign-in, each under {@code site.} ({@link SiteSettings}): the public URL, the providers (Discord)
- *       and whether the website still takes an account's name and the game password.
+ *   <li>sign-up and sign-in, each under {@code site.} ({@link SiteSettings}): the public URL and the providers
+ *       (Discord).
  * </ul>
  *
  * Each realm's {@code max_players} ({@link WorldCapacity}) is its first world's conf's, as the realm's other rules are.
@@ -84,7 +84,7 @@ record WebSettings(
         return new WebSettings(
                 file.toAbsolutePath(),
                 mapSettings,
-                AdminApi.Settings.mapPolicy(all).withPasswordLogins(site.passwordLogin()),
+                AdminApi.Settings.mapPolicy(all),
                 AdminApi.Settings.scratch(all, base),
                 http,
                 site,

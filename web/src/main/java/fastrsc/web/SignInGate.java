@@ -72,7 +72,9 @@ final class SignInGate extends OncePerRequestFilter {
         }
         String path = path(request);
         String q = request.getQueryString();
-        String back = OAuthEndpoints.safe((path.equals(FRAME) ? SiteBoot.CLIENT : path) + (q == null ? "" : "?" + q));
+        // The path as the request spelled it: a name's space stays %20, which a return path may hold.
+        String asked = request.getRequestURI().substring(request.getContextPath().length());
+        String back = OAuthEndpoints.safe((path.equals(FRAME) ? SiteBoot.CLIENT : asked) + (q == null ? "" : "?" + q));
         response.setStatus(302);
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         response.setHeader(HttpHeaders.LOCATION, "/login?return=" + URLEncoder.encode(back, StandardCharsets.UTF_8));

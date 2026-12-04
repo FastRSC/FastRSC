@@ -55,7 +55,7 @@ class ImportedCharacterTest {
                 "INSERT INTO player_cache (playerID, type, `key`, value) VALUES (1, 2, 'setting_block_global_friend', 'false')");
 
         Properties props = Deployed.properties(url, root, dir, 1);
-        props.setProperty("import.uranium", "authentic");
+        props.setProperty("import.uranium", "radium");
         Path config = dir.resolve("deployment.properties");
         try (Writer w = Files.newBufferedWriter(config)) {
             props.store(w, "the deployment the import goes into");
@@ -71,7 +71,7 @@ class ImportedCharacterTest {
             System.setOut(out);
         }
         String report = shown.toString(StandardCharsets.UTF_8);
-        assertTrue(report.contains("Uranium#1 " + NAME + ": imported into authentic"), report);
+        assertTrue(report.contains("Uranium#1 " + NAME + ": imported into radium"), report);
 
         try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1))) {
             int port = worlds.worlds().getFirst().server().port();

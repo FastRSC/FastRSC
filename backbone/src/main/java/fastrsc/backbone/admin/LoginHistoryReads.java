@@ -111,7 +111,7 @@ public final class LoginHistoryReads {
             + " s.login_y, s.login_combat, s.login_total, s.login_coins, s.login_wealth, s.login_played_ms, s.logout_ms,"
             + " s.logout_reason, s.logout_detail, s.logout_estimated, s.logout_x, s.logout_y, s.logout_combat, s.logout_total,"
             + " s.logout_coins, s.logout_wealth, s.logout_played_ms, s.user_id"
-            + " FROM login_sessions s LEFT JOIN accounts a ON a.id = s.account_id LEFT JOIN realms r ON r.id = s.realm";
+            + " FROM game_session_log s LEFT JOIN accounts a ON a.id = s.account_id LEFT JOIN realms r ON r.id = s.realm";
     private static final String ORDER = " ORDER BY s.login_ms DESC, s.instance DESC, s.seq DESC LIMIT ?";
 
     /** Sessions as {@code f} filters them, a page of {@code limit} from {@code before}. */
@@ -219,7 +219,7 @@ public final class LoginHistoryReads {
             bounds(where, args, from, to);
             args.add(limit);
             List<Map<String, Object>> out = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT s.ip, count(*), min(s.login_ms), max(s.login_ms) FROM login_sessions s"
+            try (PreparedStatement p = c.prepareStatement("SELECT s.ip, count(*), min(s.login_ms), max(s.login_ms) FROM game_session_log s"
                     + where + " GROUP BY s.ip ORDER BY max(s.login_ms) DESC, s.ip LIMIT ?")) {
                 bind(p, args);
                 try (ResultSet rs = p.executeQuery()) {
@@ -249,7 +249,7 @@ public final class LoginHistoryReads {
             args.add(limit);
             List<Map<String, Object>> out = new ArrayList<>();
             try (PreparedStatement p = c.prepareStatement("SELECT s.account_id, a.username, count(*), min(s.login_ms), max(s.login_ms),"
-                    + " array_agg(DISTINCT s.ip ORDER BY s.ip) FROM login_sessions s LEFT JOIN accounts a ON a.id = s.account_id" + where
+                    + " array_agg(DISTINCT s.ip ORDER BY s.ip) FROM game_session_log s LEFT JOIN accounts a ON a.id = s.account_id" + where
                     + " GROUP BY s.account_id, a.username ORDER BY max(s.login_ms) DESC, s.account_id LIMIT ?")) {
                 bind(p, args);
                 try (ResultSet rs = p.executeQuery()) {

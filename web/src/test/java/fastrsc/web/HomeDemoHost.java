@@ -27,7 +27,7 @@ import openrsc.mapbake.BakedTree;
 /**
  * The home page over a scratch database with something to show, for a look at it in a browser: two realms of real bakes,
  * the database's realms named as the map's, their worlds fed by {@code e2e/fakes.py} (one a port, started apart);
- * a Discord login ({@link FakeProvider}) beside the password login; {@link E2eHost#PLAYER}'s user, a Discord login linked, holding {@code
+ * a Discord login ({@link FakeProvider}), whose authorization page grants as {@link E2eHost#PLAYER}; that player's user, the Discord login linked, holding {@code
  * --accounts} accounts with a character in each realm, some online, each with a session in the login history; and a few
  * other players for the hiscores. Runs until stopped.
  *
@@ -133,6 +133,7 @@ final class HomeDemoHost {
             c.commit();
         }
         users.link(null, user, "discord", "100000000000000001", false);
+        provider.offer(E2eHost.PLAYER, "100000000000000001");
         try (Connection c = operator.deployment().db().connection(); Statement s = c.createStatement()) {
             s.execute("UPDATE user_logins SET username = 'wren', display_name = 'Wren' WHERE user_id = " + user);
             c.commit();
@@ -211,7 +212,7 @@ final class HomeDemoHost {
             }
             stopped.countDown();
         }));
-        System.out.println("home demo ready: http://127.0.0.1:" + listen + "/; " + E2eHost.PLAYER + " / " + WebFixture.PASSWORD
+        System.out.println("home demo ready: http://127.0.0.1:" + listen + "/; " + E2eHost.PLAYER + ", signed in with Discord,"
                 + " holds " + mine.size() + " accounts");
         stopped.await();
     }
@@ -282,12 +283,12 @@ final class HomeDemoHost {
         int x = 100 + rng.nextInt(200);
         int y = 450 + rng.nextInt(220);
         long id;
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO characters (account_id, realm, created_ws, creation_ip,"
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO characters (account_id, realm,"
                 + " last_login_ws, last_ip, hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male,"
                 + " block_chat, block_private, block_trade, block_duel, camera_auto, one_mouse, sound_off, iron_mode, cache_key,"
                 + " cache_type, cache_value, quest_id, quest_stage, kill_npc, kill_count, eq_slot, eq_item, eq_amount, eq_noted,"
                 + " inv_item, inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp, quest_points, pk_kills, pk_deaths,"
-                + " npc_kills, combat_style, fatigue, x, y, holder) SELECT a.id, ?, 1700000000, '0.0.0.0', ?, '0.0.0.0', 2, 8, 14,"
+                + " npc_kills, combat_style, fatigue, x, y, holder) SELECT a.id, ?, ?, '0.0.0.0', 2, 8, 14,"
                 + " 0, 1, 2, true, 0, 0, 0, 0, false, false, false, ?, '{}', '{}', '{}', '{}', '{}', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
                 + " ?, ?, ?, ?, 0, 0, ?, 0, ?, ?, ?, ? FROM accounts a WHERE a.username = ? RETURNING id")) {
             int n = 1;
@@ -337,7 +338,7 @@ final class HomeDemoHost {
             p.executeUpdate();
         }
         if (online) {
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO sessions (account_id, world, instance, claimed_at)"
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, world, instance, claimed_at)"
                     + " SELECT id, ?, 1, now() FROM accounts WHERE username = ?"
                     + " ON CONFLICT (account_id) DO UPDATE SET world = excluded.world, instance = 1, claimed_at = now()")) {
                 p.setInt(1, world);
@@ -345,7 +346,7 @@ final class HomeDemoHost {
                 p.executeUpdate();
             }
         }
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO login_sessions (login_ms, instance, seq, world, realm, account_id,"
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id,"
                 + " character_id, user_id, username, ip, port, websocket, client_family, client_version, android, reconnect, response,"
                 + " login_combat, login_total, logout_ms, logout_reason, logout_combat, logout_total)"
                 + " SELECT ?, 1, ?, ?, ?, a.id, ?, ?, a.username, ?, 43594, false, 'custom', 235, false, false, 0, ?, ?, ?,"

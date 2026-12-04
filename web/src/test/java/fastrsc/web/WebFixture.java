@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.backbone.Database;
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Operator;
+import fastrsc.backbone.admin.Users;
 import fastrsc.backbone.testing.TestPostgres;
 import fastrsc.web.map.MapService;
 import fastrsc.web.map.MapSettings;
@@ -51,8 +52,10 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A website over a scratch database, as its tests run it: the database reached through a link the test can cut
  * ({@link Link}), a realm's stand-in bake with one world whose feed is never up, a data root of empty confs (upstream's
- * defaults), a staff account (Kestrel, a Moderator) and a player's (Wren), both with the password {@link #PASSWORD},
- * and an operator's own way to the database beside the website's, for the test's writes.
+ * defaults), a provider in the test's own process ({@link FakeProvider}, as Discord) that every sign-in goes through
+ * ({@link #login}), a staff account (Kestrel, a Moderator) and a player's (Wren), both with the game password {@link
+ * #PASSWORD}, and an operator's own way to the database beside the website's, for the test's writes. Settings given
+ * after the fixture's own win.
  */
 final class WebFixture implements AutoCloseable {
 
@@ -62,23 +65,25 @@ final class WebFixture implements AutoCloseable {
     static final String COOKIE = "fastrsc_session";
     static final String FORMER_COOKIE = StaffAuth.COOKIE;
     private static final Pattern TOKEN = Pattern.compile(COOKIE + "=([A-Za-z0-9_-]{43});");
+    private static final Pattern BINDING = Pattern.compile(OAuthEndpoints.BINDING + "=([A-Za-z0-9_-]{43});");
 
     final Path dir;
     final Link link;
     final Path webProperties;
     final Path operatorProperties;
     final Operator operator;
+    final FakeProvider provider;
     final HttpClient http = HttpClient.newHttpClient();
     private final List<String> extra = new ArrayList<>();
     @Nullable WebMain web;
 
     WebFixture(Path dir, String... extraSettings) throws Exception {
-        this(dir, new LinkedHashMap<>(Map.of("authentic", List.of(1))), extraSettings);
+        this(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), extraSettings);
     }
 
     /** One realm whose characters may be iron men: its conf spawns the tutorial's Iron Man ({@code spawn_iron_man_npcs}). */
     static WebFixture ironMen(Path dir, String... extraSettings) throws Exception {
-        return new WebFixture(dir, new LinkedHashMap<>(Map.of("authentic", List.of(1))),
+        return new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))),
                 "custom_features:\n\tspawn_iron_man_npcs: true\n", extraSettings);
     }
 
@@ -93,6 +98,8 @@ final class WebFixture implements AutoCloseable {
     private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, String conf, String... extraSettings)
             throws Exception {
         this.dir = dir;
+        provider = new FakeProvider();
+        Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
         Database.Config db = TestPostgres.scratch("web test");
         String name = TestPostgres.name(db);
         int port = Integer.parseInt(TestPostgres.host().substring(TestPostgres.host().lastIndexOf(':') + 1));
@@ -137,6 +144,7 @@ final class WebFixture implements AutoCloseable {
         lines.addAll(List.of(
                 "map.session_cookie = " + COOKIE,
                 "map.session_cookie_former = " + FORMER_COOKIE));
+        lines.addAll(provider.settings("discord-secret"));
         lines.addAll(List.of(extraSettings));
         Files.writeString(webProperties, String.join("\n", lines) + "\n");
         operator = Operator.open(operatorProperties, Files.createDirectories(dir.resolve("operator-scratch")));
@@ -170,6 +178,7 @@ final class WebFixture implements AutoCloseable {
         stop();
         operator.close();
         link.close();
+        provider.close();
     }
 
     HttpResponse<String> send(String method, String path, @Nullable String json, String... headers) throws Exception {
@@ -191,9 +200,62 @@ final class WebFixture implements AutoCloseable {
         return send("GET", path, null, headers);
     }
 
-    HttpResponse<String> login(String name) throws Exception {
-        return send("POST", "/api/auth/login",
-                "{\"username\":\"" + name + "\",\"password\":\"" + PASSWORD + "\"}");
+    /**
+     * A whole sign-in of the account {@code name}'s user with their Discord login, by a fresh browser, through {@link
+     * #provider}: the login linked by the operator first when the user has none (its subject {@code account-<name>}), its
+     * display name the account's. Each request carries {@code headers} (name, value pairs), a {@code Cookie} among them
+     * beside the sign-in's binding. The callback's answer, a redirect whose cookie is the session's; the start's when it
+     * sends the browser anywhere but the provider (the database out of reach).
+     */
+    HttpResponse<String> login(String name, String... headers) throws Exception {
+        String subject = discordOf(name);
+        HttpResponse<String> begun = get("/api/auth/oauth/discord/start?return=/", headers);
+        String to = begun.headers().firstValue("Location").orElse("");
+        if (begun.statusCode() != 302 || !to.startsWith(provider.base() + "/authorize?")) {
+            return begun;
+        }
+        Matcher m = BINDING.matcher(String.join("\n", begun.headers().allValues("Set-Cookie")));
+        assertTrue(m.find(), begun.headers().toString());
+        List<String> cookie = new ArrayList<>(List.of(OAuthEndpoints.BINDING + "=" + m.group(1)));
+        List<String> rest = new ArrayList<>();
+        for (int i = 0; i < headers.length; i += 2) {
+            if (headers[i].equalsIgnoreCase("Cookie")) {
+                cookie.add(headers[i + 1]);
+            } else {
+                rest.addAll(List.of(headers[i], headers[i + 1]));
+            }
+        }
+        rest.addAll(List.of("Cookie", String.join("; ", cookie)));
+        return get(provider.grant(URI.create(to), subject, name, name), rest.toArray(String[]::new));
+    }
+
+    /**
+     * {@code name} signs in in {@code browser} as a person does: the login page's Discord button, the grant at {@link
+     * #provider}, and back to {@code back}, the page then loaded.
+     */
+    void signIn(Chromium browser, String site, String name, String back) throws Exception {
+        String subject = discordOf(name);
+        browser.navigate(site + "/login?return=" + java.net.URLEncoder.encode(back, StandardCharsets.UTF_8));
+        browser.waitFor("document.querySelector('a.discord-btn') != null");
+        browser.eval("document.querySelector('a.discord-btn').click()");
+        browser.waitFor("location.href.startsWith('" + provider.base() + "/authorize?')");
+        String callback = provider.grant(URI.create(browser.eval("location.href").asString()), subject, name, name);
+        browser.navigate(site + callback);
+        assertTrue(browser.eval("fetch('/api/auth/status').then(r => r.json()).then(j => j.authed)").asBoolean(), name + " signed in");
+    }
+
+    /** The Discord subject of the account {@code name}'s user, linked as {@link #login} links it when it has none. */
+    String discordOf(String name) {
+        Users users = operator.accounts().users();
+        long user = Objects.requireNonNull(users.resolve("account:" + name), "no account " + name);
+        for (Users.Login l : users.user(user).logins()) {
+            if (l.provider().equals("discord")) {
+                return l.subject();
+            }
+        }
+        String subject = "account-" + name.toLowerCase(java.util.Locale.ROOT);
+        users.link(null, user, "discord", subject, false);
+        return subject;
     }
 
     static String setCookie(HttpResponse<?> r) {
@@ -274,14 +336,13 @@ final class WebFixture implements AutoCloseable {
     }
 
     /**
-     * Every website session of {@code account}'s user made as though a Discord sign-in had started it when it began, the
-     * user given a Discord login for it: a password login's session stepped up ({@code Users.STEP_UP_MS}).
+     * Every website session of {@code account}'s user moved {@code ms} back in time, its sign-in with it: past {@code
+     * Users.STEP_UP_MS} a staff member must sign in again for what needs a fresh sign-in, and moved forward again it is
+     * fresh.
      */
-    void stepUp(String account) throws Exception {
-        List<String> sessions = query("WITH u AS (SELECT user_id FROM accounts WHERE username = '" + account + "'),"
-                + " l AS (INSERT INTO user_logins (user_id, provider, subject, linked_ms) SELECT user_id, 'discord', 'step-up-' || user_id, 0"
-                + " FROM u ON CONFLICT (user_id, provider) DO UPDATE SET subject = user_logins.subject RETURNING id, user_id)"
-                + " UPDATE website_sessions s SET login_id = l.id FROM l WHERE s.user_id = l.user_id RETURNING s.id");
+    void ageSignIns(String account, long ms) throws Exception {
+        List<String> sessions = query("UPDATE website_sessions s SET created_ms = s.created_ms - " + ms + " FROM accounts a"
+                + " WHERE a.username = '" + account + "' AND s.user_id = a.user_id RETURNING s.id");
         assertTrue(!sessions.isEmpty(), account + " has no session");
     }
 

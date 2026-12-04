@@ -57,7 +57,7 @@ class StopCountdownEngineTest {
                 assertNotNull(c.await(f -> true, Duration.ofSeconds(10)), "entered the world");
                 c.send(187, (byte) 0, (byte) 122, (byte) 2, (byte) 136);
                 c.await(f -> false, Duration.ofSeconds(3));
-                assertEquals(1, Pg.one(url, "SELECT count(*) FROM sessions WHERE world = 1"));
+                assertEquals(1, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world = 1"));
 
                 long term = System.nanoTime();
                 child.destroy();
@@ -76,7 +76,7 @@ class StopCountdownEngineTest {
         }
         assertEquals(122, Pg.one(url, "SELECT c.x FROM characters c JOIN accounts i ON i.id = c.account_id WHERE i.username = 'stopper'"),
                 "saved where it stood");
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"), "every session free");
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "every session free");
         assertEquals(0, Pg.one(url, "SELECT count(*) FROM worlds WHERE number = 1 AND up"), "the instance down");
     }
 

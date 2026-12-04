@@ -1,0 +1,199 @@
+# The record/replay check on GitHub's runners: every recording of a set replayed into the jar of this commit (or of
+# `ref`), each verdict compared with the set's expected one; and the rscplus archives' authentic-behaviour tests.
+#
+# The recordings are private, in a repository of their own (tools/replays/publish-recordings), cloned with a read-only
+# deploy key in the `replays` environment, which deploys from main only. They never go into a cache or an artifact:
+# a fork's pull request can restore a cache made here. Everything that reads them prints through age, to the
+# recipient AGE_RECIPIENT, into each shard's artifact, which only the key's holder reads (tools/replays/gh-replays);
+# the public log gets each shard's counts and, for the recordings that are not CLEAN or not as expected, their
+# numbers in the shard and their ticks. Never `set -x` in a step that touches them.
+name: Replays
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "full: every recording of the set; quick: the quick tier"
+        type: choice
+        options: [full, quick]
+        default: full
+      ref:
+        description: "The commit, branch or tag whose jar replays (default: this run's commit). Its jar runs beside the recordings: a commit you trust"
+        required: false
+        default: ""
+      shards:
+        description: "Shards (default: 12 for full, 2 for quick)"
+        required: false
+        default: ""
+      authentic:
+        description: "Also the rscplus archives' authentic-behaviour tests"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: replays
+  cancel-in-progress: false
+
+env:
+  TIER: ${{ inputs.tier || 'full' }}
+
+jobs:
+  build:
+    name: Server jar and rrec
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      # The full set replays in about 2 runner-hours at 6 jobs (10.5 h of replay time at 12 jobs on 8 cores): 12 shards
+      # take 10 to 15 minutes each, and with the authentic job hold 13 of the plan's 20 concurrent jobs.
+      - name: Plan
+        id: plan
+        env:
+          SHARDS_INPUT: ${{ inputs.shards }}
+        run: |
+          case $TIER in full) n=12 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
+          if [ -n "$SHARDS_INPUT" ]; then
+            [[ $SHARDS_INPUT =~ ^[1-9][0-9]?$ ]] || { echo "shards: 1 to 99" >&2; exit 1; }
+            n=$SHARDS_INPUT
+          fi
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build
+        run: |
+          ./gradlew -q :server:fatJar :harness:installDist
+          git rev-parse HEAD > replayed-commit
+          tar -czf "$RUNNER_TEMP/replay-jar.tgz" server/build/libs/fastrsc-server.jar harness/build/install/rrec replayed-commit
+          echo "replaying $(cat replayed-commit), tier $TIER" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-jar
+          path: ${{ runner.temp }}/replay-jar.tgz
+          retention-days: 3
+
+  shard:
+    name: Replays ${{ matrix.shard }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: replays
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    env:
+      SHARDS: ${{ needs.build.outputs.count }}
+      SHARD: ${{ matrix.shard }}
+      # A runner has 4 vCPUs and 16 GB: 6 replays at once keep the 4 busy, as the pool's 12 keep 8 cores; one JVM's
+      # replays used under 2 GB in all, Postgres included.
+      JOBS: 6
+      HEAP: 6g
+    steps:
+      - name: Paths
+        run: |
+          echo "REC=$RUNNER_TEMP/rec" >> "$GITHUB_ENV"
+          echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
+      # The scripts are this run's commit's; only the jar is the replayed ref's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - name: age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age > /dev/null
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: replay-jar
+          path: ${{ runner.temp }}
+      - name: Jar
+        run: |
+          tar -xzf "$RUNNER_TEMP/replay-jar.tgz"
+          echo "replaying $(cat replayed-commit)"
+      - name: Recordings
+        env:
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+        run: |
+          key=$RUNNER_TEMP/deploy-key
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key")
+          tools/replays/clone-recordings.sh "$key" full "$REC"
+      - name: Replay
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          tools/replays/gh-shard.sh 2>&1 | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/shard-$SHARD.log.age"
+      - name: Encrypted log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replays-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verdicts
+        if: always()
+        run: |
+          if [ ! -s "$WORK/summary.md" ] || [ ! -s "$WORK/status" ]; then
+            echo "shard $SHARD: no verdicts (a step before them failed)"
+            exit 1
+          fi
+          { echo "### Shard $SHARD (of $SHARDS)"; echo; cat "$WORK/summary.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$(cat "$WORK/status")" = same ]
+
+  authentic:
+    name: Authentic behaviour (rscplus archives)
+    if: github.event_name == 'schedule' || inputs.authentic
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # The two archives at the commits docs/authentic-replays.md §1 names. Only read, never run.
+      - name: The rscplus archives
+        run: |
+          fetch() {
+            git init -q "$RUNNER_TEMP/archives/$1"
+            git -C "$RUNNER_TEMP/archives/$1" fetch -q --depth 1 "$2" "$3"
+            git -C "$RUNNER_TEMP/archives/$1" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          }
+          fetch rscplus-replays https://github.com/Open-RSC/rscplus-replays.git a1af03221d9b53a64dbfa4092ef73fdf25bd4d2a
+          fetch rscplus-supplemental-replays https://github.com/RSCPlus/rscplus-supplemental-replays.git 4b87f20e83816df197f1b5d089d56823f59a67d5
+      # The archives' folder names are people's handles and account names: the log numbers the one and drops the other.
+      # AuthenticRecordingsDifferentialTest needs the reference server's jar (-Pserver.referenceJar), which is not
+      # public: without one it is skipped.
+      - name: Tests
+        run: |
+          set -o pipefail
+          ./gradlew --continue :authentic-replays:test \
+            :server:differentialTest --tests '*AuthenticRecordingsDifferentialTest' \
+            -Preplays.root="$RUNNER_TEMP/archives" 2>&1 | python3 -I tools/authentic-replays/redact-names.py "$RUNNER_TEMP/archives"

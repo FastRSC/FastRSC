@@ -12,6 +12,7 @@ import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -31,7 +32,18 @@ interface Pipe {
 
     void send(byte[] bytes) throws IOException;
 
-    void close();
+    /** Ends the pipe, for {@code why}: what a WebSocket's Close says, if it sends one. Idempotent. */
+    void close(Why why);
+
+    /** Why this side ends a pipe. */
+    enum Why {
+        /** This side is done with the link, or the server ended it in order. */
+        DONE,
+        /** The server sent what the protocol does not allow. */
+        PROTOCOL,
+        /** The server went silent or the connection broke: the connection drops, nothing more sent. */
+        FAILED
+    }
 
     /** The port of the server the pipe reached. */
     int remotePort();
@@ -55,6 +67,24 @@ interface Pipe {
             case "tcp", "tls" -> SocketPipe.open(uri, timeout, scheme.equals("tls"), trustAnyCertificate, listener);
             default -> throw new IOException("a bot link is ws://, wss://, tcp:// or tls://, not " + uri);
         };
+    }
+
+    /** Whether {@code uri} is {@code tcp://} or {@code ws://}: no TLS. */
+    static boolean plaintext(URI uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+        return scheme.equals("tcp") || scheme.equals("ws");
+    }
+
+    /** Whether {@code uri}'s host is a loopback address; false for none, or one that does not resolve. */
+    static boolean loopback(URI uri) {
+        if (uri.getHost() == null) {
+            return false;
+        }
+        try {
+            return java.net.InetAddress.getByName(uri.getHost()).isLoopbackAddress();
+        } catch (java.net.UnknownHostException e) {
+            return false;
+        }
     }
 
     /** A context that takes any certificate: a local server's self-signed one, in tests. */
@@ -146,7 +176,7 @@ interface Pipe {
 
         private void end(Throwable cause) {
             if (ended.compareAndSet(false, true)) {
-                close();
+                close(Why.FAILED);
                 listener.ended(cause);
             }
         }
@@ -158,7 +188,7 @@ interface Pipe {
         }
 
         @Override
-        public void close() {
+        public void close(Why why) {
             try {
                 socket.close();
             } catch (IOException ignored) {
@@ -177,7 +207,24 @@ interface Pipe {
         }
     }
 
+    /**
+     * A WebSocket link (RFC 6455), ended in order with a Close each way. The server's Close is answered by the client
+     * library once {@link #onClose} returns: with its status, or 1000 for 1005 or 1006
+     * ({@code WebSocketImpl.processClose}). This side's {@link #close} sends 1000 for {@link Why#DONE} and 1008 for
+     * {@link Why#PROTOCOL}, the client library sending no 1002 or 1003, then drops the connection once the server's
+     * Close is in, or {@link #CLOSE_WAIT_MS} on; {@link Why#FAILED} drops it at once. The server sends binary messages
+     * alone: a text one fails the link with 1008.
+     */
     final class WebSocketPipe implements Pipe, WebSocket.Listener {
+        /** How long a Close this side sent waits for the server's. */
+        static final long CLOSE_WAIT_MS = 2_000;
+
+        private static final int NORMAL_CLOSURE = 1000;
+        private static final int POLICY_VIOLATION = 1008;
+        /** Runs aborts off the JDK's one shared delay thread: a TLS connection's abort writes its close_notify. */
+        private static final java.util.concurrent.Executor ABORTS =
+                r -> Thread.ofVirtual().name("botlink-ws-abort").start(r);
+
         private static final HttpClient CLIENT = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(15))
                 .executor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor())
@@ -185,6 +232,10 @@ interface Pipe {
 
         private final Listener listener;
         private final AtomicBoolean ended = new AtomicBoolean();
+        private final AtomicBoolean closing = new AtomicBoolean();
+        /** Completes once the server's Close is in. */
+        private final CompletableFuture<Void> closeIn = new CompletableFuture<>();
+
         private final int remotePort;
         private volatile WebSocket ws;
 
@@ -234,6 +285,10 @@ interface Pipe {
 
         @Override
         public CompletionStage<?> onBinary(WebSocket webSocket, ByteBuffer data, boolean last) {
+            if (closing.get()) {
+                webSocket.request(1);
+                return null;
+            }
             byte[] b = new byte[data.remaining()];
             data.get(b);
             try {
@@ -246,32 +301,59 @@ interface Pipe {
 
         @Override
         public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
+            if (closing.compareAndSet(false, true)) {
+                closeWith(webSocket, POLICY_VIOLATION);
+            }
+            ended(new IOException("a text message from the server, which sends binary alone"));
+            // The server's Close, which answers ours, is read only on demand.
             webSocket.request(1);
             return null;
         }
 
         @Override
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
-            end(new IOException("WebSocket closed: " + statusCode + " " + reason));
+            closing.set(true);
+            closeIn.complete(null);
+            CompletableFuture.delayedExecutor(CLOSE_WAIT_MS, TimeUnit.MILLISECONDS, ABORTS)
+                    .execute(webSocket::abort);
+            ended(new IOException("WebSocket closed: " + statusCode + " " + reason));
             return null;
         }
 
         @Override
         public void onError(WebSocket webSocket, Throwable error) {
-            end(error);
+            closing.set(true);
+            webSocket.abort();
+            ended(error);
         }
 
-        private void end(Throwable cause) {
+        private void ended(Throwable cause) {
             if (ended.compareAndSet(false, true)) {
-                close();
                 listener.ended(cause);
             }
+        }
+
+        /**
+         * Sends a Close of {@code status}, then drops the connection once the server's Close answers it, or
+         * {@link #CLOSE_WAIT_MS} on.
+         */
+        private void closeWith(WebSocket w, int status) {
+            var _ = w.sendClose(status, "")
+                    .whenCompleteAsync(
+                            (r, e) -> {
+                                if (e != null) {
+                                    w.abort();
+                                }
+                            },
+                            ABORTS);
+            var _ = closeIn.completeOnTimeout(null, CLOSE_WAIT_MS, TimeUnit.MILLISECONDS)
+                    .thenRunAsync(w::abort, ABORTS);
         }
 
         @Override
         public void send(byte[] bytes) throws IOException {
             WebSocket w = ws;
-            if (w == null || ended.get()) {
+            if (w == null || ended.get() || closing.get()) {
                 throw new IOException("WebSocket closed");
             }
             for (int at = 0; at < bytes.length; at += Wire.MAX_WS_MESSAGE) {
@@ -279,7 +361,12 @@ interface Pipe {
                 try {
                     w.sendBinary(ByteBuffer.wrap(bytes, at, n), true).get();
                 } catch (ExecutionException e) {
-                    end(e.getCause());
+                    // A Close went one way or the other: what closes the connection is the close handshake's.
+                    if (!closing.compareAndSet(false, true)) {
+                        throw new IOException("WebSocket closed", e.getCause());
+                    }
+                    w.abort();
+                    ended(e.getCause());
                     throw new IOException("WebSocket send failed: " + e.getCause(), e.getCause());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -289,10 +376,15 @@ interface Pipe {
         }
 
         @Override
-        public void close() {
+        public void close(Why why) {
             WebSocket w = ws;
-            if (w != null) {
-                w.abort();
+            if (w == null || !closing.compareAndSet(false, true)) {
+                return;
+            }
+            switch (why) {
+                case DONE -> closeWith(w, NORMAL_CLOSURE);
+                case PROTOCOL -> closeWith(w, POLICY_VIOLATION);
+                case FAILED -> w.abort();
             }
         }
 

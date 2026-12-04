@@ -93,6 +93,15 @@ void mudclient_create_options_panel(mudclient *mud) {
 
     control = mudclient_add_option_panel_checkbox(
         mud->panel_game_options,
+        "@whi@Remember password: ", mud->options->remember_password, x, y);
+
+    mud->game_options[control] = &mud->options->remember_password;
+    mud->game_option_types[control] = ADDITIONAL_OPTIONS_CHECKBOX;
+
+    y += OPTION_HORIZ_GAP;
+
+    control = mudclient_add_option_panel_checkbox(
+        mud->panel_game_options,
         "@whi@Diversify NPCs: ", mud->options->diversify_npcs, x, y);
 
     mud->game_options[control] = &mud->options->diversify_npcs;

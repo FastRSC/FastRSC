@@ -14,7 +14,6 @@ import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SkillTable;
 import fastrsc.server.model.player.Player;
-import fastrsc.server.persist.CharacterStore;
 import fastrsc.server.persist.NewCharacter;
 import fastrsc.server.rng.Streams;
 import fastrsc.world.config.ConfSettings;
@@ -29,7 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
@@ -37,17 +35,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The security settings on a live world, through its packets: a password change (refused for a wrong current password
- * and a short new one, then made), recovery questions set and stored, a change of them submitted, refused while
- * pending, cancelled (PasswordChangeRequest.java:69-113, RecoveryChangeRequest.java:69-158,
- * SecuritySettingsHandler.java:43-104), each change made leaving its security change row and each one refused none, a
- * password change's row without the hashes upstream's holds (PasswordChangeRequest.java:105-106), a
- * deliberate deviation (design §2, U113); then, logged out, no password recovered, a
+ * and a short new one, then made, with no security change row, a deliberate deviation (design §2, U113)); recovery
+ * questions set, and set again as for an account that never set them, nothing of them kept, a cancel finding none
+ * pending (PasswordChangeRequest.java:69-113, RecoveryChangeRequest.java:69-158, SecuritySettingsHandler.java:43-104);
+ * then, logged out, no password recovered, a
  * deliberate deviation (design §2, D-no-recovery): the
  * custom client's questions asked for (4) answered as for an account without them, a short name's too, and its recovery
  * attempt (8) with the right answers answered as a failed one, the password unchanged; an authentic client's (the branch
  * every connection not marked custom takes, LoginPacketHandler.java:746-951) the same, with the bytes its branch writes
  * before; and the
- * contact details, the account bans, the legacy salt and an IP mute at a login (SecuritySettingsHandler.java:75-84,
+ * contact details answered as for an account with none and not kept, the account bans, the legacy salt and an IP mute at a login (SecuritySettingsHandler.java:75-84,
  * :105-172; LoginRequest.java:150-156, :254-268). Runs only with {@code -Dfastrsc.dataRoot}.
  */
 class SecurityLaneTest {
@@ -95,8 +92,6 @@ class SecurityLaneTest {
                 send(s, 25, PASSWORD + "\nnewpass1\n");
                 in.await("Your password was successfully changed!");
                 assertTrue(BCrypt.checkpw("newpass1", server.storeForTest().loginData(NAME).join().orElseThrow().password()));
-                // The two refused changes left no row; the one made left its own.
-                assertEquals(java.util.List.of("pass_change|127.0.0.1|Password changed"), changes(server));
 
                 send(s, 208, answers("x"));
                 assertFalse(on(server, () -> p.changingRecovery), "SET_RECOVERY without the screen is refused");
@@ -105,31 +100,20 @@ class SecurityLaneTest {
                 until(server, () -> p.changingRecovery ? Boolean.TRUE : null);
                 send(s, 208, answers("first"));
                 in.await("Recovery questions set successfully!");
-                CharacterStore.Recovery set = server.storeForTest().recovery(NAME, false).join().orElseThrow();
-                assertEquals("Question 1", set.questions().getFirst());
-                assertTrue(BCrypt.checkpw("first_answer_1", set.answers().getFirst()), set.answers().getFirst());
-                String added = "recovery_change|127.0.0.1|Added questions/answers {" + NAME + "}";
-                assertEquals(java.util.List.of("pass_change|127.0.0.1|Password changed", added), changes(server));
 
+                // None is kept, so a second set is answered as the first, never as a change submitted, and a cancel finds
+                // no change pending: a deliberate deviation (design §2, D-security-details-unkept).
                 send(s, 197, "");
                 until(server, () -> p.changingRecovery ? Boolean.TRUE : null);
                 send(s, 208, answers("second"));
-                in.await("Your request to change recovery has been submitted");
-                send(s, 197, "");
-                in.await("You have pending recovery questions to get applied");
+                in.await("Recovery questions set successfully!", 2);
                 send(s, 196, "");
-                in.await("You no longer have pending recovery question changes.");
-                assertEquals(Optional.empty(), server.storeForTest().recovery(NAME, true).join());
-                // A second password change keeps the first new one as the previous.
                 send(s, 25, "newpass1\nnewpass2\n");
                 in.await("Your password was successfully changed!", 2);
-                assertTrue(BCrypt.checkpw("newpass1", server.storeForTest().recovery(NAME, false).join().orElseThrow().previous()));
-                // The change submitted, its cancel and the second password change; the refused pending screen none.
-                assertEquals(java.util.List.of("pass_change|127.0.0.1|Password changed", added, added,
-                        "recovery_change|127.0.0.1|Player canceled pending request", "pass_change|127.0.0.1|Password changed"),
-                        changes(server));
-                noSecretIn(database, PASSWORD, "newpass1", "newpass2", "first answer", "first_answer", "second answer",
-                        "second_answer", "$2");
+                assertTrue(BCrypt.checkpw("newpass2", server.storeForTest().loginData(NAME).join().orElseThrow().password()));
+                assertFalse(in.sent("Your request to change recovery has been submitted"));
+                assertFalse(in.sent("You no longer have pending recovery question changes."));
+                noSecretIn(database, "first_answer", "second_answer", "Question 1");
 
                 send(s, 102, "");
                 until(server, () -> server.online(NAME) == null ? Boolean.TRUE : null);
@@ -201,9 +185,6 @@ class SecurityLaneTest {
                 }
             }
             assertTrue(BCrypt.checkpw("newpass2", server.storeForTest().loginData(NAME).join().orElseThrow().password()));
-            // The recovery attempts, which change nothing, left no row (RecoveryAttemptRequest.java:150-152 writes one
-            // for a password it sets).
-            assertEquals(5, changes(server).size());
         } finally {
             server.close();
         }
@@ -285,8 +266,8 @@ class SecurityLaneTest {
                 Received in = new Received(s.getInputStream());
                 Player p = until(server, () -> server.online(NAME));
                 // The last IP is muted for good: the login takes that mute.
-                assertEquals(-1L, until(server, () -> p.cache.get("mute_expires")));
-                assertEquals(-1L, on(server, () -> p.cache.get("global_mute")));
+                assertEquals(-1L, until(server, () -> p.flags.muteExpires()));
+                assertEquals(-1L, on(server, () -> p.flags.globalMute()));
 
                 send(s, 253, "Full Name\nAB1\nCountry\nme@example.com\n");
                 assertFalse(on(server, () -> p.changingDetails), "SET_DETAILS without the screen is refused");
@@ -298,24 +279,15 @@ class SecurityLaneTest {
                 until(server, () -> p.changingDetails ? Boolean.TRUE : null);
                 send(s, 253, "  Full Name  \nAB1 2CD 3EF 4GH\nCountry\n me@example.com \n");
                 in.await("Your contact details were successfully set!");
-                CharacterStore.ContactDetails set = server.storeForTest().contactDetails(NAME).join().orElseThrow();
-                assertEquals(java.util.List.of("Full Name", "AB1 2CD 3E", "Country", "me@example.com", "127.0.0.1"),
-                        java.util.List.of(set.fullName(), set.zipCode(), set.country(), set.email(), set.ip()));
-                send(s, 247, "");
-                in.await("You have modified your details within 24 hours");
-
-                server.storeForTest().putContactDetails(NAME, new CharacterStore.ContactDetails(set.fullName(), set.zipCode(),
-                        set.country(), set.email(), set.dateModified() - 86_400, set.ip()), false).join();
+                // None are kept, so the screen opens again at once and a second set is answered as the first: a
+                // deliberate deviation (design §2, D-security-details-unkept).
                 send(s, 247, "");
                 until(server, () -> p.changingDetails ? Boolean.TRUE : null);
                 send(s, 253, "x\n\nNew Land\nyou@example.org\n");
-                in.await("Your contact details were successfully updated!");
-                CharacterStore.ContactDetails updated = server.storeForTest().contactDetails(NAME).join().orElseThrow();
-                assertEquals(java.util.List.of("Full Name", "AB1 2CD 3E", "New Land", "you@example.org"),
-                        java.util.List.of(updated.fullName(), updated.zipCode(), updated.country(), updated.email()));
-                // The details set and updated, a row each with upstream's empty message (SecuritySettingsHandler.java:169);
-                // the invalid email none.
-                assertEquals(java.util.List.of("contact_change|127.0.0.1|", "contact_change|127.0.0.1|"), changes(server));
+                in.await("Your contact details were successfully set!", 2);
+                assertFalse(in.sent("You have modified your details within 24 hours"));
+                assertFalse(in.sent("Your contact details were successfully updated!"));
+                noSecretIn(database, "Full Name", "me@example.com", "you@example.org", "New Land");
                 send(s, 102, "");
                 until(server, () -> server.online(NAME) == null ? Boolean.TRUE : null);
             }
@@ -324,31 +296,24 @@ class SecurityLaneTest {
         }
     }
 
-    /** The account's security change rows, oldest first: each one's event, IP and message, its time a game second. */
-    private static java.util.List<String> changes(GameServer server) {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (CharacterStore.SecurityChange c : server.storeForTest().securityChanges(NAME).join()) {
-            assertTrue(c.timeSec() > 0, "a time: " + c);
-            out.add(c.event() + "|" + c.ip() + "|" + c.message());
-        }
-        return out;
-    }
-
-    /** No column of any security change row holds one of {@code secrets}: a password, an answer, a bcrypt hash's head. */
+    /** No text column of any table in the public schema holds one of {@code secrets}: nothing of the screens is kept. */
     private static void noSecretIn(Database.Config database, String... secrets) throws Exception {
         try (var c = java.sql.DriverManager.getConnection(database.url(), database.user(), "");
-                var rs = c.createStatement().executeQuery("SELECT * FROM security_events")) {
-            int rows = 0;
-            while (rs.next()) {
-                rows++;
-                for (int k = 1; k <= rs.getMetaData().getColumnCount(); k++) {
-                    String value = String.valueOf(rs.getString(k));
-                    for (String secret : secrets) {
-                        assertFalse(value.contains(secret), rs.getMetaData().getColumnName(k) + ": " + value);
+                var tables = c.createStatement().executeQuery("SELECT table_name FROM information_schema.tables"
+                        + " WHERE table_schema = 'public' AND table_type = 'BASE TABLE'")) {
+            java.util.List<String> names = new java.util.ArrayList<>();
+            while (tables.next()) {
+                names.add(tables.getString(1));
+            }
+            for (String t : names) {
+                try (var rs = c.createStatement().executeQuery("SELECT t::text FROM \"" + t + "\" t")) {
+                    while (rs.next()) {
+                        for (String secret : secrets) {
+                            assertFalse(rs.getString(1).contains(secret), t + ": " + rs.getString(1));
+                        }
                     }
                 }
             }
-            assertEquals(5, rows);
         }
     }
 
@@ -459,6 +424,12 @@ class SecurityLaneTest {
 
         void await(String text) throws InterruptedException {
             await(text, 1);
+        }
+
+        boolean sent(String text) {
+            synchronized (bytes) {
+                return bytes.toString(StandardCharsets.ISO_8859_1).contains(text);
+            }
         }
 
         void await(String text, int times) throws InterruptedException {

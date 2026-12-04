@@ -88,10 +88,7 @@ public final class StaffRank {
         Player p = staff.getWorld().getPlayer(fastrsc.content.api.util.rsc.DataConversions.usernameToHash(name));
         long mute = 0;
         if (p != null) {
-            for (String key : new String[]{"mute_expires", "global_mute"}) {
-                mute = SanctionReach.later(mute, p.getCache().hasKey(key) ? p.getCache().getLong(key) : 0);
-            }
-            return mute;
+            return SanctionReach.later(end(p.engine().flags.muteExpires()), end(p.engine().flags.globalMute()));
         }
         if (stored != null) {
             mute = SanctionReach.later(stored.muteExpires(), stored.globalMute());
@@ -103,16 +100,9 @@ public final class StaffRank {
         return mute;
     }
 
-    /** A mute key's value as an end: -1 for good, 0 for none or a value that is no number, else wall ms. */
-    private static long end(StaffIndex.CacheValue v) {
-        if (v == null || v.value() == null) {
-            return 0;
-        }
-        try {
-            return Long.parseLong(v.value().trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    /** A mute's end: -1 for good, 0 for none, else wall ms. */
+    private static long end(Long v) {
+        return v == null ? 0 : v;
     }
 
     /**
@@ -361,10 +351,16 @@ public final class StaffRank {
     }
 
     /**
-     * The cache keys a mute is kept in (Player.java:1352-1374):
-     * {@code ::setcache} and {@code ::deletecache} change them only for staff the rules give the mute capability, a deliberate deviation (design §2, D-staff-rules-in-game).
+     * The command that changes the user flag named {@code key} in place of {@code ::setcache} and {@code ::deletecache}:
+     * {@code ::mute} for the keys upstream keeps a mute in (Player.java:1352-1374), {@code ::mapoptout} for
+     * {@code map_hidden}; null for a key of the cache. A deliberate deviation (design §2, D-user-flags).
      */
-    public static final java.util.Set<String> MUTE_KEYS = java.util.Set.of("mute_expires", "global_mute", "shadow_mute");
+    public static String userFlagCommand(String key) {
+        if (key.equals(fastrsc.server.persist.CharacterStore.Flag.MAP_HIDDEN.key)) {
+            return "::mapoptout";
+        }
+        return fastrsc.server.persist.CharacterStore.Flag.NAMES.contains(key) ? "::mute" : null;
+    }
 
     /** Whether the deployment's staff rules give {@code staff} the capability {@code c}, a deliberate deviation (design §2, D-staff-rules-in-game). */
     public static boolean holds(Player staff, fastrsc.server.staff.StaffRules.Capability c) {

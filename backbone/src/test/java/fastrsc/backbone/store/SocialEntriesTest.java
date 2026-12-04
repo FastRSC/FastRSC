@@ -38,8 +38,8 @@ class SocialEntriesTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "social entries test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
-        two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
+        two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
         a = new PgCharacterStore(one, Fixtures.defaults(), 2);
         b = new PgCharacterStore(two, Fixtures.defaults(), 2);
     }

@@ -66,12 +66,13 @@ changes about as many rows of main's schema as the persistence bench's saves did
 is a busier world. Each character saves once an interval, the interval's saves spread evenly, on 80 lanes (eight a
 world), each lane committing what waits in it as one transaction, lazily, as main's store does.
 
-**Time is compressed tenfold.** A save every 30 s and a checkpoint every 30 s stand for the authentic realm's 300 s
+**Time is compressed tenfold.** A save every 30 s and a checkpoint every 30 s stand for the Radium realm's 300 s
 autosave and Postgres's 5 min checkpoint, so each character saves once a checkpoint, as live; 20,000 characters then save
 660 times a second. Per save, every count is the live one; per second, divide by ten. The check: main's schema at
 intensity 1 writes 4.66 MB of WAL a second, 0.47 divided by ten, and the r4 run of the full target (the perf branch's
 store, no game logs, 75 saves a second) measured 0.49 MB/s (`perf/i5-r4-both-perf-final`). The deployment's cabbage
-realm saves every 60 s (`deploy/cabbage.conf:30`), five times a checkpoint: measured as its own case (§3.3).
+realm saved every 60 s on Cabbage's conf, five times a checkpoint: measured as its own case (§3.3). On Coleslaw's conf
+it saves every 240 s (`deploy/kimchi.conf:29`), between the two cases.
 
 Postgres's counters before and after each run: the WAL by its insert position; full-page images and records from
 `pg_stat_wal` and `pg_walinspect`; `pg_stat_io`'s bytes written to relations and to the WAL; `pg_stat_user_tables`
@@ -84,7 +85,7 @@ database (`CREATE DATABASE … TEMPLATE … STRATEGY FILE_COPY`) after a checkpo
 
 200 characters a kind, each on pages of its own (every hundredth of the 20,000; the banks of 1,200 their own 200),
 one durable transaction a save, autovacuum off and the tables vacuumed before each kind (`SchemaBench.micro`). "After a
-checkpoint" is the save's cost when its pages are first changed since the checkpoint, the authentic realm's case;
+checkpoint" is the save's cost when its pages are first changed since the checkpoint, the Radium realm's case;
 "pages already dirty" is the same kind again before the next checkpoint, a save's records alone. Statements count every
 one but `BEGIN`, `COMMIT` and `SET`, the foreign keys' checks included.
 
@@ -134,7 +135,7 @@ and kill counts 0.79 against 0.33. Intensity 3 is two to three times main's benc
 
 After a checkpoint, the first change to a page writes the whole page to the WAL (`full_page_writes`, which crash
 safety needs), about 8 kB, however few bytes changed. When each character saves about once a checkpoint, as the
-authentic realm does (300 s against 5 min), nearly every page a save dirties is a first change. So the WAL is pages,
+Radium realm does (300 s against 5 min), nearly every page a save dirties is a first change. So the WAL is pages,
 not rows. On the save stream at the persistence bench's mix (§3.2), by `pg_walinspect`:
 
 | WAL of the stream, 180 s | main's schema | new |
@@ -236,14 +237,14 @@ table. §3.4 has the new read beside it.
 | Table | Today, written by | New |
 |---|---|---|
 | `characters` | every save (the head and its stamp, `group_id` with it) | every save, the only table most saves write |
-| `sessions` | every save: the check's row lock, a WAL record and a page each | claims, releases and reaps only |
+| `game_sessions` (`sessions` before V23) | every save: the check's row lock, a WAL record and a page each | claims, releases and reaps only |
 | `character_items`, `_skills`, `_cache`, `_progress` | most saves, a row per element changed and every row after a shift | gone: arrays in `characters`; the bank in `character_banks`, when it changed |
 | `identity_friends`, `identity_ignores` | a changed list deleted and inserted whole | an entry when it changed |
 | `identities` | registration and renames, and every friend row inserted (its foreign key's `KEY SHARE` lock on the identity's row writes a lock record and dirties its page) | registration and account changes, and a friend entry added (the same lock) |
 | `worlds` | every heartbeat, a durable commit | every heartbeat, lazy |
 | `bus_head` | every bus write | the same |
 | game log tables | a durable commit for each batch as soon as rows wait (`GameLogWriter.run`), about six a second a world at main's persist bench, into two to four btree indexes each | a lazy commit a second a world into one table with a BRIN |
-| security, recovery, imports, clans, auctions, sanctions | rare | rare |
+| imports, clans, auctions, sanctions | rare | rare |
 
 ### 1.8 The bus, presence and the game logs
 
@@ -306,7 +307,7 @@ player, rewritten at each change. The heartbeat is a durable commit a second a w
 6. **A log is not a record.** What upstream's lossy logger writes (chat, private messages, trades, generic lines, the
    live feed) and its drop logs go to one table partitioned by day, without waiting for the flush; a retention, where one is set,
    drops days. What staff or the
-   integrity rules depend on (account changes, hand-overs, abuse reports, security events) is a durable row in the
+   integrity rules depend on (account changes, hand-overs, abuse reports) is a durable row in the
    transaction of what it records.
 7. **Each table says how it is vacuumed and filled** (fillfactor, autovacuum), from what writes it.
 
@@ -320,27 +321,25 @@ what Postgres does for it. Rates are the target's with the deployment's confs: 1
 
 | Table | Holds | Written by, how often | Transaction | Postgres |
 |---|---|---|---|---|
-| `realms` | `id smallint`, name; the character a registration there makes (V14: `new_x`, `new_y`, `new_level`, `new_xp`, from the realm's conf, null until a world of it has booted) | a boot's declaration; each world's store at boot writes the new character, moves every character there never logged in to its tile, then makes it for every account without one in the realm, in one transaction | the boot's own, the row locked, so an account made meanwhile is either seen by it or sees the new character (`FOR SHARE`) | every realm column is this `smallint` |
+| `realms` | `id smallint`, name (`radium`, `kimchi`; V20 renamed `authentic` and `cabbage` to them in place); the character a registration there makes (V14: `new_x`, `new_y`, `new_level`, `new_xp`, from the realm's conf, null until a world of it has booted) | a boot's declaration; each world's store at boot writes the new character, moves every character there never logged in to its tile, then makes it for every account without one in the realm, in one transaction | the boot's own, the row locked, so an account made meanwhile is either seen by it or sees the new character (`FOR SHARE`) | every realm column is this `smallint` |
 | `worlds` | number, realm, name, instance, up, heartbeat, booted_at, bus_batch, clan_item | each world's heartbeat, once a second (10/s); each bus batch and clan write its world sends, its number; a boot, a reap, a stop | the beat alone, not waiting for the flush (a lost beat is a second older, against a 30 s expiry); a bus batch's or clan write's number in its own transaction; a reap with its sessions, durable | fillfactor 50: every beat and every number a heap-only update on its own page |
 
 **Account** (the identity: one per username, every realm)
 
 | Table | Holds | Written by, how often | Transaction | Postgres |
 |---|---|---|---|---|
-| `users` (V13) | the person (`docs/2026-11-27-users-and-accounts.md`): label, rank, the ends of the ban and the account-level keys (the mutes, `map_hidden`) as `cache_*` arrays, the game password and legacy salt every account of theirs logs in with (`''` while none is set), created, the online limit an admin set (null: the policy's, V16), when its bucket of website account creations is full again (`create_bucket_full_ms`, V16) | a provider's first sign-in, a registration or import (a user per account), the tools; account changes of any of its accounts (`AccountRows.change`: rank, ban, mutes, password); the online limit; each account made on the website (the bucket, under the row's lock) | the change's own, durable, row locked `FOR UPDATE` before its accounts' rows | small; read joined to `accounts` by every login and every world's boot |
+| `users` (V13) | the person (`docs/2026-11-27-users-and-accounts.md`): label, its handle (V21: 8 random base32 characters, unique, what the staff pages name it by), rank, the end of the ban, the mutes (V23: `mute_until_ms` and `global_mute_until_ms`, -1 for good, 0 none, else the end in wall ms; `shadow_mute`; each null where never set, as upstream's offline mutes tell a key never stored from 0) and `map_hidden` (`::mapoptout`), upstream's game password and legacy salt every account of theirs logs in with in game (`''` while none is set; the world's own login, registration and change keep and check it, no website flow sets or shows it), created, the online limit an admin set (null: the policy's, V16), when its bucket of website account creations is full again (`create_bucket_full_ms`, V16) | a provider's first sign-in, a registration or import (a user per account), the tools; account changes of any of its accounts (`AccountRows.change`: rank, ban, mutes, password); the online limit; each account made on the website (the bucket, under the row's lock) | the change's own, durable, row locked `FOR UPDATE` before its accounts' rows | small; read joined to `accounts` by every login and every world's boot |
 | `user_logins` (V13) | a provider's subject of a user's: provider, subject, the username, display name and avatar as given, linked, last used | a sign-in (its names and last use), an admin's link or unlink | the sign-in's own; the link's with its staff row | unique `(provider, subject)` and `(user_id, provider)`; `lower(username)`, `lower(display_name)` for staff's search |
 | `signup_policy` (V13) | one row: the default online limit (100, V16), whether making an account on the website needs a linked login, and that pace: `create_burst` (100) at once, one back each `create_refill_seconds` (600) (V16) | the operator (`UsersCli policy`) | its own, with a staff row | |
-| `accounts` | username, base-37 hash, its user, version, former name, `rename_required`, created, creation IP; the rank, ban, mutes and password are its user's (V13) | registration, the website, the tools and imports, each with the account's character in every realm (`PgCharacterStore.newCharacters`); account changes (`docs/account-changes.md` §4.2), each with `version + 1`, every account of the user's: rare. Never a save | the change's own, durable, row locked `FOR UPDATE` after its user's | about 100 bytes, since every world's boot reads every row; unique `lower(username)` and `username_hash`, `(creation_ip, created_ws)` for registration's limit, `user_id` |
-| `account_former_names` | upstream's former_names | renames | the rename's | `lower(former_name)` for the login by a former name |
+| `accounts` | username, base-37 hash, its user, version, former name (upstream's `players.former_name`: the one former name the game sends beside the name, to a 235 client's friend list and private messages, and a login by `$` and the name finds, which a rename sets by its kind, `MySqlGameDatabase.java:179-221`: the old name, `$` and the old name, none, or the one before kept), `rename_required`, created and the creation IP, which are its characters' too (every way a character is made makes it with its account's; V23); the rank, ban, mutes and password are its user's (V13) | registration, the website, the tools and imports, each with the account's character in every realm (`PgCharacterStore.newCharacters`); account changes (`docs/account-changes.md` §4.2), each with `version + 1`, every account of the user's: rare. Never a save | the change's own, durable, row locked `FOR UPDATE` after its user's | about 100 bytes, since every world's boot reads every row; unique `lower(username)` and `username_hash`, `(creation_ip, created_ws)` for registration's limit, `user_id`, `(created_ws, id)` for the staff pages' list of a realm's characters newest made first (V23) |
+| `account_former_names` | upstream's former_names: every rename's old name, its kind, when, by whom and why, in order. The history, beside `accounts.former_name`'s current one, which it cannot stand in for: the kinds that keep the name before or clear it, and an import's `players.former_name` with no history row, leave the two apart. A name here is kept from new accounts | renames, imports | the rename's | `lower(former_name)` for the login by a name taken from its account (kinds 1 and 3), the website's names check and the staff pages' filter |
 | `account_friends`, `account_ignores` | an entry per (account, the other's hash): ord, names; an ignore per (account, the other's hash, `nth`, which of the list's entries of that hash it is, as upstream's list may name one twice): ord, former hash | the holder's save, only the entries that changed (a friend or an ignore added is one insert; an ignore's ord never changes while it stays, an entry added going after every other and one taken off leaving a gap, so a place that moved up writes nothing), matched by hash, so an entry a rename moved is never put back; a rename, the entries of its hash, in place | the save's; the rename's | an index on `hash` for the rename; the foreign key's `KEY SHARE` lock dirties the account's page (§1.2: a friend added dirties three pages) |
-| `sessions` | epoch, world, instance, claimed_at | claims, final saves' releases, reaps: one each a login and a logout | the claim's one statement, which counts the user's sessions held by live worlds under a per-user advisory lock (`online_admits`, V16); the final save's; the reap's | fillfactor 80. The partial index on held sessions makes each claim and release a non-HOT update, two index entries a login: nothing at login rates. No save touches it (§2.3) |
-| `account_recovery`, `account_recovery_attempts`, `account_contact_details`, `security_events` | the account's security, upstream's tables | the player's own changes, the tools | durable | cold; the five questions and answers as `text[]` of five |
+| `game_sessions` (V23, `sessions` before) | the live claim of each account's game session, the dupe guard: epoch, world, instance, claimed_at, and the session token that opened the current epoch (`token_hash`, null for a login no token opened) | claims, final saves' releases, reaps: one each a login and a logout; a claim of a login a session token opened sets `token_hash`, and every statement that moves the epoch on clears it | the claim's one statement, which counts the user's sessions held by live worlds under a per-user advisory lock (`online_admits`, V16); the token's write in the transaction that moves the token's expiry, only while the token still opens the account; the final save's; the reap's | fillfactor 80. The partial index on held sessions makes each claim and release a non-HOT update, two index entries a login: nothing at login rates. A partial index on `token_hash` where set, which a revocation and a world's keep-open read. No save touches it (§2.3) |
 | `staff_actions` | an account change's row: account, version, world, issuer and the issuer's account (`issuer_id`, `V7__staff_reads`) and user (`issuer_user_id`, V13), the user a row is about (`user_id`, V13: a login linked, an online limit set, a lookup), action, detail (`jsonb`: each action's fields); a staff read's (`staff_read`: the read, its arguments and counts, the session and address) | each account change; each staff read, one a call | the change's; the read's own, before its answer is given | partitioned by month; `(account_id, at)`, `(issuer_id, at)` |
 | `staff_rules` | a staff capability's least group where the deployment moves it from `StaffRules`' default (`see_private`, `audit_all`, …) | the operator, by hand | | read by the staff reads at every call and each world at its boot |
-| `website_sessions` | a website session, a user's: id, the token's SHA-256, the user, and how it signed in: a provider's login (`login_id`, so an unlink ends it), or an account's name and game password (`account_id` and the password's digest at the login, so a password change ends it, V13); whether its rank was staff (under the staff rules) at the login, made, last used, ends (ms), address, User-Agent (`V2__map_sessions`, renamed by `V9__website_sessions`) | the admin module: a sign-in, its renewal (at most once a minute a session), its end, a user's every session at once | the API's own, one statement each | unique on the token's hash; `account_id`, `user_id`, `expires_ms`; expired rows, and while password logins are off a password login's, deleted at each sign-in, each with its end staff row |
-| `login_tokens` | a login token (`docs/2026-11-27-users-and-accounts.md`, Login tokens): its SHA-256, kind (`browser`; `launcher` or `runner`, V18: a launcher's or runner's session, no account and no realm, with an id, a label and the last address), account, user, realm (null for every realm), the website session that minted it, made, last used, until when it opens a login and how long each use keeps it open (ms, the database's clock) (`V15__login_tokens`) | the website, a row each time the Play now frame loads for a signed-in user, and once per sign-in of a launcher or runner (`/api/launcher/token`); a world's claim of a login it opened (refused once the row is gone; with its `token_logins` row in one transaction), its once-a-minute keep-open of the launcher and runner tokens of logins it holds, and that login's logout move its expiry; a logout, the minting session's end (cascade), the user's revocation of a launcher's or runner's session and a trigger on `users` (a game password written, a ban) delete | the mint's own; the claim's a statement after it; the logout's release transaction; the login's account read looks it up by hash in its one statement | the hash; `account_id`, `user_id`, `website_session`; `machine`; a user's expired browser rows no world holds a login of deleted at each mint; lapsed launcher and runner rows no world holds a login of deleted at each device code |
+| `website_sessions` | a website session, a user's: id, the token's SHA-256, the user, and the provider's login it signed in with (`login_id`, so an unlink ends it); whether its rank was staff (under the staff rules) at the login, made, last used, ends (ms), address, User-Agent (`V2__map_sessions`, renamed by `V9__website_sessions`) | the admin module: a sign-in, its renewal (at most once a minute a session), its end, a user's every session at once | the API's own, one statement each | unique on the token's hash; `user_id`, `expires_ms`; expired rows deleted at each sign-in, each with its end staff row |
+| `session_tokens` (V23, `login_tokens` before) | the credentials that open game sessions: a login token (`docs/2026-11-27-users-and-accounts.md`, Login tokens): its SHA-256, kind (`browser`; `launcher` or `runner`, V18: a launcher's or runner's session, no account and no realm, with an id, a label and the last address), its handle (V21: 32 random hex characters, unique, what the account page names a launcher's or runner's session by), account, user, realm (null for every realm), the website session that minted it, made, last used, until when it opens a login and how long each use keeps it open (ms, the database's clock) (`V15__login_tokens`) | the website, a row each time the Play now frame loads for a signed-in user, and once per sign-in of a launcher or runner (`/api/launcher/token`); a world's claim of a login it opened (refused once the row is gone; with the game session's `token_hash` in one transaction), its once-a-minute keep-open of the launcher and runner tokens of logins it holds, and that login's logout move its expiry; a logout, the minting session's end (cascade), the user's revocation of a launcher's or runner's session and a trigger on `users` (a game password written, a ban) delete | the mint's own; the claim's a statement after it; the logout's release transaction; the login's account read looks it up by hash in its one statement | the hash; `account_id`, `user_id`, `website_session`; `machine`; a user's expired browser rows no world holds a login of deleted at each mint; lapsed launcher and runner rows no world holds a login of deleted at each device code |
 | `launcher_grants` (V18) | a launcher's or runner's sign-in waiting (`docs/launcher.md` §4.3): its device code's SHA-256, its kind, the user (once approved), the user code, the label, the lookups of the user code, the address that asked, made, its end (10 minutes), its last poll | `/api/launcher/device` makes one; `/api/launcher/link` counts a lookup (past 5 it deletes the row) and approves; the poll that takes it deletes it; a ban deletes the user's | each call's own | the hash; `user_code` (unique); `user_id`; lapsed rows deleted at each device code |
-| `token_logins` (V18) | the login token that opened each account's game session, and that session's epoch | a world's claim of a login a token opened | the claim's statement after it | `account_id`; `token_hash` |
 
 **Character** (one per account per realm, written by the world holding its session)
 
@@ -376,8 +375,8 @@ what Postgres does for it. Rates are the target's with the deployment's confs: 1
 | `handovers` | integrity's | the taker's save | the save's | partitioned by month; indexes by `(giver, at)` and `(taker, at)`; a query by item scans the months it names |
 | `abuse_reports` | upstream's game_reports, by character id | each report | its own, durable | |
 | `login_nonces` | a 235 client's login nonces | each 235 login | the login's | the nonce is the key |
-| `login_sessions` (V6) | the login history: a row a game session, keyed by the world instance and its number in that boot; character, account and its user (V13), realm, world; the login's and the logout's wall ms; how it ended (`session_end`: logout, idle, client_timeout, connection_lost, kicked, banned, session_lost, error, server_stop, server_restart, unknown) with the caller's detail; the socket's address (`ip` text, and `net inet` where it is a literal) and port; TCP or WebSocket, TLS, a WebSocket's User-Agent, Origin and X-Forwarded-For as sent (never trusted); the protocol family, version, Android flag, a custom client's uid and map hash; reconnect and the login's answer; at login and at logout the tile, combat level, total level, coins, wealth at default prices and `total_played` | each world's history writer, a drain a second: a session's open at its join, its close at its final save (one insert when both fall in one drain) | its own connection, not waiting for the flush | partitioned by month of the login's wall ms (the worlds' upkeep, `Partitions`), a month dropped whole once its every row is older than `login_history_retention_days` when it is set; indexes by `(character_id, login_ms)`, `(account_id, login_ms)`, `(net, login_ms)`, `(user_id, login_ms)` where set, a GiST on `int8range(login_ms, logout_ms)` (who was online at a time) and a partial `(world, instance)` on the open rows; an instance's going down (`Deployment.down`: its stop, a reap, the next boot after a crash) closes what it left open as `server_stop` at its last heartbeat, `logout_estimated`, and each upkeep pass closes those of an instance no longer up; never read by the game (§3.8) |
-| `login_refusals` (V6) | a refused login: the name as typed, the account of that name and the character the login read where there are ones, `login_refusal` (database_error, invalid_credentials, already_logged_in, client_outdated, ip_in_use, attempts_exceeded, banned, banned_permanently, world_full, members_only, not_accepting, other) and the answer's code, and the connection's and client's facts as `login_sessions` | the same writer, at the answer | the same | partitioned by month of wall ms; `(lower(name), at_ms)`, `(net, at_ms)`, `(at_ms, id)` |
+| `game_session_log` (V6 as `login_sessions`, renamed with its partitions by V23) | the login history: a row a game session, keyed by the world instance and its number in that boot; character, account and its user (V13), realm, world; the login's and the logout's wall ms; how it ended (`session_end`: logout, idle, client_timeout, connection_lost, kicked, banned, session_lost, error, server_stop, server_restart, unknown) with the caller's detail; the socket's address (`ip` text, and `net inet` where it is a literal) and port; TCP or WebSocket, TLS, a WebSocket's User-Agent, Origin and X-Forwarded-For as sent (never trusted); the protocol family, version, Android flag, a custom client's uid and map hash; reconnect and the login's answer; at login and at logout the tile, combat level, total level, coins, wealth at default prices and `total_played` | each world's history writer, a drain a second: a session's open at its join, its close at its final save (one insert when both fall in one drain) | its own connection, not waiting for the flush | partitioned by month of the login's wall ms (the worlds' upkeep, `Partitions`), a month dropped whole once its every row is older than `login_history_retention_days` when it is set; indexes by `(character_id, login_ms)`, `(account_id, login_ms)`, `(net, login_ms)`, `(user_id, login_ms)` where set, a GiST on `int8range(login_ms, logout_ms)` (who was online at a time) and a partial `(world, instance)` on the open rows; an instance's going down (`Deployment.down`: its stop, a reap, the next boot after a crash) closes what it left open as `server_stop` at its last heartbeat, `logout_estimated`, and each upkeep pass closes those of an instance no longer up; never read by the game (§3.8) |
+| `login_refusals` (V6) | a refused login: the name as typed, the account of that name and the character the login read where there are ones, `login_refusal` (database_error, invalid_credentials, already_logged_in, client_outdated, ip_in_use, attempts_exceeded, banned, banned_permanently, world_full, members_only, not_accepting, other) and the answer's code, and the connection's and client's facts as `game_session_log` | the same writer, at the answer | the same | partitioned by month of wall ms; `(lower(name), at_ms)`, `(net, at_ms)`, `(at_ms, id)` |
 | `imports`, `import_leftovers` | as today | the importer | the import's | |
 
 ### 2.3 The session check moves onto the character's row
@@ -391,7 +390,7 @@ world holds it:
 |---|---|
 | Claim | the session row locked `FOR UPDATE`, the holder's liveness and this instance's tested, the epoch raised by one, and, in the same statement, `UPDATE characters SET holder = CASE WHEN realm = $realm THEN $epoch ELSE 0 END WHERE account_id = $account`: the claimed realm's character takes the epoch, the account's others in other realms lose any they had |
 | Save | `UPDATE characters SET … WHERE id = $id AND holder = $epoch AND save_seq = $seq`: no row written means the session was lost (or the image is stale, below), and the store writes nothing else of that character; its row lock, held to the commit, is what keeps a claim from slipping in, as the session row's share lock does today |
-| Final save | the same update setting `holder = 0`, the session kept; once its commit is answered, `UPDATE sessions SET world = NULL … WHERE account_id = $a AND epoch = $e AND world = $w AND instance = $i` in a transaction of its own that waits for the log, so no claim takes a session whose holder may still change its player (`docs/backbone.md`, Sessions) |
+| Final save | the same update setting `holder = 0`, the session kept; once its commit is answered, `UPDATE game_sessions SET world = NULL … WHERE account_id = $a AND epoch = $e AND world = $w AND instance = $i` in a transaction of its own that waits for the log, so no claim takes a session whose holder may still change its player (`docs/backbone.md`, Sessions) |
 | Reap, take-over, clean stop (`Deployment` marking an instance down) | its sessions freed and, in the same statement, `UPDATE characters SET holder = 0` for each freed account whose holder was the freed epoch |
 | Offline staff writes (integrity's F7, account-changes §4.10) | the session row `FOR UPDATE`, refused unless free, then the character written where `holder = 0`, and the epoch moved on |
 
@@ -409,7 +408,7 @@ on a heuristic (`docs/item-integrity.md` §12, F4).
 
 | Feature | Where | Why, and the quirk it answers |
 |---|---|---|
-| Heap-only (HOT) updates, fillfactor | `characters`, `character_banks`, `sessions`, `worlds`, `bus_head`, `bus_state` | An update that changes no indexed column and fits on its page writes no index entry and leaves a dead version that the next access to the page prunes, with no vacuum. It needs free room on the page, which fillfactor reserves at insert time. Half of today's `character_items` updates are not heap-only (§1.4): its pages are full, so the update moves the row and inserts into its index |
+| Heap-only (HOT) updates, fillfactor | `characters`, `character_banks`, `game_sessions`, `worlds`, `bus_head`, `bus_state` | An update that changes no indexed column and fits on its page writes no index entry and leaves a dead version that the next access to the page prunes, with no vacuum. It needs free room on the page, which fillfactor reserves at insert time. Half of today's `character_items` updates are not heap-only (§1.4): its pages are full, so the update moves the row and inserts into its index |
 | Same-page update compression | `characters` | A heap update whose new version lands on the old one's page logs only the bytes between the common prefix and suffix of the two (not under `wal_level = logical`, which logs the whole tuple: `deploy/postgresql.conf` keeps `replica`). The columns every save changes sit at the row's end |
 | Arrays | containers, skills, cache, quests, kills | One value per list, bound from a Java array as it stands (pgjdbc's `setObject(int[])`); readable in SQL (`unnest`, `= ANY`), which `bytea` packing is not. A list's shift (an item eaten, a stack withdrawn) is one value changed, not every row after it |
 | TOAST, `default_toast_compression = lz4` | `character_banks`, `game_log_chunks` | A bank past about 2 kB is compressed and stored out of line, and its row keeps an 18-byte pointer; an update that leaves the bank alone copies the pointer, not the bank. A log chunk's partition sets `toast_tuple_target = 128`, so the arrays of any chunk of more than a few lines are compressed together and stored out of line: a second's lines of one kind repeat their time, their actors and most of their text. zonky's binaries have only pglz; Debian's and PGDG's builds have lz4 and zstd, and Postgres 19 defaults to lz4 where it is built with it |
@@ -487,7 +486,7 @@ lanes) is the same transaction with more characters in it; its hand-over and auc
 | Session check | `WITH h AS (SELECT * FROM unnest(ids, epochs, releases)) … FOR SHARE OF sessions … UPDATE sessions SET world = NULL … RETURNING`: a round trip, a lock record and a page a character | none: in the character's own update |
 | The character | `UPDATE characters SET group_id, x, y, …, saved_at = now()` batched; then a batch per child table that changed: `DELETE FROM character_items` by slot, `INSERT INTO character_items … ON CONFLICT DO UPDATE` (a statement per batch size), the same for skills, cache, progress, settings, iron man, presets; friends and ignores deleted and inserted whole | `UPDATE characters SET holder = CASE WHEN $release THEN 0 ELSE holder END, …, inv_item = coalesce($inv_item, inv_item), …, x = $x, y = $y, save_seq = save_seq + 1, saved_at = now() WHERE id = $id AND holder = $epoch AND save_seq = $seq`, one batch for every character of the transaction, whatever changed |
 | Its dependents, for the characters written | | one batch each, only when present: `UPDATE character_banks SET item, amount, noted`; `INSERT … ON CONFLICT` and `DELETE` of the friend entries that changed, `DELETE`, `UPDATE` and an insert or move to the end of the ignore entries that changed; presets; integrity's `INSERT INTO handovers` and auction rows |
-| Final saves | the release in the session check's statement | `UPDATE sessions SET world = NULL, instance = NULL WHERE account_id = $a AND epoch = $e AND world = $w AND instance = $i`, batched, in a transaction after the final saves' commit is answered |
+| Final saves | the release in the session check's statement | `UPDATE game_sessions SET world = NULL, instance = NULL WHERE account_id = $a AND epoch = $e AND world = $w AND instance = $i`, batched, in a transaction after the final saves' commit is answered |
 | Account news | `post(… accountMessage …)` when the group changed, with its `NOTIFY` | none (account-changes) |
 | Commit | | |
 | Round trips, a typical autosave | 4 to 7 | 2 (the batch, the commit); 3 when a bank changed |
@@ -530,7 +529,7 @@ Postgres's CPU a save moves with the box: the busy new run's 247 µs is below it
 saves. Every other figure held within a few percent between the repeated runs, but the WAL writer's rewrites. Main's
 two bench runs each had a stall near two seconds; no run of the new schema went past 0.3 s.
 
-**At one world of 2,000**, the persistence bench's scale, divide by ten: at the authentic realm's 300 s autosave
+**At one world of 2,000**, the persistence bench's scale, divide by ten: at the Radium realm's 300 s autosave
 (6.7 saves a second) main writes 47 kB of WAL a second and makes 1,490 dead tuples a minute, the new schema 22 kB and
 420.
 
@@ -538,12 +537,12 @@ two bench runs each had a stall near two seconds; no run of the new schema went 
 save against the arrays' 3.3. The arrays are chosen for the cases the mix holds few of (§1.2: shifts and big banks) and
 for the read (§3.4).
 
-### 3.3 Settings, and the cabbage realm's 60 s autosave
+### 3.3 Settings, and the Kimchi realm's 60 s autosave
 
 The same stream with Postgres's settings changed one at a time. `wal_compression = pglz` stands in for lz4, which
 zonky's binaries lack (§2.4): lz4 compresses pages to about the same size at a fraction of pglz's CPU. A 90 s checkpoint
-in compressed time is a 15 min one live, so each character saves three times a checkpoint at the authentic realm's
-300 s; 150 s is today's 5 min for the cabbage realm's 60 s autosave, five saves a checkpoint.
+in compressed time is a 15 min one live, so each character saves three times a checkpoint at the Radium realm's
+300 s; 150 s is today's 5 min for the Kimchi realm's 60 s autosave, five saves a checkpoint.
 
 | A save | main: WAL | its images | table pages written | Postgres CPU | new: WAL | its images | table pages written | Postgres CPU |
 |---|---|---|---|---|---|---|---|---|
@@ -551,7 +550,7 @@ in compressed time is a 15 min one live, so each character saves three times a c
 | `wal_compression` | 3.35 kB | 0.76 | 4.9 kB | 759 µs | 1.64 kB | 0.35 | 2.2 kB | 433 µs |
 | `checkpoint_timeout = 15min` (three saves a checkpoint) | 3.91 kB | 0.39 | 1.8 kB | 615 µs | 1.74 kB | 0.13 | 0.55 kB | 372 µs |
 | Both, the proposal | 2.12 kB | 0.39 | 1.8 kB | 741 µs | 1.15 kB | 0.13 | 0.55 kB | 449 µs |
-| Cabbage today (60 s autosave, 5 min: five saves a checkpoint) | 2.84 kB | 0.26 | 1.2 kB | 625 µs | 1.43 kB | 0.08 | 0.36 kB | 420 µs |
+| Cabbage's conf (60 s autosave, 5 min: five saves a checkpoint) | 2.84 kB | 0.26 | 1.2 kB | 625 µs | 1.43 kB | 0.08 | 0.36 kB | 420 µs |
 
 - **Compression** shrinks the images 2.6 times on main's pages and 3.1 times on the new schema's (723 to 277 MB, 292 to
   94 MB), halving the WAL; the pages written by checkpoints are unchanged. pglz cost main 20% more CPU; lz4 costs less.
@@ -562,7 +561,7 @@ in compressed time is a 15 min one live, so each character saves three times a c
 - **The schema and the settings multiply.** The settings alone take main's save from 7.0 to 2.1 kB of WAL; the schema
   alone takes it to 3.2; both, to 1.15, a sixth. The new schema's remaining WAL is mostly records (about 850 bytes a
   save: the update's changed bytes and the commit), which no setting removes.
-- **The cabbage realm's 60 s autosave** already sees five saves a checkpoint, so its images matter less: 2.84 against
+- **The Kimchi realm's 60 s autosave** already sees five saves a checkpoint, so its images matter less: 2.84 against
   1.43 kB a save. With the proposal it sees fifteen.
 
 ### 3.4 The login
@@ -667,7 +666,7 @@ day's block ranges overlap in time and the BRIN gives a minute's read about ten 
 
 The target with the deployment's confs (§2.2): 33.3 authentic saves a second at a save a checkpoint, 166.7 cabbage saves
 at five, the game logs at main's persist bench's rate. Each line is the measured cost a save or a row times the target's
-rate; the cabbage realm under the proposal (fifteen saves a checkpoint) is the five-save run's records with a third of its
+rate; the Kimchi realm under the proposal (fifteen saves a checkpoint) is the five-save run's records with a third of its
 images, compressed as measured. Logins, the bus and heartbeats are left out of every column (a few kB a second).
 
 | At the target | main, today's settings | main, the proposed settings | new, today's settings | new, the proposed settings |
@@ -711,7 +710,7 @@ with the engine, the bus and the logins in them) will be measured once, at a mil
 
 ### 3.8 The login history
 
-What staff read to find alts and sessions (`login_sessions`, `login_refusals`, V6; the admin API's `/v1/logins` and
+What staff read to find alts and sessions (`game_session_log`, `login_refusals`, V6; the admin API's `/v1/logins` and
 `/v1/login-refusals`, `docs/backbone.md`). Upstream writes a `logins` row a 235 client's login, with its nonces (`MySqlQueries.java:231`), which `login_nonces` keeps; fastrsc kept only each character's
 `last_login_ws` and `last_ip`, which stay as they are (written by the first save after the join, at the row's tail, V4):
 the login's read and every staff command that reads them take them from the character's row, and the history answers

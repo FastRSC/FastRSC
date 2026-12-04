@@ -26,12 +26,16 @@ import org.junit.jupiter.api.Test;
  */
 class StaffOrdersTest {
 
-    /** An account change as a world received it: the world, the account, its version and its keys. */
+    /** An account change as a world received it: the world, the account, its version and its user's flags. */
     private static String brief(Object o) {
         Object[] a = (Object[]) o;
         StaffOrder.AccountChanged c = (StaffOrder.AccountChanged) a[1];
         StringBuilder b = new StringBuilder(a[0] + " " + c.state().username() + " v" + c.state().version());
-        c.state().keys().forEach((k, v) -> b.append(' ').append(k).append('=').append(v));
+        for (CharacterStore.Flag f : CharacterStore.Flag.values()) {
+            if (c.state().flags().get(f) != null) {
+                b.append(' ').append(f.key).append('=').append(c.state().flags().get(f));
+            }
+        }
         return b.toString();
     }
 
@@ -39,9 +43,9 @@ class StaffOrdersTest {
     void an_order_reaches_the_realms_other_worlds_and_a_retired_name_leaves_every_index() {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "staff orders", Endpoint.Mode.STEPPED)) {
-            SimWorld one = new SimWorld(d.register(1, "One", Fixtures.AUTHENTIC, false));
-            SimWorld two = new SimWorld(d.register(2, "Two", Fixtures.AUTHENTIC, false));
-            SimWorld three = new SimWorld(d.register(3, "Three", Fixtures.CABBAGE, false));
+            SimWorld one = new SimWorld(d.register(1, "One", Fixtures.RADIUM, false));
+            SimWorld two = new SimWorld(d.register(2, "Two", Fixtures.RADIUM, false));
+            SimWorld three = new SimWorld(d.register(3, "Three", Fixtures.KIMCHI, false));
             List<SimWorld> worlds = List.of(one, two, three);
             Lockstep lockstep = new Lockstep(worlds);
             List<Object> applied = new ArrayList<>();
@@ -53,14 +57,14 @@ class StaffOrdersTest {
             lockstep.steps(2);
             assertNotNull(three.backbone.account("alice"));
             // Each registration made the account's character in the other realm too, which every other world is told of.
-            assertEquals(List.of("2 Alice cabbage", "2 Bob cabbage", "3 Alice cabbage", "3 Bob cabbage"), applied.stream()
+            assertEquals(List.of("2 Alice kimchi", "2 Bob kimchi", "3 Alice kimchi", "3 Bob kimchi"), applied.stream()
                     .map(o -> o.toString().replaceAll("^(\\d+) CharacterMade\\[.*username=(\\w+),.*realm=(\\w+)\\]$", "$1 $2 $3"))
                     .sorted().toList());
             applied.clear();
 
             fastrsc.server.persist.CharacterStore.AccountState muted = one.store.changeAccount(new fastrsc.server.persist.CharacterStore.AccountChange(
-                    "Alice", null, null, List.of(new fastrsc.server.persist.CharacterStore.KeyChange("mute_expires", -1L,
-                            fastrsc.server.persist.CharacterStore.KeyMode.SET, null)), false, null, "mute", null, null), null).join().made().orElseThrow();
+                    "Alice", null, null, List.of(new fastrsc.server.persist.CharacterStore.FlagChange(
+                            fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, -1L, fastrsc.server.persist.CharacterStore.FlagMode.SET)), false, null, "mute", null, null), null).join().made().orElseThrow();
             assertEquals(1, muted.version());
             assertEquals(List.of(), applied, "at the next boundary");
             lockstep.steps(2);
@@ -78,7 +82,7 @@ class StaffOrdersTest {
             // A ban's kick, of the session world 2 holds at epoch 4: world 2 alone takes the kick, and only at that epoch.
             applied.clear();
             fastrsc.server.persist.CharacterStore.AccountState banned = new fastrsc.server.persist.CharacterStore.AccountState(muted.id(),
-                    "Alice", "", 10, 2, -1, muted.keys());
+                    "Alice", "", 10, 2, -1, muted.flags());
             d.bus().announce(Message.of(Message.EVERY_WORLD, Wire.STAFF, Wire.staff(new Wire.Staff("",
                     new StaffOrder.AccountChanged(banned, null, 2, 4, true, List.of(), 1, false)))));
             lockstep.steps(2);
@@ -90,7 +94,7 @@ class StaffOrdersTest {
             // A rename's change: the old name leaves every index, the new one comes, in another case too.
             applied.clear();
             fastrsc.server.persist.CharacterStore.AccountState alicia = new fastrsc.server.persist.CharacterStore.AccountState(muted.id(),
-                    "Alicia", "Alice", 10, 3, -1, muted.keys());
+                    "Alicia", "Alice", 10, 3, -1, muted.flags());
             d.bus().announce(Message.of(Message.EVERY_WORLD, Wire.STAFF, Wire.staff(new Wire.Staff("",
                     new StaffOrder.AccountChanged(alicia, "Alice", 0, 0, false, List.of(), 1, false)))));
             d.bus().announce(Message.of(Message.EVERY_WORLD, Wire.ACCOUNT, Wire.account(new Wire.Account("", "BOB", "", 10))));
@@ -103,10 +107,10 @@ class StaffOrdersTest {
             // The staff index's order of a character made: every other world's, whatever its realm, which reads it as of its
             // realm, as every world's index holds every identity (docs/account-changes.md §4.8).
             applied.clear();
-            two.backbone.staffElsewhere(new StaffOrder.CharacterMade(5, "Dan", 10, "10.0.0.1", null, 7, 32, Fixtures.AUTHENTIC));
+            two.backbone.staffElsewhere(new StaffOrder.CharacterMade(5, "Dan", 10, "10.0.0.1", null, 7, 32, Fixtures.RADIUM));
             lockstep.steps(2);
             String dan = "CharacterMade[id=5, username=Dan, groupId=10, loginIp=10.0.0.1, creationIp=null, loginDate=7, totalLevel=32, realm="
-                    + Fixtures.AUTHENTIC + "]";
+                    + Fixtures.RADIUM + "]";
             assertEquals(List.of("1 " + dan, "3 " + dan), applied.stream().map(String::valueOf).sorted().toList());
 
             // An IP ban or mute is the deployment's, a deliberate deviation (design §2, D-ip-sanctions-shared): every other
@@ -154,7 +158,8 @@ class StaffOrdersTest {
      */
     @Test
     void an_account_change_reads_across_two_jar_versions() {
-        CharacterStore.AccountState state = new CharacterStore.AccountState(7, "Alice", "", 10, 3, -1, java.util.Map.of());
+        CharacterStore.AccountState state = new CharacterStore.AccountState(7, "Alice", "", 10, 3, -1,
+                new CharacterStore.UserFlags(-1L, 600_000L, false, true));
         String line = "@whi@You have been banned";
         StaffOrder.AccountChanged kick = new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(line), 1, true);
         byte[] bytes = Wire.staff(new Wire.Staff("", kick));

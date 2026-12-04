@@ -26,8 +26,8 @@ import java.util.function.Consumer;
  * One world's feed of its whole state, for the map service: every player, NPC and ground item, the scenery and
  * boundaries that differ from the world's boot, the chat and the teleport bubbles, as binary
  * frames ({@link FeedWire}) or, asked for, newline-delimited JSON frames, over a long-lived HTTP response, a full snapshot
- * first and a delta for each sample after (docs/deploy.md, The world feed). Each sample is encoded once in each format
- * a reader reads. Its own thread takes the samples the game thread hands it ({@link FeedRecorder}),
+ * first and a delta for each sample after (docs/deploy.md, The world feed). Each sample is encoded once in each of the
+ * two a reader reads. Its own thread takes the samples the game thread hands it ({@link FeedRecorder}),
  * keeps the world as the last sample left it, diffs each sample against it and hands each reader the delta. It holds
  * nothing of the world's but what the samples copied, and the game thread never waits for it: it is reached only
  * through two bounded queues of samples (design §5).
@@ -49,8 +49,8 @@ import java.util.function.Consumer;
  * row, or two when what stands there now faces another way than the booted one: the new object at its key and the
  * booted one gone from its own. A place back as it booted holds none, so the classes are the overlay on the bake and
  * no history: a fire burnt out leaves no row, a stump grown back into its tree none. A row's flags column carries
- * {@link #WILDERNESS}, which the map service's public view leaves out as it does an NPC's. They go to a binary reader
- * of format 7 alone, after the frame's memory ({@link FeedWire}), and to every JSON reader.
+ * {@link #WILDERNESS}, which the map service's public view leaves out as it does an NPC's. A binary frame carries them
+ * after its memory ({@link FeedWire}).
  *
  * <p>A full snapshot carries no chat and no teleport bubble, and a row's last hit, line over its head and bubble only
  * while the game's client still shows them ({@link #SPLAT_SHOWN_MS}, {@link #LINE_SHOWN_MS}, {@link #BUBBLE_SHOWN_MS});
@@ -204,13 +204,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     private long fullFrameTick = -1;
     private byte[] fullBinary;
     private long fullBinaryTick = -1;
-    private byte[] fullScenery;
-    private long fullSceneryTick = -1;
     private final byte[] hello;
     private final byte[] binaryHello;
-    private final byte[] binaryHelloUnasked;
-    private final byte[] binaryHelloChat;
-    private final byte[] binaryHelloScenery;
     /** The keys every binary reader holds, which a binary frame's ranks count among. */
     private final FeedWire.Keys heldPlayers = new FeedWire.Keys();
     private final FeedWire.Keys heldNpcs = new FeedWire.Keys();
@@ -233,8 +228,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     /**
      * A watched player's inventory and bank, three ints an item (its id, amount and {@link FeedTick#DETAIL_NOTED} and
      * {@link FeedTick#DETAIL_WIELDED} bits), or with a null name, the player gone from the world; {@code lists} the
-     * {@link FeedWire#DETAIL_INV} and {@link FeedWire#DETAIL_BANK} bits of those its sample changed, which a reader of
-     * {@link FeedWire#FORMAT} is sent alone.
+     * {@link FeedWire#DETAIL_INV} and {@link FeedWire#DETAIL_BANK} bits of those its sample changed, which a binary
+     * reader is sent alone.
      */
     record Details(int key, String name, int[] inv, int[] bank, int lists) {
         static Details gone(int key) {
@@ -261,10 +256,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             free.add(new FeedTick());
         }
         this.hello = hello(identity, tickMs);
-        this.binaryHello = FeedWire.hello(identity, tickMs, FeedWire.FORMAT);
-        this.binaryHelloScenery = FeedWire.hello(identity, tickMs, FeedWire.FORMAT_SCENERY);
-        this.binaryHelloUnasked = FeedWire.hello(identity, tickMs, FeedWire.FORMAT_UNASKED);
-        this.binaryHelloChat = FeedWire.hello(identity, tickMs, FeedWire.FORMAT_CHAT);
+        this.binaryHello = FeedWire.hello(identity, tickMs);
     }
 
     /** The feed of {@code settings} for a world whose tick is {@code tickMs} long, its thread and its listener started. */
@@ -395,7 +387,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             }
             r.watching = want;
             if (!out.isEmpty()) {
-                offer(r, r.binary ? FeedWire.details(tick, out, r.format) : detailsJson(tick, out));
+                offer(r, r.binary ? FeedWire.details(tick, out) : detailsJson(tick, out));
             }
         }
     }
@@ -420,22 +412,20 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
 
     private void send(FeedTick t) {
         byte[] json = null;
-        byte[][] binary = null;
+        byte[] binary = null;
         Map<Integer, Details> sampled;
         try {
             Sample sample = delta(t);
             sampled = details(t, sample.players().r);
             boolean wantJson = false;
             boolean wantBinary = false;
-            boolean wantUnasked = false;
             for (Reader r : readers) {
                 wantJson |= !r.binary;
                 wantBinary |= r.binary;
-                wantUnasked |= r.binary && r.format == FeedWire.FORMAT_UNASKED;
             }
             json = wantJson ? json(sample, t) : null;
             if (wantBinary) {
-                binary = binary(sample, t, wantUnasked);
+                binary = binary(sample, t);
             } else {
                 FeedWire.advance(sample.players(), heldPlayers);
                 FeedWire.advance(sample.npcs(), heldNpcs);
@@ -467,17 +457,17 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         }
         samples.incrementAndGet();
         for (Reader r : readers) {
-            byte[] delta = !r.binary ? json : binary == null ? null : binary[FeedWire.FORMAT_SCENERY - tickFormat(r)];
+            byte[] delta = r.binary ? binary : json;
             boolean sentFull = false;
             if (r.needsFull || delta == null) {
-                if (r.frames.offer(full(r.binary ? tickFormat(r) : 0, t))) {
+                if (r.frames.offer(full(r.binary, t))) {
                     r.needsFull = false;
                     sentFull = true;
                 }
             } else if (!r.frames.offer(delta)) {
                 r.frames.clear();
                 resyncs.incrementAndGet();
-                r.needsFull = !r.frames.offer(full(r.binary ? tickFormat(r) : 0, t));
+                r.needsFull = !r.frames.offer(full(r.binary, t));
                 sentFull = !r.needsFull;
             }
             if (!r.needsFull) {
@@ -570,7 +560,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         if (out.isEmpty()) {
             return;
         }
-        byte[] f = r.binary ? FeedWire.details(tick, out, r.format) : detailsJson(tick, out);
+        byte[] f = r.binary ? FeedWire.details(tick, out) : detailsJson(tick, out);
         if (!r.frames.offer(f)) {
             r.frames.clear();
             resyncs.incrementAndGet();
@@ -578,7 +568,10 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         }
     }
 
-    /** The JSON {@code details} line of {@code records} at {@code tick}. */
+    /**
+     * The JSON {@code details} line of {@code records} at {@code tick}: each record carries the lists the binary one
+     * does, a list left out being as the reader's last record of the player left it.
+     */
     static byte[] detailsJson(long tick, List<Details> records) {
         Json j = new Json();
         j.out.append("{\"e\":\"details\",\"d\":{\"tick\":").append(tick).append(",\"players\":[");
@@ -586,9 +579,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             Details d = records.get(n);
             j.out.append(n > 0 ? ",{\"key\":" : "{\"key\":").append(d.key()).append(",\"name\":");
             j.value(d.name());
-            if (d.name() != null) {
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_INV) != 0) {
                 j.out.append(",\"inv\":");
                 items(j, d.inv());
+            }
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_BANK) != 0) {
                 j.out.append(",\"bank\":");
                 items(j, d.bank());
             }
@@ -608,23 +603,10 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     }
 
     /**
-     * The world as it stands now, every row a new one, in the binary format {@code format} (0 for the JSON line), with
-     * the ticks timed and the memory read of {@code t}, the sample that brought it there; made once a sample, for the
-     * readers that need it. A frame of {@link FeedWire#FORMAT_SCENERY} is one of the formats before it with the scenery's
-     * sections after.
+     * The world as it stands now, every row a new one, as a binary frame or the JSON line, with the ticks timed and the
+     * memory read of {@code t}, the sample that brought it there; made once a sample, for the readers that need it.
      */
-    private byte[] full(int format, FeedTick t) {
-        boolean binary = format != 0;
-        if (format == FeedWire.FORMAT_SCENERY) {
-            if (fullSceneryTick != tick) {
-                FeedWire.Buf b = FeedWire.Buf.of(full(FeedWire.FORMAT_CHAT, t));
-                FeedWire.fullSection(b, new ArrayList<>(objects.values()), tick, true);
-                FeedWire.fullSection(b, new ArrayList<>(walls.values()), tick, true);
-                fullScenery = b.framed();
-                fullSceneryTick = tick;
-            }
-            return fullScenery;
-        }
+    private byte[] full(boolean binary, FeedTick t) {
         if (binary ? fullBinaryTick != tick : fullFrameTick != tick) {
             List<Object[]> p = shown(rows(players));
             List<Object[]> n = shown(rows(npcs));
@@ -639,6 +621,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
                 b.uvarint(0);
                 b.uvarint(0);
                 FeedWire.ticks(b, t);
+                FeedWire.fullSection(b, new ArrayList<>(objects.values()), tick, true);
+                FeedWire.fullSection(b, new ArrayList<>(walls.values()), tick, true);
                 fullBinary = b.framed();
                 fullBinaryTick = tick;
             } else {
@@ -965,13 +949,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         }
     }
 
-    /**
-     * A sample's binary frames, its chat from {@code t}, ranked against the keys the readers held before it, by format
-     * from {@link FeedWire#FORMAT_SCENERY} down: of {@link FeedWire#FORMAT_SCENERY}, of {@link FeedWire#FORMAT_CHAT}, and when
-     * {@code unasked} of {@link FeedWire#FORMAT_UNASKED} (else null). The last two differ only in their chat, and the
-     * first is the second with the scenery's sections after.
-     */
-    private byte[][] binary(Sample s, FeedTick t, boolean unasked) {
+    /** A sample's binary frame, its chat from {@code t}, ranked against the keys the readers held before it. */
+    private byte[] binary(Sample s, FeedTick t) {
         FeedWire.Buf b = new FeedWire.Buf();
         FeedWire.head(b, s.tick(), false);
         java.util.Arrays.fill(overhead, false);
@@ -979,20 +958,12 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         FeedWire.section(b, s.players(), s.tick(), heldPlayers, overhead);
         FeedWire.section(b, s.npcs(), s.tick(), heldNpcs, null);
         FeedWire.section(b, s.ground(), s.tick(), heldGround, null);
-        FeedWire.Buf old = unasked ? b.copy() : null;
         FeedWire.chat(b, t, heads);
         FeedWire.bubbles(b, t);
         FeedWire.ticks(b, t);
-        byte[] chat = b.framed();
         FeedWire.section(b, s.objects(), s.tick(), heldObjects, null, true);
         FeedWire.section(b, s.walls(), s.tick(), heldWalls, null, true);
-        if (old == null) {
-            return new byte[][] {b.framed(), chat, null};
-        }
-        FeedWire.chat(old, t, FeedWire.unheard(heads));
-        FeedWire.bubbles(old, t);
-        FeedWire.ticks(old, t);
-        return new byte[][] {b.framed(), chat, old.framed()};
+        return b.framed();
     }
 
     /** The keys the binary readers hold, per class, after the last sample; for tests. */
@@ -1244,8 +1215,6 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         final ArrayBlockingQueue<byte[]> frames;
         /** Whether it reads the binary frames, each after its length; else the JSON lines. */
         final boolean binary;
-        /** The binary frames' format, 5 to {@link FeedWire#FORMAT}: the one asked for, else {@link FeedWire#FORMAT_UNASKED}. */
-        final int format;
         /** What a watch names it by: 32 hex digits. */
         final String id;
         volatile boolean needsFull = true;
@@ -1255,17 +1224,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         int[] watching = FeedRecorder.NO_WATCH;
         final Set<Integer> fresh = new java.util.HashSet<>();
 
-        Reader(int capacity, boolean binary, int format, String id) {
+        Reader(int capacity, boolean binary, String id) {
             this.frames = new ArrayBlockingQueue<>(capacity);
             this.binary = binary;
-            this.format = format;
             this.id = id;
         }
-    }
-
-    /** The format of {@code r}'s tick frames: its own, but {@link FeedWire#FORMAT}'s are {@link FeedWire#FORMAT_SCENERY}'s. */
-    private static int tickFormat(Reader r) {
-        return Math.min(r.format, FeedWire.FORMAT_SCENERY);
     }
 
     /** A reader of the feed's JSON frames from the next sample on, a full snapshot first; {@link #unsubscribe} when done. */
@@ -1273,20 +1236,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         return subscribe(capacity, false);
     }
 
-    /** A reader of the feed's frames in the format asked, from the next sample on, a full snapshot first. */
+    /** A reader of the feed's binary frames or JSON lines, from the next sample on, a full snapshot first. */
     Reader subscribe(int capacity, boolean binary) {
-        return subscribe(capacity, binary, FeedWire.FORMAT);
-    }
-
-    /** {@link #subscribe(int, boolean)}, its binary frames of {@code format}: 5 to 8, a later one 8, an earlier 5. */
-    Reader subscribe(int capacity, boolean binary, int format) {
         byte[] id = new byte[16];
         readerIds.nextBytes(id);
-        Reader r = new Reader(
-                capacity,
-                binary,
-                Math.clamp(format, FeedWire.FORMAT_UNASKED, FeedWire.FORMAT),
-                java.util.HexFormat.of().formatHex(id));
+        Reader r = new Reader(capacity, binary, java.util.HexFormat.of().formatHex(id));
         readersById.put(r.id, r);
         readers.add(r);
         watched = EVERY_PLAYER;
@@ -1331,23 +1285,9 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         return binaryHello.clone();
     }
 
-    /** The binary hello frame of {@code format}, 5 to {@link FeedWire#FORMAT}, after its length. */
-    byte[] binaryHello(int format) {
-        return format == FeedWire.FORMAT ? binaryHello
-                : format == FeedWire.FORMAT_SCENERY ? binaryHelloScenery
-                : format == FeedWire.FORMAT_CHAT ? binaryHelloChat : binaryHelloUnasked;
-    }
-
-    /** The binary hello frame of {@link FeedWire#FORMAT_UNASKED}, after its length. */
-    byte[] binaryHelloUnasked() {
-        return binaryHelloUnasked.clone();
-    }
-
     /**
      * {@code GET /v1/feed} with the token: the hello frame, then every frame until the reader goes or the feed stops;
-     * binary ({@link FeedWire}) unless {@code ?format=ndjson} asks for the JSON lines. Binary frames are of
-     * {@link FeedWire#FORMAT_UNASKED} unless {@code ?wire=6} or {@code ?wire=7} asks for that format (a later one for
-     * {@link FeedWire#FORMAT}).
+     * binary ({@link FeedWire}, whose hello names its one format) unless {@code ?format=ndjson} asks for the JSON lines.
      */
     private void serve(HttpExchange x) throws IOException {
         try (x) {
@@ -1366,26 +1306,15 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             String query = x.getRequestURI().getRawQuery();
             List<String> params = query == null ? List.of() : List.of(query.split("&"));
             boolean json = params.contains("format=ndjson");
-            int wire = FeedWire.FORMAT_UNASKED;
-            for (String p : params) {
-                if (p.startsWith("wire=")) {
-                    try {
-                        wire = Integer.parseInt(p.substring(5));
-                    } catch (NumberFormatException e) {
-                        x.sendResponseHeaders(400, -1);
-                        return;
-                    }
-                }
-            }
             // Subscribed before its header goes, so a watch naming it right away finds it.
-            Reader r = subscribe(READER_FRAMES, !json, wire);
+            Reader r = subscribe(READER_FRAMES, !json);
             try {
                 x.getResponseHeaders().set("Content-Type", json ? "application/x-ndjson; charset=utf-8" : BINARY);
                 x.getResponseHeaders().set("Cache-Control", "no-store");
                 x.getResponseHeaders().set(READER_HEADER, r.id);
                 x.sendResponseHeaders(200, 0);
                 try (OutputStream out = x.getResponseBody()) {
-                    out.write(json ? hello : binaryHello(r.format));
+                    out.write(json ? hello : binaryHello);
                     out.flush();
                     while (!closing) {
                         byte[] f = r.frames.poll(1, TimeUnit.SECONDS);

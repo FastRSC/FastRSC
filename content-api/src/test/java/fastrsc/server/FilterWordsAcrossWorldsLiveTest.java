@@ -50,7 +50,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class FilterWordsAcrossWorldsLiveTest {
 
-    private static final String REALM = "authentic";
+    private static final String REALM = "radium";
     private static final String CONF = "uranium.conf";
     private static final int MOD = 3;
     private static final int USER = 10;

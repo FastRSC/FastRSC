@@ -1,5 +1,5 @@
 // The OpenRSC desktop client: Client_Base and PC_Client (clients/openrsc, read in place) as one runnable jar, what
-// upstream's ant build (Client_Base/build.xml) makes as Open_RSC_Client.jar. Java 11, so it runs on any Java from 11:
+// upstream's ant build (Client_Base/build.xml) makes as Open_RSC_Client.jar. Java 8, as upstream's, so it runs on any Java from 8:
 // `java -jar build/libs/Open_RSC_Client.jar`, beside a Cache directory as upstream's is.
 plugins {
     java
@@ -23,7 +23,7 @@ java {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release = 11
+    options.release = 8
 }
 
 dependencies {

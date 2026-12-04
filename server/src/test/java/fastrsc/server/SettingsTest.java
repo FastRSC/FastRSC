@@ -74,6 +74,16 @@ class SettingsTest {
         assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "uncapped_experience", "yes")));
     }
 
+    /** A deliberate deviation (design §2, D-password-logins): on unless set, and a value other than true or false refused. */
+    @Test
+    void a_game_password_logs_in_unless_password_logins_is_off() {
+        Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");
+        assertEquals(true, read(live).passwordLogins());
+        assertEquals(false, read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_logins", "false")).passwordLogins());
+        assertEquals(true, read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_logins", "true")).passwordLogins());
+        assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_logins", "no")));
+    }
+
     @Test
     void a_taken_spawn_stays_gone_its_whole_time_unless_item_respawn_percent_says_otherwise() {
         Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");

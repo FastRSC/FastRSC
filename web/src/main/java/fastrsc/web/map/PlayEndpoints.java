@@ -23,7 +23,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * The browser game client, when the settings name one ({@link MapSettings.Play}); 404 otherwise. The page, {@code GET
  * /play/web}, is the website's (its home page's route, {@code fastrsc.web.SiteBoot}): the site's top bar and the client
  * in a frame, {@code GET /play/web/frame?world=<n>}, which runs it against that world with the client's own login, or,
- * given {@code &character=<id>} of a signed-in user's character, logged in as it with a login token the frame asks the
+ * given {@code &character=<account name>} of a signed-in user's character, logged in as it with a login token the frame asks the
  * website for ({@code POST /api/play/token}); the website lets neither be loaded signed out ({@code
  * fastrsc.web.SignInGate}). {@code /play} redirects to the page. {@code GET /api/play} answers the
  * worlds as {@code [{"world", "name", "realm", "server"}]}, in the settings' order, {@code server} a WebSocket URL or a

@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The deployment's cache key dictionary ({@code cache_keys}) as one world holds it: every key a character or account
+ * The deployment's cache key dictionary ({@code cache_keys}) as one world holds it: every key a character
  * row names by id. A key new to the deployment is added by a durable statement of its own before the transaction that
  * writes it, so no row ever names an id the dictionary lacks, even when that transaction rolls back; a key another
  * world added is read the first time a row names it.

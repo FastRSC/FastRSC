@@ -1,6 +1,10 @@
-// The launcher (docs/launcher.md): signs in with the website, picks a world and a character, installs the clients from
-// the signed release and starts them logged in. It stands alone: no other module's code, and one library, FlatLaf
-// (Apache-2.0), its look, packed into the jar without its native libraries, so the jar runs on Java 17 or later.
+// The launcher (docs/launcher.md, docs/launcher-tunnel.md): signs in with the website, installs the clients from the
+// signed release, and is the local server they log in to, carrying each login to its world over a link. It stands alone
+// but for :prelogin (the login's decoding) and :net (the connections: accepting, reading, writing in order), both shared
+// with the server, rsc-map-renderer's bot-link (MIT), the links, from the build settings.gradle.kts includes, and the
+// libraries packed into the jar with it: FlatLaf (Apache-2.0), its look, without its native libraries; zstd-jni
+// (BSD-2-Clause), bot-link's compression, with its native libraries for every system the launcher ships for. The jar
+// runs on Java 26 or later, bot-link's.
 plugins {
     java
 }
@@ -16,6 +20,12 @@ java {
 }
 
 dependencies {
+    implementation(project(":prelogin"))
+    implementation(project(":net"))
+    // Without the BOM rsc-map-renderer's modules enforce on themselves, as the website takes its libraries.
+    implementation("openrsc.bot:bot-link") {
+        exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
+    }
     implementation("com.formdev:flatlaf:3.7.2")
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -24,19 +34,28 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release = 17
+    options.release = 26
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing,-options"))
 }
 
 tasks.jar {
     archiveFileName = "fastrsc-launcher.jar"
     manifest {
-        attributes("Main-Class" to "fastrsc.launcher.Main", "Implementation-Version" to project.version, "Multi-Release" to "true")
+        attributes("Main-Class" to "fastrsc.launcher.Main", "Implementation-Version" to project.version, "Multi-Release" to "true",
+            // zstd-jni loads its native library, which Java 24 and later warn of unless the jar is let.
+            "Enable-Native-Access" to "ALL-UNNAMED")
     }
     dependsOn(configurations.runtimeClasspath)
     from({ configurations.runtimeClasspath.get().map { zipTree(it) } }) {
         exclude("META-INF/MANIFEST.MF", "**/module-info.class", "com/formdev/flatlaf/natives/**")
+        exclude("aix/**", "freebsd/**", "linux/arm/**", "linux/i386/**", "linux/loongarch64/**", "linux/mips64/**",
+                "linux/ppc64/**", "linux/ppc64le/**", "linux/riscv64/**", "linux/s390x/**", "win/x86/**")
         rename("LICENSE", "LICENSE-flatlaf")
+    }
+    // bot-link's MIT notice, which its jar does not carry.
+    from(gradle.includedBuild("rsc-map-renderer").projectDir.resolve("bot-link/LICENSE")) {
+        into("META-INF")
+        rename { "LICENSE-bot-link" }
     }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }

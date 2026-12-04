@@ -16,56 +16,15 @@ servers:
 security:
   - session: []
 paths:
-  /api/staff/search:
-    get:
-      operationId: search
-      x-rank: player_moderator
-      x-capability: search
-      summary: Accounts by name, former name and, for an Admin, address; users by a login's name or their label.
-      parameters:
-        - name: q
-          in: query
-          required: true
-          description: A name or its start, a former name, a login's name, or (for an Admin) an IP address.
-          schema: {type: string, minLength: 1, maxLength: 64}
-        - name: limit
-          in: query
-          schema: {type: integer, minimum: 1, maximum: 100, default: 25}
-      responses:
-        "200":
-          description: >-
-            The accounts matched, exact names first, then by name; and the users matched by a login or their label
-            that none of those accounts is of.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [accounts, users]
-                properties:
-                  accounts:
-                    type: array
-                    items: {$ref: "#/components/schemas/AccountHit"}
-                  users:
-                    type: array
-                    items: {$ref: "#/components/schemas/UserHit"}
-              example:
-                accounts:
-                  - {accountId: 41, name: Wren, group: 10, groupName: Player, matched: name, formerName: null, ip: null,
-                    online: {world: 2, worldName: "2"}, userId: 40}
-                users: []
-        "400": {$ref: "#/components/responses/BadRequest"}
-        "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/Forbidden"}
-        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
   /api/staff/players:
     get:
       operationId: player
       x-rank: player_moderator
       x-capability: account
-      summary: A player, by an account's name or the user's id; exactly one of the two.
+      summary: A player, by an account's name or the user's handle; exactly one of the two.
       parameters:
         - {name: account, in: query, description: An account's name as it is now; matched without case., schema: {type: string}}
-        - {name: user, in: query, description: The user's id., schema: {type: integer}}
+        - {name: user, in: query, description: The user's handle., schema: {$ref: "#/components/schemas/Handle"}}
       responses:
         "200":
           description: The user, its logins, and its accounts with their characters.
@@ -103,7 +62,7 @@ paths:
       operationId: playerSessions
       x-rank: moderator
       x-capability: sessions
-      summary: The user's game sessions (login_sessions), every account's, newest first.
+      summary: The user's game sessions (game_session_log), every account's, newest first.
       parameters:
         - $ref: "#/components/parameters/User"
         - $ref: "#/components/parameters/Cursor"
@@ -147,6 +106,67 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters:
+    get:
+      operationId: characters
+      x-rank: player_moderator
+      x-capability: search
+      summary: Every character of a realm, newest made first; no search needed.
+      parameters:
+        - {name: realm, in: query, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+        - name: q
+          in: query
+          description: >-
+            The start of an account's name or of one of its former names, or (for an Admin) an IP address the account was
+            made from or one of its characters last logged in from, in any form; every character when absent.
+          schema: {type: string, maxLength: 64}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of characters, by when each was made and then by row, and the cursor of the next.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [characters, cursor]
+                properties:
+                  characters:
+                    type: array
+                    items: {$ref: "#/components/schemas/ListedCharacter"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/logins:
+    get:
+      operationId: logins
+      x-rank: player_moderator
+      x-capability: search
+      summary: Every user's provider logins (user_logins), newest linked first; no search needed.
+      parameters:
+        - {name: q, in: query, description: "The start of a login's username or display name, or of its user's label; every login when absent.", schema: {type: string, maxLength: 64}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of logins, by when each was linked and then by row, and the cursor of the next.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [logins, cursor]
+                properties:
+                  logins:
+                    type: array
+                    items: {$ref: "#/components/schemas/ListedLogin"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "503": {$ref: "#/components/responses/DatabaseUnavailable"}
   /api/staff/actions:
     get:
@@ -317,8 +337,8 @@ components:
       name: user
       in: query
       required: true
-      description: The user's id.
-      schema: {type: integer}
+      description: The user's handle.
+      schema: {$ref: "#/components/schemas/Handle"}
     Cursor:
       name: cursor
       in: query
@@ -374,26 +394,17 @@ components:
         message: {type: string}
     CursorValue:
       type: [string, "null"]
-      description: Opaque; the last row given's.
+      description: Opaque, and good on the JVM that gave it alone.
+    Handle:
+      type: string
+      pattern: "^[0-9a-hjkmnp-tv-z]{8}$"
+      description: A user's handle (users.handle), random; what the staff pages name a user by.
     Online:
       type: [object, "null"]
       required: [world, worldName]
       properties:
         world: {type: integer}
         worldName: {type: string}
-    AccountHit:
-      type: object
-      required: [accountId, name, group, groupName, matched, online, userId]
-      properties:
-        accountId: {type: integer}
-        name: {type: string}
-        group: {type: integer, description: The rank of the account's user.}
-        groupName: {type: string}
-        matched: {type: string, enum: [name, former_name, creation_ip, last_ip]}
-        formerName: {type: [string, "null"], description: The former name matched.}
-        ip: {type: [string, "null"], x-rank: admin, description: The address matched.}
-        online: {$ref: "#/components/schemas/Online"}
-        userId: {type: integer}
     Login:
       type: object
       required: [provider, username, displayName, linkedMs, lastUsedMs]
@@ -404,28 +415,17 @@ components:
         displayName: {type: string}
         linkedMs: {type: integer}
         lastUsedMs: {type: integer}
-    UserHit:
-      type: object
-      required: [id, label, rank, groupName, logins, accounts]
-      properties:
-        id: {type: integer}
-        label: {type: string}
-        rank: {type: integer}
-        groupName: {type: string}
-        logins: {type: array, items: {$ref: "#/components/schemas/Login"}}
-        accounts: {type: array, items: {type: string}}
     Player:
       type: object
-      required: [id, label, rank, groupName, bannedUntil, muteExpires, globalMute, gamePassword, createdMs, onlineLimit, logins, accounts]
+      required: [handle, label, rank, groupName, bannedUntil, muteExpires, globalMute, createdMs, onlineLimit, logins, accounts]
       properties:
-        id: {type: integer}
+        handle: {$ref: "#/components/schemas/Handle"}
         label: {type: string}
         rank: {type: integer}
         groupName: {type: string}
         bannedUntil: {type: integer, description: "epoch ms; 0 none, -1 for good"}
         muteExpires: {type: integer, description: "epoch ms; 0 none, -1 for good"}
         globalMute: {type: integer, description: "epoch ms; 0 none, -1 for good"}
-        gamePassword: {type: boolean}
         createdMs: {type: integer}
         onlineLimit:
           type: object
@@ -435,9 +435,8 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, createdMs, formerNames, characters]
+            required: [name, createdMs, formerNames, characters]
             properties:
-              id: {type: integer}
               name: {type: string}
               createdMs: {type: integer}
               creationIp: {type: [string, "null"], x-rank: admin}
@@ -450,10 +449,9 @@ components:
                 type: array
                 items:
                   type: object
-                  required: [realm, id, totalLevel, combatLevel, questPoints, online, lastSeenMs, lastWorld]
+                  required: [realm, totalLevel, combatLevel, questPoints, online, lastSeenMs, lastWorld]
                   properties:
                     realm: {type: string}
-                    id: {type: integer}
                     totalLevel: {type: integer}
                     combatLevel: {type: integer}
                     questPoints: {type: integer}
@@ -463,14 +461,39 @@ components:
                     x: {type: [integer, "null"], description: The stored tile; only with the character capability (Moderator).}
                     y: {type: [integer, "null"]}
                     lastIp: {type: [string, "null"], x-rank: admin}
+    ListedCharacter:
+      type: object
+      required: [account, user, label, rank, groupName, combatLevel, createdMs, lastLoginMs, online]
+      properties:
+        account: {type: string}
+        user: {$ref: "#/components/schemas/Handle"}
+        label: {type: string, description: The user's label.}
+        rank: {type: integer, description: The user's rank.}
+        groupName: {type: string}
+        combatLevel: {type: integer, description: The game's, of its max levels; 0 where the realm's is not modelled.}
+        createdMs: {type: integer}
+        lastLoginMs: {type: integer, description: 0 never.}
+        online: {$ref: "#/components/schemas/Online"}
+        lastIp: {type: [string, "null"], x-rank: admin}
+        formerName: {type: [string, "null"], description: "The former name q matched, where the account's name does not start with q."}
+    ListedLogin:
+      type: object
+      required: [provider, username, displayName, user, label, linkedMs, lastUsedMs]
+      properties:
+        provider: {type: string}
+        username: {type: string}
+        displayName: {type: string}
+        user: {$ref: "#/components/schemas/Handle"}
+        label: {type: string, description: The user's label.}
+        linkedMs: {type: integer}
+        lastUsedMs: {type: integer, description: 0 until its first sign-in.}
     StoredCharacter:
       type: object
       description: StaffReads.StoredCharacter, the last save.
-      required: [account, realm, id, x, y, fatigue, inventory, equipment, bank, skills, quests, savedAtMs]
+      required: [account, realm, x, y, fatigue, inventory, equipment, bank, skills, quests, savedAtMs]
       properties:
         account: {type: string}
         realm: {type: string}
-        id: {type: integer}
         x: {type: integer}
         y: {type: integer}
         fatigue: {type: integer}
@@ -487,22 +510,20 @@ components:
         lastIp: {type: [string, "null"], x-rank: admin}
     Action:
       type: object
-      description: A staff_actions row, its detail as the reader may see it (addresses masked below see_private).
-      required: [id, atMs, world, action, detail, cursor]
+      description: >-
+        A staff_actions row, its detail as the reader may see it (addresses masked below see_private); the users in the
+        detail by their handles, its rows' ids left out.
+      required: [atMs, world, action, detail]
       properties:
-        id: {type: integer}
         atMs: {type: integer}
         world: {type: integer, description: 0 for the website and the operator's tools.}
-        accountId: {type: [integer, "null"]}
         account: {type: [string, "null"], description: The account's name now.}
-        userId: {type: [integer, "null"], description: The user the row is about.}
+        user: {oneOf: [{$ref: "#/components/schemas/Handle"}, {type: "null"}], description: The user the row is about.}
         version: {type: [integer, "null"]}
         issuer: {type: [string, "null"]}
-        issuerId: {type: [integer, "null"]}
-        issuerUserId: {type: [integer, "null"]}
+        issuerUser: {oneOf: [{$ref: "#/components/schemas/Handle"}, {type: "null"}]}
         action: {type: string}
         detail: {type: [object, "null"]}
-        cursor: {type: string}
     ActionPage:
       type: object
       required: [actions, cursor]
@@ -513,17 +534,13 @@ components:
         cursor: {$ref: "#/components/schemas/CursorValue"}
     GameSession:
       type: object
-      description: A login_sessions row (V6__login_history) as LoginHistoryReads gives it.
-      required: [id, world, realm, account, username, loginAt, logoutAt, end, client]
+      description: A game_session_log row (V6__login_history) as LoginHistoryReads gives it.
+      required: [world, realm, account, username, loginAt, logoutAt, end, client]
       properties:
-        id: {type: string}
         world: {type: integer}
         realm: {type: [string, "null"]}
-        accountId: {type: integer}
         account: {type: [string, "null"]}
-        characterId: {type: integer}
         username: {type: string, description: The character's name at the login.}
-        userId: {type: [integer, "null"]}
         loginAt: {type: integer}
         logoutAt: {type: [integer, "null"], description: null while the session is open.}
         durationMs: {type: [integer, "null"]}

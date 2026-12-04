@@ -99,7 +99,7 @@ class HopDuringFinalSaveTest {
                 assertTrue(inTwo.logOut(Duration.ofSeconds(20)), "Alice logs out of world 2");
             }
         }
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"), "every session released");
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "every session released");
         assertEquals(GIVEN, Pg.one(url, "SELECT coalesce(sum(u.a), 0) FROM characters c, unnest(c.inv_item, c.inv_amount) u (i, a)"
                 + " WHERE u.i = " + PICKAXE), "stored once");
     }

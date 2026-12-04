@@ -90,25 +90,10 @@ public final class FeedWorld {
 
     static final int CHAT_KEPT = 500;
 
-    /**
-     * How far from its speaker, in tiles, a public line is heard where the feed does not say who was sent it: the game
-     * sends a player's chat to the players in its view, those whose distance from it (Pythagoras', cut to a whole tile,
-     * across floors too, a floor being 944 rows of z) is at most the view distance in regions of 8 less one, the conf's
-     * {@code view_distance} of 2 by default and in every conf the realms run.
-     *
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/GameStateUpdater.java#L629-L654">GameStateUpdater.updatePlayerAppearances: the speaker's chat to each local player</a>
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/GameStateUpdater.java#L350-L375">GameStateUpdater.updatePlayers: a player is local while in range</a>
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/model/entity/Mob.java#L367-L370">Mob.withinRange: VIEW_DISTANCE * 8 - 1</a>
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/model/Point.java#L210-L216">Point.withinRange: by Pythagoras</a>
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/model/Point.java#L408-L410">Point.getDistancePythagoras: cut to an int</a>
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/ServerConfiguration.java#L506">ServerConfiguration: view_distance defaults to 2</a>
-     */
-    static final int HEARING_TILES = 2 * 8 - 1;
-
     /** How far back the ticks timed and the memory read are kept, for a new viewer's graph. */
     static final long TIMES_KEPT_MS = 90_000;
 
-    /** The tick the times are kept by for a feed whose hello does not say (format 4 and before): authentic's. */
+    /** The tick the times are kept by for a feed whose hello does not say (a tick of 0 ms): authentic's. */
     static final int DEFAULT_TICK_MS = 640;
 
     /**
@@ -201,12 +186,11 @@ public final class FeedWorld {
         }
     }
 
-    /** A feed of a format this service does not read: it is newer than the service. */
+    /** A feed of a format this service does not read: the feed and the service are of different builds. */
     public static final class UnknownFormat extends BadFrame {
         UnknownFormat(long format) {
-            super("the feed's frames are of format " + format + "; this map service reads formats "
-                    + WorldWire.OLDEST_FORMAT + " to " + WorldWire.DETAILS_FORMAT
-                    + " only, so it reads none of them: upgrade the map service");
+            super("the feed's frames are of format " + format + "; this map service reads format " + WorldWire.FORMAT
+                    + " only, so it reads none of them: run the map service and the worlds of one build");
         }
     }
 
@@ -216,7 +200,7 @@ public final class FeedWorld {
     private final Map<Long, WorldWire.PlayerDetails> details = new HashMap<>();
     /**
      * Every record the feed sent of a player whose row is there, watched or not, with what the ones after it left out
-     * filled in: what a record of {@link WorldWire#DETAILS_FORMAT} that leaves a list out stands on. The feed sends a
+     * filled in: what a record that leaves a list out stands on. The feed sends a
      * player's records in order from the one with both lists it sends when its watch of the player begins, and a record
      * whose list is not held here is one sent before that, passed over.
      */
@@ -319,14 +303,10 @@ public final class FeedWorld {
             case "hello" -> {
                 List<String> columns = new ArrayList<>();
                 d.path("columns").forEach(c -> columns.add(c.asString()));
-                // An older feed names the first of them only: format 2 has no worn items.
-                if (columns.isEmpty()
-                        || !columns.equals(COLUMNS.subList(0, Math.min(columns.size(), COLUMNS.size())))
-                        || columns.size() < WorldWire.WORN) {
+                if (!columns.equals(COLUMNS)) {
                     throw new BadFrame("the feed's columns are " + columns + ", not " + COLUMNS);
                 }
                 yield new WorldWire.Hello(
-                        WorldWire.FORMAT,
                         d.path("world").asInt(-1),
                         d.path("realm").asString(""),
                         d.path("name").isMissingNode() ? null : d.path("name").asString(),
@@ -360,14 +340,11 @@ public final class FeedWorld {
                 }
                 List<WorldWire.Chat> chat = new ArrayList<>();
                 for (JsonNode c : d.path("chat")) {
-                    List<Long> heard = null;
-                    if (c.has("h")) {
-                        heard = new ArrayList<>();
-                        for (JsonNode h : c.get("h")) {
-                            heard.add(h.asLong());
-                        }
-                        heard = heard.stream().distinct().sorted().toList();
+                    List<Long> heard = new ArrayList<>();
+                    for (JsonNode h : c.path("h")) {
+                        heard.add(h.asLong());
                     }
+                    heard = heard.stream().distinct().sorted().toList();
                     chat.add(new WorldWire.Chat(
                             c.path("k").asString(""),
                             c.path("f").asString(""),
@@ -439,8 +416,14 @@ public final class FeedWorld {
         };
     }
 
-    /** A JSON details record's stacks, each {@code [id, amount, bits]}. */
-    private static List<WorldWire.Held> held(JsonNode stacks) {
+    /** A JSON details record's stacks, each {@code [id, amount, bits]}; null for a list the record leaves out. */
+    private static @Nullable List<WorldWire.Held> held(JsonNode stacks) {
+        if (stacks.isMissingNode()) {
+            return null;
+        }
+        if (!stacks.isArray()) {
+            throw new BadFrame("stacks held " + stacks);
+        }
         if (stacks.size() > WorldWire.MAX_HELD) {
             throw new BadFrame(stacks.size() + " stacks held");
         }
@@ -514,9 +497,6 @@ public final class FeedWorld {
     }
 
     private Change hello(WorldWire.Hello h) {
-        if (h.format() < WorldWire.OLDEST_FORMAT || h.format() > WorldWire.DETAILS_FORMAT) {
-            throw new UnknownFormat(h.format());
-        }
         if (h.world() != number) {
             throw new BadFrame("the feed is world " + h.world() + "'s, not " + number + "'s");
         }
@@ -658,9 +638,8 @@ public final class FeedWorld {
      * The names ({@link ChatLine#name}) of the players whose game clients were sent the line, as the frame left the
      * rows: those the feed names ({@link WorldWire.Chat#heard}), whom the server's own rules picked: public chat to the
      * players in view whose privacy settings, friends and ignore lists let it through, a private message to its
-     * recipient when delivered, global chat to those who read it, a clan line to the clan's members. A feed that does not
-     * name them (a format before 6) has them estimated: a public line to every player within {@link #HEARING_TILES} of
-     * its speaker, a private one to its recipient, a global or clan one to no one.
+     * recipient when delivered, global chat to those who read it, a clan line to the clan's members. A line that names
+     * none was sent to none.
      *
      * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/GameStateUpdater.java#L629-L654">GameStateUpdater.updatePlayerAppearances: public chat</a>
      * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/GameStateUpdater.java#L1331-L1366">GameStateUpdater.processMessageQueue: private messages</a>
@@ -670,35 +649,10 @@ public final class FeedWorld {
     private Set<String> hearers(WorldWire.Chat c) {
         Map<Long, List<@Nullable Object>> players = rows.get("players");
         Set<String> out = new HashSet<>();
-        if (c.heard() != null) {
-            for (long key : c.heard()) {
-                List<@Nullable Object> p = players.get(key);
-                if (p != null && at(p, WorldWire.NAME) instanceof String n) {
-                    out.add(ChatLine.name(n));
-                }
-            }
-            return out;
-        }
-        if ("private".equals(c.kind()) && c.to() != null) {
-            return Set.of(ChatLine.name(c.to()));
-        }
-        List<@Nullable Object> speaker = c.index() < 0 ? null : players.get(c.index());
-        if (!"public".equals(c.kind())
-                || speaker == null
-                || !(at(speaker, WorldWire.X) instanceof Long sx)
-                || !(at(speaker, WorldWire.Z) instanceof Long sz)) {
-            return Set.of();
-        }
-        for (List<@Nullable Object> p : players.values()) {
-            if (at(p, WorldWire.X) instanceof Long x
-                    && at(p, WorldWire.Z) instanceof Long z
-                    && at(p, WorldWire.NAME) instanceof String n) {
-                long dx = x - sx;
-                long dz = z - sz;
-                // The distance cut to a whole tile is at most the range: its square is below the next tile's.
-                if (dx * dx + dz * dz < (long) (HEARING_TILES + 1) * (HEARING_TILES + 1)) {
-                    out.add(ChatLine.name(n));
-                }
+        for (long key : c.heard()) {
+            List<@Nullable Object> p = players.get(key);
+            if (p != null && at(p, WorldWire.NAME) instanceof String n) {
+                out.add(ChatLine.name(n));
             }
         }
         return out;

@@ -17,38 +17,33 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
- * The map's sessions over a stand-in for the admin API's store: logins, guesses, a session outliving the service,
- * expiry, revocation, the logout, and tokens it never handed out.
+ * The map's sessions over a stand-in for the admin API's store: sign-ins, a session outliving the service, expiry,
+ * revocation, the logout, and tokens it never handed out.
  */
 class StaffAuthTest {
 
     private long now = 1_000_000;
-    private final FakeSessions api = new FakeSessions(() -> now).staff("Kestrel", "hunter22", 3, "Moderator");
+    private final FakeSessions api = new FakeSessions(() -> now).staff("Kestrel", 3, "Moderator");
     private final List<String> ended = new ArrayList<>();
     private final StaffAuth auth = new StaffAuth(api, () -> now, ended::add);
 
     private StaffAuth.Session login(StaffAuth a) {
-        return Objects.requireNonNull(
-                a.login("Kestrel", "hunter22", "10.0.0.1", "Mozilla/5.0").session());
+        return Objects.requireNonNull(a.adopt(api.start("Kestrel", "Mozilla/5.0")));
     }
 
     @Test
-    void aLoginStartsASessionOfANewTokenAndTheLogoutEndsIt() {
+    void aSignInStartsASessionOfANewTokenAndTheLogoutEndsIt() {
         StaffAuth.Session s = login(auth);
         assertTrue(s.token().matches("[A-Za-z0-9_-]{43}"), s.token());
         assertNotEquals(s.login().session(), s.token(), "the cookie names nothing the audit log does");
         assertEquals(List.of("Mozilla/5.0"), api.userAgents);
-        assertNotEquals(s.token(), login(auth).token(), "every login a new token");
+        assertNotEquals(s.token(), login(auth).token(), "every sign-in a new token");
         assertSame(s, auth.session(s.token()));
-        assertEquals(
-                StaffAuth.Outcome.DENIED,
-                auth.login("Kestrel", "wrong", "10.0.0.1", null).outcome());
         auth.logout(s.token());
         assertNull(auth.session(s.token()));
         assertEquals(List.of("s1 logout"), api.ends);
@@ -165,9 +160,6 @@ class StaffAuthTest {
         String other = "B".repeat(43);
         assertNull(auth.session(other));
         assertFalse(auth.refused(other), "the cookie is kept for when the API is back");
-        assertEquals(
-                StaffAuth.Outcome.UNREACHABLE,
-                auth.login("Kestrel", "hunter22", "10.0.0.4", null).outcome());
     }
 
     @Test
@@ -220,114 +212,6 @@ class StaffAuthTest {
     }
 
     @Test
-    void anAddressWhoseWrongLoginsAllLapsedIsForgottenAndPastTheCapTheRestShareOneCount() {
-        auth.login("Kestrel", "wrong", "10.0.0.5", null);
-        auth.login("Kestrel", "wrong", "10.0.0.6", null);
-        assertEquals(2, auth.guessers());
-        now += StaffAuth.GUESS_WINDOW_MS / 2;
-        auth.login("Kestrel", "wrong", "10.0.0.6", null);
-        now += StaffAuth.GUESS_WINDOW_MS / 2 + 1;
-        auth.sweep();
-        assertEquals(1, auth.guessers(), "10.0.0.5's guess lapsed; 10.0.0.6 guessed since");
-        now += StaffAuth.GUESS_WINDOW_MS;
-        auth.sweep();
-        assertEquals(0, auth.guessers());
-
-        for (int i = 0; i < StaffAuth.GUESSES; i++) {
-            auth.login("Kestrel", "wrong" + i, "10.0.0.7", null);
-        }
-        for (int i = 0; i < StaffAuth.MAX_GUESSERS; i++) {
-            auth.login("Kestrel", "wrong", "10." + (1 + (i >> 16)) + "." + ((i >> 8) & 255) + "." + (i & 255), null);
-        }
-        assertEquals(StaffAuth.MAX_GUESSERS + 1, auth.guessers(), "every address past the cap counted as one");
-        assertEquals(
-                StaffAuth.Outcome.TOO_MANY_GUESSES,
-                auth.login("Kestrel", "hunter22", "10.0.0.7", null).outcome(),
-                "no address's count forgotten for the flood");
-        for (int i = 1; i < StaffAuth.GUESSES; i++) {
-            auth.login("Kestrel", "wrong", "10.200.0." + i, null);
-        }
-        assertEquals(
-                StaffAuth.Outcome.TOO_MANY_GUESSES,
-                auth.login("Kestrel", "hunter22", "10.201.0.1", null).outcome(),
-                "the addresses past the cap share ten guesses");
-        now += StaffAuth.GUESS_WINDOW_MS + 1;
-        auth.sweep();
-        assertEquals(0, auth.guessers(), "all lapsed");
-        assertEquals(StaffAuth.Outcome.IN, auth.login("Kestrel", "hunter22", "10.201.0.1", null).outcome());
-    }
-
-    @Test
-    void tenWrongLoginsFromAnAddressStopItForFiveMinutes() {
-        for (int i = 0; i < StaffAuth.GUESSES; i++) {
-            assertEquals(
-                    StaffAuth.Outcome.DENIED,
-                    auth.login("Kestrel", "wrong" + i, "10.0.0.2", null).outcome());
-        }
-        int asked = api.logins;
-        assertEquals(
-                StaffAuth.Outcome.TOO_MANY_GUESSES,
-                auth.login("Kestrel", "hunter22", "10.0.0.2", null).outcome());
-        assertEquals(asked, api.logins, "the admin API is not asked");
-        assertEquals(
-                StaffAuth.Outcome.IN,
-                auth.login("Kestrel", "hunter22", "10.0.0.3", null).outcome(),
-                "another address");
-        now += StaffAuth.GUESS_WINDOW_MS + 1;
-        assertEquals(
-                StaffAuth.Outcome.IN,
-                auth.login("Kestrel", "hunter22", "10.0.0.2", null).outcome());
-    }
-
-    /** Every login of a burst counts before its check: the eleventh is refused while the first ten are still asked. */
-    @Test
-    void aBurstOfLoginsCannotOutrunTheCount() throws Exception {
-        CountDownLatch release = new CountDownLatch(1);
-        AtomicInteger asked = new AtomicInteger();
-        StaffLogins slow = new StaffLogins() {
-            @Override
-            public @Nullable Started login(String name, String password, String peer, String userAgent) {
-                asked.incrementAndGet();
-                try {
-                    release.await(10, TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                return null;
-            }
-
-            @Override
-            public @Nullable Live resolve(String token) {
-                return null;
-            }
-
-            @Override
-            public void logout(String token) {}
-        };
-        StaffAuth burst = new StaffAuth(slow, () -> now, t -> {});
-        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
-            List<Future<StaffAuth.Outcome>> outcomes = new ArrayList<>();
-            for (int i = 0; i < 15; i++) {
-                outcomes.add(pool.submit(
-                        () -> burst.login("Kestrel", "guess", "10.0.0.9", null).outcome()));
-            }
-            int refused = 0;
-            for (Future<StaffAuth.Outcome> f : outcomes) {
-                try {
-                    if (f.get(200, TimeUnit.MILLISECONDS) == StaffAuth.Outcome.TOO_MANY_GUESSES) {
-                        refused++;
-                    }
-                } catch (TimeoutException e) {
-                    // still being asked
-                }
-            }
-            assertEquals(5, refused);
-            assertEquals(StaffAuth.GUESSES, asked.get());
-            release.countDown();
-        }
-    }
-
-    @Test
     void aLogoutTheApiCouldNotTakeIsOfferedAgain() {
         StaffAuth.Session s = login(auth);
         api.endsDown = true;
@@ -365,11 +249,6 @@ class StaffAuthTest {
         StaffAuth racing = new StaffAuth(
                 new StaffLogins() {
                     @Override
-                    public @Nullable Started login(String name, String password, String peer, String userAgent) {
-                        return null;
-                    }
-
-                    @Override
                     public @Nullable Live resolve(String token) throws java.io.IOException {
                         Live live = api.resolve(token);
                         meanwhile[0].run();
@@ -399,11 +278,6 @@ class StaffAuthTest {
         AtomicInteger calls = new AtomicInteger();
         StaffAuth shared = new StaffAuth(
                 new StaffLogins() {
-                    @Override
-                    public @Nullable Started login(String name, String password, String peer, String userAgent) {
-                        return null;
-                    }
-
                     @Override
                     public @Nullable Live resolve(String token) throws java.io.IOException {
                         calls.incrementAndGet();
@@ -435,11 +309,9 @@ class StaffAuthTest {
     }
 
     @Test
-    void noLoginIsTakenOnceTheServiceStops() {
+    void noSignInIsKeptOnceTheServiceStops() {
         auth.stop();
-        assertEquals(
-                StaffAuth.Outcome.UNREACHABLE,
-                auth.login("Kestrel", "hunter22", "a", null).outcome());
-        assertEquals(0, api.logins);
+        assertNull(auth.adopt(api.start("Kestrel", "")));
+        assertTrue(auth.sessions().isEmpty());
     }
 }

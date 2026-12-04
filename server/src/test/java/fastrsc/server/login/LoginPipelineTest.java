@@ -523,6 +523,11 @@ class LoginPipelineTest {
         }
 
         @Override
+        public long acceptedNanos() {
+            return 0;
+        }
+
+        @Override
         public long bytesHandled() {
             return 0;
         }
@@ -564,9 +569,9 @@ class LoginPipelineTest {
         public void joined(boolean joined) {}
 
         @Override
-        public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.protocol.Codecs.OpcodeCheck check) {}
+        public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.net.FrameReader.OpcodeCheck check) {}
 
         @Override
-        public void plain(fastrsc.server.protocol.Codecs.Framing framing) {}
+        public void plain(fastrsc.server.net.FrameReader.Framing framing) {}
     }
 }

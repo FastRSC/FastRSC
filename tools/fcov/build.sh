@@ -76,6 +76,6 @@ done
 [ -s "$O/classes.log" ] && { echo "class split problems: $O/classes.log"; head -5 "$O/classes.log"; }
 # The live confs' settings as the world reads them, for classify.py.
 "$JAVA_HOME/bin/java" -Xmx256m -cp "$O/classes/world" "$T/ConfDump.java" \
-  authentic="$W/deploy/authentic.conf" cabbage="$W/deploy/cabbage.conf" > "$O/confs.json" \
+  radium="$W/deploy/radium.conf" kimchi="$W/deploy/kimchi.conf" > "$O/confs.json" \
   || echo "ConfDump failed: no $O/confs.json"
 echo "built $(head -1 "$O/commit.txt")"

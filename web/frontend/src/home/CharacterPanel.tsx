@@ -2,7 +2,7 @@ import {useEffect, useRef, useState, type MouseEvent} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {ClearableInput} from "@world3d/ui/ClearableInput";
 import type {Account} from "./api";
-import {ago, filterRows, rows} from "./logic";
+import {ago, filterRows, rows, sameName} from "./logic";
 import {num} from "./numbers";
 import {plainClick} from "./router";
 import {useNow} from "./useData";
@@ -11,6 +11,7 @@ import {rowKeys} from "./WorldPanel";
 /**
  * The browser client's character button's panel: the user's characters in the world's realm, searched by name and in
  * the characters page's order, each a link to `href`, a plain click picks it in place; the keys are the world panel's.
+ * A character is its account's name.
  */
 export function CharacterPanel({
     accounts,
@@ -23,9 +24,9 @@ export function CharacterPanel({
 }: {
     accounts: readonly Account[];
     realm: string;
-    playing: number | null;
-    href: (character: number) => string;
-    onPick: (character: number) => void;
+    playing: string | null;
+    href: (character: string) => string;
+    onPick: (character: string) => void;
     onClose: () => void;
     className?: string;
 }) {
@@ -33,15 +34,16 @@ export function CharacterPanel({
     const [q, setQ] = useState("");
     const here = rows(accounts).filter((c) => c.realm === realm);
     const list = filterRows(here, q, false, "seen");
+    const on = (account: string) => playing != null && sameName(account, playing);
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const panel = ref.current;
         (panel?.querySelector<HTMLElement>(".ch-row.on") ?? panel?.querySelector<HTMLElement>(".ch-row"))?.focus();
     }, []);
-    const click = (id: number) => (e: MouseEvent<HTMLAnchorElement>) => {
+    const click = (name: string) => (e: MouseEvent<HTMLAnchorElement>) => {
         if (!plainClick(e)) return;
         e.preventDefault();
-        onPick(id);
+        onPick(name);
     };
     return (
         <div
@@ -69,10 +71,10 @@ export function CharacterPanel({
                 {list.map((c) => (
                     <a
                         key={c.key}
-                        className={"ch-row" + (c.id === playing ? " on" : "")}
-                        aria-current={c.id === playing ? "page" : undefined}
-                        href={href(c.id)}
-                        onClick={click(c.id)}
+                        className={"ch-row" + (on(c.account) ? " on" : "")}
+                        aria-current={on(c.account) ? "page" : undefined}
+                        href={href(c.account)}
+                        onClick={click(c.account)}
                     >
                         <span className="ch-name">{c.account}</span>
                         <span className="num r">{c.combatLevel}</span>

@@ -124,7 +124,7 @@ class AuthenticRegistrationTest {
         assertMade("Reg rscplus", "10.0.0.4");
     }
 
-    /** The key off, as on the authentic realm: the layout's first bytes, UNSUCCESSFUL, the close; no account. */
+    /** The key off, as on the Radium realm: the layout's first bytes, UNSUCCESSFUL, the close; no account. */
     @Test
     void with_the_key_off_each_layout_is_refused_as_upstream_refuses_it() throws Exception {
         Logins logins = logins(off);
@@ -567,6 +567,11 @@ class AuthenticRegistrationTest {
         }
 
         @Override
+        public long acceptedNanos() {
+            return 0;
+        }
+
+        @Override
         public long bytesHandled() {
             return 0;
         }
@@ -608,12 +613,12 @@ class AuthenticRegistrationTest {
         }
 
         @Override
-        public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.protocol.Codecs.OpcodeCheck check) {
+        public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.net.FrameReader.OpcodeCheck check) {
             throw new AssertionError("no player joins");
         }
 
         @Override
-        public void plain(fastrsc.server.protocol.Codecs.Framing framing) {
+        public void plain(fastrsc.server.net.FrameReader.Framing framing) {
             throw new AssertionError("no player joins");
         }
     }

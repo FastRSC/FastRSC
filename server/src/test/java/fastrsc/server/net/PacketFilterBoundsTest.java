@@ -40,6 +40,11 @@ class PacketFilterBoundsTest {
                 return "10.1." + (ordinal >> 8 & 0xFF) + "." + (ordinal & 0xFF);
             }
 
+            @Override
+            public long acceptedNanos() {
+                return 0;
+            }
+
             public long bytesHandled() {
                 return 0;
             }
@@ -64,9 +69,9 @@ class PacketFilterBoundsTest {
 
             public void joined(boolean joined) {}
 
-            public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.protocol.Codecs.OpcodeCheck check) {}
+            public void authentic(fastrsc.server.protocol.Isaac in, fastrsc.server.net.FrameReader.OpcodeCheck check) {}
 
-            public void plain(fastrsc.server.protocol.Codecs.Framing framing) {}
+            public void plain(fastrsc.server.net.FrameReader.Framing framing) {}
 
             public FrameDecoder.Client client() {
                 return FrameDecoder.Client.UNKNOWN;

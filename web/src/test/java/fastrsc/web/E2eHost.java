@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import fastrsc.backbone.Database;
 import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.Operator;
+import fastrsc.backbone.admin.Users;
 import fastrsc.backbone.testing.TestPostgres;
 import fastrsc.web.map.MapService;
 import fastrsc.web.map.MapSettings;
@@ -20,10 +21,11 @@ import openrsc.mapbake.BakedTree;
 
 /**
  * What web/frontend's browser checks ({@code e2e/}) run the website over: a scratch database behind a link they can cut
- * ({@link WebFixture.Link}), its staff account and a player's ({@link WebFixture#PASSWORD} both), a realm of a real bake
- * with one world fed by {@code e2e/fakes.py}, the website's settings for it in {@code <dir>/web.properties}, and a
- * control port taking the fakes' {@code /fake/down}, {@code /fake/up} and {@code /fake/revoke} posts: the database cut
- * and mended, and every session ended by a password change. With {@code --serve} it runs the website too, in process;
+ * ({@link WebFixture.Link}), its staff account and a player's, each user's Discord login linked, a Discord ({@link
+ * FakeProvider}) whose authorization page grants as either, a realm of a real bake with one world fed by {@code
+ * e2e/fakes.py}, the website's settings for it in {@code <dir>/web.properties}, and a control port taking the fakes'
+ * {@code /fake/down}, {@code /fake/up} and {@code /fake/revoke} posts: the database cut and mended, and every session
+ * ended by unlinking each Discord login and linking it again. With {@code --serve} it runs the website too, in process;
  * without, a check runs {@code fastrsc-web.jar} on the settings itself. Runs until stopped.
  *
  * <pre>
@@ -59,17 +61,21 @@ final class E2eHost {
         String deployment = String.join("\n",
                 "database.user = " + TestPostgres.USER,
                 "database.pool = 2",
-                "realms = authentic",
+                "realms = radium",
                 "world.1.name = Authentic 1",
-                "world.1.realm = authentic",
+                "world.1.realm = radium",
                 "world.1.data_root = root",
                 "world.1.conf = empty.conf",
                 "admin.scratch = scratch",
                 "");
         Path operatorProperties = dir.resolve("operator.properties");
         Files.writeString(operatorProperties, "database.url = " + db.url() + "\n" + deployment);
+        FakeProvider provider = new FakeProvider();
+        Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
+        List<String> site = new ArrayList<>(provider.settings("discord-secret"));
+        site.replaceAll(s -> s.startsWith("site.public_url") ? "site.public_url = http://127.0.0.1:" + listen : s);
         Path webProperties = dir.resolve("web.properties");
-        Files.writeString(webProperties, String.join("\n",
+        Files.writeString(webProperties, String.join("\n", site) + "\n" + String.join("\n",
                 "database.url = jdbc:postgresql://127.0.0.1:" + link.port() + "/" + name,
                 deployment,
                 "map.listen = 127.0.0.1:" + listen,
@@ -84,6 +90,15 @@ final class E2eHost {
         accounts.create(STAFF, WebFixture.PASSWORD, "0.0.0.0");
         accounts.setGroup(STAFF, "Moderator", false);
         accounts.create(PLAYER, WebFixture.PASSWORD, "0.0.0.0");
+        Users users = accounts.users();
+        Map<String, Long> linked = new java.util.LinkedHashMap<>();
+        for (String account : List.of(STAFF, PLAYER)) {
+            long user = java.util.Objects.requireNonNull(users.resolve("account:" + account));
+            String subject = "e2e-" + account.toLowerCase(java.util.Locale.ROOT);
+            users.link(null, user, "discord", subject, false);
+            provider.offer(account, subject);
+            linked.put(subject, user);
+        }
 
         HttpServer fake = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), control), 4);
         fake.createContext("/fake/", ex -> {
@@ -93,10 +108,10 @@ final class E2eHost {
                 switch (what) {
                     case "down" -> link.cut();
                     case "up" -> link.mend();
-                    case "revoke" -> {
-                        accounts.setPassword(STAFF, WebFixture.PASSWORD);
-                        accounts.setPassword(PLAYER, WebFixture.PASSWORD);
-                    }
+                    case "revoke" -> linked.forEach((subject, user) -> {
+                        users.unlink(null, user, "discord");
+                        users.link(null, user, "discord", subject, false);
+                    });
                     default -> status = 404;
                 }
             } catch (RuntimeException e) {
@@ -112,6 +127,7 @@ final class E2eHost {
         open.add(() -> fake.stop(0));
         open.add(operator);
         open.add(link);
+        open.add(provider);
         if (o.containsKey("--serve")) {
             WebSettings s = WebSettings.load(webProperties);
             List<MapService.RealmData> realms = new ArrayList<>();
@@ -131,8 +147,8 @@ final class E2eHost {
             }
             stopped.countDown();
         }));
-        System.out.println("e2e host ready: " + webProperties + "; staff " + STAFF + ", player " + PLAYER + ", password "
-                + WebFixture.PASSWORD + "; control http://127.0.0.1:" + control
+        System.out.println("e2e host ready: " + webProperties + "; staff " + STAFF + ", player " + PLAYER + ", Discord "
+                + provider.base() + "; control http://127.0.0.1:" + control
                 + (o.containsKey("--serve") ? "; the website http://127.0.0.1:" + listen + "/map" : ""));
         stopped.await();
     }

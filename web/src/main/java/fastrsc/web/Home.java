@@ -24,7 +24,7 @@ class Home {
             "/worlds/{realm}",
             "/play/{world:[0-9]+}",
             "/characters",
-            "/characters/{id:[0-9]+}",
+            "/characters/{realm}/{name}",
             "/account",
             "/login",
             "/hiscores",
@@ -35,7 +35,9 @@ class Home {
             "/rules",
             "/staff",
             "/staff/p/{name}",
-            "/staff/u/{id:[0-9]+}",
+            "/staff/u/{user:[0-9a-z]+}",
+            "/staff/characters",
+            "/staff/logins",
             "/staff/audit",
             "/staff/ips");
 

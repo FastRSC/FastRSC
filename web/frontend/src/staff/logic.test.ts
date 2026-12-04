@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {
     auditHref,
+    charactersHref,
     customMinutes,
     dayMs,
     detailText,
@@ -9,7 +10,9 @@ import {
     forGood,
     ipDurations,
     givableGroups,
+    loginsHref,
     maySanction,
+    playerHref,
     NO_FILTER,
     readAudit,
     until,
@@ -107,4 +110,17 @@ void test("a player, or a staff rank below the viewer's, may be banned or muted"
     assert.equal(maySanction(3, 8), true);
     assert.equal(maySanction(3, 2), false);
     assert.equal(maySanction(0, 10), true);
+});
+
+void test("the lists' addresses: the realm always, a name only where one is typed", () => {
+    assert.equal(charactersHref("radium", ""), "/staff/characters?realm=radium");
+    assert.equal(charactersHref("radium", " Cob Stone "), "/staff/characters?realm=radium&q=Cob+Stone");
+    assert.equal(loginsHref("  "), "/staff/logins");
+    assert.equal(loginsHref("wren"), "/staff/logins?q=wren");
+});
+
+void test("a player's address: by account or handle, the realm where one is named", () => {
+    assert.equal(playerHref({account: "Cob Stone"}, null), "/staff/p/Cob%20Stone");
+    assert.equal(playerHref({account: "Wren"}, "kimchi"), "/staff/p/Wren?realm=kimchi");
+    assert.equal(playerHref({user: "k3v9q2xa"}, "radium"), "/staff/u/k3v9q2xa?realm=radium");
 });

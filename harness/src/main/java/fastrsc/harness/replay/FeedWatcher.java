@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 /**
  * A reader of a replayed server's world feed that watches every player index from 0 to 63
  * ({@code -Drrec.worldFeedWatch=true}), so that the game thread copies the details of every player a recording logs in
- * and the feed thread sends them, in format 7 with the scenery the recordings change, while the replay checks that no
+ * and the feed thread sends them, with the scenery the recordings change, while the replay checks that no
  * byte the players are sent changes. It reads the feed's port from the target's log, the token from the token file the
  * replay gave the feed, and drains the stream on a thread of its own until {@link #close}, counting the frames and the
  * details frames it read.
@@ -67,7 +67,7 @@ final class FeedWatcher implements AutoCloseable {
     private void run(int port, String token) {
         try {
             java.net.http.HttpResponse<InputStream> r = http.send(java.net.http.HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port
-                    + "/v1/feed?wire=7")).header("Authorization", "Bearer " + token).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+                    + "/v1/feed")).header("Authorization", "Bearer " + token).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
             open = r.body();
             if (closing || r.statusCode() != 200) {
                 r.body().close();

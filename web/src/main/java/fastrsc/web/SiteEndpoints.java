@@ -19,14 +19,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The signed-in user's own routes (docs/2026-11-27-users-and-accounts.md, The API): who they are, their
- * accounts and characters, a name's availability, a new account, the game password, their website sessions and game
+ * accounts and characters, a name's availability, a new account, their website sessions and game
  * login history, a character of theirs in full, a login token to play one in the browser client, and signing out
  * everywhere; and, for anyone, each realm's hiscores
  * and how many played it lately. Each reads the session from the cookie and asks the database for it at
@@ -68,8 +67,8 @@ class SiteEndpoints {
     }
 
     /**
-     * What every page knows from its start ({@link SiteBoot} puts it in the page): each provider's name and start, whether
-     * the password login is taken, how many characters a user may have logged in at once ({@code onlineLimit}, the
+     * What every page knows from its start ({@link SiteBoot} puts it in the page): each provider's name and start, how
+     * many characters a user may have logged in at once ({@code onlineLimit}, the
      * sign-up policy's default), and each realm in the map's order with its card's {@code label} ({@code
      * site.realm.<key>.label}, null unset) and its conf's facts: {@code tickMs} ({@code game_tick}), {@code skills} (how
      * many its characters have), {@code modes} (the iron man modes its characters may play: 1 Ironman, 2 Ultimate, 3
@@ -88,8 +87,6 @@ class SiteEndpoints {
         }
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("providers", providers);
-        o.put("passwordLogin", site.passwordLogin());
-        o.put("gamePasswords", site.gamePasswords());
         List<Map<String, Object>> realms = new ArrayList<>();
         int onlineLimit = backend.call(op -> {
             for (MapSettings.Realm m : map.realms()) {
@@ -125,11 +122,56 @@ class SiteEndpoints {
     private Map<String, Object> meOf(Accounts.MapSession s) {
         Users.User u = backend.call(op -> op.accounts().users().user(s.userId()));
         Map<String, Object> o = new LinkedHashMap<>();
-        o.put("user", u);
+        o.put("user", ownUser(u, s.staff()));
         o.put("needsFirstCharacter", u.accounts().isEmpty());
-        o.put("session", Map.of("id", s.id(), "via", s.via(), "staff", s.staff(), "capabilities",
+        o.put("session", Map.of("via", s.via(), "staff", s.staff(), "capabilities",
                 s.capabilities().stream().map(StaffRules.Capability::key).sorted().toList(), "expiresMs", s.expiresMs()));
         return o;
+    }
+
+    /**
+     * User {@code u} as their own pages see them: {@link Users.User} without the database's ids, a character named by its
+     * account's name and its realm; with {@code handle}, the user's handle too, which the staff pages name users by (a
+     * staff session's own, and a user as staff see them).
+     */
+    static Map<String, Object> ownUser(Users.User u, boolean handle) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        if (handle) {
+            o.put("handle", u.handle());
+        }
+        o.put("label", u.label());
+        o.put("rank", u.rank());
+        o.put("groupName", u.groupName());
+        o.put("bannedUntil", u.bannedUntil());
+        o.put("muteExpires", u.muteExpires());
+        o.put("globalMute", u.globalMute());
+        o.put("createdMs", u.createdMs());
+        o.put("onlineLimit", u.onlineLimit());
+        o.put("nextCreateMs", u.nextCreateMs());
+        o.put("logins", u.logins().stream().map(SiteEndpoints::ownLogin).toList());
+        o.put("accounts", u.accounts().stream().map(SiteEndpoints::ownAccount).toList());
+        o.put("banReason", u.banReason());
+        return o;
+    }
+
+    /** A provider's login of the user's ({@link Users.Login}) without its id. */
+    public record OwnLogin(String provider, String subject, String username, String displayName, String avatar, long linkedMs,
+            long lastUsedMs) {}
+
+    /** An account of the user's ({@link Users.OwnedAccount}) without its id, its characters without theirs. */
+    public record OwnAccount(String name, long createdMs, List<OwnCharacter> characters) {}
+
+    /** A character of an account's ({@link Users.Character}) without its id: the account's name and its realm name it. */
+    public record OwnCharacter(String realm, int totalLevel, int combatLevel, int questPoints, Users.@Nullable Online online,
+            long lastSeenMs, @Nullable Integer lastWorld) {}
+
+    static OwnLogin ownLogin(Users.Login l) {
+        return new OwnLogin(l.provider(), l.subject(), l.username(), l.displayName(), l.avatar(), l.linkedMs(), l.lastUsedMs());
+    }
+
+    private static OwnAccount ownAccount(Users.OwnedAccount a) {
+        return new OwnAccount(a.name(), a.createdMs(), a.characters().stream().map(c -> new OwnCharacter(c.realm(), c.totalLevel(),
+                c.combatLevel(), c.questPoints(), c.online(), c.lastSeenMs(), c.lastWorld())).toList());
     }
 
     @GetMapping("/api/me")
@@ -191,42 +233,23 @@ class SiteEndpoints {
         return b.body(Map.of("ended", n));
     }
 
-    public record PasswordBody(@Nullable String password) {}
-
-    /**
-     * The game password set: needing no old one, as the provider's sign-in is the proof. A session a password login
-     * started is refused: its proof is the password it would change.
-     */
-    @PutMapping("/api/me/game-password")
-    ResponseEntity<Map<String, Object>> gamePassword(@RequestBody(required = false) @Nullable PasswordBody body, HttpServletRequest request) {
-        Accounts.MapSession s = session(request);
-        if (s.via().equals("password")) {
-            throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "sign in with a provider to change the game password");
-        }
-        String pw = body == null ? null : body.password();
-        backend.call(op -> {
-            op.accounts().users().setGamePassword(s.userId(), pw, null);
-            return null;
-        });
-        return ok(Map.of("gamePassword", true));
-    }
-
-    public record PlayBody(@Nullable Integer world, @Nullable Long character) {}
+    public record PlayBody(@Nullable Integer world, @Nullable String character) {}
 
     /**
      * A login token for the browser client ({@link Users#playToken}): {@code {"world", "character"}}, the character by its
-     * id, answers {@code {"account", "token"}}, the client's name and password for one login there and its reconnects;
-     * 404 while the website serves no browser client to that world. At most {@link SiteSettings.PlayTokens#perMinute} a
-     * minute of a user, then 429 {@code rate_limited}. The token is never put in a URL, a log or a page's storage.
+     * account's name, the world's realm its realm, answers {@code {"account", "token"}}, the client's name and password for
+     * one login there and its reconnects; 404 while the website serves no browser client to that world. At most {@link
+     * SiteSettings.PlayTokens#perMinute} a minute of a user, then 429 {@code rate_limited}. The token is never put in a URL,
+     * a log or a page's storage.
      */
     @PostMapping("/api/play/token")
     ResponseEntity<Map<String, Object>> playToken(@RequestBody(required = false) @Nullable PlayBody body, HttpServletRequest request) {
         Accounts.MapSession s = session(request);
-        if (body == null || body.world() == null || body.character() == null) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, "a world and a character, by number and id");
+        if (body == null || body.world() == null || body.character() == null || body.character().isBlank()) {
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "a world and a character, by number and name");
         }
         int world = body.world();
-        long character = body.character();
+        String character = body.character();
         MapSettings.Play play = map.play();
         if (play == null || !play.servers().containsKey(world)) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no browser client plays world " + world);
@@ -248,11 +271,14 @@ class SiteEndpoints {
         return ok(o);
     }
 
-    /** One of the user's characters in full ({@link Users#character}); 404 {@code not_found} for another's. */
-    @GetMapping("/api/me/characters/{id}")
-    ResponseEntity<Users.CharacterDetail> character(@PathVariable long id, HttpServletRequest request) {
+    /**
+     * One of the user's characters in full ({@link Users#character}): account {@code name}'s (any case) in realm {@code
+     * realm}; 404 {@code not_found} for none of the user's.
+     */
+    @GetMapping("/api/me/characters/{realm}/{name}")
+    ResponseEntity<Users.CharacterDetail> character(@PathVariable String realm, @PathVariable String name, HttpServletRequest request) {
         Accounts.MapSession s = settled(request);
-        Users.CharacterDetail c = backend.call(op -> op.accounts().users().character(s.userId(), id));
+        Users.CharacterDetail c = backend.call(op -> op.accounts().users().character(s.userId(), realm, name));
         if (c == null) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such character of yours");
         }
@@ -392,13 +418,13 @@ class SiteEndpoints {
         }
         String peer = map.clientAddress().recorded(request);
         Users.OwnedAccount a = backend.call(op -> op.accounts().users().createAccount(s.userId(), name, peer));
-        return ResponseEntity.status(201).header(HttpHeaders.CACHE_CONTROL, "no-store").body(a);
+        return ResponseEntity.status(201).header(HttpHeaders.CACHE_CONTROL, "no-store").body(ownAccount(a));
     }
 
     /**
      * The request's session, of a user who owns an account: one who owns none yet makes their first before their other
      * routes answer ({@link Accounts.Refusal#FIRST_CHARACTER}, 403 {@code first_character}). {@code /api/me}, the name
-     * check, making an account, the account page's routes (sessions, history, the game password) and the logouts
+     * check, making an account, the account page's routes (sessions, history) and the logouts
      * answer anyway.
      */
     private Accounts.MapSession settled(HttpServletRequest request) {

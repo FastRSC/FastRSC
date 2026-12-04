@@ -50,28 +50,28 @@ class HomePageBrowserTest {
 
     @Test
     void theHomePageLeadsToPlayAndTheCharacters() throws Exception {
-        f = new WebFixture(dir, "site.realm.authentic.label = Authentic");
+        f = new WebFixture(dir, "site.realm.radium.label = Authentic");
         f.start();
-        long wren = Long.parseLong(f.query("INSERT INTO characters (account_id, realm, created_ws, creation_ip, last_login_ws,"
+        f.query("INSERT INTO characters (account_id, realm, last_login_ws,"
                 + " last_ip, hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male, block_chat,"
                 + " block_private, block_trade, block_duel, camera_auto, one_mouse, sound_off, cache_key, cache_type,"
                 + " cache_value, quest_id, quest_stage, kill_npc, kill_count, eq_slot, eq_item, eq_amount, eq_noted, inv_item,"
                 + " inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp, quest_points, pk_kills, pk_deaths,"
-                + " npc_kills, combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000, '0.0.0.0', 1700000000, '0.0.0.0',"
+                + " npc_kills, combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000, '0.0.0.0',"
                 + " 2, 8, 14, 0, 1, 2, true, 0, 0, 0, 0, false, false, false, '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}',"
                 + " '{}', '{}', '{}', '{}', '{}', '{}', '{}', array_fill(30, ARRAY[18]), array_fill(30, ARRAY[18]),"
                 + " array_fill(60000::bigint, ARRAY[18]), 0, 0, 0, 0, 0, 0, 122, 648 FROM accounts a, realms r"
-                + " WHERE a.username = 'Wren' AND r.name = 'authentic' RETURNING id").getFirst());
+                + " WHERE a.username = 'Wren' AND r.name = 'radium' RETURNING id");
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);
 
         browser.navigate(site + "/");
-        browser.waitFor("document.querySelector('.hm-realm[data-realm=authentic] .btn.primary') != null");
+        browser.waitFor("document.querySelector('.hm-realm[data-realm=radium] .btn.primary') != null");
         String home = browser.eval("document.body.innerText").asString();
         assertTrue(home.contains("botting server"), home);
         assertTrue(browser.eval("document.querySelector('.hm-realm').tagName === 'A'"
-                + " && document.querySelector('.hm-realm').getAttribute('href') === '/worlds/authentic'").asBoolean(),
+                + " && document.querySelector('.hm-realm').getAttribute('href') === '/worlds/radium'").asBoolean(),
                 "the whole card is the realm's link, a link the keyboard reaches");
         // No bake here, so no map under the card: its figures are what is waited for.
         browser.waitFor("document.querySelector('.hm-realm .rv') != null"
@@ -93,8 +93,8 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("signed-out.png"));
 
         browser.eval("document.querySelector('.hm-realm').click()");
-        browser.waitFor("location.pathname === '/worlds/authentic' && document.querySelectorAll('.pl-big').length === 3");
-        assertEquals("/worlds/authentic", browser.eval("document.querySelector('.pl-page .realm-switch [aria-checked=true]')"
+        browser.waitFor("location.pathname === '/worlds/radium' && document.querySelectorAll('.pl-big').length === 3");
+        assertEquals("/worlds/radium", browser.eval("document.querySelector('.pl-page .realm-switch [aria-checked=true]')"
                 + ".getAttribute('href')").asString(), "the page's realm switch, its realm filled");
         assertTrue(browser.eval("document.querySelector('.wl-row.on') != null").asBoolean(), "a world picked");
         assertTrue(browser.eval("document.querySelector('.pl-big.off') != null").asBoolean(), "no browser client here");
@@ -108,18 +108,16 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("play.png"));
         // Play is the play page of the realm shown last, the address its own.
         browser.eval("document.querySelector('.hm-nav a').click()");
-        browser.waitFor("location.pathname === '/worlds/authentic' && document.querySelectorAll('.pl-big').length === 3");
+        browser.waitFor("location.pathname === '/worlds/radium' && document.querySelectorAll('.pl-big').length === 3");
         browser.eval("localStorage.removeItem('fastrsc.realm')");
         browser.navigate(site + "/worlds");
-        browser.waitFor("location.pathname === '/worlds/authentic'");
+        browser.waitFor("location.pathname === '/worlds/radium'");
         // Signed out, a page of the user's is the login page, which comes back to it.
         browser.navigate(site + "/characters");
         browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-card') != null");
         assertEquals("?return=%2Fcharacters", browser.eval("location.search").asString());
 
-        assertEquals(200, browser.eval("fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': "
-                + "'application/json'}, body: JSON.stringify({username: 'Wren', password: '" + WebFixture.PASSWORD
-                + "'})}).then(r => r.status)").asInt());
+        f.signIn(browser, site, "Wren", "/characters");
         // The first paint knows who is signed in: the page is sent with the session's user, and never shows Log in.
         browser.send("Page.addScriptToEvaluateOnNewDocument", java.util.Map.of("source", "window.__sawLogin = false;"
                 + " new MutationObserver(() => { if (document.querySelector('.hm-login')) window.__sawLogin = true; })"
@@ -134,7 +132,7 @@ class HomePageBrowserTest {
                 "the page's boot facts carry the user");
         assertTrue(browser.eval("(() => { const b = JSON.parse(document.getElementById('boot').textContent);"
                 + " return b.worlds.length > 0 && b.activity.realms.length > 0"
-                + " && b.realmPlayers.authentic.box.length === 4; })()").asBoolean(),
+                + " && b.realmPlayers.radium.box.length === 4; })()").asBoolean(),
                 "and the worlds, the realms' figures and their shots, the home cards' first paint");
         // The map's page has the site's top bar, the map's controls in it, and the user's link to their account.
         browser.navigate(site + "/map");
@@ -157,7 +155,7 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("map-worlds.png"));
         // The characters are the play page's lower half: /characters is the play page, at them, its realm's characters.
         browser.navigate(site + "/characters");
-        browser.waitFor("location.pathname === '/worlds/authentic' && location.hash === '#characters'"
+        browser.waitFor("location.pathname === '/worlds/radium' && location.hash === '#characters'"
                 + " && document.querySelectorAll('.pl-big').length === 3 && document.querySelectorAll('.ch-row').length === 1");
         assertEquals(1, browser.eval("document.querySelectorAll('.realm-switch').length").asInt(),
                 "the page's realm switch its only realm control");
@@ -194,11 +192,11 @@ class HomePageBrowserTest {
         assertTrue(browser.eval("[...document.querySelectorAll('.ch-row')].every(r => r.querySelector('a.ch-play') != null)")
                 .asBoolean(), "every row its Play");
         String shown = browser.eval("document.querySelector('.pl-head h1').innerText.replace('World ', '')").asString();
-        assertEquals("/play/web?world=" + shown + "&character=" + wren,
+        assertEquals("/play/web?world=" + shown + "&character=Wren",
                 browser.eval("document.querySelector('.ch-play').getAttribute('href')").asString(),
                 "the browser client, as the character, on the page's world");
         browser.eval("document.querySelector('.ch-open').click()");
-        browser.waitFor("location.pathname === '/worlds/authentic' && location.search === '?c=" + wren + "'"
+        browser.waitFor("location.pathname === '/worlds/radium' && location.search === '?c=Wren'"
                 + " && document.querySelectorAll('.cd .stats-panel .stats-skill').length === 18");
         String stats = browser.eval("document.querySelector('.cd .stats-panel').innerText").asString();
         assertTrue(stats.contains("Combat level") && stats.contains("Quest Points"), "the client's stats tab: " + stats);
@@ -227,7 +225,7 @@ class HomePageBrowserTest {
 
         browser.eval("document.querySelector('a.hm-user').click()");
         browser.waitFor("location.pathname === '/account' && document.querySelector('.ac-row') != null");
-        assertTrue(browser.eval("document.body.innerText").asString().contains("Game password"));
+        assertFalse(browser.eval("document.body.innerText").asString().contains("Game password"), "no game password row");
         browser.screenshot(SHOTS.resolve("account.png"));
         // The rules and the FAQ give the sign-up policy's online limit as the website serves it.
         browser.navigate(site + "/rules");
@@ -267,7 +265,7 @@ class HomePageBrowserTest {
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);
 
-        browser.navigate(site + "/worlds/authentic");
+        browser.navigate(site + "/worlds/radium");
         browser.waitFor("document.querySelector('a.pl-big.primary') != null");
         assertTrue(browser.eval("document.querySelector('.pl-cards > .pl-big:first-child').matches('a.primary')"
                 + " && document.querySelector('.pl-cards > .pl-big:nth-child(2)').getAttribute('href') === '/map?world=1'")
@@ -276,12 +274,10 @@ class HomePageBrowserTest {
         browser.eval("document.querySelector('a.pl-big.primary').click()");
         browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-card') != null");
         assertEquals("?return=%2Fplay%2Fweb%3Fworld%3D1", browser.eval("location.search").asString());
-        assertEquals(200, browser.eval("fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': "
-                + "'application/json'}, body: JSON.stringify({username: 'Wren', password: '" + WebFixture.PASSWORD
-                + "'})}).then(r => r.status)").asInt());
+        f.signIn(browser, site, "Wren", "/worlds/radium");
         // Signed in, Play in browser brings the characters to the front over the page, which keeps their place; the
         // page stays. Escape puts them back, as does the shade.
-        browser.navigate(site + "/worlds/authentic");
+        browser.navigate(site + "/worlds/radium");
         browser.waitFor("document.querySelector('a.pl-big.primary') != null && document.getElementById('characters') != null");
         double before = browser.eval("document.querySelector('.hm-footer').getBoundingClientRect().top").asDouble();
         browser.eval("document.querySelector('a.pl-big.primary').click()");
@@ -300,7 +296,7 @@ class HomePageBrowserTest {
         browser.waitFor("document.querySelector('.ch-backdrop') != null");
         browser.eval("document.querySelector('.ch-backdrop').click()");
         browser.waitFor("document.querySelector('#characters.front') == null");
-        assertEquals("/worlds/authentic", browser.eval("location.pathname + location.search + location.hash").asString());
+        assertEquals("/worlds/radium", browser.eval("location.pathname + location.search + location.hash").asString());
         browser.screenshot(SHOTS.resolve("play-in-browser-scrolled.png"));
         browser.navigate(site + "/play/web?world=1");
         browser.waitFor("location.pathname === '/play/web' && document.querySelector('iframe') != null"
@@ -334,14 +330,11 @@ class HomePageBrowserTest {
             assertEquals(201, browser.eval("fetch('/api/accounts', {method: 'POST', headers: {'Content-Type':"
                     + " 'application/json'}, body: JSON.stringify({name: '" + name + "'})}).then(r => r.status)").asInt());
         }
-        String cedar = characterOf("Cedar");
-        String birch = characterOf("Birch");
-        f.query("UPDATE characters SET last_login_ws = 1700000100 WHERE id = " + cedar + " RETURNING id");
+        f.query("UPDATE characters SET last_login_ws = 1700000100 WHERE id = " + characterOf("Cedar") + " RETURNING id");
         f.query("UPDATE characters SET last_login_ws = 1700000000 WHERE id = " + characterOf("Ash Pine") + " RETURNING id");
         f.query("UPDATE characters SET last_login_ws = 1600000000 WHERE id = " + characterOf("Wren") + " RETURNING id");
         browser.navigate(site + "/play/web?world=1");
-        browser.waitFor("document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character="
-                + cedar + "'");
+        browser.waitFor("document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character=Cedar'");
         assertEquals("character-button", browser.eval("document.querySelector('[data-control=world-button]')"
                 + ".nextElementSibling.dataset.control").asString(), "right after the world button");
         assertEquals("Cedar", browser.eval("document.querySelector('[data-control=character-button]').innerText.trim()")
@@ -360,20 +353,20 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("client-characters.png"));
         browser.type(".cl-characters .cf-find input", "bir");
         browser.waitFor("document.querySelectorAll('.cl-characters .ch-row').length === 1");
-        assertEquals("/play/web?world=1&character=" + birch,
+        assertEquals("/play/web?world=1&character=Birch",
                 browser.eval("document.querySelector('.cl-characters .ch-row').getAttribute('href')").asString());
         assertEquals("1 / 4", browser.eval("document.querySelector('.cl-characters .ch-foot').innerText").asString());
         browser.screenshot(SHOTS.resolve("client-characters-filtered.png"));
         browser.eval("document.querySelector('.cl-characters .ch-row').click()");
-        browser.waitFor("location.search === '?world=1&character=" + birch + "'"
-                + " && document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character=" + birch + "'"
+        browser.waitFor("location.search === '?world=1&character=Birch'"
+                + " && document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character=Birch'"
                 + " && document.querySelector('.cl-characters') == null");
         assertEquals("Birch", browser.eval("document.querySelector('[data-control=character-button]').innerText.trim()")
                 .asString());
         // A world picked keeps the character.
         browser.eval("document.querySelector('[data-control=world-button]').click()");
         browser.waitFor("document.querySelector('.cl-worlds .wl-row.on') != null");
-        assertEquals("/play/web?world=1&character=" + birch,
+        assertEquals("/play/web?world=1&character=Birch",
                 browser.eval("document.querySelector('.cl-worlds .wl-row').getAttribute('href')").asString());
 
         browser.viewport(390, 844, true);
@@ -418,47 +411,44 @@ class HomePageBrowserTest {
 
     @Test
     void aNewUserMakesTheirFirstCharacterBeforeAnythingElse() throws Exception {
-        try (FakeProvider provider = new FakeProvider()) {
-            Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
-            f = new WebFixture(dir, provider.settings("discord-secret").toArray(String[]::new));
-            f.start();
-            realmBooted();
-            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
-            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
-            browser.viewport(1440, 900, false);
-            // The browser begins the sign-in (its binding cookie set), the provider grants it, the browser comes back.
-            browser.navigate(site + "/api/auth/oauth/discord/start?return=/characters");
-            browser.waitFor("location.href.includes('/authorize?')");
-            String back = provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4001", "fresh", "Fresh");
-            browser.navigate(site + back);
-            browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
-            assertTrue(browser.eval("document.querySelector('.ch-table') == null").asBoolean(), "no characters page before the first");
-            browser.screenshot(SHOTS.resolve("welcome.png"));
-            browser.viewport(390, 844, true);
-            browser.waitFor("getComputedStyle(document.querySelector('.hm-tabs')).display === 'grid'");
-            assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
-            browser.screenshot(SHOTS.resolve("welcome-phone.png"));
-            browser.viewport(1440, 900, false);
-            // Gated from its first paint: the page sent for another of the user's pages opens on the step.
-            browser.navigate(site + "/characters");
-            browser.waitFor("document.querySelector('.wc-card') != null");
-            assertEquals("/welcome", browser.eval("location.pathname").asString());
-            // The account page is not gated: a user can log out before making a character.
-            browser.navigate(site + "/account");
-            browser.waitFor("document.querySelector('.ac-page .ac-foot button') != null");
-            assertEquals("/account", browser.eval("location.pathname").asString());
-            browser.navigate(site + "/welcome");
-            browser.waitFor("document.querySelector('.wc-card .ch-new input') != null");
+        f = new WebFixture(dir);
+        f.start();
+        realmBooted();
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 900, false);
+        // The browser begins the sign-in (its binding cookie set), the provider grants it, the browser comes back.
+        browser.navigate(site + "/api/auth/oauth/discord/start?return=/characters");
+        browser.waitFor("location.href.includes('/authorize?')");
+        String back = f.provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4001", "fresh", "Fresh");
+        browser.navigate(site + back);
+        browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
+        assertTrue(browser.eval("document.querySelector('.ch-table') == null").asBoolean(), "no characters page before the first");
+        browser.screenshot(SHOTS.resolve("welcome.png"));
+        browser.viewport(390, 844, true);
+        browser.waitFor("getComputedStyle(document.querySelector('.hm-tabs')).display === 'grid'");
+        assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
+        browser.screenshot(SHOTS.resolve("welcome-phone.png"));
+        browser.viewport(1440, 900, false);
+        // Gated from its first paint: the page sent for another of the user's pages opens on the step.
+        browser.navigate(site + "/characters");
+        browser.waitFor("document.querySelector('.wc-card') != null");
+        assertEquals("/welcome", browser.eval("location.pathname").asString());
+        // The account page is not gated: a user can log out before making a character.
+        browser.navigate(site + "/account");
+        browser.waitFor("document.querySelector('.ac-page .ac-foot button') != null");
+        assertEquals("/account", browser.eval("location.pathname").asString());
+        browser.navigate(site + "/welcome");
+        browser.waitFor("document.querySelector('.wc-card .ch-new input') != null");
 
-            browser.type(".wc-card .ch-new input", "Fresh One");
-            browser.waitFor("document.querySelector('.name-field.free') != null");
-            browser.eval("document.querySelector('.wc-card .ch-new button[type=submit]').click()");
-            browser.waitFor("location.pathname.startsWith('/worlds/') && location.hash === '#characters'"
-                    + " && document.querySelector('.ch-row.fresh') != null");
-            assertTrue(browser.eval("document.querySelector('.ch-row.fresh').innerText").asString().contains("Fresh One"));
-            browser.navigate(site + "/account");
-            browser.waitFor("document.querySelector('.ac-row') != null");
-        }
+        browser.type(".wc-card .ch-new input", "Fresh One");
+        browser.waitFor("document.querySelector('.name-field.free') != null");
+        browser.eval("document.querySelector('.wc-card .ch-new button[type=submit]').click()");
+        browser.waitFor("location.pathname.startsWith('/worlds/') && location.hash === '#characters'"
+                + " && document.querySelector('.ch-row.fresh') != null");
+        assertTrue(browser.eval("document.querySelector('.ch-row.fresh').innerText").asString().contains("Fresh One"));
+        browser.navigate(site + "/account");
+        browser.waitFor("document.querySelector('.ac-row') != null");
     }
 
     /**
@@ -467,36 +457,33 @@ class HomePageBrowserTest {
      */
     @Test
     void aNewUserGivesAnInviteCodeAfterTheProvider() throws Exception {
-        try (FakeProvider provider = new FakeProvider()) {
-            Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
-            java.util.List<String> settings = new java.util.ArrayList<>(provider.settings("discord-secret"));
-            settings.add("site.invite_codes = open-sesame");
-            f = new WebFixture(dir, settings.toArray(String[]::new));
-            f.start();
-            realmBooted();
-            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
-            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
-            browser.viewport(1440, 900, false);
-            browser.navigate(site + "/api/auth/oauth/discord/start?return=/characters");
-            browser.waitFor("location.href.includes('/authorize?')");
-            String back = provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4201", "guest", "Guest");
-            browser.navigate(site + back);
-            browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-invite input') != null");
-            assertTrue(browser.eval("document.querySelector('.lg-card a.btn') == null").asBoolean(), "the code alone, no provider button");
-            browser.screenshot(SHOTS.resolve("invite.png"));
+        java.util.List<String> settings = new java.util.ArrayList<>();
+        settings.add("site.invite_codes = open-sesame");
+        f = new WebFixture(dir, settings.toArray(String[]::new));
+        f.start();
+        realmBooted();
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 900, false);
+        browser.navigate(site + "/api/auth/oauth/discord/start?return=/characters");
+        browser.waitFor("location.href.includes('/authorize?')");
+        String back = f.provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4201", "guest", "Guest");
+        browser.navigate(site + back);
+        browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-invite input') != null");
+        assertTrue(browser.eval("document.querySelector('.lg-card a.btn') == null").asBoolean(), "the code alone, no provider button");
+        browser.screenshot(SHOTS.resolve("invite.png"));
 
-            browser.type(".lg-invite input", "wrong-code");
-            browser.eval("document.querySelector('.lg-invite button[type=submit]').click()");
-            browser.waitFor("document.querySelector('.lg-invite .ch-new-why').innerText.trim() === 'Wrong code'");
-            assertEquals(java.util.List.of("0"), f.query("SELECT count(*) FROM user_logins WHERE subject = '4201'"));
-            browser.screenshot(SHOTS.resolve("invite-wrong.png"));
+        browser.type(".lg-invite input", "wrong-code");
+        browser.eval("document.querySelector('.lg-invite button[type=submit]').click()");
+        browser.waitFor("document.querySelector('.lg-invite .ch-new-why').innerText.trim() === 'Wrong code'");
+        assertEquals(java.util.List.of("0"), f.query("SELECT count(*) FROM user_logins WHERE subject = '4201'"));
+        browser.screenshot(SHOTS.resolve("invite-wrong.png"));
 
-            browser.eval("document.querySelector('.lg-invite input').select()");
-            browser.type(".lg-invite input", "open-sesame");
-            browser.eval("document.querySelector('.lg-invite button[type=submit]').click()");
-            browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
-            assertEquals(java.util.List.of("1"), f.query("SELECT count(*) FROM user_logins WHERE subject = '4201'"));
-        }
+        browser.eval("document.querySelector('.lg-invite input').select()");
+        browser.type(".lg-invite input", "open-sesame");
+        browser.eval("document.querySelector('.lg-invite button[type=submit]').click()");
+        browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
+        assertEquals(java.util.List.of("1"), f.query("SELECT count(*) FROM user_logins WHERE subject = '4201'"));
     }
 
     /** A world of the realm booted once: its store writes the realm's new character, which each new account is made with. */
@@ -506,7 +493,7 @@ class HomePageBrowserTest {
         java.util.Arrays.fill(level, 1);
         level[3] = 10;
         xp[3] = 4000;
-        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "authentic", false);
+        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "radium", false);
         try (fastrsc.backbone.store.PgCharacterStore _ = new fastrsc.backbone.store.PgCharacterStore(node,
                 new fastrsc.backbone.store.PgCharacterStore.RealmDefaults(216, 451, level, xp), 1)) {
             // Its boot is the whole of it.
@@ -517,55 +504,50 @@ class HomePageBrowserTest {
 
     @Test
     void signedOutPlayInBrowserSignsInMakesTheFirstCharacterThenOpensTheClientAsIt() throws Exception {
-        try (FakeProvider provider = new FakeProvider()) {
-            Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
-            Files.createDirectories(dir.resolve("client/teavm"));
-            Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
-            Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n");
-            java.util.List<String> settings = new java.util.ArrayList<>(provider.settings("discord-secret"));
-            settings.addAll(java.util.List.of("map.play_client = client", "map.play_addresses = web.txt"));
-            f = new WebFixture(dir, settings.toArray(String[]::new));
-            f.start();
-            realmBooted();
-            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
-            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
-            browser.viewport(1440, 900, false);
+        Files.createDirectories(dir.resolve("client/teavm"));
+        Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
+        Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n");
+        java.util.List<String> settings = new java.util.ArrayList<>();
+        settings.addAll(java.util.List.of("map.play_client = client", "map.play_addresses = web.txt"));
+        f = new WebFixture(dir, settings.toArray(String[]::new));
+        f.start();
+        realmBooted();
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 900, false);
 
-            browser.navigate(site + "/worlds/authentic");
-            browser.waitFor("document.querySelector('a.pl-big.primary') != null");
-            browser.eval("document.querySelector('a.pl-big.primary').click()");
-            browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-card .btn') != null");
-            assertEquals("Log in with Discord", browser.eval("document.querySelector('.lg-card .btn').innerText.trim()")
-                    .asString());
-            browser.screenshot(SHOTS.resolve("login.png"));
-            browser.eval("document.querySelector('.lg-card .btn').click()");
-            browser.waitFor("location.href.includes('/authorize?')");
-            String back = provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4101", "player", "Player");
-            browser.navigate(site + back);
-            // A new user: the first-character step first, then the page asked for.
-            browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
-            browser.type(".wc-card .ch-new input", "Player One");
-            browser.waitFor("document.querySelector('.name-field.free') != null");
-            browser.eval("document.querySelector('.wc-card .ch-new button[type=submit]').click()");
-            browser.waitFor("location.pathname === '/play/web' && location.search === '?world=1'"
-                    + " && /^\\/play\\/web\\/frame\\?world=1&character=[0-9]+$/"
-                    + ".test(document.querySelector('iframe')?.getAttribute('src'))");
-            String made = f.query("SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
-                    + " WHERE a.username = 'Player One'").getFirst();
-            assertEquals("/play/web/frame?world=1&character=" + made,
-                    browser.eval("document.querySelector('iframe').getAttribute('src')").asString(), "logged in as the new character");
-            browser.screenshot(SHOTS.resolve("client-signed-in.png"));
-            // After a logout the client asks the frame for a new token; signed out of the website, the frame sends the
-            // page to the sign-in, back to the client's page.
-            browser.waitFor("document.querySelector('iframe').contentWindow.OPENRSC?.relogin != null");
-            String again = "new Promise(r => document.querySelector('iframe').contentWindow.OPENRSC.relogin("
-                    + "(a, t) => r(a + ':' + (t.length > 0))))";
-            assertEquals("Player One:true", browser.eval(again).asString(), "a new token for the character");
-            assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
-                    + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
-            browser.eval("document.querySelector('iframe').contentWindow.OPENRSC.relogin(() => undefined)");
-            browser.waitFor("location.pathname === '/login'");
-            assertEquals("?return=%2Fplay%2Fweb%3Fworld%3D1", browser.eval("location.search").asString());
-        }
+        browser.navigate(site + "/worlds/radium");
+        browser.waitFor("document.querySelector('a.pl-big.primary') != null");
+        browser.eval("document.querySelector('a.pl-big.primary').click()");
+        browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-card .btn') != null");
+        assertEquals("Log in with Discord", browser.eval("document.querySelector('.lg-card .btn').innerText.trim()")
+                .asString());
+        browser.screenshot(SHOTS.resolve("login.png"));
+        browser.eval("document.querySelector('.lg-card .btn').click()");
+        browser.waitFor("location.href.includes('/authorize?')");
+        String back = f.provider.grant(java.net.URI.create(browser.eval("location.href").asString()), "4101", "player", "Player");
+        browser.navigate(site + back);
+        // A new user: the first-character step first, then the page asked for.
+        browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
+        browser.type(".wc-card .ch-new input", "Player One");
+        browser.waitFor("document.querySelector('.name-field.free') != null");
+        browser.eval("document.querySelector('.wc-card .ch-new button[type=submit]').click()");
+        browser.waitFor("location.pathname === '/play/web' && location.search === '?world=1'"
+                + " && /^\\/play\\/web\\/frame\\?world=1&character=Player%20One$/"
+                + ".test(document.querySelector('iframe')?.getAttribute('src'))");
+        assertEquals("/play/web/frame?world=1&character=Player%20One",
+                browser.eval("document.querySelector('iframe').getAttribute('src')").asString(), "logged in as the new character");
+        browser.screenshot(SHOTS.resolve("client-signed-in.png"));
+        // After a logout the client asks the frame for a new token; signed out of the website, the frame sends the
+        // page to the sign-in, back to the client's page.
+        browser.waitFor("document.querySelector('iframe').contentWindow.OPENRSC?.relogin != null");
+        String again = "new Promise(r => document.querySelector('iframe').contentWindow.OPENRSC.relogin("
+                + "(a, t) => r(a + ':' + (t.length > 0))))";
+        assertEquals("Player One:true", browser.eval(again).asString(), "a new token for the character");
+        assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
+                + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
+        browser.eval("document.querySelector('iframe').contentWindow.OPENRSC.relogin(() => undefined)");
+        browser.waitFor("location.pathname === '/login'");
+        assertEquals("?return=%2Fplay%2Fweb%3Fworld%3D1", browser.eval("location.search").asString());
     }
 }

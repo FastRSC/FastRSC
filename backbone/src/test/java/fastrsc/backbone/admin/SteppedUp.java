@@ -6,6 +6,6 @@ final class SteppedUp {
     private SteppedUp() {}
 
     static StaffActor of(StaffActor a) {
-        return new StaffActor(a.accountId(), a.userId(), a.name(), a.group(), a.session(), a.peer(), "discord", a.signedInMs());
+        return new StaffActor(a.userId(), a.name(), a.group(), a.session(), a.peer(), "discord", a.signedInMs());
     }
 }

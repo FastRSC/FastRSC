@@ -8,9 +8,9 @@
   ],
   "clients": [
     {"id": "java", "name": "Java client", "runtime": "jdk-27", "main": "Open_RSC_Client.jar", "realms": [],
-     "assets": ["client-java.zip"]},
+     "folder": "OpenRSC", "accounts": "java", "assets": ["client-java.zip"]},
     {"id": "rsc-c", "name": "rsc-c", "runtime": null, "main": "mudclient", "realms": ["authentic"],
-     "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]},
+     "folder": "rsc-c", "accounts": "rsc-c", "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]},
     {"id": "idlersc", "name": "IdleRSC", "runtime": "jdk-27", "main": "IdleRSC.jar", "realms": [], "workdir": "account",
      "folder": "IdleRSC", "examples": "examples", "scripts": "scripts", "accounts": "idlersc", "assets": ["client-idlersc.zip"]},
     {"id": "apos", "name": "APOS", "runtime": "jdk-27", "main": "bot.jar", "realms": ["authentic"],

@@ -12,13 +12,10 @@ LDFLAGS = -lm -L ./SDL2-2.0.20/i686-w64-mingw32/lib -lmingw32
 LDFLAGS += -L ./glew-2.1.0/lib/Release/Win32/ -lopengl32 -lglu32 -lglew32
 LDFLAGS += -lSDL2main -lSDL2 -lwsock32 -lws2_32
 
-# fastrsc's launcher (src/launcher): --launcher and the WebSocket, on the
-# static libraries of an mbedTLS built for this target in MBEDTLS
+# fastrsc's launcher (src/launcher): the Worlds panel filled from its API
 ifeq ($(WITH_LAUNCHER), 1)
 SRC += $(wildcard src/launcher/*.c)
-CFLAGS += -DWITH_LAUNCHER -I$(MBEDTLS)/include
-LDFLAGS += $(MBEDTLS)/library/libmbedtls.a $(MBEDTLS)/library/libmbedx509.a \
-	$(MBEDTLS)/library/libmbedcrypto.a -lcrypt32 -lbcrypt -lws2_32
+CFLAGS += -DWITH_LAUNCHER
 endif
 
 ifdef DEBUG

@@ -50,7 +50,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class IpSanctionsAcrossWorldsLiveTest {
 
-    private static final String REALM = "authentic";
+    private static final String REALM = "radium";
     private static final String CONF = "uranium.conf";
     private static final int ADMIN = 1;
     private static final int USER = 10;
@@ -223,13 +223,13 @@ class IpSanctionsAcrossWorldsLiveTest {
                 // A login from the muted host on world Two takes the IP's mute (LoginRequest.java:150-156).
                 try (ContentLiveWorld.Client _ = ContentLiveWorld.connectFrom(again.port(), keys, "carol", MUTED)) {
                     ContentLiveWorld.waitFor(() -> of(again, "carol", p -> p) != null, "carol in world Two");
-                    assertEquals(Long.valueOf(-1), IpSanctionsAcrossWorldsLiveTest.<Object>of(again, "carol", p -> p.cache.get("mute_expires")));
+                    assertEquals(Long.valueOf(-1), IpSanctionsAcrossWorldsLiveTest.<Object>of(again, "carol", p -> p.flags.muteExpires()));
 
                     // The lifts, made on world One: both worlds, the store, and the IP's player on world Two.
                     admin.command("ipmute " + MUTED + " 0");
                     ContentLiveWorld.waitFor(() -> !muted(again, MUTED), "world Two lifts the mute");
-                    ContentLiveWorld.waitFor(() -> Long.valueOf(0).equals(of(again, "carol", p -> p.cache.get("mute_expires")))
-                            && Long.valueOf(0).equals(of(again, "carol", p -> p.cache.get("global_mute"))), "carol unmuted on world Two");
+                    ContentLiveWorld.waitFor(() -> Long.valueOf(0).equals(of(again, "carol", p -> p.flags.muteExpires()))
+                            && Long.valueOf(0).equals(of(again, "carol", p -> p.flags.globalMute())), "carol unmuted on world Two");
                 }
                 admin.command("ipban " + BANNED + " 0");
                 ContentLiveWorld.waitFor(() -> !banned(again, BANNED), "world Two lifts the ban");

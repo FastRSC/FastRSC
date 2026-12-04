@@ -25,11 +25,13 @@ class BotLinkQueueTest {
 
     private final List<String> lines = new CopyOnWriteArrayList<>();
     private BotTransport transport;
+    private BotTransport.World world;
     private volatile boolean closed;
 
     private BotLink link(int kibPerPlayer) {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 15, kibPerPlayer, List.of(), true, 1);
-        transport = new BotTransport(s, e -> {}, () -> 0, lines::add, new BotTransport.Hooks() {
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, kibPerPlayer, List.of(), true, 1);
+        transport = new BotTransport(s, "test");
+        world = transport.attach(new TestHooks(lines::add) {
             public int world() {
                 return 1;
             }
@@ -41,7 +43,7 @@ class BotLinkQueueTest {
             public void reattach(Connection c, Consumer<Boolean> done) {
                 done.accept(false);
             }
-        }, () -> null, a -> false);
+        }, e -> {}, () -> 0);
         return new BotLink(transport, new BotLink.Pipe() {
             public int read(byte[] buf, int off, int len) {
                 return -1;
@@ -66,7 +68,7 @@ class BotLinkQueueTest {
     private List<BotChannel> open(BotLink l, int n) {
         List<BotChannel> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            BotChannel c = new BotChannel(transport, i, l, i, "bot" + i, new byte[32]);
+            BotChannel c = new BotChannel(world, i, l, i, "bot" + i, new byte[32], 10010);
             l.put(i, c);
             l.openSent();
             c.write(new byte[] {0x40});
@@ -83,8 +85,8 @@ class BotLinkQueueTest {
     }
 
     /** The frames waiting on {@code l}: each DATA frame's channel, or a control frame as minus one less its type. */
-    private static List<long[]> frames(BotLink l) throws Exception {
-        ByteArrayInputStream in = new ByteArrayInputStream(l.pendingBytes());
+    private List<long[]> frames(BotLink l) throws Exception {
+        ByteArrayInputStream in = new ByteArrayInputStream(l.pendingBytes(world));
         List<long[]> out = new ArrayList<>();
         for (BotWire.Frame f; (f = BotWire.read(in, Integer.MAX_VALUE)) != null;) {
             out.add(f.data() ? new long[] {f.channel(), f.payload().length}

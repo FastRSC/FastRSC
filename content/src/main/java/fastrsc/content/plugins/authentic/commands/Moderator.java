@@ -1351,6 +1351,7 @@ public final class Moderator implements CommandTrigger {
 			return;
 		}
 
+		// The user's mutes and map opt-out are no cache keys, so none is found here: a deliberate deviation (design §2, D-user-flags).
 		if (!targetPlayer.getCache().hasKey(args[keyArg])) {
 			player.message(messagePrefix + targetPlayer.getUsername() + " does not have the cache key " + args[keyArg] + " set");
 			return;

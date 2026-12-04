@@ -27,9 +27,9 @@ class CrossWorldTest {
     private static List<String> scenario(Function<String, Deployment> deploy) {
         String url = Pg.fresh();
         try (Deployment d = deploy.apply(url)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode n2 = d.register(2, "Two", Fixtures.AUTHENTIC, false);
-            WorldNode n3 = d.register(3, "Three", Fixtures.CABBAGE, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode n2 = d.register(2, "Two", Fixtures.RADIUM, false);
+            WorldNode n3 = d.register(3, "Three", Fixtures.KIMCHI, false);
             SimWorld one = new SimWorld(n1);
             SimWorld two = new SimWorld(n2);
             SimWorld three = new SimWorld(n3);
@@ -149,8 +149,8 @@ class CrossWorldTest {
     void a_logout_answered_after_a_boundary_leaves_its_player_offline_everywhere() {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "late logout", Endpoint.Mode.STEPPED)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode n2 = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode n2 = d.register(2, "Two", Fixtures.RADIUM, false);
             SimWorld one = new SimWorld(n1, true);
             SimWorld two = new SimWorld(n2, true);
             Lockstep lockstep = new Lockstep(List.of(one, two));
@@ -169,7 +169,7 @@ class CrossWorldTest {
             lockstep.steps(2);
             assertTrue(two.log().stream().anyMatch(l -> l.endsWith("w2 Alice sees Bob offline")), String.join("\n", two.log()));
             assertNull(two.backbone.online(bob), "Bob online on Two after his logout");
-            WorldNode n3 = d.register(3, "Three", Fixtures.AUTHENTIC, false);
+            WorldNode n3 = d.register(3, "Three", Fixtures.RADIUM, false);
             SimWorld three = new SimWorld(n3, true);
             assertNull(three.backbone.online(bob), "Bob online on a world booted after his logout");
             for (SimWorld w : List.of(one, two, three)) {

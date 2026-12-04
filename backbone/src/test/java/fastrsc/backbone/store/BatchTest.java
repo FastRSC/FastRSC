@@ -43,8 +43,8 @@ class BatchTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "batch test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
-        two = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
+        two = deployment.register(2, "Two", Fixtures.RADIUM, false);
         a = new PgCharacterStore(one, Fixtures.defaults(), 1);
         b = new PgCharacterStore(two, Fixtures.defaults(), 1);
     }
@@ -117,7 +117,7 @@ class BatchTest {
         CharacterRow bob = held(a, "Bob");
         CharacterRow carol = held(a, "Carol");
         a.save(Fixtures.played(alice, 1)).join();
-        Pg.exec(url, "UPDATE sessions SET epoch = epoch + 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Alice')");
+        Pg.exec(url, "UPDATE game_sessions SET epoch = epoch + 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Alice')");
         // The epoch a claim takes is the character's holder too (docs/schema.md §2.3): another world's claim moves both.
         Pg.exec(url, "UPDATE characters SET holder = holder + 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Alice')");
         long aliceRows = rowsWritten("Alice");
@@ -131,7 +131,7 @@ class BatchTest {
         assertEquals(121, a.load("Alice").join().orElseThrow().x());
         assertEquals(122, a.load("Bob").join().orElseThrow().x());
         assertEquals(123, a.load("Carol").join().orElseThrow().x());
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions s JOIN accounts i ON i.id = s.account_id"
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                 + " WHERE i.username = 'Carol' AND s.world IS NOT NULL"), "Carol's final save released her session");
         assertEquals(0, a.epochOf(fastrsc.server.login.Logins.usernameToHash("Alice")));
         assertInstanceOf(SessionLost.class, failure(a.stampLogin(alice.id(), 1, "10.0.0.1")));
@@ -152,7 +152,7 @@ class BatchTest {
             claim.setAutoCommit(false);
             try (java.sql.Statement s = claim.createStatement()) {
                 // Another world's claim, in the claims' lock order: the session, then the character's row.
-                s.execute("UPDATE sessions SET epoch = epoch + 1, world = 2 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Alice')");
+                s.execute("UPDATE game_sessions SET epoch = epoch + 1, world = 2 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Alice')");
                 s.execute("UPDATE characters SET holder = holder + 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Alice')");
             }
             CompletableFuture<Void> inFlight = a.save(Fixtures.played(alice, 2));
@@ -194,7 +194,7 @@ class BatchTest {
         assertInstanceOf(SessionLost.class, failure(a.saveMaxSkill(onOne.id(), 0, 99)));
         assertInstanceOf(SessionLost.class, failure(a.saveCache(onOne.id(), java.util.Map.of("k", 1))));
         assertEquals(before, rowsWritten("Alice"));
-        assertEquals(2, Pg.one(url, "SELECT world FROM sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'Alice'"));
+        assertEquals(2, Pg.one(url, "SELECT world FROM game_sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'Alice'"));
         assertEquals(Rows.describe(saved), Rows.describe(b.load("Alice").join().orElseThrow()));
     }
 
@@ -244,7 +244,7 @@ class BatchTest {
             b.saveAndRelease(claimed).join();
             a.close();
             one.close();
-            one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+            one = deployment.register(1, "One", Fixtures.RADIUM, false);
             a = new PgCharacterStore(one, Fixtures.defaults(), 1);
             onOne = a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
             bob = a.claim(a.load("Bob").join().orElseThrow()).join().orElseThrow();

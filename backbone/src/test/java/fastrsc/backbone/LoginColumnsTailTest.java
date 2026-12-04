@@ -32,7 +32,7 @@ class LoginColumnsTailTest {
         Pg.exec(url, "CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now(),"
                 + " checksum text)");
         Pg.exec(url, "INSERT INTO schema_migrations (name, checksum) VALUES ('V1__schema', '" + Database.checksum(v1) + "')");
-        Pg.exec(url, "INSERT INTO realms (name) VALUES ('authentic')");
+        Pg.exec(url, "INSERT INTO realms (name) VALUES ('radium')");
         Pg.exec(url, "INSERT INTO accounts (username, username_hash, password, created_ws, creation_ip)"
                 + " VALUES ('alice', 1, 'x', 1700000000, '10.0.0.1')");
         Pg.exec(url, "INSERT INTO characters (account_id, realm, created_ws, creation_ip, last_login_ws, last_ip, hair_colour,"

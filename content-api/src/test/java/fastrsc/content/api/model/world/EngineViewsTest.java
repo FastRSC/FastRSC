@@ -292,12 +292,11 @@ class EngineViewsTest {
         world.getServer().sql(engine.sql);
         world.getServer().clock(engine);
         world.getServer().playerService(new fastrsc.content.api.service.PlayerService(world));
-        fastrsc.server.persist.StaffIndex.CacheValue five = new fastrsc.server.persist.StaffIndex.CacheValue(3, "500");
         engine.staffIndex = new fastrsc.server.persist.StaffIndex(List.of(
-                new fastrsc.server.persist.StaffIndex.Entry(7, "Webby", 10, 0, "1.2.3.4", "1.2.3.4", 2_000, 2, five, null),
+                new fastrsc.server.persist.StaffIndex.Entry(7, "Webby", 10, 0, "1.2.3.4", "1.2.3.4", 2_000, 2, 500L, null),
                 new fastrsc.server.persist.StaffIndex.Entry(8, "Other", 10, 0, "1.2.3.4", "1.2.3.4", 2_000, 2, null, null),
                 new fastrsc.server.persist.StaffIndex.Entry(9, "Far", 10, 0, "5.6.7.8", "5.6.7.8", 2_000, 2,
-                        new fastrsc.server.persist.StaffIndex.CacheValue(3, "9"), null)));
+                        9L, null)));
         fastrsc.content.api.database.GameDatabase db = world.getServer().getDatabase();
 
         assertEquals("Player(s) unmuted successfully", db.unmutePlayersByLoginIp("1.2.3.4"));
@@ -322,8 +321,8 @@ class EngineViewsTest {
         db.itemPurge(bank.get(1));
         org.junit.jupiter.api.Assertions.assertThrows(fastrsc.content.api.database.GameDatabaseException.class,
                 () -> world.getServer().getPlayerService().retrievePlayerBank("nobody"));
-        assertEquals(List.of("clearMutesByLoginIp 1.2.3.4", "insertCache [8] global_mute 3 1234", "updateCache [8] global_mute 99",
-                "insertCache [9] mute_expires 3 -1", "removeItem 7 0 1", "setItemAmount 7 2 0 3", "removeItem 7 2 1"), store.calls);
+        assertEquals(List.of("clearMutesByLoginIp 1.2.3.4", "insertMute [8] GLOBAL_MUTE 1234", "updateMute [8] GLOBAL_MUTE 99",
+                "insertMute [9] MUTE_EXPIRES -1", "removeItem 7 0 1", "setItemAmount 7 2 0 3", "removeItem 7 2 1"), store.calls);
     }
 
     /** {@link OneRow}'s character, recording each staff write. */
@@ -346,13 +345,13 @@ class EngineViewsTest {
         }
 
         @Override
-        public java.util.concurrent.CompletableFuture<Void> insertCache(String username, List<Long> ids, String key, int type, String value) {
-            return call("insertCache " + ids + " " + key + " " + type + " " + value);
+        public java.util.concurrent.CompletableFuture<Void> insertMute(String username, List<Long> ids, Flag flag, long end) {
+            return call("insertMute " + ids + " " + flag + " " + end);
         }
 
         @Override
-        public java.util.concurrent.CompletableFuture<Void> updateCache(String username, List<Long> ids, String key, String value) {
-            return call("updateCache " + ids + " " + key + " " + value);
+        public java.util.concurrent.CompletableFuture<Void> updateMute(String username, List<Long> ids, Flag flag, long end) {
+            return call("updateMute " + ids + " " + flag + " " + end);
         }
 
         @Override

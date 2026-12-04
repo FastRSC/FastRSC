@@ -7,10 +7,10 @@ import fastrsc.backbone.importer.Importer;
 import fastrsc.backbone.social.Wire;
 import fastrsc.backbone.store.AccountRows;
 import fastrsc.backbone.store.CacheKeys;
-import fastrsc.backbone.store.LoginTokenRows;
+import fastrsc.backbone.store.SessionTokenRows;
 import fastrsc.backbone.store.PgCharacterStore;
+import fastrsc.server.persist.CharacterStore;
 import fastrsc.server.login.Logins;
-import fastrsc.server.login.Passwords;
 import fastrsc.server.net.ClientAddresses;
 import fastrsc.server.staff.SanctionReach;
 import fastrsc.server.staff.StaffRules;
@@ -29,14 +29,13 @@ import java.util.function.LongSupplier;
 /**
  * The users who own accounts (docs/2026-11-27-users-and-accounts.md): a person, who signs in to the website with a
  * provider's login (Discord), owns accounts, may have up to their online limit's characters logged in at once, and
- * holds the one game password every account of theirs logs in with, beside the rank, the ban and the mutes ({@link
- * AccountRows#change}).
+ * holds the rank, the ban and the mutes ({@link AccountRows#change}), and upstream's game password, which the world's own
+ * login, registration and password change keep and check and no page of the website sets or shows.
  *
  * <p>Three callers: the website's own pages for the user signed in ({@link #signIn}, {@link #user}, {@link #createAccount},
- * {@link #setGamePassword}, {@link #history}); staff with the {@link StaffRules.Capability#USERS} capability ({@link
- * #find}, {@link #look}, {@link #link}, {@link #unlink}, {@link #setGamePassword}, {@link #setOnlineLimit}), every call of
- * theirs a staff row; and the operator's tools ({@code UsersCli}), as the Owner. A change of what a game login reads
- * (the password, the rank) is an account change of each of the user's accounts, so every world learns of it as it
+ * {@link #history}); staff with the {@link StaffRules.Capability#USERS} capability ({@link #find}, {@link #look}, {@link
+ * #link}, {@link #unlink}, {@link #setOnlineLimit}), every call of theirs a staff row; and the operator's tools ({@code
+ * UsersCli}), as the Owner. A change of what a game login reads (the rank, the ban) is an account change of each of the user's accounts, so every world learns of it as it
  * commits; a login and the policy are the website's alone, and the online limit each world's claim reads as it counts
  * ({@code online_admits}, V16__online_limit.sql).
  */
@@ -57,7 +56,7 @@ public final class Users {
      * fatigue (the client's percent), its inventory and bank in slot order, what it wears (the equipment tab's items,
      * then the inventory's worn ones), and its tile.
      */
-    public record CharacterDetail(long id, String account, String realm, int[] skillCur, int[] skillMax, long[] skillXp,
+    public record CharacterDetail(String account, String realm, int[] skillCur, int[] skillMax, long[] skillXp,
             int combatLevel, int questPoints, int fatigue, List<Stack> inventory, List<Stack> bank, List<Stack> worn, int x,
             int y) {}
 
@@ -90,16 +89,16 @@ public final class Users {
     public record OnlineLimit(int online, int limit, Integer override) {}
 
     /**
-     * A user as its page and staff see it: its label, rank, ban and mute ends (0 none, -1 for good, else epoch ms), whether
-     * a game password is set, its online limit, when it may make its next account on the website (epoch ms, 0 now), its
+     * A user as its page and staff see it: its handle, label, rank, ban and mute ends (0 none, -1 for good, else epoch ms), its
+     * online limit, when it may make its next account on the website (epoch ms, 0 now), its
      * logins and its accounts; the reason the ban in force was given on the website, null for none.
      */
-    public record User(long id, String label, int rank, String groupName, long bannedUntil, long muteExpires, long globalMute,
-            boolean gamePassword, long createdMs, OnlineLimit onlineLimit, long nextCreateMs, List<Login> logins,
+    public record User(long id, String handle, String label, int rank, String groupName, long bannedUntil, long muteExpires, long globalMute,
+            long createdMs, OnlineLimit onlineLimit, long nextCreateMs, List<Login> logins,
             List<OwnedAccount> accounts, String banReason) {}
 
     /** A user found by staff: enough to tell them apart. */
-    public record Found(long id, String label, int rank, String groupName, List<Login> logins, List<String> accounts) {}
+    public record Found(long id, String handle, String label, int rank, String groupName, List<Login> logins, List<String> accounts) {}
 
     /**
      * The sign-up rules ({@code signup_policy}): the online limit of a user with none set, whether making an account on
@@ -244,30 +243,54 @@ public final class Users {
         return db.snapshot(c -> user(c, id));
     }
 
+    /** The user whose handle is {@code handle}; refused ({@link Accounts.Refusal#NOT_FOUND}) for none. */
+    public long userOf(String handle) {
+        Long id = handle == null ? null : db.snapshot(c -> one(c, "SELECT id FROM users WHERE handle = ?", handle));
+        if (id == null) {
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
+        }
+        return id;
+    }
+
+    /** User {@code id}'s handle. */
+    static String handleOf(Connection c, long id) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT handle FROM users WHERE id = ?")) {
+            p.setLong(1, id);
+            try (ResultSet rs = p.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
+                }
+                return rs.getString(1);
+            }
+        }
+    }
+
     User user(Connection c, long id) throws SQLException {
         String label;
         int rank;
         long banned;
-        boolean password;
         long created;
         Integer override;
         long bucketFull;
-        Map<String, Object> cache;
-        try (PreparedStatement p = c.prepareStatement("SELECT label, rank, banned_until_ms, password <> '', created_ms, online_limit,"
-                + " cache_key, cache_type, cache_value, create_bucket_full_ms FROM users WHERE id = ?")) {
+        long muteExpires;
+        long globalMute;
+        String handle;
+        try (PreparedStatement p = c.prepareStatement("SELECT label, rank, banned_until_ms, created_ms, online_limit, mute_until_ms,"
+                + " global_mute_until_ms, create_bucket_full_ms, handle FROM users WHERE id = ?")) {
             p.setLong(1, id);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
-                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + id);
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
+                handle = rs.getString(9);
                 label = rs.getString(1);
                 rank = rs.getInt(2);
                 banned = rs.getLong(3);
-                password = rs.getBoolean(4);
-                created = rs.getLong(5);
-                override = (Integer) rs.getObject(6);
-                cache = cache(c, rs, 7);
-                bucketFull = rs.getLong(10);
+                created = rs.getLong(4);
+                override = (Integer) rs.getObject(5);
+                muteExpires = rs.getLong(6);
+                globalMute = rs.getLong(7);
+                bucketFull = rs.getLong(8);
             }
         }
         List<OwnedAccount> owned = owned(c, id);
@@ -279,7 +302,7 @@ public final class Users {
             }
         }
         long next = policy.nextCreate(bucketFull);
-        return new User(id, label, rank, group(rank), banned, longOf(cache.get("mute_expires")), longOf(cache.get("global_mute")), password,
+        return new User(id, handle, label, rank, group(rank), banned, muteExpires, globalMute,
                 created, new OnlineLimit(online, override != null ? override : policy.defaultOnlineLimit(), override),
                 next > clock.getAsLong() ? next : 0, logins(c, id), owned,
                 banned == -1 || banned > clock.getAsLong() ? banReason(c, id, banned) : null);
@@ -294,39 +317,6 @@ public final class Users {
             try (ResultSet rs = p.executeQuery()) {
                 return rs.next() ? rs.getString(1) : null;
             }
-        }
-    }
-
-    private Map<String, Object> cache(Connection c, ResultSet rs, int at) throws SQLException {
-        Map<String, Object> out = new LinkedHashMap<>();
-        java.sql.Array k = rs.getArray(at);
-        java.sql.Array v = rs.getArray(at + 2);
-        if (k == null || v == null) {
-            return out;
-        }
-        Object[] ids = (Object[]) k.getArray();
-        Object[] values = (Object[]) v.getArray();
-        Map<Integer, String> names = new java.util.HashMap<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT id, name FROM cache_keys");
-                ResultSet n = p.executeQuery()) {
-            while (n.next()) {
-                names.put(n.getInt(1), n.getString(2));
-            }
-        }
-        for (int i = 0; i < ids.length; i++) {
-            out.put(names.get(((Number) ids[i]).intValue()), values[i]);
-        }
-        return out;
-    }
-
-    private static long longOf(Object v) {
-        if (v == null) {
-            return 0;
-        }
-        try {
-            return Long.parseLong(String.valueOf(v).trim());
-        } catch (NumberFormatException e) {
-            return 0;
         }
     }
 
@@ -364,11 +354,11 @@ public final class Users {
         try (PreparedStatement p = c.prepareStatement("SELECT ch.account_id, r.name, ch.id, (SELECT coalesce(sum(m), 0) FROM unnest(ch.skill_max) m),"
                 + " ch.quest_points, ch.last_login_ws, w.number, w.name, ch.skill_max, l.seen, l.world"
                 + " FROM characters ch JOIN realms r ON r.id = ch.realm"
-                + " LEFT JOIN sessions s ON s.account_id = ch.account_id"
+                + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
                 + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
                 + " LEFT JOIN LATERAL (SELECT coalesce(h.logout_ms, h.login_ms) seen, h.world"
-                + " FROM login_sessions h WHERE h.character_id = ch.id ORDER BY h.login_ms DESC LIMIT 1) l ON true"
+                + " FROM game_session_log h WHERE h.character_id = ch.id ORDER BY h.login_ms DESC LIMIT 1) l ON true"
                 + " WHERE ch.account_id = ANY (?) ORDER BY ch.account_id, r.name")) {
             p.setDouble(1, accounts.expiry().toMillis() / 1000.0);
             p.setArray(2, c.createArrayOf("bigint", out.keySet().toArray()));
@@ -399,7 +389,7 @@ public final class Users {
             List<GameSession> out = new ArrayList<>();
             try (PreparedStatement p = c.prepareStatement("SELECT l.login_ms, coalesce(l.logout_ms, 0), coalesce(l.logout_reason::text, ''),"
                     + " l.username, coalesce(r.name, ''), l.world, l.ip, coalesce(l.client_family, '') || CASE WHEN l.client_version IS NULL"
-                    + " THEN '' ELSE ' ' || l.client_version END FROM login_sessions l LEFT JOIN realms r ON r.id = l.realm"
+                    + " THEN '' ELSE ' ' || l.client_version END FROM game_session_log l LEFT JOIN realms r ON r.id = l.realm"
                     + " WHERE l.user_id = ? AND (? = 0 OR l.login_ms < ?) ORDER BY l.login_ms DESC LIMIT ?")) {
                 p.setLong(1, user);
                 p.setLong(2, beforeMs);
@@ -419,37 +409,38 @@ public final class Users {
     /**
      * One of the user's characters in full, as its last save left it: each skill's current and maximum level and its
      * experience, in the world's skill order; the items it wears (the equipment's worn ones, then the inventory's); and
-     * where it stood. Null for a character that is not one of the user's.
+     * where it stood. The character is account {@code account}'s (its name in any case) in realm {@code realm}. Null for
+     * none of the user's.
      */
-    public CharacterDetail character(long user, long characterId) {
+    public CharacterDetail character(long user, String realm, String account) {
         return db.snapshot(c -> {
-            try (PreparedStatement p = c.prepareStatement("SELECT ch.id, a.username, r.name, ch.skill_cur, ch.skill_max, ch.skill_xp,"
+            try (PreparedStatement p = c.prepareStatement("SELECT a.username, r.name, ch.skill_cur, ch.skill_max, ch.skill_xp,"
                     + " ch.eq_item, ch.eq_amount, ch.eq_noted, ch.eq_worn, ch.inv_item, ch.inv_amount, ch.inv_noted, ch.inv_worn,"
                     + " ch.x, ch.y, ch.quest_points, ch.fatigue, b.item, b.amount, b.noted"
                     + " FROM characters ch JOIN accounts a ON a.id = ch.account_id JOIN realms r ON r.id = ch.realm"
                     + " LEFT JOIN character_banks b ON b.character_id = ch.id"
-                    + " WHERE ch.id = ? AND a.user_id = ?")) {
-                p.setLong(1, characterId);
-                p.setLong(2, user);
+                    + " WHERE lower(a.username) = lower(?) AND r.name = ? AND a.user_id = ?")) {
+                p.setString(1, account);
+                p.setString(2, realm);
+                p.setLong(3, user);
                 try (ResultSet rs = p.executeQuery()) {
                     if (!rs.next()) {
                         return null;
                     }
-                    String realm = rs.getString(3);
-                    int[] max = ints(rs.getArray(5));
-                    long[] xp = longs(rs.getArray(6));
+                    int[] max = ints(rs.getArray(4));
+                    long[] xp = longs(rs.getArray(5));
                     for (int i = 0; i < xp.length; i++) {
                         xp[i] /= 4;
                     }
-                    int[] eqItem = ints(rs.getArray(7));
-                    int[] eqAmount = ints(rs.getArray(8));
-                    Boolean[] eqNoted = (Boolean[]) rs.getArray(9).getArray();
-                    Array eqWornArray = rs.getArray(10);
+                    int[] eqItem = ints(rs.getArray(6));
+                    int[] eqAmount = ints(rs.getArray(7));
+                    Boolean[] eqNoted = (Boolean[]) rs.getArray(8).getArray();
+                    Array eqWornArray = rs.getArray(9);
                     Boolean[] eqWorn = eqWornArray == null ? null : (Boolean[]) eqWornArray.getArray();
-                    int[] invItem = ints(rs.getArray(11));
-                    int[] invAmount = ints(rs.getArray(12));
-                    Boolean[] invNoted = (Boolean[]) rs.getArray(13).getArray();
-                    Boolean[] invWorn = (Boolean[]) rs.getArray(14).getArray();
+                    int[] invItem = ints(rs.getArray(10));
+                    int[] invAmount = ints(rs.getArray(11));
+                    Boolean[] invNoted = (Boolean[]) rs.getArray(12).getArray();
+                    Boolean[] invWorn = (Boolean[]) rs.getArray(13).getArray();
                     List<Stack> worn = new ArrayList<>();
                     for (int i = 0; i < eqItem.length; i++) {
                         if (eqWorn == null || Boolean.TRUE.equals(eqWorn[i])) {
@@ -465,18 +456,18 @@ public final class Users {
                         }
                     }
                     List<Stack> bank = new ArrayList<>();
-                    Array bankItems = rs.getArray(19);
+                    Array bankItems = rs.getArray(18);
                     if (bankItems != null) {
                         int[] bItem = ints(bankItems);
-                        int[] bAmount = ints(rs.getArray(20));
-                        Boolean[] bNoted = (Boolean[]) rs.getArray(21).getArray();
+                        int[] bAmount = ints(rs.getArray(19));
+                        Boolean[] bNoted = (Boolean[]) rs.getArray(20).getArray();
                         for (int i = 0; i < bItem.length; i++) {
                             bank.add(new Stack(bItem[i], bAmount[i], Boolean.TRUE.equals(bNoted[i]), false));
                         }
                     }
-                    return new CharacterDetail(rs.getLong(1), rs.getString(2), realm, ints(rs.getArray(4)), max, xp,
-                            combatLevel(realm, max), rs.getInt(17), fatiguePercent(rs.getInt(18)), List.copyOf(inventory),
-                            List.copyOf(bank), List.copyOf(worn), rs.getInt(15), rs.getInt(16));
+                    return new CharacterDetail(rs.getString(1), realm, ints(rs.getArray(3)), max, xp,
+                            combatLevel(realm, max), rs.getInt(16), fatiguePercent(rs.getInt(17)), List.copyOf(inventory),
+                            List.copyOf(bank), List.copyOf(worn), rs.getInt(14), rs.getInt(15));
                 }
             }
         });
@@ -526,7 +517,7 @@ public final class Users {
      * <ul>
      *   <li>characters that have logged in, which a character made with its account has not;</li>
      *   <li>every user's, staff too (rsc.vet's take players only, group id 8 and up, :157), whose ban is not in force,
-     *       and who has not hidden their account from the public map ({@code ::mapoptout}, the account's
+     *       and who has not hidden their account from the public map ({@code ::mapoptout}, the user's
      *       {@code map_hidden}); no character of upstream's Transfer iron man mode (4, :156);</li>
      *   <li>Overall by total level, then total experience (:159-160);</li>
      *   <li>a skill by whoever reached the experience limit first ({@code exp_capped}, upstream's
@@ -575,8 +566,7 @@ public final class Users {
                 + " JOIN users u ON u.id = a.user_id JOIN realms r ON r.id = ch.realm"
                 + " WHERE r.name = ? AND ch.last_login_ws > 0 AND (u.banned_until_ms = 0 OR u.banned_until_ms BETWEEN 1 AND ?)"
                 + " AND coalesce(ch.iron_mode, 0) <> " + IRON_TRANSFER + " AND (? = 0 OR ch.iron_mode = ?)"
-                + " AND NOT EXISTS (SELECT 1 FROM unnest(u.cache_key, u.cache_value) h (k, v) JOIN cache_keys n ON n.id = h.k"
-                + " WHERE n.name = 'map_hidden' AND h.v IN ('true', '1'))),"
+                + " AND NOT u.map_hidden),"
                 + " s AS (SELECT e.id, e.username, coalesce(e.iron_mode, 0) iron, " + level + " level, " + value + " value, " + cap + " cap"
                 + " FROM e WHERE " + where + "),"
                 + " ranked AS (SELECT s.*, row_number() OVER (ORDER BY " + order + ", s.id) rank FROM s),"
@@ -647,7 +637,7 @@ public final class Users {
             Map<String, int[]> counts = new java.util.LinkedHashMap<>();
             Map<String, Long> up = new java.util.HashMap<>();
             try (PreparedStatement p = c.prepareStatement("SELECT r.name, (SELECT count(*) FROM characters ch WHERE ch.realm = r.id),"
-                    + " (SELECT count(DISTINCT l.character_id) FROM login_sessions l WHERE l.realm = r.id AND l.login_ms >= ?"
+                    + " (SELECT count(DISTINCT l.character_id) FROM game_session_log l WHERE l.realm = r.id AND l.login_ms >= ?"
                     + " AND (l.login_ms >= ? OR l.logout_ms IS NULL OR l.logout_ms >= ?)),"
                     + " (SELECT (extract(epoch FROM min(w.booted_at)) * 1000)::bigint FROM worlds w WHERE w.realm = r.id AND w.up"
                     + " AND w.heartbeat > now() - make_interval(secs => ?))"
@@ -676,12 +666,12 @@ public final class Users {
     }
 
     /** The combat level of max levels {@code max} in {@code realm}, as its worlds count it (ViewUpdater.combatLevel). */
-    private int combatLevel(String realm, int[] max) {
+    int combatLevel(String realm, int[] max) {
         int mask = accounts.rules(realm).combatMask();
         return mask < 0 || max.length < 7 ? 0 : fastrsc.server.view.ViewUpdater.combatLevel(max, mask);
     }
 
-    private static int[] ints(Array a) throws SQLException {
+    static int[] ints(Array a) throws SQLException {
         Integer[] v = (Integer[]) a.getArray();
         int[] out = new int[v.length];
         for (int i = 0; i < v.length; i++) {
@@ -813,7 +803,7 @@ public final class Users {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
                     if (!rs.next()) {
-                        throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+                        throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                     }
                     rank = rs.getInt(1);
                     bucketFull = rs.getLong(2);
@@ -860,17 +850,17 @@ public final class Users {
     public record PlayToken(String account, String token) {}
 
     /**
-     * A browser login token for the user's character {@code character}, to log in to world {@code world}, which must be of
-     * the character's realm ({@link LoginTokenRows#mintBrowser}): bound to the website session {@code session}, whose end
-     * revokes it, opening a login for {@code unusedMs} and {@code idleMs} after each use. Refused to a banned user ({@link
-     * Accounts.Refusal#FORBIDDEN}), for a character not the user's or a world the deployment has not ({@link
-     * Accounts.Refusal#NOT_FOUND}), and for a world of another realm ({@link Accounts.Refusal#RULES}).
+     * A browser login token for the user's character of account {@code account} (its name in any case) in world {@code
+     * world}'s realm, to log in to that world ({@link SessionTokenRows#mintBrowser}): bound to the website session {@code
+     * session}, whose end revokes it, opening a login for {@code unusedMs} and {@code idleMs} after each use. Refused to a
+     * banned user ({@link Accounts.Refusal#FORBIDDEN}), and for a world the deployment has not or a character not the
+     * user's there ({@link Accounts.Refusal#NOT_FOUND}).
      */
-    public PlayToken playToken(long user, String session, long character, int world, long unusedMs, long idleMs) {
+    public PlayToken playToken(long user, String session, String account, int world, long unusedMs, long idleMs) {
         long now = clock.getAsLong();
         return db.tx(c -> {
-            Playable p = playable(c, user, character, world, now);
-            return new PlayToken(p.name(), LoginTokenRows.mintBrowser(c, user, p.account(), p.realm(), session, unusedMs, idleMs));
+            Playable p = playable(c, user, account, world, now);
+            return new PlayToken(p.name(), SessionTokenRows.mintBrowser(c, user, p.account(), p.realm(), session, unusedMs, idleMs));
         });
     }
 
@@ -878,17 +868,16 @@ public final class Users {
     record Playable(long account, String name, short realm) {}
 
     /**
-     * User {@code user}'s character {@code character} as a login token to world {@code world} opens it, at {@code now}:
-     * refused to a banned user ({@link Accounts.Refusal#FORBIDDEN}), for a character not the user's or a world the
-     * deployment has not ({@link Accounts.Refusal#NOT_FOUND}), and for a world of another realm ({@link
-     * Accounts.Refusal#RULES}).
+     * User {@code user}'s character of account {@code account} in world {@code world}'s realm as a login token to that
+     * world opens it, at {@code now}: refused to a banned user ({@link Accounts.Refusal#FORBIDDEN}), and for a world the
+     * deployment has not or a character not the user's there ({@link Accounts.Refusal#NOT_FOUND}).
      */
-    static Playable playable(Connection c, long user, long character, int world, long now) throws SQLException {
+    static Playable playable(Connection c, long user, String account, int world, long now) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("SELECT banned_until_ms FROM users WHERE id = ?")) {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
-                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
                 long banned = rs.getLong(1);
                 if (banned == -1 || banned > now) {
@@ -896,92 +885,28 @@ public final class Users {
                 }
             }
         }
-        long account;
-        String name;
         short realm;
-        try (PreparedStatement p = c.prepareStatement("SELECT a.id, a.username, ch.realm FROM characters ch"
-                + " JOIN accounts a ON a.id = ch.account_id WHERE ch.id = ? AND a.user_id = ?")) {
-            p.setLong(1, character);
-            p.setLong(2, user);
-            try (ResultSet rs = p.executeQuery()) {
-                if (!rs.next()) {
-                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such character of yours");
-                }
-                account = rs.getLong(1);
-                name = rs.getString(2);
-                realm = rs.getShort(3);
-            }
-        }
         try (PreparedStatement p = c.prepareStatement("SELECT realm FROM worlds WHERE number = ?")) {
             p.setInt(1, world);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
                     throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no world " + world);
                 }
-                if (rs.getShort(1) != realm) {
-                    throw new Accounts.Refused(Accounts.Refusal.RULES, "world " + world + " is not of the character's realm");
-                }
+                realm = rs.getShort(1);
             }
         }
-        return new Playable(account, name, realm);
-    }
-
-    // ---- the game password ----
-
-    /**
-     * The user's game password, which every account of theirs logs in with from the next login on, hashed as a game
-     * password change hashes it under the user's legacy salt: by the user themself on the website ({@code staff} null),
-     * whose provider login is the proof, or by staff with the {@link StaffRules.Capability#USERS} capability. Registration's
-     * rules ({@link Accounts#passwordRule}). An account change of each of the user's accounts; a password login's website
-     * sessions of the user end at their next resolve, as the password they proved has changed.
-     */
-    public void setGamePassword(long user, String password, StaffActor staff) {
-        String bad = Accounts.passwordRule(password);
-        if (bad != null) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, bad);
-        }
-        String salt = db.snapshot(c -> {
-            if (staff != null) {
-                require(c, staff);
-                steppedUp(staff);
-            }
-            try (PreparedStatement p = c.prepareStatement("SELECT password_salt FROM users WHERE id = ?")) {
-                p.setLong(1, user);
-                try (ResultSet rs = p.executeQuery()) {
-                    if (!rs.next()) {
-                        throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
-                    }
-                    String found = rs.getString(1);
-                    if (staff != null) {
-                        outranks(c, staff, user);
-                    }
-                    return found;
+        try (PreparedStatement p = c.prepareStatement("SELECT a.id, a.username FROM characters ch"
+                + " JOIN accounts a ON a.id = ch.account_id WHERE lower(a.username) = lower(?) AND ch.realm = ? AND a.user_id = ?")) {
+            p.setString(1, account);
+            p.setShort(2, realm);
+            p.setLong(3, user);
+            try (ResultSet rs = p.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such character of yours");
                 }
+                return new Playable(rs.getLong(1), rs.getString(2), realm);
             }
-        });
-        String hash = Passwords.hash("user " + user, password, salt);
-        List<Message> after = new ArrayList<>();
-        db.tx(c -> {
-            after.clear();
-            String issuer = staff == null ? "self" : staff.name();
-            Long issuerUser = staff == null ? user : staff.userId();
-            if (staff != null) {
-                lockUser(c, user);
-                outranks(c, staff, user);
-            }
-            if (!AccountRows.changeUser(c, user, hash, salt, null, issuer, issuerUser, "game_password", by(staff), keys,
-                    m -> accounts.within(c, after, m))) {
-                throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
-            }
-            return null;
-        });
-        accounts.flush(after);
-    }
-
-    /** The detail of a staff row: the staff session and address, or the user's own. */
-    private static String by(StaffActor staff) {
-        return staff == null ? "{\"by\": \"self\"}" : "{\"session\": " + Json.write(staff.session()) + ", \"peer\": " + Json.write(staff.peer())
-                + "}";
+        }
     }
 
     // ---- staff ----
@@ -989,13 +914,13 @@ public final class Users {
     /**
      * Refused when the user {@code user} is as senior as the staff member or more, and is not the staff member: a staff
      * rank other than a player's at or above the staff member's, as a staff command refuses its target
-     * (Moderator.java:1240-1245, Event.java:1037). A login, an unlink or a game password of such a user is the operator's
+     * (Moderator.java:1240-1245, Event.java:1037). A login or an unlink of such a user is the operator's
      * ({@code UsersCli}), so an Admin cannot take an Owner's or another Admin's user.
      */
     private static void outranks(Connection c, StaffActor staff, long user) throws SQLException {
         int rank = rank(c, user);
         if (user != staff.userId() && rank != StaffRules.USER && staff.group() >= rank) {
-            throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "user #" + user + "'s group (" + rank + ") is not below "
+            throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, "user " + handleOf(c, user) + "'s group (" + rank + ") is not below "
                     + staff.name() + "'s (" + staff.group() + "): the operator's tools change it");
         }
     }
@@ -1016,8 +941,8 @@ public final class Users {
         LOGIN,
         /** An account's name or former name, ignoring case, exactly. */
         ACCOUNT,
-        /** The user's id. */
-        ID
+        /** The user's handle. */
+        HANDLE
     }
 
     /** The users {@code q} names {@code by} way of, at most {@value #MAX_FOUND}; a staff row of the lookup. */
@@ -1032,11 +957,11 @@ public final class Users {
                 case ACCOUNT -> "u.id IN (SELECT user_id FROM accounts WHERE lower(username) = lower(?) OR lower(former_name) = lower(?)"
                         + " UNION SELECT a.user_id FROM account_former_names f JOIN accounts a ON a.id = f.account_id"
                         + " WHERE lower(f.former_name) = lower(?))";
-                case ID -> "u.id = ?";
+                case HANDLE -> "u.handle = ?";
             };
             List<Found> out = new ArrayList<>();
             try (PreparedStatement p = c.prepareStatement("SELECT u.id, u.label, u.rank, ARRAY(SELECT username FROM accounts WHERE"
-                    + " user_id = u.id ORDER BY lower(username)) FROM users u WHERE " + where + " ORDER BY u.id LIMIT " + MAX_FOUND)) {
+                    + " user_id = u.id ORDER BY lower(username)), u.handle FROM users u WHERE " + where + " ORDER BY u.id LIMIT " + MAX_FOUND)) {
                 switch (by) {
                     case SUBJECT -> p.setString(1, query);
                     case LOGIN -> {
@@ -1050,17 +975,11 @@ public final class Users {
                         p.setString(2, query);
                         p.setString(3, query);
                     }
-                    case ID -> {
-                        try {
-                            p.setLong(1, Long.parseLong(query.startsWith("#") ? query.substring(1) : query));
-                        } catch (NumberFormatException e) {
-                            throw new Accounts.Refused(Accounts.Refusal.RULES, "a user id is a number");
-                        }
-                    }
+                    case HANDLE -> p.setString(1, query);
                 }
                 try (ResultSet rs = p.executeQuery()) {
                     while (rs.next()) {
-                        out.add(new Found(rs.getLong(1), rs.getString(2), rs.getInt(3), group(rs.getInt(3)), logins(c, rs.getLong(1)),
+                        out.add(new Found(rs.getLong(1), rs.getString(5), rs.getString(2), rs.getInt(3), group(rs.getInt(3)), logins(c, rs.getLong(1)),
                                 List.of((String[]) rs.getArray(4).getArray())));
                     }
                 }
@@ -1072,7 +991,7 @@ public final class Users {
             d.put("found", out.stream().map(Found::id).toList());
             d.put("session", staff.session());
             d.put("peer", staff.peer());
-            AccountRows.staffRow(c, 0, null, staff.name(), staff.issuerAccount(), staff.userId(), null, "user_lookup", Json.write(d));
+            AccountRows.staffRow(c, 0, null, staff.name(), null, staff.userId(), null, "user_lookup", Json.write(d));
             return out;
         });
     }
@@ -1082,7 +1001,7 @@ public final class Users {
         return db.tx(c -> {
             require(c, staff);
             User u = user(c, id);
-            AccountRows.staffRow(c, 0, null, staff.name(), staff.issuerAccount(), staff.userId(), id, "user_lookup",
+            AccountRows.staffRow(c, 0, null, staff.name(), null, staff.userId(), id, "user_lookup",
                     "{\"read\": \"user\", \"session\": " + Json.write(staff.session()) + ", \"peer\": " + Json.write(staff.peer()) + "}");
             return u;
         });
@@ -1103,8 +1022,10 @@ public final class Users {
             if (staff != null) {
                 outranks(c, staff, user);
             }
-            Login l = logins(c, user).stream().filter(x -> x.provider().equals(pr)).findFirst()
-                    .orElseThrow(() -> new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "user #" + user + " has no " + pr + " login"));
+            Login l = logins(c, user).stream().filter(x -> x.provider().equals(pr)).findFirst().orElse(null);
+            if (l == null) {
+                throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "user " + handleOf(c, user) + " has no " + pr + " login");
+            }
             Accounts.endLoginSessions(c, user, l.id(), "revoked: login unlinked");
             try (PreparedStatement p = c.prepareStatement("DELETE FROM user_logins WHERE id = ?")) {
                 p.setLong(1, l.id());
@@ -1151,14 +1072,14 @@ public final class Users {
                 return null;
             }
             if (logins(c, user).stream().anyMatch(x -> x.provider().equals(pr))) {
-                throw new Accounts.Refused(Accounts.Refusal.TAKEN, "user #" + user + " has a " + pr + " login: unlink it first");
+                throw new Accounts.Refused(Accounts.Refusal.TAKEN, "user " + handleOf(c, user) + " has a " + pr + " login: unlink it first");
             }
             if (other != null) {
                 if (!move) {
-                    throw new Accounts.Refused(Accounts.Refusal.TAKEN, pr + " " + sub + " is user #" + other + "'s login");
+                    throw new Accounts.Refused(Accounts.Refusal.TAKEN, pr + " " + sub + " is user " + handleOf(c, other) + "'s login");
                 }
                 if (!owned(c, other).isEmpty() || logins(c, other).size() > 1 || rank(c, other) != StaffRules.USER) {
-                    throw new Accounts.Refused(Accounts.Refusal.TAKEN, pr + " " + sub + " is user #" + other
+                    throw new Accounts.Refused(Accounts.Refusal.TAKEN, pr + " " + sub + " is user " + handleOf(c, other)
                             + "'s login, a user with accounts, another login or a rank: unlink it from them first");
                 }
                 Login l = logins(c, other).getFirst();
@@ -1217,7 +1138,7 @@ public final class Users {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
-                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
             }
         }
@@ -1240,7 +1161,7 @@ public final class Users {
             d.put("session", staff.session());
             d.put("peer", staff.peer());
         }
-        AccountRows.staffRow(c, 0, null, staff == null ? "operator" : staff.name(), staff == null ? null : staff.issuerAccount(),
+        AccountRows.staffRow(c, 0, null, staff == null ? "operator" : staff.name(), null,
                 staff == null ? null : staff.userId(), user, action, Json.write(d));
     }
 
@@ -1312,8 +1233,8 @@ public final class Users {
             lockUser(c, user);
             int was = rank(c, user);
             if (staff.group() >= to || staff.group() >= was) {
-                throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, staff.name() + " (group " + staff.group() + ") cannot set user #"
-                        + user + " (group " + was + ") to group " + to + ": both must be below their own");
+                throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, staff.name() + " (group " + staff.group() + ") cannot set user "
+                        + handleOf(c, user) + " (group " + was + ") to group " + to + ": both must be below their own");
             }
             String label;
             try (PreparedStatement p = c.prepareStatement("SELECT label FROM users WHERE id = ?")) {
@@ -1364,12 +1285,12 @@ public final class Users {
 
     /** The user's mute ending last of its regular and global ones: -1 for good, 0 for none. */
     private static long longestMute(AccountRows.UserState found) {
-        long out = 0;
-        for (String k : List.of("mute_expires", "global_mute")) {
-            Object v = found.cache().get(k);
-            out = SanctionReach.later(out, v == null ? 0 : Long.parseLong(String.valueOf(v)));
-        }
-        return out;
+        return SanctionReach.later(endOf(found.flags().muteExpires()), endOf(found.flags().globalMute()));
+    }
+
+    /** A mute's end, 0 for none. */
+    private static long endOf(Long v) {
+        return v == null ? 0 : v;
     }
 
     /** A mute's end for {@code minutes}: -1 for good, {@code now} for a lift. */
@@ -1492,8 +1413,7 @@ public final class Users {
     /** Refused for a mute shorter than the stored global mute (PlayerModerator.java:474-501). */
     private static void inForce(AccountRows.UserState found, long minutes, long now) {
         if (minutes != -1 && minutes != 0) {
-            Object g = found.cache().get("global_mute");
-            long current = g == null ? 0 : Long.parseLong(String.valueOf(g));
+            long current = endOf(found.flags().globalMute());
             if (current != 0) {
                 long remaining = (current - now) / 60_000L;
                 if (remaining > minutes || current == -1) {
@@ -1513,18 +1433,18 @@ public final class Users {
             String why, long now, long[] stored, Map<String, Object> d) {
         String muteText = globalOnly ? " global chat " : " ";
         String minuteText = minutes == -1 ? "permanent" : minutes + " minute";
-        List<fastrsc.server.persist.CharacterStore.KeyChange> keys = new ArrayList<>();
+        List<CharacterStore.FlagChange> keys = new ArrayList<>();
         List<String> lines = new ArrayList<>();
         long end;
+        var mode = CharacterStore.FlagMode.SET;
         if (found.held()) {
             end = minutes == 0 ? now : minutes == -1 ? -1 : plus(now, minutes);
-            var mode = fastrsc.server.persist.CharacterStore.KeyMode.SET;
             if (!globalOnly) {
-                keys.add(new fastrsc.server.persist.CharacterStore.KeyChange("mute_expires", end, mode, null));
+                keys.add(new CharacterStore.FlagChange(CharacterStore.Flag.MUTE_EXPIRES, end, mode));
             }
-            keys.add(new fastrsc.server.persist.CharacterStore.KeyChange("global_mute", end, mode, null));
+            keys.add(new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, end, mode));
             if (minutes != 0) {
-                keys.add(new fastrsc.server.persist.CharacterStore.KeyChange("shadow_mute", shadow, mode, null));
+                keys.add(new CharacterStore.FlagChange(CharacterStore.Flag.SHADOW_MUTE, shadow, mode));
             }
             if (!shadow) {
                 lines.add(minutes == 0 ? "Your " + muteText + "mute has been lifted. Happy Classic Scaping!"
@@ -1532,9 +1452,9 @@ public final class Users {
             }
         } else {
             end = minutes == -1 || minutes == 0 ? minutes : plus(now, minutes);
-            var mode = fastrsc.server.persist.CharacterStore.KeyMode.UPSERT_KEEPING_TYPE;
-            for (String key : globalOnly ? List.of("global_mute") : List.of("mute_expires", "global_mute")) {
-                keys.add(new fastrsc.server.persist.CharacterStore.KeyChange(key, end, mode, null));
+            for (CharacterStore.Flag f : globalOnly ? List.of(CharacterStore.Flag.GLOBAL_MUTE)
+                    : List.of(CharacterStore.Flag.MUTE_EXPIRES, CharacterStore.Flag.GLOBAL_MUTE)) {
+                keys.add(new CharacterStore.FlagChange(f, end, mode));
             }
         }
         stored[0] = end;
@@ -1562,14 +1482,14 @@ public final class Users {
 
     /**
      * A ban or mute of the users related to one by address ({@code ::banall}, {@code ::muteall}), or its preview: the user
-     * named, its label, whether its characters gave no address but local ones; the ids of the related users acted on or
-     * passed over, which a confirmation of a preview names; the labels of the users changed (or, previewed, to be
+     * named, its label, whether its characters gave no address but local ones; the handles of the related users acted on
+     * or passed over, which a confirmation of a preview names; the labels of the users changed (or, previewed, to be
      * changed); the labels of those passed over as already so, as staff ({@link #passOver}), and as held
-     * longer than the staff member may change ({@link SanctionReach}); and, confirming a preview, the ids of the users
+     * longer than the staff member may change ({@link SanctionReach}); and, confirming a preview, the handles of the users
      * previewed that are related no longer and the labels of those related now that were not previewed, neither changed.
      */
-    public record Related(long user, String label, boolean webclientOnly, List<Long> ids, List<String> affected, List<String> skipped,
-            List<String> staff, List<String> longer, List<Long> gone, List<String> unpreviewed) {}
+    public record Related(long user, String label, boolean webclientOnly, List<String> users, List<String> affected,
+            List<String> skipped, List<String> staff, List<String> longer, List<String> gone, List<String> unpreviewed) {}
 
     /** Why a related user was passed over. */
     private enum Passed { ALREADY, STAFF, LONGER }
@@ -1586,8 +1506,11 @@ public final class Users {
         }
     }
 
-    /** The user named and the users related to it by address, theirs in the order of their first character. */
-    private record RelatedFound(String label, boolean webclientOnly, List<Long> users) {}
+    /**
+     * The user named and the users related to it by address, theirs in the order of their first character, and each one's
+     * handle, the named user's among them.
+     */
+    private record RelatedFound(String label, boolean webclientOnly, List<Long> users, Map<Long, String> handles) {}
 
     /** What a related ban or mute does to one user it acts on: passes over it, or changes it and gives its label. */
     @FunctionalInterface
@@ -1599,8 +1522,9 @@ public final class Users {
      * {@code f}'s users acted on: each passed over or changed by {@code change}, or tested alone by {@code test} for a
      * preview ({@code previewed} null); confirming one, only the users it named that are related still.
      */
-    private Related acted(long user, RelatedFound f, java.util.Set<Long> previewed, java.util.function.LongConsumer test, RelatedChange change) {
-        List<Long> ids = new ArrayList<>();
+    private Related acted(long user, RelatedFound f, java.util.Set<String> previewed, java.util.function.LongConsumer test,
+            RelatedChange change) {
+        List<String> handles = new ArrayList<>();
         List<String> affected = new ArrayList<>();
         Map<Passed, List<String>> passed = new java.util.EnumMap<>(Passed.class);
         for (Passed p : Passed.values()) {
@@ -1608,15 +1532,16 @@ public final class Users {
         }
         List<String> unpreviewed = new ArrayList<>();
         for (long u : f.users()) {
-            if (previewed != null && !previewed.contains(u)) {
-                unpreviewed.add(labelOf(u));
+            String handle = f.handles().get(u);
+            if (previewed != null && !previewed.contains(handle)) {
+                unpreviewed.add(labelOf(u, handle));
                 continue;
             }
-            ids.add(u);
+            handles.add(handle);
             try {
                 if (previewed == null) {
                     test.accept(u);
-                    affected.add(labelOf(u));
+                    affected.add(labelOf(u, handle));
                 } else {
                     affected.add(change.apply(u));
                 }
@@ -1624,17 +1549,18 @@ public final class Users {
                 passed.get(p.why).add(p.label);
             }
         }
-        // By id alone: a confirmation names any ids it likes, and a label is read only for a user related now.
-        List<Long> gone = new ArrayList<>();
+        // By handle alone: a confirmation names any handles it likes, and a label is read only for a user related now.
+        List<String> gone = new ArrayList<>();
         if (previewed != null) {
-            for (long u : previewed) {
-                if (!f.users().contains(u)) {
-                    gone.add(u);
+            java.util.Collection<String> related = f.handles().values();
+            for (String h : previewed) {
+                if (!related.contains(h)) {
+                    gone.add(h);
                 }
             }
             java.util.Collections.sort(gone);
         }
-        return new Related(user, f.label(), false, ids, affected, passed.get(Passed.ALREADY), passed.get(Passed.STAFF), passed.get(Passed.LONGER),
+        return new Related(user, f.label(), false, handles, affected, passed.get(Passed.ALREADY), passed.get(Passed.STAFF), passed.get(Passed.LONGER),
                 gone, unpreviewed);
     }
 
@@ -1642,24 +1568,24 @@ public final class Users {
     public static final int MAX_CONFIRMED = 1_000;
 
     /** The users a confirmation names, null for a preview; refused for neither, and for more than {@value #MAX_CONFIRMED}. */
-    private static java.util.Set<Long> confirmed(boolean preview, java.util.Collection<Long> users) {
+    private static java.util.Set<String> confirmed(boolean preview, java.util.Collection<String> users) {
         if (preview) {
             return null;
         }
         if (users == null) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, "users is the ids a preview answered");
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "users is the handles a preview answered");
         }
         if (users.size() > MAX_CONFIRMED) {
-            throw new Accounts.Refused(Accounts.Refusal.RULES, "users is at most " + MAX_CONFIRMED + " ids");
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "users is at most " + MAX_CONFIRMED + " handles");
         }
         return java.util.Set.copyOf(users);
     }
 
-    /** The user's label, or its id for no such user. */
-    private String labelOf(long user) {
+    /** The user's label, or its handle {@code handle} for no such user. */
+    private String labelOf(long user, String handle) {
         return db.snapshot(c -> {
             AccountRows.UserState u = AccountRows.userState(c, user, keys);
-            return u == null ? "#" + user : u.label();
+            return u == null ? handle : u.label();
         });
     }
 
@@ -1672,12 +1598,12 @@ public final class Users {
      * rank at or above theirs are passed over ({@link #passOver}), as is a user whose ban already covers this one
      * (:400-404, :271-283). Each is banned as {@link #ban} bans, in a transaction of its own, its staff rows naming the
      * user related to. A ban for good needs a reason and a fresh sign-in, as {@link #ban}'s. With {@code preview} nothing
-     * is written: the answer is who would be banned and passed over as things stand. Otherwise {@code users} is the ids a
-     * preview answered, and only those of them related still are acted on.
+     * is written: the answer is who would be banned and passed over as things stand. Otherwise {@code users} is the handles
+     * a preview answered, and only those of them related still are acted on.
      */
-    public Related banRelated(StaffActor staff, long user, long asked, String reason, boolean preview, java.util.Collection<Long> users) {
+    public Related banRelated(StaffActor staff, long user, long asked, String reason, boolean preview, java.util.Collection<String> users) {
         requireCapability(staff, StaffRules.Capability.BAN_RELATED);
-        java.util.Set<Long> previewed = confirmed(preview, users);
+        java.util.Set<String> previewed = confirmed(preview, users);
         long minutes = length(asked, "ban");
         String why = reason(reason);
         RelatedFound f = related(staff, user, StaffRules.Capability.BAN_RELATED);
@@ -1736,9 +1662,9 @@ public final class Users {
      * {@code preview} and {@code users} as {@link #banRelated}'s.
      */
     public Related muteRelated(StaffActor staff, long user, long asked, boolean shadow, String reason, boolean force,
-            boolean preview, java.util.Collection<Long> users) {
+            boolean preview, java.util.Collection<String> users) {
         requireCapability(staff, StaffRules.Capability.MUTE);
-        java.util.Set<Long> previewed = confirmed(preview, users);
+        java.util.Set<String> previewed = confirmed(preview, users);
         long minutes = length(asked, "mute");
         String why = reason(reason);
         if (user == staff.userId()) {
@@ -1756,14 +1682,15 @@ public final class Users {
         RelatedFound f = related(staff, user, StaffRules.Capability.MUTE);
         if (f.webclientOnly()) {
             List<String> none = List.of();
+            String handle = f.handles().get(user);
             if (previewed == null) {
-                return new Related(user, f.label(), true, List.of(user), List.of(f.label()), none, none, none, List.of(), none);
+                return new Related(user, f.label(), true, List.of(handle), List.of(f.label()), none, none, none, none, none);
             }
-            if (!previewed.contains(user)) {
-                return new Related(user, f.label(), true, List.of(), none, none, none, none, List.of(), List.of(f.label()));
+            if (!previewed.contains(handle)) {
+                return new Related(user, f.label(), true, none, none, none, none, none, none, List.of(f.label()));
             }
             Sanctioned s = mute(staff, user, minutes, false, shadow, why, force);
-            return new Related(user, s.label(), true, List.of(user), List.of(s.label()), none, none, none, List.of(), none);
+            return new Related(user, s.label(), true, List.of(handle), List.of(s.label()), none, none, none, none, none);
         }
         long now = clock.getAsLong();
         AccountRows.UserState named = db.snapshot(c -> userState(c, user));
@@ -1806,9 +1733,9 @@ public final class Users {
      * offline, its stored mute covering it, or for a lift none stored (:600-618).
      */
     private static void muteCovered(AccountRows.UserState found, long covers, long now, long minutes) {
-        Object v = found.cache().get("mute_expires");
-        boolean passed = found.held() ? redundant(v == null ? 0 : Long.parseLong(String.valueOf(v)), covers, now, minutes == 0)
-                : minutes == 0 ? v == null : v != null && redundant(Long.parseLong(String.valueOf(v)), covers, now, false);
+        Long v = found.flags().muteExpires();
+        boolean passed = found.held() ? redundant(endOf(v), covers, now, minutes == 0)
+                : minutes == 0 ? v == null : v != null && redundant(v, covers, now, false);
         if (passed) {
             throw new PassedOver(Passed.ALREADY, found.label());
         }
@@ -1817,12 +1744,12 @@ public final class Users {
     /** The user as stored, held where a world holds any of its accounts; refused for no such user. */
     private AccountRows.UserState heldState(Connection c, long user) throws SQLException {
         AccountRows.UserState u = userState(c, user);
-        try (PreparedStatement p = c.prepareStatement("SELECT EXISTS (SELECT 1 FROM sessions s JOIN accounts a ON a.id = s.account_id"
+        try (PreparedStatement p = c.prepareStatement("SELECT EXISTS (SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
                 + " WHERE a.user_id = ? AND s.world IS NOT NULL)")) {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();
-                return new AccountRows.UserState(u.label(), u.rank(), u.banned(), u.cache(), rs.getBoolean(1));
+                return new AccountRows.UserState(u.label(), u.rank(), u.banned(), u.flags(), rs.getBoolean(1));
             }
         }
     }
@@ -1848,7 +1775,7 @@ public final class Users {
     private AccountRows.UserState userState(Connection c, long user) throws SQLException {
         AccountRows.UserState u = AccountRows.userState(c, user, keys);
         if (u == null) {
-            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
         }
         return u;
     }
@@ -1868,8 +1795,10 @@ public final class Users {
                         + capability.key());
             }
             String label = userState(c, user).label();
+            Map<Long, String> handles = new java.util.HashMap<>();
+            handles.put(user, handleOf(c, user));
             java.util.Set<String> ips = new java.util.LinkedHashSet<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT c.last_ip, c.creation_ip FROM characters c JOIN accounts a"
+            try (PreparedStatement p = c.prepareStatement("SELECT c.last_ip, a.creation_ip FROM characters c JOIN accounts a"
                     + " ON a.id = c.account_id WHERE a.user_id = ? ORDER BY c.id")) {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
@@ -1879,21 +1808,23 @@ public final class Users {
                 }
             }
             if (ips.isEmpty()) {
-                return new RelatedFound(label, true, List.of());
+                return new RelatedFound(label, true, List.of(), handles);
             }
             Array patterns = c.createArrayOf("text", ips.toArray());
             List<Long> users = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT a.user_id FROM characters c JOIN accounts a ON a.id = c.account_id"
-                    + " WHERE c.last_ip = ANY (?) OR c.creation_ip = ANY (?) GROUP BY a.user_id ORDER BY min(c.id)")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT a.user_id, u.handle FROM characters c JOIN accounts a ON a.id = c.account_id"
+                    + " JOIN users u ON u.id = a.user_id WHERE c.last_ip = ANY (?) OR a.creation_ip = ANY (?) GROUP BY a.user_id, u.handle"
+                    + " ORDER BY min(c.id)")) {
                 p.setArray(1, patterns);
                 p.setArray(2, patterns);
                 try (ResultSet rs = p.executeQuery()) {
                     while (rs.next()) {
                         users.add(rs.getLong(1));
+                        handles.put(rs.getLong(1), rs.getString(2));
                     }
                 }
             }
-            return new RelatedFound(label, false, users);
+            return new RelatedFound(label, false, users, handles);
         });
     }
 
@@ -1929,8 +1860,8 @@ public final class Users {
     }
 
     /**
-     * How recent a staff member's provider sign-in must be for a rank change, a login linked or unlinked, a game password
-     * set or a ban for good (docs/staff-pages.md, Step-up).
+     * How recent a staff member's provider sign-in must be for a rank change, a login linked or unlinked or a ban for
+     * good (docs/staff-pages.md, Step-up).
      */
     public static final long STEP_UP_MS = 10 * 60_000L;
 
@@ -1982,7 +1913,7 @@ public final class Users {
             AccountRows.Sanctioned made = AccountRows.sanctionUser(c, user, staff.name(), staff.userId(), action, sanctioning, keys,
                     m -> accounts.within(c, after, m));
             if (made == null) {
-                throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+                throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
             }
             return new Sanctioned(user, made.before().label(), until, made.held());
         });
@@ -2020,7 +1951,7 @@ public final class Users {
                 }
             }
             if (!AccountRows.moveAccount(c, id, user, "operator", null, clock.getAsLong(), keys, m -> accounts.within(c, after, m))) {
-                throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user #" + user);
+                throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
             }
             if (from != user && !logins(c, from).isEmpty()) {
                 try (PreparedStatement p = c.prepareStatement("SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = ?)")) {

@@ -414,10 +414,10 @@ public final class SchemaBench {
     static void seed(String db, String schema, int n, int bigBankEvery) throws Exception {
         try (Connection c = connect(db, false)) {
             if (schema.equals("old")) {
-                exec(c, "INSERT INTO realms (name) VALUES ('authentic')");
-                exec(c, "INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at) VALUES (1, 'W1', 'authentic', 1, true, now(), now())");
+                exec(c, "INSERT INTO realms (name) VALUES ('radium')");
+                exec(c, "INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at) VALUES (1, 'W1', 'radium', 1, true, now(), now())");
             } else {
-                exec(c, "INSERT INTO realms (id, name) VALUES (1, 'authentic')");
+                exec(c, "INSERT INTO realms (id, name) VALUES (1, 'radium')");
                 exec(c, "INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) VALUES (1, 1, 'W1', 1, true, now(), now())");
                 for (String k : CACHE_KEYS) {
                     exec(c, "INSERT INTO cache_keys (name) VALUES ('" + k + "')");
@@ -472,7 +472,7 @@ public final class SchemaBench {
                 PreparedStatement s = c.prepareStatement("INSERT INTO sessions (identity_id, epoch, world, instance) VALUES (?, 1, 1, 1)");
                 PreparedStatement ch = c.prepareStatement("INSERT INTO characters (id, identity_id, realm, group_id, x, y, created_at, creation_ip,"
                         + " last_login, last_ip, fatigue, combat_style, quest_points, npc_kills) OVERRIDING SYSTEM VALUE"
-                        + " VALUES (?, ?, 'authentic', 10, ?, ?, ?, '127.0.0.1', ?, ?, ?, ?, ?, ?)")) {
+                        + " VALUES (?, ?, 'radium', 10, ?, ?, ?, '127.0.0.1', ?, ?, ?, ?, ?, ?)")) {
             for (CharacterRow r : rows) {
                 i.setLong(1, r.id());
                 i.setString(2, r.username());
@@ -1770,7 +1770,7 @@ public final class SchemaBench {
                     long a0 = threads.getCurrentThreadAllocatedBytes();
                     long c0 = threads.getCurrentThreadCpuTime();
                     long t0 = System.nanoTime();
-                    Object got = schema.equals("old") ? PgCharacterStore.readCharacter(c, "authentic", name(id)) : readNew(c, name(id));
+                    Object got = schema.equals("old") ? PgCharacterStore.readCharacter(c, "radium", name(id)) : readNew(c, name(id));
                     t[i] = System.nanoTime() - t0;
                     if (warm == 1) {
                         alloc += threads.getCurrentThreadAllocatedBytes() - a0;
@@ -1786,8 +1786,8 @@ public final class SchemaBench {
                 String sql = schema.equals("old") ? oldReadSql() : NEW_READ;
                 try (PreparedStatement p = c.prepareStatement("EXPLAIN (ANALYZE, BUFFERS, SUMMARY ON) " + sql)) {
                     if (schema.equals("old")) {
-                        p.setString(1, "authentic");
-                        p.setString(2, "authentic");
+                        p.setString(1, "radium");
+                        p.setString(2, "radium");
                         p.setString(3, name(id));
                     } else {
                         p.setInt(1, 1);

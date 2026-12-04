@@ -7,19 +7,6 @@ export interface Online {
     worldName: string;
 }
 
-export interface AccountHit {
-    accountId: number;
-    name: string;
-    group: number;
-    groupName: string;
-    /** What matched: the name, a former name, or (for those who see addresses) an address. */
-    matched: "name" | "former_name" | "creation_ip" | "last_ip";
-    formerName: string | null;
-    ip: string | null;
-    online: Online | null;
-    userId: number;
-}
-
 /** A provider login: its subject id only for those who manage users. */
 export interface LoginView {
     provider: string;
@@ -30,24 +17,9 @@ export interface LoginView {
     lastUsedMs: number;
 }
 
-export interface UserHit {
-    id: number;
-    label: string;
-    rank: number;
-    groupName: string;
-    logins: LoginView[];
-    accounts: string[];
-}
-
-export interface Found {
-    accounts: AccountHit[];
-    users: UserHit[];
-}
-
 /** A character of the player's: its tile only for those who read characters, its address for those who see addresses. */
 export interface PlayerCharacter {
     realm: string;
-    id: number;
     totalLevel: number;
     combatLevel: number;
     questPoints: number;
@@ -67,7 +39,6 @@ export interface Former {
 }
 
 export interface PlayerAccount {
-    id: number;
     name: string;
     createdMs: number;
     creationIp: string | null;
@@ -76,7 +47,7 @@ export interface PlayerAccount {
 }
 
 export interface Player {
-    id: number;
+    handle: string;
     label: string;
     rank: number;
     groupName: string;
@@ -84,25 +55,22 @@ export interface Player {
     bannedUntil: number;
     muteExpires: number;
     globalMute: number;
-    gamePassword: boolean;
     createdMs: number;
     onlineLimit: {online: number; limit: number; override: number | null};
     logins: LoginView[];
     accounts: PlayerAccount[];
 }
 
-/** A `staff_actions` row, its detail as the reader may see it. */
+/** A `staff_actions` row, its detail as the reader may see it; its user and its issuer's user by their handles. */
 export interface StaffRow {
-    id: number;
     atMs: number;
     world: number;
-    accountId: number | null;
     account: string | null;
     issuer: string | null;
     action: string;
     detail: Record<string, unknown> | null;
-    userId: number | null;
-    issuerUserId: number | null;
+    user: string | null;
+    issuerUser: string | null;
 }
 
 export interface ActionPage {
@@ -112,7 +80,6 @@ export interface ActionPage {
 
 /** A game session of the login history; its address and port only for those who see addresses. */
 export interface GameSession {
-    id: string;
     world: number;
     realm: string | null;
     account: string | null;
@@ -139,23 +106,21 @@ function query(path: string, params: Record<string, string | number | null | und
     return s ? `${path}?${s}` : path;
 }
 
-export const search = (q: string) => json<Found>(query("/api/staff/search", {q}));
-
-/** A player by an account's name or by the user's id. */
-export const fetchPlayer = (by: {account: string} | {user: number}) =>
+/** A player by an account's name or by the user's handle. */
+export const fetchPlayer = (by: {account: string} | {user: string}) =>
     json<Player>(query("/api/staff/players", "account" in by ? {account: by.account} : {user: by.user}));
 
 /** The user's rank set (`manage_ranks`): to a group below the viewer's own, for a user below it. */
-export const setRank = (user: number, rank: number) =>
-    json<{user: number; rank: number; groupName: string; before: number}>(`/api/staff/users/${user}/rank`, {
+export const setRank = (user: string, rank: number) =>
+    json<{user: string; rank: number; groupName: string; before: number}>(`/api/staff/users/${user}/rank`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({rank}),
     });
 
 /** The user banned for `minutes` (-1 for good) or their ban lifted (0) (`ban`); their characters online kicked. */
-export const ban = (user: number, minutes: number, reason: string) =>
-    json<{user: number; bannedUntil: number; online: number}>(`/api/staff/users/${user}/ban`, {
+export const ban = (user: string, minutes: number, reason: string) =>
+    json<{user: string; bannedUntil: number; online: number}>(`/api/staff/users/${user}/ban`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({minutes, reason}),
@@ -165,32 +130,32 @@ export const ban = (user: number, minutes: number, reason: string) =>
  * The user muted for `minutes` (-1 for good) or their mute lifted (0) (`mute`): global chat alone with `global`, untold
  * with `shadow`; a longer mute in force refused (409 `in_force`) unless `force`.
  */
-export const mute = (user: number, minutes: number, global: boolean, shadow: boolean, reason: string, force: boolean) =>
-    json<{user: number; online: number}>(`/api/staff/users/${user}/mute`, {
+export const mute = (user: string, minutes: number, global: boolean, shadow: boolean, reason: string, force: boolean) =>
+    json<{user: string; online: number}>(`/api/staff/users/${user}/mute`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({minutes, global, shadow, reason, force}),
     });
 
 /**
- * A ban or mute of the users related by address: their ids and labels, those passed over and why, and upstream's line
- * to the staff member. `users` null previews it, nothing changed; else it is the ids the preview answered, which alone
- * it may change.
+ * A ban or mute of the users related by address: their handles and labels, those passed over and why, and upstream's
+ * line to the staff member. `users` null previews it, nothing changed; else it is the handles the preview answered,
+ * which alone it may change.
  */
 export interface Related {
-    user: number;
-    ids: number[];
+    user: string;
+    users: string[];
     affected: string[];
     skipped: string[];
     staff: string[];
     longer: string[];
-    gone: number[];
+    gone: string[];
     unpreviewed: string[];
     message: string;
 }
 
 /** Every user related to the user by address banned for `minutes` (-1 for good) or their bans lifted (0) (`ban_related`). */
-export const banRelated = (user: number, minutes: number, reason: string, users: number[] | null) =>
+export const banRelated = (user: string, minutes: number, reason: string, users: string[] | null) =>
     json<Related>(`/api/staff/users/${user}/ban-related`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
@@ -199,12 +164,12 @@ export const banRelated = (user: number, minutes: number, reason: string, users:
 
 /** Every user related to the user by address muted for `minutes` (-1 for good) or their mutes lifted (0) (`mute`). */
 export const muteRelated = (
-    user: number,
+    user: string,
     minutes: number,
     shadow: boolean,
     reason: string,
     force: boolean,
-    users: number[] | null,
+    users: string[] | null,
 ) =>
     json<Related>(`/api/staff/users/${user}/mute-related`, {
         method: "PUT",
@@ -236,17 +201,17 @@ export const setIp = (kind: "ban" | "mute", target: string, minutes: number, rea
     });
 
 /** Every character of the user's online kicked (`kick`). */
-export const kick = (user: number) =>
-    json<{user: number; online: number}>(`/api/staff/users/${user}/kick`, {
+export const kick = (user: string) =>
+    json<{user: string; online: number}>(`/api/staff/users/${user}/kick`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: "{}",
     });
 
-export const fetchActivity = (user: number, cursor: string | null) =>
+export const fetchActivity = (user: string, cursor: string | null) =>
     json<ActionPage>(query("/api/staff/players/activity", {user, cursor}));
 
-export const fetchSessions = (user: number, cursor: string | null) =>
+export const fetchSessions = (user: string, cursor: string | null) =>
     json<SessionPage>(query("/api/staff/players/sessions", {user, cursor}));
 
 /** The audit's filters, as the page's address and the route take them. */
@@ -277,3 +242,45 @@ export const fetchActions = (f: {
             cursor: f.cursor,
         }),
     );
+
+/** A character of a realm's list: its user by handle and label; its last address only for those who see addresses. */
+export interface ListedCharacter {
+    account: string;
+    user: string;
+    label: string;
+    rank: number;
+    groupName: string;
+    combatLevel: number;
+    createdMs: number;
+    /** 0 for never. */
+    lastLoginMs: number;
+    online: Online | null;
+    lastIp: string | null;
+    /** The former name `q` matched, where the account's name does not start with it. */
+    formerName: string | null;
+}
+
+/**
+ * Every character of `realm`, newest made first; where `q` is given, those of the accounts whose name or a former name
+ * starts with it, or (for those who see addresses) an address the account was made from or last logged in from.
+ */
+export const fetchCharacters = (f: {realm: string; q: string; cursor: string | null}) =>
+    json<{characters: ListedCharacter[]; cursor: string | null}>(
+        query("/api/staff/characters", {realm: f.realm, q: f.q, cursor: f.cursor}),
+    );
+
+/** A user's provider login, its user by handle and label; no subject. */
+export interface ListedLogin {
+    provider: string;
+    username: string;
+    displayName: string;
+    user: string;
+    label: string;
+    linkedMs: number;
+    /** 0 until its first sign-in. */
+    lastUsedMs: number;
+}
+
+/** Every user's provider logins, newest linked first, those whose username, display name or user's label starts with `q`. */
+export const fetchLogins = (f: {q: string; cursor: string | null}) =>
+    json<{logins: ListedLogin[]; cursor: string | null}>(query("/api/staff/logins", {q: f.q, cursor: f.cursor}));

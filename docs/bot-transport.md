@@ -6,6 +6,9 @@ paths are under `server/src/com/openrsc/server/` unless they start with `plugins
 
 ## 1. Decisions (the user's, 2026-11-30)
 
+The launcher's tunnel (`docs/launcher-tunnel.md`, the user's, 2026-12-04) overrides those its §9 lists: one link per
+JVM, signed in once as the user, carrying every family.
+
 - **fastrsc welcomes big swarms and upstream does not,** and the user does not want to hassle upstream. So the wire is
   deliberately incompatible with upstream's. A client built for it runs 100 bots on one TCP connection; porting it back
   to upstream means untangling it into one TCP connection per bot and adding SOCKS proxies.
@@ -14,7 +17,7 @@ paths are under `server/src/com/openrsc/server/` unless they start with `plugins
   nothing else. Tokens are not minted in-protocol: a person gets one by signing in on the website, a headless runner by
   the launcher's device-code flow (`docs/launcher.md`, branch `launcher`); tests and load tests have the operator mint
   them straight into the token store (§12.4). A password change, a ban or "log out everywhere" revokes them, as every
-  login token (`login_tokens`' trigger).
+  login token (`session_tokens`' trigger).
 - **WebSocket through Cloudflare is the public wire (the user, 2026-12-02).** fastrsc launches WebSocket-only through
   the tunnel; the bot port's TCP stays for loopback and tests.
 - **The RSC game packets stay.** A character's channel carries the custom family's packet bodies, or the 235 family's
@@ -41,11 +44,14 @@ paths are under `server/src/com/openrsc/server/` unless they start with `plugins
 ## 2. Overview
 
 ```
-bot process(es) ──one link (TCP or WebSocket, TLS, zstd but from loopback)──> world N's bot port
-  channel 0: Alice  ┐                                   ┌ BotChannel 0 ─┐
-  channel 1: Bob    ├─ varint-framed DATA and control ──┤ BotChannel 1 ─┼─> NetEvents, as any Connection's
-  channel 2: Carol  ┘                                   └ BotChannel 2 ─┘
+launcher ──one link (TCP or WebSocket, TLS, zstd but from loopback)──> a JVM's bot port
+  channel 0: Alice, world 1, 235  ┐                                   ┌ BotChannel 0 ─┐ world 1
+  channel 1: Bob, world 2, custom ├─ varint-framed DATA and control ──┤ BotChannel 1 ─┼─> NetEvents, as any Connection's
+  channel 2: Carol, world 2, 69   ┘                                   └ BotChannel 2 ─┘ world 2
 ```
+
+As built (§12): a link is one JVM's and its user's, a channel any family's; the bullets below on one world a link and
+two families are the earlier design, superseded by `docs/launcher-tunnel.md` §6.
 
 - A **link** is one connection from a client to one world's bot port.
 - A **channel** is one character on a link. The engine sees each channel as a `Connection` of its own
@@ -72,7 +78,7 @@ Notation: `uv` an unsigned LEB128 varint (as `docs/2026-11-13-record-replay.md` 
   the subprotocol `fastrsc-bot.1`. A client offering `binary` gets today's game wire. Binary messages carry the same
   byte stream as TCP, and message boundaries mean nothing, as for the game wire (protocol-layer §7.2). The server sends
   one message per flush.
-- **Preamble:** the client's first 5 bytes are `F R B T` and the protocol version `01`. Anything else gets
+- **Preamble:** the client's first 5 bytes are `F R B T` and the protocol version (`02` as built, §12.2). Anything else gets
   `ERROR(bad_preamble)` and a close.
 
 ### 3.2 Framing
@@ -127,8 +133,8 @@ before its login, as the runner's `PreLoginConfigsClient` does today.
 
 ### 3.4 Opening a channel
 
-As built (§12.3): the token alone, no password open and no minting; the paragraphs below on password opens and
-`want_token` are the earlier design, superseded.
+As built (§12.2, §12.3): the link's session alone, no credential in OPEN, no password open and no minting; the
+paragraphs below on credentials, `want_token` and TOKEN_REJECTED are the earlier design, superseded.
 
 OPEN is a login. It becomes a `LoginRequest` with the version, username, uid and limits a custom or 235 login packet
 carries (`login/LoginRequest.java`), plus a credential, and it goes through `Logins`' checks in their order (§5). There
@@ -159,6 +165,8 @@ for 233 to 235.
 
 ### 3.5 Inside a channel
 
+As built, every family has a channel (§12.2's table).
+
 After OPENED OK, the channel's DATA is the family's stream as it runs after login.
 
 - **Custom** (10009, 10010): server to client, a u16 length counting itself and the opcode; client to server, a u16
@@ -180,7 +188,7 @@ only point of reuse. DATA or CLOSE for an id never opened on the link still ends
 
 | Event | Engine sees | As upstream |
 |---|---|---|
-| Client CLOSE | `NetEvent.Closed` for the channel. The player is held for `hold_s` (§3.10), then asked to leave as a lost connection | a socket closed by its client: asked to leave at once, or once it can (`RSCConnectionHandler.java:137-151`; `UnregisterRequest.java:44-71`) |
+| Client CLOSE | `NetEvent.Closed` for the channel: the player asked to leave at once, or once it can, never held | a socket closed by its client: asked to leave at once, or once it can (`RSCConnectionHandler.java:137-151`; `UnregisterRequest.java:44-71`) |
 | A logout packet in the channel | a logout; after the confirm, the engine's `closeAfterWrites` sends CLOSED once the confirm is out | `ActionSender.java:1146` |
 | The engine's `close()` (a kick, a refused packet, a framing stall, U5) | CLOSED after what was written before | Netty's close (`net/Connection.java`) |
 | The link lost | `Closed` for every open channel, in channel id order, each player held as for CLOSE | every socket lost at once |
@@ -249,8 +257,8 @@ or password. An open that authenticates for a character still in the world from 
 **What a blip does to a swarm.** Take 100 bots on one link, and a home router that drops the connection for 3 s.
 
 1. The server sees the link closed. Each channel is a lost connection, but a bot channel's player is **held** in the
-   world for `bot_transport_hold_seconds` (15). It stands where it was, as a client whose network stalled stands
-   (upstream keeps a silent client's player until the 30 s activity time-out, `GameStateUpdater.java:116-118`).
+   world as a client's whose connection was cut where the world sees nothing: it stands where it was until the 30 s
+   activity time-out (`GameStateUpdater.java:116-118`) or a logout takes it out, as upstream keeps a silent client's.
 2. The client connects again and opens 100 channels with their tokens.
 3. Each open finds its player held and reattaches (below). The bots carry on where they were; nothing logged out, no
    final save, no join.
@@ -302,8 +310,8 @@ recent exchange). It is never held. So are:
 - the activity time-out (a silent channel's player leaves after 30 s, as upstream's);
 - a channel the engine closed.
 
-A client CLOSE without a logout is a lost connection, and held. The libraries' `logout()` sends the game's logout
-packet.
+A client CLOSE without a logout is its client's leaving, as a socket its client closes: the player is asked to leave at
+once, or once it can, and never held. Only a link lost is held. The libraries' `logout()` sends the game's logout packet.
 
 **Bot transport only.**
 
@@ -414,8 +422,8 @@ The user expects some clients to open one link per bot, and the bot port is a di
 
 ## 4. Tokens
 
-Superseded in part (the user, 2026-12-02): the bot wire takes the existing login tokens (`LoginTokens`,
-`login_tokens`, D-login-token), which the website and the launcher mint (`docs/launcher.md`), never a password, and
+Superseded in part (the user, 2026-12-02): the bot wire takes the existing login tokens (`SessionTokens`,
+`session_tokens`, D-login-token), which the website and the launcher mint (`docs/launcher.md`), never a password, and
 mints none itself. §4.1 to §4.3's in-protocol minting, rotation and per-account bound are not built; §4.4's revocation
 is the token store's trigger, for every token. §12.3 says how an open meets the store.
 
@@ -850,7 +858,7 @@ the fastrsc bot transport besides.
 | D-bot-transport | A realm can serve a bot transport: many characters on one connection, logged in by game password or a session token | One connection per character on the game or WebSocket port, its login one of five paths (protocol-layer §6), credentials on every login; no token | With `bot_transport: on`, §3 and §4. Every channel is played as a socket's connection; off, as upstream |
 | D-bot-logins | Token opens are admitted in a lane of their own, past `max_logins_per_server_per_tick` | At most the cap's logins a pass, the rest dropped (`LoginExecutor.java:64-69`, `:131-137`) | §5.1: token opens rated by per-host and per-user buckets, up to `bot_transport_joins_per_tick` admitted a pass beside the cap's logins; `bot_transport_token_lane: off` sends them through the one lane |
 | D-bot-per-ip | A bot channel's player counts against a per-host bot cap, not `max_players_per_ip` | `max_players_per_ip` counts every player of a host (`LoginRequest.java:248-252`) | §5.3 |
-| D-bot-reattach | A bot channel's lost player is held, and a bot open for a player still in the world reattaches to it | A lost connection's player is asked to leave at once, or once it can (`RSCConnectionHandler.java:137-151`, `UnregisterRequest.java:44-71`); a login of an account in the world is refused (`LoginRequest.java:244`, U1) | §3.10: held for `bot_transport_hold_seconds`; an authenticated bot open for it, or for a stalled bot channel's player, takes it over and is sent the full login state with its views emptied; a logout never held; normal clients as upstream |
+| D-bot-reattach | A bot channel's lost player is held, and a bot open for a player still in the world reattaches to it | A lost connection's player is asked to leave at once, or once it can (`RSCConnectionHandler.java:137-151`, `UnregisterRequest.java:44-71`); a login of an account in the world is refused (`LoginRequest.java:244`, U1) | §3.10: held as a silently cut connection's player, to the activity time-out; an authenticated bot open for it, or for a stalled bot channel's player, takes it over and is sent the full login state with its views emptied; a logout never held; normal clients as upstream |
 
 - Each row's `bot` column: "plays: the runner and Plutonium against fastrsc open their accounts as channels of one link
   a world; against upstream, unchanged".
@@ -867,7 +875,7 @@ Realm conf, `fastrsc:` section; the port in the realm's `.properties` per world.
 | `bot_transport_port` | none | per world |
 | `bot_transport_websocket` | on when `bot_transport` | on |
 | `ssl_server_cert_path`, `ssl_server_key_path` | upstream's keys, which the WebSocket port reads; without both the bot port does not start, as the WebSocket listener does not (protocol-layer §9, Decided by the lead), unless it listens on loopback alone | the bot port's hostname's certificate (§3.12) |
-| `bot_transport_versions` | 10009, 10010, 233 to 235, those the realm's login takes | Radium: 10009, 233 to 235; Kimchi: 10010 |
+| `bot_transport_versions` | 10009, 10010, 233 to 235, those the realm's login takes | Radium: 10009, 233 to 235; Kimchi: 10009, 10010 (Coleslaw's conf takes any custom version) |
 | `bot_transport_compression`, `bot_transport_zstd_level` | `required` (`off` for none, §7.3), 1 | the same |
 | `bot_transport_max_channels` | 256 | the same |
 | `bot_transport_opens_in_flight` | 32 | the same |
@@ -877,7 +885,7 @@ Realm conf, `fastrsc:` section; the port in the realm's `.properties` per world.
 | `bot_transport_store_calls` | 16 | the same |
 | `bot_transport_max_players_per_ip` | 1,000 | the same |
 | `bot_transport_queue_kib_per_player` | 64 (a link's queue bound a channel, never less than 4 MiB); `bot_transport_max_queued_mib`, its predecessor, refuses the boot | the same |
-| `bot_transport_hold_seconds` | 15 (under the 30 s activity time-out); 0 for no hold (a reattach then only reaches a player still in the world on its own, a fighter) | the same |
+| `bot_transport_hold_seconds` | removed, refuses the boot: the hold is the world's 30 s activity time-out (§12.6) | |
 | `bot_transport_max_links_per_ip` | 4 | the same |
 | `bot_transport_handshakes_per_ip` | a bucket of 4, refilled at 1 a second | the same |
 | `bot_transport_handshakes_per_second` | 50 for the JVM | the same |
@@ -1004,8 +1012,9 @@ Left open:
 ## 12. As built
 
 The server side runs behind `bot_transport` (off unless set), so a world without it is as before. Classes:
-`net/BotTransport` (accepting, per-host caps and buckets, opens, the reattach lookup), `net/BotLink` (one link's reader,
-writer and batch), `net/BotChannel` (a channel as the world's `Connection`), `net/BotWire` (the codec), `net/BotSettings`
+`net/BotTransport` (one a JVM, shared by its worlds through `WorldHost.botTransports`: accepting, the session checks,
+per-host caps and buckets, opens, the reattach lookup; `BotTransport.World` a world's handle on it), `net/BotLink` (one
+link's reader, writer and a batch per world), `net/BotChannel` (a channel as the world's `Connection`), `net/BotWire` (the codec), `net/BotSettings`
 (the switches). The deviations are D-bot-transport, D-bot-reattach and D-bot-per-ip (`docs/deviations.tsv`); D-bot-logins
 is not built (§12.5).
 
@@ -1013,24 +1022,25 @@ is not built (§12.5).
 
 - **WebSocket**, the public one: the world's WebSocket port and its `ws_server_path`, with the subprotocol
   `fastrsc-bot.1`; a client offering `binary` gets the game wire as ever. Through the website's tunnel a world's link is
-  `wss://<site>/ws/<world>` (`wss://fastrsc.spud.best/ws/1001` and so on). Cloudflare terminates TLS: a link
+  `wss://<site>/ws/<world>`; any world of the JVM serves the JVM's link. Cloudflare terminates TLS: a link
   from a trusted proxy (`trusted_proxies`, D-trusted-proxies), over TLS, or from loopback is taken; any other is answered
   ERROR 9. The client's address is the one `ClientAddresses` names (`CF-Connecting-IP`). A client's WebSocket message is
   at most 65,536 bytes (the port's frame limit); the server's batches go as messages of at most 256 KiB, compressed
   first when zstd is granted. A bot link is never granted `permessage-deflate`. With `bot_transport` on, every WebSocket
   of the port is opened (its upgrade read) before the world sees it, as a trusted peer's already is.
-- **TCP**, `bot_transport_port` (0, none, unless set): TLS sniffed on the first five bytes, with the WebSocket port's
+- **TCP**, `bot_transport_port` (0, none, unless set), one a JVM: the first world to boot with it listens, every world
+  of the JVM is served there, and a world naming another port is warned of in its log. TLS sniffed on the first five bytes, with the WebSocket port's
   certificate (`ssl_server_cert_path`); plaintext from loopback alone, else ERROR 9. No PROXY header is read here.
 
 ### 12.2 Frames as built
 
-§3.2's framing, preamble `F R B T 01`, and these payloads (`uv`, `str`, `bytes`, `u8`, `i64` as §3):
+§3.2's framing, preamble `F R B T 02`, and these payloads (`uv`, `str`, `bytes`, `u8`, `i64` as §3):
 
 | Type | Name | Payload |
 |---|---|---|
-| 0 | HELLO | `str client`; `uv capabilities` (bit 0 zstd; absent is 0); `u8 zstd_max_window_log`, with bit 0 alone |
-| 1 | WELCOME | `uv protocol` (1); `uv capabilities` (bit 0 when zstd is granted); `uv world`; `uv max_channels`; `uv max_frame`; `uv opens_in_flight`; `uv heartbeat_s`; `uv hold_s`; `bytes configs` (the configs frame as the custom config request is answered: u16 length, opcode 19, body) |
-| 2 | OPEN | `uv channel`; `uv version`; `str username`; `str token`; `i64 uid`; `bytes limits` |
+| 0 | HELLO | `str client`; `str session` (the launcher's session token, `docs/launcher.md` §4); `uv capabilities` (bit 0 zstd; absent is 0); `u8 zstd_max_window_log`, with bit 0 alone |
+| 1 | WELCOME | `uv protocol` (2); `uv capabilities` (bit 0 when zstd is granted); `str realm`; `uv count`, then `uv world` each (the JVM's worlds); `uv max_channels`; `uv max_frame`; `uv opens_in_flight`; `uv heartbeat_s`; `uv hold_s` (30, the activity time-out: the most a lost channel's player stays with no packet); `bytes configs` (the configs frame as the custom config request is answered: u16 length, opcode 19, body) |
+| 2 | OPEN | `uv channel`; `uv world`; `uv version`; `str username`; `i64 uid`; `bytes limits` (the custom login's, `LoginPacketHandler.java:509-535`; read for a custom version alone); optionally `uv flags`, bit 0 reattach only (§12.3) |
 | 3 | OPENED | `uv channel`; `u8 status`; `u8 code`; `uv retry_after_ms` |
 | 4 | CLOSE | `uv channel` |
 | 5 | CLOSED | `uv channel`; `u8 reason` (0 server, 1 answer to CLOSE, 2 link rules, 3 taken over) |
@@ -1038,33 +1048,69 @@ is not built (§12.5).
 | 7, 8 | PING, PONG | `uv nonce` |
 | 9 | ERROR | `uv code`; `str text` |
 
+- **The link is its session's user's** (`docs/launcher-tunnel.md` §6). HELLO's token is checked before WELCOME: one
+  unknown, lapsed or revoked is `ERROR 11`. It is checked again once a minute, and after an open answered NOT_YOURS: a
+  link whose token no longer opens anything ends with `ERROR 11`. A preamble naming another protocol is `ERROR 2`.
+- **One link per JVM** (§12.1): WELCOME names the JVM's realm and worlds; the configs are its lowest-numbered world's,
+  a JVM's worlds being one realm's. That world's hooks also serve the session checks, its log the link's lines and
+  its TLS context the port; the first world to attach gives the transport its switches (§12.7). A world that boots on the JVM after WELCOME takes opens all the same.
+- **OPEN carries no credential.** Its character opens only if it is an account of the link's user, in the realm of
+  OPEN's world: the world's login takes the session token in the password's place (D-login-token).
+- **OPENED's statuses:** 0 OK; 1 REFUSED; 2 NOT_YOURS (code 3); 3 BOT_LIMIT; 4 THROTTLED; 5 NOT_TAKEN (a version of
+  no family, code 5); 6 NO_WORLD (a world not on this JVM). `code` is the byte the family's login answers with: the
+  0x40 codes from 233 and for the custom family, `translateNewToOld`'s from 93 to 204, its retro table below 93
+  (`RegisterLoginResponse.java:29-119`). OK's code is the family's success: 64 and up, or 0. The bytes a family's login
+  sends before its code (93 to 177: `00`; below 93: `00 00`) and its session id are not sent: they are the launcher's.
+- **ERROR's codes** are §3.11's, and 11 the session token rejected.
+
 DATA or CLOSE crossing the server's CLOSED is dropped (§3.6). With zstd granted (§3.3), every server byte after WELCOME
 is one zstd stream, never ended, flushed at the end of each batch on the link's writer thread, never the game thread;
-the queue bounds of §3.8 count the uncompressed bytes. What differs from §3.2: WELCOME has no realm, no version list and no capability beyond zstd; OPEN has no credential kind,
-no `want_token` and no label, its secret is a token's text; OPENED carries no token and no expiry. Statuses and codes
-are §3.4's; a refusal the world answers 7 (the host's logins a second) is THROTTLED with 1000 ms. A channel's login is
-never held to `login_reads_per_second`: it has no RSA block to decrypt, and the token buckets bound its opens.
+the queue bounds of §3.8 count the uncompressed bytes. A batch holds one world's frames: the link flushes after each
+world's update phase, and between ticks 5 ms after a world's first write; a frame of no world (WELCOME, PONG, PING, an
+OPEN refused before any world) goes in a batch of its own. A refusal the world answers 7 (the host's logins a second) is
+THROTTLED with 1000 ms. A channel's login is never held to `login_reads_per_second`: it has no RSA block to decrypt, and
+the open buckets bound its opens.
+
+#### Inside a channel, by family
+
+OPEN's version picks the family (`ClientProfile.Family.of`), and with it the decoder, the generators and the profile,
+unchanged. After OPENED OK each direction carries the family's frames, none ciphered:
+
+| Versions | Family | Frames both ways |
+|---|---|---|
+| 10001 to 19999 | custom | server to client a u16 length counting itself and the opcode; client to server a u16 counting the opcode and payload; then the opcode and payload (`Codecs.Framing.CUSTOM`). The join's first frame is the configs |
+| 233 to 235 | 235 | the authentic frame, its opcode in the clear (`Codecs.Framing.CLEAR`): a length of one byte below 160, else two (`160 + n / 256`, `n % 256`), counting the opcode; under 160 the payload's last byte travels before the opcode |
+| 196 to 203 | 196 to 203 | as 235 |
+| 115, 140, 177 | 115 to 177 | as 235, the family's own framing |
+| 38 to 40, 69 | 38, 69 | a u16 length counting the opcode, the opcode, the payload (`Codecs.Framing.U16`), the family's own framing |
+
+What the ISAAC families (196 to 235) send ciphered on a socket goes in the clear here; nothing else of a frame differs.
+The launcher keeps each client's ISAAC and framing at its end (`docs/launcher-tunnel.md` §4).
 
 ### 12.3 An open
 
-1. The link's checks, in order: a second OPEN of an open channel id is ERROR 3; past `max_channels` BOT_LIMIT; a version
-   below 10000 NOT_TAKEN (the custom family alone: the 235 family's channel is not built); a name that sanitizes empty
-   or a token not of a login token's shape (20 characters of `[A-Za-z0-9]`) TOKEN_REJECTED; past the link's opens in
-   flight THROTTLED (50 ms); the host's open bucket empty THROTTLED (its refill time).
-2. **Reattach:** the account's newest channel on this world, joined, not leaving, opened with this same token, is taken
-   up (§3.10, §12.6).
+1. The link's checks, in order: a second OPEN of an open channel id is ERROR 3; a version of no family NOT_TAKEN 5; a
+   world not on the JVM NO_WORLD 24; past `max_channels` BOT_LIMIT; a name that sanitizes empty NOT_YOURS; past the
+   link's opens in flight THROTTLED (50 ms); the host's open bucket empty THROTTLED (its refill time); a world taking
+   public clients alone and a link from an operator-local address REFUSED 8.
+2. **Reattach:** the account's newest channel on that world, joined, not leaving, of the same family, opened by this
+   same session, is taken up (§3.10, §12.6). An OPEN flagged reattach only that finds none is REFUSED with the family's
+   code for an unsuccessful login, never 4: a reopen after a lost link whose player is gone, the JVM restarted or the
+   activity time-out past, as a direct client's connection would have ended (`docs/launcher-tunnel.md` §13).
 3. Past the host's bot channels (`bot_transport_max_players_per_ip`) BOT_LIMIT.
-4. Else a new channel: the world is told of a new connection, then read the custom login packet of the plain mode with
-   the token in the password's place. The world's login takes it as any login, but for a bot channel: the token alone
-   opens it (the login read's token lookup, D-login-token); a token that opens nothing is answered 3 with no bcrypt, no
-   former name's password tried, no guess counted and no account made; `max_players_per_ip` neither tests nor counts it
-   (D-bot-per-ip); the packet filter does not count it as a connection and it is sent no session id. The answer byte the
-   world writes becomes OPENED, and every byte after it DATA.
+4. Else a new channel of that world: the world is told of a new connection, then read the custom login packet of the
+   plain mode with OPEN's version and the session token in the password's place, whatever the family; its decoder then
+   reads the family's frames (§12.2). The world's login takes it as any login, but for a bot channel: the session alone
+   opens it (the login read's token lookup, D-login-token), and with it any account of the session's user in the realm;
+   one that opens nothing is answered 3 with no bcrypt, no former name's password tried, no guess counted and no account
+   made; `max_players_per_ip` neither tests nor counts it (D-bot-per-ip); the packet filter does not count it as a
+   connection and it is sent no session id. The login records the session as the one that opened the character
+   (`game_sessions.token_hash`), so revoking the session kicks it (`Launchers.revoke`). The answer the world writes becomes
+   OPENED, in the family's code, and every byte after it DATA.
 
-**Where it meets the launcher:** the login's token lookup (`LoginTokens.lookup`, `LoginTokenRows.OPENS`) is the only
-check. A token kind the launcher adds to `login_tokens` opens bot channels as soon as `OPENS` takes it and its text has
-`LoginTokens.shaped`'s form; a different text form needs `LoginTokens.shaped` (or the transport's step 1) widened, nothing
-else.
+**Where it meets the launcher:** the session token is a `launcher` or `runner` row of `session_tokens` (`docs/launcher.md`
+§4); HELLO takes any token `SessionTokenRows.live` finds unexpired, and each open is the login's token lookup
+(`SessionTokenRows.OPENS`), so a token that opens nothing opens no channel.
 
 ### 12.4 Tokens for tests and load tests
 
@@ -1078,20 +1124,23 @@ file of `name<TAB>token` lines readable by its owner alone; no token is printed.
 - **No bot lane** (D-bot-logins, §5.1): a token open takes the one login lane, `max_logins_per_second` and
   `max_logins_per_server_per_tick` as any login, with no bcrypt (§5.2's `bot_transport_token_lane: off`). The host's open
   bucket and the link's opens in flight rate them before the world.
-- **No 235 channel** (§3.5): custom versions alone.
-- **Bot players per host are counted per world,** not realm-wide; a reattach from another host keeps the first host's
+- **No 204 channel:** 204 is no family's (`ClientProfile.Family.of`), so its OPEN is NOT_TAKEN.
+- **Bot players per host are counted per JVM,** not realm-wide; a reattach from another host keeps the first host's
   count.
 - **IP bans** are the login's (answered 11), not checked at accept.
 - **Holds and the reattach run on wall time**, not game ticks, and are not recorded: no BOT_OPEN or BOT_LINK records
   (§6.5), as nothing replays a bot link.
 - **The login history** marks a channel as the WebSocket handshake facts do, its User-Agent `fastrsc-bot <client>`.
-- **Flush points:** one batch a link after each tick's update phase; between ticks (login answers, logouts) 5 ms after
-  the first write.
+- **Flush points:** one batch a link and world after that world's update phase; between ticks (login answers,
+  logouts) 5 ms after the world's first write.
+- **Metrics:** every world of a JVM reports the JVM's link totals.
 
 ### 12.6 The reattach as built
 
-§3.10 as designed, with the hold in the transport: a lost link's or a closed channel's joined player gets no
-lost-connection event for `bot_transport_hold_seconds`; its writes are dropped. An open that takes it up asks the world,
+§3.10 as designed, with the hold in the transport: a lost link's joined player, or one whose channel was dropped past its
+4 MiB queue, gets no lost-connection event, as a world whose client's connection was cut where it sees nothing gets
+none; its writes are dropped, and it leaves by the world's rules, the 30 s activity time-out
+(`GameStateUpdater.java:116-118`) or a logout, whose close ends the channel. There is no timer of the transport's. An open that takes it up asks the world,
 between ticks, for: the trade, and a duel not yet fought, declined; a menu, the bank and a shop closed; what waited for
 the old client dropped; the configs frame and `WorldEntry.send` (the join's login packets); the view emptied
 (`PlayerView.reset`, the player's own appearance included); a sleeping player's sleep screen again with a new word; the
@@ -1099,7 +1148,7 @@ activity time reset. A player leaving or gone is not taken up: the open is answe
 
 ### 12.7 Switches
 
-Realm conf or a world's overrides:
+Realm conf or a world's overrides; a JVM's transport takes the switches of the first world to boot with it:
 
 | Key | Default |
 |---|---|
@@ -1108,11 +1157,11 @@ Realm conf or a world's overrides:
 | `bot_transport_max_channels` | 256 |
 | `bot_transport_opens_in_flight` | 32 |
 | `bot_transport_open_burst`, `bot_transport_open_refill` | 600, 10 a second (per host) |
-| `bot_transport_max_players_per_ip` | 1,000 (per world) |
+| `bot_transport_max_players_per_ip` | 1,000 (per JVM) |
 | `bot_transport_max_links_per_ip` | 4 |
 | `bot_transport_max_pending_per_ip` | 2 |
 | `bot_transport_handshakes_per_ip`, `bot_transport_handshakes_per_second` | 4 (refilled at 1 a second), 50 (TCP port) |
-| `bot_transport_hold_seconds` | 15 |
+| `bot_transport_hold_seconds` | removed: the boot refuses it |
 | `bot_transport_heartbeat_seconds` | 15 (a link silent three times as long is closed) |
 | `bot_transport_queue_kib_per_player` | 64 (a link's bound: this a channel, never less than 4 MiB) |
 | `bot_transport_exempt_hosts` | none (127.0.0.1 always): hosts held to no per-host cap or bucket: an exempt host's links, opens and bot logins have no cap a host or a second, only each link's own (channels, opens in flight); `max_logins_per_second` still answers its logins, as it does every host's |
@@ -1121,14 +1170,20 @@ Realm conf or a world's overrides:
 
 ### 12.8 Tests
 
-`BotWireTest` (varints, frames, the login packet an OPEN becomes, the switches, the removed
+`BotWireTest` (varints, frames, the login packet an OPEN becomes, every family's framing on a channel, the switches, the removed
 `bot_transport_max_queued_mib` refused, the compression switches and which hosts must compress); `BotZstdTest` (WELCOME
 plain then one stream each batch decodes whole, the window capped at 2^20, a remote HELLO offering no zstd refused
 ERROR 10, loopback taken plain or compressed, `off`, a window below 10); `BotLinkQueueTest` (a channel past 4 MiB dropped alone as lost, CLOSED with
 link rules, the link playing on; a link past 64 KiB a channel dropped with every channel; a link of two channels
-holding 4 MiB, its floor); `BotTransportLiveTest` (a live world:
-TCP and WebSocket links, token opens and refusals, a takeover, a reattach within the hold, a logout whose CLOSED the
-client's DATA and CLOSE cross with the link's other channel playing on, a hold running out, the per-host link and bot
+holding 4 MiB, its floor); `BotLinkWorldsTest` (WELCOME naming two worlds, each world's frames flushed at its own
+flush point, two worlds' game threads writing at once never sharing a batch); `BotLinkWorldsLiveTest` (two worlds of
+one JVM booted as a deployment: one link opening a 235 channel on one and a 69 and a custom channel on the other, each
+logging in and exchanging packets, another user's character NOT_YOURS, a bad session ERROR 11, protocol 1 ERROR 2, the
+session revoked kicking its characters on both worlds and ending the link); `BotTransportLiveTest` (a live world:
+TCP and WebSocket links, session opens and refusals (another user's, no such name, no world, no family), 235, 177 and
+69 channels joining and logging out in their own frames, a bad session ERROR 11, protocol 1 ERROR 2, a takeover, a reattach only reopen taking the held player up, a logout whose CLOSED the
+client's DATA and CLOSE cross with the link's other channel playing on, a lost link's player leaving at the activity
+time-out on the tick a silent direct client does, then a reattach only reopen of it refused, the per-host link and bot
 caps, DATA on an id never opened, a remote client through a trusted proxy refused without zstd and played through it
 with, no bot link granted `permessage-deflate`); `AccountsCliTest#tokens_are_minted_into_a_file_only_its_owner_reads`;
 `BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`).

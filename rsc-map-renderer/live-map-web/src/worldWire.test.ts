@@ -2,22 +2,12 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {deflateRawSync} from "node:zlib";
 import {test} from "node:test";
-import {decodeRow, emptyPoolMaps, type WorldPoolMaps} from "./worldPools.ts";
-import {
-    applyWorldFrame,
-    DEFLATED,
-    FORMAT,
-    HELLO,
-    inflateFrame,
-    TICK,
-    UnknownFormat,
-    WORLD_FORMAT,
-    WorldSocket,
-} from "./worldWire.ts";
+import {decodeRow, emptyPoolMaps, type PoolKey, type WorldPoolMaps} from "./worldPools.ts";
+import {applyWorldFrame, DEFLATED, FORMAT, HELLO, inflateFrame, TICK, UnknownFormat, WorldSocket} from "./worldWire.ts";
 
 interface GoldenFrame {
     hex: string;
-    rows: Record<"players" | "npcs" | "ground", unknown[][]>;
+    rows: Record<"players" | "npcs" | "ground", unknown[][]> & Partial<Record<"objects" | "walls", unknown[][]>>;
     chat?: unknown[];
 }
 
@@ -49,7 +39,7 @@ function bytes(hex: string): Uint8Array {
     return out;
 }
 
-function rows(maps: WorldPoolMaps, cls: "players" | "npcs" | "groundItems"): unknown[][] {
+function rows(maps: WorldPoolMaps, cls: PoolKey): unknown[][] {
     return [...maps[cls].rows.entries()]
         .sort((a, b) => a[0] - b[0])
         .map(([, r]) => {
@@ -89,18 +79,18 @@ void test("fastrsc's feed frames leave the page what they leave its map's reader
     let ticks = 0;
     let bubbles = 0;
     let timed = 0;
-    // The feed's own format, as its hello names it.
-    let format = FORMAT;
     for (const f of feedGolden.frames) {
         const b = bytes(f.hex);
-        if (b[0] === HELLO) format = b[1];
+        if (b[0] === HELLO) assert.equal(b[1], FORMAT);
         if (b[0] !== TICK) continue;
-        const t = applyWorldFrame(maps, b, format);
+        const t = applyWorldFrame(maps, b);
         ticks++;
         assert.ok(f.rows);
         assert.deepEqual(rows(maps, "players"), f.rows.players, `tick ${t.tick}`);
         assert.deepEqual(rows(maps, "npcs"), f.rows.npcs, `tick ${t.tick}`);
         assert.deepEqual(rows(maps, "groundItems"), f.rows.ground, `tick ${t.tick}`);
+        assert.deepEqual(rows(maps, "objects"), f.rows.objects ?? [], `tick ${t.tick}`);
+        assert.deepEqual(rows(maps, "wallObjects"), f.rows.walls ?? [], `tick ${t.tick}`);
         assert.deepEqual(t.chat, f.chat ?? []);
         assert.deepEqual(t.bubbles, f.bubbles ?? [], `tick ${t.tick}`);
         // The service's reader writes an unknown as -1; the page holds it as null.
@@ -123,38 +113,47 @@ void test("fastrsc's feed frames leave the page what they leave its map's reader
     assert.equal(timed, 4, "the four live ticks timed");
 });
 
-void test("a frame of format 3 holds no bubbles, of 4 no ticks timed, and of 5 their counts after the bubbles", () => {
+void test("a frame's bubbles, ticks timed and memory read follow its chat, and the scenery's sections them", () => {
     const frames = feedGolden.frames.map((f) => bytes(f.hex)).filter((b) => b[0] === TICK);
     const full = frames[0];
-    assert.deepEqual([...full.subarray(full.length - 3)], [0, 0, 0], "no bubble, no tick timed, no memory read");
-    assert.deepEqual(applyWorldFrame(emptyPoolMaps(), full.subarray(0, full.length - 3), 3).bubbles, []);
-    assert.deepEqual(applyWorldFrame(emptyPoolMaps(), full.subarray(0, full.length - 2), 4).ticks, []);
-    assert.throws(() => applyWorldFrame(emptyPoolMaps(), full, 4), /bytes after the frame/);
+    assert.deepEqual(
+        [...full.subarray(full.length - 11)],
+        new Array<number>(11).fill(0),
+        "no bubble, no tick timed, no memory read, and the scenery's two sections empty, four counts each",
+    );
+    assert.throws(() => applyWorldFrame(emptyPoolMaps(), full.subarray(0, full.length - 8)), /ends early/);
+    assert.throws(() => applyWorldFrame(emptyPoolMaps(), Uint8Array.from([...full, 0])), /bytes after the frame/);
 });
 
-void test("a socket's hello of format 5 names the game tick; one of 4 does not", async () => {
+void test("a socket's hello names the game tick, or says it does not", async () => {
     const hello = bytes(feedGolden.frames[0].hex);
+    assert.equal(hello[1], FORMAT);
     const wire = new WorldSocket();
     assert.equal(await wire.frame(hello), null);
     assert.equal(wire.tickMs, 640);
-    const former = hello.slice(0, hello.length - 2);
-    former[1] = 4;
-    const old = new WorldSocket();
-    assert.equal(await old.frame(former), null);
-    assert.equal(old.tickMs, null);
+    // The tick's 640 ms are the hello's last two bytes.
+    const unknown = Uint8Array.from([...hello.subarray(0, hello.length - 2), 0]);
+    const none = new WorldSocket();
+    assert.equal(await none.frame(unknown), null);
+    assert.equal(none.tickMs, null);
 });
 
 void test("a step ranked past the rows held, or a row twice in a section, is refused", () => {
     const maps = emptyPoolMaps();
     const frames = golden.frames.map((f) => bytes(f.hex)).filter((b) => b[0] === TICK);
     applyWorldFrame(maps, frames[0]);
-    const past = new Uint8Array([TICK, 0, 5, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const past = new Uint8Array([TICK, 0, 5, 0, 0, 2, 4, ...new Array<number>(21).fill(0)]);
     assert.throws(() => applyWorldFrame(maps, past), /rank 4 of 4 rows/);
     applyWorldFrame(maps, frames[0]);
-    const twice = new Uint8Array([TICK, 0, 5, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const twice = new Uint8Array([TICK, 0, 5, 1, 0, 0, 2, ...new Array<number>(21).fill(0)]);
     assert.throws(() => applyWorldFrame(maps, twice), /twice/);
-    const nowhere = new Uint8Array([TICK, 0, 5, 0, 1, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const nowhere = new Uint8Array([TICK, 0, 5, 0, 1, 7, ...new Array<number>(22).fill(0)]);
     assert.throws(() => applyWorldFrame(emptyPoolMaps(), nowhere), /without a place/);
+});
+
+void test("a chat line's head holds six bits; one past them does not read", () => {
+    const frame = new Uint8Array([TICK, 0, 5, ...new Array<number>(12).fill(0), 1, 0, 0x40]);
+    assert.throws(() => applyWorldFrame(emptyPoolMaps(), frame), /no such chat head: 64/);
 });
 
 void test("a step moves the row and turns it, and the frame says what it changed", () => {
@@ -188,7 +187,7 @@ void test("a deflated frame inflates to the frame", async () => {
 
 void test("a socket's hello of this page's format lets its ticks through", async () => {
     const hello = bytes(golden.frames[0].hex);
-    assert.deepEqual([hello[0], hello[1]], [HELLO, WORLD_FORMAT]);
+    assert.deepEqual([hello[0], hello[1]], [HELLO, FORMAT]);
     const tick = golden.frames.map((f) => bytes(f.hex)).find((b) => b[0] === TICK);
     assert.ok(tick);
     const wire = new WorldSocket();
@@ -199,12 +198,14 @@ void test("a socket's hello of this page's format lets its ticks through", async
 
 void test("a socket of another format, or with no hello first, is refused before a frame is read", async () => {
     const hello = bytes(golden.frames[0].hex);
-    const next = hello.slice();
-    next[1] = FORMAT + 1;
-    await assert.rejects(
-        new WorldSocket().frame(next),
-        (e: unknown) => e instanceof UnknownFormat && e.format === FORMAT + 1,
-    );
+    for (const format of [FORMAT - 1, FORMAT + 1]) {
+        const other = hello.slice();
+        other[1] = format;
+        await assert.rejects(
+            new WorldSocket().frame(other),
+            (e: unknown) => e instanceof UnknownFormat && e.format === format,
+        );
+    }
     const wide = new Uint8Array([HELLO, 0x80, 0x01, 0xff, 0xff]);
     await assert.rejects(new WorldSocket().frame(wide), (e: unknown) => e instanceof UnknownFormat && e.format === 128);
     const tick = golden.frames.map((f) => bytes(f.hex)).find((b) => b[0] === TICK);

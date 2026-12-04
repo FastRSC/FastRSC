@@ -208,7 +208,7 @@ final class PersistBench {
             try (Connection c = DriverManager.getConnection(pgUrl, "postgres", ""); Statement s = c.createStatement()) {
                 s.execute("CREATE EXTENSION IF NOT EXISTS pg_stat_statements");
             }
-            PersistAccounts.postgres(pgUrl, "postgres", "authentic", rows);
+            PersistAccounts.postgres(pgUrl, "postgres", "radium", rows);
             try (Connection c = DriverManager.getConnection(pgUrl, "postgres", ""); Statement s = c.createStatement()) {
                 s.execute("VACUUM ANALYZE");
                 s.execute("CHECKPOINT");

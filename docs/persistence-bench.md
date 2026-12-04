@@ -44,7 +44,7 @@ switched to `db_type: mysql` on the bench's MariaDB, which is how upstream's liv
   the seven add-ons through MariaDB's own client, then the nine patches in date order, each recorded in `db_patches`
   (JDBCPatchApplier.java:48-63), which the server's boot then finds applied (Server.java:379-387) and runs nothing.
 
-**fastrsc** is the deployment jar (`fastrsc.backbone.Main` on a deployment file: one world of realm `authentic`,
+**fastrsc** is the deployment jar (`fastrsc.backbone.Main` on a deployment file: one world of realm `radium`,
 `uranium.conf`, a pool of 8 connections, 8 store lanes, the bus in memory) on an embedded Postgres 18.6 (zonky):
 `shared_buffers=1GB`, `synchronous_commit=on`, `fsync=on`, `full_page_writes=on` (zonky's own default turns synchronous
 commit off), and `pg_stat_statements` loaded.

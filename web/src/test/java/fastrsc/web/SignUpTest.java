@@ -41,17 +41,13 @@ class SignUpTest {
         if (f != null) {
             f.close();
         }
-        if (provider != null) {
-            provider.close();
-        }
     }
 
     private void start(String... more) throws Exception {
-        provider = new FakeProvider();
-        Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
-        List<String> settings = new ArrayList<>(provider.settings("discord-secret"));
+        List<String> settings = new ArrayList<>();
         settings.addAll(List.of(more));
         f = new WebFixture(dir, settings.toArray(String[]::new));
+        provider = f.provider;
         f.start();
     }
 
@@ -107,7 +103,6 @@ class SignUpTest {
         start();
         JsonNode site = WebFixture.MAPPER.readTree(f.get("/api/site").body());
         assertEquals("discord", site.path("providers").get(0).path("id").asString());
-        assertTrue(site.path("passwordLogin").asBoolean());
 
         Begun b = begin(null);
         java.util.Map<String, String> q = FakeProvider.query(b.authorize());
@@ -131,7 +126,9 @@ class SignUpTest {
         assertTrue(f.status(token).path("authed").asBoolean(), "the map's status knows the session");
 
         String again = signIn("80351110224678912", "wren");
-        assertEquals(u.path("id").asLong(), me(again).path("user").path("id").asLong(), "an already-linked subject signs in as its user");
+        assertEquals(List.of("2 1"), f.query("SELECT count(*) || ' ' || count(DISTINCT s.user_id) FROM website_sessions s"
+                + " JOIN user_logins l ON l.id = s.login_id WHERE l.subject = '80351110224678912'"),
+                "an already-linked subject signs in as its user");
         assertEquals(List.of("1"), f.query("SELECT count(*) FROM users u JOIN user_logins l ON l.user_id = u.id"
                 + " WHERE l.subject = '80351110224678912'"));
         assertEquals(List.of(), provider.refusals);
@@ -213,7 +210,7 @@ class SignUpTest {
         java.util.Arrays.fill(level, 1);
         level[3] = 10;
         xp[3] = 4000;
-        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "authentic", false);
+        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "radium", false);
         try (fastrsc.backbone.store.PgCharacterStore _ = new fastrsc.backbone.store.PgCharacterStore(node,
                 new fastrsc.backbone.store.PgCharacterStore.RealmDefaults(216, 451, level, xp), 1)) {
             // Its boot is the whole of it.
@@ -245,23 +242,19 @@ class SignUpTest {
         assertEquals(1, accounts.size());
         JsonNode characters = accounts.get(0).path("characters");
         assertEquals(1, characters.size(), "the account is made with its character in the realm: " + characters);
-        assertEquals("authentic", characters.get(0).path("realm").asString());
+        assertEquals("radium", characters.get(0).path("realm").asString());
         assertEquals(27, characters.get(0).path("totalLevel").asInt(), "a registration's: every skill 1, hits 10");
         assertEquals(0, characters.get(0).path("lastSeenMs").asLong(), "never logged in");
 
         HttpResponse<String> cross = f.send("POST", "/api/accounts", "{\"name\":\"Maker Two\"}", "Cookie", WebFixture.cookie(token),
                 "Origin", "https://evil.example");
         assertEquals(403, cross.statusCode(), "another site's page cannot write");
-        assertEquals(400, f.send("PUT", "/api/me/game-password", "{\"password\":\"abc\"}", "Cookie", WebFixture.cookie(token)).statusCode());
-        assertEquals(200, f.send("PUT", "/api/me/game-password", "{\"password\":\"hunter22\"}", "Cookie", WebFixture.cookie(token))
+        assertTrue(me(token).path("user").path("gamePassword").isMissingNode(), "no game password is set or shown");
+        assertEquals(404, f.send("PUT", "/api/me/game-password", "{\"password\":\"hunter22\"}", "Cookie", WebFixture.cookie(token))
                 .statusCode());
-        assertTrue(me(token).path("user").path("gamePassword").asBoolean());
 
-        String byPassword = WebFixture.token(f.login("Maker One"));
-        HttpResponse<String> refused = f.send("PUT", "/api/me/game-password", "{\"password\":\"other99\"}", "Cookie",
-                WebFixture.cookie(byPassword));
-        assertEquals(403, refused.statusCode(), "a password login's session cannot change the password it proved");
-        assertEquals("password", me(byPassword).path("session").path("via").asString());
+        String again = WebFixture.token(f.login("Maker One"));
+        assertEquals("discord", me(again).path("session").path("via").asString());
         JsonNode sessions = WebFixture.MAPPER.readTree(f.get("/api/me/sessions", "Cookie", WebFixture.cookie(token)).body());
         assertEquals(2, sessions.path("sessions").size(), sessions.toString());
 
@@ -269,7 +262,7 @@ class SignUpTest {
         assertEquals(200, out.statusCode(), out.body());
         assertEquals(2, WebFixture.MAPPER.readTree(out.body()).path("ended").asInt());
         assertEquals(401, f.get("/api/me", "Cookie", WebFixture.cookie(token)).statusCode());
-        assertEquals(401, f.get("/api/me", "Cookie", WebFixture.cookie(byPassword)).statusCode(), "every session of the user's");
+        assertEquals(401, f.get("/api/me", "Cookie", WebFixture.cookie(again)).statusCode(), "every session of the user's");
         assertEquals(200, f.get("/api/me/history", "Cookie", WebFixture.cookie(signIn("2001", "maker"))).statusCode());
     }
 
@@ -279,15 +272,17 @@ class SignUpTest {
         String token = signIn("2101", "newbie");
         String cookie = WebFixture.cookie(token);
         assertTrue(me(token).path("needsFirstCharacter").asBoolean(), "no account yet");
-        HttpResponse<String> character = f.get("/api/me/characters/1", "Cookie", cookie);
+        HttpResponse<String> character = f.get("/api/me/characters/radium/Newbie", "Cookie", cookie);
         assertEquals(403, character.statusCode(), character.body());
         assertEquals("first_character", WebFixture.MAPPER.readTree(character.body()).path("error").asString());
         for (String path : new String[] {"/api/me/history", "/api/me/sessions"}) {
             assertEquals(200, f.get(path, "Cookie", cookie).statusCode(), path + ": the account page answers");
         }
-        assertEquals(200, f.send("PUT", "/api/me/game-password", "{\"password\":\"hunter22\"}", "Cookie", cookie).statusCode());
         assertEquals(200, f.get("/api/names/Newbie%20One", "Cookie", cookie).statusCode(), "the name check answers");
-        assertEquals(201, f.send("POST", "/api/accounts", "{\"name\":\"Newbie One\"}", "Cookie", cookie).statusCode());
+        HttpResponse<String> made = f.send("POST", "/api/accounts", "{\"name\":\"Newbie One\"}", "Cookie", cookie);
+        assertEquals(201, made.statusCode(), made.body());
+        HomeEndpointsTest.assertNoId(WebFixture.MAPPER.readTree(made.body()), "the new account");
+        HomeEndpointsTest.assertNoId(me(token), "/api/me with an account");
         assertFalse(me(token).path("needsFirstCharacter").asBoolean());
         assertEquals(200, f.get("/api/me/history", "Cookie", cookie).statusCode(), "once made, the rest answers");
     }
@@ -349,20 +344,6 @@ class SignUpTest {
     }
 
     @Test
-    void the_password_login_is_off_when_the_operator_says_so() throws Exception {
-        start("site.password_login = false");
-        assertFalse(WebFixture.MAPPER.readTree(f.get("/api/site").body()).path("passwordLogin").asBoolean());
-        assertEquals(401, f.login("Wren").statusCode(), "the account's name and game password no longer sign in");
-        signIn("3001", "only");
-    }
-
-    @Test
-    void the_game_passwords_are_hidden_when_the_operator_says_so() throws Exception {
-        start("site.game_passwords = false");
-        assertFalse(WebFixture.MAPPER.readTree(f.get("/api/site").body()).path("gamePasswords").asBoolean(true));
-    }
-
-    @Test
     void the_sign_up_routes_are_rate_limited_by_address() throws Exception {
         start("site.rate_limit_writes = 2");
         String token = signIn("4001", "busy");
@@ -399,30 +380,40 @@ class SignUpTest {
     void staff_user_routes_need_the_capability_and_each_call_is_a_staff_row() throws Exception {
         start();
         String person = signIn("5001", "lost");
-        long user = me(person).path("user").path("id").asLong();
+        String userId = f.query("SELECT user_id FROM user_logins WHERE subject = '5001'").getFirst();
+        String user = f.query("SELECT handle FROM users WHERE id = " + userId).getFirst();
         String mod = WebFixture.token(f.login("Kestrel"));
         assertEquals(403, f.get("/api/staff/users?by=subject&q=5001", "Cookie", WebFixture.cookie(mod)).statusCode(), "a Moderator");
         assertEquals(401, f.get("/api/staff/users?by=subject&q=5001").statusCode());
         f.operator.accounts().create("Boss", WebFixture.PASSWORD, "0.0.0.0");
         f.operator.accounts().setGroup("Boss", "Admin", false);
         String admin = WebFixture.token(f.login("Boss"));
-        f.stepUp("Boss");
         String c = WebFixture.cookie(admin);
         HttpResponse<String> found = f.get("/api/staff/users?by=subject&q=5001", "Cookie", c);
         assertEquals(200, found.statusCode(), found.body());
-        assertEquals(user, WebFixture.MAPPER.readTree(found.body()).path("users").get(0).path("id").asLong());
-        assertEquals(200, f.get("/api/staff/users/" + user, "Cookie", c).statusCode());
+        JsonNode hits = WebFixture.MAPPER.readTree(found.body());
+        HomeEndpointsTest.assertNoId(hits, "/api/staff/users");
+        assertEquals(user, hits.path("users").get(0).path("handle").asString());
+        JsonNode byHandle = WebFixture.MAPPER.readTree(f.get("/api/staff/users?by=handle&q=" + user, "Cookie", c).body()).path("users");
+        assertEquals(1, byHandle.size(), "by its handle: " + byHandle);
+        assertEquals(user, byHandle.get(0).path("handle").asString());
+        HttpResponse<String> read = f.get("/api/staff/users/" + user, "Cookie", c);
+        assertEquals(200, read.statusCode(), read.body());
+        HomeEndpointsTest.assertNoId(WebFixture.MAPPER.readTree(read.body()), "/api/staff/users/{user}");
+        assertEquals(user, WebFixture.MAPPER.readTree(read.body()).path("handle").asString());
+        assertEquals(404, f.get("/api/staff/users/" + userId, "Cookie", c).statusCode(), "never by its id");
         assertEquals(200, f.send("POST", "/api/staff/users/" + user + "/logins/discord/unlink", "{}", "Cookie", c).statusCode());
         assertEquals(401, f.get("/api/me", "Cookie", WebFixture.cookie(person)).statusCode(), "the unlinked login's session ended");
         HttpResponse<String> linked = f.send("POST", "/api/staff/users/" + user + "/logins",
                 "{\"provider\":\"discord\",\"subject\":\"5002\"}", "Cookie", c);
         assertEquals(200, linked.statusCode(), linked.body());
-        assertEquals(200, f.send("PUT", "/api/staff/users/" + user + "/game-password", "{\"password\":\"newpass1\"}", "Cookie", c)
-                .statusCode());
         HttpResponse<String> limited = f.send("PUT", "/api/staff/users/" + user + "/online-limit", "{\"limit\":5}", "Cookie", c);
         assertEquals(200, limited.statusCode(), limited.body());
         assertEquals(5, WebFixture.MAPPER.readTree(limited.body()).path("onlineLimit").path("override").asInt());
-        assertEquals(user, me(signIn("5002", "found")).path("user").path("id").asLong(), "the relinked login signs in as them");
+        HomeEndpointsTest.assertNoId(WebFixture.MAPPER.readTree(limited.body()), "/api/staff/users/{user}/online-limit");
+        signIn("5002", "found");
+        assertEquals(List.of(userId), f.query("SELECT DISTINCT user_id FROM website_sessions WHERE login_id ="
+                + " (SELECT id FROM user_logins WHERE subject = '5002')"), "the relinked login signs in as them");
         // Another person's login, whose user owns an account, is never taken by a link, move or not.
         String theirs = signIn("6001", "other");
         assertEquals(201, f.send("POST", "/api/accounts", "{\"name\":\"Other One\"}", "Cookie", WebFixture.cookie(theirs)).statusCode());
@@ -431,7 +422,7 @@ class SignUpTest {
                 "{\"provider\":\"discord\",\"subject\":\"6001\",\"move\":true}", "Cookie", c);
         assertEquals(409, takeover.statusCode(), takeover.body());
         assertEquals(200, f.get("/api/me", "Cookie", WebFixture.cookie(theirs)).statusCode(), "their session stands");
-        assertEquals(List.of("user_lookup", "user_lookup", "user_login_unlinked", "user_login_linked", "game_password",
+        assertEquals(List.of("user_lookup", "user_lookup", "user_lookup", "user_login_unlinked", "user_login_linked",
                 "user_online_limit", "user_login_unlinked"), f.query("SELECT action FROM staff_actions WHERE issuer = 'Boss' AND action <> 'map_session'"
                 + " ORDER BY id"));
         assertEquals(List.of("0"), f.query("SELECT count(*) FROM staff_actions WHERE issuer = 'Kestrel' AND action <> 'map_session'"));

@@ -213,7 +213,7 @@ final class PersistAccounts {
             for (CharacterRow row : rows) {
                 long account = PgCharacterStore.insertAccount(c, row.username(), Logins.usernameToHash(row.username()), row.password(),
                         row.groupId(), 0, "127.0.0.1");
-                PgCharacterStore.insertCharacter(c, account, realmId, row, "127.0.0.1", true, keys);
+                PgCharacterStore.insertCharacter(c, account, realmId, row, true, keys);
                 if (++n % 200 == 0) {
                     c.commit();
                 }

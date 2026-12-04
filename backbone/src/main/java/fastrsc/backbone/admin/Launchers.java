@@ -1,8 +1,8 @@
 package fastrsc.backbone.admin;
 
 import fastrsc.backbone.Database;
-import fastrsc.backbone.store.LoginTokenRows;
-import fastrsc.server.login.LoginTokens;
+import fastrsc.backbone.store.SessionTokenRows;
+import fastrsc.server.login.SessionTokens;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -18,12 +18,12 @@ import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
 /**
- * The launcher's and runners' sessions (docs/launcher.md §4): one login token per sign-in, of the {@code launcher} or the
- * {@code runner} kind, each signed in by a device code (RFC 8628) whose user code its user types on the website: no
+ * The launcher's and runners' sessions (docs/launcher.md §4): one session token per sign-in, of the {@code launcher} or
+ * the {@code runner} kind, each signed in by a device code (RFC 8628) whose user code its user types on the website: no
  * approval is a click alone. The token opens every character of its user in every realm, as a login's password, and the
  * launcher's API; it lasts until it goes unused for its idle time. A sign-in waiting is a {@code launcher_grants} row, its
- * device code kept as its SHA-256. Revoking a session kicks the characters it logged in ({@code token_logins}). Every
- * time is the database's clock.
+ * device code kept as its SHA-256. Revoking a session kicks the characters it logged in ({@code
+ * game_sessions.token_hash}). Every time is the database's clock.
  */
 public final class Launchers {
 
@@ -58,14 +58,17 @@ public final class Launchers {
         this.clock = clock;
     }
 
-    /** A session of a user's, as their list shows it: its id, kind, label, when it was made and last used, and from where. */
-    public record Session(long id, String kind, String label, long createdMs, long lastUsedMs, String lastIp) {}
+    /**
+     * A session of a user's, as their list shows it: its handle ({@code id}, the column's), kind, label, when it was made
+     * and last used, and from where.
+     */
+    public record Session(String id, String kind, String label, long createdMs, long lastUsedMs, String lastIp) {}
 
-    /** A session signed in: its id, label and token, which only this answer carries. */
-    public record SignedIn(long id, String label, String token) {}
+    /** A session signed in: its handle, label and token, which only this answer carries. */
+    public record SignedIn(String handle, String label, String token) {}
 
-    /** The session a token names: its id, its user, its kind and its label. */
-    public record Resolved(long id, long user, String kind, String label) {}
+    /** The session a token names: its handle, its user, its kind and its label. */
+    public record Resolved(String handle, long user, String kind, String label) {}
 
     /** A device code issued: the code the launcher or runner polls with, and the code its user types. */
     public record Device(String deviceCode, String userCode) {}
@@ -114,7 +117,7 @@ public final class Launchers {
                 String code = secret();
                 String user = userCode();
                 try (PreparedStatement p = c.prepareStatement("INSERT INTO launcher_grants (code_hash, kind, user_code, label, ip,"
-                        + " created_ms, expires_ms) VALUES (?, ?, ?, ?, ?, " + LoginTokenRows.NOW_MS + ", " + LoginTokenRows.NOW_MS
+                        + " created_ms, expires_ms) VALUES (?, ?, ?, ?, ?, " + SessionTokenRows.NOW_MS + ", " + SessionTokenRows.NOW_MS
                         + " + ?) ON CONFLICT (user_code) DO NOTHING")) {
                     p.setBytes(1, sha256(code));
                     p.setString(2, kind);
@@ -151,7 +154,7 @@ public final class Launchers {
             Pending pending;
             int looks;
             try (PreparedStatement p = c.prepareStatement("UPDATE launcher_grants SET looks = looks + 1 WHERE user_code = ? AND user_id IS NULL"
-                    + " AND expires_ms > " + LoginTokenRows.NOW_MS + " RETURNING label, ip, " + LoginTokenRows.NOW_MS + " - created_ms, looks")) {
+                    + " AND expires_ms > " + SessionTokenRows.NOW_MS + " RETURNING label, ip, " + SessionTokenRows.NOW_MS + " - created_ms, looks")) {
                 p.setString(1, code);
                 try (ResultSet rs = p.executeQuery()) {
                     if (!rs.next()) {
@@ -193,7 +196,7 @@ public final class Launchers {
         Misses m = miss(user, clock.getAsLong());
         int denied = db.tx(c -> {
             try (PreparedStatement p = c.prepareStatement("UPDATE launcher_grants SET denied = true, user_id = ? WHERE user_code = ?"
-                    + " AND user_id IS NULL AND expires_ms > " + LoginTokenRows.NOW_MS)) {
+                    + " AND user_id IS NULL AND expires_ms > " + SessionTokenRows.NOW_MS)) {
                 p.setLong(1, user);
                 p.setString(2, code);
                 return p.executeUpdate();
@@ -254,8 +257,8 @@ public final class Launchers {
             boolean early;
             String kind;
             boolean denied;
-            try (PreparedStatement p = c.prepareStatement("SELECT user_id, label, polled_ms > " + LoginTokenRows.NOW_MS + " - ?, kind,"
-                    + " denied FROM launcher_grants WHERE code_hash = ? AND expires_ms > " + LoginTokenRows.NOW_MS + " FOR UPDATE")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT user_id, label, polled_ms > " + SessionTokenRows.NOW_MS + " - ?, kind,"
+                    + " denied FROM launcher_grants WHERE code_hash = ? AND expires_ms > " + SessionTokenRows.NOW_MS + " FOR UPDATE")) {
                 p.setLong(1, intervalMs);
                 p.setBytes(2, hash);
                 try (ResultSet rs = p.executeQuery()) {
@@ -269,7 +272,7 @@ public final class Launchers {
                     denied = rs.getBoolean(5);
                 }
             }
-            try (PreparedStatement p = c.prepareStatement("UPDATE launcher_grants SET polled_ms = " + LoginTokenRows.NOW_MS
+            try (PreparedStatement p = c.prepareStatement("UPDATE launcher_grants SET polled_ms = " + SessionTokenRows.NOW_MS
                     + " WHERE code_hash = ?")) {
                 p.setBytes(1, hash);
                 p.executeUpdate();
@@ -287,8 +290,8 @@ public final class Launchers {
             if (banned(c, user, now)) {
                 return new Poll.Expired();
             }
-            LoginTokenRows.Minted m = LoginTokenRows.mintSession(c, user, kind, label, ip, idleMs);
-            return new Poll.Approved(new SignedIn(m.id(), label, m.token()));
+            SessionTokenRows.Minted m = SessionTokenRows.mintSession(c, user, kind, label, ip, idleMs);
+            return new Poll.Approved(new SignedIn(m.handle(), label, m.token()));
         });
     }
 
@@ -297,18 +300,18 @@ public final class Launchers {
      * token of no launcher's or runner's session, and for one lapsed.
      */
     public Resolved resolve(String token, String ip) {
-        if (token == null || !LoginTokens.shaped(token)) {
+        if (token == null || !SessionTokens.shaped(token)) {
             return null;
         }
-        byte[] hash = LoginTokens.digest(token);
+        byte[] hash = SessionTokens.digest(token);
         return db.tx(c -> {
-            try (PreparedStatement p = c.prepareStatement("UPDATE login_tokens SET last_used_ms = " + LoginTokenRows.NOW_MS
-                    + ", last_ip = ?, expires_ms = " + LoginTokenRows.NOW_MS + " + idle_ms WHERE token_hash = ? AND kind IN ('launcher',"
-                    + " 'runner') AND expires_ms > " + LoginTokenRows.NOW_MS + " RETURNING id, user_id, kind, label")) {
+            try (PreparedStatement p = c.prepareStatement("UPDATE session_tokens SET last_used_ms = " + SessionTokenRows.NOW_MS
+                    + ", last_ip = ?, expires_ms = " + SessionTokenRows.NOW_MS + " + idle_ms WHERE token_hash = ? AND kind IN ('launcher',"
+                    + " 'runner') AND expires_ms > " + SessionTokenRows.NOW_MS + " RETURNING handle, user_id, kind, label")) {
                 p.setString(1, ip == null ? "" : ip);
                 p.setBytes(2, hash);
                 try (ResultSet rs = p.executeQuery()) {
-                    return rs.next() ? new Resolved(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4)) : null;
+                    return rs.next() ? new Resolved(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getString(4)) : null;
                 }
             }
         });
@@ -319,13 +322,13 @@ public final class Launchers {
         return db.snapshot(c -> {
             List<Session> out = new ArrayList<>();
             // A lapsed one still in use is listed, so it can be revoked: keepOpen leaves none, but a world out of reach may.
-            try (PreparedStatement p = c.prepareStatement("SELECT id, kind, label, created_ms, last_used_ms, last_ip FROM login_tokens t"
-                    + " WHERE user_id = ? AND kind IN ('launcher', 'runner') AND (expires_ms > " + LoginTokenRows.NOW_MS + " OR "
-                    + LoginTokenRows.IN_USE + ") ORDER BY last_used_ms DESC, id DESC")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT handle, kind, label, created_ms, last_used_ms, last_ip FROM session_tokens t"
+                    + " WHERE user_id = ? AND kind IN ('launcher', 'runner') AND (expires_ms > " + SessionTokenRows.NOW_MS + " OR "
+                    + SessionTokenRows.IN_USE + ") ORDER BY last_used_ms DESC, id DESC")) {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
                     while (rs.next()) {
-                        out.add(new Session(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getLong(5), rs.getString(6)));
+                        out.add(new Session(rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getLong(5), rs.getString(6)));
                     }
                 }
             }
@@ -334,18 +337,18 @@ public final class Launchers {
     }
 
     /**
-     * Session {@code id} of user {@code user} revoked, and the characters it logged in kicked where they play; false for
-     * none of theirs.
+     * The session of handle {@code handle} of user {@code user} revoked, and the characters it logged in kicked where they
+     * play; false for none of theirs.
      */
-    public boolean revoke(long user, long id) {
+    public boolean revoke(long user, String handle) {
         List<String> kicked = db.tx(c -> {
-            List<String> opened = LoginTokenRows.openedBy(c, "t.id = ? AND t.user_id = ? AND t.kind IN ('launcher', 'runner')", p -> {
-                p.setLong(1, id);
+            List<String> opened = SessionTokenRows.openedBy(c, "t.handle = ? AND t.user_id = ? AND t.kind IN ('launcher', 'runner')", p -> {
+                p.setString(1, handle);
                 p.setLong(2, user);
             });
-            try (PreparedStatement p = c.prepareStatement("DELETE FROM login_tokens WHERE id = ? AND user_id = ? AND kind IN"
+            try (PreparedStatement p = c.prepareStatement("DELETE FROM session_tokens WHERE handle = ? AND user_id = ? AND kind IN"
                     + " ('launcher', 'runner')")) {
-                p.setLong(1, id);
+                p.setString(1, handle);
                 p.setLong(2, user);
                 return p.executeUpdate() > 0 ? opened : null;
             }
@@ -390,10 +393,10 @@ public final class Launchers {
 
     /** The approvals lapsed deleted, and the launcher's and runners' sessions lapsed and in use nowhere. */
     private static void lapse(Connection c) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("DELETE FROM launcher_grants WHERE expires_ms <= " + LoginTokenRows.NOW_MS)) {
+        try (PreparedStatement p = c.prepareStatement("DELETE FROM launcher_grants WHERE expires_ms <= " + SessionTokenRows.NOW_MS)) {
             p.executeUpdate();
         }
-        LoginTokenRows.sweep(c);
+        SessionTokenRows.sweep(c);
     }
 
     private static boolean banned(Connection c, long user, long now) throws SQLException {

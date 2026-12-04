@@ -200,7 +200,7 @@ class AccountsOnRunningWorldsTest {
         try (Writer w = Files.newBufferedWriter(config)) {
             Deployed.properties(url, root, dir, 1).store(w, "the deployment the tools change");
         }
-        String session = "FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = 'dave')";
+        String session = "FROM game_sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = 'dave')";
         Properties user = new Properties();
         user.setProperty("user", "postgres");
         try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1))) {
@@ -277,7 +277,7 @@ class AccountsOnRunningWorldsTest {
         try (Writer w = Files.newBufferedWriter(config)) {
             Deployed.properties(url, root, dir, 1).store(w, "the deployment the tools change");
         }
-        String session = "FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = 'dave')";
+        String session = "FROM game_sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = 'dave')";
         Properties user = new Properties();
         user.setProperty("user", "postgres");
         try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1))) {
@@ -393,7 +393,7 @@ class AccountsOnRunningWorldsTest {
                 assertEquals(0, made.code(), made.err());
                 assertTrue(dave.logOut(Duration.ofSeconds(20)), "dave logged out");
             }
-            until(() -> Pg.one(url, "SELECT count(*) FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'dave'"
+            until(() -> Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'dave'"
                     + " AND s.world IS NULL") == 1, "dave's session freed");
             int answer = Client.ACCOUNT_LOGGEDIN;
             for (int tries = 0; tries < 50 && answer == Client.ACCOUNT_LOGGEDIN; tries++) {

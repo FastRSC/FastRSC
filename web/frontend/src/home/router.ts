@@ -11,7 +11,7 @@ export type Route =
     | {page: "lastWorlds"}
     | {page: "play"; world: number}
     | {page: "client"}
-    | {page: "characters"; id: number | null}
+    | {page: "characters"; realm: string | null; name: string | null}
     | {page: "account"}
     | {page: "login"}
     | {page: "hiscores"; realm: string | null}
@@ -21,18 +21,27 @@ export type Route =
     | {page: "info"; path: "/faq" | "/rules"}
     | {page: "staff"; staff: StaffRoute};
 
-/** A staff page: the search, a player by an account's name or by the user's id, the staff rows, the IP bans and mutes. */
+/**
+ * A staff page: a player by an account's name or its user's handle, a realm's characters (`/staff` too, whose address
+ * the page moves to `/staff/characters`), the logins, the staff rows, the IP bans and mutes.
+ */
 export type StaffRoute =
-    {view: "search"} | {view: "player"; account: string} | {view: "user"; id: number} | {view: "audit"} | {view: "ips"};
+    | {view: "player"; account: string}
+    | {view: "user"; user: string}
+    | {view: "characters"}
+    | {view: "logins"}
+    | {view: "audit"}
+    | {view: "ips"};
 
 function parseStaff(rest: string): StaffRoute | null {
-    if (rest === "" || rest === "/") return {view: "search"};
+    if (rest === "" || rest === "/" || rest === "/characters" || rest === "/characters/") return {view: "characters"};
+    if (rest === "/logins" || rest === "/logins/") return {view: "logins"};
     if (rest === "/audit" || rest === "/audit/") return {view: "audit"};
     if (rest === "/ips" || rest === "/ips/") return {view: "ips"};
     const m = /^\/(p|u)\/([^/]+)\/?$/.exec(rest);
     if (!m) return null;
     if (m[1] === "p") return {view: "player", account: decodeURIComponent(m[2])};
-    return /^\d+$/.test(m[2]) ? {view: "user", id: Number(m[2])} : null;
+    return /^[0-9a-z]+$/.test(m[2]) ? {view: "user", user: m[2]} : null;
 }
 
 export function parse(path: string): Route {
@@ -43,12 +52,14 @@ export function parse(path: string): Route {
         return staff ? {page: "staff", staff} : {page: "home"};
     }
     if (path === "/link") return {page: "link"};
+    const named = /^\/characters\/([^/]+)\/([^/]+)\/?$/.exec(path);
+    if (named) return {page: "characters", realm: decodeURIComponent(named[1]), name: decodeURIComponent(named[2])};
     const m = /^\/(worlds|play|characters|account|login|hiscores|news|welcome)(?:\/([^/]+))?\/?$/.exec(path);
     if (!m) return {page: "home"};
     const [, page, arg] = m;
     if (page === "worlds") return arg ? {page: "worlds", realm: decodeURIComponent(arg)} : {page: "lastWorlds"};
     if (page === "play" && arg && /^\d+$/.test(arg)) return {page: "play", world: Number(arg)};
-    if (page === "characters") return {page: "characters", id: arg && /^\d+$/.test(arg) ? Number(arg) : null};
+    if (page === "characters") return {page: "characters", realm: null, name: null};
     if (page === "account" && !arg) return {page: "account"};
     if (page === "login" && !arg) return {page: "login"};
     if (page === "hiscores") return {page: "hiscores", realm: arg ? decodeURIComponent(arg) : null};

@@ -375,7 +375,7 @@ class RandomKillTest {
             this.url = pg.fresh("kill" + number);
             String[] names = KINDS.stream().flatMap(k -> Stream.concat(k.one().stream(), k.two().stream())).distinct().toArray(String[]::new);
             Deployed.accountsOf(url, Deployed.dataRoot(), KilledWorld.CABBAGE.conf(), KilledWorld.CABBAGE.realm(), names);
-            Pg.exec(url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'cabbage'");
+            Pg.exec(url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'kimchi'");
             // One sleep a transaction, at its commit, wherever a character is written.
             Pg.exec(url, "CREATE FUNCTION slow() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN"
                     + " IF coalesce(current_setting('kill.slept', true), '') = '' THEN"

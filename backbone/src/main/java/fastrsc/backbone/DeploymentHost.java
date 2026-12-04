@@ -34,6 +34,8 @@ public final class DeploymentHost implements WorldHost {
     private WordLists wordLists;
     /** The world conf's {@code want_clans}: a world that has clans follows the deployment's. */
     private boolean clans;
+    /** The JVM's bot transports, which its worlds share; null for the world's own. */
+    private fastrsc.server.net.BotTransport.Shared botTransports;
 
     /**
      * @param lanes how many of the world's transactions of writes run at once
@@ -47,6 +49,17 @@ public final class DeploymentHost implements WorldHost {
 
     public WorldNode node() {
         return node;
+    }
+
+    /** The bot transports the JVM's worlds share (docs/launcher-tunnel.md §6), set before the world boots. */
+    public DeploymentHost botTransports(fastrsc.server.net.BotTransport.Shared shared) {
+        this.botTransports = shared;
+        return this;
+    }
+
+    @Override
+    public fastrsc.server.net.BotTransport.Shared botTransports() {
+        return botTransports;
     }
 
     /** The world's backbone, once it has booted: a host stepping worlds in lockstep flushes and catches it up. */

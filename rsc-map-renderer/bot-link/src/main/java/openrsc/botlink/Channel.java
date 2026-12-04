@@ -11,20 +11,30 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * One character on a link, from its OPENED OK on: the family's stream after the login answer, both ways. Its input
- * reads what the server sent, blocking, and ends (-1) when the channel ends. Its output is held until {@code flush},
- * which hands it to the link; the link sends it with the other channels' when the server's next batch arrives or a few
- * ms later. Thread-safe.
+ * One character on a link, from its OPENED OK on: the family's stream after the login answer, both ways. A stream
+ * channel's input reads what the server sent, blocking, and ends (-1) when the channel ends; a raw channel hands it to
+ * its {@link Receiver} instead, and has no input. What is written ({@link #out} then {@code flush}, or {@link #send}) is
+ * held until the server's next batch arrives or a few ms later, then sent with the other channels'. Thread-safe.
  */
 public final class Channel {
+
+    /**
+     * Where a raw channel's bytes go, on the link's reader thread, in order, as they arrive: pieces of the family's
+     * stream, cut anywhere. It must not block: every channel of the link waits for it. The array is the receiver's.
+     */
+    @FunctionalInterface
+    public interface Receiver {
+        void data(byte[] b, int off, int n);
+    }
 
     /** Why a channel ended. */
     public enum End {
         /** The server closed it: a logout, a kick, a refused packet. */
         CLOSED_BY_SERVER,
-        /** The server answered this side's {@link #close}. */
+        /** This side closed it: the server answered its {@link #close}, or its link was closed. */
         CLOSED,
         /** The server closed it under the link's rules. */
         LINK_RULES,
@@ -38,6 +48,7 @@ public final class Channel {
     private final int id;
     private final String username;
     private final int code;
+    private final @Nullable Receiver receiver;
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition readable = lock.newCondition();
     private final ArrayDeque<byte[]> chunks = new ArrayDeque<>();
@@ -53,11 +64,12 @@ public final class Channel {
     private final InputStream in = new In();
     private final OutputStream out = new Out();
 
-    Channel(BotLink link, int id, String username, int code) {
+    Channel(BotLink link, int id, String username, int code, @Nullable Receiver receiver) {
         this.link = link;
         this.id = id;
         this.username = username;
         this.code = code;
+        this.receiver = receiver;
     }
 
     public int id() {
@@ -77,8 +89,30 @@ public final class Channel {
         return link;
     }
 
+    /** @throws IllegalStateException on a raw channel, whose bytes go to its receiver */
     public InputStream in() {
+        if (receiver != null) {
+            throw new IllegalStateException("channel " + id + " is raw: its bytes go to its receiver");
+        }
         return in;
+    }
+
+    /** Whether the server's bytes go to a {@link Receiver} rather than {@link #in}. */
+    public boolean raw() {
+        return receiver != null;
+    }
+
+    /**
+     * Writes {@code n} bytes of {@code b} and flushes them, as {@code out().write} then {@code flush}.
+     *
+     * @throws IOException once the channel has ended or {@link #close} was called
+     */
+    public void send(byte[] b, int off, int n) throws IOException {
+        synchronized (pending) {
+            refuseIfClosed();
+            pending.write(b, off, n);
+        }
+        link.dirty(this);
     }
 
     public OutputStream out() {
@@ -104,16 +138,30 @@ public final class Channel {
      * time. To leave at once, send the game's logout packet first.
      */
     public void close() {
+        if (markClosing()) {
+            link.closeChannel(this);
+        }
+    }
+
+    /** Marks the channel closing; false when it already was, its CLOSE sent. */
+    boolean markClosing() {
         synchronized (pending) {
             if (closing) {
-                return;
+                return false;
             }
             closing = true;
+            return true;
         }
-        link.closeChannel(this);
     }
 
     void received(byte[] data) {
+        Receiver r = receiver;
+        if (r != null) {
+            if (!ended.isDone() && data.length > 0) {
+                r.data(data, 0, data.length);
+            }
+            return;
+        }
         lock.lock();
         try {
             if (!eof && data.length > 0) {
@@ -134,6 +182,16 @@ public final class Channel {
             lock.unlock();
         }
         ended.complete(why);
+    }
+
+    /** Bytes after CLOSE would reach the server on an id it has let go, which it answers by ending the link. */
+    private void refuseIfClosed() throws IOException {
+        if (ended.isDone()) {
+            throw new IOException("channel " + id + " (" + username + ") ended: " + ended.getNow(null));
+        }
+        if (closing) {
+            throw new IOException("channel " + id + " (" + username + ") closed");
+        }
     }
 
     /** The bytes written since the last take, cleared; empty when none. */
@@ -231,16 +289,6 @@ public final class Channel {
                 refuseIfClosed();
             }
             link.dirty(Channel.this);
-        }
-
-        /** Bytes after CLOSE would reach the server on an id it has let go, which it answers by ending the link. */
-        private void refuseIfClosed() throws IOException {
-            if (ended.isDone()) {
-                throw new IOException("channel " + id + " (" + username + ") ended: " + ended.getNow(null));
-            }
-            if (closing) {
-                throw new IOException("channel " + id + " (" + username + ") closed");
-            }
         }
 
         @Override

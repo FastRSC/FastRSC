@@ -1,6 +1,6 @@
 # One realm's JVM: the worlds /etc/fastrsc/<realm>.properties lists (docs/deploy.md).
 #   install -m 644 fastrsc@.service /etc/systemd/system/
-#   systemctl enable --now fastrsc@authentic fastrsc@cabbage
+#   systemctl enable --now fastrsc@radium fastrsc@kimchi
 # /etc/fastrsc/<realm>.env may set FASTRSC_HEAP and FASTRSC_JVM_EXTRA for one realm.
 
 [Unit]

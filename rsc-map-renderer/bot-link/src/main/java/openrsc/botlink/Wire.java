@@ -5,23 +5,23 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The fastrsc bot transport's wire, version 1: a preamble, then frames of a varint head, a varint length and that many
+ * The fastrsc bot transport's wire, protocol 2: a preamble, then frames of a varint head, a varint length and that many
  * bytes. An even head is DATA for channel {@code head >> 1}; an odd head a control frame of type {@code head >> 1}.
  */
 public final class Wire {
 
     private Wire() {}
 
-    private static final byte[] PREAMBLE = {'F', 'R', 'B', 'T', 1};
+    public static final int PROTOCOL = 2;
+
+    private static final byte[] PREAMBLE = {'F', 'R', 'B', 'T', PROTOCOL};
 
     /** What a client sends first: {@code F R B T} and the protocol version. */
     public static byte[] preamble() {
         return PREAMBLE.clone();
     }
 
-    public static final int PROTOCOL = 1;
-
-    /** The WebSocket subprotocol a link asks for. */
+    /** The WebSocket subprotocol a link asks for: it names the transport, not its protocol, which the preamble does. */
     public static final String SUBPROTOCOL = "fastrsc-bot.1";
 
     /** The most one frame's payload may hold unless WELCOME says otherwise. */
@@ -54,8 +54,17 @@ public final class Wire {
     public static final int CLOSED_LINK_RULES = 2;
     public static final int CLOSED_TAKEN_OVER = 3;
 
+    /** ERROR's code for a link whose preamble names a protocol the server does not speak. */
+    public static final int ERROR_UNSUPPORTED = 2;
+
+    /** ERROR's code for a malformed frame, DATA on a channel not open, or a second OPEN of an open id. */
+    public static final int ERROR_PROTOCOL = 3;
+
     /** ERROR's code for a link from a remote host whose HELLO offered no zstd. */
     public static final int ERROR_COMPRESSION_REQUIRED = 10;
+
+    /** ERROR's code for a session token unknown, lapsed or revoked, at HELLO or since. */
+    public static final int ERROR_SESSION_REJECTED = 11;
 
     /** A frame builder; not thread-safe. */
     public static final class Out {

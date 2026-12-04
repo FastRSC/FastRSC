@@ -29,7 +29,7 @@
         <script>
             // The client (clients/java/browser's BrowserMain) reads window.OPENRSC and fills this frame with its canvas. The
             // world comes from the settings by its number alone: a path is a WebSocket on this page's own origin. With a
-            // character (its id), a signed-in user's client logs in as it with a login token the website mints now; the
+            // character (its account's name; the world's realm is its realm), a signed-in user's client logs in as it with a login token the website mints now; the
             // token is held by the client alone, never in a URL or the page's storage. Without one, or for a viewer the
             // website mints none for, the client's own login. After a logout the client asks for a new token with
             // OPENRSC.relogin(callback): callback(account, token), both "" when none is minted; signed out of the website,
@@ -49,10 +49,10 @@
                 }
                 var q = new URLSearchParams(location.search);
                 var wanted = Number(q.get("world"));
-                var character = Number(q.get("character"));
+                var character = q.get("character") || "";
                 // {account, token}; null when none is minted, "out" when the website has no session.
                 function login() {
-                    if (!(character > 0)) return Promise.resolve(null);
+                    if (character === "") return Promise.resolve(null);
                     return fetch("/api/play/token", {
                         method: "POST",
                         headers: {"Content-Type": "application/json"},

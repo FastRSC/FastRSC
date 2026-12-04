@@ -8,16 +8,16 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The feed's binary frames, rsc-map-renderer's {@code WorldWire} format 7 (docs/2026-11-24-world-map.md §6, the binary
- * protocol): a world's rows of {@link WorldFeed#COLUMNS} and each sample's changes to them. On the feed's stream each
- * frame follows its length as a varint.
+ * The feed's binary frames, rsc-map-renderer's {@code WorldWire} of its one format, {@link #FORMAT}
+ * (docs/2026-11-24-world-map.md §6, the binary protocol): a world's rows of {@link WorldFeed#COLUMNS} and each sample's
+ * changes to them. On the feed's stream each frame follows its length as a varint.
  *
  * <p>A frame starts with its kind: {@link #HELLO} (the format, the world, its realm and name, the interval, the game
  * tick's length in ms) or {@link #TICK}: its flags (1 full), the tick, a section each of players, NPCs and ground items,
  * then the chat, then the teleport bubbles ({@link #bubbles}), then the ticks' times and the memory ({@link #ticks}),
- * then, format 7 on, a section each of the {@code objects} and {@code walls} classes: the scenery and boundaries that
- * differ from the world's boot, keyed by {@link WorldFeed#objectKey}, an id of -1 the booted object gone; their ids,
- * a full record's and a patch's, are {@link Buf#nint}s, where every other class's are varints. A
+ * then a section each of the {@code objects} and {@code walls} classes: the scenery and boundaries that differ from the
+ * world's boot, keyed by {@link WorldFeed#objectKey}, an id of -1 the booted object gone; their ids, a full record's and
+ * a patch's, are {@link Buf#nint}s, where every other class's are varints. A
  * section is the rows gone, the full records (rows new or replacing another mob's), the steps and the patch records. A
  * row the reader holds is named by its rank among the keys it held before the frame, ascending from 0; a full record's
  * row by its key. Each list is in ascending order, each rank or key as its gap from the last. The steps are the rows
@@ -27,36 +27,27 @@ import java.util.Objects;
  * none, 1 to 8 one step in direction {@code m - 1}, which also turns the row's {@code dir} to it, 9 the place as two
  * varints), bit 4 {@code dir}, bit 5 {@code hp}, bit 6 a hit this tick, bit 7 a mask of the other columns; a full
  * record is the row's id and a patch record against an empty row. A chat line that is its speaker's line over the head
- * this tick says so, and the speaker's record leaves the line out. A chat line whose players sent it are known
- * ({@link #CHAT_HEARD}, format 6) ends with their count and their keys, ascending, each as its gap from the last.
+ * this tick says so, and the speaker's record leaves the line out. A chat line sent to any player ({@link #CHAT_HEARD})
+ * ends with their count and their keys, ascending, each as its gap from the last; one without was sent to none.
  *
- * <p>{@link #DETAILS}, sent only to a reader that watches players ({@code PUT /v1/feed/watch}), so a reader of the
- * format that never asks never meets one: the tick, the count of records, then each: the player's key, its name (0 for
- * none: the player gone from the world; else {@code 2(n + 1)} and {@code n} bytes of UTF-8), and with a name the
- * inventory's count and each item's id, amount and bits (1 a bank note, 2 wielded), then the bank's the same. In
- * format 8 a record with a name has, before its lists, the bits of those that follow ({@link #DETAIL_INV},
- * {@link #DETAIL_BANK}); one left out is as the reader's last record of the player left it. A reader is sent both of a
- * player it has just begun to watch, and after a full snapshot.
+ * <p>{@link #DETAILS}, sent only to a reader that watches players ({@code PUT /v1/feed/watch}), so a reader that never
+ * asks never meets one: the tick, the count of records, then each: the player's key, its name (0 for none: the player
+ * gone from the world; else {@code 2(n + 1)} and {@code n} bytes of UTF-8), and with a name the bits of the lists that
+ * follow ({@link #DETAIL_INV}, {@link #DETAIL_BANK}), then the inventory's count and each item's id, amount and bits (1
+ * a bank note, 2 wielded), then the bank's the same. A list left out is as the reader's last record of the player left
+ * it. A reader is sent both of a player it has just begun to watch, and after a full snapshot.
  */
 final class FeedWire {
 
     private FeedWire() {}
 
+    /** The format the hello names: {@code WorldWire.FORMAT}, which a reader of any other refuses. */
     static final int FORMAT = 8;
-    /** Format 8's tick frames, whose details records carry both lists always ({@code ?wire=7}). */
-    static final int FORMAT_SCENERY = 7;
-    /** Format 7 without the scenery's sections, for a reader that asks for 6 ({@code ?wire=6}). */
-    static final int FORMAT_CHAT = 6;
-    /**
-     * The format a binary reader is sent unless it asks for a later one ({@code ?wire=6} to {@code ?wire=8}): format 6
-     * without the players each chat line was sent to, which a reader of 5 refuses to read past.
-     */
-    static final int FORMAT_UNASKED = 5;
     static final int HELLO = 1;
     static final int TICK = 2;
     /** A frame of watched players' inventories and banks; 3 is the browser's deflated frame, which a feed never sends. */
     static final int DETAILS = 4;
-    /** A format 8 details record's bits: its inventory follows, its bank follows. */
+    /** A details record's bits: its inventory follows, its bank follows. */
     static final int DETAIL_INV = 1;
     static final int DETAIL_BANK = 2;
     static final int DETAIL_BOTH = DETAIL_INV | DETAIL_BANK;
@@ -81,14 +72,14 @@ final class FeedWire {
     private static final int EXT_BUBBLE = 8;
     private static final int EXT_FLAGS = 9;
     private static final int EXT_AMOUNT = 10;
-    /** A player's worn items, format 3 on: {@code n + 1} (0 for null), then {@code n} entries of slot, id and amount. */
+    /** A player's worn items: {@code n + 1} (0 for null), then {@code n} entries of slot, id and amount. */
     private static final int EXT_WORN = 11;
 
     static final List<String> CHAT_KINDS = List.of(FeedTick.PUBLIC, FeedTick.PRIVATE, FeedTick.CLAN, FeedTick.GLOBAL);
     /** A chat line's head: its kind in bits 0 and 1, then these. */
     static final int CHAT_FROM_SPEAKER = 1 << 2;
     static final int CHAT_OVERHEAD = 1 << 3;
-    /** The players whose game clients were sent the line follow it: format 6. */
+    /** The players whose game clients were sent the line follow it; without it, none was. */
     static final int CHAT_HEARD = 1 << 5;
 
     private static final Object[] EMPTY = new Object[WorldFeed.WIDTH];
@@ -144,28 +135,6 @@ final class FeedWire {
             System.arraycopy(utf8, 0, b, n, utf8.length);
             n += utf8.length;
             table.put(s, strings++);
-        }
-
-        /** A buffer holding frame {@code framed}'s bytes, after its length, to write on. */
-        static Buf of(byte[] framed) {
-            int at = 0;
-            while ((framed[at] & 0x80) != 0) {
-                at++;
-            }
-            Buf c = new Buf();
-            c.b = Arrays.copyOfRange(framed, at + 1, Math.max(framed.length, at + 1 + 16));
-            c.n = framed.length - at - 1;
-            return c;
-        }
-
-        /** A buffer holding what this one holds, written on apart from it. */
-        Buf copy() {
-            Buf c = new Buf();
-            c.b = Arrays.copyOf(b, Math.max(b.length, 16));
-            c.n = n;
-            c.table.putAll(table);
-            c.strings = strings;
-            return c;
         }
 
         void newSection() {
@@ -283,10 +252,10 @@ final class FeedWire {
         }
     }
 
-    static byte[] hello(WorldFeed.Identity id, int tickMs, int format) {
+    static byte[] hello(WorldFeed.Identity id, int tickMs) {
         Buf out = new Buf();
         out.u8(HELLO);
-        out.uvarint(format);
+        out.uvarint(FORMAT);
         out.uvarint(id.world());
         out.nstring(id.realm());
         out.nstring(id.name());
@@ -295,8 +264,8 @@ final class FeedWire {
         return out.framed();
     }
 
-    /** A {@link #DETAILS} frame of {@code records} at {@code tick} in {@code format}, after its length. */
-    static byte[] details(long tick, List<WorldFeed.Details> records, int format) {
+    /** A {@link #DETAILS} frame of {@code records} at {@code tick}, after its length. */
+    static byte[] details(long tick, List<WorldFeed.Details> records) {
         Buf out = new Buf();
         out.u8(DETAILS);
         out.uvarint(tick);
@@ -312,10 +281,8 @@ final class FeedWire {
             for (byte c : utf8) {
                 out.u8(c);
             }
-            int lists = format >= FORMAT ? d.lists() : DETAIL_BOTH;
-            if (format >= FORMAT) {
-                out.uvarint(lists);
-            }
+            int lists = d.lists();
+            out.uvarint(lists);
             for (int list = DETAIL_INV; list <= DETAIL_BANK; list <<= 1) {
                 if ((lists & list) == 0) {
                     continue;
@@ -347,7 +314,7 @@ final class FeedWire {
 
     /**
      * {@link #section(Buf, WorldFeed.Delta, long, Keys, boolean[])}, a row's id written as {@link Buf#nint} when
-     * {@code signedIds} (format 7's scenery classes, whose id -1 is a booted object gone), else as a varint.
+     * {@code signedIds} (the scenery classes, whose id -1 is a booted object gone), else as a varint.
      */
     static void section(Buf out, WorldFeed.Delta d, long tick, Keys held, boolean[] overhead, boolean signedIds) {
         out.newSection();
@@ -524,15 +491,6 @@ final class FeedWire {
         return heads;
     }
 
-    /** {@code heads} without {@link #CHAT_HEARD}, for a reader of {@link #FORMAT_UNASKED}. */
-    static int[] unheard(int[] heads) {
-        int[] out = heads.clone();
-        for (int c = 0; c < out.length; c++) {
-            out[c] &= ~CHAT_HEARD;
-        }
-        return out;
-    }
-
     /** The sample's chat lines, unnumbered, each led by its head from {@link #chatHeads}. */
     static void chat(Buf out, FeedTick t, int[] heads) {
         out.newSection();
@@ -563,7 +521,7 @@ final class FeedWire {
     }
 
     /**
-     * The sample's teleport bubbles, format 4 on: their count, then each one's six varints: its tile, its kind (0 a
+     * The sample's teleport bubbles: their count, then each one's six varints: its tile, its kind (0 a
      * teleport, 1 a telegrab), its flags ({@link FeedTick#B_FLAGS}) and the tile of the player it gives away.
      */
     static void bubbles(Buf out, FeedTick t) {
@@ -574,7 +532,7 @@ final class FeedWire {
     }
 
     /**
-     * The sample's live ticks timed and memory read, format 5 on. The ticks' count, then each one's five varints: its tick
+     * The sample's live ticks timed and memory read. The ticks' count, then each one's five varints: its tick
      * as the frame's less it, its time on the game thread and how late it started, in µs, the KiB the game thread
      * allocated in it plus one (0 unknown), and the players online plus one (0 unknown). Then the memory records' count,
      * and each one's six varints: its tick as the frame's less it, the heap used and committed in KiB, the collections and

@@ -1,7 +1,7 @@
 // Plutonium (clients/plutonium), a headless bot in Go: `:clients:plutonium:plutonium` builds it with the Go toolchain
 // (`go build`, its modules fetched by Go) into build/plutonium, beside the data, ids, scripts and settings it reads from
 // its folder. `:clients:plutonium:dist` builds it for each system the launcher installs it on (Go cross-builds, no cgo)
-// into build/dist/plutonium-<system>.zip, the release's assets. It needs Go 1.23 or later, which this build does not
+// into build/dist/plutonium-<system>.zip, the release's assets. It needs Go 1.21 or later, which this build does not
 // provide; apart from `assemble` for that reason.
 plugins {
     base
@@ -10,12 +10,11 @@ plugins {
 val plutonium = layout.projectDirectory.dir("../../plutonium")
 val out = layout.buildDirectory.dir("plutonium")
 
-/** What Plutonium reads beside its binary, and the notices that go with it. */
+/** What Plutonium reads beside its binary, and its licence. */
 fun CopySpec.plutoniumFiles() {
     from(plutonium) {
         include("data/**", "ids/**", "scripts/**", "accounts/**", "logs/**", "settings.toml", "LICENSE")
     }
-    from(layout.projectDirectory.file("LICENSE-websocket.txt"))
 }
 
 val files = tasks.register<Sync>("plutoniumFiles") {

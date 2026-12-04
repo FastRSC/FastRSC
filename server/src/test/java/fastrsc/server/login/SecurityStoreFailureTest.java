@@ -2,6 +2,7 @@ package fastrsc.server.login;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.server.Handoff;
 import fastrsc.server.TestWorld;
@@ -14,45 +15,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * A security-settings packet whose store call fails: upstream's query throws a {@code GameDatabaseException} out of the
- * handler (SecuritySettingsHandler.java:50, :55, :66, :76, :136, :147, :165), the packet fails
- * (PayloadProcessorManager.java:166-168), and the player is asked to leave once any fight ends, "Malformed packet!"
- * (Player.java:2515-2525). So does a contact detail kept as null, which {@code maxLenString} or {@code email.trim()} throws
- * on (DataConversions.java:198-205, SecuritySettingsHandler.java:151-161). Runs only with {@code -Dfastrsc.dataRoot}.
+ * The security-settings packets answered on the game thread with no store call (the contact details and recovery
+ * questions are not kept, a deliberate deviation (design §2, D-security-details-unkept)): each screen opens, a cancel
+ * sends nothing, and a contact detail of null fails the packet as upstream's {@code maxLenString} throwing on it does
+ * (DataConversions.java:198-205): the player is asked to leave once any fight ends, "Malformed packet!"
+ * (PayloadProcessorManager.java:166-168, Player.java:2515-2525). Runs only with {@code -Dfastrsc.dataRoot}.
  */
 class SecurityStoreFailureTest {
 
-    private static final RuntimeException DOWN = new IllegalStateException("the store is out of reach");
-
-    /** What the store answers each call with: a failure, or the row given. */
+    /** A store every call of which fails the test: none of these packets reaches it. */
     private static final class Store implements CharacterStore {
-        Optional<ContactDetails> details;
-        Optional<Recovery> pending;
-        boolean writesFail;
-
-        @Override
-        public CompletableFuture<Optional<ContactDetails>> contactDetails(String username) {
-            return details == null ? CompletableFuture.failedFuture(DOWN) : CompletableFuture.completedFuture(details);
-        }
-
-        @Override
-        public CompletableFuture<Void> putContactDetails(String username, ContactDetails d, boolean insert) {
-            return writesFail ? CompletableFuture.failedFuture(DOWN) : CompletableFuture.completedFuture(null);
-        }
-
-        @Override
-        public CompletableFuture<Optional<Recovery>> recovery(String username, boolean wanted) {
-            return pending == null ? CompletableFuture.failedFuture(DOWN) : CompletableFuture.completedFuture(pending);
-        }
-
-        @Override
-        public CompletableFuture<Void> cancelRecoveryChange(String username) {
-            return writesFail ? CompletableFuture.failedFuture(DOWN) : CompletableFuture.completedFuture(null);
-        }
 
         @Override
         public CompletableFuture<Optional<CharacterRow>> load(String username) {
@@ -94,38 +69,31 @@ class SecurityStoreFailureTest {
     }
 
     @Test
-    void a_store_failure_in_a_security_packet_asks_the_player_to_leave() throws Exception {
+    void the_security_screens_open_and_a_null_detail_asks_the_player_to_leave() throws Exception {
         GameWorld world = TestWorld.of("uranium.conf");
-        long now = world.wallTime() / 1000;
-        CharacterStore.Recovery recent = new CharacterStore.Recovery(List.of("q", "q", "q", "q", "q"), List.of("a", "a", "a", "a", "a"), now - 86400, "10.0.0.1",
-                null, null);
-        CharacterStore.ContactDetails kept = new CharacterStore.ContactDetails("A Name", "12345", "Land", null, now - 3 * 86400, "10.0.0.1");
-        List<String> cases = new ArrayList<>();
-        // Each case: the store's answers, then the packet; every one leaves its player asked to leave and shown nothing.
-        failing(world, cases, "the details screen's read", s -> {}, (l, p) -> l.detailsScreen(p, () -> cases.add("details screen shown")));
-        failing(world, cases, "the recovery screen's read", s -> {}, (l, p) -> l.recoveryScreen(p, () -> cases.add("recovery screen shown")));
-        failing(world, cases, "the cancel's read", s -> {}, (l, p) -> l.cancelRecoveryChange(p));
-        failing(world, cases, "the cancel's delete", s -> {
-            s.pending = Optional.of(recent);
-            s.writesFail = true;
-        }, (l, p) -> l.cancelRecoveryChange(p));
-        failing(world, cases, "the details' read", s -> {}, (l, p) -> l.setDetails(p, new String[] {"A Name", "12345", "Land", ""}));
-        failing(world, cases, "the details' insert", s -> {
-            s.details = Optional.empty();
-            s.writesFail = true;
-        }, (l, p) -> l.setDetails(p, new String[] {"A Name", "12345", "Land", ""}));
-        failing(world, cases, "a kept email of null", s -> s.details = Optional.of(kept),
-                (l, p) -> l.setDetails(p, new String[] {"A Name", "12345", "Land", ""}));
-        assertEquals(List.of(), cases);
+        List<String> shown = new ArrayList<>();
+        Player details = handled(world, (l, p) -> l.detailsScreen(p, () -> shown.add("details")));
+        Player recovery = handled(world, (l, p) -> l.recoveryScreen(p, () -> shown.add("recovery")));
+        Player cancel = handled(world, Logins::cancelRecoveryChange);
+        assertEquals(List.of("details", "recovery"), shown);
+        for (Player p : List.of(details, recovery, cancel)) {
+            assertFalse(p.unregisterRequested);
+            assertEquals("", new String(p.out.take(), java.nio.charset.StandardCharsets.ISO_8859_1));
+        }
+        Player set = handled(world, (l, p) -> l.setDetails(p, new String[] {"A Name", "12345", "Land", ""}));
+        assertFalse(set.unregisterRequested);
+        assertTrue(new String(set.out.take(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("Your contact details were successfully set!"));
+        Player none = handled(world, (l, p) -> l.setDetails(p, new String[] {null, "12345", "Land", ""}));
+        assertTrue(none.unregisterRequested && none.unregisterForce == Player.Force.WAIT_UNTIL_COMBAT_ENDS, "a null field: the player stays");
+        assertFalse(new String(none.out.take(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("successfully"));
     }
 
     private interface Packet {
         void handle(Logins logins, Player p);
     }
 
-    private static void failing(GameWorld world, List<String> wrong, String what, Consumer<Store> answers, Packet packet) {
+    private static Player handled(GameWorld world, Packet packet) {
         Store store = new Store();
-        answers.accept(store);
         Logins logins = new Logins(world, store, Handoff.waiting(world.notBuilt), SkillTable.of(world.config), false, 0, 0, 0,
                 new Logins.OnlineCheck() {
                     @Override
@@ -147,9 +115,6 @@ class SecurityStoreFailureTest {
         Player p = TestWorld.player(world, "security", 1, 120, 648);
         p.loginIp = "10.0.0.1";
         packet.handle(logins, p);
-        if (!p.unregisterRequested || p.unregisterForce != Player.Force.WAIT_UNTIL_COMBAT_ENDS) {
-            wrong.add(what + ": the player stays");
-        }
-        assertFalse(new String(p.out.take(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("successfully"), what);
+        return p;
     }
 }

@@ -63,11 +63,13 @@ class StaffRulesInGameLiveTest {
         }
     }
 
-    /** {@code ::setcache} and {@code ::deletecache} change a mute's key only for the groups the rules give {@code mute}. */
+    /**
+     * The user's mutes and map opt-out are no cache keys: {@code ::setcache} and {@code ::deletecache} of one are refused
+     * for every group, an Admin's too, and {@code ::checkcache} finds none, a deliberate deviation (design §2, D-user-flags).
+     */
     @Test
-    void aMutesCacheKeysAskTheMuteCapability(@TempDir Path dir) throws Exception {
-        try (ContentLiveWorld live = ContentLiveWorld.bootAfter(dir, "uranium.conf", Map.of(),
-                List.of("INSERT INTO staff_rules (capability, min_group) VALUES ('mute', 1)"),
+    void aUserFlagIsNoCacheKey(@TempDir Path dir) throws Exception {
+        try (ContentLiveWorld live = ContentLiveWorld.boot(dir, "uranium.conf", Map.of(),
                 new ContentLiveWorld.Character("boss", 1, 120, 648), new ContentLiveWorld.Character("smod", 2, 120, 649),
                 new ContentLiveWorld.Character("pleb", 10, 120, 644, "10.5.5.5"));
                 ContentLiveWorld.Client boss = live.logIn("boss");
@@ -76,17 +78,27 @@ class StaffRulesInGameLiveTest {
             live.ticks(3);
             String refused = "Can not change that cache value. Use ::mute instead.";
             smod.command("setcache pleb mute_expires -1");
-            ContentLiveWorld.waitFor(() -> smod.text().contains(refused), "::setcache of a mute's key refused");
+            ContentLiveWorld.waitFor(() -> smod.text().contains(refused), "::setcache of a mute refused");
             live.ticks(2);
             smod.command("setcache pleb fishing_trawler 1");
             ContentLiveWorld.waitFor(() -> smod.text().contains("Added fishing_trawler with value 1 to pleb's cache"), "another key changed");
             live.ticks(2);
             boss.command("setcache pleb global_mute -1");
-            ContentLiveWorld.waitFor(() -> boss.text().contains("Added global_mute with value -1 to pleb's cache"), "an Admin holds mute");
+            ContentLiveWorld.waitFor(() -> boss.text().contains(refused), "an Admin's refused too");
             live.ticks(2);
+            boss.command("setcache pleb map_hidden true");
+            ContentLiveWorld.waitFor(() -> boss.text().contains("Can not change that cache value. Use ::mapoptout instead."), "the map's flag");
+            live.ticks(2);
+            live.call(w -> {
+                var p = w.onlinePlayer.apply(fastrsc.server.login.Logins.usernameToHash("pleb"));
+                p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, -1L);
+                return null;
+            });
             smod.command("deletecache pleb global_mute");
-            ContentLiveWorld.waitFor(() -> count(smod.text(), refused) == 2, "::deletecache of a mute's key refused");
-            assertEquals(true, (boolean) live.of("pleb", p -> p.cache.containsKey("global_mute")));
+            ContentLiveWorld.waitFor(() -> count(smod.text(), refused) == 2, "::deletecache of a mute refused");
+            smod.command("checkcache pleb global_mute");
+            ContentLiveWorld.waitFor(() -> smod.text().contains("pleb does not have the cache key global_mute set"), "::checkcache finds none");
+            assertEquals(-1L, (long) live.of("pleb", p -> p.flags.globalMute()), "the mute stands");
         }
     }
 

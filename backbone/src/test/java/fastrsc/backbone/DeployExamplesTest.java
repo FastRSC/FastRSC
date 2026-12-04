@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The example deployment in {@code deploy/} (docs/deploy.md): each realm's JVM file boots its five worlds on the realm's
  * conf, the user's world numbers (1 to 5 and 1001 to 1005), each world named and {@code world_number}ed by its number, both
  * ports unique across the deployment, none turning the auction house off (every world of a realm serves its conf's), a
- * metrics port each; each realm's conf upstream's of the realm; and the importer's file mapping
+ * metrics port each; each realm's conf upstream's for it (Uranium's, Coleslaw's); and the importer's file mapping
  * the user's four source servers onto the two realms with a world of each to shape them, with the tools' keys.
  */
 class DeployExamplesTest {
@@ -52,9 +52,9 @@ class DeployExamplesTest {
     void the_two_realms_boot_ten_worlds_without_a_clash() throws Exception {
         Set<Integer> numbers = new HashSet<>();
         Set<String> ports = new HashSet<>();
-        for (String realm : List.of("authentic", "cabbage")) {
+        for (String realm : List.of("radium", "kimchi")) {
             DeploymentConfig c = read(realm + ".properties");
-            assertEquals(List.of("authentic", "cabbage"), c.realms());
+            assertEquals(List.of("radium", "kimchi"), c.realms());
             assertFalse(c.memoryBus(), "two JVMs share the deployment through Postgres's bus");
             assertEquals(java.util.OptionalInt.of(180), c.gameLogRetentionDays(), realm);
             assertEquals(java.util.OptionalInt.of(365), c.loginHistoryRetentionDays(), realm);
@@ -88,11 +88,11 @@ class DeployExamplesTest {
             Properties p = new Properties();
             p.setProperty("database.url", "jdbc:postgresql://localhost/fastrsc");
             p.setProperty("database.user", "fastrsc");
-            p.setProperty("realms", "authentic");
-            p.setProperty("realm.authentic.data_root", "/srv/fastrsc/server");
-            p.setProperty("realm.authentic.conf", "/etc/fastrsc/authentic.conf");
+            p.setProperty("realms", "radium");
+            p.setProperty("realm.radium.data_root", "/srv/fastrsc/server");
+            p.setProperty("realm.radium.conf", "/etc/fastrsc/radium.conf");
             p.setProperty("world." + n + ".name", String.valueOf(n));
-            p.setProperty("world." + n + ".realm", "authentic");
+            p.setProperty("world." + n + ".realm", "radium");
             if (n >= 1 && n <= DeploymentConfig.MAX_WORLD_NUMBER) {
                 assertEquals(n, DeploymentConfig.of(p, dir).worlds().getFirst().number());
             } else {
@@ -113,12 +113,12 @@ class DeployExamplesTest {
         Properties p = new Properties();
         p.setProperty("database.url", "jdbc:postgresql://localhost/fastrsc");
         p.setProperty("database.user", "fastrsc");
-        p.setProperty("realms", "authentic");
-        p.setProperty("realm.authentic.data_root", "/srv/fastrsc/server");
-        p.setProperty("realm.authentic.conf", "/etc/fastrsc/authentic.conf");
-        p.setProperty("realm.authentic.overrides", "uncapped_experience=true");
+        p.setProperty("realms", "radium");
+        p.setProperty("realm.radium.data_root", "/srv/fastrsc/server");
+        p.setProperty("realm.radium.conf", "/etc/fastrsc/radium.conf");
+        p.setProperty("realm.radium.overrides", "uncapped_experience=true");
         p.setProperty("world.1.name", "One");
-        p.setProperty("world.1.realm", "authentic");
+        p.setProperty("world.1.realm", "radium");
         assertEquals("true", DeploymentConfig.of(p, dir).worlds().getFirst().overrides().get("uncapped_experience"));
         p.setProperty("world.1.overrides", "uncapped_experience=false");
         IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
@@ -135,11 +135,11 @@ class DeployExamplesTest {
         Properties p = new Properties();
         p.setProperty("database.url", "jdbc:postgresql://localhost/fastrsc");
         p.setProperty("database.user", "fastrsc");
-        p.setProperty("realms", "authentic");
-        p.setProperty("realm.authentic.data_root", "/srv/fastrsc/server");
-        p.setProperty("realm.authentic.conf", "/etc/fastrsc/authentic.conf");
+        p.setProperty("realms", "radium");
+        p.setProperty("realm.radium.data_root", "/srv/fastrsc/server");
+        p.setProperty("realm.radium.conf", "/etc/fastrsc/radium.conf");
         p.setProperty("world.1.name", "One");
-        p.setProperty("world.1.realm", "authentic");
+        p.setProperty("world.1.realm", "radium");
         p.setProperty("heartbeat_seconds", "5");
         p.setProperty("expiry_seconds", "15");
         assertEquals(java.time.Duration.ofSeconds(15), DeploymentConfig.of(p, dir).expiry());
@@ -166,26 +166,29 @@ class DeployExamplesTest {
     /**
      * Each realm's conf reads, with {@code connections.conf} before it, as upstream's conf of the realm reads (a copy at
      * 273e630b6 in the test resources), but for the lines its header names: the per-world keys and the two nothing reads
-     * left out, Discord and session recording off, and fastrsc's own settings added. So every setting a player can observe
-     * is upstream's.
+     * left out, Discord off, the Kimchi realm's welcome text, and fastrsc's own settings added. So every setting a player can observe is upstream's: Uranium's
+     * for the Radium realm, Coleslaw's for the Kimchi realm.
      */
     @Test
     void each_realms_conf_is_its_upstream_conf() throws Exception {
         Path upstream = dir.resolve("upstream");
         Files.createDirectories(upstream);
-        for (String f : List.of("connections.conf", "uranium.conf", "rsccabbage.conf")) {
+        for (String f : List.of("connections.conf", "uranium.conf", "rsccoleslaw.conf")) {
             try (var in = DeployExamplesTest.class.getResourceAsStream("upstream/" + f)) {
                 Files.copy(in, upstream.resolve(f));
             }
         }
         Files.writeString(upstream.resolve("globalrules.txt"), "");
-        for (String[] r : new String[][] {{"authentic", "uranium.conf"}, {"cabbage", "rsccabbage.conf"}}) {
+        for (String[] r : new String[][] {{"radium", "uranium.conf"}, {"kimchi", "rsccoleslaw.conf"}}) {
             ConfSettings connections = ConfSettings.empty().read(upstream.resolve("connections.conf"));
             Map<String, String> expected = new java.util.TreeMap<>(connections.read(upstream.resolve(r[1])).values());
             ConfSettings ours = connections.read(DEPLOY.resolve(r[0] + ".conf"));
             Map<String, String> actual = new java.util.TreeMap<>(ours.values());
             expected.keySet().removeAll(LEFT_OUT);
-            expected.replaceAll((k, v) -> k.startsWith("want_discord_") || k.equals("want_pcap_logging") ? "false" : v);
+            expected.replaceAll((k, v) -> k.startsWith("want_discord_") ? "false" : v);
+            if (r[0].equals("kimchi")) {
+                expected.put("welcome_text", "Enjoy botting on this coleslaw-like world!");
+            }
             ADDED.forEach((k, v) -> assertEquals(v, actual.remove(k), r[0] + ": " + k));
             assertEquals("on", actual.remove(fastrsc.server.staff.StaffCommands.AUCTION_DELETE), r[0]);
             for (String item : fastrsc.server.staff.StaffCommands.ITEMS) {
@@ -227,12 +230,12 @@ class DeployExamplesTest {
     @Test
     void the_importer_maps_the_four_sources_and_shapes_both_realms() throws Exception {
         DeploymentConfig c = read("import.properties");
-        assertEquals(Map.of("preservation", "authentic", "uranium", "authentic", "cabbage", "cabbage", "coleslaw", "cabbage"), c.imports());
+        assertEquals(Map.of("preservation", "radium", "uranium", "radium", "cabbage", "kimchi", "coleslaw", "kimchi"), c.imports());
         Set<String> shaped = new HashSet<>();
         for (DeploymentConfig.World w : c.worlds()) {
             shaped.add(w.realm());
         }
-        assertEquals(Set.of("authentic", "cabbage"), shaped);
+        assertEquals(Set.of("radium", "kimchi"), shaped);
     }
 
     /**

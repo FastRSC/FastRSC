@@ -71,9 +71,9 @@ class CharactersAtSignUpTest {
             Users.SignedIn in = users.signIn(new Users.Proved("discord", "123456789", "newbie", "Newbie", ""));
             users.createAccount(in.user(), NAME, "10.0.0.1");
             assertEquals(1, Pg.one(website, "SELECT count(*) FROM characters c JOIN accounts a ON a.id = c.account_id"
-                    + " JOIN realms r ON r.id = c.realm WHERE a.username = '" + NAME + "' AND r.name = '" + Fixtures.AUTHENTIC
+                    + " JOIN realms r ON r.id = c.realm WHERE a.username = '" + NAME + "' AND r.name = '" + Fixtures.RADIUM
                     + "' AND c.last_login_ws = 0"), "the character made with the account, never logged in");
-            users.setGamePassword(in.user(), Deployed.PASSWORD, null);
+            op.accounts().setPassword(NAME, Deployed.PASSWORD);
             asSignedUp = firstLogin(worlds.worlds().getFirst().server().port(), keys);
         }
 
@@ -90,7 +90,7 @@ class CharactersAtSignUpTest {
         SkillTable skills = SkillTable.of(config);
         String hash = BCrypt.hashpw(Deployed.PASSWORD, BCrypt.gensalt(10, Streams.seeded(1).stream("bcrypt-salt", 0)));
         try (Deployment d = Fixtures.pg(url, "registration", Endpoint.Mode.STEPPED);
-                WorldNode node = d.register(90, "Setup", Fixtures.AUTHENTIC, false);
+                WorldNode node = d.register(90, "Setup", Fixtures.RADIUM, false);
                 PgCharacterStore store = new PgCharacterStore(node, null, 1)) {
             store.create(new NewCharacter(NAME, hash, "10.0.0.1", "0.0.0.0", 10, 216, 451, System.currentTimeMillis() / 1000, 0,
                     skills.minLevels().clone(), skills.newXp())).join();

@@ -564,10 +564,24 @@ Upstream quirks on this path:
 A transport moves frames only: it hands the game thread the bytes it read, in order, and writes what the game thread
 gives it. `FrameDecoder` does all framing, for every transport.
 
+The connection layer is a module of its own, `:net` (`net/src/main/java/fastrsc/server/net/`, the server's package
+kept), which the server and the launcher (`docs/launcher-tunnel.md` §4) share: `Transport` and `SocketTransport` (the
+accept, the TCP shards and the blocking path), `Connection` (the ordered outbound queue, its 4 MiB bound and the slow
+peer's drop, U7, `close` and `closeAfterWrites`), `Wire`, `WebSocketWire`, `Tls`, `ProxyHeader`, `FrameDecoder`,
+`Frame` and `NetEvent`. It depends on `:prelogin` alone (`FrameReader`, `Isaac`), on Java 26, the launcher's. What is
+the game's stays in `:server`: the packet filter, `PreLoginGate`, the bot transport, and `ClientAddresses`, the
+deployment's address rules, which the transport asks through `TrustedPeers` (`TrustedPeers.NONE` trusts no peer). A
+TCP port may take an `Opener`, which reads what comes before the game's stream on a thread of the connection's own
+before the host is told of it: the launcher's tells HTTP from the game there. Its tests are `:net`'s
+(`SocketTransportTest`, `WebSocketWireTest`, `WebSocketInflateBoundTest`, `ProxyHeaderTest`, `TlsTest`); the test
+client and certificate are its test fixtures (`WebSocketClient`, `NetFixtures`), which the server's tests take too.
+
 ### 7.1 TCP
 
-`net/SocketTransport`: blocking sockets on virtual threads, a reader and a writer per connection. Upstream:
-`server_port` (default 43594), `TCP_NODELAY`, no keep-alive (`Server.java:496-516`, `ServerConfiguration.java:416`).
+`net/SocketTransport`: the game port's connections on non-blocking channels, read and written by a few platform threads
+shared by every transport in the JVM (its shards); every other port's on blocking sockets, a reader and a writer per
+connection on virtual threads. Upstream: `server_port` (default 43594), `TCP_NODELAY`, no keep-alive
+(`Server.java:496-516`, `ServerConfiguration.java:416`).
 
 ### 7.2 WebSocket, as upstream serves it
 
@@ -621,8 +635,8 @@ gives it. `FrameDecoder` does all framing, for every transport.
 - `net/Tls`: the PEM chain and PKCS#8 key, the first certificate's validity checked, reloaded on the hour when either
   file's modification time moved, the old context kept when a reload fails.
 - No certificate: the listener does not start, and the log says which setting is missing (§9).
-- Tests: `WebSocketWireTest` (the upgrade, refusals, stream framing, ping, close, compression, TLS and plain on one
-  port) and `WebSocketLoginTest` (live, with `-Dfastrsc.dataRoot`: a custom client's join over TCP, `ws://` and
+- Tests: `WebSocketWireTest` (the upgrade, refusals, stream framing, ping, close, a close after writes, compression,
+  TLS and plain on one port) and `WebSocketLoginTest` (live, with `-Dfastrsc.dataRoot`: a custom client's join over TCP, `ws://` and
   `wss://` is the same packets in the same order; a 235 client logs in over all three). The test certificate is
   self-signed for `localhost`.
 

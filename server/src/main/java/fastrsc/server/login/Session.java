@@ -23,6 +23,8 @@ public final class Session {
     boolean refused;
     /** The session id once drawn ({@code attachment.sessionId}, RSCSessionIdSender.java:28-29); -1 before, which no draw gives. */
     public int sessionId = -1;
+    /** The session id drawn at the admission for the connection's timer, the session's once the timer has run. */
+    int drawnSessionId = -1;
     /** The login packet the pass handed over, until the login handler takes it. */
     public Frame loginFrame;
 

@@ -21,9 +21,10 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The frames of fastrsc's world feed as its {@code WorldFeedGoldenTest} pins them ({@code feed-golden.ndjson} and
- * {@code feed-golden.hex}, the same files): a world rebuilt from them, the same from either, what a staff viewer and an
- * anonymous one are sent, and the frames refused. What this reader holds after each binary frame is pinned in
+ * The frames of fastrsc's world feed as its {@code WorldFeedGoldenTest} pins them ({@code golden.ndjson} and
+ * {@code golden.hex}, the server's files, which the test task puts on the classpath): a world rebuilt from them, the
+ * same from either, what a staff viewer and an anonymous one are sent, and the frames refused. What this reader holds
+ * after each binary frame is pinned in
  * rsc-map-renderer's {@code live-map-web/src/feedWire.golden.json}, which the page's decoder reads in its own test.
  */
 class GoldenFramesTest {
@@ -33,30 +34,33 @@ class GoldenFramesTest {
     static final java.nio.file.Path PAGE_GOLDEN = java.nio.file.Path.of(System.getProperty(
             "fastrsc.web.feedWireGolden", "(the test task's fastrsc.web.feedWireGolden)"));
 
+    /** The server's golden files' directory on the classpath. */
+    private static final String FEED = "/fastrsc/server/feed/";
+
     static List<String> golden() throws IOException {
-        try (InputStream in = GoldenFramesTest.class.getResourceAsStream("feed-golden.ndjson")) {
+        return lines(FEED + "golden.ndjson");
+    }
+
+    /** fastrsc's binary golden frames ({@code golden.hex}): a frame a line, after its length. */
+    static List<byte[]> goldenBinary() throws IOException {
+        return lines(FEED + "golden.hex").stream().map(java.util.HexFormat.of()::parseHex).toList();
+    }
+
+    private static List<String> lines(String resource) throws IOException {
+        try (InputStream in = java.util.Objects.requireNonNull(
+                GoldenFramesTest.class.getResourceAsStream(resource), resource)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         }
     }
 
-    /** fastrsc's binary golden frames ({@code feed-golden.hex}, its {@code golden.hex}): a frame a line, after its length. */
-    static List<byte[]> goldenBinary() throws IOException {
-        try (InputStream in = GoldenFramesTest.class.getResourceAsStream("feed-golden.hex")) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8)
-                    .lines()
-                    .map(java.util.HexFormat.of()::parseHex)
-                    .toList();
+    /** The golden line whose tick brings the chat. */
+    static int chatLine(List<String> lines) {
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).contains("\"chat\":")) {
+                return i;
+            }
         }
-    }
-
-    /** A feed of the format before, as a world not yet upgraded sends it: its frames as {@link #goldenBinary}'s. */
-    static List<byte[]> formerBinary() throws IOException {
-        try (InputStream in = GoldenFramesTest.class.getResourceAsStream("feed-golden-format1.hex")) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8)
-                    .lines()
-                    .map(java.util.HexFormat.of()::parseHex)
-                    .toList();
-        }
+        throw new AssertionError("no chat in the golden frames");
     }
 
     /** A framed binary frame read as the feed client reads it: its length, then the frame. */
@@ -85,32 +89,46 @@ class GoldenFramesTest {
         for (int i = 0; i < lines.size(); i++) {
             FeedWorld.Change a = apply(json, lines.get(i));
             FeedWorld.Change b = binary.apply(decode(d, frames.get(i)), 1_000);
-            assertEquals(a.keys(), b.keys(), "frame " + i);
-            assertEquals(a.renewed(), b.renewed(), "frame " + i);
-            assertEquals(
-                    a.chat().stream().map(ChatLine::text).toList(),
-                    b.chat().stream().map(ChatLine::text).toList());
-            assertEquals(a.bubbles(), b.bubbles(), "frame " + i);
-            assertEquals(a.ticks(), b.ticks(), "frame " + i);
-            assertEquals(a.memory(), b.memory(), "frame " + i);
-            for (String cls : FeedWorld.CLASSES) {
-                assertEquals(json.keys(cls), binary.keys(cls), "frame " + i + " " + cls);
-                for (long k : json.keys(cls)) {
-                    assertEquals(cut(json.row(cls, k)), cut(binary.row(cls, k)), "frame " + i + " " + cls + " " + k);
-                }
+            assertEquals(a, b, "frame " + i);
+            assertSameWorld(json, binary, List.of(), "frame " + i);
+        }
+        assertTrue(
+                binary.chat().stream().anyMatch(l -> !l.hearers().isEmpty()),
+                "the golden lines name whom they were sent to: " + binary.chat());
+        assertEquals("1", binary.name());
+        assertEquals(119, binary.tick());
+        for (int format : List.of(WorldWire.FORMAT - 1, WorldWire.FORMAT + 1)) {
+            byte[] other = WorldWire.hello(1, "radium", "1", 1);
+            other[1] = (byte) format;
+            assertThrows(
+                    WorldWire.UnknownFormat.class,
+                    () -> new WorldWire.Decoder().decode(other),
+                    "a feed of format " + format);
+        }
+    }
+
+    /**
+     * Everything {@code a} holds that a viewer may be sent, {@code b} holds the same: its hello's, its tick, each class's
+     * keys in order and their rows, the chat with whom each line reached, the ticks timed and memory read kept, and the
+     * details of {@code keys}.
+     */
+    static void assertSameWorld(FeedWorld a, FeedWorld b, List<Long> keys, String at) {
+        assertEquals(
+                List.of(String.valueOf(a.name()), String.valueOf(a.realm()), a.interval(), a.tickMs(), a.tick(), a.live()),
+                List.of(String.valueOf(b.name()), String.valueOf(b.realm()), b.interval(), b.tickMs(), b.tick(), b.live()),
+                at);
+        for (String cls : FeedWorld.CLASSES) {
+            assertEquals(a.keys(cls), b.keys(cls), at + " " + cls);
+            for (long k : a.keys(cls)) {
+                assertEquals(a.row(cls, k), b.row(cls, k), at + " " + cls + " " + k);
             }
         }
-        assertEquals(json.chat(), binary.chat());
-        assertEquals("1", binary.name());
-        assertEquals(117, binary.tick());
-        byte[] other = WorldWire.hello(1, "authentic", "1", 1);
-        other[1] = WorldWire.DETAILS_FORMAT + 1;
-        assertThrows(
-                WorldWire.UnknownFormat.class, () -> new WorldWire.Decoder().decode(other), "a feed of another format");
-        assertThrows(
-                FeedWorld.UnknownFormat.class,
-                () -> new FeedWorld(1).apply(new WorldWire.Hello(WorldWire.DETAILS_FORMAT + 1, 1, "authentic", "1", 1), 0),
-                "a hello of another format");
+        assertEquals(a.chat(), b.chat(), at);
+        assertEquals(a.ticksKept(), b.ticksKept(), at);
+        assertEquals(a.memoryKept(), b.memoryKept(), at);
+        for (long k : keys) {
+            assertEquals(a.details(k), b.details(k), at + ", key " + k);
+        }
     }
 
     /**
@@ -121,13 +139,8 @@ class GoldenFramesTest {
     void theFeedsFramesLeaveThePageWhatTheyLeaveThisReader() throws IOException {
         WorldWire.Decoder d = new WorldWire.Decoder();
         List<Object> out = new ArrayList<>();
-        List<String> classes = FeedWorld.CLASSES;
         for (byte[] framed : goldenBinary()) {
             WorldWire.Frame f = decode(d, framed);
-            if (f instanceof WorldWire.Hello h) {
-                // The classes the frames of its format carry, as the page holds them.
-                classes = h.sections();
-            }
             int at = 1;
             while ((framed[at - 1] & 0x80) != 0) {
                 at++;
@@ -136,7 +149,7 @@ class GoldenFramesTest {
             entry.put("hex", java.util.HexFormat.of().formatHex(framed, at, framed.length));
             if (f instanceof WorldWire.Tick t) {
                 Map<String, Object> rows = new java.util.LinkedHashMap<>();
-                for (String cls : classes) {
+                for (String cls : FeedWorld.CLASSES) {
                     List<Object> r = new ArrayList<>();
                     for (List<@org.jspecify.annotations.Nullable Object> row :
                             new java.util.TreeMap<>(d.rows(cls)).values()) {
@@ -168,39 +181,6 @@ class GoldenFramesTest {
             assertEquals(
                     expected, actual, "the rows are " + PAGE_GOLDEN + "'s; " + wrote + " has what this reader held");
         }
-    }
-
-    /**
-     * A world feed of the format before leaves the world its JSON frames do, so the map service can be upgraded before
-     * the worlds.
-     */
-    @Test
-    void aFeedOfTheFormatBeforeLeavesTheWorldItsJsonDoes() throws IOException {
-        List<String> lines;
-        try (InputStream in = GoldenFramesTest.class.getResourceAsStream("feed-golden-format1.ndjson")) {
-            lines = new String(in.readAllBytes(), StandardCharsets.UTF_8)
-                    .lines()
-                    .toList();
-        }
-        List<byte[]> frames = formerBinary();
-        FeedWorld json = new FeedWorld(1);
-        FeedWorld binary = new FeedWorld(1);
-        WorldWire.Decoder d = new WorldWire.Decoder();
-        for (int i = 0; i < lines.size(); i++) {
-            assertEquals(
-                    apply(json, lines.get(i)).keys(),
-                    binary.apply(decode(d, frames.get(i)), 1_000).keys());
-        }
-        assertEquals(WorldWire.OLDEST_FORMAT, d.format());
-        for (String cls : FeedWorld.CLASSES) {
-            assertEquals(json.keys(cls), binary.keys(cls));
-            for (long k : json.keys(cls)) {
-                assertEquals(cut(json.row(cls, k)), cut(binary.row(cls, k)), cls + " " + k);
-            }
-        }
-        assertEquals(
-                json.chat().stream().map(ChatLine::text).toList(),
-                binary.chat().stream().map(ChatLine::text).toList());
     }
 
     private static List<Object> cut(List<@org.jspecify.annotations.Nullable Object> row) {
@@ -235,23 +215,25 @@ class GoldenFramesTest {
             apply(w, line);
         }
         assertTrue(w.live());
-        assertEquals(117, w.tick());
+        assertEquals(119, w.tick());
         assertEquals(640, w.tickMs());
         assertEquals(
                 List.of(
-                        new WorldWire.TickTime(113, 4_321, 12, 1_464, 6),
-                        new WorldWire.TickTime(114, 650_123, 0, -1, 6),
-                        new WorldWire.TickTime(115, 2_000, 0, 0, 7),
-                        new WorldWire.TickTime(116, 3_000, 1, 2, 7)),
+                        new WorldWire.TickTime(115, 4_321, 12, 1_464, 6),
+                        new WorldWire.TickTime(116, 650_123, 0, -1, 6),
+                        new WorldWire.TickTime(117, 2_000, 0, 0, 7),
+                        new WorldWire.TickTime(118, 3_000, 1, 2, 7)),
                 w.ticksKept());
         assertEquals(
                 List.of(
-                        new WorldWire.Memory(114, 307_200, 524_288, 0, 0, -1),
-                        new WorldWire.Memory(116, 286_720, 524_288, 3, 4, 1)),
+                        new WorldWire.Memory(116, 307_200, 524_288, 0, 0, -1),
+                        new WorldWire.Memory(118, 286_720, 524_288, 3, 4, 1)),
                 w.memoryKept());
         assertEquals(List.of(0L, 2L, 3L, 4L, 1L), w.keys("players"));
         assertEquals(List.of(1L), w.keys("npcs"));
         assertEquals(List.of(0L, 2L), w.keys("ground"));
+        assertEquals(List.of(), w.keys("objects"), "the fire burnt out");
+        assertEquals(List.of(8_787_057L), w.keys("walls"), "the doorframe");
         assertEquals(FeedWorld.PUBLIC_ITEM, w.row("ground", 0).get(18), "the spawn is public");
         assertEquals(FeedWorld.PUBLIC_ITEM, w.row("ground", 2).get(18), "Alpha's drop, public once its time ran out");
         assertEquals(
@@ -300,7 +282,8 @@ class GoldenFramesTest {
             hub.publish(w, apply(w, line));
         }
         Map<Long, List<Object>> players = new HashMap<>();
-        rebuild(staff, players, golden().size() - 5);
+        // The world frames up to the chat's: each tick's but the empty 101's.
+        rebuild(staff, players, chatLine(golden()) - 1);
         Map<Long, List<Object>> expected = new HashMap<>();
         for (long k : w.keys("players")) {
             expected.put(k, new ArrayList<>(w.row("players", k)));
@@ -400,7 +383,7 @@ class GoldenFramesTest {
         FeedWorld w = new FeedWorld(1);
         WorldHub hub = new WorldHub(List.of(w), ViewScope.NOTHING, MAPPER);
         List<String> lines = golden();
-        int chatAt = lines.size() - 4;
+        int chatAt = chatLine(lines);
         for (String line : lines.subList(0, chatAt)) {
             hub.publish(w, apply(w, line));
         }
@@ -455,9 +438,7 @@ class GoldenFramesTest {
 
     /** fastrsc's golden stream of a reader watching two players ({@code details-golden.*}), as frames. */
     private static List<String> detailsGolden(String ext) throws IOException {
-        try (InputStream in = GoldenFramesTest.class.getResourceAsStream("details-golden." + ext)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
-        }
+        return lines(FEED + "details-golden." + ext);
     }
 
     /**
@@ -486,9 +467,7 @@ class GoldenFramesTest {
             hub.publish(
                     fromBinary,
                     fromBinary.apply(decode(d, java.util.HexFormat.of().parseHex(hex.get(i))), 1_000));
-            for (long key : List.of(0L, 1L)) {
-                assertEquals(fromJson.details(key), fromBinary.details(key), "frame " + i + ", key " + key);
-            }
+            assertSameWorld(fromJson, fromBinary, List.of(0L, 1L), "frame " + i);
             if (i == 1) {
                 hub.inspect(s, 0);
                 hub.inspect(other, 1);

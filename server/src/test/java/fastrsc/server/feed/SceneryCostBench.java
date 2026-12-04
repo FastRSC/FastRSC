@@ -45,9 +45,9 @@ class SceneryCostBench {
         out.append(String.format("%-12s %14s %14s %14s %14s %12s %10s%n", "places/tick", "changes µs", "+journal µs", "sample µs",
                 "feed thr µs", "frame B", "differ"));
         for (int load : new int[] {0, 20, 200, 2_000}) {
-            WorldFeed feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+            WorldFeed feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
             FeedRecorder recorder = feed.recorder(world);
-            WorldFeed.Reader reader = feed.subscribe(4, true, FeedWire.FORMAT);
+            WorldFeed.Reader reader = feed.subscribe(4, true);
             List<WorldObject> journal = world.sceneryChanges.journal;
             Random r = new Random(load);
             long[] sum = new long[5];

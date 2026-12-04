@@ -70,7 +70,7 @@ final class AuctionWorlds implements AutoCloseable {
             throws Exception {
         Path root = Deployed.dataRoot();
         String url = Pg.fresh();
-        Deployed.accountsOf(url, root, CONF, Fixtures.CABBAGE, names);
+        Deployed.accountsOf(url, root, CONF, Fixtures.KIMCHI, names);
         setup.accept(url);
         fastrsc.backbone.TcpProxy proxy = proxied ? new fastrsc.backbone.TcpProxy(Pg.server().getPort()) : null;
         String reach = proxied ? Pg.url(proxy.port(), url.substring(url.lastIndexOf('/') + 1)) : url;
@@ -80,10 +80,10 @@ final class AuctionWorlds implements AutoCloseable {
             overrides.put("server_name", Deployed.name(n));
             overrides.put("server_port", "0");
             overrides.put("session_id_sender_timer", "0");
-            list.add(new DeploymentConfig.World(n, Deployed.name(n), Fixtures.CABBAGE, root, CONF, overrides, false, 4, logs, true));
+            list.add(new DeploymentConfig.World(n, Deployed.name(n), Fixtures.KIMCHI, root, CONF, overrides, false, 4, logs, true));
         }
         DeploymentConfig config = new DeploymentConfig(Deployed.database(reach), false, Fixtures.EXPIRY, Duration.ofSeconds(2),
-                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.AUTHENTIC, Fixtures.CABBAGE), list, Map.of(), "off");
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), list, Map.of(), "off");
         return new AuctionWorlds(url, Worlds.boot(config), RsaKeys.load(root), proxy, List.of(names));
     }
 
@@ -157,7 +157,7 @@ final class AuctionWorlds implements AutoCloseable {
 
     /** Whether the character's session is free: its final save written. */
     boolean released(String name) {
-        return Pg.one(url, "SELECT count(*) FROM sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = " + character(name)
+        return Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN characters c ON c.account_id = s.account_id WHERE c.id = " + character(name)
                 + " AND s.world IS NULL") == 1;
     }
 

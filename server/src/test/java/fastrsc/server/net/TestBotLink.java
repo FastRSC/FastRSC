@@ -17,15 +17,18 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A scripted bot transport client (docs/bot-transport.md §3) for the tests: one link over TCP or WebSocket, its control
- * frames queued as they come, each channel's custom stream cut into the server's frames (a u16 length counting itself
- * and the opcode, the opcode, the payload), and a heartbeat in every open channel each second. It offers zstd when asked
- * to, and reads the server's stream through it once WELCOME grants it.
+ * A scripted bot transport client (docs/bot-transport.md §3, §12.2) for the tests: one link over TCP or WebSocket,
+ * signed in by a session token, its control frames queued as they come, each channel's stream cut into the server's
+ * frames by the family its OPEN named (§12.2's table), and a heartbeat in every open custom channel each second. It
+ * offers zstd when asked to, and reads the server's stream through it once WELCOME grants it.
  */
 public final class TestBotLink implements AutoCloseable {
 
-    public record Welcome(int protocol, int capabilities, int world, int maxChannels, int opensInFlight, int heartbeat, int hold,
-            byte[] configs) {}
+    /** A session token of a login token's shape, for a transport whose hooks take every one. */
+    public static final String SESSION = "Abcdefghij0123456789";
+
+    public record Welcome(int protocol, int capabilities, String realm, java.util.List<Integer> worlds, int maxChannels,
+            int opensInFlight, int heartbeat, int hold, byte[] configs) {}
 
     public record Opened(int channel, int status, int code, int retryAfterMs) {}
 
@@ -44,6 +47,8 @@ public final class TestBotLink implements AutoCloseable {
     private final Map<Integer, BlockingQueue<GameFrame>> frames = new ConcurrentHashMap<>();
     private final Map<Integer, ByteArrayOutputStream> partial = new ConcurrentHashMap<>();
     private final Set<Integer> open = ConcurrentHashMap.newKeySet();
+    /** Each channel's framing, by the version its last OPEN named. */
+    private final Map<Integer, fastrsc.server.protocol.Codecs.Framing> framings = new ConcurrentHashMap<>();
     private final AtomicInteger batches = new AtomicInteger();
     private final AtomicInteger compressedBytes = new AtomicInteger();
     private volatile boolean ended;
@@ -61,13 +66,19 @@ public final class TestBotLink implements AutoCloseable {
         this.beats = Thread.ofVirtual().start(this::beatLoop);
     }
 
-    /** Over TCP to {@code port} on loopback, from the loopback address {@code from}; the preamble and HELLO sent. */
-    public static TestBotLink tcp(int port, String from) throws IOException {
-        return tcp(port, from, 0);
+    /**
+     * Over TCP to {@code port} on loopback, from the loopback address {@code from}; the preamble and HELLO with {@code
+     * session} sent.
+     */
+    public static TestBotLink tcp(int port, String from, String session) throws IOException {
+        return tcp(port, from, session, 0, BotWire.PROTOCOL);
     }
 
-    /** As {@link #tcp(int, String)}, offering zstd with the window {@code 2^zstdWindowLog}, or nothing for 0. */
-    public static TestBotLink tcp(int port, String from, int zstdWindowLog) throws IOException {
+    /**
+     * As {@link #tcp(int, String, String)}, offering zstd with the window {@code 2^zstdWindowLog}, or nothing for 0, its
+     * preamble naming {@code protocol}.
+     */
+    public static TestBotLink tcp(int port, String from, String session, int zstdWindowLog, int protocol) throws IOException {
         Socket s = new Socket(InetAddress.getByName("127.0.0.1"), port, InetAddress.getByName(from), 0);
         s.setTcpNoDelay(true);
         OutputStream o = s.getOutputStream();
@@ -77,7 +88,7 @@ public final class TestBotLink implements AutoCloseable {
                 o.flush();
             }
         });
-        l.hello(zstdWindowLog);
+        l.hello(session, zstdWindowLog, protocol);
         return l;
     }
 
@@ -94,8 +105,8 @@ public final class TestBotLink implements AutoCloseable {
     }
 
     /** Over a WebSocket on {@code port} with the subprotocol, at {@code path}; the preamble and HELLO sent. */
-    public static TestBotLink webSocket(int port, String path) throws Exception {
-        return webSocket(port, path, null, 0);
+    public static TestBotLink webSocket(int port, String path, String session) throws Exception {
+        return webSocket(port, path, null, session, 0);
     }
 
     /**
@@ -103,7 +114,7 @@ public final class TestBotLink implements AutoCloseable {
      * tunnel does, and offering zstd with the window {@code 2^zstdWindowLog}, or nothing for 0. It offers
      * {@code permessage-deflate} too, which a bot link is never granted.
      */
-    public static TestBotLink webSocket(int port, String path, String client, int zstdWindowLog) throws Exception {
+    public static TestBotLink webSocket(int port, String path, String client, String session, int zstdWindowLog) throws Exception {
         WebSocketClient ws = new WebSocketClient(port, false);
         java.util.List<String> head = new java.util.ArrayList<>(java.util.List.of("GET " + path + " HTTP/1.1", "Host: localhost",
                 "Upgrade: websocket", "Connection: Upgrade", "Sec-WebSocket-Key: " + WebSocketClient.key(), "Sec-WebSocket-Version: 13",
@@ -159,19 +170,19 @@ public final class TestBotLink implements AutoCloseable {
                 ws.send(2, b);
             }
         });
-        l.hello(zstdWindowLog);
+        l.hello(session, zstdWindowLog, BotWire.PROTOCOL);
         return l;
     }
 
-    private void hello(int zstdWindowLog) throws IOException {
-        BotWire.Out body = new BotWire.Out(32).str("test/1");
+    private void hello(String session, int zstdWindowLog, int protocol) throws IOException {
+        BotWire.Out body = new BotWire.Out(64).str("test/1").str(session);
         if (zstdWindowLog > 0) {
             body.uv(BotWire.ZSTD).u8(zstdWindowLog);
         } else {
             body.uv(0);
         }
-        BotWire.Out o = new BotWire.Out(64);
-        o.raw(BotWire.PREAMBLE, 0, 5);
+        BotWire.Out o = new BotWire.Out(96);
+        o.raw(BotWire.PREAMBLE, 0, 4).u8(protocol);
         o.frame(BotWire.control(BotWire.HELLO), body);
         out.write(java.util.Arrays.copyOf(o.array(), o.size()));
     }
@@ -180,8 +191,21 @@ public final class TestBotLink implements AutoCloseable {
         return next(Welcome.class, within);
     }
 
-    public void open(int channel, String username, String token) throws IOException {
-        send(BotWire.OPEN, new BotWire.Out(64).uv(channel).uv(10010).str(username).str(token).i64(0).bytes(new byte[0]));
+    /** An OPEN of {@code username} on {@code world} as a client of {@code version}, whose family frames the channel. */
+    public void open(int channel, int world, int version, String username) throws IOException {
+        open(channel, world, version, username, -1);
+    }
+
+    /** An OPEN with {@code flags} after its limits; -1 for none sent. */
+    public void open(int channel, int world, int version, String username, int flags) throws IOException {
+        fastrsc.server.protocol.ClientProfile.Family f = fastrsc.server.protocol.ClientProfile.Family.of(version);
+        framings.put(channel, f == null ? fastrsc.server.protocol.Codecs.Framing.CUSTOM : fastrsc.server.protocol.Codecs.channelFraming(f));
+        partial.remove(channel);
+        BotWire.Out o = new BotWire.Out(64).uv(channel).uv(world).uv(version).str(username).i64(0).bytes(new byte[0]);
+        if (flags >= 0) {
+            o.uv(flags);
+        }
+        send(BotWire.OPEN, o);
     }
 
     public void closeChannel(int channel) throws IOException {
@@ -195,13 +219,35 @@ public final class TestBotLink implements AutoCloseable {
         out.write(java.util.Arrays.copyOf(o.array(), o.size()));
     }
 
-    /** A custom client's packet on {@code channel}: a u16 length counting the opcode, the opcode, the payload. */
+    /**
+     * A client's packet on {@code channel}, framed as its family's: the custom client's and 38's and 69's a u16 length
+     * counting the opcode, the opcode, the payload; the authentic frame with its opcode in the clear for the rest, a
+     * one-byte length below 160 with the payload's last byte before the opcode.
+     */
     public void packet(int channel, int opcode, byte... payload) throws IOException {
-        byte[] p = new byte[3 + payload.length];
-        p[0] = (byte) ((payload.length + 1) >> 8);
-        p[1] = (byte) (payload.length + 1);
-        p[2] = (byte) opcode;
-        System.arraycopy(payload, 0, p, 3, payload.length);
+        byte[] p;
+        int n = payload.length + 1;
+        if (framings.getOrDefault(channel, fastrsc.server.protocol.Codecs.Framing.CUSTOM) != fastrsc.server.protocol.Codecs.Framing.CLEAR) {
+            p = new byte[2 + n];
+            p[0] = (byte) (n >> 8);
+            p[1] = (byte) n;
+            p[2] = (byte) opcode;
+            System.arraycopy(payload, 0, p, 3, payload.length);
+        } else if (n >= 160) {
+            p = new byte[2 + n];
+            p[0] = (byte) (n / 256 + 160);
+            p[1] = (byte) n;
+            p[2] = (byte) opcode;
+            System.arraycopy(payload, 0, p, 3, payload.length);
+        } else if (n == 1) {
+            p = new byte[] {1, (byte) opcode};
+        } else {
+            p = new byte[1 + n];
+            p[0] = (byte) n;
+            p[1] = payload[payload.length - 1];
+            p[2] = (byte) opcode;
+            System.arraycopy(payload, 0, p, 3, payload.length - 1);
+        }
         BotWire.Out o = new BotWire.Out(p.length + 8);
         o.data(channel, p, 0, p.length);
         out.write(java.util.Arrays.copyOf(o.array(), o.size()));
@@ -344,28 +390,57 @@ public final class TestBotLink implements AutoCloseable {
     private static Welcome welcome(BotWire.In p) throws BotWire.ProtocolException {
         int protocol = p.uvInt(1 << 30);
         int capabilities = p.uvInt(1 << 30);
-        int world = p.uvInt(1 << 30);
+        String realm = p.str(64);
+        java.util.List<Integer> worlds = new java.util.ArrayList<>();
+        for (int i = p.uvInt(1024); i > 0; i--) {
+            worlds.add(p.uvInt(1 << 30));
+        }
         int maxChannels = p.uvInt(1 << 30);
         p.uv();
         int opens = p.uvInt(1 << 30);
         int heartbeat = p.uvInt(1 << 30);
         int hold = p.uvInt(1 << 30);
-        return new Welcome(protocol, capabilities, world, maxChannels, opens, heartbeat, hold, p.bytes(1 << 20));
+        return new Welcome(protocol, capabilities, realm, java.util.List.copyOf(worlds), maxChannels, opens, heartbeat, hold,
+                p.bytes(1 << 20));
     }
 
     private void data(int channel, byte[] b) {
         ByteArrayOutputStream buf = partial.computeIfAbsent(channel, c -> new ByteArrayOutputStream());
         buf.writeBytes(b);
         byte[] all = buf.toByteArray();
+        fastrsc.server.protocol.Codecs.Framing framing = framings.getOrDefault(channel, fastrsc.server.protocol.Codecs.Framing.CUSTOM);
         int at = 0;
-        while (all.length - at >= 3) {
-            int length = (all[at] & 0xFF) << 8 | all[at + 1] & 0xFF;
-            if (all.length - at < length) {
+        while (all.length - at >= 2) {
+            int head;
+            int length;
+            if (framing == fastrsc.server.protocol.Codecs.Framing.CLEAR) {
+                length = all[at] & 0xFF;
+                head = 1;
+                if (length >= 160) {
+                    length = (length - 160) * 256 + (all[at + 1] & 0xFF);
+                    head = 2;
+                }
+            } else {
+                length = (all[at] & 0xFF) << 8 | all[at + 1] & 0xFF;
+                head = 2;
+                // The custom client's server frames count their own length's two bytes.
+                if (framing == fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
+                    length -= 2;
+                }
+            }
+            if (length <= 0 || all.length - at - head < length) {
                 break;
             }
-            byte[] payload = java.util.Arrays.copyOfRange(all, at + 3, at + length);
-            frames.computeIfAbsent(channel, c -> new LinkedBlockingQueue<>()).add(new GameFrame(all[at + 2] & 0xFF, payload));
-            at += length;
+            byte[] frame = java.util.Arrays.copyOfRange(all, at + head, at + head + length);
+            if (framing == fastrsc.server.protocol.Codecs.Framing.CLEAR && head == 1 && length > 1) {
+                // Below 160 the payload's last byte comes first.
+                byte last = frame[0];
+                System.arraycopy(frame, 1, frame, 0, length - 1);
+                frame[length - 1] = last;
+            }
+            frames.computeIfAbsent(channel, c -> new LinkedBlockingQueue<>())
+                    .add(new GameFrame(frame[0] & 0xFF, java.util.Arrays.copyOfRange(frame, 1, length)));
+            at += head + length;
         }
         buf.reset();
         buf.write(all, at, all.length - at);
@@ -376,7 +451,9 @@ public final class TestBotLink implements AutoCloseable {
             while (!ended) {
                 Thread.sleep(1000);
                 for (int c : open) {
-                    packet(c, 67);
+                    if (framings.getOrDefault(c, fastrsc.server.protocol.Codecs.Framing.CUSTOM) == fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
+                        packet(c, 67);
+                    }
                 }
             }
         } catch (InterruptedException | IOException e) {

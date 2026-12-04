@@ -50,10 +50,7 @@ final class RealmShot {
     private record Share(double x, double y) {}
 
     private static final Share OTHER = new Share(0.8, 0.6);
-    private static final Share AUTHENTIC = new Share(0.84, 0.62);
-    private static final Share COLESLAW = new Share(0.72, 0.58);
-    private static final Map<String, Share> VIEWS =
-            Map.of("authentic", AUTHENTIC, "radium", AUTHENTIC, "cabbage", COLESLAW, "kimchi", COLESLAW);
+    private static final Map<String, Share> VIEWS = Map.of("radium", new Share(0.84, 0.62), "kimchi", new Share(0.72, 0.58));
 
     /** A busy place: its centre tile (z absolute: on the ground floor, or the underground's) and its players. */
     record Hotspot(long x, long z, int players) {}

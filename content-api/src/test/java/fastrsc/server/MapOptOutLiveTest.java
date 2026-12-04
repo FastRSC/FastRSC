@@ -22,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code ::mapoptout} and {@code ::mapoptin}, commands of fastrsc's own, a deliberate deviation (design §2, D-map-opt-out):
- * the account's {@code map_hidden} set and cleared, written to the account and read back at the next login, and the world
+ * the user's {@code map_hidden} set and cleared, written to the user and read back at the next login, and the world
  * feed's row of the player flagged opted out while it is set, as it is for upstream's hide status. On a live Uranium
  * world with its feed on, over sockets; runs only with {@code -Dfastrsc.dataRoot}.
  */
@@ -46,23 +46,23 @@ class MapOptOutLiveTest {
                 assertEquals(0, flags(live, "hider") & OPTED_OUT, "shown by default");
                 hider.command("mapoptout");
                 ContentLiveWorld.waitFor(() -> hider.text().contains(HIDDEN), "the line");
-                assertEquals(Boolean.TRUE, live.of("hider", p -> p.cache.get("map_hidden")));
-                ContentLiveWorld.waitFor(() -> stored(live, "hider") == 1, "the account's key written");
+                assertEquals(Boolean.TRUE, live.of("hider", p -> p.flags.mapHidden()));
+                ContentLiveWorld.waitFor(() -> stored(live, "hider") == 1, "the user's flag written");
                 assertEquals(OPTED_OUT, flags(live, "hider") & OPTED_OUT, "the feed flags the player");
                 assertEquals(0, flags(live, "seen") & OPTED_OUT, "and no one else");
                 live.of("seen", p -> p.cache.put("setting_hide_online", 1));
                 assertEquals(OPTED_OUT, flags(live, "seen") & OPTED_OUT, "upstream's hide status counts as opted out");
-                assertEquals(0, stored(live, "seen"), "the hide status is no account key");
+                assertEquals(0, stored(live, "seen"), "the hide status is no user flag");
                 logOut(live, hider, "hider");
             }
             try (ContentLiveWorld.Client again = live.logIn("hider")) {
                 live.ticks(2);
-                assertEquals(Boolean.TRUE, live.of("hider", p -> p.cache.get("map_hidden")), "read back from the account at the login");
+                assertEquals(Boolean.TRUE, live.of("hider", p -> p.flags.mapHidden()), "read back from the account at the login");
                 assertEquals(OPTED_OUT, flags(live, "hider") & OPTED_OUT);
                 again.command("mapoptin");
                 ContentLiveWorld.waitFor(() -> again.text().contains(SHOWN), "the line");
-                assertNull(live.of("hider", p -> p.cache.get("map_hidden")));
-                ContentLiveWorld.waitFor(() -> stored(live, "hider") == 0, "the account's key cleared");
+                assertEquals(Boolean.FALSE, live.of("hider", p -> p.flags.mapHidden()));
+                ContentLiveWorld.waitFor(() -> stored(live, "hider") == 0, "the user's flag cleared");
                 assertEquals(0, flags(live, "hider") & OPTED_OUT, "shown again");
             }
             String log = live.log();
@@ -80,12 +80,11 @@ class MapOptOutLiveTest {
         live.ticks(3);
     }
 
-    /** How many {@code map_hidden} keys the account's row holds. */
+    /** 1 where the account's user is hidden from the map ({@code map_hidden}), else 0. */
     private static long stored(ContentLiveWorld live, String name) throws Exception {
         Database db = new Database(live.database());
-        return db.one("SELECT count(*) FROM accounts a JOIN users w ON w.id = a.user_id CROSS JOIN LATERAL unnest(w.cache_key) AS u(k)"
-                + " JOIN cache_keys n ON n.id = u.k"
-                + " WHERE n.name = 'map_hidden' AND lower(a.username) = '" + name + "'");
+        return db.one("SELECT count(*) FROM accounts a JOIN users w ON w.id = a.user_id"
+                + " WHERE w.map_hidden AND lower(a.username) = '" + name + "'");
     }
 
     /** The world's database, read as a test reads it. */

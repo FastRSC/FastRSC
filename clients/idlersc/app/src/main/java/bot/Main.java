@@ -5,8 +5,6 @@ import static org.reflections.scanners.Scanners.SubTypes;
 import static org.reflections.util.ClasspathHelper.forJavaClassPath;
 
 import bot.cli.CLIParser;
-import bot.cli.GameAddress;
-import bot.cli.LauncherLogin;
 import bot.cli.ParseResult;
 import bot.logger.Logger;
 import bot.ui.*;
@@ -275,17 +273,6 @@ public class Main {
               && e.getMessage().startsWith("com/intellij/")) return;
           logError("Uncaught exception in thread " + t.getName(), e);
         });
-
-    if (Arrays.asList(args).contains("--launcher")) {
-      try {
-        LauncherLogin.read(System.in);
-      } catch (IOException | RuntimeException e) {
-        // System.err is the logger's by now, which buffers it past the exit
-        new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true)
-            .println("The launcher's login could not be read: " + e.getMessage());
-        System.exit(2);
-      }
-    }
 
     parser = new CLIParser();
     Version version = new Version();
@@ -676,12 +663,6 @@ public class Main {
     setIconStyle(config.getNewIcons());
 
     // Generate our ip and port files
-    if (!config.getServerAddress().isEmpty()) {
-      GameAddress address = GameAddress.parse(config.getServerAddress());
-      setIp(address.ip);
-      setPort(address.port);
-      return;
-    }
     if (config.getServerIpSelection().equalsIgnoreCase("custom")) {
       setIp(config.getCustomIp());
     } else {

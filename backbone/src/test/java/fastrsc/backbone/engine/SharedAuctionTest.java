@@ -307,7 +307,7 @@ class SharedAuctionTest {
             for (int i = 0; i < 3; i++) {
                 give(url, "seller", PICKAXE, 1, false);
             }
-            Pg.exec(url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'cabbage'");
+            Pg.exec(url, "INSERT INTO auction_book SELECT id, 1, 1 FROM realms WHERE name = 'kimchi'");
             Pg.exec(url, "CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.price = 777 THEN"
                     + " RAISE EXCEPTION 'refused' USING ERRCODE = '23514'; END IF; RETURN NEW; END $$");
             Pg.exec(url, "CREATE TRIGGER refuse BEFORE INSERT ON auctions FOR EACH ROW EXECUTE FUNCTION refuse()");

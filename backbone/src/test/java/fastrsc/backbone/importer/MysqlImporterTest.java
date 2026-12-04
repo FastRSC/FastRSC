@@ -145,17 +145,20 @@ class MysqlImporterTest {
 
     /**
      * What MySQL alone holds, made before the accounts: a column of the operator's with a zero date, which no column of
-     * upstream's player tables has; and the contact details in latin1, the character set core.sql gives npckills and
-     * droplogs (core.sql:67, :247), its text then held in latin1's bytes.
+     * upstream's player tables has; and the friends in latin1, the character set core.sql gives npckills and droplogs
+     * (core.sql:67, :247), their text then held in latin1's bytes.
      */
     static void mysqlOnly(UpstreamMysql db) throws SQLException {
         db.exec("ALTER TABLE players ADD `last_vote` DATETIME NOT NULL DEFAULT '0000-00-00 00:00:00'",
-                "ALTER TABLE player_contact_details CONVERT TO CHARACTER SET latin1");
+                "ALTER TABLE friends CONVERT TO CHARACTER SET latin1");
     }
 
     // ---- the rows ----
 
-    /** Every table of the deployment but its migrations, each row's columns but those the database's clock fills, sorted. */
+    /**
+     * Every table of the deployment but its migrations, each row's columns but those the database's clock fills and the
+     * random handles, sorted.
+     */
     static Map<String, List<String>> rows(Deployment d) {
         return d.db().tx(c -> {
             Map<String, List<String>> out = new TreeMap<>();
@@ -169,7 +172,7 @@ class MysqlImporterTest {
             for (String t : tables) {
                 List<String> cols = new ArrayList<>();
                 try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT column_name FROM information_schema.columns"
-                        + " WHERE table_schema = current_schema() AND table_name = '" + t + "' AND data_type NOT LIKE 'timestamp%'"
+                        + " WHERE table_schema = current_schema() AND table_name = '" + t + "' AND data_type NOT LIKE 'timestamp%' AND column_name <> 'handle'"
                         + " ORDER BY ordinal_position")) {
                     while (rs.next()) {
                         cols.add(rs.getString(1));
@@ -259,11 +262,6 @@ class MysqlImporterTest {
                 + " WHERE a.username = 'Null Fields' UNION ALL SELECT 1, k.ord - 1, k.id, k.value FROM characters c JOIN accounts a"
                 + " ON a.id = c.account_id, unnest(c.kill_npc, c.kill_count) WITH ORDINALITY k(id, value, ord) WHERE a.username = 'Null Fields'"
                 + " ORDER BY 1, 2, 3"));
-        assertEquals(List.of("   null 0.0.0.0"), query(fromMy, "SELECT d.full_name, d.zip_code, d.country, d.email, d.ip"
-                + " FROM account_contact_details d JOIN accounts a ON a.id = d.account_id WHERE a.username = 'Null Fields'"));
-        assertEquals(List.of("false 0.0.0.0  ", "true 0.0.0.0  "), query(fromMy, "SELECT r.pending, r.set_ip, r.previous_pass,"
-                + " r.earlier_pass FROM account_recovery r JOIN accounts a ON a.id = r.account_id WHERE a.username = 'Null Fields'"
-                + " ORDER BY r.pending"));
         assertEquals(List.of(), query(fromMy, "SELECT l.source_table FROM import_leftovers l JOIN imports m ON m.id = l.import_id"
                 + " WHERE m.source_username = 'Null Fields'"));
         assertEquals(List.of("0 1 0"), query(fromMy, "SELECT c.iron_mode, c.iron_restriction, c.iron_hc_death FROM characters c"
@@ -283,10 +281,8 @@ class MysqlImporterTest {
                 + " WHERE t.username = 'Big Bank' AND t.container = 1 ORDER BY t.slot"));
 
         // Text past ASCII, from utf8 and latin1 columns alike.
-        assertEquals(List.of("Zoë Ångström Österreich zoë@example.com"), query(fromMy, "SELECT d.full_name, d.country, d.email"
-                + " FROM account_contact_details d JOIN accounts a ON a.id = d.account_id WHERE a.username = 'Unicode'"));
-        assertEquals(List.of("¿Dónde naciste? 你在哪里出生 Grüße ☕"), query(fromMy, "SELECT r.questions[1], r.questions[2], r.questions[3]"
-                + " FROM account_recovery r JOIN accounts a ON a.id = r.account_id WHERE a.username = 'Unicode'"));
+        assertEquals(List.of("Zoë"), query(fromMy, "SELECT f.former_name FROM account_friends f JOIN accounts a"
+                + " ON a.id = f.account_id WHERE a.username = 'Unicode'"));
         assertEquals(List.of("renamed: café ☕"), query(fromMy, "SELECT f.reason FROM account_former_names f JOIN accounts a"
                 + " ON a.id = f.account_id WHERE a.username = 'Unicode'"));
         assertEquals(List.of("Grüße ☕ 你好"), query(fromMy, "SELECT k.value FROM characters c JOIN accounts a ON a.id = c.account_id,"
@@ -312,7 +308,7 @@ class MysqlImporterTest {
         ImportReport none = importAll(d, my, ImportPolicy.UNMAPPED, NameChooser.OLD_NAME, "Uranium");
         assertEquals(6, none.refused().size());
         assertTrue(none.entries().stream().allMatch(e -> "realm".equals(e.hook())), none.toString());
-        // The realm map of the user's deployment config: Uranium to authentic; OpenPK, unmapped, refused.
+        // The realm map of the user's deployment config: Uranium to radium; OpenPK, unmapped, refused.
         fastrsc.backbone.DeploymentConfig config = fastrsc.backbone.DeploymentConfig.read(Path.of("deployment.example.properties"));
         ImportPolicy mapped = ImportPolicy.builder().realms(config.imports()).build();
         assertTrue(importAll(d, my, mapped, NameChooser.OLD_NAME, "OpenPK").entries().stream().allMatch(e -> "realm".equals(e.hook())));
@@ -335,7 +331,7 @@ class MysqlImporterTest {
         assertEquals(Map.of("Zezima", "imported", "Banned Guy", "imported", "Old Admin", "imported", "Seller", "imported", "Taken Name",
                 "imported", "Was Muted", "imported"), outcomes(first));
         assertEquals(List.of("Fresh Name Taken Name"), query(d, "SELECT username, former_name FROM accounts WHERE username = 'Fresh Name'"));
-        assertEquals(List.of("authentic"), query(d, "SELECT DISTINCT r.name FROM imports i JOIN realms r ON r.id = i.realm"
+        assertEquals(List.of("radium"), query(d, "SELECT DISTINCT r.name FROM imports i JOIN realms r ON r.id = i.realm"
                 + " WHERE i.outcome = 'imported'"));
 
         // Once ever: again from MySQL, and from the same accounts in SQLite under the same server, all refused at "repeat".
@@ -387,7 +383,7 @@ class MysqlImporterTest {
         ImporterTest.presetter(lite, 1, "Presetter", false);
         UpstreamMysql my = UpstreamMysql.create();
         ImporterTest.presetter(my, 1, "Presetter", true);
-        ImportPolicy cabbage = ImportPolicy.builder().realms(Map.of("uranium", fastrsc.backbone.Fixtures.CABBAGE)).build();
+        ImportPolicy cabbage = ImportPolicy.builder().realms(Map.of("uranium", fastrsc.backbone.Fixtures.KIMCHI)).build();
         Deployment fromLite = deployment();
         Deployment fromMy = deployment();
         assertEquals(Map.of("Presetter", "imported"), outcomes(importAll(fromLite, lite, cabbage, NameChooser.OLD_NAME, "Uranium")));

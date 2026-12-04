@@ -87,7 +87,7 @@ class DeploymentReplayTest {
     private static void record(LocalPostgres pg, Path jar, Path dataRoot, Path logs, Path out, String bus) throws IOException {
         RsaKeys keys = RsaKeys.load(dataRoot);
         List<Recorder.WorldSpec> worlds = List.of(world(1, "One", 11), world(2, "Two", 22));
-        try (Recorder rec = Recorder.start(jar, dataRoot, logs, pg.fresh("record"), pg.user(), bus, List.of("authentic"), worlds,
+        try (Recorder rec = Recorder.start(jar, dataRoot, logs, pg.fresh("record"), pg.user(), bus, List.of("radium"), worlds,
                 out, "two-worlds-" + bus)) {
             List<Player> online = new ArrayList<>();
             Player alice = new Player("alice", rec.connect(1));
@@ -161,7 +161,7 @@ class DeploymentReplayTest {
         o.put("session_id_sender_timer", "0");
         o.put("auto_create_accounts", "true");
         o.put("auto_create_group_id", "10");
-        return new Recorder.WorldSpec(number, name, "authentic", "uranium.conf", o, 4);
+        return new Recorder.WorldSpec(number, name, "radium", "uranium.conf", o, 4);
     }
 
     /** Steps until {@code done}, at most {@code steps} times, the players heartbeating every fifth tick. */

@@ -28,11 +28,12 @@ import org.junit.jupiter.api.Test;
  * delta of each kind (a step, a hit with a dialogue line over the head, an NPC's step with a line naming a player, an item placed, restacked and taken, a
  * player gone, an NPC gone, a login at a freed index wearing a helmet beside steps ranked among the rows held before it,
  * a lone step ranked after it, a player's drop placed private and marked public as its owner's time runs out, a sword
- * wielded and nothing else, every kind of chat, the typed public line also over its speaker's head, a teleport's bubble
+ * wielded and nothing else, every kind of chat, the typed public line also over its speaker's head, the public and
+ * clan lines naming whom they were sent to and the private and global ones no one, a teleport's bubble
  * and an opted-out player's telegrab bubble, a doorframe and a fire in the wilderness placed where the boot had none,
  * the fire burnt out, a live tick timed, and one timed with the memory read, of a fixed JVM). The map service's feed
- * client reads a copy in its own tests (the web module's {@code GoldenFramesTest}), so a change to the wire format fails
- * here first, and the file goes to both.
+ * client reads these files in its own tests (the web module's {@code GoldenFramesTest}), so a change to the wire format
+ * fails here and there.
  * A mismatch writes what the feed sent to {@code build/test-results/feed-golden.ndjson}. Runs only with {@code -Dfastrsc.dataRoot}.
  */
 class WorldFeedGoldenTest {
@@ -51,7 +52,7 @@ class WorldFeedGoldenTest {
     @Test
     void theFramesOfAFixedWalkAreTheGoldenOnes() throws IOException {
         world = TestWorld.of("uranium.conf");
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
         recorder = feed.recorder(world);
         world.gameLogs.tap = recorder::logged;
         world.onlinePlayer = hash -> players.stream().filter(p -> p.usernameHash == hash).findFirst().orElse(null);
@@ -60,7 +61,7 @@ class WorldFeedGoldenTest {
         Player bravo = join("Bravo", 1, 125, 650);
         join("Wilder", 2, 220, 300);
         Player hider = join("Hider", 3, 122, 648);
-        hider.cache.put(FeedRecorder.MAP_HIDDEN, true);
+        hider.flags = hider.flags.with(fastrsc.server.persist.CharacterStore.Flag.MAP_HIDDEN, true);
         Player staff = join("Staff", 4, 124, 648);
         staff.groupId = 3;
         staff.cache.put("invisible", true);
@@ -121,6 +122,9 @@ class WorldFeedGoldenTest {
         world.gameLog(GameLogRow.Table.PRIVATE_MESSAGE_LOGS, alpha, null, "Alpha", "psst", "Charlie");
         world.gameLog(GameLogRow.Table.PRIVATE_MESSAGE_LOGS, alpha, null, "Alpha", "to everyone", "Global$");
         recorder.clanChat(alpha, "Clan", "clan \"line\"");
+        recorder.heardPublic(staff, alpha);
+        recorder.heardPublic(hider, alpha);
+        recorder.heardClan(alpha, "Alpha", "Clan", "clan \"line\"");
         sample(r, rb, out);
         world.feed = recorder;
         fastrsc.server.player.Walking walking = new fastrsc.server.player.Walking(world);
@@ -172,7 +176,7 @@ class WorldFeedGoldenTest {
     }
 
     /**
-     * The frames of one reader of each format watching two players, byte for byte against {@code details-golden.ndjson}
+     * The frames of a JSON reader and a binary one watching two players, byte for byte against {@code details-golden.ndjson}
      * and {@code details-golden.hex}, the whole stream (a frame a line, the binary ones after their length): the hello,
      * a full snapshot, the watch asked and answered at once with both players' details (one wielding, one carrying a note, a bank of
      * two stacks), a change of amount, an unwatched player's change sending nothing, a watched player gone, another
@@ -183,7 +187,7 @@ class WorldFeedGoldenTest {
     @Test
     void theDetailsFramesOfAFixedWatchAreTheGoldenOnes() throws IOException {
         world = TestWorld.of("uranium.conf");
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), line -> {});
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), line -> {});
         recorder = feed.recorder(world);
         Player alpha = join("Alpha", 0, 120, 648);
         alpha.inventory.add(new Item(10, 25, false, false));

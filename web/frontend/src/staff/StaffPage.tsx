@@ -1,16 +1,20 @@
-import type {Me, World} from "../home/api";
+import type {Me, Realm, World} from "../home/api";
 import type {StaffRoute} from "../home/router";
 import {follow} from "../home/router";
 import {Audit} from "./Audit";
 import {Ips} from "./Ips";
+import {Characters, Logins} from "./Lists";
 import {Player} from "./Player";
-import {Search} from "./Search";
 import {WorldsStrip} from "./Worlds";
 
-/** The staff pages' own links: the search, the staff rows, and the IP bans and mutes for those who hold them. */
+/**
+ * The staff pages' own links: a realm's characters (a player's page among them), the logins, the staff rows, and the IP
+ * bans and mutes for those who hold them.
+ */
 function StaffNav({route, capabilities}: {route: StaffRoute; capabilities: readonly string[]}) {
     const links = [
-        {href: "/staff", label: "Search", on: route.view !== "audit" && route.view !== "ips"},
+        {href: "/staff/characters", label: "Characters", on: ["characters", "player", "user"].includes(route.view)},
+        {href: "/staff/logins", label: "Logins", on: route.view === "logins"},
         {href: "/staff/audit", label: "Audit", on: route.view === "audit"},
     ];
     if (capabilities.includes("ip_sanctions")) links.push({href: "/staff/ips", label: "IPs", on: route.view === "ips"});
@@ -32,39 +36,48 @@ function StaffNav({route, capabilities}: {route: StaffRoute; capabilities: reado
 export default function StaffPage({
     route,
     me,
+    realms,
     search,
     worlds,
 }: {
     route: StaffRoute;
     me: Me;
+    realms: readonly Realm[];
     search: string;
     worlds: readonly World[] | null;
 }) {
     const capabilities = me.session.capabilities;
     let page;
     switch (route.view) {
-        case "search":
-            page = <Search q={new URLSearchParams(search).get("q")?.trim() ?? ""} />;
-            break;
         case "player":
             page = (
                 <Player
                     by={{account: route.account}}
+                    realms={realms}
+                    search={search}
                     capabilities={capabilities}
                     viewerRank={me.user.rank}
-                    viewerUser={me.user.id}
+                    viewerUser={me.user.handle ?? null}
                 />
             );
             break;
         case "user":
             page = (
                 <Player
-                    by={{user: route.id}}
+                    by={{user: route.user}}
+                    realms={realms}
+                    search={search}
                     capabilities={capabilities}
                     viewerRank={me.user.rank}
-                    viewerUser={me.user.id}
+                    viewerUser={me.user.handle ?? null}
                 />
             );
+            break;
+        case "characters":
+            page = <Characters realms={realms} search={search} capabilities={capabilities} />;
+            break;
+        case "logins":
+            page = <Logins search={search} />;
             break;
         case "audit":
             page = <Audit search={search} capabilities={capabilities} />;

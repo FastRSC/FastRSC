@@ -12,12 +12,14 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /**
- * A bot transport server on loopback for tests: it welcomes each link and hands every frame to {@link #onFrame}. A link
+ * A bot transport server on loopback for tests, speaking protocol 2 as a JVM running {@link #worlds}: it welcomes each
+ * link whose HELLO names one of {@link #sessions} (else ERROR 11) and hands every frame to {@link #onFrame}. A link
  * offering zstd is granted it unless {@link #grantZstd} is off: WELCOME and the first compressed batch go in one write,
  * then every {@link Conn#send} is compressed and flushed.
  */
@@ -32,9 +34,17 @@ final class FakeBotServer implements AutoCloseable {
     final List<Conn> conns = new CopyOnWriteArrayList<>();
     final LinkedBlockingQueue<Conn> accepted = new LinkedBlockingQueue<>();
     volatile Behaviour onFrame = (c, f) -> {};
+    static final String SESSION = "Abcdefghij0123456789";
+
+    volatile java.util.Set<String> sessions = java.util.Set.of(SESSION);
+    volatile List<Integer> worlds = List.of(1002);
+    /** The protocol the server speaks: a preamble naming another is answered ERROR 2. */
+    volatile int protocol = Wire.PROTOCOL;
+
     volatile int maxChannels = 256;
     volatile int opensInFlight = 32;
     volatile int heartbeatS = 15;
+    volatile int holdS = 15;
     volatile byte[] configs = {0, 4, 19, 7};
     volatile boolean grantZstd = true;
     /** The window the server compresses with, as a log; 0 for the client's offer. */
@@ -45,6 +55,14 @@ final class FakeBotServer implements AutoCloseable {
     volatile boolean forceGrant;
     /** How many of the links accepted from now on leave PINGs unanswered; the rest answer each with its PONG. */
     final java.util.concurrent.atomic.AtomicInteger deafLinks = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * A WebSocket link's connection outlives the client's Close until the client drops it, which pings every 20 ms find
+     * out; else this side drops it on the Close.
+     */
+    volatile boolean wsHoldOpen;
+    /** The client's Close is answered with its own status, as a WebSocket server does. */
+    volatile boolean wsAnswerClose;
 
     final boolean webSocket;
 
@@ -99,10 +117,15 @@ final class FakeBotServer implements AutoCloseable {
         OutputStream out;
         final LinkedBlockingQueue<Wire.Reader.Frame> frames = new LinkedBlockingQueue<>();
         volatile String client;
+        volatile String session;
         volatile long capabilities;
         volatile int offeredWindowLog;
         private ZstdOutputStreamNoFinalizer zstd;
         private final ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        /** A WebSocket link's stream from the client, its Close status kept. */
+        volatile WsStreams.In ws;
+        /** When the connection ended, by {@link System#nanoTime}: dropped here, or found dropped by the client. */
+        final CompletableFuture<Long> gone = new CompletableFuture<>();
         /** Leaves PINGs unanswered. A link's PINGs never reach {@link #frames} or {@link #onFrame}. */
         final boolean deaf = deafLinks.getAndUpdate(n -> Math.max(0, n - 1)) > 0;
 
@@ -115,12 +138,25 @@ final class FakeBotServer implements AutoCloseable {
             try (InputStream raw = socket.getInputStream()) {
                 InputStream in = raw;
                 if (webSocket) {
-                    in = WsStreams.accept(raw, socket.getOutputStream());
+                    ws = WsStreams.accept(raw, socket.getOutputStream());
+                    ws.holdOpen = wsHoldOpen;
+                    if (wsAnswerClose) {
+                        ws.onClose = p -> wsFrame(8, p);
+                    }
+                    in = ws;
                     out = new WsStreams.Out(socket.getOutputStream());
                 }
                 byte[] pre = in.readNBytes(5);
-                if (!java.util.Arrays.equals(pre, Wire.preamble())) {
+                if (pre.length < 5 || !java.util.Arrays.equals(pre, 0, 4, Wire.preamble(), 0, 4)) {
                     send(new Wire.Out().uv(1).str("bad preamble").control(Wire.ERROR));
+                    drop();
+                    return;
+                }
+                if (pre[4] != protocol) {
+                    send(new Wire.Out()
+                            .uv(Wire.ERROR_UNSUPPORTED)
+                            .str("protocol " + pre[4] + " is not served")
+                            .control(Wire.ERROR));
                     drop();
                     return;
                 }
@@ -132,6 +168,7 @@ final class FakeBotServer implements AutoCloseable {
                         if (!f.data() && f.type() == Wire.HELLO) {
                             Wire.In h = new Wire.In(f.payload());
                             client = h.str();
+                            session = h.str();
                             capabilities = h.uv();
                             boolean offered = (capabilities & Wire.ZSTD) != 0;
                             offeredWindowLog = offered ? h.u8() : 0;
@@ -143,16 +180,28 @@ final class FakeBotServer implements AutoCloseable {
                                 drop();
                                 return;
                             }
+                            if (!sessions.contains(session)) {
+                                send(new Wire.Out()
+                                        .uv(Wire.ERROR_SESSION_REJECTED)
+                                        .str("the session token is unknown, lapsed or revoked")
+                                        .control(Wire.ERROR));
+                                drop();
+                                return;
+                            }
                             boolean grant = (offered || forceGrant) && grantZstd;
-                            byte[] welcome = new Wire.Out()
-                                    .uv(1)
+                            Wire.Out w = new Wire.Out()
+                                    .uv(Wire.PROTOCOL)
                                     .uv(grant ? Wire.ZSTD : 0)
-                                    .uv(1002)
-                                    .uv(maxChannels)
+                                    .str("Kimchi")
+                                    .uv(worlds.size());
+                            for (int world : worlds) {
+                                w.uv(world);
+                            }
+                            byte[] welcome = w.uv(maxChannels)
                                     .uv(Wire.MAX_FRAME)
                                     .uv(opensInFlight)
                                     .uv(heartbeatS)
-                                    .uv(15)
+                                    .uv(holdS)
                                     .bytes(configs)
                                     .control(Wire.WELCOME);
                             if (grant) {
@@ -175,8 +224,27 @@ final class FakeBotServer implements AutoCloseable {
                         onFrame.frame(this, f);
                     });
                 }
+                if (ws != null && ws.holdOpen) {
+                    pingUntilGone();
+                }
             } catch (IOException e) {
                 // the link went
+            } finally {
+                gone.complete(System.nanoTime());
+            }
+        }
+
+        /** A half-closed connection takes the pings; one the client dropped refuses the second after its drop. */
+        private void pingUntilGone() {
+            try {
+                while (true) {
+                    wsFrame(9, new byte[0]);
+                    Thread.sleep(20);
+                }
+            } catch (IOException e) {
+                // gone
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
 
@@ -206,6 +274,12 @@ final class FakeBotServer implements AutoCloseable {
             out.write(compressed.toByteArray());
             out.flush();
             compressed.reset();
+        }
+
+        /** A WebSocket frame of {@code opcode} straight onto the socket: a Close, a text message. */
+        synchronized void wsFrame(int opcode, byte[] payload) throws IOException {
+            socket.getOutputStream().write(WsStreams.frame(opcode, payload));
+            socket.getOutputStream().flush();
         }
 
         void opened(int channel, int status, int code, long retryMs) throws IOException {
@@ -252,10 +326,10 @@ final class FakeBotServer implements AutoCloseable {
     }
 
     /** OPEN's fields. */
-    record Open(int channel, int version, String username, String token, long uid, byte[] limits) {
+    record Open(int channel, int world, int version, String username, long uid, byte[] limits) {
         static Open of(Wire.Reader.Frame f) throws IOException {
             Wire.In in = new Wire.In(f.payload());
-            return new Open(in.uvInt(), in.uvInt(), in.str(), in.str(), in.i64(), in.bytes());
+            return new Open(in.uvInt(), in.uvInt(), in.uvInt(), in.str(), in.i64(), in.bytes());
         }
     }
 }

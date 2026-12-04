@@ -40,19 +40,19 @@ class AccountsCliTest {
         Files.writeString(root.resolve("empty.conf"), "");
         config = dir.resolve("tools.properties");
         Files.writeString(config, String.join("\n", "database.url = " + url, "database.user = postgres", "database.pool = 2",
-                "realms = authentic, cabbage", "world.1.name = Authentic 1", "world.1.realm = authentic", "world.1.data_root = root",
-                "world.1.conf = empty.conf", "world.6.name = Cabbage 1", "world.6.realm = cabbage", "world.6.data_root = root",
+                "realms = radium, kimchi", "world.1.name = Authentic 1", "world.1.realm = radium", "world.1.data_root = root",
+                "world.1.conf = empty.conf", "world.6.name = Cabbage 1", "world.6.realm = kimchi", "world.6.data_root = root",
                 "world.6.conf = empty.conf", ""));
         Files.writeString(dir.resolve("pw"), "hunter22\n");
     }
 
     private record Ran(int code, String out, String err) {}
 
-    /** The account's first login in the authentic realm, whose world's boot makes its character there. */
+    /** The account's first login in the Radium realm, whose world's boot makes its character there. */
     private void firstLogin(String name) {
         Deployment d = Fixtures.pg(url, "accounts cli test", Endpoint.Mode.STEPPED);
         try {
-            WorldNode node = d.register(1, "Authentic 1", Fixtures.AUTHENTIC, false);
+            WorldNode node = d.register(1, "Authentic 1", Fixtures.RADIUM, false);
             try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
                 CharacterRow row = store.claim(store.load(name).join().orElseThrow()).join().orElseThrow();
                 store.release(row.id()).join();
@@ -89,20 +89,20 @@ class AccountsCliTest {
         assertEquals("refused: Mod Bob is not allowed\n", reserved.err());
 
         assertEquals("set Bob to group 3 (Moderator) from 10\n", run("group", "Bob", "moderator").out());
-        assertEquals(2, run("group", "Bob", "authentic", "3").code(), "a group names no realm");
+        assertEquals(2, run("group", "Bob", "radium", "3").code(), "a group names no realm");
         firstLogin("Bob");
         assertTrue(run("group", "Bob", "owner").err().startsWith("refused: no one is made an Owner without --owner"));
         assertEquals("set Bob to group 0 (Owner) from 3\n", run("group", "Bob", "0", "--owner").out());
 
         assertEquals("banned Bob in every realm for good\n", run("ban", "Bob", "-1").out());
         assertTrue(run("ban", "Bob", "30").out().startsWith("banned Bob in every realm until "));
-        assertEquals(2, run("ban", "Bob", "30", "--realm", "cabbage").code(), "a ban names no realm");
-        assertEquals(2, run("unban", "Bob", "--realm", "cabbage").code());
+        assertEquals(2, run("ban", "Bob", "30", "--realm", "kimchi").code(), "a ban names no realm");
+        assertEquals(2, run("unban", "Bob", "--realm", "kimchi").code());
         assertEquals("lifted 1 ban of Bob\n", run("unban", "Bob").out());
         assertEquals("lifted 0 bans of Bob\n", run("unban", "Bob").out());
         assertEquals("muted Bob's global chat in every realm for good\n", run("mute", "Bob", "-1", "--global-chat").out());
         assertEquals("lifted the mute of Bob in every realm\n", run("mute", "Bob", "0").out());
-        assertEquals(2, run("mute", "Bob", "5", "--realm", "authentic").code(), "a mute names no realm");
+        assertEquals(2, run("mute", "Bob", "5", "--realm", "radium").code(), "a mute names no realm");
         Files.writeString(dir.resolve("pw2"), "newpass1\n");
         assertEquals("set the game password of Bob's user, which every account of theirs logs in with\n",
                 run("password", "Bob", "--password-file", dir.resolve("pw2").toString()).out());
@@ -115,10 +115,9 @@ class AccountsCliTest {
         assertTrue(lines.get(1).endsWith(" from 10.0.0.1"), lines.get(1));
         assertEquals("  offline", lines.get(2));
         assertEquals("  group 0 (Owner)", lines.get(3));
-        assertTrue(lines.get(4).startsWith("  authentic: character 1, last login "), lines.get(4));
+        assertTrue(lines.get(4).startsWith("  radium: character 1, last login "), lines.get(4));
         assertTrue(look.out().contains("  was Bob until "), look.out());
         assertTrue(look.out().contains("(change type 0, by operator: asked)"), look.out());
-        assertTrue(look.out().endsWith("  recovery questions not set\n"), look.out());
 
         assertEquals(1, run("lookup", "Nobody").code());
         assertEquals(2, run("explode", "Bob").code());
@@ -146,14 +145,14 @@ class AccountsCliTest {
         assertEquals(2, lines.size());
         assertTrue(lines.get(0).startsWith("Bot One\t") && lines.get(1).startsWith("bot two\t"), lines.toString());
         for (String line : lines) {
-            assertTrue(fastrsc.server.login.LoginTokens.shaped(line.split("\t")[1]), "a login token's shape");
+            assertTrue(fastrsc.server.login.SessionTokens.shaped(line.split("\t")[1]), "a login token's shape");
             assertTrue(!minted.out().contains(line.split("\t")[1]), "never printed");
         }
-        assertEquals(2, Pg.one(url, "SELECT count(*) FROM login_tokens WHERE realm IS NULL AND website_session IS NULL"
+        assertEquals(2, Pg.one(url, "SELECT count(*) FROM session_tokens WHERE realm IS NULL AND website_session IS NULL"
                 + " AND expires_ms - created_ms = 7 * 86400000"));
         Files.writeString(dir.resolve("nobody"), "Nobody\n");
         assertEquals(1, run("tokens", dir.resolve("nobody").toString(), "--out", out.toString()).code(), "no account Nobody: refused");
-        assertEquals(2, Pg.one(url, "SELECT count(*) FROM login_tokens"), "and nothing minted");
+        assertEquals(2, Pg.one(url, "SELECT count(*) FROM session_tokens"), "and nothing minted");
         assertEquals(2, run("tokens", names.toString()).code(), "--out is needed");
     }
 

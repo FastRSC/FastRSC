@@ -97,7 +97,7 @@ class WorldMapSocketBench {
         Files.writeString(d.resolve("token"), "t".repeat(40) + "\n");
         Properties p = new Properties();
         p.setProperty("data_root", "root");
-        p.setProperty("realm_conf", "authentic.conf");
+        p.setProperty("realm_conf", "radium.conf");
         p.setProperty("client_cache", "cache");
         p.setProperty("bake_dir", "bake");
         p.setProperty("feed_token_file", "token");

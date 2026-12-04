@@ -1,0 +1,241 @@
+package fastrsc.server;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import fastrsc.backbone.Database;
+import fastrsc.backbone.Deployment;
+import fastrsc.backbone.DeploymentConfig;
+import fastrsc.backbone.WorldNode;
+import fastrsc.backbone.Worlds;
+import fastrsc.backbone.admin.Accounts;
+import fastrsc.backbone.bus.Endpoint;
+import fastrsc.backbone.bus.PgBus;
+import fastrsc.backbone.store.PgCharacterStore;
+import fastrsc.backbone.testing.LiveRoot;
+import fastrsc.backbone.testing.TestPostgres;
+import fastrsc.server.login.BCrypt;
+import fastrsc.server.login.SessionTokens;
+import fastrsc.server.login.Logins;
+import fastrsc.server.login.SkillTable;
+import fastrsc.server.model.player.Player;
+import fastrsc.server.net.BotWire;
+import fastrsc.server.net.TestBotLink;
+import fastrsc.server.persist.NewCharacter;
+import fastrsc.server.rng.Streams;
+import fastrsc.world.config.ConfSettings;
+import fastrsc.world.config.ConfigParser;
+import fastrsc.world.config.ServerConfig;
+import java.net.ServerSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * One JVM's link (docs/launcher-tunnel.md §6, docs/bot-transport.md §12.2) on two worlds of a deployment booted in it:
+ * WELCOME names the realm and both worlds; one link signed in by a launcher session opens its user's characters on
+ * either, a 235 channel on one and a 69 channel on the other, each logging in and exchanging packets in its family's own
+ * frames; another user's character is refused NOT_YOURS; a bad session token and the protocol before are refused on the
+ * link; and revoking the session kicks the characters it opened and ends the link. Runs only with {@code
+ * -Dfastrsc.dataRoot}. A deliberate deviation (design §2, D-bot-transport).
+ */
+class BotLinkWorldsLiveTest {
+
+    private static final String REALM = "radium";
+    private static final String CONF = "uranium.conf";
+    private static final Duration WAIT = Duration.ofSeconds(20);
+    private static final List<String> MINE = List.of("Ann", "Ben", "Cat");
+    private static final String STRANGER = "Dan";
+
+    private static int freePort() throws Exception {
+        try (ServerSocket s = new ServerSocket(0)) {
+            return s.getLocalPort();
+        }
+    }
+
+    /** The characters made, all but {@link #STRANGER} one user's, and that user's launcher session: its token. */
+    private static String characters(Database.Config database, Path dataRoot) throws Exception {
+        ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf")).read(dataRoot.resolve(CONF)),
+                dataRoot, CONF);
+        SkillTable skills = SkillTable.of(config);
+        String hash = BCrypt.hashpw("password1", BCrypt.gensalt(10, Streams.seeded(1).stream("bcrypt-salt", 0)));
+        Database db = Database.open(database);
+        try (Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.STEPPED, Duration.ofMillis(200)), Duration.ofSeconds(30),
+                Duration.ofMinutes(10))) {
+            d.defineRealm(REALM);
+            try (WorldNode node = d.register(90, "Setup", REALM, false);
+                    PgCharacterStore store = new PgCharacterStore(node, new PgCharacterStore.RealmDefaults(120, 648,
+                            skills.minLevels().clone(), skills.newXp()), 2)) {
+                for (String name : java.util.stream.Stream.concat(MINE.stream(), java.util.stream.Stream.of(STRANGER)).toList()) {
+                    store.create(new NewCharacter(name, hash, "127.0.0.1", "127.0.0.1", 10, 120, 648, 1_000, 1,
+                            skills.minLevels().clone(), skills.newXp())).join();
+                }
+            }
+        }
+        String token = SessionTokens.mint(new SecureRandom());
+        try (Database db2 = Database.open(database)) {
+            db2.tx(c -> {
+                try (PreparedStatement p = c.prepareStatement("UPDATE accounts SET user_id = (SELECT user_id FROM accounts WHERE"
+                        + " lower(username) = lower(?)) WHERE lower(username) <> lower(?)")) {
+                    p.setString(1, MINE.getFirst());
+                    p.setString(2, STRANGER);
+                    assertEquals(MINE.size(), p.executeUpdate());
+                }
+                try (PreparedStatement p = c.prepareStatement("UPDATE users SET online_limit = 100")) {
+                    p.executeUpdate();
+                }
+                try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, user_id, created_ms,"
+                        + " expires_ms, idle_ms) SELECT ?, 'launcher', a.user_id, 0, 9000000000000, 600000 FROM accounts a"
+                        + " WHERE lower(a.username) = lower(?)")) {
+                    p.setBytes(1, SessionTokens.digest(token));
+                    p.setString(2, MINE.getFirst());
+                    assertEquals(1, p.executeUpdate(), "the session");
+                }
+                return null;
+            });
+        }
+        return token;
+    }
+
+    private static DeploymentConfig.World world(int number, Path dataRoot, Path logs, int botPort) {
+        Map<String, String> o = new TreeMap<>(Map.of("server_name", "W" + number, "server_port", "0", "session_id_sender_timer", "0",
+                "enforce_custom_client_version", "false", "max_logins_per_second", "1000", "max_connections_per_second", "1000",
+                "bot_transport", "true", "bot_transport_port", Integer.toString(botPort)));
+        return new DeploymentConfig.World(number, "W" + number, REALM, dataRoot, CONF, o, false, 4, logs.resolve("w" + number), true);
+    }
+
+    private static boolean online(GameServer server, String name) throws Exception {
+        return server.call(() -> {
+            Player p = server.world().onlinePlayer.apply(Logins.usernameToHash(name));
+            return p != null && p.loggedIn;
+        }, 10_000);
+    }
+
+    private static void waitFor(java.util.concurrent.Callable<Boolean> c, String what) throws Exception {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (System.nanoTime() < deadline) {
+            if (c.call()) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("not in " + WAIT + ": " + what);
+    }
+
+    /** The game frames {@code channel} is sent within 3 s, up to 20. */
+    private static int frames(TestBotLink l, int channel) throws Exception {
+        int n = 0;
+        while (n < 20 && l.frame(channel, Duration.ofSeconds(3)) != null) {
+            n++;
+        }
+        return n;
+    }
+
+    @Test
+    void one_link_opens_its_users_characters_on_two_worlds_of_its_jvm(@TempDir Path dir) throws Exception {
+        String root = System.getProperty("fastrsc.dataRoot");
+        assumeTrue(root != null && Files.isDirectory(Path.of(root)), "needs -Dfastrsc.dataRoot");
+        Path dataRoot = LiveRoot.of(Path.of(root));
+        Database.Config database = TestPostgres.scratch("botworlds");
+        String session = characters(database, dataRoot);
+        int botPort = freePort();
+        DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort),
+                        world(2, dataRoot, dir, botPort)), Map.of(), "off");
+        try (Worlds worlds = Worlds.boot(c); Database db = Database.open(database)) {
+            GameServer one = worlds.worlds().get(0).server();
+            GameServer two = worlds.worlds().get(1).server();
+
+            TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", session);
+            TestBotLink.Welcome w = l.welcome(WAIT);
+            assertNotNull(w, "WELCOME answers HELLO");
+            assertEquals(BotWire.PROTOCOL, w.protocol());
+            assertEquals(REALM, w.realm());
+            assertEquals(List.of(1, 2), w.worlds(), "both worlds of the JVM, on the one port");
+
+            l.open(0, 1, 235, "Ann");
+            TestBotLink.Opened ann = l.opened(0, WAIT);
+            assertEquals(BotWire.OK, ann.status(), "a 235 channel on world 1: " + ann);
+            assertEquals(0x40, ann.code() & 0x40, "235's own success code");
+            l.open(1, 2, 69, "Ben");
+            TestBotLink.Opened ben = l.opened(1, WAIT);
+            assertEquals(BotWire.OK, ben.status(), "a 69 channel on world 2: " + ben);
+            assertTrue(ben.code() <= 1, "69's own success code: " + ben);
+            l.open(2, 2, 10010, "Cat");
+            assertEquals(BotWire.OK, l.opened(2, WAIT).status(), "a custom channel on world 2");
+            waitFor(() -> online(one, "Ann") && online(two, "Ben") && online(two, "Cat"), "each on its own world");
+            assertTrue(!online(two, "Ann") && !online(one, "Ben"));
+            for (int ch = 0; ch < 3; ch++) {
+                assertTrue(frames(l, ch) >= 3, "channel " + ch + "'s join, read in its family's frames");
+            }
+            // 235 sends its heartbeat as 67 in the clear; 69 its own as 5: both read, each player still in its world.
+            for (int i = 0; i < 3; i++) {
+                l.packet(0, 67);
+                l.packet(1, 5);
+                Thread.sleep(500);
+            }
+            assertTrue(online(one, "Ann") && online(two, "Ben"));
+
+            l.open(3, 1, 10010, STRANGER);
+            assertEquals(new TestBotLink.Opened(3, BotWire.NOT_YOURS, 3, 0), l.opened(3, WAIT), "another user's character");
+            l.open(3, 1, 177, STRANGER);
+            TestBotLink.Opened old = l.opened(3, WAIT);
+            assertEquals(BotWire.NOT_YOURS, old.status(), "refused in 177's codes too");
+            assertTrue(!l.ended(), "a refusal leaves the link and its channels up");
+
+            TestBotLink bad = TestBotLink.tcp(botPort, "127.0.0.1", "Zzzzzzzzzz0123456789");
+            TestBotLink.Error rejected = bad.error(WAIT);
+            assertNotNull(rejected, "a session token of no sign-in");
+            assertEquals(BotWire.SESSION_REJECTED, rejected.code(), rejected.text());
+            TestBotLink before = TestBotLink.tcp(botPort, "127.0.0.1", session, 0, 1);
+            TestBotLink.Error unsupported = before.error(WAIT);
+            assertNotNull(unsupported, "protocol 1");
+            assertEquals(BotWire.UNSUPPORTED, unsupported.code(), unsupported.text());
+
+            // The session revoked as the website revokes it: the characters it opened are kicked on both worlds, and the link,
+            // which checks its session again on a refusal, ends.
+            List<Object> ids = db.idempotent(x -> {
+                List<Object> out = new ArrayList<>();
+                try (PreparedStatement p = x.prepareStatement("SELECT t.user_id, t.handle, (SELECT count(*) FROM game_sessions g WHERE"
+                        + " g.token_hash = t.token_hash) FROM session_tokens t WHERE t.token_hash = ?")) {
+                    p.setBytes(1, SessionTokens.digest(session));
+                    try (ResultSet rs = p.executeQuery()) {
+                        rs.next();
+                        out.add(rs.getLong(1));
+                        out.add(rs.getString(2));
+                        out.add(rs.getLong(3));
+                    }
+                }
+                return out;
+            });
+            assertEquals(3L, ids.get(2), "each character claimed under the session");
+            try (Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.LIVE, Duration.ofMillis(100)), Duration.ofSeconds(30),
+                    Duration.ofMinutes(10))) {
+                Accounts accounts = new Accounts(d, Map.of(REALM, Accounts.RealmRules.DEFAULT), () -> null, id -> null, dir,
+                        System::currentTimeMillis);
+                assertTrue(accounts.launchers().revoke((Long) ids.get(0), (String) ids.get(1)));
+                waitFor(() -> !online(one, "Ann") && !online(two, "Ben") && !online(two, "Cat"), "every character it opened kicked");
+            }
+            l.open(4, 1, 10010, "Ann");
+            TestBotLink.Opened gone = l.opened(4, WAIT);
+            assertEquals(BotWire.NOT_YOURS, gone.status(), "the session opens nothing now: " + gone);
+            TestBotLink.Error ended = l.error(WAIT);
+            assertNotNull(ended, "the link ends");
+            assertEquals(BotWire.SESSION_REJECTED, ended.code(), ended.text());
+            for (TestBotLink x : new TestBotLink[] {l, bad, before}) {
+                x.close();
+            }
+        }
+    }
+}

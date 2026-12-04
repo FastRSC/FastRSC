@@ -43,7 +43,7 @@ class OutageResumeTest {
         Database db = Database.open(Database.Config.of(url, "postgres", null, name).withPool(3)
                 .withTimeouts(Duration.ofSeconds(1), Duration.ofSeconds(5)));
         Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.LIVE, Duration.ofMillis(100)), EXPIRY, Duration.ofMinutes(10));
-        d.defineRealm(Fixtures.AUTHENTIC);
+        d.defineRealm(Fixtures.RADIUM);
         return d;
     }
 
@@ -83,9 +83,9 @@ class OutageResumeTest {
             Deployment a = deployment(url, "a");
             Deployment b = deployment(url, "b");
             Deployment c = deployment(url, "c");
-            WorldNode one = a.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = b.register(2, "Two", Fixtures.AUTHENTIC, false);
-            WorldNode three = c.register(3, "Three", Fixtures.AUTHENTIC, false);
+            WorldNode one = a.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = b.register(2, "Two", Fixtures.RADIUM, false);
+            WorldNode three = c.register(3, "Three", Fixtures.RADIUM, false);
             List<String> logged = java.util.Collections.synchronizedList(new ArrayList<>());
             one.log(logged::add);
             PgCharacterStore s1 = new PgCharacterStore(one, Fixtures.defaults(), 2);
@@ -131,7 +131,7 @@ class OutageResumeTest {
             assertTrue(System.nanoTime() - resumed >= EXPIRY.toNanos() - Duration.ofMillis(300).toNanos(),
                     "nobody reaped within an expiry of the first beat back");
             assertEquals(2, Pg.one(url, "SELECT count(*) FROM worlds WHERE up"));
-            assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions s JOIN accounts i ON i.id = s.account_id"
+            assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
                     + " WHERE i.username = 'Carol' AND s.world IS NOT NULL"), "the dead world's session is free");
             assertFalse(one.fenced());
             assertFalse(two.fenced());
@@ -140,7 +140,7 @@ class OutageResumeTest {
             s1.save(Fixtures.played(alice, 2)).join();
             s2.save(Fixtures.played(bob, 2)).join();
             assertEquals(aliceEpoch, s1.epochOf(Logins.usernameToHash("Alice")));
-            assertEquals(2, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"));
+            assertEquals(2, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"));
             await(() -> {
                 atTwo.addAll(bodies(two.endpoint()));
                 return atTwo.contains("1:during");
@@ -169,8 +169,8 @@ class OutageResumeTest {
         String url = Pg.fresh();
         Deployment a = deployment(url, "a");
         Deployment b = deployment(url, "b");
-        WorldNode one = a.register(1, "One", Fixtures.AUTHENTIC, false);
-        WorldNode two = b.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode one = a.register(1, "One", Fixtures.RADIUM, false);
+        WorldNode two = b.register(2, "Two", Fixtures.RADIUM, false);
         one.startHeartbeat(BEAT);
         two.startHeartbeat(BEAT);
         await(two::reaps, EXPIRY.multipliedBy(2), "world Two past its boot's grace");

@@ -119,7 +119,7 @@ generator cannot reach the underground and upper floors (no ladders), so its cro
 ## The bench
 
 `java -jar fastrsc-load.jar bench --jar <deployment jar> --data-root <dir> --out <dir>
-[--realms authentic=uranium.conf:1,cabbage=rsccoleslaw.conf:5] [--players 2000] [--rate 4] [--crowding 1.3] [--mix …]
+[--realms radium=uranium.conf:1,kimchi=rsccoleslaw.conf:5] [--players 2000] [--rate 4] [--crowding 1.3] [--mix …]
 [--settle 60] [--window 120] [--windows 1] [--server-cpus 6-9] [--server-heap 5g] [--server-jvm "<flags>"]
 [--pg-shared-buffers 1GB] [--memory-limit bytes] [--port 43300]`, then `report <out dir>` (also run at the end). With
 `--kind reference --ref-jar <jar> [--db-memory 1G]` it boots the reference jar instead, one world on its stock conf,
@@ -1083,10 +1083,10 @@ few, so a share is good to a couple of points.
   (GameStateUpdater.java:396-407), so these are the bytes themselves.
 - `AccountPlay.change`, 1 to 5% of the samples from run to run (4.4% on `main` at 2,000, 4.0 of it
   `CharacterStore.accountKeys`): every player's account keys read out of the cache into a new `TreeMap` each tick to
-  compare with what the world last knew. Since `accountplay` the cache counts every write that may touch an account key
-  (`PlayerCache`: each mutator, its views read only), and the pass compares a player only when the count has moved
-  since its keys were last found equal, or its rank differs; otherwise it reads two numbers. What it writes, and when,
-  is unchanged (`AccountPlayTest`'s walk checks each call against the rebuild).
+  compare with what the world last knew. The user's flags are now a record of the player's own (`p.flags`, `CharacterStore.UserFlags`)
+  rather than cache keys, and the pass compares it with what the world last knew by reference, then by value, and the
+  rank; it reads no cache. What it writes, and when, is unchanged (`AccountPlayTest`'s walk checks each call against
+  the flags that differ).
 - The player ticks' events (`EventStore.runPlayer`, 7.8 to 10.3%), content's own work.
 - `Logins.takeJoins:1730`, 5.3 to 6.8% of the samples at 1,000 in every run: a `HashSet` removal for each of the tick's
   few joins, so the JIT's line for some other work, not traced.
@@ -1280,9 +1280,10 @@ options for a run from `PROF_EXTRA`.
      behind than it reads meanwhile loses the tail.
    - **Reads, as before.** The reader the shards replace put no deadline on a plain TCP connection: no socket timeout,
      no keep-alive, no handshake (upstream's TCP pipeline has no idle or read-timeout handler either,
-     Server.java:498-511). The timers are the game's, on game time on the game thread, and none reads a socket: the
-     session id's delay (`session_id_sender_timer`), a player's 30 s without a packet (GameStateUpdater.java:101-139),
-     and the idle and movement time-outs. So the shards need no timer of their own. The TLS handshake's deadline belongs to the WebSocket
+     Server.java:498-511). The timers are the game's, on game time on the game thread, and none reads a socket: a
+     player's 30 s without a packet (GameStateUpdater.java:101-139), and the idle and movement time-outs. The session
+     id's delay (`session_id_sender_timer`) is the connection's own, on wall time, on one timer thread for every
+     connection (`PreLoginGate`). So the shards need no timer of their own. The TLS handshake's deadline belongs to the WebSocket
      port's wire. The decoder holds one frame at most: a length says at most 65,535 bytes after it in every framing
      (`FrameDecoder.MAX_FRAME`). A zero length at the head past that stalls the stream for good, the connection held
      with nothing more read (U5). A stream upstream's decoder throws on closes the connection

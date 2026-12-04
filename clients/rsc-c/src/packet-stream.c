@@ -1,9 +1,5 @@
 #include "packet-stream.h"
 
-#ifdef WITH_LAUNCHER
-#include "launcher/launcher.h"
-#endif
-
 #ifdef HAVE_SIGNALS
 #include <signal.h>
 #endif
@@ -157,13 +153,6 @@ void packet_stream_new(PacketStream *packet_stream, mudclient *mud) {
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP;
 
-#ifdef WITH_LAUNCHER
-    /* the launcher's plaintext world is a literal loopback address */
-    if (launcher_is_plain(mud)) {
-        hints.ai_flags = AI_NUMERICHOST;
-    }
-#endif
-
     int status = getaddrinfo(mud->server, NULL, &hints, &result);
 
     if (status != 0) {
@@ -295,35 +284,9 @@ void packet_stream_new(PacketStream *packet_stream, mudclient *mud) {
         return;
     }
 
-#ifdef WITH_LAUNCHER
-    if (launcher_is_websocket(mud)) {
-        char error[256];
-
-        packet_stream->websocket =
-            launcher_websocket(packet_stream->socket, error, sizeof(error));
-
-        if (packet_stream->websocket == NULL) {
-            mud_error("websocket: %s\n", error);
-            packet_stream_close(packet_stream);
-            return;
-        }
-    }
-#endif
-
     packet_stream->closed = 0;
     packet_stream->packet_end = 3;
     packet_stream->packet_max_length = 5000;
-}
-
-static int packet_stream_recv(PacketStream *packet_stream, void *buffer,
-                              int length) {
-#ifdef WITH_LAUNCHER
-    if (packet_stream->websocket != NULL) {
-        return websocket_recv(packet_stream->websocket, buffer, length);
-    }
-#endif
-
-    return recv(packet_stream->socket, buffer, length, 0);
 }
 
 int packet_stream_available_bytes(PacketStream *packet_stream, int length) {
@@ -331,11 +294,11 @@ int packet_stream_available_bytes(PacketStream *packet_stream, int length) {
         return 1;
     }
 
-    int bytes = packet_stream_recv(
-        packet_stream,
-        packet_stream->available_buffer + packet_stream->available_offset +
-            packet_stream->available_length,
-        length - packet_stream->available_length);
+    int bytes =
+        recv(packet_stream->socket,
+             packet_stream->available_buffer + packet_stream->available_offset +
+                 packet_stream->available_length,
+             length - packet_stream->available_length, 0);
 
     if (bytes < 0) {
         bytes = 0;
@@ -387,7 +350,7 @@ int packet_stream_read_bytes(PacketStream *packet_stream, int length,
     int offset = 0;
 
     while (length > 0) {
-        int bytes = packet_stream_recv(packet_stream, buffer + offset, length);
+        int bytes = recv(packet_stream->socket, buffer + offset, length, 0);
         if (bytes > 0) {
             length -= bytes;
             offset += bytes;
@@ -412,12 +375,6 @@ int packet_stream_read_bytes(PacketStream *packet_stream, int length,
 int packet_stream_write_bytes(PacketStream *packet_stream, int8_t *buffer,
                               int offset, int length) {
     if (!packet_stream->closed) {
-#ifdef WITH_LAUNCHER
-        if (packet_stream->websocket != NULL) {
-            return websocket_send(packet_stream->websocket, buffer + offset,
-                                  length);
-        }
-#endif
 #if defined(WIN32) || defined(__SWITCH__)
         return send(packet_stream->socket, buffer + offset, length, 0);
 #else
@@ -663,13 +620,13 @@ static void packet_stream_put_rsa(PacketStream *packet_stream,
         return;
     }
 
-    packet_stream_put_byte(packet_stream, sizeof(result));
+    packet_stream_put_byte(packet_stream, sizeof(result) + 1);
 
     /* in java's BigInteger byte array array, zeros at the beginning are
      * ignored unless they're being used to indicate the MSB for sign. since
      * the byte array lengths range from 63-65 and we always want a positive
      * integer, we can make result_length 65 and begin with up to two 0 bytes */
-    for (size_t i = 0; i < (sizeof(result) - res_len); ++i) {
+    for (size_t i = 0; i < (sizeof(result) + 1 - res_len); ++i) {
         packet_stream_put_byte(packet_stream, 0);
     }
     for (int i = 0; i < res_len; ++i) {
@@ -799,11 +756,6 @@ int64_t packet_stream_get_long(PacketStream *packet_stream) {
 }
 
 void packet_stream_close(PacketStream *packet_stream) {
-#ifdef WITH_LAUNCHER
-    websocket_free(packet_stream->websocket);
-    packet_stream->websocket = NULL;
-#endif
-
     if (packet_stream->socket > -1) {
         close(packet_stream->socket);
         packet_stream->socket = -1;

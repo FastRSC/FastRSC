@@ -59,7 +59,7 @@ class WorldFeedServedTest {
         GameWorld world = TestWorld.of("uranium.conf");
         world.populate();
         List<Player> players = List.of(TestWorld.player(world, "Alpha", 0, 120, 648));
-        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "authentic", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
+        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
             FeedRecorder recorder = feed.recorder(world);
             String url = "http://127.0.0.1:" + feed.port() + "/v1/feed?format=ndjson";
             assertEquals(401, status(url, null));
@@ -75,7 +75,7 @@ class WorldFeedServedTest {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> d = (Map<String, Object>) hello.get("d");
                 assertEquals(7L, d.get("world"));
-                assertEquals("authentic", d.get("realm"));
+                assertEquals("radium", d.get("realm"));
                 assertEquals(WorldFeed.COLUMNS, d.get("columns"));
                 assertEquals(640L, d.get("tickMs"));
                 assertEquals(List.of("flags", "group|amount", "noted", "worn"), WorldFeed.COLUMNS.subList(18, 22), "worn the 22nd column, after noted");
@@ -99,7 +99,7 @@ class WorldFeedServedTest {
         GameWorld world = TestWorld.of("uranium.conf");
         world.populate();
         List<Player> players = List.of(TestWorld.player(world, "Alpha", 0, 120, 648));
-        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "authentic", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
+        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
             FeedRecorder recorder = feed.recorder(world);
             String url = "http://127.0.0.1:" + feed.port() + "/v1/feed";
             assertEquals(401, status(url, null));
@@ -111,10 +111,10 @@ class WorldFeedServedTest {
             try (InputStream in = c.getInputStream()) {
                 FeedBinary m = new FeedBinary();
                 byte[] hello = frame(in);
-                assertEquals(List.of(1, 5), List.of((int) hello[1], (int) hello[2]),
-                        "after its length, the hello's kind and then the format, 5 for a reader that does not ask for 6: the bytes every format starts with");
+                assertEquals(List.of(1, FeedWire.FORMAT), List.of((int) hello[1], (int) hello[2]),
+                        "after its length, the hello's kind and then the format");
                 m.apply(hello);
-                assertEquals(List.of((long) FeedWire.FORMAT_UNASKED, 7L, "authentic", "7", 1L, 640L), List.of(m.hello),
+                assertEquals(List.of((long) FeedWire.FORMAT, 7L, "radium", "7", 1L, 640L), List.of(m.hello),
                         "the hello: the format, the world, its realm, name and interval, and the tick's ms");
                 waitFor(() -> feed.readers() == 1);
                 sample(world, recorder, players, 0);
@@ -127,32 +127,9 @@ class WorldFeedServedTest {
                 byte[] step = frame(in);
                 m.apply(step);
                 assertEquals(121L, m.classes.get("players").get(0L).get(WorldFeed.X));
-                assertEquals(22, step.length, "a step: the length, a head of three bytes, the players' four counts with"
-                        + " the step's rank and its direction in a byte, the other classes' counts, no chat, no bubble, no tick"
-                        + " timed and no memory read");
-            }
-        }
-    }
-
-    /**
-     * A reader that says it reads format 6 or 7 ({@code ?wire=6}) is sent it, its hello saying so, and one that asks for
-     * a later one the latest; a wire not a number is refused.
-     */
-    @Test
-    void aReaderOfFormat6AsksForIt(@TempDir Path dir) throws Exception {
-        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "authentic", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
-            String url = "http://127.0.0.1:" + feed.port() + "/v1/feed";
-            assertEquals(400, status(url + "?wire=six", "Bearer " + TOKEN));
-            for (String wire : List.of("6", "7", "8")) {
-                HttpURLConnection c = (HttpURLConnection) URI.create(url + "?wire=" + wire).toURL().openConnection();
-                c.setRequestProperty("Authorization", "Bearer " + TOKEN);
-                c.setReadTimeout(15_000);
-                assertEquals(200, c.getResponseCode());
-                try (InputStream in = c.getInputStream()) {
-                    byte[] hello = frame(in);
-                    assertEquals(List.of(1, Math.min(Integer.parseInt(wire), FeedWire.FORMAT)), List.of((int) hello[1], (int) hello[2]), "wire=" + wire);
-                }
-                c.disconnect();
+                assertEquals(30, step.length, "a step: the length, a head of three bytes, the players' four counts with"
+                        + " the step's rank and its direction in a byte, the NPCs' and ground's counts, no chat, no bubble, no"
+                        + " tick timed, no memory read, and the scenery's counts");
             }
         }
     }
@@ -168,7 +145,7 @@ class WorldFeedServedTest {
         Player alpha = TestWorld.player(world, "Alpha", 0, 120, 648);
         alpha.inventory.add(new fastrsc.server.model.player.Item(10, 25, false, false));
         List<Player> players = List.of(alpha);
-        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "authentic", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
+        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {})) {
             FeedRecorder recorder = feed.recorder(world);
             String base = "http://127.0.0.1:" + feed.port();
             HttpURLConnection c = (HttpURLConnection) URI.create(base + "/v1/feed").toURL().openConnection();
@@ -255,7 +232,7 @@ class WorldFeedServedTest {
         for (int i = 0; i < 1_000; i++) {
             players.add(TestWorld.player(world, "c" + i, i, 100 + i % 100, 550 + i / 100));
         }
-        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "authentic", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {});
+        try (WorldFeed feed = WorldFeed.open(settings(dir), new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {});
                 Socket s = new Socket("127.0.0.1", feed.port())) {
             FeedRecorder recorder = feed.recorder(world);
             s.setReceiveBufferSize(4096);

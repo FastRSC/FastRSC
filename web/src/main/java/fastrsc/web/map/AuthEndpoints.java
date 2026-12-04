@@ -10,15 +10,13 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Logging in to the map: {@code POST /api/auth/login} with {@code {"username", "password"}} sets the session cookie
- * (401 for a login the logins do not take, 429 after too many, 503 while they cannot be reached), ending
- * the session of any cookie the request already carried; {@code POST /api/auth/logout} ends it and drops the cookie;
+ * The map's session, which a provider's sign-in starts ({@code fastrsc.web.OAuthEndpoints}): {@code POST
+ * /api/auth/logout} ends it and drops the cookie;
  * and {@code GET /api/auth/status} says whether the viewer is logged in, and as whom, as the logins answer now,
  * setting the cookie again with the session's renewed end, or dropping one the API holds no session for; 503, the
  * cookie left as it is, when the API cannot be asked about the cookie's session and no answer of its is held.
@@ -49,36 +47,6 @@ public class AuthEndpoints {
         this.auth = auth;
         this.settings = settings;
         this.hub = hub;
-    }
-
-    public record LoginRequest(
-            @Nullable String username, @Nullable String password) {}
-
-    @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(
-            @RequestBody(required = false) @Nullable LoginRequest body, HttpServletRequest request) {
-        String name = body == null ? null : body.username();
-        String password = body == null ? null : body.password();
-        if (name == null || name.isBlank() || password == null || password.isEmpty()) {
-            return ResponseEntity.status(401).body(answer(null));
-        }
-        StaffAuth.Result r = auth.login(
-                name, password, settings.clientAddress().recorded(request), request.getHeader(HttpHeaders.USER_AGENT));
-        return switch (r.outcome()) {
-            case IN -> {
-                StaffAuth.Session s = java.util.Objects.requireNonNull(r.session());
-                String before = auth.token(request);
-                if (before != null && !before.equals(s.token())) {
-                    auth.logout(before);
-                }
-                yield ResponseEntity.ok()
-                        .header(HttpHeaders.SET_COOKIE, cookies(request, s))
-                        .body(answer(s));
-            }
-            case DENIED -> ResponseEntity.status(401).body(answer(null));
-            case TOO_MANY_GUESSES -> ResponseEntity.status(429).body(answer(null));
-            case UNREACHABLE -> ResponseEntity.status(503).body(answer(null));
-        };
     }
 
     @PostMapping("/logout")

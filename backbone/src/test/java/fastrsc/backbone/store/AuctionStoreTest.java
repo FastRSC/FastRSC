@@ -53,8 +53,8 @@ class AuctionStoreTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "auction test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.CABBAGE, false);
-        two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
+        one = deployment.register(1, "One", Fixtures.KIMCHI, false);
+        two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
         a = new PgCharacterStore(one, Fixtures.defaults(), 4);
         b = new PgCharacterStore(two, Fixtures.defaults(), 4);
     }
@@ -202,7 +202,7 @@ class AuctionStoreTest {
         CharacterRow s1 = with(held(a, "Sone"));
         CharacterRow s2 = with(held(b, "Stwo"));
         Pg.exec(url, "INSERT INTO auctions (realm, id, item_id, amount, amount_left, price, seller, seller_name, buyers, sold_out,"
-                + " cancelled, time_ws) SELECT id, 40, 1, 1, 0, 1, 1, 'x', '', true, false, 1 FROM realms WHERE name = 'cabbage'");
+                + " cancelled, time_ws) SELECT id, 40, 1, 1, 0, 1, 1, 'x', '', true, false, 1 FROM realms WHERE name = 'kimchi'");
         List<Integer> ids = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
             ids.add(a.auction(sell(s1, PICKAXE, 1, 1), rows(s1)).answer().join().auctions().getFirst().id());
@@ -239,7 +239,7 @@ class AuctionStoreTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode three = far.register(3, "Three", Fixtures.CABBAGE, false);
+            WorldNode three = far.register(3, "Three", Fixtures.KIMCHI, false);
             try (PgCharacterStore cut = new PgCharacterStore(three, Fixtures.defaults(), 2)) {
                 CharacterRow seller = with(held(cut, "Seller"), PICKAXE, 1);
                 cut.save(seller).join();
@@ -274,7 +274,7 @@ class AuctionStoreTest {
         String database = url.substring(url.lastIndexOf('/') + 1);
         try (TcpProxy proxy = new TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), database), "far", Endpoint.Mode.STEPPED)) {
-            WorldNode three = far.register(3, "Three", Fixtures.CABBAGE, false);
+            WorldNode three = far.register(3, "Three", Fixtures.KIMCHI, false);
             try (PgCharacterStore cut = new PgCharacterStore(three, Fixtures.defaults(), 2)) {
                 CharacterRow seller = with(held(cut, "Seller"), PICKAXE, 1);
                 cut.save(seller).join();

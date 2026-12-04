@@ -1510,18 +1510,6 @@ body {
 .ac-row > .ov-i {
     color: var(--ov-text-2);
 }
-.ac-pw {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-}
-.ac-pw .field {
-    width: 160px;
-    height: 32px;
-    background: var(--ov-surface-solid);
-}
 .ac-foot {
     display: flex;
     gap: 8px;

@@ -46,7 +46,7 @@ public final class Elsewhere {
      * {@code lines} told to the target where it plays.
      */
     public static CharacterStore.AccountChange command(Player staff, String name, Integer rank, Long banned,
-            List<CharacterStore.KeyChange> keys, boolean kick, String action, Integer issuerGroup, boolean heldOnly, List<String> lines) {
+            List<CharacterStore.FlagChange> keys, boolean kick, String action, Integer issuerGroup, boolean heldOnly, List<String> lines) {
         return new CharacterStore.AccountChange(name, rank, banned, keys, kick, staff.getUsername(), action, null,
                 new CharacterStore.Command(issuerGroup, heldOnly, lines));
     }

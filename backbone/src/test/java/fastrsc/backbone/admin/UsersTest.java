@@ -93,7 +93,7 @@ class UsersTest {
         assertEquals("wren Display", u.label(), "the label is the first sign-in's display name");
         assertEquals("wren2 Wren Two", u.logins().getFirst().username() + " " + u.logins().getFirst().displayName());
         assertEquals(10, u.rank());
-        assertFalse(u.gamePassword(), "no game password until one is set");
+        assertEquals(List.of(""), query("SELECT password FROM users WHERE id = " + first.user()), "no game password");
         assertEquals(new Users.OnlineLimit(0, 100, null), u.onlineLimit());
         assertEquals(0, u.nextCreateMs(), "a full creation bucket");
         assertNotEquals(first.user(), discord("1002", "kestrel").user(), "another subject is another user");
@@ -249,21 +249,17 @@ class UsersTest {
         long u = discord("6001", "pair").user();
         users.createAccount(u, "Pair One", "");
         users.createAccount(u, "Pair Two", "");
-        assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> users.setGamePassword(u, "abc", null)).kind());
-        assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> users.setGamePassword(u, " abcd", null)).kind());
+        assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> accounts.setPassword("Pair One", "abc")).kind());
+        assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> accounts.setPassword("Pair One", " abcd")).kind());
         List<String> before = query("SELECT version FROM accounts WHERE user_id = " + u + " ORDER BY id");
-        users.setGamePassword(u, PASSWORD, null);
+        accounts.setPassword("Pair Two", PASSWORD);
         String hash = query("SELECT password FROM users WHERE id = " + u).getFirst();
-        assertTrue(Passwords.check(PASSWORD, "", hash));
-        assertTrue(users.user(u).gamePassword());
+        assertTrue(Passwords.check(PASSWORD, "", hash), "the user's, which either account logs in with");
         List<String> after = query("SELECT version FROM accounts WHERE user_id = " + u + " ORDER BY id");
         for (int i = 0; i < 2; i++) {
             assertEquals(Long.parseLong(before.get(i)) + 1, Long.parseLong(after.get(i)), "an account change of each account");
         }
-        assertEquals(List.of("2 self"), query("SELECT count(*), min(issuer) FROM staff_actions WHERE action = 'game_password' AND user_id = " + u));
-        // A password login takes either account's name with the user's password.
-        accounts.mapLogin("Pair One", PASSWORD, "10.0.0.1", "", Accounts.MapPolicy.of(true));
-        accounts.mapLogin("pair two", PASSWORD, "10.0.0.1", "", Accounts.MapPolicy.of(true));
+        assertEquals(List.of("2 operator"), query("SELECT count(*), min(issuer) FROM staff_actions WHERE action = 'password' AND user_id = " + u));
     }
 
     @Test
@@ -296,7 +292,7 @@ class UsersTest {
         Accounts.Account a = accounts.lookup("Solo");
         Users.User u = users.user(a.userId());
         assertEquals("Solo", u.label());
-        assertTrue(u.gamePassword());
+        assertTrue(Passwords.check(PASSWORD, "", query("SELECT password FROM users WHERE id = " + a.userId()).getFirst()));
         assertEquals(List.of("Solo"), u.accounts().stream().map(Users.OwnedAccount::name).toList());
         accounts.setPassword("Solo", "newpass1");
         assertTrue(Passwords.check("newpass1", "", query("SELECT password FROM users WHERE id = " + a.userId()).getFirst()));
@@ -308,42 +304,43 @@ class UsersTest {
         accounts.setGroup("Boss", "Admin", false);
         accounts.create("Kestrel", PASSWORD, "0.0.0.0");
         accounts.setGroup("Kestrel", "Moderator", false);
-        StaffActor admin = SteppedUp.of(accounts.staffActor(accounts.mapLogin("Boss", PASSWORD, "10.0.0.2", "", Accounts.MapPolicy.of(true))
-                .token(), "10.0.0.2", Accounts.MapPolicy.of(true)));
-        StaffActor mod = accounts.staffActor(accounts.mapLogin("Kestrel", PASSWORD, "10.0.0.3", "", Accounts.MapPolicy.of(true)).token(),
+        StaffActor admin = accounts.staffActor(SignIns.of(accounts, "Boss", "10.0.0.2", "", Accounts.MapPolicy.of(true)).token(),
+                "10.0.0.2", Accounts.MapPolicy.of(true));
+        StaffActor mod = accounts.staffActor(SignIns.of(accounts, "Kestrel", "10.0.0.3", "", Accounts.MapPolicy.of(true)).token(),
                 "10.0.0.3", Accounts.MapPolicy.of(true));
         long u = discord("8001", "lost").user();
         users.createAccount(u, "Lost Soul", "");
 
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.find(mod, Users.By.SUBJECT, "8001")).kind());
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.look(mod, u)).kind());
-        assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.setGamePassword(u, PASSWORD, mod)).kind());
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.unlink(mod, u, "discord")).kind());
         assertEquals(List.of("0"), query("SELECT count(*) FROM staff_actions WHERE issuer = 'Kestrel' AND action LIKE 'user%'"));
 
         assertEquals(List.of(u), users.find(admin, Users.By.SUBJECT, "8001").stream().map(Users.Found::id).toList());
         assertEquals(List.of(u), users.find(admin, Users.By.ACCOUNT, "lost soul").stream().map(Users.Found::id).toList());
         assertEquals(List.of(u), users.find(admin, Users.By.LOGIN, "LOS").stream().map(Users.Found::id).toList());
+        String handle = users.user(u).handle();
+        assertTrue(handle.matches("[0-9a-hjkmnp-tv-z]{8}"), handle);
+        assertEquals(List.of(handle), users.find(admin, Users.By.HANDLE, handle).stream().map(Users.Found::handle).toList());
+        assertEquals(u, users.userOf(handle));
         assertEquals("lost Display", users.look(admin, u).label());
-        StaffActor password = new StaffActor(admin.accountId(), admin.userId(), admin.name(), admin.group(), admin.session(), admin.peer());
+        StaffActor stale = new StaffActor(admin.userId(), admin.name(), admin.group(), admin.session(), admin.peer(), "discord",
+                admin.signedInMs() - Users.STEP_UP_MS - 1);
         for (org.junit.jupiter.api.function.Executable e : List.<org.junit.jupiter.api.function.Executable>of(
-                () -> users.link(password, u, "discord", "8003", false), () -> users.unlink(password, u, "discord"),
-                () -> users.setGamePassword(u, PASSWORD, password))) {
-            assertEquals(Accounts.Refusal.STEP_UP, assertThrows(Accounts.Refused.class, e).kind(), "a password login's session");
+                () -> users.link(stale, u, "discord", "8003", false), () -> users.unlink(stale, u, "discord"))) {
+            assertEquals(Accounts.Refusal.STEP_UP, assertThrows(Accounts.Refused.class, e).kind(), "a sign-in not fresh");
         }
-        // The recovery: the person's lost Discord unlinked, their new one linked, the game password set for them.
+        // The recovery: the person's lost Discord unlinked, their new one linked.
         users.unlink(admin, u, "discord");
         assertNull(users.resolve("discord:8001"));
         users.link(admin, u, "discord", "8002", false);
-        users.setGamePassword(u, PASSWORD, admin);
         users.setOnlineLimit(admin, u, 5);
         assertEquals(u, users.signIn(new Users.Proved("discord", "8002", "found", "Found", "")).user(), "the new login signs in as them");
         long adminUser = admin.userId();
         assertEquals(List.of("user_lookup " + adminUser, "user_lookup " + adminUser, "user_lookup " + adminUser, "user_lookup " + adminUser,
+                "user_lookup " + adminUser,
                 "user_login_unlinked " + adminUser, "user_login_linked " + adminUser, "user_online_limit " + adminUser),
                 query("SELECT action, issuer_user_id FROM staff_actions WHERE issuer = 'Boss' AND action LIKE 'user%' ORDER BY id"));
-        assertEquals(List.of("1"), query("SELECT count(*) FROM staff_actions WHERE issuer = 'Boss' AND action = 'game_password'"
-                + " AND detail ->> 'peer' = '10.0.0.2'"));
     }
 
     @Test
@@ -356,21 +353,19 @@ class UsersTest {
         accounts.setGroup("Top", "Owner", true);
         accounts.create("Mid", PASSWORD, "0.0.0.0");
         accounts.setGroup("Mid", "Moderator", false);
-        StaffActor admin = SteppedUp.of(accounts.staffActor(accounts.mapLogin("Boss", PASSWORD, "10.0.0.2", "", Accounts.MapPolicy.of(true))
-                .token(), "10.0.0.2", Accounts.MapPolicy.of(true)));
+        StaffActor admin = accounts.staffActor(SignIns.of(accounts, "Boss", "10.0.0.2", "", Accounts.MapPolicy.of(true)).token(),
+                "10.0.0.2", Accounts.MapPolicy.of(true));
         for (String senior : List.of("Top", "Peer")) {
             long u = accounts.lookup(senior).userId();
             users.link(null, u, "discord", "sub-" + senior, false);
             for (org.junit.jupiter.api.function.Executable e : List.<org.junit.jupiter.api.function.Executable>of(
-                    () -> users.setGamePassword(u, "takeover1", admin), () -> users.unlink(admin, u, "discord"),
+                    () -> users.unlink(admin, u, "discord"),
                     () -> users.link(admin, u, "github", "mine", false))) {
                 assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, e).kind(), senior);
             }
-            accounts.mapLogin(senior, PASSWORD, "10.0.0.1", "", Accounts.MapPolicy.of(true));
+            SignIns.of(accounts, senior, "10.0.0.1", "", Accounts.MapPolicy.of(true));
         }
         long mid = accounts.lookup("Mid").userId();
-        users.setGamePassword(mid, "midpass1", admin);
-        users.setGamePassword(admin.userId(), "bosspass", admin);
 
         long wolf = discord("8101", "wolf").user();
         users.createAccount(wolf, "Lone Wolf", "");
@@ -412,19 +407,14 @@ class UsersTest {
     }
 
     @Test
-    void an_unlinked_login_ends_the_sessions_it_started_and_a_password_change_ends_a_password_logins() throws Exception {
+    void an_unlinked_login_ends_the_sessions_it_started_and_a_game_password_change_none() throws Exception {
         Users.SignedIn in = discord("9101", "sess");
         users.createAccount(in.user(), "Sess One", "");
-        users.setGamePassword(in.user(), PASSWORD, null);
         Accounts.MapPolicy policy = Accounts.MapPolicy.of(true);
         Accounts.MapSession viaDiscord = accounts.userLogin(in.user(), in.login(), "10.0.0.1", "", policy);
-        Accounts.MapSession viaPassword = accounts.mapLogin("Sess One", PASSWORD, "10.0.0.1", "", policy);
-        assertEquals("password", viaPassword.via());
-        users.setGamePassword(in.user(), "another1", null);
-        assertNull(accounts.mapResolve(viaPassword.token(), policy), "the password it proved has changed");
-        assertEquals(in.user(), accounts.mapResolve(viaDiscord.token(), policy).userId(), "the provider's stays");
-        assertNull(accounts.mapResolve(accounts.mapLogin("Sess One", "another1", "10.0.0.1", "", policy).token(),
-                policy.withPasswordLogins(false)), "password logins off: such a session ends");
+        assertEquals("discord", viaDiscord.via());
+        accounts.setPassword("Sess One", PASSWORD);
+        assertEquals(in.user(), accounts.mapResolve(viaDiscord.token(), policy).userId(), "a game password change leaves it");
         users.unlink(null, in.user(), "discord");
         assertNull(accounts.mapResolve(viaDiscord.token(), policy));
         assertEquals(List.of("revoked: login unlinked"), query("SELECT detail ->> 'reason' FROM staff_actions WHERE action = 'map_session'"
@@ -434,13 +424,14 @@ class UsersTest {
     @Test
     void the_operator_gives_an_account_to_another_user_which_takes_its_password_and_rank() throws Exception {
         accounts.create("Bot001", PASSWORD, "0.0.0.0");
-        long bots = users.create("bots");
-        users.setGamePassword(bots, "botpass1", null);
+        accounts.create("Bot000", "botpass1", "0.0.0.0");
+        long bots = accounts.lookup("Bot000").userId();
         users.give("Bot001", bots);
         Accounts.Account a = accounts.lookup("Bot001");
         assertEquals(bots, a.userId());
-        assertThrows(Accounts.Refused.class, () -> accounts.mapLogin("Bot001", PASSWORD, "10.0.0.1", "", Accounts.MapPolicy.of(true)));
-        accounts.mapLogin("Bot001", "botpass1", "10.0.0.1", "", Accounts.MapPolicy.of(true));
+        String hash = query("SELECT u.password FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Bot001'").getFirst();
+        assertFalse(Passwords.check(PASSWORD, "", hash), "its own password no longer");
+        assertTrue(Passwords.check("botpass1", "", hash), "the user's");
         assertEquals(List.of("1"), query("SELECT count(*) FROM staff_actions WHERE action = 'user_account_moved' AND account_id = " + a.id()));
         int was = users.setRank(bots, "Moderator", false);
         assertEquals(10, was);

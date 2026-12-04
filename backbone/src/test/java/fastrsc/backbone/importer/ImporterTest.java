@@ -64,9 +64,10 @@ class ImporterTest {
             + " UNION ALL SELECT p.character_id, p.preset, 1, s.slot, s.item_id, s.amount, s.noted FROM character_presets p,"
             + " unnest(p.eq_slot, p.eq_item, p.eq_amount, p.eq_noted) s(slot, item_id, amount, noted))";
 
-    /** How many accounts hold a ban or a mute: a ban's end and the mutes, the account-level cache keys, are on its user's row. */
+    /** How many accounts hold a ban or a mute: a ban's end and the mutes are on its user's row. */
     static final String SANCTIONED = "SELECT count(*) FROM accounts a JOIN users u ON u.id = a.user_id"
-            + " WHERE u.banned_until_ms <> 0 OR u.cache_key IS NOT NULL";
+            + " WHERE u.banned_until_ms <> 0 OR u.mute_until_ms IS NOT NULL OR u.global_mute_until_ms IS NOT NULL OR u.shadow_mute IS NOT NULL"
+            + " OR u.map_hidden";
 
     @TempDir
     Path dir;
@@ -79,12 +80,12 @@ class ImporterTest {
         List<String> cabbage = new ArrayList<>(AUTHENTIC_SKILLS);
         cabbage.add("runecraft");
         cabbage.add("harvesting");
-        return Map.of(Fixtures.AUTHENTIC, realm(AUTHENTIC_SKILLS, false, false), Fixtures.CABBAGE, realm(cabbage, true, true));
+        return Map.of(Fixtures.RADIUM, realm(AUTHENTIC_SKILLS, false, false), Fixtures.KIMCHI, realm(cabbage, true, true));
     }
 
     /**
      * @param presets whether the realm keeps bank presets: Cabbage's conf does, Uranium's does not
-     * @param auctionHouse whether it has an auction house: Cabbage's conf does, the authentic realm's does not
+     * @param auctionHouse whether it has an auction house: Cabbage's conf does, the Radium realm's does not
      */
     private static Importer.Realm realm(List<String> skills, boolean presets, boolean auctionHouse) {
         int[] level = new int[skills.size()];
@@ -155,7 +156,7 @@ class ImporterTest {
     /** A deployment on {@code url} whose registration already holds "taken name". */
     static Deployment takenName(String url) {
         Deployment d = Fixtures.pg(url, "importer test", Endpoint.Mode.STEPPED);
-        WorldNode node = d.register(1, "One", Fixtures.AUTHENTIC, false);
+        WorldNode node = d.register(1, "One", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             store.create(Fixtures.registration("taken name", "pw")).join();
         }
@@ -190,12 +191,12 @@ class ImporterTest {
     }
 
     static ImportPolicy uranium() {
-        return ImportPolicy.builder().realms(Map.of("uranium", Fixtures.AUTHENTIC)).build();
+        return ImportPolicy.builder().realms(Map.of("uranium", Fixtures.RADIUM)).build();
     }
 
     /** {@link #uranium} with the auction house returned to the bank. */
     static ImportPolicy banked() {
-        return ImportPolicy.builder().realms(Map.of("uranium", Fixtures.AUTHENTIC)).market(new ImportPolicy.MarketDecision.Bank()).build();
+        return ImportPolicy.builder().realms(Map.of("uranium", Fixtures.RADIUM)).market(new ImportPolicy.MarketDecision.Bank()).build();
     }
 
     private List<String> query(String sql) throws Exception {
@@ -269,7 +270,7 @@ class ImporterTest {
         p.setProperty("import_group.1", "8");
         p.setProperty("import_group.2", "keep");
         p.setProperty("import_group.3", "refuse");
-        ImportPolicy mapped = ImportPolicy.configured(Map.of("uranium", Fixtures.AUTHENTIC), p);
+        ImportPolicy mapped = ImportPolicy.configured(Map.of("uranium", Fixtures.RADIUM), p);
         ImportPolicy.Candidate c = new ImportPolicy.Candidate("Uranium", 1, "x", EXPORTED);
         assertEquals(new ImportPolicy.GroupDecision.Assign(8), mapped.group(c, 1));
         assertEquals(new ImportPolicy.GroupDecision.Keep(), mapped.group(c, 2));
@@ -361,7 +362,7 @@ class ImporterTest {
                         + " VALUES (20, 33, 7, '1690000071', 0, 'Cancelled')",
                 "INSERT INTO expired_auctions (playerID, item_id, item_amount, time, claim_time, claimed, explanation)"
                         + " VALUES (20, 10, 1000, '1690000040', '1690000045', 1, 'Sold already collected')");
-        ImportPolicy coleslaw = ImportPolicy.builder().realms(Map.of("coleslaw", Fixtures.CABBAGE)).build();
+        ImportPolicy coleslaw = ImportPolicy.builder().realms(Map.of("coleslaw", Fixtures.KIMCHI)).build();
         ImportReport r;
         try (UpstreamSchema src = db.open()) {
             r = new Importer(deployment, coleslaw, realms()).importAll(src, Importer.Source.database("Coleslaw", EXPORTED),
@@ -370,11 +371,11 @@ class ImporterTest {
         ImportReport.Entry cole = entry(r, "Cole Seller");
         assertEquals(ImportReport.Outcome.IMPORTED, cole.outcome(), r.toString());
         long id = cole.characterId();
-        assertEquals(List.of("cabbage 373 10 4 400 " + id + " Cole Seller [1690000100: Buyer: x6] false false 1690000050"),
+        assertEquals(List.of("kimchi 373 10 4 400 " + id + " Cole Seller [1690000100: Buyer: x6] false false 1690000050"),
                 query("SELECT r.name, a.item_id, a.amount, a.amount_left, a.price, a.seller, a.seller_name, a.buyers, a.sold_out,"
                         + " a.cancelled, a.time_ws FROM auctions a JOIN realms r ON r.id = a.realm WHERE a.seller_name = 'Cole Seller'"));
-        assertEquals(List.of("cabbage " + id + " 10 600 1690000100 0 false Sold Lobster(373) x6 for 600gp",
-                "cabbage " + id + " 33 7 1690000071 0 false Cancelled"), query("SELECT r.name, k.character_id, k.item_id, k.amount,"
+        assertEquals(List.of("kimchi " + id + " 10 600 1690000100 0 false Sold Lobster(373) x6 for 600gp",
+                "kimchi " + id + " 33 7 1690000071 0 false Cancelled"), query("SELECT r.name, k.character_id, k.item_id, k.amount,"
                 + " k.time_ws, k.claim_ws, k.claimed, k.explanation FROM auction_claims k JOIN realms r ON r.id = k.realm"
                 + " WHERE k.character_id = " + id + " ORDER BY k.id"));
         assertEquals(List.of("0"), query("SELECT count(*) FROM " + ITEMS + " t WHERE t.container = 2 AND t.character_id = " + id));
@@ -385,12 +386,12 @@ class ImporterTest {
                 cole.warnings().toString());
 
         // A world of the realm finds them; the other realm's house has none of them.
-        WorldNode auctionWorld = deployment.register(4, "Coleslaw", Fixtures.CABBAGE, false);
+        WorldNode auctionWorld = deployment.register(4, "Coleslaw", Fixtures.KIMCHI, false);
         try (PgCharacterStore store = new PgCharacterStore(auctionWorld, Fixtures.defaults(), 1)) {
             var tables = store.loadAuctions().join();
             assertEquals(1, tables.auctions().stream().filter(a -> a.seller() == id && !a.soldOut() && a.amountLeft() == 4).count());
             assertEquals(2, tables.claims().stream().filter(k -> k.playerId() == id && !k.claimed()).count());
-            assertEquals(List.of("0"), query("SELECT count(*) FROM auctions a JOIN realms r ON r.id = a.realm WHERE r.name = 'authentic'"
+            assertEquals(List.of("0"), query("SELECT count(*) FROM auctions a JOIN realms r ON r.id = a.realm WHERE r.name = 'radium'"
                     + " AND a.seller_name = 'Cole Seller'"));
             int firstId = tables.auctions().stream().mapToInt(a -> a.id()).max().orElseThrow();
 
@@ -413,7 +414,7 @@ class ImporterTest {
     }
 
     /**
-     * A realm whose conf has no auction house (the authentic realm's, {@code spawn_auction_npcs: false}) takes an imported
+     * A realm whose conf has no auction house (the Radium realm's, {@code spawn_auction_npcs: false}) takes an imported
      * account's listings and claims into its bank under the default {@code carry}, the report saying why.
      */
     @Test
@@ -422,14 +423,14 @@ class ImporterTest {
                 "INSERT INTO auctions (itemID, amount, amount_left, price, seller, seller_username, buyer_info, time)"
                         + " VALUES (546, 3, 3, 30, 22, 'Ura Seller', '', '1690000300')",
                 "INSERT INTO expired_auctions (playerID, item_id, item_amount, time, explanation) VALUES (22, 10, 40, '1690000301', 'Sold')");
-        ImportPolicy carry = ImportPolicy.builder().realms(Map.of("uranium", Fixtures.AUTHENTIC)).build();
+        ImportPolicy carry = ImportPolicy.builder().realms(Map.of("uranium", Fixtures.RADIUM)).build();
         ImportReport r;
         try (UpstreamSchema src = db.open()) {
             r = new Importer(deployment, carry, realms()).importAll(src, Importer.Source.database("Uranium", EXPORTED), NameChooser.OLD_NAME);
         }
         ImportReport.Entry u = entry(r, "Ura Seller");
         assertEquals(ImportReport.Outcome.IMPORTED, u.outcome(), r.toString());
-        assertTrue(u.warnings().contains("auction house: realm authentic has none (spawn_auction_npcs off), so returned to the bank"),
+        assertTrue(u.warnings().contains("auction house: realm radium has none (spawn_auction_npcs off), so returned to the bank"),
                 u.warnings().toString());
         assertEquals(List.of("0"), query("SELECT count(*) FROM auctions WHERE seller_name = 'Ura Seller'"));
         assertEquals(List.of("0"), query("SELECT count(*) FROM auction_claims WHERE character_id = " + u.characterId()));
@@ -469,7 +470,7 @@ class ImporterTest {
                 + " ORDER BY source_account"));
         assertEquals(List.of("ignored: banned 1800000000000, muted 0, offences 2"), entry(r, "Timed Ban").warnings());
         assertEquals(List.of("ignored: banned -1, muted 0, offences 0"), entry(r, "Banned Guy").warnings());
-        WorldNode node = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             for (String name : List.of("banned guy", "timed ban")) {
                 assertEquals(0, store.loginData(name).join().orElseThrow().banned(), name);
@@ -545,7 +546,7 @@ class ImporterTest {
     @Test
     void bank_presets_come_over_where_the_realm_keeps_them() throws Exception {
         presetter(db, 20, "Presetter", false);
-        ImportPolicy cabbage = ImportPolicy.builder().realms(Map.of("uranium", Fixtures.CABBAGE)).build();
+        ImportPolicy cabbage = ImportPolicy.builder().realms(Map.of("uranium", Fixtures.KIMCHI)).build();
         ImportReport.Entry e;
         try (UpstreamSchema src = db.open()) {
             e = new Importer(deployment, cabbage, realms()).importOne(src, 20, Importer.Source.database("Uranium", EXPORTED), "Presetter");
@@ -559,7 +560,7 @@ class ImporterTest {
         assertEquals(List.of(ImportReport.Entry.text(e.warnings())), query("SELECT report FROM imports WHERE id = " + e.importId()),
                 "the row keeps the report as printed");
         assertTrue(e.toString().endsWith(" [" + ImportReport.Entry.text(e.warnings()) + "]"), e.toString());
-        WorldNode node = deployment.register(2, "Two", Fixtures.CABBAGE, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.KIMCHI, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterRow row = store.load("presetter").join().orElseThrow();
             assertEquals(List.of(new CharacterRow.Slot(29, 33, 250, false, false)), row.presets().get(1).inventory());
@@ -583,7 +584,7 @@ class ImporterTest {
         assertEquals(List.of("bank presets kept aside: the realm has none (want_bank_presets)", "kept aside: [bankpresets]"), e.warnings());
         assertEquals(List.of("3"), query("SELECT count(*) FROM import_leftovers WHERE import_id = " + e.importId()));
         assertEquals(List.of("0"), query("SELECT count(*) FROM character_presets p JOIN characters c ON c.id = p.character_id"
-                + " JOIN realms r ON r.id = c.realm WHERE r.name = 'authentic'"));
+                + " JOIN realms r ON r.id = c.realm WHERE r.name = 'radium'"));
     }
 
     /**
@@ -612,7 +613,7 @@ class ImporterTest {
         // Only the refusal made inside an import would leave a row; these were all answered before.
         assertEquals(List.of("1"), query("SELECT count(*) FROM imports WHERE source_account = 5"));
         assertEquals(List.of("TAKEN NAME is taken"), List.of(new Importer(deployment, uranium(), realms())
-                .nameRefusal("TAKEN NAME", Fixtures.AUTHENTIC)));
+                .nameRefusal("TAKEN NAME", Fixtures.RADIUM)));
     }
 
     /**
@@ -636,7 +637,7 @@ class ImporterTest {
         assertEquals(ImportReport.Outcome.IMPORTED, entry(r, "Shar").outcome(), r.toString());
         assertEquals(List.of("null", "Shar is not allowed", "SHAR is not allowed", "sHaR is not allowed"), asked);
         assertEquals(List.of("Sharon Shar"), query("SELECT username, former_name FROM accounts WHERE lower(username) LIKE 'shar%'"));
-        assertEquals("Shar is not allowed", new Importer(deployment, uranium(), realms()).nameRefusal("Shar", Fixtures.AUTHENTIC));
+        assertEquals("Shar is not allowed", new Importer(deployment, uranium(), realms()).nameRefusal("Shar", Fixtures.RADIUM));
     }
 
     /**
@@ -680,11 +681,11 @@ class ImporterTest {
     @Test
     void the_realm_map_is_configuration() throws Exception {
         fastrsc.backbone.DeploymentConfig config = fastrsc.backbone.DeploymentConfig.read(Path.of("deployment.example.properties"));
-        assertEquals(Map.of("preservation", "authentic", "uranium", "authentic", "cabbage", "cabbage", "coleslaw", "cabbage"),
+        assertEquals(Map.of("preservation", "radium", "uranium", "radium", "cabbage", "kimchi", "coleslaw", "kimchi"),
                 config.imports());
         ImportPolicy policy = ImportPolicy.builder().realms(config.imports()).build();
-        for (String[] k : new String[][] {{"Preservation", "authentic"}, {"URANIUM", "authentic"}, {"Cabbage", "cabbage"},
-            {"coleslaw", "cabbage"}}) {
+        for (String[] k : new String[][] {{"Preservation", "radium"}, {"URANIUM", "radium"}, {"Cabbage", "kimchi"},
+            {"coleslaw", "kimchi"}}) {
             assertEquals(java.util.Optional.of(k[1]), policy.realmFor(new ImportPolicy.Candidate(k[0], 1, "x", 0)));
         }
         assertEquals(java.util.Optional.empty(), policy.realmFor(new ImportPolicy.Candidate("OpenPK", 1, "x", 0)));
@@ -702,18 +703,18 @@ class ImporterTest {
                 "needs -Dfastrsc.dataRoot");
         Path props = dir.resolve("deployment.properties");
         java.nio.file.Files.writeString(props, String.join("\n", "database.url = " + url, "database.user = postgres",
-                "realms = authentic, cabbage", "world.1.name = Uranium", "world.1.realm = authentic", "world.1.data_root = " + root,
-                "world.1.conf = uranium.conf", "world.4.name = Coleslaw", "world.4.realm = cabbage", "world.4.data_root = " + root,
-                "world.4.conf = uranium.conf", "world.4.overrides = want_runecraft=true, want_harvesting=true", "import.uranium = authentic",
-                "import.coleslaw = cabbage", ""));
+                "realms = radium, kimchi", "world.1.name = Uranium", "world.1.realm = radium", "world.1.data_root = " + root,
+                "world.1.conf = uranium.conf", "world.4.name = Coleslaw", "world.4.realm = kimchi", "world.4.data_root = " + root,
+                "world.4.conf = uranium.conf", "world.4.overrides = want_runecraft=true, want_harvesting=true", "import.uranium = radium",
+                "import.coleslaw = kimchi", ""));
         fastrsc.backbone.DeploymentConfig config = fastrsc.backbone.DeploymentConfig.read(props);
         Map<String, Importer.Realm> shapes = ImportCli.realms(config);
-        assertEquals(AUTHENTIC_SKILLS, shapes.get("authentic").skills());
-        assertEquals(List.of("runecraft", "harvesting"), shapes.get("cabbage").skills().subList(18, 20));
-        assertEquals(5, shapes.get("authentic").wieldPosition().applyAsInt(104));
-        assertEquals(192, shapes.get("authentic").maxBankSize());
-        assertEquals(4, shapes.get("authentic").wieldPosition().applyAsInt(62));
-        assertEquals(-1, shapes.get("authentic").wieldPosition().applyAsInt(10));
+        assertEquals(AUTHENTIC_SKILLS, shapes.get("radium").skills());
+        assertEquals(List.of("runecraft", "harvesting"), shapes.get("kimchi").skills().subList(18, 20));
+        assertEquals(5, shapes.get("radium").wieldPosition().applyAsInt(104));
+        assertEquals(192, shapes.get("radium").maxBankSize());
+        assertEquals(4, shapes.get("radium").wieldPosition().applyAsInt(62));
+        assertEquals(-1, shapes.get("radium").wieldPosition().applyAsInt(10));
         java.io.InputStream in = System.in;
         java.io.PrintStream out = System.out;
         java.io.ByteArrayOutputStream shown = new java.io.ByteArrayOutputStream();
@@ -729,12 +730,12 @@ class ImporterTest {
             System.setOut(out);
         }
         String report = shown.toString(java.nio.charset.StandardCharsets.UTF_8);
-        assertTrue(report.contains("Coleslaw#5 Taken Name: imported into cabbage"), report);
-        assertTrue(report.contains("Coleslaw#3 Old Admin: imported into cabbage"), report);
+        assertTrue(report.contains("Coleslaw#5 Taken Name: imported into kimchi"), report);
+        assertTrue(report.contains("Coleslaw#3 Old Admin: imported into kimchi"), report);
         assertTrue(report.contains("Old Admin is not allowed. Choose another."), report);
-        assertEquals(List.of("Banned Guy cabbage", "Fresh Name cabbage", "Old Boss cabbage", "Seller cabbage", "Was Muted cabbage",
-                "Zezima cabbage"), query("SELECT a.username, r.name FROM characters c JOIN accounts a ON a.id = c.account_id"
-                + " JOIN realms r ON r.id = c.realm WHERE r.name = 'cabbage' ORDER BY 1"));
+        assertEquals(List.of("Banned Guy kimchi", "Fresh Name kimchi", "Old Boss kimchi", "Seller kimchi", "Was Muted kimchi",
+                "Zezima kimchi"), query("SELECT a.username, r.name FROM characters c JOIN accounts a ON a.id = c.account_id"
+                + " JOIN realms r ON r.id = c.realm WHERE r.name = 'kimchi' ORDER BY 1"));
         assertEquals(List.of("10"), query("SELECT u.rank FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Old Boss'"));
     }
 
@@ -744,7 +745,7 @@ class ImporterTest {
         ImportReport r = run(uranium());
         ImportReport.Entry z = r.imported().getFirst();
         assertEquals("Zezima", z.candidate().username());
-        WorldNode node = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterRow row = store.load("zezima").join().orElseThrow();
             assertEquals(z.characterId(), row.id());
@@ -786,7 +787,7 @@ class ImporterTest {
         assertEquals(List.of("Zez"), query("SELECT former_name FROM accounts WHERE username = 'Zezima'"));
         assertEquals(List.of("0 Zez 1 1650000000 Zezima wanted a new one"),
                 query("SELECT ord, former_name, change_type, changed_ws, changed_by, reason FROM account_former_names"));
-        assertEquals(List.of("database Uranium 1 Zezima 1700000000000 false authentic imported"),
+        assertEquals(List.of("database Uranium 1 Zezima 1700000000000 false radium imported"),
                 query("SELECT i.source_kind, i.source_server, i.source_account, i.source_username, i.exported_ms, i.signed, r.name,"
                         + " i.outcome FROM imports i JOIN realms r ON r.id = i.realm WHERE i.source_account = 1"));
         assertEquals(List.of("capped_experience", "skills"),
@@ -794,27 +795,21 @@ class ImporterTest {
         List<String> skills = query("SELECT row_data->>'skill', row_data->>'current', row_data->>'xp' FROM import_leftovers"
                 + " WHERE source_table = 'skills' AND import_id = " + z.importId());
         assertEquals(List.of("harvesting 9 1200"), skills);
-        assertEquals(List.of("false q1 a5 1690000000 1.2.3.4 $2y$10$prev ", "true n1 b5 1699000000 1.2.3.5  "),
-                query("SELECT pending, questions[1], answers[5], set_ws, set_ip, previous_pass, earlier_pass FROM account_recovery"
-                        + " ORDER BY pending"));
-        assertEquals(List.of("Zez Ima AB1 Land z@example.com 1691000000 1.2.3.6"),
-                query("SELECT full_name, zip_code, country, email, modified_ws, ip FROM account_contact_details"));
-        assertEquals(List.of("Zezima 1693000000 /1.2.3.7:6"), query("SELECT t.username, t.at_ws, t.ip FROM account_recovery_attempts t"
-                + " JOIN accounts a ON a.last_recovery_try = t.id"));
-        assertEquals(List.of("2"), query("SELECT count(*) FROM account_recovery_attempts"));
+        // The source's recovery questions, their pending change, contact details and recovery attempts are not carried:
+        // none is kept (D-security-details-unkept, D-no-recovery), and the leftovers above hold none of them.
     }
 
     /** Each open question, once decided, is a line in the policy: a demotion, the market carried. */
     @Test
     void decided_policies_carry_what_they_say() throws Exception {
         ImportPolicy policy = ImportPolicy.builder()
-                .realms(Map.of("uranium", Fixtures.AUTHENTIC))
+                .realms(Map.of("uranium", Fixtures.RADIUM))
                 .groups(new ImportPolicy.GroupDecision.Demote())
                 .market(new ImportPolicy.MarketDecision.Carry())
                 .build();
         // The realm with an auction house to carry into, as Cabbage's conf has one.
         Map<String, Importer.Realm> houses = new java.util.HashMap<>(realms());
-        houses.put(Fixtures.AUTHENTIC, realm(AUTHENTIC_SKILLS, false, true));
+        houses.put(Fixtures.RADIUM, realm(AUTHENTIC_SKILLS, false, true));
         ImportReport r;
         try (UpstreamSchema src = db.open()) {
             r = new Importer(deployment, policy, houses).importAll(src, Importer.Source.database("Uranium", EXPORTED),
@@ -824,11 +819,11 @@ class ImporterTest {
         // Old Admin's name breaks the name rules ("admin" set apart, CharacterCreateRequest.java:317-394), so it was asked again.
         assertEquals(List.of("10 Old Admin"), query("SELECT u.rank, a.former_name FROM characters c JOIN accounts a"
                 + " ON a.id = c.account_id JOIN users u ON u.id = a.user_id WHERE a.username = 'Imported3'"));
-        assertEquals(List.of("authentic 1 546 10 500 Seller"), query("SELECT r.name, a.id, a.item_id, a.amount, a.price, a.seller_name"
+        assertEquals(List.of("radium 1 546 10 500 Seller"), query("SELECT r.name, a.id, a.item_id, a.amount, a.price, a.seller_name"
                 + " FROM auctions a JOIN realms r ON r.id = a.realm"));
         assertEquals(List.of("true"), query("SELECT a.seller = c.id FROM auctions a, characters c JOIN accounts i ON i.id = c.account_id"
                 + " WHERE i.username = 'Seller'"));
-        assertEquals(List.of("authentic 1 10 99 expired"), query("SELECT r.name, k.id, k.item_id, k.amount, k.explanation"
+        assertEquals(List.of("radium 1 10 99 expired"), query("SELECT r.name, k.id, k.item_id, k.amount, k.explanation"
                 + " FROM auction_claims k JOIN realms r ON r.id = k.realm"));
         assertEquals(List.of("Imported5 Taken Name"), query("SELECT username, former_name FROM accounts WHERE username = 'Imported5'"));
     }

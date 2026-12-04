@@ -7,7 +7,6 @@ import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.CharacterStore;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
@@ -63,9 +62,15 @@ class AccountPlayTest {
         run.forEach(Runnable::run);
     }
 
-    private static CharacterStore.AccountState state(long version, int rank, Map<String, Object> keys) {
-        return new CharacterStore.AccountState(1, "Alice", "", rank, version, 0, keys);
+    private static CharacterStore.AccountState state(long version, int rank, CharacterStore.UserFlags flags) {
+        return new CharacterStore.AccountState(1, "Alice", "", rank, version, 0, flags);
     }
+
+    private static CharacterStore.UserFlags flags(Long muteExpires, Long globalMute) {
+        return new CharacterStore.UserFlags(muteExpires, globalMute, null, false);
+    }
+
+    private static final CharacterStore.UserFlags NONE = CharacterStore.UserFlags.NONE;
 
     /**
      * {@code ::setgroup} in one tick, a {@code ::mute} in the next before the group's answer: the answer is taken only
@@ -77,13 +82,14 @@ class AccountPlayTest {
         p.groupId = 4;
         play.change(p);
         assertEquals(1, changes.size());
-        p.cache.put("global_mute", -1L);
-        answer(0, state(1, 4, Map.of()));
-        assertEquals(-1L, p.cache.get("global_mute"), "the mute kept in play");
+        p.flags = flags(null, -1L);
+        answer(0, state(1, 4, NONE));
+        assertEquals(-1L, p.flags.globalMute(), "the mute kept in play");
         assertEquals(2, changes.size(), "and asked of the store");
-        assertEquals(List.of(new CharacterStore.KeyChange("global_mute", -1L, CharacterStore.KeyMode.SET, null)), changes.get(1).keys());
-        answer(1, state(2, 4, Map.of("global_mute", -1L)));
-        assertEquals(-1L, p.cache.get("global_mute"));
+        assertEquals(List.of(new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, -1L, CharacterStore.FlagMode.SET)),
+                changes.get(1).flags());
+        answer(1, state(2, 4, flags(null, -1L)));
+        assertEquals(-1L, p.flags.globalMute());
         assertEquals(4, p.groupId);
         assertEquals(2, p.accountVersion);
         assertEquals(0, p.accountPending);
@@ -97,13 +103,13 @@ class AccountPlayTest {
     @Test
     void a_state_from_elsewhere_waits_for_the_plays_own_change_and_the_later_applies() {
         Player p = player();
-        p.cache.put("mute_expires", 5_000L);
+        p.flags = flags(5_000L, null);
         play.change(p);
-        play.taken(p, state(1, 10, Map.of("global_mute", -1L)));
-        assertEquals(5_000L, p.cache.get("mute_expires"), "nothing taken while the play's change is written");
-        answer(0, state(2, 10, Map.of("global_mute", -1L, "mute_expires", 5_000L)));
-        assertEquals(-1L, p.cache.get("global_mute"));
-        assertEquals(5_000L, p.cache.get("mute_expires"));
+        play.taken(p, state(1, 10, flags(null, -1L)));
+        assertEquals(5_000L, p.flags.muteExpires(), "nothing taken while the play's change is written");
+        answer(0, state(2, 10, flags(5_000L, -1L)));
+        assertEquals(-1L, p.flags.globalMute());
+        assertEquals(5_000L, p.flags.muteExpires());
         assertEquals(2, p.accountVersion);
     }
 
@@ -114,79 +120,68 @@ class AccountPlayTest {
     @Test
     void an_ip_lift_from_elsewhere_is_conditional_on_what_this_world_knew() {
         Player p = player();
-        p.cache.put("global_mute", -1L);
-        p.cache.put("mute_expires", -1L);
+        p.flags = flags(-1L, -1L);
         play.change(p);
         play.lift(p);
-        assertEquals(0L, p.cache.get("global_mute"));
-        assertEquals(List.of(new CharacterStore.KeyChange("global_mute", 0L, CharacterStore.KeyMode.SET_IF, -1L),
-                new CharacterStore.KeyChange("mute_expires", 0L, CharacterStore.KeyMode.SET_IF, -1L)), changes.get(1).keys());
-        answer(0, state(1, 10, Map.of("global_mute", -1L, "mute_expires", -1L)));
-        // Another world muted the account again before the lift reached the store: the lift wrote nothing of the keys.
-        answer(1, state(3, 10, Map.of("global_mute", 99_000L, "mute_expires", 99_000L)));
-        assertEquals(99_000L, p.cache.get("global_mute"));
-        assertEquals(99_000L, p.cache.get("mute_expires"));
+        assertEquals(0L, p.flags.globalMute());
+        assertEquals(List.of(new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 0L, CharacterStore.FlagMode.SET_IF, -1L),
+                new CharacterStore.FlagChange(CharacterStore.Flag.MUTE_EXPIRES, 0L, CharacterStore.FlagMode.SET_IF, -1L)), changes.get(1).flags());
+        answer(0, state(1, 10, flags(-1L, -1L)));
+        // Another world muted the account again before the lift reached the store: the lift wrote nothing of the flags.
+        answer(1, state(3, 10, flags(99_000L, 99_000L)));
+        assertEquals(99_000L, p.flags.globalMute());
+        assertEquals(99_000L, p.flags.muteExpires());
     }
 
-    /**
-     * {@code change} as it was before the cache counted its account writes: the play's keys rebuilt and compared at every
-     * call. What it would write, from the player's fields as they stand; null for nothing.
-     */
-    private static CharacterStore.AccountChange rebuilt(Player p) {
-        Map<String, Object> keys = new java.util.TreeMap<>();
-        for (String k : CharacterStore.ACCOUNT_KEYS) {
-            if (p.cache.get(k) != null) {
-                keys.put(k, p.cache.get(k));
-            }
-        }
+    /** What {@code change} should write from the player's fields as they stand, each flag that differs; null for nothing. */
+    private static CharacterStore.AccountChange expected(Player p) {
         boolean rank = p.groupId != p.accountRank;
-        if (!rank && keys.equals(p.accountKeys)) {
-            return null;
-        }
-        List<CharacterStore.KeyChange> changed = new ArrayList<>();
-        for (String k : new java.util.TreeSet<>(CharacterStore.ACCOUNT_KEYS)) {
-            if (!java.util.Objects.equals(keys.get(k), p.accountKeys.get(k))) {
-                changed.add(new CharacterStore.KeyChange(k, keys.get(k), CharacterStore.KeyMode.SET, null));
+        List<CharacterStore.FlagChange> changed = new ArrayList<>();
+        for (CharacterStore.Flag f : CharacterStore.Flag.values()) {
+            if (!java.util.Objects.equals(p.flags.get(f), p.accountFlags.get(f))) {
+                changed.add(new CharacterStore.FlagChange(f, p.flags.get(f), CharacterStore.FlagMode.SET));
             }
+        }
+        if (!rank && changed.isEmpty()) {
+            return null;
         }
         return new CharacterStore.AccountChange(p.username, rank ? p.groupId : null, null, changed, false, null, "in play", null, null);
     }
 
     /**
-     * Writes of account keys and others through each of the cache's mutators, group changes, states from elsewhere and the
-     * store's answers in a seeded random order: each {@code change} writes exactly what the rebuild at every call would
-     * have, including nothing.
+     * Changes of the flags, group changes, states from elsewhere and the store's answers in a seeded random order: each
+     * {@code change} writes exactly the flags that differ from what the world last knew stored, and nothing when none does.
      */
     @Test
-    void change_writes_what_a_rebuild_at_every_call_would() {
+    void change_writes_the_flags_that_differ() {
         java.util.Random r = new java.util.Random(20261119);
-        List<String> keys = List.of("mute_expires", "global_mute", "shadow_mute", "total_played", "say_delay");
-        List<Object> values = List.of(0L, -1L, 5_000L, 99_000L, true, false, 3);
+        CharacterStore.Flag[] all = CharacterStore.Flag.values();
+        List<Long> ends = java.util.Arrays.asList(null, 0L, -1L, 5_000L, 99_000L);
         Player p = player();
         long version = 0;
         int answered = 0;
         int writes = 0;
         for (int step = 0; step < 50_000; step++) {
-            String k = keys.get(r.nextInt(keys.size()));
-            Object v = values.get(r.nextInt(values.size()));
-            switch (r.nextInt(12)) {
-                case 0, 1, 2 -> p.cache.put(k, v);
-                case 3 -> p.cache.remove(k);
-                case 4 -> p.cache.merge(k, v, (a, b) -> b);
-                case 5 -> p.cache.compute(k, (key, old) -> r.nextBoolean() ? null : v);
-                case 6 -> p.cache.putIfAbsent(k, v);
-                case 7 -> p.groupId = r.nextBoolean() ? 10 : 4;
-                case 8 -> play.taken(p, state(++version, r.nextBoolean() ? 10 : 4, r.nextBoolean() ? Map.of() : Map.of(k.length() % 2 == 0
-                        ? "global_mute" : "mute_expires", -1L)));
-                case 9 -> {
+            CharacterStore.Flag f = all[r.nextInt(all.length)];
+            Object v = switch (f) {
+                case MUTE_EXPIRES, GLOBAL_MUTE -> ends.get(r.nextInt(ends.size()));
+                case SHADOW_MUTE -> r.nextInt(3) == 0 ? null : r.nextBoolean();
+                case MAP_HIDDEN -> r.nextBoolean();
+            };
+            switch (r.nextInt(10)) {
+                case 0, 1, 2, 3 -> p.flags = p.flags.with(f, v);
+                case 4 -> p.groupId = r.nextBoolean() ? 10 : 4;
+                case 5 -> play.taken(p, state(++version, r.nextBoolean() ? 10 : 4, r.nextBoolean() ? NONE : NONE.with(r.nextBoolean()
+                        ? CharacterStore.Flag.GLOBAL_MUTE : CharacterStore.Flag.MUTE_EXPIRES, -1L)));
+                case 6 -> {
                     if (answered < asked.size()) {
-                        answer(answered++, state(++version, p.groupId, Map.of()));
+                        answer(answered++, state(++version, p.groupId, NONE));
                     }
                 }
-                case 10 -> play.lift(p);
+                case 7 -> play.lift(p);
                 default -> { }
             }
-            CharacterStore.AccountChange want = rebuilt(p);
+            CharacterStore.AccountChange want = expected(p);
             int before = changes.size();
             play.change(p);
             if (want == null) {

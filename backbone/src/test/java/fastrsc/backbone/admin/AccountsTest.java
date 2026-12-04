@@ -53,9 +53,9 @@ class AccountsTest {
     }
 
     static Accounts accounts(Deployment d, PGPKeyPair key, Path scratch, java.util.function.LongSupplier clock) {
-        Map<String, Accounts.RealmRules> rules = Map.of(Fixtures.AUTHENTIC, Accounts.RealmRules.DEFAULT, Fixtures.CABBAGE,
+        Map<String, Accounts.RealmRules> rules = Map.of(Fixtures.RADIUM, Accounts.RealmRules.DEFAULT, Fixtures.KIMCHI,
                 Accounts.RealmRules.DEFAULT);
-        ImportPolicy policy = ImportPolicy.builder().realms(Map.of("cabbage", Fixtures.CABBAGE, "uranium", Fixtures.AUTHENTIC)).build();
+        ImportPolicy policy = ImportPolicy.builder().realms(Map.of("cabbage", Fixtures.KIMCHI, "uranium", Fixtures.RADIUM)).build();
         return new Accounts(d, rules, () -> new Importer(d, policy, Exports.realms()),
                 id -> key != null && id == key.getKeyID() ? key.getPublicKey() : null, scratch, clock);
     }
@@ -144,7 +144,7 @@ class AccountsTest {
     }
 
     private Online online(int world, String name) {
-        WorldNode node = deployment.register(world, "World " + world, Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(world, "World " + world, Fixtures.RADIUM, false);
         PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1);
         CharacterRow row = store.claim(store.load(name).join().orElseThrow()).join().orElseThrow();
         return new Online(node, store, row);
@@ -164,10 +164,10 @@ class AccountsTest {
         assertEquals(List.of(), a.characters());
         assertNull(a.session());
         assertEquals(List.of(Logins.usernameToHash("Iron Lynx") + " 0 10"), query("SELECT username_hash, s.epoch, u.rank FROM accounts a"
-                + " JOIN users u ON u.id = a.user_id JOIN sessions s ON s.account_id = a.id"));
+                + " JOIN users u ON u.id = a.user_id JOIN game_sessions s ON s.account_id = a.id"));
         assertEquals(List.of("0>0 /Iron Lynx//10"), announced());
 
-        WorldNode node = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(1, "One", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterStore.LoginData login = store.loginData("iron lynx").join().orElseThrow();
             assertTrue(login.password().startsWith("$2y$10$"), login.password());
@@ -213,7 +213,7 @@ class AccountsTest {
 
         Accounts.Account a = accounts.create("Shar", "hunter22", "10.1.2.3", true);
         assertEquals("Shar", a.username());
-        WorldNode node = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(1, "One", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterStore.LoginData login = store.loginData("shar").join().orElseThrow();
             assertTrue(Passwords.check("hunter22", login.salt(), login.password()));
@@ -271,14 +271,14 @@ class AccountsTest {
     void a_password_and_a_rename_of_an_online_account_are_made_where_it_is_held() throws Exception {
         accounts.create("Bob", "hunter22", "0.0.0.0");
         try (Online _ = online(1, "Bob")) {
-            long held = Long.parseLong(query("SELECT epoch FROM sessions").getFirst());
+            long held = Long.parseLong(query("SELECT epoch FROM game_sessions").getFirst());
             accounts.setPassword("Bob", "newpass1");
             assertEquals(new Accounts.Rename("Bob", "Robert", 0, "Bob", true), accounts.rename("Bob", "Robert", false, "", "operator"));
             assertEquals(List.of("0>-1 Bob>Robert type 0 at 1@" + held + ": 2 lines"), parked());
             assertEquals(List.of("Bob"), query("SELECT username FROM accounts"), "renamed only once the holder has saved");
             assertEquals(new Accounts.GroupChange("Bob", 10, 3), accounts.setGroup("bob", "3", false));
             assertEquals(new Accounts.Mute(NOW + 3_600_000L, false), accounts.mute("Bob", 60, false));
-            assertEquals(List.of(String.valueOf(held)), query("SELECT epoch FROM sessions"));
+            assertEquals(List.of(String.valueOf(held)), query("SELECT epoch FROM game_sessions"));
             assertEquals(List.of("0>-1 /Bob//10/v1/ban 0/was null/kick 0@0", "0>-1 /Bob//3/v2/ban 0/was null/kick 0@0",
                     "0>-1 /Bob//3/v3/ban 0/was null/kick 0@0"), changes());
             Accounts.Account seen = accounts.lookup("BOB");
@@ -286,16 +286,16 @@ class AccountsTest {
             assertEquals(3, seen.group());
             assertEquals(NOW + 3_600_000L, seen.muteExpires());
         }
-        WorldNode node = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterStore.LoginData login = store.loginData("Bob").join().orElseThrow();
             assertTrue(Passwords.check("newpass1", login.salt(), login.password()));
         } finally {
             node.close();
         }
-        long epoch = Long.parseLong(query("SELECT epoch FROM sessions").getFirst());
+        long epoch = Long.parseLong(query("SELECT epoch FROM game_sessions").getFirst());
         assertEquals(new Accounts.Rename("Bob", "Robert", 0, "Bob", false), accounts.rename("Bob", "Robert", false, "", "operator"));
-        assertEquals(List.of(String.valueOf(epoch + 1)), query("SELECT epoch FROM sessions"));
+        assertEquals(List.of(String.valueOf(epoch + 1)), query("SELECT epoch FROM game_sessions"));
         assertEquals("no account is named Nobody", why(() -> accounts.setPassword("Nobody", "newpass1")));
         assertEquals(Accounts.Refusal.NOT_FOUND, refusal(() -> accounts.lookup("Nobody")));
     }
@@ -310,7 +310,7 @@ class AccountsTest {
         try (Online first = online(1, "Bob")) {
             assertEquals(10, first.row().groupId());
         }
-        WorldNode node = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterRow read = store.loadForLogin("Bob").join().orElseThrow().row();
             Accounts.GroupChange g = accounts.setGroup("Bob", "3", false);
@@ -319,10 +319,10 @@ class AccountsTest {
             store.release(claimed.id()).join();
 
             read = store.loadForLogin("Bob").join().orElseThrow().row();
-            assertFalse(read.cache().containsKey("mute_expires"));
+            assertNull(read.userFlags().muteExpires());
             accounts.mute("Bob", 60, false);
             claimed = store.claim(read).join().orElseThrow();
-            assertTrue(claimed.cache().containsKey("mute_expires"), String.valueOf(claimed.cache()));
+            assertNotNull(claimed.userFlags().muteExpires(), String.valueOf(claimed.userFlags()));
             store.release(claimed.id()).join();
         } finally {
             node.close();
@@ -354,11 +354,11 @@ class AccountsTest {
         accounts.ban("Carol", -1, "operator");
         long epoch;
         try (Online _ = online(1, "Bob")) {
-            epoch = Long.parseLong(query("SELECT epoch FROM sessions WHERE world = 1").getFirst());
+            epoch = Long.parseLong(query("SELECT epoch FROM game_sessions WHERE world = 1").getFirst());
             accounts.ban("Bob", -1, "operator");
             accounts.ban("Bob", 60, "operator");
             assertEquals(1, accounts.unban("Bob"));
-            assertEquals(List.of(String.valueOf(epoch)), query("SELECT epoch FROM sessions WHERE world = 1"));
+            assertEquals(List.of(String.valueOf(epoch)), query("SELECT epoch FROM game_sessions WHERE world = 1"));
         }
         assertEquals(List.of("Bob 0", "Carol -1"), query("SELECT a.username, u.banned_until_ms FROM accounts a"
                 + " JOIN users u ON u.id = a.user_id ORDER BY a.username"));
@@ -391,7 +391,7 @@ class AccountsTest {
                 "0>-1 /Bob//0/v3/ban 0/was null/kick 0@0", "0>-1 /Bob//10/v4/ban 0/was null/kick 0@0"), changes());
         assertEquals(List.of("0 setgroup operator 1 {\"rank\": 8}", "0 setgroup operator 2 {\"rank\": 1}", "0 setgroup operator 3 {\"rank\": 0}",
                 "0 setgroup operator 4 {\"rank\": 10}"), query("SELECT world, action, issuer, version, detail FROM staff_actions ORDER BY id"));
-        WorldNode node = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             accounts.setGroup("Bob", "3", false);
             assertEquals(3, store.load("Bob").join().orElseThrow().groupId());
@@ -411,7 +411,7 @@ class AccountsTest {
         assertEquals(-1, forGood.until());
         assertEquals(Accounts.Refusal.RULES, refusal(() -> accounts.ban("Bob", 0, "operator")));
         assertEquals(Accounts.Refusal.NOT_FOUND, refusal(() -> accounts.ban("Nobody", 5, "operator")));
-        WorldNode node = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(1, "One", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             assertEquals(-1, store.loginData("Bob").join().orElseThrow().banned());
             Accounts.Ban hour = accounts.ban("Bob", 60, "website");
@@ -430,33 +430,31 @@ class AccountsTest {
                 "unban operator {\"banned_until_ms\": 0}"), query("SELECT action, issuer, detail FROM staff_actions ORDER BY id"));
     }
 
-    /** The account's mute keys, as its row holds them: key, type, value. */
+    /** The user's mutes, as its row holds them: the regular mute's end, then the global one's. */
     private List<String> muteKeys() throws Exception {
-        return query("SELECT n.name, k.t, k.v FROM accounts a JOIN users u ON u.id = a.user_id"
-                + " CROSS JOIN LATERAL unnest(u.cache_key, u.cache_type, u.cache_value) k(k, t, v) JOIN cache_keys n ON n.id = k.k ORDER BY n.name");
+        return query("SELECT u.mute_until_ms, u.global_mute_until_ms FROM accounts a JOIN users u ON u.id = a.user_id");
     }
 
     /**
-     * An offline mute: both keys of the account, in every realm, or global chat's alone, as Long cache values; 0 lifts
-     * it. A load of its character takes them.
+     * An offline mute: both of the user's mutes, in every realm, or global chat's alone; 0 lifts it. A load of its
+     * character takes them.
      */
     @Test
-    void a_mute_is_the_accounts_cache() throws Exception {
+    void a_mute_is_the_users() throws Exception {
         accounts.create("Bob", "hunter22", "0.0.0.0");
         assertEquals(new Accounts.Mute(NOW + 600_000L, false), accounts.mute("Bob", 10, false));
-        assertEquals(List.of("global_mute 3 " + (NOW + 600_000L), "mute_expires 3 " + (NOW + 600_000L)), muteKeys());
+        assertEquals(List.of((NOW + 600_000L) + " " + (NOW + 600_000L)), muteKeys());
         online(1, "Bob").close();
         accounts.mute("Bob", -1, true);
-        assertEquals(List.of("global_mute 3 -1", "mute_expires 3 " + (NOW + 600_000L)), muteKeys());
+        assertEquals(List.of((NOW + 600_000L) + " -1"), muteKeys());
         accounts.mute("Bob", 0, false);
-        assertEquals(List.of("global_mute 3 0", "mute_expires 3 0"), muteKeys());
+        assertEquals(List.of("0 0"), muteKeys());
         assertEquals(Accounts.Refusal.NOT_FOUND, refusal(() -> accounts.mute("Nobody", 10, false)));
         assertEquals(Accounts.Refusal.RULES, refusal(() -> accounts.mute("Bob", -2, false)));
-        WorldNode node = deployment.register(2, "Two", Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             CharacterRow row = store.load("Bob").join().orElseThrow();
-            assertEquals(0L, row.cache().get("mute_expires"));
-            assertEquals(Long.class, row.cache().get("global_mute").getClass());
+            assertEquals(new fastrsc.server.persist.CharacterStore.UserFlags(0L, 0L, null, false), row.userFlags());
         } finally {
             node.close();
         }
@@ -481,8 +479,8 @@ class AccountsTest {
         assertEquals("Mod Bob is not allowed", why(() -> accounts.rename("Bob", "Mod Bob", false, "", "operator")));
         assertEquals("The name \"carol\" is already in use.", why(() -> accounts.rename("Bob", "carol", false, "", "operator")));
         long robert = Logins.usernameToHash("Robert");
-        String epochs = "SELECT s.epoch, (SELECT epoch FROM sessions t JOIN accounts j ON j.id = t.account_id WHERE j.username = 'Carol')"
-                + " FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Alice'";
+        String epochs = "SELECT s.epoch, (SELECT epoch FROM game_sessions t JOIN accounts j ON j.id = t.account_id WHERE j.username = 'Carol')"
+                + " FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Alice'";
         try (Online _ = online(1, "Alice")) {
             String[] before = query(epochs).getFirst().split(" ");
             assertEquals(new Accounts.Rename("Bob", "Robert", 0, "Bob", false), accounts.rename("Bob", "Robert", false, "asked", "operator"));
@@ -530,10 +528,9 @@ class AccountsTest {
         assertEquals(NOW + 1_800_000L, a.bannedUntil());
         assertEquals(1, a.characters().size());
         Accounts.Character c = a.characters().getFirst();
-        assertEquals(Fixtures.AUTHENTIC, c.realm());
+        assertEquals(Fixtures.RADIUM, c.realm());
         assertEquals(List.of(String.valueOf(c.id())), query("SELECT id FROM characters"));
         assertEquals("Bob", a.formerNames().getFirst().name());
-        assertFalse(a.recoveryQuestions());
         assertEquals(List.of(), a.imports());
     }
 
@@ -546,7 +543,7 @@ class AccountsTest {
         byte[] zezima = Exports.export(dir, key, "Cabbage", Exports.zezima(77));
         Accounts.Imported in = accounts.importExport(zezima, null);
         assertEquals("Zezima", in.username());
-        assertEquals(Fixtures.CABBAGE, in.entry().realm());
+        assertEquals(Fixtures.KIMCHI, in.entry().realm());
         Accounts.Refused again = assertThrows(Accounts.Refused.class, () -> accounts.importExport(zezima, "Zezima Two"));
         assertEquals(Accounts.Refusal.REPEAT, again.kind());
         assertTrue(again.getMessage().startsWith("refused at repeat: imported before"), again.getMessage());

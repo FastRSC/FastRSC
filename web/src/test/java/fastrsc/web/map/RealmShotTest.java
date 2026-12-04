@@ -72,7 +72,7 @@ class RealmShotTest {
         // Shares of the floor across Leaflet's lng, which runs against x.
         assertEquals(Math.round(CollisionMap.WIDTH * 0.28 - 0.5), (box[0] + box[2]) / 2);
         assertEquals(Math.round(CollisionMap.FLOOR_HEIGHT * 0.58 - 0.5), (box[1] + box[3]) / 2);
-        assertNotEquals((RealmShot.fallback("authentic")[0]), box[0], "each realm its own");
+        assertNotEquals((RealmShot.fallback("radium")[0]), box[0], "each realm its own");
     }
 
     @Test

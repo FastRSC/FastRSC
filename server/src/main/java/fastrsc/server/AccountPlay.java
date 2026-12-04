@@ -4,18 +4,15 @@ import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.CharacterStore;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
  * A world's players' account state against the account's row (docs/account-changes.md §4.2, §4.6), on the game thread.
- * The play's group and mute keys are compared with what the world last knew stored ({@link Player#accountKeys}), and
+ * The play's group and user flags are compared with what the world last knew stored ({@link Player#accountFlags}), and
  * what differs is written as an account change; a state from the store or another world is taken into the play only
  * once every change of the play's own is written, so the latest version applies and no change of the play is lost to
  * an earlier state.
@@ -39,49 +36,43 @@ final class AccountPlay {
         this.groupChanged = groupChanged;
     }
 
-    /**
-     * {@code p}'s play's account state written where it differs from what this world last knew stored. The keys are
-     * compared only when a write may have changed one since they were last found equal.
-     */
+    /** {@code p}'s play's account state written where it differs from what this world last knew stored. */
     void change(Player p) {
         boolean rank = p.groupId != p.accountRank;
-        long writes = p.cache.accountWrites();
-        if (!rank && writes == p.accountKeysAt) {
+        CharacterStore.UserFlags flags = p.flags;
+        CharacterStore.UserFlags was = p.accountFlags;
+        boolean flagged = flags != was && !flags.equals(was);
+        if (!rank && !flagged) {
             return;
         }
-        Map<String, Object> keys = CharacterStore.accountKeys(p.cache);
-        if (!rank && keys.equals(p.accountKeys)) {
-            p.accountKeysAt = writes;
-            return;
-        }
-        List<CharacterStore.KeyChange> changed = new ArrayList<>();
-        for (String k : new TreeSet<>(CharacterStore.ACCOUNT_KEYS)) {
-            if (!Objects.equals(keys.get(k), p.accountKeys.get(k))) {
-                changed.add(new CharacterStore.KeyChange(k, keys.get(k), CharacterStore.KeyMode.SET, null));
+        List<CharacterStore.FlagChange> changed = new ArrayList<>();
+        if (flagged) {
+            for (CharacterStore.Flag f : CharacterStore.Flag.values()) {
+                if (!Objects.equals(flags.get(f), was.get(f))) {
+                    changed.add(new CharacterStore.FlagChange(f, flags.get(f), CharacterStore.FlagMode.SET));
+                }
             }
         }
         p.accountRank = p.groupId;
-        p.accountKeys = keys;
-        p.accountKeysAt = writes;
+        p.accountFlags = flags;
         write(p, new CharacterStore.AccountChange(p.username, rank ? p.groupId : null, null, changed, false, null, "in play", null, null));
     }
 
     /**
      * {@code ::ipmute}'s lift of a player's mutes on a world other than the one that lifted the IP's (SuperModerator.java
-     * :666-668), as {@code setMuteExpires} stores it (Player.java:1358-1361): each key set to 0 in play, and written only
+     * :666-668), as {@code setMuteExpires} stores it (Player.java:1358-1361): each end set to 0 in play, and written only
      * where the account still holds what this world last knew, so a mute made elsewhere after the lift is not undone.
      */
     void lift(Player p) {
         change(p);
-        Map<String, Object> was = p.accountKeys;
-        List<CharacterStore.KeyChange> keys = new ArrayList<>();
-        for (String k : List.of("global_mute", "mute_expires")) {
-            keys.add(new CharacterStore.KeyChange(k, 0L, CharacterStore.KeyMode.SET_IF, was.get(k)));
-            p.cache.put(k, 0L);
+        CharacterStore.UserFlags was = p.accountFlags;
+        List<CharacterStore.FlagChange> changes = new ArrayList<>();
+        for (CharacterStore.Flag f : List.of(CharacterStore.Flag.GLOBAL_MUTE, CharacterStore.Flag.MUTE_EXPIRES)) {
+            changes.add(new CharacterStore.FlagChange(f, 0L, CharacterStore.FlagMode.SET_IF, was.get(f)));
         }
-        p.accountKeys = CharacterStore.accountKeys(p.cache);
-        p.accountKeysAt = -1;
-        write(p, new CharacterStore.AccountChange(p.username, null, null, keys, false, null, "ip unmute", null, null));
+        p.flags = p.flags.with(CharacterStore.Flag.GLOBAL_MUTE, 0L).with(CharacterStore.Flag.MUTE_EXPIRES, 0L);
+        p.accountFlags = p.flags;
+        write(p, new CharacterStore.AccountChange(p.username, null, null, changes, false, null, "ip unmute", null, null));
     }
 
     /**
@@ -136,17 +127,8 @@ final class AccountPlay {
             p.groupId = s.rank();
             groupChanged.accept(p);
         }
-        Map<String, Object> keys = s.keys();
-        for (String k : CharacterStore.ACCOUNT_KEYS) {
-            Object v = keys.get(k);
-            if (v == null) {
-                p.cache.remove(k);
-            } else if (!v.equals(p.cache.get(k))) {
-                p.cache.put(k, v);
-            }
-        }
+        p.flags = s.flags();
         p.accountRank = s.rank();
-        p.accountKeys = new TreeMap<>(keys);
-        p.accountKeysAt = -1;
+        p.accountFlags = s.flags();
     }
 }

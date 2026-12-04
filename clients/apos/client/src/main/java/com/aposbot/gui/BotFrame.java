@@ -5,7 +5,6 @@ import com.aposbot._default.*;
 import com.aposbot.applet.AVStub;
 import com.aposbot.handler.CameraHandler;
 import com.aposbot.Constants;
-import com.aposbot.LauncherLogin;
 
 import javax.imageio.ImageIO;
 import java.applet.Applet;
@@ -46,7 +45,7 @@ public final class BotFrame extends Frame {
 	private AVStub stub;
 	public static boolean showWindowDebug = false;
 
-	public BotFrame(final IClientInit clientInit, final TextArea cTextArea, final String account) {
+	BotFrame(final IClientInit clientInit, final TextArea cTextArea, final String account) {
 		super("APOS (" + account + ")");
 
 		this.clientInit = clientInit;
@@ -86,7 +85,7 @@ public final class BotFrame extends Frame {
 		((Component) client).setBackground(Color.BLACK);
 
 		try {
-			final URL url = new URL(LauncherLogin.world() ? "http://" + LauncherLogin.host() + "/" : "http://game.openrsc.com/");
+			final URL url = new URL("http://" + BotLoader.getServerHost() + "/");
 			stub = new AVStub((Applet) client, url, url, getBaseParameters());
 		} catch (final MalformedURLException e) {
 			e.printStackTrace();
@@ -387,7 +386,7 @@ public final class BotFrame extends Frame {
 
 	private static Map<String, String> getBaseParameters() {
 		final Map<String, String> params = new HashMap<>();
-		params.put("nodeid", LauncherLogin.port() > 0 ? String.valueOf(LauncherLogin.port() - 40000) : "3601"); //was 3235
+		params.put("nodeid", String.valueOf(BotLoader.getServerPort() - 40000)); //was 3235
 		params.put("modewhere", "1");
 		params.put("modewhat", "0");
 		params.put("servertype", "1");
@@ -408,8 +407,8 @@ public final class BotFrame extends Frame {
 		final String nodeid;
 		final String serverType;
 		try {
-			url = new URL(LauncherLogin.world() ? "http://" + LauncherLogin.host() + "/" : "http://game.openrsc.com/");
-			nodeid = LauncherLogin.port() > 0 ? String.valueOf(LauncherLogin.port() - 40000) : "3601"; //was 3235
+			url = new URL("http://" + BotLoader.getServerHost() + "/");
+			nodeid = String.valueOf(BotLoader.getServerPort() - 40000); //was 3235
 			serverType = "1";
 
 			stub.setDocumentBase(url);

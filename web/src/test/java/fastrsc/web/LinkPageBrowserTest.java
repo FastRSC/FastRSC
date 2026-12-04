@@ -68,8 +68,7 @@ class LinkPageBrowserTest {
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.navigate(site + "/news");
-        assertEquals(200, browser.eval("fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': 'application/json'},"
-                + " body: JSON.stringify({username: 'Wren', password: '" + WebFixture.PASSWORD + "'})}).then(r => r.status)").asInt());
+        f.signIn(browser, site, "Wren", "/news");
         String device = browser.eval("fetch('/api/launcher/device', {method: 'POST', headers: {'Content-Type': 'application/json'},"
                 + " body: JSON.stringify({kind: 'launcher', label: 'box'})}).then(r => r.json()).then(j => j.deviceCode + ' ' + j.userCode)")
                 .asString();

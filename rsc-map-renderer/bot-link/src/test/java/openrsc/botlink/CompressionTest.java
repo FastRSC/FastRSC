@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 /** A link's zstd: offered by HELLO, the server's stream decoded, and the guards against a server's stream. */
 class CompressionTest {
 
-    private static final String TOKEN = "Abcdefghij0123456789";
+    private static final String SESSION = FakeBotServer.SESSION;
 
     private static BotLink.Options options(BotLink.Compression c) {
         return BotLink.Options.defaults("test/1")
@@ -32,12 +32,12 @@ class CompressionTest {
                 c.opened(FakeBotServer.Open.of(f).channel(), 0, 64, 0);
             }
         };
-        return link.open(new BotLink.OpenRequest(10010, "Alice", TOKEN, 42L, new byte[0]));
+        return link.open(new BotLink.OpenRequest(1002, 10010, "Alice", 42L, new byte[0]));
     }
 
     private static void roundTrip(boolean webSocket) throws Exception {
         try (FakeBotServer s = new FakeBotServer(webSocket);
-                BotLink link = BotLink.connect(s.uri(), options(BotLink.Compression.ON))) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options(BotLink.Compression.ON))) {
             FakeBotServer.Conn c = s.next();
             assertEquals(Wire.ZSTD, c.capabilities, "HELLO offers zstd");
             assertEquals(Wire.ZSTD_WINDOW_LOG, c.offeredWindowLog);
@@ -83,7 +83,7 @@ class CompressionTest {
     @Test
     void auto_offers_nothing_to_loopback_and_reads_it_plain() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options(BotLink.Compression.AUTO))) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options(BotLink.Compression.AUTO))) {
             FakeBotServer.Conn c = s.next();
             assertEquals(0, c.capabilities, "loopback: nothing offered");
             assertEquals(0, link.welcome().capabilities());
@@ -104,8 +104,8 @@ class CompressionTest {
     void a_server_that_requires_zstd_refuses_a_link_offering_none() throws Exception {
         try (FakeBotServer s = new FakeBotServer()) {
             s.requireZstd = true;
-            IOException e =
-                    assertThrows(IOException.class, () -> BotLink.connect(s.uri(), options(BotLink.Compression.OFF)));
+            IOException e = assertThrows(
+                    IOException.class, () -> BotLink.connect(s.uri(), SESSION, options(BotLink.Compression.OFF)));
             assertTrue(
                     e instanceof BotLink.LinkError l && l.code() == Wire.ERROR_COMPRESSION_REQUIRED, String.valueOf(e));
         }
@@ -116,7 +116,7 @@ class CompressionTest {
         try (FakeBotServer s = new FakeBotServer()) {
             s.zstdWindowLog = Wire.ZSTD_WINDOW_LOG + 3;
             Throwable t;
-            try (BotLink link = BotLink.connect(s.uri(), options(BotLink.Compression.ON))) {
+            try (BotLink link = BotLink.connect(s.uri(), SESSION, options(BotLink.Compression.ON))) {
                 t = link.lost().get(10, TimeUnit.SECONDS);
             } catch (IOException e) {
                 t = e;
@@ -129,7 +129,7 @@ class CompressionTest {
     @Test
     void a_huge_frame_inside_the_stream_ends_the_link_at_its_head() throws Exception {
         try (FakeBotServer s = new FakeBotServer();
-                BotLink link = BotLink.connect(s.uri(), options(BotLink.Compression.ON))) {
+                BotLink link = BotLink.connect(s.uri(), SESSION, options(BotLink.Compression.ON))) {
             FakeBotServer.Conn c = s.next();
             Channel ch = openOne(s, link);
             // A DATA frame claiming 256 MiB, its zeros compressing to almost nothing: refused at the head, never held.
@@ -156,8 +156,8 @@ class CompressionTest {
         try (FakeBotServer s = new FakeBotServer()) {
             s.zstdWindowLog = Wire.ZSTD_WINDOW_LOG;
             s.forceGrant = true;
-            IOException e =
-                    assertThrows(IOException.class, () -> BotLink.connect(s.uri(), options(BotLink.Compression.OFF)));
+            IOException e = assertThrows(
+                    IOException.class, () -> BotLink.connect(s.uri(), SESSION, options(BotLink.Compression.OFF)));
             assertTrue(e.getMessage().contains("not offered"), String.valueOf(e));
         }
     }

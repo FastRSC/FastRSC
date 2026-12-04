@@ -203,7 +203,7 @@ class SaneSessionsLiveTest {
                     await(() -> inWorld(w, "taker") == null, "the taker gone", 20_000);
                     beats.interrupt();
                 }
-                await(() -> w.one("SELECT count(*) FROM sessions WHERE world IS NOT NULL") == 0, "every session released", 20_000);
+                await(() -> w.one("SELECT count(*) FROM game_sessions WHERE world IS NOT NULL") == 0, "every session released", 20_000);
                 long l = stored(w, "leaver");
                 long t = stored(w, "taker");
                 assertEquals(given, l, "the leaver stored with the pack it left with");
@@ -266,7 +266,7 @@ class SaneSessionsLiveTest {
                     }
                     beats.interrupt();
                 }
-                await(() -> w.one("SELECT count(*) FROM sessions WHERE world IS NOT NULL") == 0, "every session released", 20_000);
+                await(() -> w.one("SELECT count(*) FROM game_sessions WHERE world IS NOT NULL") == 0, "every session released", 20_000);
                 assertEquals(0, stored(w, "giver"), "the giver stored without the pack");
                 assertEquals(given, stored(w, "taker"), "the taker with it");
             }
@@ -288,7 +288,7 @@ class SaneSessionsLiveTest {
                 assertTrue((answer & 0x40) != 0, "answered as a success: " + answer);
                 w.ticks(3);
                 assertNull(inWorld(w, "ghost"), "no ghost in the world:\n" + w.log());
-                await(() -> w.one("SELECT count(*) FROM sessions s JOIN accounts a ON a.id = s.account_id"
+                await(() -> w.one("SELECT count(*) FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
                         + " WHERE lower(a.username) = 'ghost' AND s.world IS NOT NULL") == 0, "its claim let go", 20_000);
                 try (LiveWorld.Client again = w.logIn("ghost")) {
                     assertTrue(inWorld(w, "ghost") != null, "it logs in again at once");

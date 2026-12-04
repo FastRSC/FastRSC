@@ -40,7 +40,7 @@ class StoreTest {
     void up() {
         url = Pg.fresh();
         deployment = Fixtures.pg(url, "store test", Endpoint.Mode.STEPPED);
-        one = deployment.register(1, "One", Fixtures.AUTHENTIC, false);
+        one = deployment.register(1, "One", Fixtures.RADIUM, false);
         store = new PgCharacterStore(one, Fixtures.defaults(), 4);
     }
 
@@ -69,34 +69,14 @@ class StoreTest {
         assertEquals(0, store.registeredSince("10.0.0.1", 1_000).join());
     }
 
-    /**
-     * The security rows: a second insert of either kind refused; a ban set, made for good and lifted; contact details
-     * inserted once and updated.
-     */
+    /** The login data: the password a change writes, and a ban set, made for good and lifted. */
     @Test
-    void the_store_keeps_the_security_rows() {
+    void the_store_keeps_the_login_data() {
         store.create(Fixtures.registration("Alice", "pw")).join();
-        fastrsc.server.persist.CharacterStore s = store;
-        assertEquals(java.util.Optional.of(new fastrsc.server.persist.CharacterStore.LoginData("pw", "", 0)), s.loginData("alice").join());
-        s.changePassword("alice", "h1", "pw", "").join();
-        assertEquals(java.util.Optional.empty(), s.recovery("alice", false).join());
-        fastrsc.server.persist.CharacterStore.Recovery r = new fastrsc.server.persist.CharacterStore.Recovery(
-                List.of("q1", "q2", "q3", "q4", "q5"), List.of("a1", "a2", "a3", "a4", "a5"), 1000, "10.0.0.1", null, null);
-        s.addRecovery("alice", r, false).join();
-        s.addRecovery("alice", r, true).join();
-        assertThrows(CompletionException.class, () -> s.addRecovery("alice", r, true).join());
-        s.changePassword("alice", "h2", "h1", "pw").join();
-        assertEquals("h2", s.loginData("Alice").join().orElseThrow().password());
-        fastrsc.server.persist.CharacterStore.Recovery kept = s.recovery("alice", false).join().orElseThrow();
-        assertEquals(List.of(r.questions(), r.answers(), 1000L, "10.0.0.1", "h1", "pw"),
-                List.of(kept.questions(), kept.answers(), kept.dateSet(), kept.ipSet(), kept.previous(), kept.earlier()));
-        assertEquals(null, s.recovery("alice", true).join().orElseThrow().previous());
-        s.cancelRecoveryChange("alice").join();
-        assertEquals(java.util.Optional.empty(), s.recovery("alice", true).join());
-        assertEquals(1, s.addRecoveryAttempt("alice", 2000, "/10.0.0.1:5").join());
-        assertEquals(2, s.addRecoveryAttempt("alice", 2001, "/10.0.0.1:6").join());
-        s.setPassword("alice", "h3").join();
-        assertEquals("h3", s.loginData("alice").join().orElseThrow().password());
+        CharacterStore s = store;
+        assertEquals(java.util.Optional.of(new CharacterStore.LoginData("pw", "", 0)), s.loginData("alice").join());
+        s.changePassword("alice", "h1").join();
+        assertEquals("h1", s.loginData("Alice").join().orElseThrow().password());
         assertEquals(java.util.Optional.empty(), s.loginData("nobody").join());
         s.ban("alice", 5000).join();
         assertEquals(5000, s.loginData("alice").join().orElseThrow().banned());
@@ -104,83 +84,6 @@ class StoreTest {
         assertEquals(-1, s.loginData("alice").join().orElseThrow().banned());
         s.ban("alice", 0).join();
         assertEquals(0, s.loginData("alice").join().orElseThrow().banned());
-        assertEquals(java.util.Optional.empty(), s.contactDetails("alice").join());
-        fastrsc.server.persist.CharacterStore.ContactDetails d = new fastrsc.server.persist.CharacterStore.ContactDetails(
-                "Alice A", "AB1", "Land", "a@example.com", 3000, "10.0.0.1");
-        s.putContactDetails("alice", d, false).join();
-        assertEquals(java.util.Optional.empty(), s.contactDetails("alice").join(), "an update with no row touches nothing");
-        s.putContactDetails("alice", d, true).join();
-        assertThrows(CompletionException.class, () -> s.putContactDetails("alice", d, true).join());
-        fastrsc.server.persist.CharacterStore.ContactDetails e = new fastrsc.server.persist.CharacterStore.ContactDetails(
-                "Alice B", "AB2", "Land", "b@example.com", 3100, "10.0.0.2");
-        s.putContactDetails("Alice", e, false).join();
-        assertEquals(java.util.Optional.of(e), s.contactDetails("alice").join());
-    }
-
-    /**
-     * The security changes: each row loads back with its event, wall seconds, IP and message, oldest first, under its
-     * identity and the world that wrote it; and after a password change, recovery questions and contact details, no
-     * column of the table holds a password, a hash or an answer, a deliberate deviation (design §2, U113): upstream's
-     * message is the old and new hashes (PasswordChangeRequest.java:105-106).
-     */
-    @Test
-    void the_security_changes_hold_no_hash_or_answer() throws Exception {
-        store.create(Fixtures.registration("Alice", "secretpw")).join();
-        store.create(Fixtures.registration("Bob", "pw")).join();
-        CharacterStore s = store;
-        assertEquals(List.of(), s.securityChanges("alice").join());
-        List<String> secrets = new ArrayList<>(List.of("secretpw", "$2y$10$oldhash", "$2y$10$newhash", "$2y$10$earlier"));
-        List<String> answers = new ArrayList<>();
-        for (int i = 1; i <= 5; i++) {
-            answers.add("$2y$10$answer" + i);
-        }
-        secrets.addAll(answers);
-        s.changePassword("alice", "$2y$10$oldhash", "secretpw", "$2y$10$earlier").join();
-        CharacterStore.Recovery questions = new CharacterStore.Recovery(List.of("q1", "q2", "q3", "q4", "q5"), answers, 1000, "10.0.0.1",
-                null, null);
-        s.addRecovery("alice", questions, false).join();
-        s.changePassword("alice", "$2y$10$newhash", "$2y$10$oldhash", "secretpw").join();
-        List<CharacterStore.SecurityChange> made = List.of(
-                new CharacterStore.SecurityChange("pass_change", 1000, "10.0.0.1", "Password changed"),
-                new CharacterStore.SecurityChange("recovery_change", 1001, "10.0.0.2", "Added questions/answers {Alice}"),
-                new CharacterStore.SecurityChange("recovery_change", 1002, "10.0.0.2", "Player canceled pending request"),
-                new CharacterStore.SecurityChange("contact_change", 1003, "10.0.0.3", ""));
-        for (CharacterStore.SecurityChange change : made) {
-            s.addSecurityChange("alice", change).join();
-        }
-        assertEquals(made, s.securityChanges("Alice").join());
-        assertEquals(List.of(), s.securityChanges("bob").join(), "another account's are its own");
-        assertThrows(CompletionException.class, () -> s.addSecurityChange("nobody", made.getFirst()).join());
-        List<String> rows = new ArrayList<>();
-        try (Connection c = deployment.db().connection();
-                Statement st = c.createStatement();
-                ResultSet rs = st.executeQuery("SELECT c.*, i.username FROM security_events c"
-                        + " JOIN accounts i ON i.id = c.account_id ORDER BY c.id")) {
-            int columns = rs.getMetaData().getColumnCount();
-            List<String> names = new ArrayList<>();
-            for (int k = 1; k <= columns; k++) {
-                names.add(rs.getMetaData().getColumnName(k));
-            }
-            assertEquals(List.of("id", "account_id", "world", "event", "at_ws", "ip", "message", "username"), names);
-            while (rs.next()) {
-                StringBuilder row = new StringBuilder();
-                for (int k = 3; k <= columns; k++) {
-                    row.append(k == 3 ? "" : "|").append(rs.getString(k));
-                }
-                rows.add(row.toString());
-                for (int k = 1; k <= columns; k++) {
-                    String value = String.valueOf(rs.getString(k));
-                    for (String secret : secrets) {
-                        assertTrue(!value.contains(secret), names.get(k - 1) + " holds " + secret + ": " + value);
-                    }
-                    assertTrue(!value.contains("$2"), names.get(k - 1) + " holds a bcrypt hash: " + value);
-                }
-            }
-        }
-        assertEquals(List.of("1|pass_change|1000|10.0.0.1|Password changed|Alice",
-                "1|recovery_change|1001|10.0.0.2|Added questions/answers {Alice}|Alice",
-                "1|recovery_change|1002|10.0.0.2|Player canceled pending request|Alice",
-                "1|contact_change|1003|10.0.0.3||Alice"), rows);
     }
 
     /**
@@ -334,11 +237,11 @@ class StoreTest {
     @Test
     void usernames_are_unique_across_the_deployment() {
         store.create(Fixtures.registration("Dave Smith", "pw")).join();
-        WorldNode two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
-        try (PgCharacterStore cabbage = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
+        WorldNode two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
+        try (PgCharacterStore kimchi = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
             for (String name : List.of("dave smith", "DAVE SMITH", "dave_smith")) {
                 CompletionException e = assertThrows(CompletionException.class,
-                        () -> cabbage.create(Fixtures.registration(name, "pw")).join());
+                        () -> kimchi.create(Fixtures.registration(name, "pw")).join());
                 assertInstanceOf(PgCharacterStore.NameTaken.class, e.getCause());
             }
         } finally {
@@ -356,9 +259,9 @@ class StoreTest {
         CharacterRow home = store.claim(store.create(Fixtures.registration("Erin", "secret")).join()).join().orElseThrow();
         store.saveAndRelease(Fixtures.played(home, 4)).join();
         assertEquals(1, Pg.one(url, "SELECT count(*) FROM characters"));
-        WorldNode two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
-        try (PgCharacterStore cabbage = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
-            CharacterRow first = cabbage.load("erin").join().orElseThrow();
+        WorldNode two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
+        try (PgCharacterStore kimchi = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
+            CharacterRow first = kimchi.load("erin").join().orElseThrow();
             assertNotEquals(0, first.id());
             assertNotEquals(home.id(), first.id());
             assertEquals("secret", first.password());
@@ -369,19 +272,20 @@ class StoreTest {
             assertEquals(List.of(), first.inventory());
             assertEquals(home.username(), first.username());
             assertEquals(Fixtures.played(home, 4).friends(), first.friends());
-            assertEquals("10.0.0.1", Pg.text(url, "SELECT creation_ip FROM characters WHERE id = " + first.id()));
-            CharacterRow made = cabbage.claim(first).join().orElseThrow();
+            assertEquals("10.0.0.1", Pg.text(url, "SELECT a.creation_ip FROM characters c JOIN accounts a ON a.id = c.account_id"
+                    + " WHERE c.id = " + first.id()));
+            CharacterRow made = kimchi.claim(first).join().orElseThrow();
             assertEquals(first.id(), made.id());
-            assertEquals(List.of("Erin"), cabbage.usernames().join());
-            cabbage.saveAndRelease(Fixtures.played(made, 9)).join();
+            assertEquals(List.of("Erin"), kimchi.usernames().join());
+            kimchi.saveAndRelease(Fixtures.played(made, 9)).join();
             assertEquals(124, store.load("Erin").join().orElseThrow().x());
-            assertEquals(129, cabbage.load("Erin").join().orElseThrow().x());
+            assertEquals(129, kimchi.load("Erin").join().orElseThrow().x());
         } finally {
             two.close();
         }
-        WorldNode again = deployment.register(3, "Three", Fixtures.CABBAGE, false);
-        try (PgCharacterStore cabbage = new PgCharacterStore(again, Fixtures.defaults(), 2)) {
-            assertEquals(129, cabbage.load("Erin").join().orElseThrow().x());
+        WorldNode again = deployment.register(3, "Three", Fixtures.KIMCHI, false);
+        try (PgCharacterStore kimchi = new PgCharacterStore(again, Fixtures.defaults(), 2)) {
+            assertEquals(129, kimchi.load("Erin").join().orElseThrow().x());
             assertEquals(1, Pg.one(url, "SELECT count(*) FROM accounts"));
             assertEquals(2, Pg.one(url, "SELECT count(*) FROM characters"));
         } finally {
@@ -395,14 +299,14 @@ class StoreTest {
      */
     @Test
     void a_registration_makes_the_accounts_character_in_every_realm() {
-        WorldNode two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
-        try (PgCharacterStore cabbage = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
+        WorldNode two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
+        try (PgCharacterStore kimchi = new PgCharacterStore(two, Fixtures.defaults(), 2)) {
             CharacterRow home = store.create(Fixtures.registration("Gil", "pw")).join();
-            CharacterRow there = cabbage.load("Gil").join().orElseThrow();
+            CharacterRow there = kimchi.load("Gil").join().orElseThrow();
             assertNotEquals(home.id(), there.id());
             assertEquals(Rows.describe(home), Rows.describe(there));
-            assertEquals(Pg.text(url, "SELECT creation_ip FROM characters WHERE id = " + home.id()),
-                    Pg.text(url, "SELECT creation_ip FROM characters WHERE id = " + there.id()));
+            assertEquals(Pg.text(url, "SELECT a.creation_ip FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = " + home.id()),
+                    Pg.text(url, "SELECT a.creation_ip FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = " + there.id()));
             assertEquals(2, Pg.one(url, "SELECT count(*) FROM characters"));
         } finally {
             two.close();
@@ -413,10 +317,10 @@ class StoreTest {
     @Test
     void without_defaults_another_realms_identity_does_not_load() {
         store.create(Fixtures.registration("Frank", "pw")).join();
-        WorldNode two = deployment.register(2, "Two", Fixtures.CABBAGE, false);
-        try (PgCharacterStore cabbage = new PgCharacterStore(two, null, 2)) {
-            assertTrue(cabbage.load("Frank").join().isEmpty());
-            List<Backbone.Account> accounts = cabbage.accounts().join();
+        WorldNode two = deployment.register(2, "Two", Fixtures.KIMCHI, false);
+        try (PgCharacterStore kimchi = new PgCharacterStore(two, null, 2)) {
+            assertTrue(kimchi.load("Frank").join().isEmpty());
+            List<Backbone.Account> accounts = kimchi.accounts().join();
             assertEquals(List.of(new Backbone.Account("Frank", "", 10)), accounts);
         } finally {
             two.close();

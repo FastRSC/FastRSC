@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.function.Consumer;
 
 /**
@@ -45,12 +44,12 @@ public final class AccountRows {
         if (accounts.isEmpty()) {
             return out;
         }
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO sessions (account_id) SELECT unnest(?::bigint[]) ORDER BY 1"
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) SELECT unnest(?::bigint[]) ORDER BY 1"
                 + " ON CONFLICT DO NOTHING")) {
             p.setArray(1, c.createArrayOf("bigint", accounts.toArray()));
             p.executeUpdate();
         }
-        try (PreparedStatement p = c.prepareStatement("SELECT s.account_id, s.world, s.epoch, ch.id FROM sessions s"
+        try (PreparedStatement p = c.prepareStatement("SELECT s.account_id, s.world, s.epoch, ch.id FROM game_sessions s"
                 + " LEFT JOIN worlds w ON w.number = s.world LEFT JOIN characters ch ON ch.account_id = s.account_id AND ch.realm = w.realm"
                 + " WHERE s.account_id = ANY (?) ORDER BY s.account_id FOR SHARE OF s")) {
             p.setArray(1, c.createArrayOf("bigint", accounts.toArray()));
@@ -213,13 +212,13 @@ public final class AccountRows {
         }
         int rank = change.rank() != null ? change.rank() : a.rank();
         long banned = change.banned() != null ? change.banned() : a.banned();
-        Map<String, Object> cache = applied(a.cache(), change.keys());
-        Map<Long, Long> versions = write(c, user, rank, banned, cache, keys);
+        CharacterStore.UserFlags flags = applied(a.flags(), change.flags());
+        Map<Long, Long> versions = write(c, user, rank, banned, flags);
         String detail = detail(change, h.world());
         CharacterStore.AccountState state = null;
         for (CharacterRows.Account x : all) {
             long version = versions.get(x.id());
-            CharacterStore.AccountState s = new CharacterStore.AccountState(x.id(), x.username(), x.formerName(), rank, version, banned, cache);
+            CharacterStore.AccountState s = new CharacterStore.AccountState(x.id(), x.username(), x.formerName(), rank, version, banned, flags);
             if (x.id() == a.id()) {
                 state = s;
                 staffRow(c, world, x.id(), version, change.issuer(), change.action(), detail);
@@ -238,8 +237,8 @@ public final class AccountRows {
         return new CharacterStore.ChangeOutcome(CharacterStore.Changed.MADE, was, state, h.world(), h.character());
     }
 
-    /** The mute keys a merge of two users' sanctions compares, each an end as the ban's is. */
-    private static final List<String> ENDS = List.of("mute_expires", "global_mute");
+    /** The mutes a merge of two users' sanctions compares, each an end as the ban's is. */
+    private static final List<CharacterStore.Flag> ENDS = List.of(CharacterStore.Flag.MUTE_EXPIRES, CharacterStore.Flag.GLOBAL_MUTE);
 
     /**
      * User {@code to}'s sanctions made the stricter of its own and user {@code from}'s, whose account {@code moving} is
@@ -251,22 +250,23 @@ public final class AccountRows {
         UserState f = userState(c, from, keys);
         UserState t = userState(c, to, keys);
         long banned = stricterEnd(t.banned(), f.banned(), nowMs) ? f.banned() : t.banned();
-        Map<String, Object> cache = new java.util.LinkedHashMap<>(t.cache());
-        for (String k : ENDS) {
-            if (stricterEnd(endOf(t.cache().get(k)), endOf(f.cache().get(k)), nowMs)) {
-                cache.put(k, endOf(f.cache().get(k)));
+        CharacterStore.UserFlags flags = t.flags();
+        for (CharacterStore.Flag k : ENDS) {
+            long theirs = endOf((Long) f.flags().get(k));
+            if (stricterEnd(endOf((Long) t.flags().get(k)), theirs, nowMs)) {
+                flags = flags.with(k, theirs);
             }
         }
         // A shadow mute goes with a mute of the moving user's that still holds; with none it says nothing.
-        boolean fromMuted = holds(endOf(f.cache().get("mute_expires")), nowMs) || holds(endOf(f.cache().get("global_mute")), nowMs);
-        if (fromMuted && Boolean.TRUE.equals(f.cache().get("shadow_mute")) && !Boolean.TRUE.equals(t.cache().get("shadow_mute"))) {
-            cache.put("shadow_mute", true);
+        boolean fromMuted = holds(endOf(f.flags().muteExpires()), nowMs) || holds(endOf(f.flags().globalMute()), nowMs);
+        if (fromMuted && Boolean.TRUE.equals(f.flags().shadowMute()) && !Boolean.TRUE.equals(t.flags().shadowMute())) {
+            flags = flags.with(CharacterStore.Flag.SHADOW_MUTE, true);
         }
-        if (banned == t.banned() && cache.equals(t.cache())) {
+        if (banned == t.banned() && flags.equals(t.flags())) {
             return;
         }
         boolean kicks = holds(banned, nowMs) && !holds(t.banned(), nowMs);
-        Map<Long, Long> versions = write(c, to, t.rank(), banned, cache, keys);
+        Map<Long, Long> versions = write(c, to, t.rank(), banned, flags);
         String detail = "{\"from_user\": " + from + ", \"account\": " + moving + ", \"banned_until_ms\": " + banned + "}";
         if (versions.isEmpty()) {
             userRow(c, null, to, issuer, issuerUser, "user_sanctions_merged", detail);
@@ -276,20 +276,20 @@ public final class AccountRows {
             userRow(c, x.id(), to, issuer, issuerUser, "user_sanctions_merged", detail, version);
             Held h = kicks ? held.getOrDefault(x.id(), Held.NONE) : Held.NONE;
             post.accept(notification(new StaffOrder.AccountChanged(new CharacterStore.AccountState(x.id(), x.username(), x.formerName(),
-                    t.rank(), version, banned, cache), null, h.world(), h.epoch(), kicks, List.of(), 0, false)));
+                    t.rank(), version, banned, flags), null, h.world(), h.epoch(), kicks, List.of(), 0, false)));
         }
     }
 
-    /** The user's label, rank, ban and cache as stored, not held; null for no such user. */
+    /** The user's label, rank, ban and flags as stored, not held; null for no such user. */
     public static UserState userState(Connection c, long user, CacheKeys keys) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, u.cache_key, u.cache_type, u.cache_value, u.label"
+        try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, " + CharacterRows.USER_FLAGS + ", u.label"
                 + " FROM users u WHERE u.id = ?")) {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
                     return null;
                 }
-                return new UserState(rs.getString(6), rs.getInt(1), rs.getLong(2), CharacterRows.cache(c, rs, 3, keys), false);
+                return new UserState(rs.getString(7), rs.getInt(1), rs.getLong(2), CharacterRows.flags(rs, 3), false);
             }
         }
     }
@@ -299,59 +299,37 @@ public final class AccountRows {
         return holds(theirs, nowMs) && ours != -1 && (theirs == -1 || theirs > ours);
     }
 
-    static long endOf(Object v) {
-        if (v == null) {
-            return 0;
-        }
-        try {
-            return v instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(v).trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    /** A mute's end, 0 for none. */
+    static long endOf(Long v) {
+        return v == null ? 0 : v;
     }
 
     private static boolean holds(long banned, long nowMs) {
         return banned == -1 || banned > nowMs;
     }
 
-    /** {@code before} with {@code changes} made to it, each by its {@link CharacterStore.KeyMode}. */
-    private static Map<String, Object> applied(Map<String, Object> before, List<CharacterStore.KeyChange> changes) {
-        Map<String, Object> cache = new TreeMap<>(before);
-        for (CharacterStore.KeyChange k : changes) {
-            Object had = cache.get(k.key());
-            switch (k.mode()) {
-                case SET -> {
-                    if (k.value() == null) {
-                        cache.remove(k.key());
-                    } else {
-                        cache.put(k.key(), k.value());
-                    }
-                }
-                case UPSERT_KEEPING_TYPE -> cache.put(k.key(), had == null ? k.value() : retyped(CharacterRows.type(had), k.value()));
-                case UPDATE_KEEPING_TYPE -> {
-                    if (had != null) {
-                        cache.put(k.key(), retyped(CharacterRows.type(had), k.value()));
-                    }
-                }
-                case SET_IF -> {
-                    if (java.util.Objects.equals(had, k.expected())) {
-                        if (k.value() == null) {
-                            cache.remove(k.key());
-                        } else {
-                            cache.put(k.key(), k.value());
-                        }
-                    }
-                }
+    /** {@code before} with {@code changes} made to it, each by its {@link CharacterStore.FlagMode}. */
+    private static CharacterStore.UserFlags applied(CharacterStore.UserFlags before, List<CharacterStore.FlagChange> changes) {
+        CharacterStore.UserFlags flags = before;
+        for (CharacterStore.FlagChange k : changes) {
+            Object had = flags.get(k.flag());
+            boolean writes = switch (k.mode()) {
+                case SET -> true;
+                case UPDATE -> had != null;
+                case SET_IF -> java.util.Objects.equals(had, k.expected());
+            };
+            if (writes) {
+                flags = flags.with(k.flag(), k.value());
             }
         }
-        return cache;
+        return flags;
     }
 
     /** A user's label and state as a sanction finds it locked, and whether any world holds a session of any of its accounts. */
-    public record UserState(String label, int rank, long banned, Map<String, Object> cache, boolean held) {}
+    public record UserState(String label, int rank, long banned, CharacterStore.UserFlags flags, boolean held) {}
 
-    /** What a sanction writes: the ban's end (null leaves it), the keys, whether it kicks, and its lines for a player. */
-    public record Sanction(Long banned, List<CharacterStore.KeyChange> keys, boolean kick, List<String> lines, String detail) {}
+    /** What a sanction writes: the ban's end (null leaves it), the flags, whether it kicks, and its lines for a player. */
+    public record Sanction(Long banned, List<CharacterStore.FlagChange> flags, boolean kick, List<String> lines, String detail) {}
 
     /** A sanction chosen on the user's state as locked; it may refuse by throwing. */
     @FunctionalInterface
@@ -390,18 +368,18 @@ public final class AccountRows {
                 throw new IllegalStateException("user #" + user + "'s accounts changed while it was locked");
             }
             UserState found;
-            try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, u.cache_key, u.cache_type, u.cache_value,"
+            try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, " + CharacterRows.USER_FLAGS + ","
                     + " u.label FROM users u WHERE u.id = ?")) {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
                     rs.next();
-                    found = new UserState(rs.getString(6), rs.getInt(1), rs.getLong(2), CharacterRows.cache(c, rs, 3, keys), !held.isEmpty());
+                    found = new UserState(rs.getString(7), rs.getInt(1), rs.getLong(2), CharacterRows.flags(rs, 3), !held.isEmpty());
                 }
             }
             Sanction s = sanctioning.choose(found);
             long banned = s.banned() != null ? s.banned() : found.banned();
-            Map<String, Object> cache = applied(found.cache(), s.keys());
-            Map<Long, Long> versions = write(c, user, found.rank(), banned, cache, keys);
+            CharacterStore.UserFlags flags = applied(found.flags(), s.flags());
+            Map<Long, Long> versions = write(c, user, found.rank(), banned, flags);
             if (all.isEmpty()) {
                 userRow(c, null, user, issuer, issuerUser, action, s.detail());
             }
@@ -413,7 +391,7 @@ public final class AccountRows {
                 // ::kick's alone of the kicks, not a ban's (GameDatabase.java:467-469).
                 boolean later = s.kick() && "kick".equals(action);
                 post.accept(notification(new StaffOrder.AccountChanged(new CharacterStore.AccountState(x.id(), x.username(),
-                        x.formerName(), found.rank(), version, banned, cache), null, h.world(), h.epoch(), s.kick(), s.lines(), 0, later)));
+                        x.formerName(), found.rank(), version, banned, flags), null, h.world(), h.epoch(), s.kick(), s.lines(), 0, later)));
             }
             return new Sanctioned(found, held.size());
         }
@@ -427,7 +405,7 @@ public final class AccountRows {
      */
     public static void kickTokenLogins(Connection c, long user, String except, String issuer, int world, CacheKeys keys,
             Consumer<Message> post) throws SQLException {
-        for (String name : LoginTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user))) {
+        for (String name : SessionTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user))) {
             if (!name.equalsIgnoreCase(except == null ? "" : except)) {
                 change(c, new CharacterStore.AccountChange(name, null, null, List.of(), true, issuer, "kick", null, null), world, keys,
                         post, null);
@@ -436,7 +414,7 @@ public final class AccountRows {
     }
 
     private static CharacterStore.AccountState state(CharacterRows.Account a, long version) {
-        return new CharacterStore.AccountState(a.id(), a.username(), a.formerName(), a.rank(), version, a.banned(), a.cache());
+        return new CharacterStore.AccountState(a.id(), a.username(), a.formerName(), a.rank(), version, a.banned(), a.flags());
     }
 
     /**
@@ -463,18 +441,18 @@ public final class AccountRows {
         }
         int newRank;
         long banned;
-        Map<String, Object> cache;
-        try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, u.cache_key, u.cache_type, u.cache_value"
+        CharacterStore.UserFlags flags;
+        try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, " + CharacterRows.USER_FLAGS
                 + " FROM users u WHERE u.id = ?")) {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();
                 newRank = rank != null ? rank : rs.getInt(1);
                 banned = rs.getLong(2);
-                cache = CharacterRows.cache(c, rs, 3, keys);
+                flags = CharacterRows.flags(rs, 3);
             }
         }
-        Map<Long, Long> versions = write(c, user, newRank, banned, cache, keys);
+        Map<Long, Long> versions = write(c, user, newRank, banned, flags);
         if (all.isEmpty()) {
             userRow(c, null, user, issuer, issuerUser, action, detail);
         }
@@ -482,14 +460,14 @@ public final class AccountRows {
             long version = versions.get(x.id());
             userRow(c, x.id(), user, issuer, issuerUser, action, detail, version);
             post.accept(notification(new StaffOrder.AccountChanged(new CharacterStore.AccountState(x.id(), x.username(), x.formerName(),
-                    newRank, version, banned, cache), null, 0, 0, false, List.of(), 0, false)));
+                    newRank, version, banned, flags), null, 0, 0, false, List.of(), 0, false)));
         }
         return true;
     }
 
     /**
      * The account {@code account} moved to the user {@code to}: both users' rows locked in id order, then the account's;
-     * the account takes the new user's rank, keys and password, its version moved on, its staff row and its
+     * the account takes the new user's rank, flags and password, its version moved on, its staff row and its
      * notification, which kicks its player where it is held when the user's ban holds at {@code nowMs}. The sanctions
      * the account brings are the user's after it, the stricter of each kept,
      * a deliberate deviation (design §2, D-user-state):
@@ -576,27 +554,20 @@ public final class AccountRows {
         }
     }
 
-    /** {@code value}'s text as a value of the cache's {@code type}, a key's kept type; as text where it is not one. */
-    private static Object retyped(int type, Object value) {
-        try {
-            return CharacterRows.value(type, String.valueOf(value));
-        } catch (NumberFormatException e) {
-            return String.valueOf(value);
-        }
-    }
-
     /**
      * The user's state written, and every one of its accounts' versions moved on by one; the new versions by account id.
      */
-    private static Map<Long, Long> write(Connection c, long user, int rank, long banned, Map<String, Object> cache, CacheKeys keys)
+    private static Map<Long, Long> write(Connection c, long user, int rank, long banned, CharacterStore.UserFlags flags)
             throws SQLException {
-        keys.add(cache.keySet());
-        try (PreparedStatement p = c.prepareStatement("UPDATE users SET rank = ?, banned_until_ms = ?, cache_key = ?, cache_type = ?,"
-                + " cache_value = ? WHERE id = ?")) {
+        try (PreparedStatement p = c.prepareStatement("UPDATE users SET rank = ?, banned_until_ms = ?, mute_until_ms = ?,"
+                + " global_mute_until_ms = ?, shadow_mute = ?, map_hidden = ? WHERE id = ?")) {
             p.setInt(1, rank);
             p.setLong(2, banned);
-            bindCache(c, p, 3, cache, keys);
-            p.setLong(6, user);
+            p.setObject(3, flags.muteExpires(), Types.BIGINT);
+            p.setObject(4, flags.globalMute(), Types.BIGINT);
+            p.setObject(5, flags.shadowMute(), Types.BOOLEAN);
+            p.setBoolean(6, flags.mapHidden());
+            p.setLong(7, user);
             p.executeUpdate();
         }
         Map<Long, Long> out = new java.util.HashMap<>();
@@ -609,28 +580,6 @@ public final class AccountRows {
             }
         }
         return out;
-    }
-
-    /** An account's keys as its three columns from {@code at}, each null for none. */
-    static void bindCache(Connection c, PreparedStatement p, int at, Map<String, Object> cache, CacheKeys keys) throws SQLException {
-        if (cache.isEmpty()) {
-            p.setNull(at, Types.ARRAY);
-            p.setNull(at + 1, Types.ARRAY);
-            p.setNull(at + 2, Types.ARRAY);
-            return;
-        }
-        short[] k = new short[cache.size()];
-        short[] t = new short[cache.size()];
-        String[] v = new String[cache.size()];
-        int i = 0;
-        for (Map.Entry<String, Object> e : cache.entrySet()) {
-            k[i] = keys.id(e.getKey());
-            t[i] = (short) CharacterRows.type(e.getValue());
-            v[i++] = String.valueOf(e.getValue());
-        }
-        p.setObject(at, k);
-        p.setObject(at + 1, t);
-        p.setArray(at + 2, c.createArrayOf("text", v));
     }
 
     /**
@@ -734,8 +683,8 @@ public final class AccountRows {
         if (change.banned() != null) {
             fields.add("\"banned_until_ms\": " + change.banned());
         }
-        for (CharacterStore.KeyChange k : change.keys()) {
-            fields.add(json(k.key()) + ": " + (k.value() == null ? "null" : json(String.valueOf(k.value()))));
+        for (CharacterStore.FlagChange k : change.flags()) {
+            fields.add(json(k.flag().key) + ": " + (k.value() == null ? "null" : json(String.valueOf(k.value()))));
         }
         if (change.kick()) {
             fields.add("\"kick_world\": " + kickWorld);
@@ -858,6 +807,6 @@ public final class AccountRows {
         staffRow(c, world, account, a.version(), r.whoChanged(), "rename", "{\"from\": " + json(r.oldName()) + ", \"to\": "
                 + json(r.newName()) + ", \"change_type\": " + r.changeType() + "}");
         post.accept(notification(new StaffOrder.AccountChanged(new CharacterStore.AccountState(a.id(), a.username(), a.formerName(),
-                a.rank(), a.version(), a.banned(), a.cache()), previous, 0, 0, false, List.of(), world, false)));
+                a.rank(), a.version(), a.banned(), a.flags()), previous, 0, 0, false, List.of(), world, false)));
     }
 }

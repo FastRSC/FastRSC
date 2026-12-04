@@ -3,8 +3,8 @@ package orsc;
 import com.openrsc.client.model.Sprite;
 import orsc.graphics.two.Fonts;
 import orsc.multiclient.ClientPort;
-import orsc.net.ServerAddress;
-import orsc.net.WebSocketSocket;
+import orsc.net.LauncherApi;
+import orsc.net.LauncherHttp;
 import orsc.util.GenUtil;
 
 import javax.imageio.ImageIO;
@@ -43,7 +43,7 @@ public class ORSCApplet extends Panel implements MouseListener, MouseMotionListe
 	private ImageConsumer imageProducer;
 
 	static {
-		ServerAddress.setWebSocketTransport(WebSocketSocket::connect);
+		LauncherApi.Holder.install(new LauncherHttp());
 	}
 
 	void addMouseClick(int button, int x, int y) {

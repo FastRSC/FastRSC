@@ -67,21 +67,9 @@ public final class WorldDatabase extends GameDatabase {
         return parameter.replace("_", "\\_").replace("%", "\\%");
     }
 
-    /**
-     * A cache value read with {@code getLong}: one that is no number fails as fixes5's {@code queryCheckPlayerMute} does
-     * (MySqlGameDatabase.java:2663-2683).
-     */
-    private static long cacheLong(String value) {
-        try {
-            return Long.parseLong(value.trim());
-        } catch (NumberFormatException e) {
-            throw new GameDatabaseException(GameDatabase.class, "Cannot determine value type from string '" + value + "'");
-        }
-    }
-
-    /** The mute key of {@code muteType} (MySqlGameDatabase.java:2667-2671). */
-    private static String muteKey(int muteType) {
-        return muteType == 0 ? "mute_expires" : "global_mute";
+    /** The mute of {@code muteType} (MySqlGameDatabase.java:2667-2671). */
+    private static CharacterStore.Flag muteKey(int muteType) {
+        return muteType == 0 ? CharacterStore.Flag.MUTE_EXPIRES : CharacterStore.Flag.GLOBAL_MUTE;
     }
 
     /** GameDatabase.java:1108-1127: a duration in minutes as the time it ends, -1 and 0 as given. */
@@ -146,14 +134,14 @@ public final class WorldDatabase extends GameDatabase {
     }
 
     /**
-     * MySqlGameDatabase.java:2663-2683: the character's saved {@code mute_expires} (type 0) or {@code global_mute},
-     * {@code Integer.MIN_VALUE} without one.
+     * MySqlGameDatabase.java:2663-2683: the character's user's saved {@code mute_expires} (type 0) or
+     * {@code global_mute}, {@code Integer.MIN_VALUE} without one.
      */
     @Override
     public long queryCheckPlayerMute(int playerId, int muteType) {
         StaffIndex.Entry e = index().byId(playerId);
-        StaffIndex.CacheValue v = e == null ? null : e.mute(muteType);
-        return v == null ? Integer.MIN_VALUE : cacheLong(v.value());
+        Long v = e == null ? null : e.mute(muteType);
+        return v == null ? Integer.MIN_VALUE : v;
     }
 
     /** GameDatabase.java:1104-1106. */
@@ -162,21 +150,21 @@ public final class WorldDatabase extends GameDatabase {
         return queryCheckPlayerMute(playerId, muteType);
     }
 
-    /** GameDatabase.java:1108-1113, MySqlGameDatabase.java:2686-2704: the key added as a Long. */
+    /** GameDatabase.java:1108-1113, MySqlGameDatabase.java:2686-2704. */
     @Override
     public void insertPlayerMute(int playerId, long duration, int muteType) {
         insertMutes(ids(index().byId(playerId)), muteEnd(duration), muteType);
     }
 
-    /** GameDatabase.java:1122-1127, MySqlGameDatabase.java:2706-2722: an existing key's value, its type kept. */
+    /** GameDatabase.java:1122-1127, MySqlGameDatabase.java:2706-2722: an existing mute's end. */
     @Override
     public void updatePlayerMute(int playerId, long duration, int muteType) {
         updateMutes(ids(index().byId(playerId)), muteEnd(duration), muteType);
     }
 
     /**
-     * MySqlGameDatabase.java:2724-2760: {@code pc.type = 3 AND LOWER(p.username) IN (…)}, by the name lowered; a name
-     * matching none is left out.
+     * MySqlGameDatabase.java:2724-2760: {@code pc.type = 3 AND LOWER(p.username) IN (…)}, by the name lowered, every
+     * stored mute being a Long; a name matching none is left out.
      */
     @Override
     public Map<String, Long> queryCheckPlayerMutesByUsernames(List<String> usernames, int muteType) {
@@ -185,9 +173,9 @@ public final class WorldDatabase extends GameDatabase {
             return out;
         }
         for (StaffIndex.Entry e : named(usernames)) {
-            StaffIndex.CacheValue v = e.mute(muteType);
-            if (v != null && v.type() == 3) {
-                out.put(e.username.toLowerCase(), cacheLong(v.value()));
+            Long v = e.mute(muteType);
+            if (v != null) {
+                out.put(e.username.toLowerCase(), v);
             }
         }
         return out;
@@ -202,7 +190,7 @@ public final class WorldDatabase extends GameDatabase {
         insertMutes(named(usernames), muteExpireTimestamp, muteType);
     }
 
-    /** MySqlGameDatabase.java:2792-2822, an {@code UPDATE … JOIN}: each existing key's value, its type kept. */
+    /** MySqlGameDatabase.java:2792-2822, an {@code UPDATE … JOIN}: each existing mute's end. */
     @Override
     public void batchUpdatePlayerMutes(List<String> usernames, long muteExpireTimestamp, int muteType) {
         if (usernames == null || usernames.isEmpty()) {
@@ -234,30 +222,25 @@ public final class WorldDatabase extends GameDatabase {
         if (entries.isEmpty()) {
             return;
         }
-        String text = String.valueOf(value);
         List<Long> ids = new ArrayList<>();
         for (StaffIndex.Entry e : entries) {
-            e.mute(muteType, new StaffIndex.CacheValue(3, text));
+            e.mute(muteType, value);
             ids.add(e.id);
         }
-        sql().write(sql().store().insertCache(entries.getFirst().username, ids, muteKey(muteType), 3,
-                String.valueOf(value)), "a mute");
+        sql().write(sql().store().insertMute(entries.getFirst().username, ids, muteKey(muteType), value), "a mute");
     }
 
 
     private void updateMutes(List<StaffIndex.Entry> entries, long value, int muteType) {
-        String text = String.valueOf(value);
         List<Long> ids = new ArrayList<>();
         for (StaffIndex.Entry e : entries) {
-            StaffIndex.CacheValue had = e.mute(muteType);
-            if (had != null) {
-                e.mute(muteType, new StaffIndex.CacheValue(had.type(), text));
+            if (e.mute(muteType) != null) {
+                e.mute(muteType, value);
                 ids.add(e.id);
             }
         }
         if (!ids.isEmpty()) {
-            sql().write(sql().store().updateCache(entries.getFirst().username, ids, muteKey(muteType),
-                    String.valueOf(value)), "a mute");
+            sql().write(sql().store().updateMute(entries.getFirst().username, ids, muteKey(muteType), value), "a mute");
         }
     }
 
@@ -411,7 +394,7 @@ public final class WorldDatabase extends GameDatabase {
 
     /**
      * GameDatabase.java:503-505, MySqlGameDatabase.java:270-280 and MySqlQueries.java:170-173, an {@code UPDATE … JOIN}:
-     * every mute key of the characters last logged in from the IP set to "0".
+     * every mute stored for the characters last logged in from the IP set to 0.
      */
     @Override
     public String unmutePlayersByLoginIp(String ip) {
@@ -420,9 +403,8 @@ public final class WorldDatabase extends GameDatabase {
         for (StaffIndex.Entry e : index().scan()) {
             if (held.contains(e.loginIp)) {
                 for (int type = 0; type < 2; type++) {
-                    StaffIndex.CacheValue had = e.mute(type);
-                    if (had != null) {
-                        e.mute(type, new StaffIndex.CacheValue(had.type(), "0"));
+                    if (e.mute(type) != null) {
+                        e.mute(type, 0L);
                     }
                 }
             }
@@ -518,7 +500,7 @@ public final class WorldDatabase extends GameDatabase {
 
     /**
      * MySqlGameDatabase.java:2394-2435, MySqlQueries.java:176-178: every character whose login or creation IP is one of the
-     * two, by id; a mute key's value where it has one, else 0. The SQL pool's work reads the store. Upstream's
+     * two, by id; each mute's end where one is stored, else 0. The SQL pool's work reads the store. Upstream's
      * {@code LIKE '%ip%'} also takes every address holding the text (1.2.3.4 takes 11.2.3.45); here the address alone, as
      * the worlds write it, an IPv6 one by its /64, and an address that relates no one
      * ({@code ClientAddresses.relatable}) is matched against nothing: a deliberate deviation (design §2, D-related-addresses).
@@ -548,8 +530,7 @@ public final class WorldDatabase extends GameDatabase {
         } else {
             for (StaffIndex.Entry e : index().scan()) {
                 if (ips.contains(e.loginIp) || ips.contains(e.creationIp)) {
-                    out.add(linked((int) e.id, e.username, e.banned, e.groupId, e.globalMute == null ? null : cacheLong(e.globalMute.value()),
-                            e.muteExpires == null ? null : cacheLong(e.muteExpires.value())));
+                    out.add(linked((int) e.id, e.username, e.banned, e.groupId, e.globalMute, e.muteExpires));
                 }
             }
         }

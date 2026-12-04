@@ -14,7 +14,6 @@ import java.util.Map;
  *     server writes each preset's bytes as a BLOB (MySqlGameDatabase.java:1722-1746), a SQLite one as hex text in
  *     apostrophes (SqliteGameDatabase.java:147-164, bank_presets.xml:7-8, NamedParameterQuery.java:84-85)
  * @param leftovers rows of tables the schema has no place for yet, by table, each row by column
- * @param security the recovery questions, their pending change, the contact details and the recovery attempts
  */
 public record UpstreamAccount(long id, String username, String formerName, String pass, String salt, int groupId, int x, int y,
         int fatigue, int combatStyle, int blockChat, int blockPrivate, int blockTrade, int blockDuel, boolean cameraAuto,
@@ -24,7 +23,7 @@ public record UpstreamAccount(long id, String username, String formerName, Strin
         List<Item> inventory, List<Item> equipped, List<Item> bank, List<Cache> cache, List<int[]> quests,
         Map<Integer, Integer> npcKillCounts, List<Friend> friends, List<Ignore> ignores, IronMan ironMan,
         List<FormerName> formerNames, List<Map<String, Object>> auctions, List<Map<String, Object>> expiredAuctions,
-        List<Map<String, Object>> bankPresets, Map<String, List<Map<String, Object>>> leftovers, Security security) {
+        List<Map<String, Object>> bankPresets, Map<String, List<Map<String, Object>>> leftovers) {
 
     /** An item: its {@code itemstatuses} row, in the container's slot order. */
     public record Item(int catalogId, int amount, boolean noted, boolean wielded, int durability) {}
@@ -39,26 +38,4 @@ public record UpstreamAccount(long id, String username, String formerName, Strin
     public record IronMan(int mode, int restriction, int hcDeath) {}
 
     public record FormerName(String name, int changeType, long time, String whoChanged, String reason) {}
-
-    /**
-     * The account's security rows: {@code player_recovery} and {@code player_change_recovery}, each null when absent; its
-     * {@code player_contact_details}, null when absent; its {@code recovery_attempts} in {@code dbid} order; and
-     * {@code players.lastRecoveryTryId}, null when unset.
-     */
-    public record Security(Recovery recovery, Recovery pendingRecovery, ContactDetails contactDetails, List<RecoveryAttempt> attempts,
-            Long lastRecoveryTry) {
-        public static final Security NONE = new Security(null, null, null, List.of(), null);
-
-        public boolean isEmpty() {
-            return recovery == null && pendingRecovery == null && contactDetails == null && attempts.isEmpty();
-        }
-    }
-
-    /** Five questions and five answers hashed as passwords, when (seconds) and where set; the two passwords before, null when unset. */
-    public record Recovery(List<String> questions, List<String> answers, long dateSet, String ipSet, String previousPass,
-            String earlierPass) {}
-
-    public record ContactDetails(String fullName, String zipCode, String country, String email, long dateModified, String ip) {}
-
-    public record RecoveryAttempt(long dbid, String username, long time, String ip) {}
 }

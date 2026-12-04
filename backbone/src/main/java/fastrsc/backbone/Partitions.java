@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 /**
  * The partitions of the logs and records (docs/schema.md §2.2, §2.4): {@code game_log_chunks} one a day of wall time
  * (the UTC day of its lines' wall seconds), {@code staff_actions} and {@code handovers} one a month of the database's
- * clock (UTC), {@code login_sessions} and {@code login_refusals} one a month of wall ms (UTC). A pass makes today's and
+ * clock (UTC), {@code game_session_log} and {@code login_refusals} one a month of wall ms (UTC). A pass makes today's and
  * tomorrow's day and this month's and next month's, packs each closed day's lines again into chunks of up to a thousand
  * and gives it its GINs on the chunks' actors and targets, and with a retention drops each day whose every line is older
  * than it, never deleting a row; with the login history's, each month of it whose every row is older. A day still being written has GINs of its own on its actors and targets
@@ -40,7 +40,7 @@ public final class Partitions {
     static final long DAY = 86_400;
     private static final List<String> MONTHLY = List.of("staff_actions", "handovers");
     /** The tables partitioned by a month of wall ms. */
-    private static final List<String> MONTHLY_MS = List.of("login_sessions", "login_refusals");
+    private static final List<String> MONTHLY_MS = List.of("game_session_log", "login_refusals");
     private static final String DAILY = "game_log_chunks";
     /** A closed day's GINs' names after its own. */
     private static final String ACTOR = "_actor";
@@ -226,7 +226,7 @@ public final class Partitions {
      */
     private static int closeOrphans(Statement s, Consumer<String> log) {
         try {
-            return s.executeUpdate("UPDATE login_sessions l SET logout_ms = greatest(l.login_ms,"
+            return s.executeUpdate("UPDATE game_session_log l SET logout_ms = greatest(l.login_ms,"
                     + " (extract(epoch FROM now()) * 1000)::bigint), logout_reason = 'server_stop', logout_estimated = true"
                     + " WHERE l.logout_ms IS NULL AND NOT EXISTS (SELECT 1 FROM worlds w WHERE w.number = l.world"
                     + " AND w.instance = l.instance AND w.up)");

@@ -32,13 +32,13 @@ final class FeedBinary {
     final Map<String, List<long[]>> patches = new LinkedHashMap<>();
     Object[] hello;
     /**
-     * Each details frame, as the JSON frames' {@code d}: its tick and its players' records, a list a record of format 8
-     * leaves out filled in from the last record of its key, as a reader keeps it.
+     * Each details frame, as the JSON frames' {@code d}: its tick and its players' records, each with the lists it
+     * carries.
      */
     final List<Map<String, Object>> details = new ArrayList<>();
-    /** The lists a format 8 record leaves out: each key's last record's. */
-    private final Map<Long, Map<String, Object>> lastDetails = new java.util.HashMap<>();
-    /** Format 8 records that left a list out, so a test can see the frames did. */
+    /** The keys a record with both lists was sent of, which a record leaving a list out stands on. */
+    private final java.util.Set<Long> whole = new java.util.HashSet<>();
+    /** Records that left a list out, so a test can see the frames did. */
     int listsLeftOut;
 
     private byte[] b;
@@ -51,7 +51,7 @@ final class FeedBinary {
         }
     }
 
-    /** The classes whose sections come before the chat; format 7's scenery classes come after the memory. */
+    /** The classes whose sections come before the chat; the scenery classes come after the memory. */
     private static final List<String> MOBS = List.of("players", "npcs", "ground");
     private static final List<String> SCENERY = List.of("objects", "walls");
 
@@ -163,21 +163,10 @@ final class FeedBinary {
             r.add(less(uvarint()));
             memory.add(r);
         }
-        if (full) {
-            for (String c : SCENERY) {
-                classes.get(c).clear();
-            }
-        }
-        if (at < end) {
-            sceneryFrames++;
-            for (String c : SCENERY) {
-                sections(c, full);
-            }
+        for (String c : SCENERY) {
+            sections(c, full);
         }
     }
-
-    /** Tick frames that carried the scenery's sections: format 7's. */
-    int sceneryFrames;
 
     private void sections(String cls, boolean full) {
         Map<Long, List<Object>> pool = classes.get(cls);
@@ -191,7 +180,7 @@ final class FeedBinary {
         signedIds = false;
     }
 
-    /** Whether the section being read writes its ids as nints: format 7's scenery classes. */
+    /** Whether the section being read writes its ids as nints: the scenery classes. */
     private boolean signedIds;
 
     /** A count plus one, 0 for none, as the JSON frames' value or null. */
@@ -378,11 +367,6 @@ final class FeedBinary {
         return s.toString();
     }
 
-    /** The format the hello named; without one, a reader subscribed in the latest's. */
-    private long format() {
-        return hello == null ? FeedWire.FORMAT : (long) hello[0];
-    }
-
     private Map<String, Object> details() {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("tick", uvarint());
@@ -393,7 +377,7 @@ final class FeedBinary {
             long len = uvarint();
             if (len == 0) {
                 p.put("name", null);
-                lastDetails.remove((Long) p.get("key"));
+                whole.remove((Long) p.get("key"));
             } else {
                 if (len % 2 != 0) {
                     throw new AssertionError("a details record's name named again");
@@ -401,15 +385,13 @@ final class FeedBinary {
                 int bytes = (int) (len / 2 - 1);
                 p.put("name", new String(b, at, bytes, StandardCharsets.UTF_8));
                 at += bytes;
-                long lists = format() >= FeedWire.FORMAT ? uvarint() : FeedWire.DETAIL_BOTH;
-                Map<String, Object> last = lastDetails.get((Long) p.get("key"));
+                long lists = uvarint();
                 for (String part : List.of("inv", "bank")) {
                     if ((lists & (part.equals("inv") ? FeedWire.DETAIL_INV : FeedWire.DETAIL_BANK)) == 0) {
-                        if (last == null) {
+                        if (!whole.contains((Long) p.get("key"))) {
                             throw new AssertionError("a details record leaves out a list never sent: " + p);
                         }
                         listsLeftOut++;
-                        p.put(part, last.get(part));
                         continue;
                     }
                     List<Object> items = new ArrayList<>();
@@ -418,7 +400,9 @@ final class FeedBinary {
                     }
                     p.put(part, items);
                 }
-                lastDetails.put((Long) p.get("key"), p);
+                if (lists == FeedWire.DETAIL_BOTH) {
+                    whole.add((Long) p.get("key"));
+                }
             }
             players.add(p);
         }

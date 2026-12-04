@@ -16,7 +16,7 @@
 :backbone:test fastrsc.backbone.engine.KilledWorldTest
 :backbone:test fastrsc.backbone.engine.LazyAutosaveCrashTest
 :backbone:test fastrsc.backbone.engine.LoginHistoryEngineTest
-:backbone:test fastrsc.backbone.engine.LoginTokensEngineTest$Launcher
+:backbone:test fastrsc.backbone.engine.SessionTokensEngineTest$Launcher
 :backbone:test fastrsc.backbone.engine.SharedAuctionTest
 :backbone:test fastrsc.backbone.engine.SharedAuctionTest$AnswersAndStops
 :backbone:test fastrsc.backbone.engine.WorldDeathPathsTest

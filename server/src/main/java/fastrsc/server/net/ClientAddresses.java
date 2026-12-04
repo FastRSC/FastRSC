@@ -69,23 +69,12 @@ import java.util.regex.Pattern;
  *     play from an address not public under {@link #publicOnly}
  */
 public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyProtocol proxyProtocol, boolean publicOnly,
-        List<String> operatorLocal) {
+        List<String> operatorLocal) implements TrustedPeers {
 
     /** Upstream's: every connection's client is its peer. */
     public static final ClientAddresses NONE = new ClientAddresses(List.of(), List.of(), ProxyProtocol.OFF, false, List.of());
 
     private static final Pattern TOKEN = Pattern.compile("[!#$%&'*+.^_`|~0-9A-Za-z-]+");
-    private static final Pattern DOTTED = Pattern.compile("(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}");
-
-    /** What the game port expects of a trusted peer ahead of the stream. */
-    public enum ProxyProtocol {
-        /** Nothing: the peer is the client. */
-        OFF,
-        /** A PROXY header when it opens with one; else the peer is the client. */
-        OPTIONAL,
-        /** A PROXY header, or the connection is refused. */
-        REQUIRED
-    }
 
     public ClientAddresses {
         trusted = List.copyOf(trusted);
@@ -210,7 +199,7 @@ public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyPro
         return !trusted.isEmpty();
     }
 
-    /** Whether {@code peer}'s word is taken. */
+    @Override
     public boolean trusts(InetAddress peer) {
         for (Cidr c : trusted) {
             if (c.contains(peer)) {
@@ -218,15 +207,6 @@ public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyPro
             }
         }
         return false;
-    }
-
-    /** Who a connection's client is, or why it is refused ({@link #resolve}). */
-    public sealed interface Resolved {
-        /** The client's address, an IPv6 one a proxy names by its /64. */
-        record Client(InetAddress address) implements Resolved {}
-
-        /** Refused before the world sees it, {@code why} for the log. */
-        record Refused(String why) implements Resolved {}
     }
 
     /**
@@ -243,6 +223,7 @@ public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyPro
      * the trusted hops, or the peer when it sends none. Refused when the first it sends is malformed or names trusted
      * addresses alone, and under {@link #publicOnly} when it sends none or names a client not public.
      */
+    @Override
     public Resolved resolve(InetAddress peer, Function<String, String> header) {
         if (!trusts(peer)) {
             return new Resolved.Client(peer);
@@ -305,35 +286,19 @@ public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyPro
                 && Integer.parseInt(s.substring(1)) <= 65535;
     }
 
-    /**
-     * An address as the world counts it: an IPv6 one by its /64's first address, as one host holds the whole prefix; an
-     * IPv4 one as it is.
-     */
+    /** {@link TrustedPeers#counted}. */
     public static InetAddress counted(InetAddress a) {
-        return prefix(a, 8);
+        return TrustedPeers.counted(a);
     }
 
-    /** {@code a} with every byte from {@code keep} on zeroed; an IPv4 address, and {@code ::1}, as it is. */
-    private static InetAddress prefix(InetAddress a, int keep) {
-        if (a instanceof Inet4Address || a.isLoopbackAddress()) {
-            return a;
-        }
-        byte[] b = a.getAddress();
-        java.util.Arrays.fill(b, keep, 16, (byte) 0);
-        try {
-            return InetAddress.getByAddress(b);
-        } catch (java.net.UnknownHostException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /**
-     * The one text an address is recorded, counted and matched by, on the worlds and on the website alike: IPv4 dotted, an
-     * IPv6 address by its /64, the prefix's first address as {@link InetAddress#getHostAddress} writes it
-     * ({@code 2a01:4f8:1:2:0:0:0:0}).
-     */
+    /** {@link TrustedPeers#host}. */
     public static String host(InetAddress a) {
-        return counted(a).getHostAddress();
+        return TrustedPeers.host(a);
+    }
+
+    @Override
+    public boolean admits(InetAddress client) {
+        return !publicOnly || isPublic(client);
     }
 
     /**
@@ -418,7 +383,7 @@ public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyPro
         if (c == null || c.indexOf(':') < 0) {
             return c;
         }
-        return prefix(literal(c), 7).getHostAddress();
+        return TrustedPeers.prefix(literal(c), 7).getHostAddress();
     }
 
     /**
@@ -468,23 +433,9 @@ public record ClientAddresses(List<Cidr> trusted, List<String> headers, ProxyPro
         return a != null && isPublic(a);
     }
 
-    /**
-     * An address literal, never a name looked up: IPv4 as a dotted quad alone (not {@code 127.1} or {@code 2130706433},
-     * which {@code InetAddress.ofLiteral} reads too), IPv6 without a zone; null for anything else.
-     */
+    /** {@link TrustedPeers#literal}. */
     public static InetAddress literal(String s) {
-        if (s == null || s.isEmpty() || s.length() > 45 || s.indexOf('%') >= 0) {
-            return null;
-        }
-        if (s.indexOf(':') < 0 && !DOTTED.matcher(s).matches()) {
-            return null;
-        }
-        try {
-            InetAddress a = InetAddress.ofLiteral(s);
-            return InetAddress.getByAddress(a.getAddress());
-        } catch (IllegalArgumentException | java.net.UnknownHostException e) {
-            return null;
-        }
+        return TrustedPeers.literal(s);
     }
 
     /** An address block: {@code bits} leading bits of {@code base}; an address alone is all of its bits. */

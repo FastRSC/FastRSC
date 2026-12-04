@@ -48,9 +48,11 @@ public final class LoginListener implements ILoginListener {
 			initialized = true;
 		}
 
+		LoginWorlds.inputHook();
+
 		if (!autoLogin || username == null || System.currentTimeMillis() < nextAttempt) return;
 
-		client.login(username, com.aposbot.LauncherLogin.password(password));
+		client.login(username, password);
 		System.out.printf("Logging into account: %s%n", username);
 		if(client.isLoggedIn()) {
 			loginCount = 0L;
@@ -84,6 +86,16 @@ public final class LoginListener implements ILoginListener {
 			}
 		}
 	}
+	/** The account APOS was started with (its entry frame's, or {@code --username}); null for none. */
+	static String username() {
+		return instance.username;
+	}
+
+	/** The account's password, from its account file: the login screen's, as Jagex's password box is gone. */
+	static String password() {
+		return instance.password == null ? "" : instance.password;
+	}
+
 	public static LoginListener getInstance() {
 		return instance;
 	}

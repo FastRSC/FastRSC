@@ -48,7 +48,7 @@ class WorldFeedTest {
     void boot() throws Exception {
         world = TestWorld.of("uranium.conf");
         world.populate();
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), log::add);
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), log::add);
         recorder = feed.recorder(world);
         world.gameLogs.tap = recorder::logged;
         world.onlinePlayer = hash -> players.stream().filter(p -> p.usernameHash == hash).findFirst().orElse(null);
@@ -121,7 +121,7 @@ class WorldFeedTest {
         Player plain = join("Plain", 0, 120, 648);
         Player wild = join("Wilder", 1, WILD_X, WILD_Y);
         Player hider = join("Hider", 2, 122, 648);
-        hider.cache.put(FeedRecorder.MAP_HIDDEN, true);
+        hider.flags = hider.flags.with(fastrsc.server.persist.CharacterStore.Flag.MAP_HIDDEN, true);
         Player status = join("Status", 3, 123, 648);
         status.cache.put("setting_hide_online", 1);
         Player staff = join("Staff", 4, 124, 648);
@@ -178,8 +178,7 @@ class WorldFeedTest {
         Player a = join("Alpha", 0, 120, 648);
         Player b = join("Bravo", 1, 125, 648);
         WorldFeed.Reader r = feed.subscribe(64);
-        WorldFeed.Reader asked = feed.subscribe(64, true);
-        WorldFeed.Reader unasked = feed.subscribe(64, true, FeedWire.FORMAT_UNASKED);
+        WorldFeed.Reader binary = feed.subscribe(64, true);
         sampled(r);
         Map<String, Object> quiet = deltaAfter(() -> {});
         assertEquals(Map.of("tick", tick - 1), quiet, "a tick where nothing changed names its tick alone");
@@ -265,21 +264,13 @@ class WorldFeedTest {
                 d.get("chat"), "each line with the players it was sent to, by key, once each and ascending");
         assertEquals(5, recorder.keysMade - keysBefore, "a line's key is made once for the readers it goes to in turn");
 
-        FeedBinary six = new FeedBinary();
-        FeedBinary five = new FeedBinary();
-        for (byte[] f; (f = asked.frames.poll()) != null; ) {
-            six.chat.clear();
-            six.apply(f);
-        }
-        for (byte[] f; (f = unasked.frames.poll()) != null; ) {
-            five.chat.clear();
-            five.apply(f);
+        FeedBinary read = new FeedBinary();
+        for (byte[] f; (f = binary.frames.poll()) != null; ) {
+            read.chat.clear();
+            read.apply(f);
         }
         assertEquals(java.util.Arrays.asList(List.of(2L), List.of(2L), List.of(2L), null, List.of(0L, 2L)),
-                six.chat.stream().map(l -> l.get("h")).toList(), "a reader of format 6 is told who was sent each line");
-        assertEquals(5, five.chat.size());
-        assertTrue(five.chat.stream().noneMatch(l -> l.containsKey("h")), "a reader of 5 is not: " + five.chat);
-        assertEquals(six.classes, five.classes, "and the two are sent the same rows");
+                read.chat.stream().map(l -> l.get("h")).toList(), "a binary reader is told who was sent each line, and that none was");
     }
 
     private Npc firstNpc() {
@@ -397,7 +388,7 @@ class WorldFeedTest {
                             p.wornItems[rnd.nextInt(Player.WORN_SLOTS)] = rnd.nextInt(200);
                             p.appearanceChanged = true;
                             if (rnd.nextBoolean()) {
-                                p.cache.put(FeedRecorder.MAP_HIDDEN, rnd.nextBoolean());
+                                p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MAP_HIDDEN, rnd.nextBoolean());
                             }
                         }
                     }
@@ -655,7 +646,7 @@ class WorldFeedTest {
     void aTeleportBubbleGoesInTheSampleOfItsTickWithItsPlayersHidingBits() {
         Player a = join("Alpha", 0, 120, 648);
         Player hider = join("Hider", 1, 122, 648);
-        hider.cache.put(FeedRecorder.MAP_HIDDEN, true);
+        hider.flags = hider.flags.with(fastrsc.server.persist.CharacterStore.Flag.MAP_HIDDEN, true);
         Player staff = join("Staff", 2, 124, 648);
         staff.groupId = 3;
         staff.cache.put("invisible", true);
@@ -857,7 +848,7 @@ class WorldFeedTest {
 
     private List<Object> timedWalk(boolean timed) throws Exception {
         GameWorld w = TestWorld.of("uranium.conf");
-        WorldFeed f = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), log::add);
+        WorldFeed f = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), log::add);
         FeedRecorder rec = f.recorder(w);
         w.feed = rec;
         Player a = TestWorld.player(w, "Alpha", 0, 120, 648);
@@ -891,7 +882,7 @@ class WorldFeedTest {
     /** Bubbles shown on a tick the feed does not sample go in its next sample. */
     @Test
     void aBubbleOfATickNotSampledGoesInTheNext() {
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 2), log::add);
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 2), log::add);
         recorder = feed.recorder(world);
         world.feed = recorder;
         Player a = join("Alpha", 0, 120, 648);
@@ -950,7 +941,7 @@ class WorldFeedTest {
     private List<String> bubbleBytes(boolean withFeed) throws Exception {
         GameWorld w = TestWorld.of("uranium.conf");
         if (withFeed) {
-            w.feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 1), log::add).recorder(w);
+            w.feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 1), log::add).recorder(w);
         }
         Player a = TestWorld.player(w, "Alpha", 0, 120, 648);
         Player b = TestWorld.player(w, "Bravo", 1, 123, 650);
@@ -1306,7 +1297,7 @@ class WorldFeedTest {
     /** Every {@code world_feed_interval}th tick is sampled, and a look changed between samples reaches the next one. */
     @Test
     void anIntervalSamplesEveryNthTickAndKeepsALookChangedBetween() {
-        feed = new WorldFeed(new WorldFeed.Identity(1, "authentic", "1", 2), log::add);
+        feed = new WorldFeed(new WorldFeed.Identity(1, "radium", "1", 2), log::add);
         recorder = feed.recorder(world);
         Player a = join("Alpha", 0, 120, 648);
         WorldFeed.Reader r = feed.subscribe(16);

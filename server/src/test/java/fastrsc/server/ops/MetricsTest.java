@@ -62,7 +62,7 @@ class MetricsTest {
 
     @Test
     void a_worlds_numbers_are_served_on_the_loopback_address() throws Exception {
-        WorldMetrics w = new WorldMetrics(7, "cabbage", "Cabbage 2");
+        WorldMetrics w = new WorldMetrics(7, "kimchi", "Cabbage 2");
         w.register();
         try (MetricsEndpoint m = MetricsEndpoint.start("127.0.0.1:0")) {
             w.tick(30_000_000, 12);
@@ -92,16 +92,16 @@ class MetricsTest {
             assertEquals(200, r.statusCode());
             assertEquals("text/plain; version=0.0.4; charset=utf-8", r.headers().firstValue("Content-Type").orElse(""));
             String body = r.body();
-            String l = "world=\"7\",realm=\"cabbage\"";
+            String l = "world=\"7\",realm=\"kimchi\"";
             for (String line : List.of(
-                    "fastrsc_world_info{world=\"7\",realm=\"cabbage\",name=\"Cabbage 2\"} 1",
+                    "fastrsc_world_info{world=\"7\",realm=\"kimchi\",name=\"Cabbage 2\"} 1",
                     "fastrsc_tick_seconds_bucket{" + l + ",le=\"0.05\"} 1",
                     "fastrsc_tick_seconds_bucket{" + l + ",le=\"0.64\"} 2",
                     "fastrsc_tick_seconds_count{" + l + "} 2",
                     "fastrsc_ticks_late_total{" + l + "} 1",
                     "fastrsc_ticks_skipped_total{" + l + "} 2",
                     "fastrsc_players_online{" + l + "} 13",
-                    "fastrsc_realm_players_online{realm=\"cabbage\"} 13",
+                    "fastrsc_realm_players_online{realm=\"kimchi\"} 13",
                     "fastrsc_players_by_family{" + l + ",family=\"custom\"} 1",
                     "fastrsc_players_by_family{" + l + ",family=\"r235\"} 1",
                     "fastrsc_connections{" + l + ",transport=\"tcp\"} 13",
@@ -148,7 +148,7 @@ class MetricsTest {
      */
     @Test
     void recording_costs_the_game_thread_nanoseconds() {
-        WorldMetrics w = new WorldMetrics(1, "authentic", "One");
+        WorldMetrics w = new WorldMetrics(1, "radium", "One");
         int n = 5_000_000;
         long sink = 0;
         for (int round = 0; round < 3; round++) {

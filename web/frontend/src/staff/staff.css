@@ -115,8 +115,20 @@
     padding: 10px;
 }
 
-.st-found {
-    grid-template-columns: minmax(0, 1fr) 140px 72px;
+.st-clist {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 128px 56px 136px 136px 56px;
+}
+.st-clist.ips {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 128px 56px 136px 136px 56px 128px;
+}
+.st-llist {
+    grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr) 136px 136px;
+}
+.st-clist > *,
+.st-llist > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .st-act {
     grid-template-columns: 136px 140px 120px 120px 48px minmax(0, 1fr);
@@ -138,16 +150,24 @@
     overflow-wrap: anywhere;
 }
 .st-chars {
-    grid-template-columns: minmax(0, 1fr) 96px 56px 56px 40px 56px 56px;
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px;
 }
 .st-chars.tiles {
-    grid-template-columns: minmax(0, 1fr) 96px 56px 56px 40px 56px 56px 88px;
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px 88px;
 }
 .st-chars.ips {
-    grid-template-columns: minmax(0, 1fr) 96px 56px 56px 40px 56px 56px 128px;
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px 128px;
 }
 .st-chars.tiles.ips {
-    grid-template-columns: minmax(0, 1fr) 96px 56px 56px 40px 56px 56px 88px 128px;
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px 88px 128px;
+}
+/* A card's title with the realm switch at its end. */
+.st-titled {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 12px;
 }
 .st-sess {
     grid-template-columns: 136px minmax(0, 1fr) 56px 56px 120px 140px;
@@ -306,8 +326,23 @@
     .st-find {
         max-width: none;
     }
-    .st-found {
-        grid-template-columns: minmax(0, 1fr) 88px 48px;
+    .st-clist,
+    .st-clist.ips {
+        grid-template-columns: minmax(0, 1fr) 64px 56px;
+    }
+    .st-clist > :nth-child(2),
+    .st-clist > :nth-child(3),
+    .st-clist > :nth-child(5),
+    .st-clist > :nth-child(6),
+    .st-clist > :nth-child(n + 8) {
+        display: none;
+    }
+    .st-llist {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .st-llist > :nth-child(1),
+    .st-llist > :nth-child(n + 4) {
+        display: none;
     }
     .st-act,
     .st-thead.st-act {
@@ -327,11 +362,11 @@
     .st-chars.tiles,
     .st-chars.ips,
     .st-chars.tiles.ips {
-        grid-template-columns: minmax(0, 1fr) 64px 48px 40px 40px;
+        grid-template-columns: minmax(0, 1fr) 48px 40px 40px;
     }
-    .st-chars > :nth-child(3),
-    .st-chars > :nth-child(5),
-    .st-chars > :nth-child(n + 8) {
+    .st-chars > :nth-child(2),
+    .st-chars > :nth-child(4),
+    .st-chars > :nth-child(n + 7) {
         display: none;
     }
     .st-action {

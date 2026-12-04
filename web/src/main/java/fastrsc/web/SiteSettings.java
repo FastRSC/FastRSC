@@ -18,12 +18,6 @@ import org.jspecify.annotations.Nullable;
  * <ul>
  *   <li>{@code site.public_url}: the site as browsers reach it ({@code https://fastrsc.example}), which each provider's
  *       redirect URI is made from: {@code <public_url>/api/auth/oauth/<provider>/callback}. Needed once a provider is.
- *   <li>{@code site.password_login}: whether the website still takes an account's name and the game password ({@code
- *       POST /api/auth/login}), true unless set false. Off, those sessions end at their next check, and only a
- *       provider's login signs in.
- *   <li>{@code site.game_passwords}: whether the site shows a user's game password, on the account page and the staff
- *       player page, true unless set false. Off, they are hidden: every client logs in with a token instead. The game
- *       password itself and its routes stay.
  *   <li>{@code site.oauth.providers}: the providers offered, in order ({@code discord}); none by default. Each one's
  *       {@code site.oauth.<id>.client_id}, and its secret from {@code client_secret_file} (a file's first line) or
  *       {@code client_secret_env} (an environment variable's name), never the properties themselves. {@code discord}
@@ -48,17 +42,16 @@ import org.jspecify.annotations.Nullable;
  *       made before signs in as ever.
  * </ul>
  */
-record SiteSettings(@Nullable URI publicUrl, boolean passwordLogin, List<Provider> providers, int rateReads, int rateWrites,
-        Map<String, String> realmLabels, PlayTokens playTokens, boolean gamePasswords,
-        Launcher launcher, Invites invites) {
+record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateReads, int rateWrites,
+        Map<String, String> realmLabels, PlayTokens playTokens, Launcher launcher, Invites invites) {
 
     static final String PREFIX = "site.";
     /** The longest invite code. */
     static final int MAX_INVITE = 64;
 
-    /** No provider, password logins on: what a {@code web.properties} without {@code site.} keys means. */
-    static final SiteSettings NONE = new SiteSettings(null, true, List.of(), RateLimit.READS, RateLimit.WRITES, Map.of(),
-            PlayTokens.DEFAULT, true, Launcher.OFF, Invites.OPEN);
+    /** No provider: what a {@code web.properties} without {@code site.} keys means. */
+    static final SiteSettings NONE = new SiteSettings(null, List.of(), RateLimit.READS, RateLimit.WRITES, Map.of(),
+            PlayTokens.DEFAULT, Launcher.OFF, Invites.OPEN);
 
     /**
      * The login tokens the website mints for its signed-in user's browser client ({@code POST /api/play/token}): one opens
@@ -184,14 +177,6 @@ record SiteSettings(@Nullable URI publicUrl, boolean passwordLogin, List<Provide
                 throw new IllegalArgumentException(PREFIX + "public_url is an http(s) URL with no query, not " + url);
             }
         }
-        String pw = value(all, "password_login");
-        String games = value(all, "game_passwords");
-        if (games != null && !games.equals("true") && !games.equals("false")) {
-            throw new IllegalArgumentException(PREFIX + "game_passwords is true or false, not " + games);
-        }
-        if (pw != null && !pw.equals("true") && !pw.equals("false")) {
-            throw new IllegalArgumentException(PREFIX + "password_login is true or false, not " + pw);
-        }
         List<Provider> providers = new ArrayList<>();
         String list = value(all, "oauth.providers");
         if (list != null) {
@@ -222,12 +207,12 @@ record SiteSettings(@Nullable URI publicUrl, boolean passwordLogin, List<Provide
                 }
             }
         }
-        return new SiteSettings(publicUrl, pw == null || pw.equals("true"), List.copyOf(providers),
+        return new SiteSettings(publicUrl, List.copyOf(providers),
                 count(all, "rate_limit_reads", RateLimit.READS), count(all, "rate_limit_writes", RateLimit.WRITES),
                 Map.copyOf(labels),
                 new PlayTokens(count(all, "play_token_unused_seconds", PlayTokens.UNUSED_SECONDS),
                         count(all, "play_token_idle_seconds", PlayTokens.IDLE_SECONDS), count(all, "play_tokens_per_minute",
-                                PlayTokens.PER_MINUTE)), games == null || games.equals("true"),
+                                PlayTokens.PER_MINUTE)),
                 launcher(all, base), invites(all));
     }
 

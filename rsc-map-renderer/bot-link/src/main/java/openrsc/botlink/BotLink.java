@@ -3,9 +3,7 @@ package openrsc.botlink;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.URI;
-import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -22,13 +20,17 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One connection to a fastrsc world's bot transport, carrying many characters as channels. {@link #connect} returns once
- * the server's WELCOME is in. A link that is lost or closed is done: every channel on it ends with
- * {@link Channel.End#LINK_LOST} and a new link is connected in its place ({@link LinkPool} does that). The server's bytes
+ * One connection to a fastrsc server JVM's bot transport, carrying many characters of the worlds it runs as channels,
+ * each opened on one world ({@link OpenRequest#world}). It is signed in by one session token, sent once in HELLO: every
+ * character it opens must be an account of that session's user. {@link #connect} returns once the server's WELCOME is
+ * in. A link that is lost is done: every channel on it ends with {@link Channel.End#LINK_LOST} and a new link is
+ * connected in its place ({@link LinkPool} does that); one closed ({@link #close}) ends them {@link Channel.End#CLOSED}.
+ * Plaintext ({@code tcp://}, {@code ws://}) goes only to a loopback address unless {@link Options#plaintextAnywhere}. The server's bytes
  * after WELCOME are one zstd stream when the link offered zstd ({@link Compression}); this side's are never compressed.
  * Thread-safe.
  */
@@ -61,6 +63,10 @@ public final class BotLink implements AutoCloseable {
      * @param lingerMs how long written data waits for the server's next batch before it goes anyway
      * @param trustAnyCertificate take any TLS certificate: a local server's self-signed one
      * @param compression whether HELLO offers zstd
+     * @param plaintextAnywhere take {@code tcp://} and {@code ws://} to any host, not only to a loopback address: for
+     *     tests, and a server behind a proxy that terminates TLS on the same private network
+     * @param waitOutThrottled whether {@link #open} waits out a {@code THROTTLED} answer; without, it throws it as an
+     *     {@link OpenRefused} at once, its code the one a socket's login would have read
      */
     public record Options(
             String client,
@@ -70,7 +76,32 @@ public final class BotLink implements AutoCloseable {
             boolean trustAnyCertificate,
             Consumer<String> log,
             Compression compression,
-            Liveness liveness) {
+            Liveness liveness,
+            boolean plaintextAnywhere,
+            boolean waitOutThrottled) {
+
+        public Options(
+                String client,
+                Duration connectTimeout,
+                Duration openTimeout,
+                int lingerMs,
+                boolean trustAnyCertificate,
+                Consumer<String> log,
+                Compression compression,
+                Liveness liveness,
+                boolean plaintextAnywhere) {
+            this(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    trustAnyCertificate,
+                    log,
+                    compression,
+                    liveness,
+                    plaintextAnywhere,
+                    true);
+        }
 
         public Options(
                 String client,
@@ -88,7 +119,8 @@ public final class BotLink implements AutoCloseable {
                     trustAnyCertificate,
                     log,
                     compression,
-                    Liveness.DEFAULT);
+                    Liveness.DEFAULT,
+                    false);
         }
 
         public static Options defaults(String client) {
@@ -98,23 +130,114 @@ public final class BotLink implements AutoCloseable {
 
         public Options log(Consumer<String> l) {
             return new Options(
-                    client, connectTimeout, openTimeout, lingerMs, trustAnyCertificate, l, compression, liveness);
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    trustAnyCertificate,
+                    l,
+                    compression,
+                    liveness,
+                    plaintextAnywhere,
+                    waitOutThrottled);
         }
 
         public Options trustAnyCertificate(boolean t) {
-            return new Options(client, connectTimeout, openTimeout, lingerMs, t, log, compression, liveness);
+            return new Options(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    t,
+                    log,
+                    compression,
+                    liveness,
+                    plaintextAnywhere,
+                    waitOutThrottled);
         }
 
         public Options openTimeout(Duration d) {
-            return new Options(client, connectTimeout, d, lingerMs, trustAnyCertificate, log, compression, liveness);
+            return new Options(
+                    client,
+                    connectTimeout,
+                    d,
+                    lingerMs,
+                    trustAnyCertificate,
+                    log,
+                    compression,
+                    liveness,
+                    plaintextAnywhere,
+                    waitOutThrottled);
         }
 
         public Options compression(Compression c) {
-            return new Options(client, connectTimeout, openTimeout, lingerMs, trustAnyCertificate, log, c, liveness);
+            return new Options(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    trustAnyCertificate,
+                    log,
+                    c,
+                    liveness,
+                    plaintextAnywhere,
+                    waitOutThrottled);
+        }
+
+        public Options plaintextAnywhere(boolean p) {
+            return new Options(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    trustAnyCertificate,
+                    log,
+                    compression,
+                    liveness,
+                    p,
+                    waitOutThrottled);
         }
 
         public Options liveness(Liveness l) {
-            return new Options(client, connectTimeout, openTimeout, lingerMs, trustAnyCertificate, log, compression, l);
+            return new Options(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    trustAnyCertificate,
+                    log,
+                    compression,
+                    l,
+                    plaintextAnywhere,
+                    waitOutThrottled);
+        }
+
+        public Options lingerMs(int ms) {
+            return new Options(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    ms,
+                    trustAnyCertificate,
+                    log,
+                    compression,
+                    liveness,
+                    plaintextAnywhere,
+                    waitOutThrottled);
+        }
+
+        public Options waitOutThrottled(boolean w) {
+            return new Options(
+                    client,
+                    connectTimeout,
+                    openTimeout,
+                    lingerMs,
+                    trustAnyCertificate,
+                    log,
+                    compression,
+                    liveness,
+                    plaintextAnywhere,
+                    w);
         }
     }
 
@@ -134,57 +257,62 @@ public final class BotLink implements AutoCloseable {
             return switch (this) {
                 case ON -> true;
                 case OFF -> false;
-                case AUTO -> {
-                    if (uri.getHost() == null) {
-                        yield true;
-                    }
-                    try {
-                        yield !InetAddress.getByName(uri.getHost()).isLoopbackAddress();
-                    } catch (UnknownHostException e) {
-                        yield true;
-                    }
-                }
+                case AUTO -> !Pipe.loopback(uri);
             };
         }
     }
 
     /**
-     * What the server said of the link and its world.
+     * What the server said of the link and its JVM.
      *
+     * @param realm the realm the JVM's worlds are of
+     * @param worlds the worlds the JVM ran at WELCOME; one booted since takes opens all the same
      * @param heartbeatS seconds of quiet after which the server pings
      * @param holdS seconds a lost channel's player stays in the world for a reattach
-     * @param configs the world's custom configs frame: a u16 length counting itself, the opcode, the body
+     * @param configs the realm's custom configs frame: a u16 length counting itself, the opcode, the body
      */
     public record Welcome(
             int protocol,
             int capabilities,
-            int world,
+            String realm,
+            List<Integer> worlds,
             int maxChannels,
             int maxFrame,
             int opensInFlight,
             int heartbeatS,
             int holdS,
-            byte[] configs) {}
+            byte[] configs) {
+
+        public Welcome {
+            worlds = List.copyOf(worlds);
+        }
+    }
 
     /**
-     * One character to open: its custom client version, account name and login token, its uid, and the limitations
-     * the custom login packet carries after the uid (empty for none).
+     * One character to open on {@code world}: its client version (which picks the family whose frames the channel
+     * carries), account name, uid, and the limitations a custom login packet carries after the uid (empty for none, and
+     * for any other family).
      */
-    public record OpenRequest(int version, String username, String token, long uid, byte[] limits) {
+    public record OpenRequest(int world, int version, String username, long uid, byte[] limits) {
         @Override
         public String toString() {
-            return "OpenRequest[" + username + ", version " + version + "]";
+            return "OpenRequest[" + username + ", world " + world + ", version " + version + "]";
         }
     }
 
     /** OPENED's statuses, by their wire number. */
     public enum Status {
         OK,
+        /** A login check refused it; the code says which: 4 is already logged in, which may clear shortly. */
         REFUSED,
-        TOKEN_REJECTED,
+        /** Not an account of the link's session's user, or the session opens nothing any more. */
+        NOT_YOURS,
         BOT_LIMIT,
         THROTTLED,
-        NOT_TAKEN;
+        /** A version of no family the server takes. */
+        NOT_TAKEN,
+        /** A world the link's JVM does not run. */
+        NO_WORLD;
 
         static Status of(int wire) throws Wire.ProtocolException {
             if (wire < 0 || wire >= values().length) {
@@ -198,11 +326,17 @@ public final class BotLink implements AutoCloseable {
     public static final class OpenRefused extends IOException {
         private final Status status;
         private final int code;
+        private final long retryAfterMs;
 
         public OpenRefused(String username, Status status, int code) {
+            this(username, status, code, 0);
+        }
+
+        public OpenRefused(String username, Status status, int code, long retryAfterMs) {
             super(username + ": " + status + " (login code " + code + ")");
             this.status = status;
             this.code = code;
+            this.retryAfterMs = retryAfterMs;
         }
 
         public Status status() {
@@ -211,6 +345,11 @@ public final class BotLink implements AutoCloseable {
 
         public int code() {
             return code;
+        }
+
+        /** The answer's {@code retry_after_ms}: for THROTTLED, how long the server would have opens wait; else 0. */
+        public long retryAfterMs() {
+            return retryAfterMs;
         }
     }
 
@@ -226,6 +365,11 @@ public final class BotLink implements AutoCloseable {
         public int code() {
             return code;
         }
+
+        /** Whether every link this side connects meets it again: a session rejected, a protocol not spoken. */
+        public boolean refusesEveryLink() {
+            return code == Wire.ERROR_SESSION_REJECTED || code == Wire.ERROR_UNSUPPORTED;
+        }
     }
 
     private record Answer(
@@ -233,6 +377,8 @@ public final class BotLink implements AutoCloseable {
             int code,
             long retryAfterMs,
             @Nullable Channel channel) {}
+
+    private record Opening(OpenRequest request, Channel.@Nullable Receiver receiver) {}
 
     private final URI uri;
     private final Options options;
@@ -244,12 +390,15 @@ public final class BotLink implements AutoCloseable {
     private final CompletableFuture<Welcome> welcome = new CompletableFuture<>();
     private final Map<Integer, Channel> channels = new ConcurrentHashMap<>();
     private final Map<Integer, CompletableFuture<Answer>> opening = new ConcurrentHashMap<>();
-    private final Map<Integer, OpenRequest> openingRequests = new ConcurrentHashMap<>();
+    private final Map<Integer, Opening> openingRequests = new ConcurrentHashMap<>();
     private final BitSet ids = new BitSet();
     private final Object out = new Object();
     private final LinkedHashSet<Channel> dirty = new LinkedHashSet<>();
     private final LinkedBlockingQueue<byte[]> sends = new LinkedBlockingQueue<>();
     private final CompletableFuture<Throwable> lost = new CompletableFuture<>();
+    /** Set once, as {@link #lost} completes: what the pipe's close says. */
+    private final AtomicReference<Pipe.Why> ending = new AtomicReference<>();
+
     private volatile @Nullable Semaphore openSlots;
     private @Nullable ScheduledFuture<?> lingering;
     private long batchSeq;
@@ -278,6 +427,10 @@ public final class BotLink implements AutoCloseable {
     private volatile @Nullable ZstdIn zstd;
 
     private BotLink(URI uri, Options options) throws IOException {
+        if (!options.plaintextAnywhere() && Pipe.plaintext(uri) && !Pipe.loopback(uri)) {
+            throw new IOException(uri + " would carry the session token in the clear to a host off this machine:"
+                    + " use wss:// or tls://");
+        }
         this.uri = uri;
         this.options = options;
         this.zstdWindowLog = options.compression().offeredTo(uri) ? Wire.ZSTD_WINDOW_LOG : 0;
@@ -303,10 +456,11 @@ public final class BotLink implements AutoCloseable {
     private void stopPipeAndWatch() {
         Watch.LINKS.remove(this);
         Pipe p = pipe;
-        if (p != null) {
+        Pipe.Why why = ending.get();
+        if (p != null && why != null) {
             // A TLS socket's close waits for a write blocked on a full send buffer: not on the thread that found it
             // lost.
-            Thread.ofVirtual().name("botlink-close").start(p::close);
+            Thread.ofVirtual().name("botlink-close").start(() -> p.close(why));
         }
     }
 
@@ -345,12 +499,18 @@ public final class BotLink implements AutoCloseable {
         }
     }
 
-    /** Connects to {@code uri} and returns once WELCOME is in. */
-    public static BotLink connect(URI uri, Options options) throws IOException {
+    /**
+     * Connects to {@code uri}, signed in with {@code session} (a launcher's or runner's session token), and returns once
+     * WELCOME is in.
+     *
+     * @throws LinkError the server's refusal: {@value Wire#ERROR_SESSION_REJECTED} the session,
+     *     {@value Wire#ERROR_UNSUPPORTED} the protocol, {@value Wire#ERROR_COMPRESSION_REQUIRED} no zstd offered
+     */
+    public static BotLink connect(URI uri, String session, Options options) throws IOException {
         BotLink link = new BotLink(uri, options);
         ByteArrayOutputStream hello = new ByteArrayOutputStream();
         hello.writeBytes(Wire.preamble());
-        Wire.Out h = new Wire.Out().str(options.client());
+        Wire.Out h = new Wire.Out().str(options.client()).str(session);
         if (link.zstdWindowLog > 0) {
             h.uv(Wire.ZSTD).u8(link.zstdWindowLog);
         } else {
@@ -362,8 +522,8 @@ public final class BotLink implements AutoCloseable {
             Welcome w = link.welcome.get(options.connectTimeout().toMillis(), TimeUnit.MILLISECONDS);
             link.openSlots = new Semaphore(Math.max(1, w.opensInFlight()));
             options.log()
-                    .accept("bot link #" + link.number + " to " + uri + " up: world " + w.world() + ", "
-                            + w.maxChannels() + " channels, hold " + w.holdS() + " s"
+                    .accept("bot link #" + link.number + " to " + uri + " up: " + w.realm() + " worlds " + w.worlds()
+                            + ", " + w.maxChannels() + " channels, hold " + w.holdS() + " s"
                             + ((w.capabilities() & Wire.ZSTD) != 0 ? ", zstd" : ", uncompressed"));
             return link;
         } catch (TimeoutException e) {
@@ -385,6 +545,12 @@ public final class BotLink implements AutoCloseable {
 
     public Welcome welcome() {
         return welcome.join();
+    }
+
+    /** The WELCOME, or null when none came. */
+    @Nullable
+    Welcome welcomeOrNull() {
+        return welcome.isDone() && !welcome.isCompletedExceptionally() ? welcome.join() : null;
     }
 
     /** Whether the link still runs. */
@@ -413,15 +579,21 @@ public final class BotLink implements AutoCloseable {
         return pipe.localPort();
     }
 
+    /** Opens a stream channel for {@code r}: see {@link #open(OpenRequest, Channel.Receiver)}. */
+    public Channel open(OpenRequest r) throws IOException {
+        return open(r, null);
+    }
+
     /**
-     * Opens a channel for {@code r}, waiting out THROTTLED answers up to the open timeout: each wait is the answer's
-     * {@code retry_after_ms} (at least 50 ms) and up to as long again at random, so opens throttled together retry apart;
-     * near the timeout, the random part takes at most half the time the hint leaves.
+     * Opens a channel for {@code r}, raw when {@code receiver} is given (the server's bytes go to it, from before this
+     * returns), else a stream channel. Waits out THROTTLED answers up to the open timeout, each for its
+     * {@code retry_after_ms} (at least 50 ms) as {@link #retryWaitMs} spreads it; with {@code waitOutThrottled(false)}
+     * the first THROTTLED throws at once.
      *
      * @throws OpenRefused for any other answer than OK
      * @throws IOException when the link is lost first, or the open times out
      */
-    public Channel open(OpenRequest r) throws IOException {
+    public Channel open(OpenRequest r, Channel.@Nullable Receiver receiver) throws IOException {
         long deadline = System.nanoTime() + options.openTimeout().toNanos();
         Semaphore slots = openSlots;
         if (slots == null) {
@@ -439,7 +611,7 @@ public final class BotLink implements AutoCloseable {
             }
             Answer a;
             try {
-                a = openOnce(r, deadline);
+                a = openOnce(r, receiver, deadline);
             } finally {
                 slots.release();
             }
@@ -447,18 +619,16 @@ public final class BotLink implements AutoCloseable {
             if (s == Status.OK) {
                 return a.channel();
             }
-            if (s != Status.THROTTLED) {
-                throw new OpenRefused(r.username(), s, a.code());
+            if (s != Status.THROTTLED || !options.waitOutThrottled()) {
+                throw new OpenRefused(r.username(), s, a.code(), a.retryAfterMs());
             }
             long hint = Math.max(50, a.retryAfterMs());
             long left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
             if (hint > left) {
-                throw new OpenRefused(r.username(), s, a.code());
+                throw new OpenRefused(r.username(), s, a.code(), a.retryAfterMs());
             }
-            // The random part takes at most half of what the hint leaves, so the retry keeps time for its answer.
-            long jitter = Math.min(hint, (left - hint) / 2);
             try {
-                Thread.sleep(hint + (jitter > 0 ? ThreadLocalRandom.current().nextLong(jitter) : 0));
+                Thread.sleep(retryWaitMs(hint, left));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IOException("interrupted", e);
@@ -466,7 +636,17 @@ public final class BotLink implements AutoCloseable {
         }
     }
 
-    private Answer openOnce(OpenRequest r, long deadline) throws IOException {
+    /**
+     * How long an open waits before it is made again, {@code leftMs} before its deadline: {@code hintMs}, and up to as
+     * long again at random, so opens refused together retry apart; the random part takes at most half of what the hint
+     * leaves, so the retry keeps time for its answer.
+     */
+    static long retryWaitMs(long hintMs, long leftMs) {
+        long jitter = Math.min(hintMs, (leftMs - hintMs) / 2);
+        return hintMs + (jitter > 0 ? ThreadLocalRandom.current().nextLong(jitter) : 0);
+    }
+
+    private Answer openOnce(OpenRequest r, Channel.@Nullable Receiver receiver, long deadline) throws IOException {
         int id;
         synchronized (ids) {
             id = ids.nextClearBit(0);
@@ -474,16 +654,16 @@ public final class BotLink implements AutoCloseable {
         }
         CompletableFuture<Answer> answer = new CompletableFuture<>();
         opening.put(id, answer);
-        openingRequests.put(id, r);
+        openingRequests.put(id, new Opening(r, receiver));
         openSince.put(id, System.nanoTime());
         if (lost.isDone()) {
             answer.completeExceptionally(lost.join());
         }
         sendControl(new Wire.Out()
                 .uv(id)
+                .uv(r.world())
                 .uv(r.version())
                 .str(r.username())
-                .str(r.token())
                 .i64(r.uid())
                 .bytes(r.limits())
                 .control(Wire.OPEN));
@@ -682,13 +862,15 @@ public final class BotLink implements AutoCloseable {
                 z.feed(rest, 0, rest.length, this::decoded);
             }
         } catch (IOException | RuntimeException e) {
-            if (!(e instanceof LinkError)) {
-                sendControl(new Wire.Out()
-                        .uv(3)
-                        .str(e.getMessage() == null ? e.toString() : e.getMessage())
-                        .control(Wire.ERROR));
+            if (e instanceof LinkError) {
+                lose(e, Pipe.Why.DONE);
+                return;
             }
-            lose(e);
+            sendControl(new Wire.Out()
+                    .uv(Wire.ERROR_PROTOCOL)
+                    .str(e.getMessage() == null ? e.toString() : e.getMessage())
+                    .control(Wire.ERROR));
+            lose(e, Pipe.Why.PROTOCOL);
         }
     }
 
@@ -708,10 +890,22 @@ public final class BotLink implements AutoCloseable {
         Wire.In in = new Wire.In(f.payload());
         switch (f.type()) {
             case Wire.WELCOME -> {
+                int protocol = in.uvInt();
+                int capabilities = in.uvInt();
+                String realm = in.str();
+                int count = in.uvInt();
+                if (count > f.payload().length) {
+                    throw new Wire.ProtocolException("WELCOME names " + count + " worlds");
+                }
+                List<Integer> worlds = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    worlds.add(in.uvInt());
+                }
                 Welcome w = new Welcome(
-                        in.uvInt(),
-                        in.uvInt(),
-                        in.uvInt(),
+                        protocol,
+                        capabilities,
+                        realm,
+                        worlds,
                         in.uvInt(),
                         in.uvInt(),
                         in.uvInt(),
@@ -742,8 +936,9 @@ public final class BotLink implements AutoCloseable {
                 lastOpenedNanos = now;
                 Channel c = null;
                 if (status == Status.OK.ordinal()) {
-                    OpenRequest r = openingRequests.get(id);
-                    c = new Channel(this, id, r == null ? "?" : r.username(), code);
+                    Opening o = openingRequests.get(id);
+                    c = new Channel(
+                            this, id, o == null ? "?" : o.request().username(), code, o == null ? null : o.receiver());
                     if (channels.isEmpty()) {
                         lastDataNanos = now;
                     }
@@ -802,9 +997,14 @@ public final class BotLink implements AutoCloseable {
     }
 
     private void lose(Throwable cause) {
-        if (!lost.complete(cause)) {
+        lose(cause, cause instanceof ClosedByUs ? Pipe.Why.DONE : Pipe.Why.FAILED);
+    }
+
+    private void lose(Throwable cause, Pipe.Why how) {
+        if (!ending.compareAndSet(null, how)) {
             return;
         }
+        lost.complete(cause);
         int channelsOpen = channels.size();
         int opensWaiting = opening.size();
         stopPipeAndWatch();
@@ -818,8 +1018,9 @@ public final class BotLink implements AutoCloseable {
         List<Channel> open = new ArrayList<>(channels.values());
         open.sort(java.util.Comparator.comparingInt(Channel::id));
         channels.clear();
+        Channel.End why = cause instanceof ClosedByUs ? Channel.End.CLOSED : Channel.End.LINK_LOST;
         for (Channel c : open) {
-            c.end(Channel.End.LINK_LOST);
+            c.end(why);
         }
         synchronized (ids) {
             ids.clear();
@@ -847,11 +1048,23 @@ public final class BotLink implements AutoCloseable {
         }
     }
 
-    /** Ends the link. Its channels end as lost: their players are held on the server. */
+    /**
+     * Ends the link as a client's leaving would: what was written goes, then a CLOSE for each open channel, which then
+     * ends {@link Channel.End#CLOSED}, and the link closes without waiting for the answers.
+     */
     @Override
     public void close() {
         synchronized (out) {
             ByteArrayOutputStream b = drainDirty(true);
+            if (alive()) {
+                List<Channel> open = new ArrayList<>(channels.values());
+                open.sort(java.util.Comparator.comparingInt(Channel::id));
+                for (Channel c : open) {
+                    if (c.markClosing()) {
+                        b.writeBytes(new Wire.Out().uv(c.id()).control(Wire.CLOSE));
+                    }
+                }
+            }
             enqueue(b.toByteArray());
         }
         sends.add(NOTHING);

@@ -301,6 +301,8 @@ public class Abyte0_Script extends Storm_Script {
     sendInventory(PROPERTY_NAMES, values);
   }
 
+  public void createAccount(String name) {}
+
   public int getExperience(int skill) {
     return getXpForLevel(skill);
     // return (int) client.getExperience(skill);

@@ -58,12 +58,12 @@ class IpBansTest {
         accounts.create(name, "hunter22", "0.0.0.0");
         accounts.setGroup(name, Integer.toString(group), group == StaffRules.OWNER);
         long user = Pg.one(url, "SELECT user_id FROM accounts WHERE username = '" + name + "'");
-        return new StaffActor(0, user, name, group, "s-" + name, "10.0.0.1", "discord", NOW);
+        return new StaffActor(user, name, group, "s-" + name, "10.0.0.1", "discord", NOW);
     }
 
     /** {@code name} logged in on world {@code world}, its character's login IP {@code ip}. */
     private void online(int world, String name, String ip) {
-        WorldNode node = deployment.register(world, "World " + world, Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(world, "World " + world, Fixtures.RADIUM, false);
         PgCharacterStore s = new PgCharacterStore(node, Fixtures.defaults(), 1);
         CharacterRow row = s.claim(s.load(name).join().orElseThrow()).join().orElseThrow();
         open.add(node);
@@ -73,8 +73,9 @@ class IpBansTest {
     }
 
     private void ip(String account, String login, String creation) {
-        Pg.exec(url, "UPDATE characters c SET last_ip = '" + login + "', creation_ip = '" + creation + "' FROM accounts a"
-                + " WHERE a.id = c.account_id AND a.username = '" + account + "'");
+        Pg.exec(url, "UPDATE characters c SET last_ip = '" + login + "' FROM accounts a WHERE a.id = c.account_id AND a.username = '"
+                + account + "'");
+        Pg.exec(url, "UPDATE accounts SET creation_ip = '" + creation + "' WHERE username = '" + account + "'");
     }
 
     private List<String> query(String sql) throws Exception {
@@ -194,8 +195,7 @@ class IpBansTest {
 
         accounts.mute("Rex", 60, false);
         ips.set(admin, true, "10.2.2.2", 0, "");
-        assertEquals(List.of("0"), query("SELECT k.v FROM accounts a JOIN users u ON u.id = a.user_id, unnest(u.cache_key, u.cache_value)"
-                + " k(k, v) JOIN cache_keys n ON n.id = k.k WHERE n.name = 'mute_expires' AND a.username = 'Rex'"));
+        assertEquals(List.of("0"), query("SELECT u.mute_until_ms FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Rex'"));
     }
 
     /**
@@ -207,10 +207,11 @@ class IpBansTest {
     void a_longer_ip_sanction_is_never_shortened_below_admin() throws Exception {
         StaffActor smod = staff("Kestrel", StaffRules.SUPER_MOD);
         StaffActor admin = staff("Owl", StaffRules.ADMIN);
-        StaffActor password = new StaffActor(0, admin.userId(), "Owl", StaffRules.ADMIN, "s-Owl", "10.0.0.1");
-        assertEquals("sign in again to do this", refused(Accounts.Refusal.STEP_UP, () -> ips.set(password, false, "10.1.1.1", -1, "")));
-        assertEquals(-1, ips.set(password, true, "10.1.1.1", Long.MAX_VALUE, "").until(), "a mute for good needs none");
-        refused(Accounts.Refusal.STEP_UP, () -> ips.set(password, false, "10.1.1.1", Users.FOR_GOOD_PAST + 1, ""));
+        StaffActor stale = new StaffActor(admin.userId(), "Owl", StaffRules.ADMIN, "s-Owl", "10.0.0.1", "discord",
+                NOW - Users.STEP_UP_MS - 1);
+        assertEquals("sign in again to do this", refused(Accounts.Refusal.STEP_UP, () -> ips.set(stale, false, "10.1.1.1", -1, "")));
+        assertEquals(-1, ips.set(stale, true, "10.1.1.1", Long.MAX_VALUE, "").until(), "a mute for good needs none");
+        refused(Accounts.Refusal.STEP_UP, () -> ips.set(stale, false, "10.1.1.1", Users.FOR_GOOD_PAST + 1, ""));
         ips.set(admin, false, "10.1.1.1", -1, "");
         assertEquals("IP 10.1.1.1 has a longer ban in force.", refused(Accounts.Refusal.IN_FORCE, () -> ips.set(smod, false, "10.1.1.1", 1, "")));
         assertEquals("IP 10.1.1.1 has a longer mute in force.", refused(Accounts.Refusal.IN_FORCE, () -> ips.set(smod, true, "10.1.1.1", 1, "")));
@@ -265,8 +266,7 @@ class IpBansTest {
         online(1, "Rex", "2a01:4f8:1:2aff:0:0:0:0");
         accounts.mute("Rex", 60, false);
         ips.set(admin, true, "2a01:4f8:1:2a00::", 0, "");
-        assertEquals(List.of("0"), query("SELECT k.v FROM accounts a JOIN users u ON u.id = a.user_id, unnest(u.cache_key, u.cache_value)"
-                + " k(k, v) JOIN cache_keys n ON n.id = k.k WHERE n.name = 'mute_expires' AND a.username = 'Rex'"), "another /64 of the /56");
+        assertEquals(List.of("0"), query("SELECT u.mute_until_ms FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Rex'"), "another /64 of the /56");
 
         assertEquals("10.1.1.1", ips.set(admin, false, "10.1.1.1", 60, "").host(), "upstream's: any address but 127.0.0.1");
         accounts.publicClientsOnly();

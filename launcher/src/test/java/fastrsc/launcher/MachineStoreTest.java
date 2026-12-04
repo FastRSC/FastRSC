@@ -21,14 +21,14 @@ class MachineStoreTest {
         Path file = dir.resolve("config/fastrsc/launcher.properties");
         MachineStore store = new MachineStore(file);
         assertNull(store.load("https://fastrsc.example"));
-        MachineStore.Machine m = new MachineStore.Machine("https://fastrsc.example", "t".repeat(43), 7, "box");
+        MachineStore.Machine m = new MachineStore.Machine("https://fastrsc.example", "t".repeat(43), "box");
         store.save(m);
         assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
         assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.getParent())));
         assertEquals(m, store.load("https://fastrsc.example"));
         assertNull(store.load("http://127.0.0.1:43620"), "another site's sign-in is none");
-        store.save(new MachineStore.Machine("https://fastrsc.example", "u".repeat(43), 8, "box"));
-        assertEquals(8, store.load("https://fastrsc.example").id());
+        store.save(new MachineStore.Machine("https://fastrsc.example", "u".repeat(43), "box"));
+        assertEquals("u".repeat(43), store.load("https://fastrsc.example").token());
         try (var left = Files.list(file.getParent())) {
             assertEquals(1, left.count(), "no temporary file is left beside it");
         }
@@ -53,13 +53,11 @@ class MachineStoreTest {
     }
 
     @Test
-    void a_client_gets_its_login_on_its_standard_input_alone() {
-        SiteApi.Login login = new SiteApi.Login("Wren", "Abcdefghij0123456789", "wss://fastrsc.example/ws/1");
-        assertEquals("address=wss://fastrsc.example/ws/1\naccount=Wren\ntoken=Abcdefghij0123456789\n", Launch.ticket(login));
+    void a_client_is_started_with_no_secret_in_its_arguments() {
         Release.Client c = new Release.Client("java", "Java client", "1", null, "Open_RSC_Client.jar", java.util.List.of(),
                 java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
         var cmd = Launch.command(c, Path.of("/i"), Path.of("/j/java"));
-        assertEquals(java.util.List.of("/j/java", "-jar", "/i/Open_RSC_Client.jar", "--launcher"), cmd, "no secret in the arguments");
+        assertEquals(java.util.List.of("/j/java", "-jar", "/i/Open_RSC_Client.jar"), cmd);
     }
 
     @Test
@@ -68,45 +66,83 @@ class MachineStoreTest {
                 java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
         Path unix = Files.createDirectories(dir.resolve("unix"));
         Files.writeString(unix.resolve("plutonium"), "");
-        assertEquals(java.util.List.of(unix.resolve("plutonium").toString(), "--launcher"), Launch.command(c, unix, null));
+        assertEquals(java.util.List.of(unix.resolve("plutonium").toString()), Launch.command(c, unix, null));
         Path windows = Files.createDirectories(dir.resolve("windows"));
         Files.writeString(windows.resolve("plutonium.exe"), "");
-        assertEquals(java.util.List.of(windows.resolve("plutonium.exe").toString(), "--launcher"), Launch.command(c, windows, null));
+        assertEquals(java.util.List.of(windows.resolve("plutonium.exe").toString()), Launch.command(c, windows, null));
+    }
+
+    private static ClientConfigs.Setup setup(String token, String played, String... names) {
+        return new ClientConfigs.Setup(token, 43595, java.util.List.of(names), played, java.math.BigInteger.valueOf(65537),
+                java.math.BigInteger.valueOf(1234567));
     }
 
     @Test
-    void a_client_the_user_runs_by_hand_gets_its_folder_with_the_login_and_nothing_of_theirs_touched() throws Exception {
+    void a_client_the_user_runs_by_hand_gets_its_folder_with_the_token_and_nothing_else_of_theirs_touched() throws Exception {
         Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", java.util.List.of(),
                 java.util.List.of(), Release.Client.ACCOUNT, "Plutonium", true, "scripts", "scripts", "plutonium");
         Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
         Files.writeString(install.resolve("plutonium"), "");
+        Files.createDirectories(install.resolve("data"));
+        Files.writeString(install.resolve("settings.toml"), "[server]\naddress = \"game.example:43235\"\n\n[data]\ndirectory = \"data\"\n");
         Path folders = dir.resolve("FastRSC");
         Path mine = Files.createDirectories(folders.resolve("Plutonium/scripts")).resolve("mine.py");
         Files.writeString(mine, "print('mine')\n");
-        Path f = Launch.folder(c, install, null, folders, new Launch.Logins("Abcdefghij0123456789", "wss://a.example/ws/1",
-                "Wren", java.util.List.of("Wren", "Robin")), false);
+        Path f = Launch.folder(c, install, null, folders, setup("abcdefghij0123456789", "Wren", "Wren", "Robin"), false);
         Path wren = f.resolve("accounts/Wren.toml");
         String wrenText = Files.readString(wren);
-        assertEquals(true, wrenText.contains("user = \"Wren\"\nautologin = true\nenabled = true\n"), wrenText);
-        assertEquals(false, wrenText.contains("pass ="), "no password: the token is the bot's to read");
+        assertEquals(true, wrenText.contains("pass = \"abcdefghij0123456789\"\nautologin = true\nenabled = true\n"), wrenText);
+        assertEquals(true, wrenText.contains("[account]\n") && wrenText.contains("pass = \"abcdefghij0123456789\"\n"), wrenText);
+        assertEquals(true, wrenText.contains("user = \"Wren\"\npass = \"abcdefghij0123456789\"\n"),
+                "the password under the name, not in [script]: " + wrenText);
+        assertEquals(true, wrenText.endsWith("\n[script]\nname = \"skip_tutorial.py\"\n"), "a stock script of no settings: " + wrenText);
         assertEquals(true, Files.readString(f.resolve("accounts/Robin.toml")).contains("enabled = false\n"));
-        Files.writeString(wren, "[account]\nuser = \"Wren\"\nenabled = false\n");
-        Launch.folder(c, install, null, folders, new Launch.Logins("Bcdefghij0123456789A", null, null,
-                java.util.List.of("Wren", "Robin")), false);
-        assertEquals("[account]\nuser = \"Wren\"\nenabled = false\n", Files.readString(wren), "an account file there is the user's");
+        Files.writeString(wren, "[account]\nuser = \"Wren\"\npass = \"old\"\nenabled = false\n\n[script]\nname = \"x.py\"\n");
+        Files.writeString(f.resolve("accounts/Mine.toml"), "[account]\nuser = \"Mine\"\n");
+        Launch.folder(c, install, null, folders, setup("bcdefghij0123456789a", null, "Wren", "Robin"), false);
+        assertEquals("[account]\nuser = \"Wren\"\npass = \"bcdefghij0123456789a\"\nenabled = false\n\n[script]\nname = \"x.py\"\n",
+                Files.readString(wren), "only the password's line is the launcher's");
+        assertEquals("[account]\nuser = \"Mine\"\npass = \"bcdefghij0123456789a\"\n", Files.readString(f.resolve("accounts/Mine.toml")),
+                "an account the user added gets the token too");
+        assertEquals("[server]\naddress = \"127.0.0.1:43595\"\n\n[data]\ndirectory = \"data\"\n", Files.readString(f.resolve("settings.toml")));
+        assertEquals("{\"Exponent\":\"65537\",\"Modulus\":\"1234567\"}\n", Files.readString(install.resolve("data/RSA.json")));
         assertEquals(folders.resolve("Plutonium"), f);
-        String login = Files.readString(f.resolve(Launch.LOGIN_FILE));
-        assertEquals(true, login.endsWith("address=wss://a.example/ws/1\ntoken-file=" + folders.resolve(Launch.TOKEN_FILE).toAbsolutePath() + "\n"), login);
-        assertEquals(false, login.contains("Abcdefghij0123456789") || login.contains("Bcdefghij0123456789A"), "no secret in the login file");
-        assertEquals("Bcdefghij0123456789A\n", Files.readString(folders.resolve(Launch.TOKEN_FILE)), "the token is the latest");
+        assertEquals(false, Files.exists(f.resolve("fastrsc-login.txt")));
         assertEquals(true, Files.isDirectory(f.resolve("scripts")));
         assertEquals("print('mine')\n", Files.readString(mine));
         if (Files.getFileStore(f).supportsFileAttributeView("posix")) {
-            assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(
-                    Files.getPosixFilePermissions(folders.resolve(Launch.TOKEN_FILE))));
+            assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(wren)));
         }
         String run = Files.readString(f.resolve("run-plutonium.sh"));
         assertEquals(true, run.endsWith("cd \"$dir\" && exec '" + install.resolve("plutonium") + "' \"$@\"\n"), run);
+    }
+
+    @Test
+    void each_client_is_pointed_at_the_realms_port() throws Exception {
+        Path folders = dir.resolve("FastRSC");
+        Path install = Files.createDirectories(dir.resolve("i"));
+        Path java = folders.resolve("OpenRSC");
+        ClientConfigs.write("java", java, install, setup("abcdefghij0123456789", "Wren", "Wren"));
+        assertEquals("127.0.0.1\n", Files.readString(java.resolve("Cache/ip.txt")));
+        assertEquals("43595\n", Files.readString(java.resolve("Cache/port.txt")));
+        Path idle = folders.resolve("IdleRSC");
+        ClientConfigs.write("idlersc", idle, install, setup("abcdefghij0123456789", "Wren", "Wren"));
+        assertEquals("43595\n", Files.readString(idle.resolve("Cache/port.txt")));
+        String account = Files.readString(idle.resolve("accounts/Wren.properties"));
+        assertEquals(true, account.contains("account-name=Wren\n") && account.contains("account-password=abcdefghij0123456789\n")
+                && account.contains("account-server-custom-port=43595\n"), account);
+        Path apos = folders.resolve("APOS");
+        Files.createDirectories(apos);
+        Files.writeString(apos.resolve("bot.properties"), "font=x\nhost=game.example\n");
+        ClientConfigs.write("apos", apos, install, setup("abcdefghij0123456789", "Wren", "Wren"));
+        assertEquals("font=x\nhost=127.0.0.1\nport=43595\n", Files.readString(apos.resolve("bot.properties")));
+        assertEquals(true, Files.readString(apos.resolve("accounts/Wren.properties")).endsWith("username=Wren\npassword=abcdefghij0123456789\n"));
+        Path rsc = folders.resolve("rsc-c");
+        ClientConfigs.write("rsc-c", rsc, install, setup("abcdefghij0123456789", "Wren", "Wren"));
+        assertEquals("FastRSC 127.0.0.1 43595 00010001 0012d687\n", Files.readString(rsc.resolve("worlds.cfg")),
+                "whole 32-bit words, as rsc-c's rsa_init takes them");
+        String options = Files.readString(rsc.resolve("options.ini"));
+        assertEquals(true, options.contains("password = abcdefghij0123456789\n") && options.contains("username = Wren\n"), options);
     }
 
     @Test
@@ -116,11 +152,10 @@ class MachineStoreTest {
         Path install = dir.resolve("clients/apos/v3");
         Path folders = dir.resolve("FastRSC");
         Path f = Launch.folder(c, install, Path.of("/j/java"), folders, null, false);
-        assertEquals(false, Files.exists(f.resolve(Launch.LOGIN_FILE)), "signed out: no login file");
+        assertEquals(false, Files.exists(f.resolve("accounts")), "signed out: no accounts");
         assertEquals(true, Files.isDirectory(f.resolve("script/src/main/java")));
-        Launch.folder(c, install, Path.of("/j/java"), folders, new Launch.Logins("Abcdefghij0123456789", null, null,
-                java.util.List.of("Mr Wren", "../x")), false);
-        assertEquals(true, Files.readString(f.resolve("accounts/Mr Wren.properties")).endsWith("username=Mr Wren\n"));
+        Launch.folder(c, install, Path.of("/j/java"), folders, setup("abcdefghij0123456789", null, "Mr Wren", "../x"), false);
+        assertEquals(true, Files.readString(f.resolve("accounts/Mr Wren.properties")).endsWith("username=Mr Wren\npassword=abcdefghij0123456789\n"));
         assertEquals(false, Files.exists(f.resolve("x.properties")), "a name that is not one is skipped");
         String run = Files.readString(f.resolve("run-apos.sh"));
         assertEquals(true, run.endsWith("cd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '" + install.resolve("bot.jar") + "' \"$@\"\n"), run);
@@ -128,7 +163,7 @@ class MachineStoreTest {
         Launch.folder(c, install, Path.of("C:/j/javaw.exe"), folders, null, true);
         String windows = Files.readString(f.resolve("run-apos.cmd"));
         assertEquals(true, windows.contains("\"-Dfastrsc.folder=%~dp0.\" \"-jar\""), windows);
-        assertEquals(java.util.List.of("/j/java", "-Dfastrsc.folder=" + f, "-jar", install.resolve("bot.jar").toString(), "--launcher"),
+        assertEquals(java.util.List.of("/j/java", "-Dfastrsc.folder=" + f, "-jar", install.resolve("bot.jar").toString()),
                 Launch.command(c, install, Path.of("/j/java"), f));
         assertEquals(true, cmd.equals(run));
     }

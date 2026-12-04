@@ -2,7 +2,7 @@ import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ApiError} from "../home/api";
 import {follow} from "../home/router";
 import type {ActionPage, StaffRow} from "./api";
-import {detailText} from "./logic";
+import {detailText, playerHref} from "./logic";
 import {ACTION_COLS, RowsToCome} from "./toCome";
 
 /** A time as the staff pages write it: the viewer's short date and time. */
@@ -25,10 +25,10 @@ export function Failed({error}: {error: unknown}) {
     );
 }
 
-/** A player's page by an account's name. */
-export function PlayerLink({name}: {name: string}) {
+/** A player's page by an account's name, showing `realm`'s characters where one is named. */
+export function PlayerLink({name, realm}: {name: string; realm?: string}) {
     return (
-        <a className="st-link" href={`/staff/p/${encodeURIComponent(name)}`} onClick={follow}>
+        <a className="st-link" href={playerHref({account: name}, realm ?? null)} onClick={follow}>
             {name}
         </a>
     );
@@ -52,8 +52,9 @@ export function ActionRows({rows, toCome = false}: {rows: StaffRow[]; toCome?: b
                 <span className="st-act-detail">Detail</span>
             </Head>
             {toCome && <RowsToCome cls="st-act" cols={ACTION_COLS} />}
-            {rows.map((r) => (
-                <div key={r.id} className="st-row st-act">
+            {rows.map((r, i) => (
+                // The rows only grow at their end, a page at a time, so a row's place is its key.
+                <div key={i} className="st-row st-act">
                     <span className="num muted">{when(r.atMs)}</span>
                     <span className="st-action">{r.action}</span>
                     <span className="grow">{r.issuer ?? "—"}</span>

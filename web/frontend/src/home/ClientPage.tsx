@@ -3,7 +3,7 @@ import {Icon} from "@world3d/ui/icons";
 import type {Me, Realm, World} from "./api";
 import {CLIENT, FULL} from "./content";
 import {CharacterPanel} from "./CharacterPanel";
-import {playAs, playHref, rows} from "./logic";
+import {playAs, playHref, rows, sameName} from "./logic";
 import {navigate} from "./router";
 import {Sk, SkFill} from "./Skeleton";
 import {SiteBrand, SiteNav, SiteTabBar, SiteUser, StaffLink} from "./SiteBar";
@@ -14,7 +14,8 @@ import {WorldPanel} from "./WorldPanel";
  * after the links, then the character button and panel, a fullscreen button before the user's, and the client in a
  * frame filling the rest (`/play/web/frame?world=<n>`).
  * Without a world the world panel is open to pick one. The frame logs the signed-in user's client in as a character of
- * theirs with a login token: `&character=<id>`, kept across a pick, else the one playAs picks in the world's realm; it
+ * theirs with a login token: `&character=<account name>`, the account's character in the world's realm, kept across a
+ * pick, else the one playAs picks in the world's realm; it
  * is not drawn until the user is known, so its first load already names the character.
  */
 export function ClientPage({
@@ -29,7 +30,7 @@ export function ClientPage({
     realms: Realm[];
     worlds: World[] | null;
     world: number | null;
-    character: number | null;
+    character: string | null;
     me: Me | null;
     signedOut: boolean;
     /** Asks for the user again: the characters' panel shows who is online as it opens. */
@@ -39,9 +40,12 @@ export function ClientPage({
     const w = worlds?.find((x) => x.world === world) ?? null;
     const realm = realms.find((r) => world != null && r.worlds.includes(world)) ?? null;
     const playing = realm && me ? playAs(me.user.accounts, realm.key, character) : character;
-    const as = playing != null ? `&character=${playing}` : "";
+    const as = playing != null ? `&character=${encodeURIComponent(playing)}` : "";
     const hrefOf = (n: number) => `/play/web?world=${n}${as}`;
-    const played = realm && me ? rows(me.user.accounts).find((c) => c.realm === realm.key && c.id === playing) : null;
+    const played =
+        realm && me && playing != null
+            ? rows(me.user.accounts).find((c) => c.realm === realm.key && sameName(c.account, playing))
+            : null;
     const [full, setFull] = useState(false);
     // The frame whose page has loaded, by its key: until then the stage is still to come.
     const [frameIn, setFrameIn] = useState<string | null>(null);
@@ -88,9 +92,9 @@ export function ClientPage({
         setOpen(null);
         navigate(hrefOf(n), true);
     };
-    const pickCharacter = (id: number) => {
+    const pickCharacter = (name: string) => {
         setOpen(null);
-        navigate(playHref(world, id), true);
+        navigate(playHref(world, name), true);
     };
     return (
         <div className="cl-page">
@@ -194,7 +198,7 @@ export function ClientPage({
                         accounts={me.user.accounts}
                         realm={realm.key}
                         playing={playing}
-                        href={(id) => playHref(world, id)}
+                        href={(name) => playHref(world, name)}
                         onPick={pickCharacter}
                         onClose={() => setOpen(null)}
                     />

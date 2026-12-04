@@ -11,6 +11,7 @@ import java.awt.event.ActionListener;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -72,11 +73,12 @@ public class SettingsFrame extends JFrame {
   private void setMainButtonActionListeners() {
 
     JTextField userField = accountTab.username.getTextField();
+    JTextField passField = accountTab.password.getTextField();
 
     DocumentListener dl =
         new DocumentListener() {
           private void update() {
-            saveBtn.setEnabled(!userField.getText().isEmpty());
+            saveBtn.setEnabled(!userField.getText().isEmpty()); // the password box is hidden
           }
 
           @Override
@@ -96,6 +98,7 @@ public class SettingsFrame extends JFrame {
         };
 
     userField.getDocument().addDocumentListener(dl);
+    passField.getDocument().addDocumentListener(dl);
   }
 
   private void initializeComponents() {
@@ -474,14 +477,17 @@ public class SettingsFrame extends JFrame {
   public void storeAuthData(SettingsFrame auth) {
     final Properties p = new Properties();
     final String u = auth.getUsername();
+    final String pass = auth.getPassword();
 
-    if (u == null || u.isEmpty()) {
-      Main.logError("Error saving account properties file: Username must not be blank");
+    if (u == null || u.isEmpty()) { // the password box is hidden
+      Main.logError(
+          "Error saving account properties file: Username and password must not be blank");
       Main.setUsername("username");
       return;
     }
     Main.setUsername(u);
     p.put("account-name", u);
+    p.put("account-password", auth.getPassword());
     p.put("account-server-custom-address", auth.getCustomIp());
     p.put("account-server-custom-port", String.valueOf(auth.getCustomPort()));
     p.put("account-server-option-address", auth.getServerIpChoice());
@@ -563,6 +569,10 @@ public class SettingsFrame extends JFrame {
 
   synchronized String getUsername() {
     return accountTab.username.getText();
+  }
+
+  synchronized String getPassword() {
+    return accountTab.password.getText();
   }
 
   synchronized String getThemeName() {

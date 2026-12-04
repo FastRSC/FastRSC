@@ -77,7 +77,7 @@ class JvmMemoryLoadersTest {
         FeedSettings settings = FeedSettings.read(ConfSettings.empty().override(Map.of("world_feed", "127.0.0.1:0", "world_feed_token_file",
                 token.toString()))).orElseThrow();
         int users = JvmMemory.users();
-        WorldFeed feed = WorldFeed.open(settings, new WorldFeed.Identity(7, "authentic", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {});
+        WorldFeed feed = WorldFeed.open(settings, new WorldFeed.Identity(7, "radium", "7", 1), WorldFeed.DEFAULT_TICK_MS, line -> {});
         feed.recorder(world);
         assertEquals(users + 1, JvmMemory.users());
         feed.close();

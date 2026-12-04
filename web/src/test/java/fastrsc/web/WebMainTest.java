@@ -57,7 +57,7 @@ class WebMainTest {
         assertEquals(200, js.statusCode(), script.group(1));
         assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
         JsonNode realms = WebFixture.MAPPER.readTree(f.get("/api/realms").body());
-        assertEquals("authentic", realms.get(0).path("key").asString(), realms.toString());
+        assertEquals("radium", realms.get(0).path("key").asString(), realms.toString());
         assertNull(Objects.requireNonNull(f.web).http(), "no admin API unless asked for");
     }
 
@@ -66,7 +66,7 @@ class WebMainTest {
         f = new WebFixture(dir);
         f.start();
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
-        for (String path : List.of("/", "/?login=ok", "/worlds/authentic", "/play/1", "/characters", "/characters/12",
+        for (String path : List.of("/", "/?login=ok", "/worlds/radium", "/play/1", "/characters", "/characters/radium/Big%20Wren",
                 "/account", "/login", "/index.html")) {
             HttpResponse<String> page = f.get(path, "Cookie", cookie);
             assertEquals(200, page.statusCode(), path);
@@ -79,7 +79,7 @@ class WebMainTest {
         assertEquals(200, js.statusCode(), script.group(1));
         assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
         assertEquals(404, f.get("/assets/missing.js").statusCode(), "a missing asset is never the page");
-        for (String path : List.of("/nowhere", "/play/x", "/characters/x/y", "/play/web")) {
+        for (String path : List.of("/nowhere", "/play/x", "/characters/x/y/z", "/play/web")) {
             assertEquals(404, f.get(path).statusCode(), path + " is no route of the page's");
         }
         HttpResponse<String> link = f.get("/?world=1001&x=122.0&z=648.0&thing=npc:1361");
@@ -118,7 +118,7 @@ class WebMainTest {
         assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
         JsonNode w = WebFixture.MAPPER.readTree(r.body()).get(0);
         assertEquals(1, w.path("world").asInt(), r.body());
-        assertEquals("authentic", w.path("realm").asString());
+        assertEquals("radium", w.path("realm").asString());
         assertFalse(w.path("live").asBoolean(), "a feed never up is no live world");
         assertTrue(w.path("players").isNull(), "and has no count");
         assertFalse(w.path("full").asBoolean(), "nor is full");
@@ -127,7 +127,7 @@ class WebMainTest {
         HttpResponse<String> shot = f.get("/api/realms/players");
         assertEquals("no-store", shot.headers().firstValue("Cache-Control").orElse(""),
                 "kept by no browser, whose cache would hold each poll on the one before");
-        JsonNode at = WebFixture.MAPPER.readTree(shot.body()).path("authentic");
+        JsonNode at = WebFixture.MAPPER.readTree(shot.body()).path("radium");
         assertEquals(0, at.path("players").size(), at.toString());
         assertTrue(at.path("count").isNull(), "no live world, no count");
         assertTrue(at.path("world").isNull(), "nor a busiest world");
@@ -139,11 +139,11 @@ class WebMainTest {
     @Test
     void aRealmsWorldsAreFullAtItsConfsMaxPlayersAndTheWorldListsSlotsAtMost() throws Exception {
         f = new WebFixture(dir);
-        assertEquals(2000, WebSettings.load(f.webProperties).capacity().fullAt("authentic"), "upstream's default");
+        assertEquals(2000, WebSettings.load(f.webProperties).capacity().fullAt("radium"), "upstream's default");
         Files.writeString(f.webProperties, "world.1.overrides = max_players=3\n", java.nio.file.StandardOpenOption.APPEND);
-        assertEquals(3, WebSettings.load(f.webProperties).capacity().fullAt("authentic"));
+        assertEquals(3, WebSettings.load(f.webProperties).capacity().fullAt("radium"));
         Files.writeString(f.webProperties, "world.1.overrides = max_players=5000\n", java.nio.file.StandardOpenOption.APPEND);
-        assertEquals(2000, WebSettings.load(f.webProperties).capacity().fullAt("authentic"), "the slots");
+        assertEquals(2000, WebSettings.load(f.webProperties).capacity().fullAt("radium"), "the slots");
     }
 
     /** A redirect's target, its path and query, however absolute Spring makes it. */
@@ -157,7 +157,8 @@ class WebMainTest {
         f = new WebFixture(dir);
         f.start();
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
-        for (String path : List.of("/staff", "/staff/p/Kestrel", "/staff/u/1", "/staff/audit", "/map", "/map/x")) {
+        for (String path : List.of("/staff", "/staff/p/Kestrel", "/staff/u/k3v9q2xa", "/staff/characters", "/staff/logins", "/staff/audit", "/map",
+                "/map/x")) {
             HttpResponse<String> page = f.get(path, "Cookie", cookie);
             assertEquals(200, page.statusCode(), path);
             assertTrue(page.body().contains("<div id=\"root\">"), path + ": " + page.body());
@@ -182,16 +183,13 @@ class WebMainTest {
         f = new WebFixture(dir);
         f.start();
         HttpResponse<String> in = f.login("Kestrel");
-        assertEquals(200, in.statusCode(), in.body());
+        assertEquals(302, in.statusCode(), in.body());
         String token = token(in);
         assertTrue(setCookie(in).contains("HttpOnly"), setCookie(in));
         JsonNode s = f.status(token);
         assertTrue(s.path("staff").asBoolean(), s.toString());
         assertEquals("Kestrel", s.path("username").asString());
         assertTrue(f.hello(cookie(token)).path("staff").asBoolean(), "its socket is staff's");
-
-        assertEquals(401, f.send("POST", "/api/auth/login",
-                "{\"username\":\"Kestrel\",\"password\":\"wrong\"}").statusCode());
 
         HttpResponse<String> out = f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie(token));
         assertEquals(200, out.statusCode());
@@ -234,7 +232,7 @@ class WebMainTest {
         assertEquals(List.of(), f.query("SELECT detail->>'reason' FROM staff_actions"
                 + " WHERE action = 'map_session' AND detail->>'event' = 'end'"), "no session ended");
 
-        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "authentic", false);
+        fastrsc.backbone.WorldNode node = f.operator.deployment().register(1, "Authentic 1", "radium", false);
         try (fastrsc.backbone.store.PgCharacterStore store =
                 new fastrsc.backbone.store.PgCharacterStore(node, null, 1)) {
             assertTrue(store.loginData("Kestrel").join().orElseThrow().banned() != 0,
@@ -263,8 +261,7 @@ class WebMainTest {
         String c = setCookie(first);
         assertTrue(c.contains("HttpOnly") && c.contains("SameSite=Lax") && c.contains("Path=/"), c);
         assertTrue(c.contains("Max-Age=2592000") || c.contains("Max-Age=259199"), "thirty days: " + c);
-        HttpResponse<String> again = f.send("POST", "/api/auth/login",
-                "{\"username\":\"Wren\",\"password\":\"" + WebFixture.PASSWORD + "\"}", "Cookie", cookie(before));
+        HttpResponse<String> again = f.login("Wren", "Cookie", cookie(before));
         String after = token(again);
         assertFalse(f.status(before).path("authed").asBoolean(), "the session before is ended");
         assertEquals("Wren", f.status(after).path("username").asString());

@@ -9,7 +9,7 @@
 
 [Unit]
 Description=fastrsc website
-After=network-online.target postgresql.service fastrsc@authentic.service fastrsc@cabbage.service
+After=network-online.target postgresql.service fastrsc@radium.service fastrsc@kimchi.service
 Wants=network-online.target postgresql.service
 
 [Service]

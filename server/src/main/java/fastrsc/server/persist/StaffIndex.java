@@ -19,10 +19,7 @@ import java.util.TreeMap;
  */
 public final class StaffIndex {
 
-    /** A {@code player_cache} value: its type (0 Integer, 1 String, 2 Boolean, 3 Long, GameDatabase.java:1012-1020) and its text. */
-    public record CacheValue(int type, String value) {}
-
-    /** One character, as the players table and its two mute keys hold it. */
+    /** One character, as the players table and its user's two mute ends hold it. */
     public static final class Entry {
         public final long id;
         public String username;
@@ -35,12 +32,12 @@ public final class StaffIndex {
         public long loginDate;
         /** {@code skill_total}, as the last save wrote it. */
         public int totalLevel;
-        /** {@code mute_expires} and {@code global_mute}, null without the key. */
-        public CacheValue muteExpires;
-        public CacheValue globalMute;
+        /** The user's {@code mute_expires} and {@code global_mute} ({@link CharacterStore.UserFlags}), null for none. */
+        public Long muteExpires;
+        public Long globalMute;
 
         public Entry(long id, String username, int groupId, long banned, String loginIp, String creationIp, long loginDate, int totalLevel,
-                CacheValue muteExpires, CacheValue globalMute) {
+                Long muteExpires, Long globalMute) {
             this.id = id;
             this.username = username;
             this.groupId = groupId;
@@ -53,12 +50,12 @@ public final class StaffIndex {
             this.globalMute = globalMute;
         }
 
-        /** The mute key's value: {@code mute_expires} for type 0, {@code global_mute} for any other. */
-        public CacheValue mute(int muteType) {
+        /** The mute's end: {@code mute_expires} for type 0, {@code global_mute} for any other; null for none. */
+        public Long mute(int muteType) {
             return muteType == 0 ? muteExpires : globalMute;
         }
 
-        public void mute(int muteType, CacheValue v) {
+        public void mute(int muteType, Long v) {
             if (muteType == 0) {
                 muteExpires = v;
             } else {

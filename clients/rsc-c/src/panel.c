@@ -131,8 +131,10 @@ void panel_key_press(Panel *panel, int key) {
             do {
                 panel->focus_control_index =
                     (panel->focus_control_index + 1) % panel->control_count;
-            } while (panel->control_type[panel->focus_control_index] != 5 &&
-                     panel->control_type[panel->focus_control_index] != 6);
+            } while ((panel->control_type[panel->focus_control_index] != 5 &&
+                      panel->control_type[panel->focus_control_index] != 6) ||
+                     /* a hidden box, the launcher's password, is skipped */
+                     !panel->control_shown[panel->focus_control_index]);
         }
     }
 }

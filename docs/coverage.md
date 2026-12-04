@@ -2754,7 +2754,7 @@ reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fa
     (2001scape's `retro`, OpenPK's NPCs, pets), and the unsupported staff commands' answer;
   - (c) **by statement**: an `Unreachable` guard's throw, and a facade or engine refusal, from `throw` to its `;`;
   - (c) **by condition**: the enclosing conditions, with a private method's callers', false on both live confs
-    (`deploy/authentic.conf` and `deploy/cabbage.conf`, as `ConfigParser` reads them, `ConfDump.java`). This takes in
+    (`deploy/radium.conf` and `deploy/kimchi.conf`, as `ConfigParser` reads them, `ConfDump.java`). This takes in
     the settings a live boot refuses (`UnsupportedSettings`), which both confs leave off, and lockstep and the test
     capability, which a live boot has off; a dated window long past; an `on*` handler whose `block*` predicate is false
     on both; a method no main source names; and a legacy family's line whose method has a twin of the same text in another

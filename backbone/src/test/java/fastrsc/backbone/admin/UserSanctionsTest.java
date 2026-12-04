@@ -66,16 +66,21 @@ class UserSanctionsTest {
     private StaffActor staff(String name, int group) {
         accounts.create(name, "hunter22", "0.0.0.0");
         accounts.setGroup(name, Integer.toString(group), group == StaffRules.OWNER);
-        return new StaffActor(0, userOf(name), name, group, "s-" + name, "10.0.0.1", "discord", NOW);
+        return new StaffActor(userOf(name), name, group, "s-" + name, "10.0.0.1", "discord", NOW);
     }
 
     private long userOf(String account) {
         return Pg.one(url, "SELECT user_id FROM accounts WHERE username = '" + account + "'");
     }
 
+    /** The handle of user {@code user}. */
+    private String handle(long user) {
+        return Pg.text(url, "SELECT handle FROM users WHERE id = " + user);
+    }
+
     /** {@code name} logged in on world {@code world}: its session's epoch. */
     private long online(int world, String name) {
-        WorldNode node = deployment.register(world, "World " + world, Fixtures.AUTHENTIC, false);
+        WorldNode node = deployment.register(world, "World " + world, Fixtures.RADIUM, false);
         PgCharacterStore s = new PgCharacterStore(node, Fixtures.defaults(), 1);
         CharacterRow row = s.claim(s.load(name).join().orElseThrow()).join().orElseThrow();
         open.add(node);
@@ -83,7 +88,7 @@ class UserSanctionsTest {
         open.add(() -> s.release(row.id()).join());
         store = s;
         this.node = node;
-        return Pg.one(url, "SELECT s.epoch FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = '" + name + "'");
+        return Pg.one(url, "SELECT s.epoch FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = '" + name + "'");
     }
 
     private List<String> query(String sql) throws Exception {
@@ -235,23 +240,24 @@ class UserSanctionsTest {
         assertEquals(List.of("Bob", "Owl"), preview.affected());
         ips("Owl", "10.7.7.7", "10.7.7.7");
         ips("Fox", "10.0.0.5", "10.0.0.5");
-        Users.Related confirmed = users.muteRelated(mod, bob, 60, false, "", true, false, java.util.Set.copyOf(preview.ids()));
+        Users.Related confirmed = users.muteRelated(mod, bob, 60, false, "", true, false, java.util.Set.copyOf(preview.users()));
         assertEquals(List.of("Bob"), confirmed.affected());
-        assertEquals(List.of(userOf("Owl")), confirmed.gone(), "named by id alone, not by label");
+        assertEquals(List.of(handle(userOf("Owl"))), confirmed.gone(), "named by handle alone, not by label");
         assertEquals(List.of("Fox"), confirmed.unpreviewed());
         assertEquals("none", key("Fox", "mute_expires"), "a user the preview did not name is left alone");
         assertEquals(String.valueOf(NOW + 60 * 60_000L), key("Bob", "mute_expires").split(" ")[0]);
 
         long stranger = userOf("Fox");
         ips("Fox", "10.9.9.9", "10.9.9.9");
-        Users.Related crafted = users.muteRelated(mod, bob, 60, false, "", true, false, List.of(bob, stranger));
-        assertEquals(List.of(stranger), crafted.gone(), "an id never related is answered as the id it was sent as, its label unread");
+        Users.Related crafted = users.muteRelated(mod, bob, 60, false, "", true, false, List.of(handle(bob), handle(stranger), "nobody00"));
+        assertEquals(List.of(handle(stranger), "nobody00").stream().sorted().toList(), crafted.gone(),
+                "a handle never related, or of no user, is answered as it was sent, its label unread");
 
-        List<Long> many = new java.util.ArrayList<>();
+        List<String> many = new java.util.ArrayList<>();
         for (long i = 0; i <= Users.MAX_CONFIRMED; i++) {
-            many.add(1_000_000 + i);
+            many.add("h" + i);
         }
-        assertEquals("users is at most 1000 ids",
+        assertEquals("users is at most 1000 handles",
                 refused(Accounts.Refusal.RULES, () -> users.muteRelated(mod, bob, 60, false, "", true, false, many)));
     }
 
@@ -265,7 +271,7 @@ class UserSanctionsTest {
         StaffActor mod = staff("Kestrel", StaffRules.MOD);
         long bob = userOf("Bob");
         long account = Pg.one(url, "SELECT id FROM accounts WHERE username = 'Bob'");
-        Pg.exec(url, "DELETE FROM sessions WHERE account_id = " + account);
+        Pg.exec(url, "DELETE FROM game_sessions WHERE account_id = " + account);
         java.util.Properties pg = new java.util.Properties();
         pg.setProperty("user", "postgres");
         try (Connection hold = new org.postgresql.Driver().connect(url, pg); Connection claim = new org.postgresql.Driver().connect(url, pg)) {
@@ -286,21 +292,30 @@ class UserSanctionsTest {
             try (Statement st = claim.createStatement()) {
                 st.execute("SET statement_timeout = 500");
                 java.sql.SQLException waited = assertThrows(java.sql.SQLException.class,
-                        () -> st.executeUpdate("INSERT INTO sessions (account_id) VALUES (" + account + ") ON CONFLICT DO NOTHING"));
+                        () -> st.executeUpdate("INSERT INTO game_sessions (account_id) VALUES (" + account + ") ON CONFLICT DO NOTHING"));
                 assertEquals("57014", waited.getSQLState(), "the claim's insert waits on the ban's row");
             }
             hold.commit();
             assertEquals(NOW + 3_600_000L, ban.join().until());
             try (Statement st = claim.createStatement()) {
-                assertEquals(0, st.executeUpdate("INSERT INTO sessions (account_id) VALUES (" + account + ") ON CONFLICT DO NOTHING"));
+                assertEquals(0, st.executeUpdate("INSERT INTO game_sessions (account_id) VALUES (" + account + ") ON CONFLICT DO NOTHING"));
             }
         }
     }
 
-    /** The user's cache key {@code key}: its value and its type, or none. */
+    /**
+     * The user's mute named as upstream's cache key {@code key}: its value and the type upstream's cache holds it as (3 a
+     * Long, 2 a Boolean), or none.
+     */
     private String key(String account, String key) throws Exception {
-        List<String> v = query("SELECT k.v, k.t FROM accounts a JOIN users u ON u.id = a.user_id, unnest(u.cache_key, u.cache_value, u.cache_type)"
-                + " k(k, v, t) JOIN cache_keys n ON n.id = k.k WHERE n.name = '" + key + "' AND a.username = '" + account + "'");
+        String column = switch (key) {
+            case "mute_expires" -> "u.mute_until_ms";
+            case "global_mute" -> "u.global_mute_until_ms";
+            case "shadow_mute" -> "u.shadow_mute";
+            default -> throw new IllegalArgumentException(key);
+        };
+        List<String> v = query("SELECT " + column + ", " + (key.equals("shadow_mute") ? 2 : 3) + " FROM accounts a JOIN users u"
+                + " ON u.id = a.user_id WHERE " + column + " IS NOT NULL AND a.username = '" + account + "'");
         return v.isEmpty() ? "none" : v.getFirst();
     }
 
@@ -375,15 +390,16 @@ class UserSanctionsTest {
         assertEquals(List.of("2"), query("SELECT count(*) FROM staff_actions WHERE action = 'kick' AND issuer_user_id = " + mod.userId()));
     }
 
-    /** A related ban previewed, then confirmed with the ids the preview answered. */
+    /** A related ban previewed, then confirmed with the handles the preview answered. */
     private Users.Related banRelated(StaffActor staff, long user, long minutes, String reason) {
-        return users.banRelated(staff, user, minutes, reason, false, java.util.Set.copyOf(users.banRelated(staff, user, minutes, reason, true, null).ids()));
+        return users.banRelated(staff, user, minutes, reason, false,
+                java.util.Set.copyOf(users.banRelated(staff, user, minutes, reason, true, null).users()));
     }
 
-    /** A related mute previewed, then confirmed with the ids the preview answered. */
+    /** A related mute previewed, then confirmed with the handles the preview answered. */
     private Users.Related muteRelated(StaffActor staff, long user, long minutes, String reason) {
         return users.muteRelated(staff, user, minutes, false, reason, false, false,
-                java.util.Set.copyOf(users.muteRelated(staff, user, minutes, false, reason, false, true, null).ids()));
+                java.util.Set.copyOf(users.muteRelated(staff, user, minutes, false, reason, false, true, null).users()));
     }
 
     /** The labels changed, passed over as already so, as staff, and as held longer. */
@@ -393,8 +409,9 @@ class UserSanctionsTest {
 
     /** {@code account}'s character's login and creation IPs set. */
     private void ips(String account, String login, String creation) {
-        Pg.exec(url, "UPDATE characters c SET last_ip = '" + login + "', creation_ip = '" + creation + "' FROM accounts a"
-                + " WHERE a.id = c.account_id AND a.username = '" + account + "'");
+        Pg.exec(url, "UPDATE characters c SET last_ip = '" + login + "' FROM accounts a WHERE a.id = c.account_id AND a.username = '"
+                + account + "'");
+        Pg.exec(url, "UPDATE accounts SET creation_ip = '" + creation + "' WHERE username = '" + account + "'");
     }
 
     /**
@@ -453,22 +470,20 @@ class UserSanctionsTest {
     }
 
     /**
-     * A ban for good needs a provider's sign-in within {@link Users#STEP_UP_MS}: a password login's session, or a sign-in
-     * older, is refused; a ban for a time needs none.
+     * A ban for good needs a provider's sign-in within {@link Users#STEP_UP_MS}: an older one is refused; a ban for a time
+     * needs none.
      */
     @Test
     void a_ban_for_good_needs_a_fresh_sign_in() throws Exception {
         StaffActor mod = staff("Kestrel", StaffRules.MOD);
         long bob = userOf("Bob");
-        StaffActor password = new StaffActor(0, mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1");
-        StaffActor stale = new StaffActor(0, mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1", "discord",
+        StaffActor stale = new StaffActor(mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1", "discord",
                 NOW - Users.STEP_UP_MS - 1);
-        StaffActor fresh = new StaffActor(0, mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1", "discord",
+        StaffActor fresh = new StaffActor(mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1", "discord",
                 NOW - Users.STEP_UP_MS);
-        refused(Accounts.Refusal.STEP_UP, () -> users.ban(password, bob, -1, "botting"));
         refused(Accounts.Refusal.STEP_UP, () -> users.ban(stale, bob, -1, "botting"));
         assertEquals(List.of("0"), query("SELECT banned_until_ms FROM users WHERE id = " + bob));
-        assertEquals(NOW + 3_600_000L, users.ban(password, bob, 60, "").until());
+        assertEquals(NOW + 3_600_000L, users.ban(stale, bob, 60, "").until());
         assertEquals(-1, users.ban(fresh, bob, -1, "botting").until());
     }
 
@@ -647,13 +662,14 @@ class UserSanctionsTest {
     @Test
     void a_length_past_ten_years_is_for_good() throws Exception {
         StaffActor mod = staff("Kestrel", StaffRules.MOD);
-        StaffActor password = new StaffActor(0, mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1");
-        StaffActor player = new StaffActor(0, userOf("Bob"), "Bob", StaffRules.USER, "s-Bob", "10.0.0.1", "discord", NOW);
+        StaffActor stale = new StaffActor(mod.userId(), "Kestrel", StaffRules.MOD, "s-Kestrel", "10.0.0.1", "discord",
+                NOW - Users.STEP_UP_MS - 1);
+        StaffActor player = new StaffActor(userOf("Bob"), "Bob", StaffRules.USER, "s-Bob", "10.0.0.1", "discord", NOW);
         long bob = userOf("Bob");
         assertEquals("a permanent ban needs a reason", refused(Accounts.Refusal.RULES, () -> users.ban(mod, bob, Users.FOR_GOOD_PAST + 1, "")));
-        refused(Accounts.Refusal.STEP_UP, () -> users.ban(password, bob, Long.MAX_VALUE, "botting"));
+        refused(Accounts.Refusal.STEP_UP, () -> users.ban(stale, bob, Long.MAX_VALUE, "botting"));
         assertEquals(List.of("0"), query("SELECT banned_until_ms FROM users WHERE id = " + bob));
-        assertEquals(NOW + Users.FOR_GOOD_PAST * 60_000L, users.ban(password, bob, Users.FOR_GOOD_PAST, "").until());
+        assertEquals(NOW + Users.FOR_GOOD_PAST * 60_000L, users.ban(stale, bob, Users.FOR_GOOD_PAST, "").until());
         assertEquals(-1, users.ban(mod, bob, Long.MAX_VALUE, "botting").until());
         assertEquals(-1, users.mute(mod, bob, Long.MAX_VALUE, false, false, "", true).until());
         assertEquals("a length too long", refused(Accounts.Refusal.RULES, () -> Users.plus(NOW, Users.FOR_GOOD_PAST * 1_000_000_000L)));
@@ -685,18 +701,19 @@ class UserSanctionsTest {
         int before = changes().size();
         Users.Related preview = users.banRelated(smod, bob, 60, "spam", true, null);
         assertEquals(List.of(List.of("Bob", "Heron", "Rex"), List.of(), List.of("Kestrel", "Kite"), List.of()), lists(preview));
-        assertEquals(List.of(bob, smod.userId(), peer.userId(), mod.userId(), userOf("Rex")), preview.ids(), "every user related, in the preview");
+        assertEquals(java.util.stream.Stream.of(bob, smod.userId(), peer.userId(), mod.userId(), userOf("Rex")).map(this::handle).toList(),
+                preview.users(), "every user related, in the preview");
         assertEquals(List.of("0"), query("SELECT count(*) FROM users WHERE banned_until_ms <> 0"), "a preview bans no one");
         assertEquals(before, changes().size());
         assertEquals(List.of("0"), query("SELECT count(*) FROM staff_actions WHERE action = 'ban'"));
-        assertEquals(preview, users.banRelated(smod, bob, 60, "spam", false, java.util.Set.copyOf(preview.ids())));
+        assertEquals(preview, users.banRelated(smod, bob, 60, "spam", false, java.util.Set.copyOf(preview.users())));
         assertEquals(List.of("0 0"), query("SELECT banned_until_ms, (SELECT banned_until_ms FROM users WHERE id = " + peer.userId() + ")"
                 + " FROM users WHERE id = " + smod.userId()));
 
         Users.Related muted = users.muteRelated(mod, bob, 30, false, "", false, true, null);
         assertEquals(List.of(List.of("Bob", "Rex"), List.of(), List.of("Kestrel", "Kite", "Heron"), List.of()), lists(muted));
         assertEquals("none", key("Bob", "mute_expires"), "a preview mutes no one");
-        assertEquals(muted, users.muteRelated(mod, bob, 30, false, "", false, false, java.util.Set.copyOf(muted.ids())));
+        assertEquals(muted, users.muteRelated(mod, bob, 30, false, "", false, false, java.util.Set.copyOf(muted.users())));
         assertEquals("none", key("Heron", "mute_expires"), "the issuer is never muted");
     }
 

@@ -30,9 +30,10 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Logging in to the map over HTTP, end to end through the service, over a stand-in for the admin API's session store:
- * the cookie's flags, the session outliving a restart of the map, the logout, revocation, a token offered anywhere
- * but the cookie, and the login each socket names first, which is the scope it is served.
+ * The map's sessions over HTTP, end to end through the service, over a stand-in for the admin API's session store, each
+ * started as a provider's sign-in starts one: the cookie's flags, the session outliving a restart of the map, the
+ * logout, revocation, a token offered anywhere but the cookie, and the login each socket names first, which is the
+ * scope it is served.
  */
 class MapLoginsTest {
 
@@ -44,7 +45,7 @@ class MapLoginsTest {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final FakeSessions api =
-            new FakeSessions().staff("Kestrel", "hunter22", 3, "Moderator").player("Wren", "hunter22", List.of("Wren"));
+            new FakeSessions().staff("Kestrel", 3, "Moderator").player("Wren", List.of("Wren"));
     private @Nullable MapService service;
 
     @AfterEach
@@ -61,7 +62,7 @@ class MapLoginsTest {
     private MapService start(Properties extra) throws Exception {
         if (!Files.exists(dir.resolve("bake"))) {
             Files.writeString(dir.resolve("token"), "t".repeat(40) + "\n");
-            MapRealmsTest.bake(dir.resolve("bake"), "authentic", false);
+            MapRealmsTest.bake(dir.resolve("bake"), "radium", false);
         }
         Properties p = new Properties();
         p.setProperty("listen", "127.0.0.1:0");
@@ -92,8 +93,9 @@ class MapLoginsTest {
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private HttpResponse<String> login(String name, String... headers) throws Exception {
-        return send("POST", "/api/auth/login", "{\"username\":\"" + name + "\",\"password\":\"hunter22\"}", headers);
+    /** The token of a new session of {@code name}'s, as a sign-in hands it out. */
+    private String signIn(String name) {
+        return api.start(name, "").token();
     }
 
     private static String setCookie(HttpResponse<?> r) {
@@ -199,12 +201,12 @@ class MapLoginsTest {
         assertFalse(anonymous.path("authed").asBoolean(), anonymous.toString());
         assertFalse(anonymous.path("staff").asBoolean());
 
-        JsonNode staff = hello(cookie(token(login("Kestrel"))));
+        JsonNode staff = hello(cookie(signIn("Kestrel")));
         assertTrue(staff.path("authed").asBoolean(), staff.toString());
         assertTrue(staff.path("staff").asBoolean());
         assertEquals("Kestrel", staff.path("username").asString());
 
-        JsonNode owner = hello(cookie(token(login("Wren"))));
+        JsonNode owner = hello(cookie(signIn("Wren")));
         assertTrue(owner.path("authed").asBoolean(), owner.toString());
         assertFalse(owner.path("staff").asBoolean(), "an owner of characters is not staff");
         assertEquals("Wren", owner.path("username").asString());
@@ -214,7 +216,7 @@ class MapLoginsTest {
     @Test
     void aSocketWithoutALiveSessionsCookieIsThePublicsWhateverThePageThinks() throws Exception {
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         assertTrue(hello(cookie(token)).path("staff").asBoolean());
 
         api.revoke("Kestrel");
@@ -233,7 +235,7 @@ class MapLoginsTest {
     @Test
     void whileTheApiCannotBeAskedASessionNotHeldIsShownThePublicsMapAsUncheckedUntilItCanBe() throws Exception {
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         Objects.requireNonNull(service).close();
         service = null;
         api.down = true;
@@ -278,7 +280,7 @@ class MapLoginsTest {
     void loginsThatHoldASessionToItsEndServeItThroughAnOutageOfAnyLength() throws Exception {
         api.held = StaffLogins.UNTIL_ITS_END;
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         assertTrue(hello(cookie(token)).path("staff").asBoolean());
         api.down = true;
         Objects.requireNonNull(service).auth().sweep();
@@ -296,7 +298,7 @@ class MapLoginsTest {
     @Test
     void aRenamedCookiesSessionIsReadUnderItsFormerNameAndMovedToItsNew() throws Exception {
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         Objects.requireNonNull(service).close();
         service = null;
         Properties renamed = new Properties();
@@ -338,7 +340,8 @@ class MapLoginsTest {
     @Test
     void theCookieIsHttpOnlyLaxForThirtyDaysAndSecureOverHttps() throws Exception {
         start();
-        HttpResponse<String> in = login("Kestrel");
+        String token = signIn("Kestrel");
+        HttpResponse<String> in = send("GET", "/api/auth/status", null, "Cookie", cookie(token));
         assertEquals(200, in.statusCode(), in.body());
         String set = setCookie(in);
         assertTrue(
@@ -346,23 +349,18 @@ class MapLoginsTest {
                         + "=[A-Za-z0-9_-]{43}; Path=/; Max-Age=259(19|20)\\d\\d; Expires=[^;]+; HttpOnly;"
                         + " SameSite=Lax"),
                 set);
-        assertFalse(in.body().contains(token(in)), "the page never sees the token");
+        assertEquals(token, token(in), "set again, with the session's renewed end");
+        assertFalse(in.body().contains(token), "the page never sees the token");
         assertEquals("Kestrel", MAPPER.readTree(in.body()).path("username").asString());
 
-        HttpResponse<String> https = login("Kestrel", "X-Forwarded-Proto", "https");
+        HttpResponse<String> https = send("GET", "/api/auth/status", null, "Cookie", cookie(token), "X-Forwarded-Proto", "https");
         assertTrue(setCookie(https).endsWith("; Secure; HttpOnly; SameSite=Lax"), setCookie(https));
-
-        HttpResponse<String> renewed = send("GET", "/api/auth/status", null, "Cookie", cookie(token(in)));
-        assertTrue(MAPPER.readTree(renewed.body()).path("authed").asBoolean());
-        assertTrue(
-                setCookie(renewed).startsWith(cookie(token(in)) + "; Path=/; Max-Age=259"),
-                "set again: " + setCookie(renewed));
     }
 
     @Test
     void aSessionOutlivesARestartOfTheMap() throws Exception {
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         Objects.requireNonNull(service).close();
         service = null;
         assertEquals(List.of(), api.ends, "the stop ended no session");
@@ -383,7 +381,7 @@ class MapLoginsTest {
     @Test
     void aLogoutEndsTheSessionAndDropsTheCookie() throws Exception {
         start();
-        String token = token(login("Wren"));
+        String token = signIn("Wren");
         HttpResponse<String> out = send("POST", "/api/auth/logout", "{}", "Cookie", cookie(token));
         assertEquals(200, out.statusCode());
         assertTrue(setCookie(out).startsWith(StaffAuth.COOKIE + "=; Path=/; Max-Age=0;"), setCookie(out));
@@ -392,20 +390,9 @@ class MapLoginsTest {
     }
 
     @Test
-    void aLoginEndsTheSessionTheBrowserHadBefore() throws Exception {
-        start();
-        String first = token(login("Wren"));
-        String second = token(login("Kestrel", "Cookie", cookie(first)));
-        assertFalse(first.equals(second), "a new token");
-        assertEquals(List.of("s1 logout"), api.ends);
-        assertFalse(status("Cookie", cookie(first)).path("authed").asBoolean());
-        assertTrue(status("Cookie", cookie(second)).path("authed").asBoolean());
-    }
-
-    @Test
     void aSessionTheApiRevokedIsLoggedOutAtOnce() throws Exception {
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         assertTrue(status("Cookie", cookie(token)).path("authed").asBoolean());
         api.revoke("Kestrel");
         HttpResponse<String> after = send("GET", "/api/auth/status", null, "Cookie", cookie(token));
@@ -423,7 +410,7 @@ class MapLoginsTest {
     @Test
     void aTokenAnywhereButTheCookieIsNoSession() throws Exception {
         start();
-        String token = token(login("Kestrel"));
+        String token = signIn("Kestrel");
         for (String query : List.of("?" + StaffAuth.COOKIE + "=" + token, "?token=" + token, "?session=" + token)) {
             assertFalse(
                     MAPPER.readTree(send("GET", "/api/auth/status" + query, null)

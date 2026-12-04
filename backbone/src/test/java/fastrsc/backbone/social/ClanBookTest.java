@@ -109,8 +109,8 @@ class ClanBookTest {
     private static String scenario(Function<String, Deployment> deploy) throws Exception {
         String url = Pg.fresh();
         try (Deployment d = deploy.apply(url)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.CABBAGE, false);
-            WorldNode n2 = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.KIMCHI, false);
+            WorldNode n2 = d.register(2, "Two", Fixtures.RADIUM, false);
             try (PgCharacterStore store = new PgCharacterStore(n1, Fixtures.defaults(), 1)) {
                 for (String name : List.of("Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Gina", "Hank")) {
                     store.create(Fixtures.registration(name, "pw")).join();
@@ -150,7 +150,7 @@ class ClanBookTest {
             log.append(describe(one.book().state()));
 
             // A world boots mid-way: it joins the bus, an op is written, then it loads; reading the op again changes nothing.
-            WorldNode n3 = d.register(3, "Three", Fixtures.CABBAGE, false);
+            WorldNode n3 = d.register(3, "Three", Fixtures.KIMCHI, false);
             one.book().submit(new ClanOp.Join(2, "Frank", 10, -1));
             one.flush();
             ClanWorld three = new ClanWorld(n3);
@@ -185,8 +185,8 @@ class ClanBookTest {
         try (fastrsc.backbone.TcpProxy proxy = new fastrsc.backbone.TcpProxy(Pg.server().getPort());
                 Deployment far = Fixtures.pg(Pg.url(proxy.port(), url.substring(url.lastIndexOf('/') + 1)), "clans far", Endpoint.Mode.LIVE);
                 Deployment near = Fixtures.pg(url, "clans near", Endpoint.Mode.LIVE)) {
-            WorldNode n1 = far.register(1, "One", Fixtures.CABBAGE, false);
-            WorldNode n2 = near.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode n1 = far.register(1, "One", Fixtures.KIMCHI, false);
+            WorldNode n2 = near.register(2, "Two", Fixtures.RADIUM, false);
             try (PgCharacterStore store = new PgCharacterStore(n2, Fixtures.defaults(), 1)) {
                 store.create(Fixtures.registration("Alice", "pw")).join();
             }
@@ -287,7 +287,7 @@ class ClanBookTest {
     void an_op_on_its_way_follows_its_clan_to_the_record_id() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "clans split", Endpoint.Mode.STEPPED)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.CABBAGE, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.KIMCHI, false);
             try (PgCharacterStore store = new PgCharacterStore(n1, Fixtures.defaults(), 1)) {
                 store.create(Fixtures.registration("Gina", "pw")).join();
             }
@@ -327,8 +327,8 @@ class ClanBookTest {
     void an_op_the_record_fails_on_is_refused_and_the_writer_goes_on() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "clans failing", Endpoint.Mode.STEPPED)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.CABBAGE, false);
-            WorldNode n2 = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.KIMCHI, false);
+            WorldNode n2 = d.register(2, "Two", Fixtures.RADIUM, false);
             identities(n1, "Alice", "Bob");
             ClanWorld one = new ClanWorld(n1);
             ClanWorld two = new ClanWorld(n2);
@@ -361,7 +361,7 @@ class ClanBookTest {
     void a_live_writer_refuses_an_op_the_record_fails_on_and_goes_on() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "clans failing live", Endpoint.Mode.LIVE)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.CABBAGE, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.KIMCHI, false);
             identities(n1, "Alice", "Bob");
             ClanWorld one = new ClanWorld(n1);
             List<String> logged = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -397,8 +397,8 @@ class ClanBookTest {
     void an_op_given_up_leaves_none_of_its_worlds_ops_pending() throws Exception {
         String url = Pg.fresh();
         try (Deployment d = Fixtures.pg(url, "clans given up", Endpoint.Mode.LIVE)) {
-            WorldNode n1 = d.register(1, "One", Fixtures.CABBAGE, false);
-            WorldNode n2 = d.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode n1 = d.register(1, "One", Fixtures.KIMCHI, false);
+            WorldNode n2 = d.register(2, "Two", Fixtures.RADIUM, false);
             identities(n1, "Alice", "Bob");
             ClanWorld one = new ClanWorld(n1);
             ClanWorld two = new ClanWorld(n2);

@@ -35,7 +35,7 @@ before the checksums takes the jar's at its next open. The three layers of desig
 | Deployment | `realms` (a `smallint` id each, which every realm-scoped row carries); `worlds` (number unique across the deployment, name, realm, the current `instance` from the `world_instances` sequence, `up`, `heartbeat`, and the numbers of the instance's last bus batch and clan write, `bus_batch` and `clan_item`, Messaging below); `ip_sanctions` (each host banned or muted on every world, for good or until a time), `ip_sanction_list` (the hosts kept for good, upstream's `ipbans.txt` and `ipmutes.txt`) and `ip_sanction_imports` (each host a data root's file has given it, so it is taken once); `filter_words`,
 `filter_word_imports` and `filter_word_versions` (the chat filter's lists, a row a word, each word a data root's file has
 given them, and a version per list); `cache_keys` (every cache key's name and its two-byte id, which the rows hold instead of the name) |
-| Account | `accounts` (username unique on `lower(username)` and on its base-37 hash; password, upstream's legacy salt, former name, `rename_required`, created, creation IP; the account's state, the same in every realm: `rank`, `banned_until_ms` (0 none, -1 for good, else the end), the mute keys `mute_expires`, `global_mute` and `shadow_mute` as three arrays through `cache_keys`, and `version`, which each account change moves on, D-account-state); `account_former_names`; `account_friends` (keyed by the other's hash) and `account_ignores` (keyed by the other's hash and `nth`, which of the list's entries of that hash it is, as upstream's list may name a hash twice; `ord` orders it): socials are the account's, in every realm; `sessions` (one per account); `account_recovery` (the recovery questions and a pending change of them, whose time the login reads for the welcome box, with the two passwords before the current one), `account_recovery_attempts`, `account_contact_details`, the account's as its password is; `security_events` (upstream's `player_security_changes`: a row per password change, recovery questions set, changed or cancelled, and contact details set, with the account, the `world` that wrote it, upstream's `eventAlias` as `event`, wall seconds, the IP and a message that holds no password, hash or answer, U113); `login_nonces`; `staff_actions` (each account change with the version it made, and upstream's `staff_logs` rows, partitioned by month) |
+| Account | `accounts` (username unique on `lower(username)` and on its base-37 hash; password, upstream's legacy salt, former name, `rename_required`, created, creation IP; the account's state, the same in every realm: its user's `rank`, `banned_until_ms` (0 none, -1 for good, else the end), the mutes `mute_until_ms`, `global_mute_until_ms` and `shadow_mute` and `map_hidden`, columns of the user's row, and the account's `version`, which each account change moves on, D-account-state); `account_former_names`; `account_friends` (keyed by the other's hash) and `account_ignores` (keyed by the other's hash and `nth`, which of the list's entries of that hash it is, as upstream's list may name a hash twice; `ord` orders it): socials are the account's, in every realm; `sessions` (one per account); `account_recovery` (the recovery questions and a pending change of them, whose time the login reads for the welcome box, with the two passwords before the current one), `account_recovery_attempts`, `account_contact_details`, the account's as its password is; `security_events` (upstream's `player_security_changes`: a row per password change, recovery questions set, changed or cancelled, and contact details set, with the account, the `world` that wrote it, upstream's `eventAlias` as `event`, wall seconds, the IP and a message that holds no password, hash or answer, U113); `login_nonces`; `staff_actions` (each account change with the version it made, and upstream's `staff_logs` rows, partitioned by month) |
 | Character | `characters` (one per account per realm, one row: `holder` and `save_seq`, the session check (Sessions, below); tile, login, fatigue, style, quest points, appearance, settings, iron man, the experience cap's first times; the character's own cache keys, quests in their saved order and kill counts in the order first put, equipment, inventory and skills as arrays); `character_banks` (the bank, one row of arrays, written only when it changed); `character_presets` (a row per filled bank preset) |
 | Realm | `auctions`, `auction_claims`, `auction_book` (the next ids), `auction_marks` (each character's last operation); `handovers` (an item passed from one character to another, with its world, save pass, pairing number, giver, taker, amount and cause, partitioned by month, D-handover-rows) |
 | Clans | `clan_book` (the next clan id), `clans` (upstream's `clans` columns, with each clan's `version`, the count of changes made to it, and `deleted`: a clan its last member left keeps its id, never given again; name and tag unique ignoring case among the live), `clan_members` (by account, one clan each; `ord` keeps upstream's member order, which picks the next leader): the deployment's, across every realm. `name_key`, `tag_key` and `username_key`, each folded as `String.equalsIgnoreCase` compares, which a clan op reads the record by |
@@ -252,7 +252,7 @@ out, a store that refuses, rows no column type refuses and the drain a second; `
 
 ## Sessions
 
-One session per account across the deployment: a `sessions` row with the account, the holding world and instance,
+One session per account across the deployment: a `game_sessions` row with the account, the holding world and instance,
 and an epoch that only grows. The claim that takes an epoch sets it as the `holder` of the account's character in the
 claiming realm (0 on its others), and each save of the character writes its row only where `holder` is that epoch and
 `save_seq` the one its image holds (`docs/schema.md` §2.3), so the check costs the save no other row.
@@ -281,7 +281,7 @@ character it holds, so a group of its saves with one member's session taken woul
 it is reaped, every save from it is refused. The test is the one a claim already made to call a session held, against
 the same expiry, so a reap comes no sooner than the session became claimable. A world that is merely slow does not cross
 it: its heartbeat beats on a platform thread and a connection of its own, every 5 s against an expiry of 30 s
-(`deploy/authentic.properties:17-18`), every 2 s against 30 s in the tests, so it has to miss six beats in a row,
+(`deploy/radium.properties:17-18`), every 2 s against 30 s in the tests, so it has to miss six beats in a row,
 fifteen in the tests. A world within its own grace (after its boot or an outage) refuses such a claim instead of
 reaping. A holder that beat again, or that another world reaped meanwhile, is left as it is, and the claim is tried
 again.
@@ -293,7 +293,7 @@ instance check. The world must then stop without saving anyone.
 **Registration of a world** is refused while the number is up with a fresh heartbeat (`WorldRunning`), unless
 `takeOver`, which reaps the instance it replaces. A clean `WorldNode.close()` marks the instance down at once.
 
-**Lock order** everywhere: `worlds`, then `sessions`, then `characters`, then an auction house operation's rows (its
+**Lock order** everywhere: `worlds`, then `game_sessions`, then `characters`, then an auction house operation's rows (its
 mark, the listing or the claims, then `auction_book`), then the bus. An
 account change locks the session (a kick's, shared) before the account row. Transactions retry on a
 deadlock or serialization failure.
@@ -670,19 +670,18 @@ database lacks reads as absent, as on a server that never ran that patch or add-
 | `curstats`, `maxstats`, `experience` | the character's skill arrays, by the realm's column names; a trained skill the realm lacks kept aside, one the source lacks at the realm's start |
 | `invitems`, `bank` + `itemstatuses` | the character's inventory arrays in slot order, and its `character_banks` row in slot order |
 | `equipped` + `itemstatuses` | the equipment arrays, each item at its wield position (PlayerService.java:267), which the caller's `Realm` supplies |
-| `player_cache`, `quests` (in their order), `npckills`, `ironman` | the character's cache by `cache_keys` id, its quests and kill counts in their order, its iron man columns; the account's keys (`CharacterStore.ACCOUNT_KEYS`) left out, below |
+| `player_cache`, `quests` (in their order), `npckills`, `ironman` | the character's cache by `cache_keys` id, its quests and kill counts in their order, its iron man columns; the keys named as the user's flags (`CharacterStore.Flag.NAMES`) left out, below |
 | `friends`, `ignores` | the account's `account_friends` and `account_ignores` entries in list order: a friend named twice kept once, at its first place; the ignores as listed, a repeated hash included, as upstream's list keeps one (Social.java:39-42) |
 | `former_names` | `account_former_names` |
 | `auctions`, `expired_auctions` | the realm's auction house under new ids (`carry`, the default), or the bank (`bank`); the source's rows kept aside |
 | `bankpresets` | the character's `character_presets` rows, one a preset that holds anything, in a realm that keeps them (`want_bank_presets`), each row's bytes read as upstream's load reads them (BankPreset.java:52-95), a MySQL server's BLOB or a SQLite server's hex text inside the apostrophes its save adds (U121); a row no load could read whole (a slot past the two, bytes that end early, an item the realm does not define) and every row in a realm without presets kept aside, the report naming them |
 | `capped_experience`, `clan_players`, an item's durability other than 0 or 100, a cache value that does not parse | `import_leftovers` |
 | `players.salt` | the account's `password_salt`, which every check and hash of its passwords takes (`docs/engine-skeleton.md`, The live path) |
-| `player_recovery`, `player_change_recovery` | the account's `account_recovery` rows (pending false, true), the five questions and five answers each a `text[]`, a previous password never set as none |
-| `player_contact_details` | `account_contact_details` |
-| `recovery_attempts`, `players.lastRecoveryTryId` | `account_recovery_attempts` under new ids, `accounts.last_recovery_try` the last's new id |
 
-Not carried: `player_security_changes`, whose messages hold password hashes (PasswordChangeRequest.java:105-106,
-U113), so an imported account starts with no `security_events`; the source's ban and mutes (the rules below);
+Not carried: `player_recovery`, `player_change_recovery`, `player_contact_details`, `recovery_attempts` and
+`players.lastRecoveryTryId`, as no recovery questions, contact details or recovery attempts are kept
+(D-security-details-unkept, D-no-recovery); `player_security_changes`, whose messages hold password hashes
+(PasswordChangeRequest.java:105-106, U113); the source's ban and mutes (the rules below);
 `players.email`, which upstream writes at
 registration (MySqlGameDatabase.java:466-469) and never reads, as fastrsc's registration keeps none; `combat` and `skill_total`, which each save recomputes; `online`. An item's
 durability is 100 for every item upstream makes (ItemStatus.java:15, Item.java:66) and 0 for a row an insert made
@@ -699,7 +698,7 @@ ban, mute and offences as the source held them, the account and character it mad
 | Rule | How |
 |---|---|
 | One import per source character, ever | A second import of the same (source server ignoring case, upstream account) is refused at "repeat", whatever name is chosen. The import's transaction takes an advisory lock on the account before it reads the earlier one; `imports_once` (`V1__schema`), unique on `(lower(source_server), source_account)` where `outcome = 'imported'`, holds it against any other writer. A refused import does not count |
-| The source's bans, mutes and offences are ignored (D-import-sanctions) | Recorded in the `imports` row and nothing more. A ban and the mutes are the account's (`docs/account-changes.md` §4.1), and the account is made with none: `banned_until_ms` 0 and its cache columns null. The cache's mutes (`mute_expires`, `global_mute`, `shadow_mute`, Player.java:1351-1374), the account's keys (`CharacterStore.ACCOUNT_KEYS`), are carried neither onto the account nor into the character's cache. The report names what was ignored. An account banned at the source, for good or until a time still to come, imports as any other and logs in unbanned (`ImporterTest.source_bans_and_mutes_are_ignored`, a database's; `WebsiteExportTest.an_export_banned_at_the_export_imports_with_no_sanction`, an export's) |
+| The source's bans, mutes and offences are ignored (D-import-sanctions) | Recorded in the `imports` row and nothing more. A ban and the mutes are the account's (`docs/account-changes.md` §4.1), and the account is made with none: `banned_until_ms` 0 and its mute columns null. The cache's mutes (`mute_expires`, `global_mute`, `shadow_mute`, Player.java:1351-1374), the user's flags (`CharacterStore.Flag.NAMES`), are carried neither onto the user nor into the character's cache. The report names what was ignored. An account banned at the source, for good or until a time still to come, imports as any other and logs in unbanned (`ImporterTest.source_bans_and_mutes_are_ignored`, a database's; `WebsiteExportTest.an_export_banned_at_the_export_imports_with_no_sanction`, an export's) |
 | The name is chosen at import time | `importOne(src, id, source, name)` takes it. It must pass registration's tests for the realm's conf (the name set, two to twelve characters, the disallowed words under `char_name_can_contain_mod` and `char_name_can_equal_global`, CharacterCreateRequest.java:50-60, :133-160, :317-394) and be free across the deployment by name and by base-37 hash, else it is refused at "name". Each import makes a new account. A name other than the old one leaves the old one as the account's former name, with an `account_former_names` row (VOLUNTARY, or CAPITALIZATION when only the case changed, UsernameChangeType.java:6-13) |
 | A reserved name forces a new one (2026-11-15) | The tests above are upstream's reserved names: a staff word ("mod", "admin", "moderator", "owner", "jagex" and the rest) alone or set apart by a space, "global", "invalid name" (CharacterCreateRequest.java:317-394), refused under every upstream conf, which all set both flags false. An old name like "Mod Bob" is refused at "name" ("Mod Bob is not allowed"), and the chooser is asked for another: the console prompt asks again, `--old-names` gives the account up, the admin API answers 422 for the website to ask. A repeat is refused at "repeat" before the name is tested |
 | Upstream staff are not fastrsc staff (2026-11-15) | The `group` hook's answer is the account's `rank`, which holds in every realm (D-import-staff). Its default: every source group but 10 imports as 10, the report naming it ("source group 1 (Admin) imported as 10"). The mapping is the operator's (`import_group.<n>`) |
@@ -760,13 +759,13 @@ in the import's transaction with the character, the rows announced on the bus wi
     at all; it is history only, read by no rule.
   - **Ids.** Upstream's `seller` and `playerID` are its own account ids; the new ones are the character's, so an
     item listed by another source account for this one does not follow it.
-- **A realm with no auction house** (its conf's `spawn_auction_npcs` off, the authentic realm's): the account's
+- **A realm with no auction house** (its conf's `spawn_auction_npcs` off, the Radium realm's): the account's
   auction rows go to the bank instead, as `bank` puts them, and the report says so. Only a source with the auction
   house's add-on tables (`add_auctionhouse`) holds such rows: a Coleslaw or Cabbage database, MySQL or SQLite, or a
-  website export of one (its `playerdata.db`). The authentic realm's sources run without the house: a real Uranium
+  website export of one (its `playerdata.db`). The Radium realm's sources run without the house: a real Uranium
   export has none of its tables (Real exports, below), and Preservation's conf has it off (preservation.conf:179), where
   upstream's market is null and nothing can list. So with `deploy/import.properties`' map nothing reaches this case; it
-  guards a Cabbage source mapped to the authentic realm.
+  guards a Cabbage source mapped to the Radium realm.
 
 `bank`: each listing still on sale (`sold-out` 0, MySqlQueries.java:210-211;
 a cancel sets it too, :205) gives its `amount_left` of its item, and each claim not collected (`claimed` 0, :200-201: a
@@ -816,7 +815,7 @@ upstream's default, none; a prefixed database is made by renaming every table. B
 - **The round trip.** Eleven accounts seeded alike into upstream's SQLite and MySQL schemas, imported into two fresh
   deployments, give the same rows in every table, compared row by row (all but the columns the database's clock fills):
   ImporterTest's six (inventory, equipment, bank, quests, cache keys of all four types, friends and ignores, former
-  names, recovery questions and their pending change, contact details, recovery attempts, a ban, a mute and offences
+  names, a ban, a mute and offences
   ignored, a staff group, auction rows, a name a registration holds), then a NULL in every nullable column the reader
   reads, a NULL group, a bank of 1,200 slots with a stack of 2³¹−1 and item ids past 2³² (2023_12_23's `BIGINT`), worn
   items with ids past 2³¹, two- and three-byte UTF-8 in utf8 columns and Latin-1 text in a latin1 table, and a stack past
@@ -843,12 +842,12 @@ importer made at the first export):
 | Change | What it writes | Rules |
 |---|---|---|
 | create | an account, its rank 10, its free session (`PgCharacterStore.insertAccount`) and its character in every realm (`newCharacters`), never logged in, so its first login opens the appearance screen | the name by registration's rules under every realm's conf and free by name and base-37 hash across the deployment; the password 4 to 20 characters (CharacterCreateRequest.java:166), no space at either end (every login reads it trimmed), hashed as a registration hashes it |
-| password | `accounts.password` | the same length; hashed under the account's legacy salt, as a password change hashes it (`Passwords`, over `Logins.hashPassword` and `checkPassword`); made whoever is online, as only a login reads it |
+| password | the account's user's game password, upstream's, which the world's own login checks (no website flow sets it) | the same length; hashed under the account's legacy salt, as a password change hashes it (`Passwords`, over `Logins.hashPassword` and `checkPassword`); made whoever is online, as only a login reads it |
 | group | the account's `rank`, in every realm, as an account change | `::setgroup`'s (Event.java:986-1055): a group of upstream's by id or name, ignoring case; the operator in the Owner's place, so no one is made an Owner (0) and no Owner's group changed unless the operator says so (`--owner`, `"owner": true`): upstream allows neither to anyone (:1034); tested on the account's row as it stands locked |
 | ban, unban | the account's `banned_until_ms`, in every realm, as an account change: -1 for good or now plus the minutes, replacing the ban it had; an unban sets 0 and answers 1 when there was a ban, else 0 | a login answers 12 or 11 for it (LoginRequest.java:254-263) |
-| mute | the account's cache keys (`accounts.cache_key`, `cache_type`, `cache_value`), in every realm, as an account change: `mute_expires` and `global_mute`, or `global_mute` alone, as Long values (-1, 0 lifting it, or now plus the minutes), a key already there keeping its type | the offline mute's values (PlayerModerator.java:293-371, GameDatabase.java:1108-1127, MySqlQueries.java:215) |
+| mute | the user's mutes (`users.mute_until_ms`, `global_mute_until_ms`), in every realm, as an account change: both, or the global one alone (-1, 0 lifting it, or now plus the minutes) | the offline mute's values (PlayerModerator.java:293-371, GameDatabase.java:1108-1127, MySqlQueries.java:215) |
 | rename | `renamePlayer` (MySqlGameDatabase.java:179-221) through `AccountRows.rename`: the account's name, hash and former name, every `account_friends` entry of the old name and every `account_ignores` entry of its hash, an `account_former_names` row (VOLUNTARY, INAPPROPRIATE, or CAPITALIZATION for the same name in another case), the version, its staff row and its notification | the new name by registration's rules (upstream's `::rename` tests only its length and use, Moderator.java:547-590) and free; a player online renamed at their logout by the world holding them; refused for a clan member, whose clan every clan world holds by name, and while a world that is down or stale holds the session |
-| lookup, name | nothing: the account (its group, its ban's end and its two mute values), its session, its characters (realm, id, last login and IP), former names, whether recovery questions are set, and imports; whether a name could be taken | |
+| lookup, name | nothing: the account (its group, its ban's end and its two mute values), its session, its characters (realm, id, last login and IP), former names, and imports; whether a name could be taken | |
 | an export (the API) | `WebsiteExport` then `Importer` under the config's policy, the name the website gives or the old one | the importer's rules: a reserved or held name refused for the website to ask again, a repeat refused |
 
 **No realm.** The rank, the ban and the mutes are the whole account's (docs/account-changes.md §8, Q1 to Q3): the
@@ -1221,14 +1220,13 @@ A world on its own (`WorldHost.onItsOwn()`) behaves as upstream's, but for a sec
 refused (Sessions, above).
 
 - `login.Passwords`: `hash` and `check`, the operator's tools' way to `Logins.hashPassword` and `checkPassword`.
-- `Logins`: no password recovery (design §2): a forgotten password and a recovery attempt, custom or authentic, answered
-  as for an account without recovery questions.
+- `Logins`: no password recovery (design §2, D-no-recovery): a forgotten password and a recovery attempt, custom or
+  authentic, answered as for an account without recovery questions. The recovery questions' and contact details'
+  screens answer as for an account that never set them, and nothing of them is kept (D-security-details-unkept); no
+  security change row is written (U113).
 - `CharacterStore`: `claim(CharacterRow)`, `saveAndRelease(CharacterRow)`, `release(long)`, defaults that grant every
-  claim with the loaded row, save, and do nothing; `PgCharacterStore` holds its world's claims. The security rows:
-  `loginData` (password, legacy salt, ban), `ban`, `contactDetails`, `putContactDetails` beside the recovery calls;
-  `addSecurityChange` and `securityChanges`, the audit rows `Logins` writes after each change made (a password
-  change, recovery questions set or their change submitted, a pending change cancelled, contact details set or
-  updated), apart from the change: a row that fails to write is logged and the change stands.
+  claim with the loaded row, save, and do nothing; `PgCharacterStore` holds its world's claims. The login's rows:
+  `loginData` (upstream's game password, its legacy salt, the ban), `changePassword` and `ban`.
 - `persist.WorldStore`, a store that is the auction house's too; both stores are one.
 - `WorldHost`: the store, the backbone, `clanTables()` (a world on its own's clans, null by default), `fenced()` and
   `close()` (after the store's, at the world's stop) a world boots on; `WorldHost.onItsOwn()`, the backbone module's

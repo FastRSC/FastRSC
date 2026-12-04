@@ -5,16 +5,16 @@
 //
 // usage: node e2e/jank.mjs [--dist <built world page>] [--upstream <the website>] [--out <dir>] [--only <step,…>]
 //            [--vp desktop|phone|both] [--views map,world] [--strips] [--shots] [--no-gpu] [--asset-delay <ms>] [--keep]
-//            [--staff <the staff account>] [--password <the accounts' password>]
+//            [--staff <the staff account>]
 //
 // The website is the web JVM over a bake of the Coleslaw conf (the deploy's kimchi), fed by e2e/fakes.py, as the web
-// module's E2eHost runs it (its staff account Kestrel, password hunter22), from web/:
+// module's E2eHost runs it (its staff account Kestrel, signed in with its Discord), from web/:
 //   python3 -I frontend/e2e/fakes.py 48372 1001 kimchi 640 &
 //   java --enable-native-access=ALL-UNNAMED -cp "$(cat build/e2e/classpath.txt)" fastrsc.web.E2eHost --dir <scratch> \
 //       --bake <bake dir> --serve
 // (Gradle's :web:e2eClasspath and :web:frontend:bundleWorld build what these read, locally: BUILD_POOL=off). The page is served from --dist
 // (bundleWorld's target/pages/world/) at /map, with /api, /c and the websocket proxied to --upstream, which is only
-// ever sent reads (and the login's and logout's posts); --dist live serves the upstream's own page.
+// ever sent reads (and the logout's post); --dist live serves the upstream's own page.
 // Exits 1 when a step fails; a report (report.json) and, with --strips, frame strips of failing steps go to --out, and
 // with --shots each step's page once it has settled.
 import http from "node:http";
@@ -44,9 +44,8 @@ const PAGE = "/map";
 const UPSTREAM = new URL(opt("--upstream", "http://127.0.0.1:48371"));
 const OUT = resolve(opt("--out", "target/jank"));
 const ONLY = opt("--only", null)?.split(",") ?? null;
-// The staff account and the accounts' password: E2eHost's, or a website's own.
+// The staff account E2eHost's Discord grants as.
 const STAFF = opt("--staff", "Kestrel");
-const PASSWORD = opt("--password", "hunter22");
 const VPS = {both: ["desktop", "phone"], desktop: ["desktop"], phone: ["phone"]}[opt("--vp", "both")];
 const STRIPS = flag("--strips");
 const SHOTS = flag("--shots");
@@ -130,7 +129,7 @@ function serve() {
         send(req, res);
     };
     const send = (req, res) => {
-        const writes = LIVE ? [] : ["/api/auth/login", "/api/auth/logout"];
+        const writes = LIVE ? [] : ["/api/auth/logout"];
         if (req.method !== "GET" && req.method !== "HEAD" && !writes.some((w) => req.url.startsWith(w))) {
             res.writeHead(403).end("reads only");
             return;
@@ -562,11 +561,26 @@ const hover = async (page, sel) => {
     await page.move(p.x, p.y);
 };
 
+// Signs in as `user` with E2eHost's Discord: the sign-in begun on the page's address, the provider's authorization page
+// granting as them and answering the callback's path (its `path` form), which the page then takes on its own address.
 async function login(page, user) {
     if (LIVE) return;
-    const st = await page.eval(`fetch('/api/auth/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({username: '${user}', password: ${JSON.stringify(PASSWORD)}})}).then((r) => r.status)`);
-    if (st !== 200) throw new Error(`login ${user}: ${st}`);
+    const base = await page.eval("location.origin");
+    const at = async (to, ready) => {
+        await page.navigate(to);
+        for (let i = 0; i < 120 && !(await page.eval(ready).catch(() => false)); i++) await sleep(250);
+    };
+    await at(
+        `${base}/api/auth/oauth/discord/start?return=/`,
+        "location.pathname === '/authorize' && document.readyState === 'complete'",
+    );
+    const authorize = await page.eval("location.href");
+    await at(`${authorize}&as=${encodeURIComponent(user)}&path`, "document.body?.innerText.startsWith('/') === true");
+    const back = (await page.eval("document.body.innerText")).trim();
+    await at(`${base}${back}`, `location.origin === ${JSON.stringify(base)}`);
+    if (!(await page.eval("fetch('/api/auth/status').then((r) => r.json()).then((j) => j.authed)"))) {
+        throw new Error(`login ${user}: not signed in`);
+    }
 }
 async function logout(page) {
     if (LIVE) return;
@@ -1233,18 +1247,10 @@ async function desktop(page, base, view) {
     await page.move(5, 400);
     await step(page, ctx, "tick-close", () => click(page, ".tick-graph.open header .btn"), {settle: 2000});
     await step(page, ctx, "tick-reopen", () => click(page, ".tick-graph.chip"), {settle: 2000});
-    // Logged in: staff's chat box, the Players panel, a player's card with its tabs, and the log out.
-    await step(page, ctx, "login-open", () => click(page, "[data-control=login]"), {settle: 1200});
-    await step(page, ctx, "login", () => click(page, "[data-control=login-panel] button[type=submit]"), {
-        prep: async () => {
-            await page.eval(`document.querySelector('[data-control=login-panel] input').focus()`);
-            await page.type(STAFF);
-            await page.eval(`document.querySelector('[data-control=login-panel] input[type=password]').focus()`);
-            await page.type(PASSWORD);
-        },
-        settle: 3000,
-        network: true,
-    });
+    // Signed in: staff's chat box, the Players panel, a player's card with its tabs, and the log out.
+    await login(page, STAFF);
+    await page.navigate(url(base, view));
+    await ready(page, view);
     await step(page, ctx, "chat-tab", () => click(page, "#chatlog .rsc-tab:not(.sel)"), {settle: 2500});
     await step(page, ctx, "chat-tab-all", () => click(page, "#chatlog .rsc-tab"), {settle: 1500});
     await step(page, ctx, "chat-local", () => click(page, "#chatlog .chat-local"), {settle: 2500});

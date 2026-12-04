@@ -1,14 +1,13 @@
 package fastrsc.backbone.admin;
 
 /**
- * The staff member a read is made for, as their website session stands now: the account a password login named (0 for a
- * provider's login), the user, the name it is shown by, the user's group, the session's id, the address the request
- * came from, and the provider whose sign-in started the session (null for a password's) and when. Only {@link Accounts#staffActor} makes one, from a live session,
- * so a read's issuer is always a session's account and never a name the caller chose.
+ * The staff member a read is made for, as their website session stands now: the user, the name it is shown by, the
+ * user's group, the session's id, the address the request came from, and the provider whose sign-in started the session
+ * and when. Only {@link Accounts#staffActor} makes one, from a live session, so a read's issuer is always a session's user
+ * and never a name the caller chose.
  */
 public final class StaffActor {
 
-    private final long accountId;
     private final long userId;
     private final String name;
     private final int group;
@@ -17,12 +16,7 @@ public final class StaffActor {
     private final String provider;
     private final long signedInMs;
 
-    StaffActor(long accountId, long userId, String name, int group, String session, String peer) {
-        this(accountId, userId, name, group, session, peer, null, 0);
-    }
-
-    StaffActor(long accountId, long userId, String name, int group, String session, String peer, String provider, long signedInMs) {
-        this.accountId = accountId;
+    StaffActor(long userId, String name, int group, String session, String peer, String provider, long signedInMs) {
         this.userId = userId;
         this.name = name;
         this.group = group;
@@ -30,16 +24,6 @@ public final class StaffActor {
         this.peer = peer;
         this.provider = provider;
         this.signedInMs = signedInMs;
-    }
-
-    /** The account a password login named; 0 for a session a provider's login started. */
-    public long accountId() {
-        return accountId;
-    }
-
-    /** The account's id as a staff row's issuer: null for none. */
-    public Long issuerAccount() {
-        return accountId == 0 ? null : accountId;
     }
 
     public long userId() {
@@ -64,7 +48,7 @@ public final class StaffActor {
         return peer;
     }
 
-    /** The provider whose sign-in started the session; null for a password login's. */
+    /** The provider whose sign-in started the session. */
     public String provider() {
         return provider;
     }

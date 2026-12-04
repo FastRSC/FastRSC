@@ -44,7 +44,7 @@ class OrphanedSessionTest {
     }
 
     private static Accounts accounts(Deployment tools, Path dir) {
-        return new Accounts(tools, Map.of(Fixtures.AUTHENTIC, Accounts.RealmRules.DEFAULT, Fixtures.CABBAGE, Accounts.RealmRules.DEFAULT),
+        return new Accounts(tools, Map.of(Fixtures.RADIUM, Accounts.RealmRules.DEFAULT, Fixtures.KIMCHI, Accounts.RealmRules.DEFAULT),
                 () -> null, id -> null, dir, System::currentTimeMillis);
     }
 
@@ -85,7 +85,7 @@ class OrphanedSessionTest {
             Pg.exec(url, "CREATE SEQUENCE stalls");
             Pg.exec(url, "CREATE FUNCTION stall() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN"
                     + " IF nextval('stalls') = 1 THEN PERFORM pg_sleep(3); END IF; RETURN NULL; END $$");
-            Pg.exec(url, "CREATE CONSTRAINT TRIGGER stall AFTER UPDATE ON sessions DEFERRABLE INITIALLY DEFERRED"
+            Pg.exec(url, "CREATE CONSTRAINT TRIGGER stall AFTER UPDATE ON game_sessions DEFERRABLE INITIALLY DEFERRED"
                     + " FOR EACH ROW EXECUTE FUNCTION stall()");
             try (Client alice = Client.connect(port, "alice")) {
                 alice.sendLogin(Deployed.PASSWORD, keys);
@@ -94,8 +94,8 @@ class OrphanedSessionTest {
                 proxy.partition();
                 assertEquals(0, alice.answer(), "the login answered as a database failure");
             }
-            await(() -> Pg.one(url, "SELECT count(*) FROM sessions WHERE world = 1") == 1, Duration.ofSeconds(10), "the claim lands");
-            long epoch = Pg.one(url, "SELECT epoch FROM sessions");
+            await(() -> Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world = 1") == 1, Duration.ofSeconds(10), "the claim lands");
+            long epoch = Pg.one(url, "SELECT epoch FROM game_sessions");
 
             assertTrue(accounts.rename("alice", "Alicia", false, "", "operator").atLogout(), "parked with world 1, which holds the session");
             proxy.heal();
@@ -109,9 +109,9 @@ class OrphanedSessionTest {
             System.out.println("renames parked on the bus, every 500 ms after the heal: " + counts + "; at the end " + parked(tools));
             assertEquals(1, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Alicia'"), "renamed without a login");
             assertEquals(1, Pg.one(url, "SELECT count(*) FROM account_former_names"), "renamed once");
-            assertEquals(0, Pg.one(url, "SELECT count(*) FROM sessions WHERE world IS NOT NULL"), "the session released");
+            assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "the session released");
             // The release keeps the epoch, and the rename of the free session moves it on.
-            assertEquals(epoch + 1, Pg.one(url, "SELECT epoch FROM sessions"));
+            assertEquals(epoch + 1, Pg.one(url, "SELECT epoch FROM game_sessions"));
             assertEquals(new Accounts.Rename("Alicia", "Alyx", 0, "Alicia", false), accounts.rename("Alicia", "Alyx", false, "", "operator"));
         }
     }
@@ -129,8 +129,8 @@ class OrphanedSessionTest {
         try (Worlds _ = Worlds.boot(Deployed.config(url, root, dir, 1));
                 Deployment tools = Fixtures.pg(url, "tools", Endpoint.Mode.STEPPED)) {
             Accounts accounts = accounts(tools, dir);
-            Pg.exec(url, "UPDATE sessions SET epoch = epoch + 1, world = 1, instance = (SELECT instance FROM worlds WHERE number = 1)");
-            Pg.exec(url, "UPDATE characters SET holder = (SELECT epoch FROM sessions)");
+            Pg.exec(url, "UPDATE game_sessions SET epoch = epoch + 1, world = 1, instance = (SELECT instance FROM worlds WHERE number = 1)");
+            Pg.exec(url, "UPDATE characters SET holder = (SELECT epoch FROM game_sessions)");
             assertTrue(accounts.rename("alice", "Alicia", false, "", "operator").atLogout(), "parked with world 1, which holds the session");
             List<Integer> counts = new ArrayList<>();
             for (int i = 0; i < 14; i++) {
@@ -142,7 +142,7 @@ class OrphanedSessionTest {
             assertTrue(counts.getLast() <= 3, "asked again once a pause: " + counts);
             assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Alicia'"));
 
-            Pg.exec(url, "UPDATE sessions SET world = NULL, instance = NULL");
+            Pg.exec(url, "UPDATE game_sessions SET world = NULL, instance = NULL");
             Pg.exec(url, "UPDATE characters SET holder = 0");
             await(() -> Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Alicia'") == 1, Duration.ofSeconds(15),
                     "made once the session is free");

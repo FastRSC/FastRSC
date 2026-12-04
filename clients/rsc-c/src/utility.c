@@ -47,7 +47,10 @@ void get_config_path(const char *file, char *path) {
     SDL_free(pref_path);
 #elif defined(EMSCRIPTEN)
     snprintf(path, PATH_MAX, "/options/%s", file);
-#elif defined(OPTIONS_UNIX)
+/* fastrsc's builds (WITH_LAUNCHER) read options.ini and worlds.cfg from the
+ * folder they run in, as on Windows: the launcher's folder for rsc-c, whose
+ * files it writes */
+#elif defined(OPTIONS_UNIX) && !defined(WITH_LAUNCHER)
     const char *xdg = getenv("XDG_CONFIG_HOME");
 
     if (xdg != NULL) {

@@ -39,7 +39,6 @@ export function tickHealth(w: World, realmTickMs: number | null = null): "good" 
 export interface Row extends Character {
     key: string;
     account: string;
-    accountId: number;
     /** The account's, for ordering a character never logged in by when it was made. */
     accountCreatedMs: number;
 }
@@ -57,19 +56,30 @@ export function afterWelcome(back: string | null, made: string): string {
     return back == null || /^\/characters(?:[/?#]|$)/.test(back) ? `/characters?new=${encodeURIComponent(made)}` : back;
 }
 
-/** Where a row's Play leads: the browser client on `world`, logged in as the character (the frame mints its token). */
-export function playHref(world: number | null, character: number): string {
-    return `/play/web?${world != null ? `world=${world}&` : ""}character=${character}`;
+/**
+ * Where a row's Play leads: the browser client on `world`, logged in as the character of account `character` in the
+ * world's realm (the frame mints its token).
+ */
+export function playHref(world: number | null, character: string): string {
+    return `/play/web?${world != null ? `world=${world}&` : ""}character=${encodeURIComponent(character)}`;
 }
+
+/** The account name a query parameter holds; null for none or an empty one. */
+export function nameParam(q: URLSearchParams, key: string): string | null {
+    const v = q.get(key);
+    return v == null || v === "" ? null : v;
+}
+
+/** Whether two account names are one account's: names are matched in any case, as the website matches them. */
+export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /** Every account's characters, one in each realm. */
 export function rows(accounts: readonly Account[]): Row[] {
     return accounts.flatMap((a) =>
         a.characters.map((c) => ({
             ...c,
-            key: `${a.id}:${c.realm}`,
+            key: `${a.name}:${c.realm}`,
             account: a.name,
-            accountId: a.id,
             accountCreatedMs: a.createdMs,
         })),
     );
@@ -244,16 +254,20 @@ export function defaultWorld(realmWorlds: readonly number[], worlds: readonly Wo
 }
 
 /**
- * The character of the user's the browser client logs in as in `realm`: the one `asked` names (its id), when it is the
- * user's there; else the one seen last, the newest account's on a tie; null without any.
+ * The character of the user's the browser client logs in as in `realm`, by its account's name as the account spells it:
+ * the one `asked` names (in any case), when it is the user's there; else the one seen last, the newest account's on a
+ * tie; null without any.
  */
-export function playAs(accounts: readonly Account[], realm: string, asked: number | null): number | null {
+export function playAs(accounts: readonly Account[], realm: string, asked: string | null): string | null {
     const here = accounts.flatMap((a) =>
-        a.characters.filter((c) => c.realm === realm).map((c) => ({id: c.id, seen: c.lastSeenMs, made: a.createdMs})),
+        a.characters
+            .filter((c) => c.realm === realm)
+            .map((c) => ({name: a.name, seen: c.lastSeenMs, made: a.createdMs})),
     );
-    if (asked != null && here.some((c) => c.id === asked)) return asked;
+    const named = asked == null ? undefined : here.find((c) => sameName(c.name, asked));
+    if (named) return named.name;
     here.sort((a, b) => b.seen - a.seen || b.made - a.made);
-    return here[0]?.id ?? null;
+    return here[0]?.name ?? null;
 }
 
 /**

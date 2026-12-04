@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * {@code bench --jar <deployment jar> --data-root <dir> --out <dir> [--realms authentic=uranium.conf:1,cabbage=rsccoleslaw.conf:5]
+ * {@code bench --jar <deployment jar> --data-root <dir> --out <dir> [--realms radium=uranium.conf:1,kimchi=rsccoleslaw.conf:5]
  * [--players 2000] [--rate 4] [--crowding 1.0] [--mix fight=22,mine=11,…] [--settle 60] [--window 120] [--windows 1]
  * [--server-cpus 6-9] [--server-heap 5g] [--server-jvm "<flags>"] [--pg-shared-buffers 1GB] [--memory-limit bytes]
  * [--guests <name>,… [--guest-at x,y]] [--hold-file <file> [--still-file <file>]] [--reference-jar <jar>] [--rsa <dir>]},

@@ -2587,7 +2587,47 @@ public class Controller {
     mud.packetHandler.getClientStream().finishPacket();
   }
 
-  /** Logs in as the configured account; the client sends the token from setLoginToken. */
+  /**
+   * Creates the specified account provided in the command line with the specified email.
+   *
+   * @param email String
+   */
+  public void createAccount(String email) {
+    createAccount(email, Main.config.getUsername(), Main.config.getPassword());
+  }
+
+  /**
+   * Creates the specified account on the server.
+   *
+   * @param email String
+   * @param username String
+   * @param password String
+   */
+  public void createAccount(String email, String username, String password) {
+    // TODO: return true/false based on success
+    boolean autoLogin = BottomPanel.autoLoginSelected();
+    BottomPanel.setAutoLogin(false);
+
+    Main.logMethod("createAccount", "nothing");
+
+    reflector.setObjectMember(mud, "loginScreenNumber", 1);
+
+    Panel panelLogin = (Panel) reflector.getObjectMember(mud, "menuNewUser");
+
+    int menuNewUserUsername = (int) reflector.getObjectMember(mud, "menuNewUserUsername");
+    int menuNewUserPassword = (int) reflector.getObjectMember(mud, "menuNewUserPassword");
+    int menuNewUserEmail = (int) reflector.getObjectMember(mud, "menuNewUserEmail");
+
+    panelLogin.setText(menuNewUserUsername, Main.config.getUsername());
+    panelLogin.setText(menuNewUserPassword, Main.config.getPassword());
+    panelLogin.setText(menuNewUserEmail, email);
+
+    reflector.setObjectMember(mud, "enterPressed", true);
+
+    BottomPanel.setAutoLogin(autoLogin);
+  }
+
+  /** Attempts in using the credentials specified in the command line. */
   public void login() {
     // TODO: return true/false based on success
 
@@ -2598,8 +2638,10 @@ public class Controller {
     Panel panelLogin = (Panel) reflector.getObjectMember(mud, "panelLogin");
 
     int controlLoginUser = (int) reflector.getObjectMember(mud, "controlLoginUser");
+    int controlLoginPass = (int) reflector.getObjectMember(mud, "controlLoginPass");
 
     panelLogin.setText(controlLoginUser, Main.config.getUsername());
+    panelLogin.setText(controlLoginPass, Main.config.getPassword());
 
     reflector.setObjectMember(mud, "enterPressed", true);
   }

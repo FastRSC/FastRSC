@@ -25,7 +25,7 @@ class CarriersHeldTest {
         Database db = Database.open(Database.Config.of(url, "postgres", null, name).withPool(3)
                 .withTimeouts(Duration.ofSeconds(1), Duration.ofSeconds(5)));
         Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.LIVE, Duration.ofMillis(100)), EXPIRY, Duration.ofMinutes(10));
-        d.defineRealm(Fixtures.AUTHENTIC);
+        d.defineRealm(Fixtures.RADIUM);
         return d;
     }
 
@@ -33,8 +33,8 @@ class CarriersHeldTest {
     void a_world_beats_on_while_every_carrier_is_held() throws Exception {
         String url = Pg.fresh();
         try (Deployment held = deployment(url, "held"); Deployment reaper = deployment(url, "reaper")) {
-            WorldNode one = held.register(1, "One", Fixtures.AUTHENTIC, false);
-            WorldNode two = reaper.register(2, "Two", Fixtures.AUTHENTIC, false);
+            WorldNode one = held.register(1, "One", Fixtures.RADIUM, false);
+            WorldNode two = reaper.register(2, "Two", Fixtures.RADIUM, false);
             one.startHeartbeat(BEAT);
             two.startHeartbeat(BEAT);
             // Past the reaper's first expiry, when it reaps any world gone stale.

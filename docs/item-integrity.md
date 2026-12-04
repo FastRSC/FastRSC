@@ -26,7 +26,7 @@ session lifecycle: a player leaves the world as its final row is taken, and noth
   two connections seven times in eight (§2, F1), a save already in flight swallows the forced one (F2), and the same
   two players can hand the item over on the ground, through a shop or by a kill, where nothing is forced at all. The
   receiver's logout, or its hop to another world, is a "save me now" button; the giver's side stays open for up to the
-  autosave interval (300 s on the authentic conf, 60 s on Cabbage's).
+  autosave interval (300 s on the authentic conf, 240 s on the Kimchi realm's).
 - **Several worlds make every window easier to use** (§5): only one world has to die, a link cut between one world and
   Postgres for the 30 s expiry is a crash that needs no server bug, and the saved side is already playing on a live
   world where the copy can be traded on before anyone looks.
@@ -118,7 +118,7 @@ What decides `s(c)`:
 
 | Save | When | Commit |
 |---|---|---|
-| Autosave | every `auto_save` from the login, per player (`PlayerEvents.java:311-315`): 300 s (`deploy/authentic.conf:29`), 60 s (`deploy/cabbage.conf:30`) | lazy: up to about 600 ms of them lost in a Postgres or box crash |
+| Autosave | every `auto_save` from the login, per player (`PlayerEvents.java:311-315`): 300 s (`deploy/radium.conf:29`), 240 s (`deploy/kimchi.conf:29`) | lazy: up to about 600 ms of them lost in a Postgres or box crash |
 | Forced | a trade's and a duel's end, a bank preset loaded (`S/player/BankPackets.java:437`), the auction house's tasks, `::saveall` (`P/authentic/commands/Admins.java:453-460`) | waits for the flush |
 | Final | a logout, a hop (a logout and a login), the idle time-out, a kick, a clean stop | waits for the flush, with the session's release |
 
@@ -178,7 +178,7 @@ several worlds on one Postgres each window above is easier to reach and to profi
 | | One world | Several |
 |---|---|---|
 | What must fail | the whole game | any one world: more JVMs, more hosts and more links, each of which can fail alone |
-| A failure without a server bug | none that leaves anyone saved | a world cut from Postgres for the expiry (30 s, `deploy/authentic.properties:17`) is reaped and rolls back whole. Flooding one host's link is a crash trigger |
+| A failure without a server bug | none that leaves anyone saved | a world cut from Postgres for the expiry (30 s, `deploy/radium.properties:17`) is reaped and rolls back whole. Flooding one host's link is a crash trigger |
 | The receiver's save | a logout | a hop: the final save, and the receiver is on a live world a few seconds later |
 | After the failure | nobody is online until the restart; an operator could look first | the other worlds never stopped. The saved copy is traded, sold to a shop or listed in the realm's auction house within the minute, and is spread over other characters before the dead world is back |
 | Picking the moment | the attacker's own crash | also any world's unplanned death: a player who notices one (its players vanish from friends lists) only had to be holding a fresh hand-over, which a script can keep doing all day at no cost when nothing fails |
@@ -491,7 +491,7 @@ round. Its first run failed to drop at all: a drop on a world without drop-X nee
 2. When a giver cannot be saved for a reason that is not an outage: hold its receivers' saves until an operator acts
    (no dupe, but a broken character can keep others from saving), or let them through and write the transfer to the
    ledger as a known possible duplicate.
-3. Whether the autosave interval on the authentic realm comes down from 300 s meanwhile (it is the window's length;
+3. Whether the autosave interval on the Radium realm comes down from 300 s meanwhile (it is the window's length;
    60 s costs 33 lazy saves a second a world, measured as met), until C is in.
 4. Whether unique ids are wanted at all, and for which items.
 5. Whether a staff change to a player on another world is refused (as the tools refuse a player online) until the

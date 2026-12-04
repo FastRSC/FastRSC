@@ -661,7 +661,8 @@ public final class Panel {
 						do {
 							this.focusControlIndex = (1 + this.focusControlIndex) % this.controlCount;
 						} while (this.controlType[this.focusControlIndex] != PanelControlType.LEFT_TEXT_ENTRY
-							&& this.controlType[this.focusControlIndex] != PanelControlType.CENTERED_TEXT_ENTRY);
+							&& this.controlType[this.focusControlIndex] != PanelControlType.CENTERED_TEXT_ENTRY
+							|| !this.controlVisible[this.focusControlIndex]); // a hidden box, the launcher's password, is skipped
 					}
 				}
 

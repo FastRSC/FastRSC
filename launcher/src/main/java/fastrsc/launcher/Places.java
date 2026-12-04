@@ -80,6 +80,11 @@ record Places(Path config, Path data, Path folders, String os, String arch) {
         return data.resolve("instances");
     }
 
+    /** A file a character, its world in each realm (docs/launcher-tunnel.md §5), beside the clients' folders. */
+    Path characters() {
+        return folders.resolve("characters");
+    }
+
     Path logs() {
         return data.resolve("logs");
     }

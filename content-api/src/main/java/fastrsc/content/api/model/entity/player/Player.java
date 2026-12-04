@@ -619,38 +619,45 @@ public final class Player extends Mob implements fastrsc.server.player.Captcha.Q
         return (int) ((getMuteExpires() - now) / 60000);
     }
 
-    /** Player.java:1351-1356. */
+    /** Player.java:1351-1356: the user's mute's end, 0 for none. */
     public long getMuteExpires() {
-        if (getCache().hasKey("mute_expires")) {
-            return getCache().getLong("mute_expires");
-        } else {
-            return 0;
-        }
+        return fastrsc.server.player.Mutes.muteExpires(p);
     }
 
     /** Player.java:1358-1361. */
     public void setMuteExpires(long l) {
-        getCache().store("mute_expires", l);
-        getCache().store("global_mute", l);
+        p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, l).with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, l);
+    }
+
+    /** The user's global mute's end, 0 for none, as {@code isGlobalMuted} reads it (Player.java:2131-2132). */
+    public long getGlobalMuteExpires() {
+        Long end = p.flags.globalMute();
+        return end == null ? 0 : end;
     }
 
     /** Player.java:1363-1365. */
     public void setGlobalMuteExpires(long l) {
-        getCache().store("global_mute", l);
+        p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.GLOBAL_MUTE, l);
     }
 
     /** Player.java:1367-1369. */
     public void setShadowMute(boolean n) {
-        getCache().store("shadow_mute", n);
+        p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.SHADOW_MUTE, n);
     }
 
     /** Player.java:1371-1376. */
     public boolean isShadowMuted() {
-        if (getCache().hasKey("shadow_mute")) {
-            return getCache().getBoolean("shadow_mute");
-        } else {
-            return false;
-        }
+        return fastrsc.server.player.Mutes.isShadowMuted(p);
+    }
+
+    /** Whether the user is hidden from the public world map ({@code ::mapoptout}). */
+    public boolean isMapHidden() {
+        return p.flags.mapHidden();
+    }
+
+    /** The user hidden from the public world map, or shown on it again. */
+    public void setMapHidden(boolean hidden) {
+        p.flags = p.flags.with(fastrsc.server.persist.CharacterStore.Flag.MAP_HIDDEN, hidden);
     }
 
     /** Player.java:1393-1395. */
@@ -781,11 +788,8 @@ public final class Player extends Mob implements fastrsc.server.player.Captcha.Q
 
     /** Player.java:2130-2136, on the wall clock (reference Player.java:2141-2147). */
     public boolean isGlobalMuted() {
-        if (getCache().hasKey("global_mute")) {
-            final long globalMute = getCache().getLong("global_mute");
-            return globalMute - getWorld().wallTime() > 0 || globalMute == -1;
-        }
-        return false;
+        final Long globalMute = p.flags.globalMute();
+        return globalMute != null && (globalMute - getWorld().wallTime() > 0 || globalMute == -1);
     }
 
     /** Player.java:2158-2160. */

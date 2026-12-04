@@ -279,15 +279,6 @@ public final class AdminApi implements AutoCloseable {
                 byte[] zip = body(x, maxExport);
                 return new Reply(201, imported(accounts.importExport(zip, query.get("name"))));
             }
-            if (resource.equals("map-sessions") && n == 2) {
-                if (!allow(method, "POST")) {
-                    return notAllowed();
-                }
-                Map<String, Object> b = json(x);
-                Accounts.MapSession s = accounts.mapLogin(string(b, "name", true), string(b, "password", true), string(b, "peer", true),
-                        string(b, "userAgent", false), map);
-                return new Reply(201, mapSession(s));
-            }
             if (resource.equals("map-sessions") && n == 3 && path.get(2).equals("logout")) {
                 if (!allow(method, "POST")) {
                     return notAllowed();
@@ -849,7 +840,6 @@ public final class AdminApi implements AutoCloseable {
             former.add(m);
         }
         o.put("formerNames", former);
-        o.put("recoveryQuestionsSet", a.recoveryQuestions());
         List<Map<String, Object>> imports = new ArrayList<>();
         for (Accounts.Import i : a.imports()) {
             Map<String, Object> m = new LinkedHashMap<>();

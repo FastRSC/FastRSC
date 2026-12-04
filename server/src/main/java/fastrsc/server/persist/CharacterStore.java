@@ -157,15 +157,6 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
-     * Upstream's recovery questions of an account ({@code player_recovery}, or a pending change of them in
-     * {@code player_change_recovery}): five questions, five answers hashed as passwords, when (wall seconds) and from where
-     * they were set; {@code previous} and {@code earlier}, the two passwords before the current one, kept with the
-     * questions only (null in a pending change).
-     */
-    record Recovery(java.util.List<String> questions, java.util.List<String> answers, long dateSet, String ipSet, String previous,
-            String earlier) {}
-
-    /**
      * {@code getPlayerLoginData} (MySqlGameDatabase.java:393-414): the password as stored now; the legacy salt, "" for an
      * account made since bcrypt; and {@code banned}, until when (wall ms) the account is banned, -1 for good, 0
      * for none.
@@ -180,7 +171,7 @@ public interface CharacterStore extends AutoCloseable {
 
     /**
      * What a login reads of an account: the character as {@link #load} returns it, its {@link LoginData}, and whether the
-     * login token it was asked with opens the account here ({@code fastrsc.server.login.LoginTokens}).
+     * login token it was asked with opens the account here ({@code fastrsc.server.login.SessionTokens}).
      */
     record ForLogin(CharacterRow row, LoginData data, boolean token) {
 
@@ -208,6 +199,15 @@ public interface CharacterStore extends AutoCloseable {
                 : loginData(username).thenApply(d -> d.map(data -> new ForLogin(row.get(), data))));
     }
 
+    /**
+     * Whether a login token whose SHA-256 is {@code token} opens a login now, neither revoked nor lapsed: a bot link's
+     * session (docs/bot-transport.md §12.2). A store that keeps no tokens finds none.
+     */
+    @CheckResult
+    default CompletableFuture<Boolean> tokenLive(byte[] token) {
+        return CompletableFuture.completedFuture(false);
+    }
+
     /** Upstream's {@code InvoluntaryChangeDetails}: the account's name now, and the change's {@code UsernameChangeType} id. */
     record FormerNameChange(String username, int changeType) {}
 
@@ -230,15 +230,6 @@ public interface CharacterStore extends AutoCloseable {
     @CheckResult
     default CompletableFuture<Optional<FormerNameLogin>> loginDataByFormerName(String formerName) {
         return unreachable("keeps former names");
-    }
-
-    /**
-     * {@code checkMute}'s read (MySqlGameDatabase.java:2663-2683, MySqlQueries.java:214): the saved cache value of
-     * {@code key} for the character, as its text; empty without one.
-     */
-    @CheckResult
-    default CompletableFuture<Optional<String>> cacheValue(long characterId, String key) {
-        return unreachable("reads a cache value alone");
     }
 
     /**
@@ -325,92 +316,9 @@ public interface CharacterStore extends AutoCloseable {
         return unreachable("keeps security rows");
     }
 
-    /**
-     * Upstream's {@code player_contact_details} row (core.sql:336-348): {@code dateModified} in wall seconds, {@code ip}
-     * the address it was set from.
-     */
-    record ContactDetails(String fullName, String zipCode, String country, String email, long dateModified, String ip) {}
-
-    /** {@code getContactDetails}: the account's contact details, or empty when none were ever set. */
+    /** A password change's write (PasswordChangeRequest.java:93): the account's user's new hash. */
     @CheckResult
-    default CompletableFuture<Optional<ContactDetails>> contactDetails(String username) {
-        return unreachable("keeps security rows");
-    }
-
-    /**
-     * {@code newContactDetails} with {@code insert}, an insert that fails where a row stands (its primary key is the
-     * account's); else {@code updateContactDetails}, which touches nothing where none does.
-     */
-    @CheckResult
-    default CompletableFuture<Void> putContactDetails(String username, ContactDetails d, boolean insert) {
-        return unreachable("keeps security rows");
-    }
-
-    /**
-     * A password change's writes (PasswordChangeRequest.java:92-103): the new hash, then {@code previous} and
-     * {@code earlier} into the account's recovery questions, an update that touches nothing when it has none.
-     */
-    @CheckResult
-    default CompletableFuture<Void> changePassword(String username, String hash, String previous, String earlier) {
-        return unreachable("keeps security rows");
-    }
-
-    /** {@code saveNewPassword} alone, as a recovery sets it (RecoveryAttemptRequest.java:145-146). */
-    @CheckResult
-    default CompletableFuture<Void> setPassword(String username, String hash) {
-        return changePassword(username, hash, null, null);
-    }
-
-    /** The account's recovery questions, or with {@code pending} its pending change of them; empty for none. */
-    @CheckResult
-    default CompletableFuture<Optional<Recovery>> recovery(String username, boolean pending) {
-        return unreachable("keeps security rows");
-    }
-
-    /** An insert, as upstream's is: it fails when the account already has such a row (its primary key is the account's). */
-    @CheckResult
-    default CompletableFuture<Void> addRecovery(String username, Recovery r, boolean pending) {
-        return unreachable("keeps security rows");
-    }
-
-    /** {@code cancelRecoveryChangeRequest}: the pending change gone. */
-    @CheckResult
-    default CompletableFuture<Void> cancelRecoveryChange(String username) {
-        return unreachable("keeps security rows");
-    }
-
-    /**
-     * A {@code player_security_changes} row (core.sql:374-383; SecurityChangeLog.java:17-36): {@code event} upstream's
-     * {@code eventAlias}, one of the three below; {@code timeSec} wall seconds; {@code ip} the address the change came
-     * from; {@code message} what happened, which holds no password, hash or answer.
-     */
-    record SecurityChange(String event, long timeSec, String ip, String message) {
-        /** {@code ChangeEvent.PASSWORD_CHANGE} (SecurityChangeLog.java:60). */
-        public static final String PASSWORD = "pass_change";
-        /** {@code ChangeEvent.RECOVERY_QUESTIONS_CHANGE} (SecurityChangeLog.java:61). */
-        public static final String RECOVERY = "recovery_change";
-        /** {@code ChangeEvent.CONTACT_DETAILS_CHANGE} (SecurityChangeLog.java:62). */
-        public static final String CONTACT = "contact_change";
-    }
-
-    /** {@code SecurityChangeLog}'s insert (SecurityChangeLog.java:46-55): one more of the account's security changes. */
-    @CheckResult
-    default CompletableFuture<Void> addSecurityChange(String username, SecurityChange change) {
-        return unreachable("keeps security rows");
-    }
-
-    /** The account's security changes, oldest first. */
-    @CheckResult
-    default CompletableFuture<java.util.List<SecurityChange>> securityChanges(String username) {
-        return unreachable("keeps security rows");
-    }
-
-    /**
-     * {@code newRecoveryAttempt} (recovery_attempts) and {@code saveLastRecoveryTryId}: the attempt kept, the account's
-     * last try set to it, and its id.
-     */
-    @CheckResult
-    default CompletableFuture<Integer> addRecoveryAttempt(String username, long timeSec, String ip) {
+    default CompletableFuture<Void> changePassword(String username, String hash) {
         return unreachable("keeps security rows");
     }
 
@@ -437,7 +345,7 @@ public interface CharacterStore extends AutoCloseable {
 
     /**
      * Upstream's {@code LinkedPlayer}: the account's id, name, {@code banned} (until when, -1 for good, 0 for none), group,
-     * and its {@code global_mute} and {@code mute_expires} cache values, null without the key.
+     * and its user's {@code global_mute} and {@code mute_expires} ({@link UserFlags}), null for none.
      */
     record LinkedPlayer(long id, String username, long banned, int groupId, Long globalMute, Long muteExpires) {}
 
@@ -469,7 +377,7 @@ public interface CharacterStore extends AutoCloseable {
     /**
      * Every character of this realm as staff commands read it without its rows ({@link StaffIndex}), by id: its name,
      * group, ban as {@link LoginData}'s, login and creation IPs, login date, the total of its maximum levels, and its
-     * {@code mute_expires} and {@code global_mute} cache values.
+     * user's {@code mute_expires} and {@code global_mute} ({@link UserFlags}).
      */
     @CheckResult
     default CompletableFuture<java.util.List<StaffIndex.Entry>> staffIndex() {
@@ -483,20 +391,22 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
-     * {@code save_AddCache} for each character (MySqlQueries.java:133; MySqlGameDatabase.java:2686-2704, :2762-2790): the
-     * key set to the value with the type; a key already there, which the world's staff index did not know of, has its
-     * value set and keeps its type, as {@code updateMute} sets it (MySqlQueries.java:215). {@code username} names the
-     * lane, the first character's.
+     * {@code queryInsertPlayerMute} for each character's account (MySqlQueries.java:133; MySqlGameDatabase.java:2686-2704,
+     * :2762-2790): the user's {@code flag}, an end, set to {@code end}. {@code username} names the lane, the first
+     * character's.
      */
     @CheckResult
-    default CompletableFuture<Void> insertCache(String username, java.util.List<Long> characterIds, String key, int type, String value) {
-        return unreachable("writes cache values alone");
+    default CompletableFuture<Void> insertMute(String username, java.util.List<Long> characterIds, Flag flag, long end) {
+        return unreachable("writes mutes alone");
     }
 
-    /** {@code updateMute} for each character (MySqlQueries.java:215, MySqlGameDatabase.java:2706-2722, :2792-2822): its type kept. */
+    /**
+     * {@code updateMute} for each character's account (MySqlQueries.java:215, MySqlGameDatabase.java:2706-2722, :2792-2822):
+     * the user's {@code flag} set to {@code end} where one is stored.
+     */
     @CheckResult
-    default CompletableFuture<Void> updateCache(String username, java.util.List<Long> characterIds, String key, String value) {
-        return unreachable("writes cache values alone");
+    default CompletableFuture<Void> updateMute(String username, java.util.List<Long> characterIds, Flag flag, long end) {
+        return unreachable("writes mutes alone");
     }
 
     /**
@@ -510,13 +420,13 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
-     * {@code unmutePlayersByLoginIp} (MySqlQueries.java:170-173): every mute key of the realm's characters last logged
-     * in from the IP set to "0"; from any address its mute held ({@code ClientAddresses.held}), an IPv6 one's /56,
+     * {@code unmutePlayersByLoginIp} (MySqlQueries.java:170-173): each mute stored for the users of the realm's characters
+     * last logged in from the IP set to 0; from any address its mute held ({@code ClientAddresses.held}), an IPv6 one's /56,
      * a deliberate deviation (design §2, D-ipv6-sanction-prefix).
      */
     @CheckResult
     default CompletableFuture<Void> clearMutesByLoginIp(String ip) {
-        return unreachable("writes cache values alone");
+        return unreachable("writes mutes alone");
     }
 
     /**
@@ -565,53 +475,79 @@ public interface CharacterStore extends AutoCloseable {
 
     /**
      * An account's state as every world keeps a copy of it (docs/account-changes.md §4.3): its name and former name, its
-     * rank, its ban as {@link LoginData}'s, and its account-level cache keys ({@link #ACCOUNT_KEYS}) as the player's cache
-     * holds them. {@code version} rises by one with every account change, so a
-     * copy takes a state only when it is later than its own.
+     * rank, its ban as {@link LoginData}'s, and its user's {@link UserFlags}. {@code version} rises by one with every
+     * account change, so a copy takes a state only when it is later than its own.
      */
-    record AccountState(long id, String username, String formerName, int rank, long version, long banned,
-            java.util.Map<String, Object> keys) {}
+    record AccountState(long id, String username, String formerName, int rank, long version, long banned, UserFlags flags) {}
 
     /**
-     * The cache keys that are the account's, not the character's (docs/account-changes.md §2.4): a load takes them from
-     * the account, an account change writes them, and no save does. Upstream's mutes, and {@code map_hidden}, true while
-     * the account is hidden from the public world map ({@code ::mapoptout}, the world feed's {@code FeedRecorder}).
+     * The user's mutes and map opt-out, which every account of the user shares (docs/account-changes.md §2.4): upstream
+     * keeps the mutes in the player's cache as {@code mute_expires}, {@code global_mute} (Longs) and {@code shadow_mute} (a
+     * Boolean) (Player.java:1346-1376, :2120-2136). Each end is -1 for good, 0 for none, else wall ms; null where upstream
+     * would hold no key, which its offline mutes tell from 0 ({@code queryCheckPlayerMute}'s {@code Integer.MIN_VALUE},
+     * PlayerModerator.java:366, and {@code ::muteall}'s skipped count, :590-614). {@code shadowMute} is null
+     * likewise: a mute stores false too (PlayerModerator.java:341), which the cache's digest shows. {@code mapHidden}: hidden from the public world map ({@code ::mapoptout}).
      */
-    java.util.Set<String> ACCOUNT_KEYS = java.util.Set.of("mute_expires", "global_mute", "shadow_mute", "map_hidden");
+    record UserFlags(Long muteExpires, Long globalMute, Boolean shadowMute, boolean mapHidden) {
+        public static final UserFlags NONE = new UserFlags(null, null, null, false);
 
-    /** {@code cache}'s account keys alone, by key. */
-    static java.util.Map<String, Object> accountKeys(java.util.Map<String, Object> cache) {
-        java.util.Map<String, Object> out = new java.util.TreeMap<>();
-        for (String k : ACCOUNT_KEYS) {
-            Object v = cache.get(k);
-            if (v != null) {
-                out.put(k, v);
-            }
+        /** The flag's value, null for none ({@link #mapHidden} false). */
+        public Object get(Flag f) {
+            return switch (f) {
+                case MUTE_EXPIRES -> muteExpires;
+                case GLOBAL_MUTE -> globalMute;
+                case SHADOW_MUTE -> shadowMute;
+                case MAP_HIDDEN -> mapHidden ? Boolean.TRUE : null;
+            };
         }
-        return out;
+
+        /** These flags with {@code f} set to {@code v}: a Long for an end, a Boolean for the others; null for none. */
+        public UserFlags with(Flag f, Object v) {
+            return switch (f) {
+                case MUTE_EXPIRES -> new UserFlags((Long) v, globalMute, shadowMute, mapHidden);
+                case GLOBAL_MUTE -> new UserFlags(muteExpires, (Long) v, shadowMute, mapHidden);
+                case SHADOW_MUTE -> new UserFlags(muteExpires, globalMute, (Boolean) v, mapHidden);
+                case MAP_HIDDEN -> new UserFlags(muteExpires, globalMute, shadowMute, Boolean.TRUE.equals(v));
+            };
+        }
     }
 
-    /** How an {@link KeyChange} writes its key. */
-    enum KeyMode {
-        /** The key set to the value, its type the value's, or removed for a null value. */
+    /** One of {@link UserFlags}, by the name staff rows and upstream's cache give it. */
+    enum Flag {
+        MUTE_EXPIRES("mute_expires"),
+        GLOBAL_MUTE("global_mute"),
+        SHADOW_MUTE("shadow_mute"),
+        MAP_HIDDEN("map_hidden");
+
+        /** Every flag's name, which no character's cache holds: a save leaves out a key of one. */
+        public static final java.util.Set<String> NAMES = java.util.Set.of("mute_expires", "global_mute", "shadow_mute", "map_hidden");
+
+        public final String key;
+
+        Flag(String key) {
+            this.key = key;
+        }
+    }
+
+    /** How a {@link FlagChange} writes its flag. */
+    enum FlagMode {
+        /** The flag set to the value. */
         SET,
+        /** {@code updateMute} (MySqlGameDatabase.java:2706-2722): set only where one is stored. */
+        UPDATE,
         /**
-         * Upstream's offline mute insert ({@code queryInsertPlayerMute}, MySqlGameDatabase.java:2686-2703): a key not there
-         * is added with the value's type; one there has its value set and keeps its type ({@code updateMute},
-         * MySqlQueries.java:215).
-         */
-        UPSERT_KEEPING_TYPE,
-        /** {@code updateMute} alone (MySqlGameDatabase.java:2706-2722): a key there has its value set, its type kept. */
-        UPDATE_KEEPING_TYPE,
-        /**
-         * As {@link #SET}, where the stored value is still {@link KeyChange#expected} (null: the key absent): a change made
-         * on what a world last knew stored, which a later change of the key from elsewhere wins over.
+         * As {@link #SET}, where the stored value is still {@link FlagChange#expected}: a change made on what a world last
+         * knew stored, which a later change of the flag from elsewhere wins over.
          */
         SET_IF
     }
 
-    /** One account-level cache key an {@link AccountChange} writes; {@code expected} is {@link KeyMode#SET_IF}'s alone. */
-    record KeyChange(String key, Object value, KeyMode mode, Object expected) {}
+    /** One user flag an {@link AccountChange} writes; {@code expected} is {@link FlagMode#SET_IF}'s alone. */
+    record FlagChange(Flag flag, Object value, FlagMode mode, Object expected) {
+        public FlagChange(Flag flag, Object value, FlagMode mode) {
+            this(flag, value, mode, null);
+        }
+    }
 
     /**
      * An account change (docs/account-changes.md §4.2): absolute values for the account named {@code username}, null
@@ -621,7 +557,7 @@ public interface CharacterStore extends AutoCloseable {
      * other world: a deliberate deviation (design §2, D-account-state). {@code command} is a staff command's, for a
      * target another world holds; null for none.
      */
-    record AccountChange(String username, Integer rank, Long banned, java.util.List<KeyChange> keys, boolean kick, String issuer,
+    record AccountChange(String username, Integer rank, Long banned, java.util.List<FlagChange> flags, boolean kick, String issuer,
             String action, String passwordOf, Command command) {}
 
     /**

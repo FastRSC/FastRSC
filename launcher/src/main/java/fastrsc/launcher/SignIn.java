@@ -22,14 +22,14 @@ public final class SignIn {
         }
     }
 
-    /** A machine signed in: its token, its id and its label. */
-    public record Result(String token, long machine, String label) {}
+    /** A machine signed in: its token and its label. */
+    public record Result(String token, String label) {}
 
     /** {@link #run} against the website at {@code site}, for a caller outside the launcher (its tests). */
     public static Result signIn(URI site, String label, Consumer<String> code, Consumer<URI> browser, Duration timeout)
             throws IOException {
         MachineStore.Machine m = run(new SiteApi(site, URI.create(Main.RELEASE)), label, code, browser, timeout);
-        return new Result(m.token(), m.id(), m.label());
+        return new Result(m.token(), m.label());
     }
 
     /**

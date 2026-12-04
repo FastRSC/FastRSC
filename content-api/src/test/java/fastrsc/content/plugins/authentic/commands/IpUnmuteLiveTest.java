@@ -34,14 +34,15 @@ class IpUnmuteLiveTest {
             live.call(world -> {
                 var muted = world.onlinePlayer.apply(Logins.usernameToHash("onip"));
                 muted.loginIp = IP;
-                muted.cache.put("mute_expires", -1L);
-                world.onlinePlayer.apply(Logins.usernameToHash("elsewhere")).cache.put("mute_expires", -1L);
+                muted.flags = muted.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, -1L);
+                var other = world.onlinePlayer.apply(Logins.usernameToHash("elsewhere"));
+                other.flags = other.flags.with(fastrsc.server.persist.CharacterStore.Flag.MUTE_EXPIRES, -1L);
                 return null;
             });
             staff.command("ipmute " + IP + " 0");
             ContentLiveWorld.waitFor(() -> staff.text().contains("IP " + IP + " has been unmuted"), "the unmute");
-            assertEquals(0L, (long) live.<Long>of("onip", p -> (Long) p.cache.get("mute_expires")), "the IP's player unmuted");
-            assertEquals(-1L, (long) live.<Long>of("elsewhere", p -> (Long) p.cache.get("mute_expires")), "another player still muted");
+            assertEquals(0L, (long) live.<Long>of("onip", p -> p.flags.muteExpires()), "the IP's player unmuted");
+            assertEquals(-1L, (long) live.<Long>of("elsewhere", p -> p.flags.muteExpires()), "another player still muted");
         }
     }
 }

@@ -28,12 +28,12 @@ export function ConnectionStatus({connection}: {connection: Connection}) {
     );
 }
 
-/** Shown once the service sends frames of a format this page does not read: only a reload brings the new page. */
+/** Shown once the service sends frames of a format this page does not read: a reload fetches the page the service serves now. */
 export function OutdatedWarning({connection}: {connection: Connection}) {
     if (connection !== "outdated") return null;
     return (
         <div className="bake-warn" id="outdated">
-            the map has been updated —{" "}
+            the map service runs another version —{" "}
             <button type="button" className="link-button" onClick={() => reloadPage()}>
                 reload
             </button>
