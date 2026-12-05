@@ -152,7 +152,9 @@ class HomeEndpointsTest {
     void theSiteNamesEachRealmsLabelAndItsConfsFacts() throws Exception {
         f = new WebFixture(dir, "site.realm.radium.label = Authentic");
         f.start();
-        JsonNode site = WebFixture.MAPPER.readTree(f.get("/api/site").body());
+        HttpResponse<String> r = f.get("/api/site");
+        assertEquals("public, max-age=60", r.headers().firstValue("CDN-Cache-Control").orElse(""));
+        JsonNode site = WebFixture.MAPPER.readTree(r.body());
         JsonNode realm = site.path("realms").get(0);
         assertEquals("radium", realm.path("realm").asString(), site.toString());
         assertEquals("Authentic", realm.path("label").asString());

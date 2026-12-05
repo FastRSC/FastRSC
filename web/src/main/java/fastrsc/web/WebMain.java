@@ -61,18 +61,27 @@ public final class WebMain implements AutoCloseable {
     /** How long the website waits for a database connection, from its pool or the server, before it gives up a call. */
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
 
+    /**
+     * An API request this long or longer is logged with where its time went ({@link SlowRequests}), and so is the process
+     * not running this long ({@link StallWatch}).
+     */
+    static final Duration SLOW = Duration.ofSeconds(1);
+
     private final MapService map;
     private final Backend backend;
     private final ScheduledExecutorService timer;
     private final StaffPosts posts;
+    private final StallWatch stalls;
     private @Nullable AdminApi http;
     private boolean closing;
 
-    private WebMain(MapService map, Backend backend, ScheduledExecutorService timer, StaffPosts posts) {
+    private WebMain(
+            MapService map, Backend backend, ScheduledExecutorService timer, StaffPosts posts, StallWatch stalls) {
         this.map = map;
         this.backend = backend;
         this.timer = timer;
         this.posts = posts;
+        this.stalls = stalls;
     }
 
     public static void main(String[] args) throws Exception {
@@ -204,6 +213,11 @@ public final class WebMain implements AutoCloseable {
                                 beans.registerSingleton("fastrscSite", settings.site());
                                 beans.registerSingleton("fastrscMapPolicy", settings.mapPolicy());
                                 beans.registerSingleton("fastrscWorldCapacity", settings.capacity());
+                                FilterRegistrationBean<SlowRequests> slow = new FilterRegistrationBean<>(
+                                        new SlowRequests(SLOW, LoggerFactory.getLogger(SlowRequests.class)::warn));
+                                slow.setOrder(Ordered.HIGHEST_PRECEDENCE);
+                                slow.addUrlPatterns(SlowRequests.PATTERNS);
+                                beans.registerSingleton("fastrscSlowRequests", slow);
                                 MapSettings mapSettings = beans.getBean(MapSettings.class);
                                 FilterRegistrationBean<RateLimit> limit = new FilterRegistrationBean<>(new RateLimit(
                                         mapSettings.clientAddress(), clock, settings.site().rateReads(),
@@ -229,7 +243,8 @@ public final class WebMain implements AutoCloseable {
             timer.shutdownNow();
             throw e;
         }
-        WebMain web = new WebMain(map, backend, timer, posts);
+        WebMain web = new WebMain(
+                map, backend, timer, posts, new StallWatch(SLOW, LoggerFactory.getLogger(StallWatch.class)::warn));
         made.set(web);
         try {
             backend.start(timer);
@@ -287,6 +302,7 @@ public final class WebMain implements AutoCloseable {
             closing = true;
         }
         timer.shutdownNow();
+        stalls.close();
         map.close();
         posts.close();
         backend.close();

@@ -29,7 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       when the feed does not say), {@code tick} the live ticks timed over the last {@link FeedWorld#TIMES_KEPT_MS} as
  *       {@code {"p50Ms", "p95Ms"}} (null without one), and {@code browser} whether the browser client may play it
  *       ({@link MapSettings.Play}). A world whose feed is not read is {@code live: false} with no players and no tick,
- *       and not full;
+ *       and not full. Kept by no browser ({@code no-store}), and by a shared cache for {@link #SHARED_S} s ({@link
+ *       SharedCache});
  *   <li>{@code GET /api/realms/players}: every realm's home card's shot by the realm's key, in the realms' order, one
  *       answer for every caller, each as {@code {"world", "box": [x0, z0, x1, z1], "players": [x, z, x, z, …],
  *       "count"}}: {@code world} the realm's busiest live world (the most players the public count shows, the first
@@ -42,8 +43,9 @@ import org.springframework.web.bind.annotation.RestController;
  *       map shows inside it, z absolute (floor {@code z / floorHeight}); {@code count} the public's count over the
  *       realm's live worlds, as {@code /api/worlds} gives each (null while none is live).
  *       A realm's answer is made at most once a game tick (the realm's worlds' shortest, {@link
- *       #DEFAULT_TICK_MS} while none says) for every caller, and kept by no one ({@code no-store}): a browser that
- *       may keep it makes each request for it wait for the one still loading it.
+ *       #DEFAULT_TICK_MS} while none says) for every caller, and kept by no browser ({@code no-store}): a browser that
+ *       may keep it makes each request for it wait for the one still loading it. A shared cache keeps it {@link
+ *       #SHARED_S} s ({@link SharedCache}), the cards' poll.
  * </ul>
  */
 @RestController
@@ -55,6 +57,8 @@ public class WorldsEndpoint {
     static final int DEFAULT_TICK_MS = 640;
     /** How many times the shown world's players the realm's busiest needs to take the shot from it. */
     static final double SWITCH_MARGIN = 1.10;
+    /** How long a shared cache keeps either answer. */
+    static final int SHARED_S = 1;
 
     private final MapSettings settings;
     private final WorldHub hub;
@@ -102,7 +106,10 @@ public class WorldsEndpoint {
 
     @GetMapping("/api/worlds")
     ResponseEntity<List<Map<String, Object>>> worlds() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(listing());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header(SharedCache.HEADER, SharedCache.keep(SHARED_S))
+                .body(listing());
     }
 
     /** The {@code /api/worlds} answer now. */
@@ -133,7 +140,10 @@ public class WorldsEndpoint {
 
     @GetMapping("/api/realms/players")
     ResponseEntity<Map<String, Map<String, Object>>> players() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(realmPlayers());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header(SharedCache.HEADER, SharedCache.keep(SHARED_S))
+                .body(realmPlayers());
     }
 
     /** The {@code /api/realms/players} answer now. */

@@ -5,6 +5,7 @@ import fastrsc.backbone.admin.Users;
 import fastrsc.server.staff.StaffRules;
 import fastrsc.web.map.AuthEndpoints;
 import fastrsc.web.map.MapSettings;
+import fastrsc.web.map.SharedCache;
 import fastrsc.web.map.StaffAuth;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
@@ -77,7 +78,7 @@ class SiteEndpoints {
      */
     @GetMapping("/api/site")
     ResponseEntity<Map<String, Object>> site() {
-        return ok(siteFacts());
+        return shared(siteFacts(), SITE_SHARED_S);
     }
 
     Map<String, Object> siteFacts() {
@@ -315,7 +316,7 @@ class SiteEndpoints {
         o.put("pages", h.pages());
         o.put("perPage", Users.HISCORE_PAGE);
         o.put("found", h.found());
-        return ok(o);
+        return shared(o, HISCORES_SHARED_S);
     }
 
     private static Users.HiscoreTable table(String table) {
@@ -352,7 +353,7 @@ class SiteEndpoints {
      */
     @GetMapping("/api/activity")
     ResponseEntity<Map<String, Object>> activity() {
-        return ok(activityFacts());
+        return shared(activityFacts(), ACTIVITY_SHARED_S);
     }
 
     /** The {@code /api/activity} answer. */
@@ -381,6 +382,10 @@ class SiteEndpoints {
     private record Recent(long atNanos, Map<String, Users.RealmStats> stats) {}
 
     private static final long RECENT_WINDOW_MS = 48L * 3_600_000L;
+    /** How long a shared cache keeps the site's facts, a hiscores page, and the activity ({@link SharedCache}). */
+    static final int SITE_SHARED_S = 60;
+    static final int HISCORES_SHARED_S = 30;
+    static final int ACTIVITY_SHARED_S = 60;
     private static final long RECENT_TTL_NANOS = 60_000_000_000L;
     /** More skills than any world counts; a table past a realm's own is empty. */
     private static final int MAX_SKILLS = 32;
@@ -450,5 +455,13 @@ class SiteEndpoints {
 
     private static <T> ResponseEntity<T> ok(T body) {
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(body);
+    }
+
+    /** {@link #ok}, kept {@code seconds} by a shared cache: an answer the same for every caller. */
+    private static <T> ResponseEntity<T> shared(T body, int seconds) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header(SharedCache.HEADER, SharedCache.keep(seconds))
+                .body(body);
     }
 }

@@ -453,7 +453,10 @@ final class BotLink {
         return zstdWindowLog > 0;
     }
 
-    /** Ends the link with ERROR: written, then closed. Any thread. */
+    /**
+     * Ends the link with ERROR: what was queued for it before, its worlds' frames among them, written first, then the
+     * ERROR, then the link closed; anything queued after is dropped, so the ERROR is its last frame. Any thread.
+     */
     void fail(int code, String text) {
         lock.lock();
         try {
@@ -462,6 +465,11 @@ final class BotLink {
             }
             failing = true;
             failCode = code;
+            for (Pending p : byWorld) {
+                if (p != null && p.out.size() > 0) {
+                    p.flushAsked = true;
+                }
+            }
             BotWire.Out e = new BotWire.Out(64 + text.length()).uv(code).str(text);
             if (own.out.size() == 0) {
                 own.first = System.nanoTime();
@@ -545,7 +553,7 @@ final class BotLink {
     void control(BotTransport.World w, int type, BotWire.Out body) {
         lock.lock();
         try {
-            if (dead) {
+            if (dead || failing) {
                 return;
             }
             Pending p = w == null ? own : pending(w);
@@ -568,7 +576,7 @@ final class BotLink {
         boolean drop = false;
         lock.lock();
         try {
-            if (dead) {
+            if (dead || failing) {
                 return;
             }
             Pending p = pending(c.world);
@@ -648,11 +656,11 @@ final class BotLink {
     }
 
     /**
-     * The buffer to write next: the link's own first, then the worlds' in slot order; null for none due. Under {@link
-     * #lock}.
+     * The buffer to write next: the link's own first, then the worlds' in slot order; null for none due. Once the link is
+     * failing, the worlds' first, as what they hold was queued before the ERROR in its own. Under {@link #lock}.
      */
     private Pending due(long now) {
-        if (own.due(now)) {
+        if (own.due(now) && !(failing && worldsWaiting())) {
             return own;
         }
         for (Pending p : byWorld) {
@@ -661,6 +669,16 @@ final class BotLink {
             }
         }
         return null;
+    }
+
+    /** Whether a world's buffer holds frames. Under {@link #lock}. */
+    private boolean worldsWaiting() {
+        for (Pending p : byWorld) {
+            if (p != null && p.out.size() > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** How long until a buffer not yet due is due by its 5 ms, at least 1 ms; {@code otherwise} with none waiting. */

@@ -64,6 +64,7 @@ class HiscoresTest {
         HttpResponse<String> r = f.get("/api/hiscores/radium" + query);
         assertEquals(200, r.statusCode(), query + ": " + r.body());
         assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals("public, max-age=30", r.headers().firstValue("CDN-Cache-Control").orElse(""));
         return WebFixture.MAPPER.readTree(r.body());
     }
 
@@ -197,10 +198,13 @@ class HiscoresTest {
     void aTableOrRealmItCannotReadIsRefused() throws Exception {
         f = new WebFixture(dir);
         f.start();
-        assertEquals(404, f.get("/api/hiscores/nowhere").statusCode());
+        HttpResponse<String> none = f.get("/api/hiscores/nowhere");
+        assertEquals(404, none.statusCode());
+        assertTrue(none.headers().firstValue("CDN-Cache-Control").isEmpty(), "an error is kept by no cache");
         for (String q : List.of("?table=skill:99", "?table=fishing", "?table=npc:x", "?mode=4")) {
             HttpResponse<String> r = f.get("/api/hiscores/radium" + q);
             assertEquals(400, r.statusCode(), q + ": " + r.body());
+            assertTrue(r.headers().firstValue("CDN-Cache-Control").isEmpty(), q);
             assertEquals("rules", WebFixture.MAPPER.readTree(r.body()).path("error").asString());
         }
     }
@@ -219,7 +223,9 @@ class HiscoresTest {
         session(wren, now - 7_200_000, now - 5_400_000);
         session(gone, now - 5 * 86_400_000L, now - 4 * 86_400_000L);
         session(online, now - 10 * 86_400_000L, null);
-        JsonNode a = WebFixture.MAPPER.readTree(f.get("/api/activity").body());
+        HttpResponse<String> r = f.get("/api/activity");
+        assertEquals("public, max-age=60", r.headers().firstValue("CDN-Cache-Control").orElse(""));
+        JsonNode a = WebFixture.MAPPER.readTree(r.body());
         assertEquals("radium", a.path("realms").get(0).path("realm").asString());
         JsonNode realm = a.path("realms").get(0);
         assertEquals(2, realm.path("recent").asInt(), "Wren once, and Online still on: " + a);

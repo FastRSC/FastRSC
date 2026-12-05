@@ -116,6 +116,7 @@ class WebMainTest {
         HttpResponse<String> r = f.get("/api/worlds");
         assertEquals(200, r.statusCode(), r.body());
         assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals("public, max-age=1", r.headers().firstValue("CDN-Cache-Control").orElse(""), "a shared cache's second");
         JsonNode w = WebFixture.MAPPER.readTree(r.body()).get(0);
         assertEquals(1, w.path("world").asInt(), r.body());
         assertEquals("radium", w.path("realm").asString());
@@ -127,6 +128,8 @@ class WebMainTest {
         HttpResponse<String> shot = f.get("/api/realms/players");
         assertEquals("no-store", shot.headers().firstValue("Cache-Control").orElse(""),
                 "kept by no browser, whose cache would hold each poll on the one before");
+        assertEquals("public, max-age=1", shot.headers().firstValue("CDN-Cache-Control").orElse(""),
+                "kept a second by a shared cache, the cards' poll");
         JsonNode at = WebFixture.MAPPER.readTree(shot.body()).path("radium");
         assertEquals(0, at.path("players").size(), at.toString());
         assertTrue(at.path("count").isNull(), "no live world, no count");

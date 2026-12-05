@@ -100,7 +100,7 @@ Every frame is a `uv head`, a `uv length`, then `length` bytes of payload.
 | 6 | BATCH | both | `uv seq` (this side's batch number on the link, for logs and tests) |
 | 7 | PING | both | `uv nonce` |
 | 8 | PONG | both | `uv nonce` |
-| 9 | ERROR | both | `uv code`; `str text`; the sender closes the link after it |
+| 9 | ERROR | both | `uv code`; `str text`; the sender's last frame, after everything it queued before (each world's batch included), then the link closed |
 
 - **Limits:** a frame's length is at most `max_frame` (1 MiB). A longer DATA run is split into several frames.
 - **Channel ids are the client's**, unique among the link's open channels. An id is free again once the client has

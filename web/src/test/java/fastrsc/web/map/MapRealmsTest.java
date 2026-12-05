@@ -146,6 +146,7 @@ class MapRealmsTest {
     void theRealmsAreListedInTheSettingsOrderWithTheirNamesRootsAndWorlds() throws Exception {
         HttpResponse<byte[]> r = get("/api/realms");
         assertKept(CachePolicy.REVALIDATE, 200, r, "the roots' list");
+        assertEquals("public, max-age=1", r.headers().firstValue("CDN-Cache-Control").orElse(""), "a shared cache's second");
         JsonNode realms = MAPPER.readTree(r.body());
         assertEquals(2, realms.size());
         assertEquals("uranium", realms.get(0).path("key").asString());

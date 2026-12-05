@@ -899,6 +899,19 @@ there, for scripts and `curl` on the box; it refuses an address that is not loop
 nothing on the box needs it, and `AccountsCli` is the operator's tool as before. The unit's `-Xmx768m`, the sum of
 the two processes it replaces, is a start, not a measurement.
 
+**Slow answers.** An `/api` request that takes a second or more logs a `WARN` with where its time went, and so does the
+process not running for a second (`journalctl -u fastrsc-web -g 'slow request|stalled'`):
+
+```
+slow request: GET /api/worlds 200 in 5234 ms on http-nio-…-exec-7: cpu 3 ms, blocked 5100 ms (2), waited 0 ms (0), db 0 ms (0), gc 0 ms, in flight 12 then 13
+website stalled: 5120 ms, gc 40 ms
+```
+
+`blocked` is the wait to enter a monitor (the feeds' worlds), `waited` a wait or a park (the database pool's among
+them), `db` the time in the database's calls, `gc` the collector's time meanwhile, `in flight` the `/api` requests in
+progress as it began and as it ended. A request a client found slow with no such line spent its time before the
+website: in the tunnel, or waiting for one of Tomcat's threads.
+
 **The database away.** The map needs no database, so the website serves it through an outage of Postgres, and starts
 without it, opening the deployment once Postgres answers (asked again every 5 s; `the database answers: accounts and
 logins are served` in the journal). A session revoked is a write to the database (a ban, a password change, a change
@@ -1048,7 +1061,7 @@ whose session is not held meanwhile shows the public map with `Can't check your 
 map.` until it is back, its cookie kept (The website, above).
 
 **Caching.** Every answer says how long it may be kept, so a cache in front of the service (a CDN) can keep the map's
-assets and nothing else. A realm's assets are under a root named by their content, `/c/<realm>/<bake>/`: `bake` the hash
+assets, and for a few seconds the public answers that are the same for every caller, and nothing else. A realm's assets are under a root named by their content, `/c/<realm>/<bake>/`: `bake` the hash
 of every file of the realm's bake, which the bake's folder is named by. A new bake is a new root, which the service
 takes up at its next start, so what a root serves never changes; `/api/realms` names each realm's root.
 
@@ -1064,6 +1077,16 @@ takes up at its next start, so what a root serves never changes; `/api/realms` n
 | `/api/realms`, `/api/play` | `no-cache` | the roots; the Play now page's worlds |
 | `/api/ws`, `/api/auth/…`, every other `/api/…` | `no-store` | the stream (world lists and counts, every frame), logins, anything per viewer |
 
+A public answer the same for every caller also says how long a shared cache, and no browser, may keep it, in
+`CDN-Cache-Control` (RFC 9213), which a browser ignores; its `Cache-Control` is the one above. None of them reads the
+request's cookies or sets one, and an error never carries it.
+
+| Path | `CDN-Cache-Control` |
+|---|---|
+| `/api/realms/players`, `/api/worlds`, `/api/realms` | `public, max-age=1` |
+| `/api/hiscores/<realm>` | `public, max-age=30` |
+| `/api/site`, `/api/activity` | `public, max-age=60` |
+
 The public's 2D floors are `api/map/floor/<n>.public.png`, `<n>.walls-fill.public.png`, `<n>.walls-lines.public.png`
 and `<n>.public.geojson`, which `api/map/floors` lists as the `public` image set. A JSON file of a kilobyte or more is
 sent gzipped (`Content-Encoding: gzip`, `Vary: Accept-Encoding`, its `ETag` the bake's and `-gz`) to a browser that
@@ -1075,9 +1098,14 @@ the page), `objlib.json` and `objlib.bin`, `doorlib.json`, `npc-atlas.json`, `np
 `npc-atlas-low.png`, `item-atlas.*`, `font-h12b.*`, `player-layers/*`, `tex/<n>.png`, `projectile/<n>.png` and the
 splats. The bake hash covers every file of the bake, so a warm load asks for nothing under `/c/`: only the page (revalidated), `/api/realms`, `/api/auth/status` and the socket.
 
-An error is never kept, whatever its path. With Cloudflare in front, one Cache Rule on the URI path starting with `/c/`
-("eligible for cache", "respect origin TTL") is all the edge needs; nothing outside `/c/` depends on it, and the staff's
-floors, `private`, stay out of it.
+An error is never kept, whatever its path. With Cloudflare in front, three Cache Rules on the website's hostname:
+
+- the URI path starting with `/c/` or `/assets/`: "eligible for cache", edge and browser TTL "respect origin"; the
+  staff's floors, `private`, stay out of it;
+- the URI path one of the public answers' above: "eligible for cache", edge and browser TTL "respect origin", the edge's
+  read from their `CDN-Cache-Control`;
+- every path: browser TTL "respect origin", or the zone's Browser Cache TTL raises a shorter one, `no-cache` among them
+  (the client's files, a realm's card), to its own.
 
 **Baking the map.** Each realm's bake is made where the jars are built, with the `map-bake.jar` of the rsc-map-renderer
 commit `fastrsc-web.jar` was built with, from the data root and conf the realm runs on and the client's cache, and copied to the box before

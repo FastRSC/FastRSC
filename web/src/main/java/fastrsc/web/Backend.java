@@ -146,6 +146,7 @@ final class Backend implements AutoCloseable {
             }
             probe = true;
         }
+        long called = System.nanoTime();
         try {
             T t = work.apply(op);
             // A call begun before the last failure says nothing of the database since.
@@ -163,6 +164,7 @@ final class Backend implements AutoCloseable {
             }
             throw e;
         } finally {
+            SlowRequests.database(System.nanoTime() - called);
             if (probe) {
                 trying.set(false);
             }

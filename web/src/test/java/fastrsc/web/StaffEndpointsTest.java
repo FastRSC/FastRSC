@@ -64,6 +64,7 @@ class StaffEndpointsTest {
     private JsonNode me(String name) throws Exception {
         HttpResponse<String> r = f.get("/api/me", "Cookie", cookie(name));
         assertEquals(200, r.statusCode(), r.body());
+        assertTrue(r.headers().firstValue("CDN-Cache-Control").isEmpty(), "a session's own answer, kept by no cache");
         return WebFixture.MAPPER.readTree(r.body());
     }
 

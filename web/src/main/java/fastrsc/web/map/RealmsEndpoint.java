@@ -12,11 +12,14 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * {@code GET /api/realms}: the realms the map shows, in the world picker's order, as
  * {@code [{"key", "name", "root", "baked", "worlds": [n, …]}]}, {@code root} the path the realm's assets are served
- * under now ({@link RealmAddress}) and {@code baked} whether its 3D world is there. Revalidated at each read: a bake's end
- * changes a root.
+ * under now ({@link RealmAddress}) and {@code baked} whether its 3D world is there. Revalidated at each read by a
+ * browser: a bake's end changes a root. A shared cache keeps it {@link #SHARED_S} s ({@link SharedCache}).
  */
 @RestController
 class RealmsEndpoint {
+
+    /** How long a shared cache keeps the list. */
+    static final int SHARED_S = 1;
 
     private final MapSettings settings;
     private final RealmAddresses addresses;
@@ -41,6 +44,9 @@ class RealmsEndpoint {
                     r.worlds().stream().map(MapSettings.FeedAddress::world).toList());
             out.add(o);
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(out);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noCache())
+                .header(SharedCache.HEADER, SharedCache.keep(SHARED_S))
+                .body(out);
     }
 }

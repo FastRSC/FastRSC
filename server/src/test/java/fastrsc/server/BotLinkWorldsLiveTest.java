@@ -208,7 +208,13 @@ class BotLinkWorldsLiveTest {
             assertNotNull(unsupported, "protocol 1");
             assertEquals(BotWire.UNSUPPORTED, unsupported.code(), unsupported.text());
 
-            // The session revoked as the website revokes it: the characters it opened are kicked on both worlds, and the link,
+            // A second link of the session, from another loopback address, which nothing has refused: the check a refusal
+            // asks for comes at most once in 5 s (BotTransport.recheck), so the refusals above leave one due on l, which may
+            // run before the revoke below or after it, and end l before it answers another OPEN.
+            TestBotLink after = TestBotLink.tcp(botPort, "127.0.0.2", session);
+            assertNotNull(after.welcome(WAIT), "a second link of the session");
+
+            // The session revoked as the website revokes it: the characters it opened are kicked on both worlds, and a link,
             // which checks its session again on a refusal, ends.
             List<Object> ids = db.idempotent(x -> {
                 List<Object> out = new ArrayList<>();
@@ -232,13 +238,25 @@ class BotLinkWorldsLiveTest {
                 assertTrue(accounts.launchers().revoke((Long) ids.get(0), (String) ids.get(1)));
                 waitFor(() -> !online(one, "Ann") && !online(two, "Ben") && !online(two, "Cat"), "every character it opened kicked");
             }
-            l.open(4, 1, 10010, "Ann");
-            TestBotLink.Opened gone = l.opened(4, WAIT);
+            after.open(0, 1, 10010, "Ann");
+            TestBotLink.Opened gone = after.opened(0, WAIT);
+            assertNotNull(gone, "the OPEN answered");
             assertEquals(BotWire.NOT_YOURS, gone.status(), "the session opens nothing now: " + gone);
-            TestBotLink.Error ended = l.error(WAIT);
+            TestBotLink.Error ended = after.error(WAIT);
             assertNotNull(ended, "the link ends");
             assertEquals(BotWire.SESSION_REJECTED, ended.code(), ended.text());
-            for (TestBotLink x : new TestBotLink[] {l, bad, before}) {
+            // l ends too: by the check its earlier refusals left due, or by the one this refusal asks for.
+            try {
+                l.open(4, 1, 10010, "Ann");
+            } catch (java.io.IOException e) {
+                // Closed under the write by that check: its ERROR is read below.
+            }
+            TestBotLink.Opened refused = l.opened(4, WAIT);
+            assertTrue(refused == null ? l.ended() : refused.status() == BotWire.NOT_YOURS, "refused, or ended first: " + refused);
+            TestBotLink.Error lEnded = l.error(WAIT);
+            assertNotNull(lEnded, "the first link ends");
+            assertEquals(BotWire.SESSION_REJECTED, lEnded.code(), lEnded.text());
+            for (TestBotLink x : new TestBotLink[] {l, bad, before, after}) {
                 x.close();
             }
         }

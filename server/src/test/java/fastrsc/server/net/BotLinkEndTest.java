@@ -119,4 +119,55 @@ class BotLinkEndTest {
         assertTrue(line.matches("bot link \\d+ from 127\\.0\\.0\\.1 ended after \\d+ s: nothing read in 45 s; 0 channels, 0 KiB out, 0 KiB in,"
                 + " last write \\d+ ms ago"), line);
     }
+
+    /**
+     * A reply queued for a world's batch just before the link fails, as an OPEN's refusal is just before the session check
+     * it asks for, is written before the ERROR, which is the link's last frame; what is queued after the fail is not.
+     */
+    @Test
+    void what_was_queued_before_a_fail_is_written_before_its_error() throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        BotLink l = link(new BotLink.Pipe() {
+            public int read(byte[] buf, int off, int len) throws java.io.IOException {
+                try {
+                    pipeClosed.await();
+                } catch (InterruptedException e) {
+                    throw new java.io.InterruptedIOException();
+                }
+                return -1;
+            }
+
+            public void write(byte[] b, int len) {
+                synchronized (out) {
+                    out.write(b, 0, len);
+                }
+            }
+
+            public void flush() {}
+
+            public void close() {
+                pipeClosed.countDown();
+            }
+        });
+        l.start();
+        l.opened(world, 7, BotWire.NOT_YOURS, 3, 0);
+        l.fail(BotWire.SESSION_REJECTED, "the session token no longer opens anything");
+        l.opened(world, 8, BotWire.NOT_YOURS, 3, 0);
+        assertTrue(pipeClosed.await(5, TimeUnit.SECONDS), "the link closed");
+        byte[] written;
+        synchronized (out) {
+            written = out.toByteArray();
+        }
+        java.io.InputStream in = new java.io.ByteArrayInputStream(written);
+        List<String> frames = new java.util.ArrayList<>();
+        for (BotWire.Frame f; (f = BotWire.read(in, BotWire.MAX_FRAME)) != null; ) {
+            if (f.data() || f.type() == BotWire.BATCH) {
+                continue;
+            }
+            BotWire.In p = new BotWire.In(f.payload());
+            frames.add(f.type() == BotWire.OPENED ? "OPENED " + p.uvInt(Integer.MAX_VALUE) + " " + p.u8()
+                    : f.type() == BotWire.ERROR ? "ERROR " + p.uvInt(Integer.MAX_VALUE) : "type " + f.type());
+        }
+        assertEquals(List.of("OPENED 7 " + BotWire.NOT_YOURS, "ERROR " + BotWire.SESSION_REJECTED), frames);
+    }
 }
