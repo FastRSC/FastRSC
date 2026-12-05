@@ -193,12 +193,14 @@ for r in sorted(json.load(sys.stdin), key=lambda r: r["createdAt"]):
 # dispatch <title> <args>...: starts the workflow on main with the args (gh workflow run's -f pairs), its run named
 # <title>; records and prints the run's id.
 dispatch() {
-  local title=$1 since run
+  local title=$1 since run said
   shift
   since=$(($(date +%s) - 300))
-  gh workflow run "$WF" -R "$REPO" --ref main "$@"
-  run=
+  said=$(gh workflow run "$WF" -R "$REPO" --ref main "$@")
+  # gh prints the new run's URL, where it knows it.
+  run=$(grep -oE '/actions/runs/[0-9]+' <<< "$said" | head -1 | grep -oE '[0-9]+$' || true)
   for _ in $(seq 60); do
+    [ -n "$run" ] && break
     run=$(find_run "$title" "$since")
     [ -n "$run" ] && break
     sleep 3

@@ -198,7 +198,7 @@ jobs:
             cp settings.gradle.kts "$RESULTS/" 2>/dev/null || true
             find . -path ./.gradle -prune -o -type d \( -path '*/build/test-results' -o -path '*/build/reports' \
               -o -path '*/build/browser' -o -path '*/build/reference-logs' \) -print0 |
-              tar --null -T - --exclude='*/test-results/*/binary' -cf "$RUNNER_TEMP/reports.tar"
+              tar -cf "$RUNNER_TEMP/reports.tar" --exclude='*/test-results/*/binary' --null -T -
             if [ -s "$RUNNER_TEMP/fetch-paths" ]; then
               while IFS= read -r -d '' p; do
                 [ -e "$p" ] && tar -rf "$RUNNER_TEMP/reports.tar" --transform 's,^,fetched/,' "$p"
