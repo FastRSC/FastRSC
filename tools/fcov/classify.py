@@ -684,6 +684,8 @@ def main():
         lns = sorted(src.spans[meth])
         return lns, re.sub(r"rev\d+", "revN", " ".join(" ".join(src.lines[n - 1].split()) for n in lns))
 
+    # A family's files are in whichever module's sources hold them (server, prelogin), not where the package says.
+    home = {key: m for (m, key) in sources}
     fam = collections.defaultdict(list)
     for (m, key) in sources:
         x = re.match(r"^fastrsc/server/protocol/rev\d+/(\w+\.java)$", key)
@@ -698,10 +700,11 @@ def main():
         for other in fam[x.group(2)]:
             if other == r["key"] or off is None:
                 continue
-            for meth in source("server", other).methods_named(r["method"][0]):
-                olns, otext = body("server", other, meth)
+            om = home[other]
+            for meth in source(om, other).methods_named(r["method"][0]):
+                olns, otext = body(om, other, meth)
                 if otext == text and len(olns) == len(lns):
-                    v = proof["server"].get(other, {}).get(olns[off])
+                    v = proof.get(om, {}).get(other, {}).get(olns[off])
                     if v and v[1] > 0 and (r["kind"] == "line" or v[3] >= r["nb"]):
                         r["cat"], r["why"] = "c", "legacy protocol: the same code runs in " + other.split("/")[3]
                         break
@@ -777,7 +780,7 @@ def main():
 
     # The calls content's ranges make, and each callee's own proof coverage.
     calls = {}
-    parent = supers([os.path.join(run, "classes", x) for x in ("content-api", "server", "world")])
+    parent = supers([os.path.join(run, "classes", x) for x in MODULES if x not in ("content", "backbone")])
     index = {}
     for cls, ms in methods.items():
         for name, desc, line, lm, lc in ms:

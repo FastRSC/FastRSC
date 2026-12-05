@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
-import openrsc.bot.render.ObjectSpriteRenderer;
 import openrsc.bot.render.WorldRenderer;
 import orsc.graphics.three.MeshExporter;
 import orsc.graphics.three.RSModel;
@@ -76,10 +75,10 @@ public final class ObjectLibExporter {
      * Registers the animation frames' models, which no def names, so that
      * {@code WorldRenderer.loadModels} loads them; {@link #export} bakes only loaded models.
      */
-    public static void registerAnimModels() {
+    public static void registerAnimModels(EntityHandler defs) {
         for (String[] frames : ANIM_FRAMES.values()) {
             for (String name : frames) {
-                EntityHandler.storeModel(name);
+                defs.storeModel(name);
             }
         }
     }
@@ -91,7 +90,7 @@ public final class ObjectLibExporter {
 
         int baked = 0;
         for (int id = 0; id < 4000; id++) {
-            var def = ObjectSpriteRenderer.objectDef(id);
+            var def = r.defs().getObjectDef(id);
             if (def == null) {
                 break;
             }
@@ -130,13 +129,13 @@ public final class ObjectLibExporter {
         List<AnimEntry> animEntries = new ArrayList<>();
         for (Map.Entry<Integer, String[]> e : ANIM_FRAMES.entrySet()) {
             int id = e.getKey();
-            if (ObjectSpriteRenderer.objectDef(id) == null) {
+            if (r.defs().getObjectDef(id) == null) {
                 continue;
             }
             List<Integer> frameIds = new ArrayList<>();
             boolean ok = true;
             for (String name : e.getValue()) {
-                int modelId = EntityHandler.storeModel(name);
+                int modelId = r.defs().storeModel(name);
                 if (!modelSpans.containsKey(modelId)) {
                     byte[] entry = bakeModel(r, id, modelId);
                     modelSpans.put(modelId, entry == null ? null : new int[] {blob.size(), entry.length});
@@ -165,7 +164,7 @@ public final class ObjectLibExporter {
 
         List<Integer> translucent = new ArrayList<>();
         for (ModelSpan m : models) {
-            if (TRANSLUCENT_MODELS.contains(EntityHandler.getModelName(m.model()))) {
+            if (TRANSLUCENT_MODELS.contains(r.defs().getModelName(m.model()))) {
                 translucent.add(m.model());
             }
         }
@@ -180,7 +179,7 @@ public final class ObjectLibExporter {
     }
 
     private static byte[] bakeModel(WorldRenderer r, int objectId) throws IOException {
-        var def = ObjectSpriteRenderer.objectDef(objectId);
+        var def = r.defs().getObjectDef(objectId);
         return def == null ? null : bakeModel(r, objectId, def.modelID);
     }
 

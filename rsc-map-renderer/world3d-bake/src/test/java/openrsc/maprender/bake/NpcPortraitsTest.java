@@ -25,8 +25,8 @@ class NpcPortraitsTest {
 
     @Test
     void everyNpcWithASpriteHasOneRowNamingAFrameTheAtlasHas() throws Exception {
-        WorldRenderer.configureCache(ServerConf.clientCache().toString());
-        HeadlessSurface surface = NpcSpriteAtlasBaker.surface();
+        EntityHandler defs = WorldRenderer.defs(ServerConf.clientCache().toString());
+        HeadlessSurface surface = NpcSpriteAtlasBaker.surface(defs);
         List<String> problems = new ArrayList<>();
         Map<Integer, JsonNode> rows = new HashMap<>();
         for (JsonNode row : BakeJson.MAPPER.readTree(Files.readAllBytes(TABLE))) {
@@ -34,11 +34,11 @@ class NpcPortraitsTest {
                 problems.add("two rows for " + row.path("id"));
             }
         }
-        for (int id = 0; id < EntityHandler.npcCount(); id++) {
-            NPCDef def = EntityHandler.getNpcDef(id);
+        for (int id = 0; id < defs.npcCount(); id++) {
+            NPCDef def = defs.getNpcDef(id);
             JsonNode row = rows.remove(id);
             if (row == null) {
-                if (def != null && hasAnyFrame(surface, def)) {
+                if (def != null && hasAnyFrame(surface, defs, def)) {
                     problems.add(id + " " + def.getName() + ": no row");
                 }
                 continue;
@@ -51,7 +51,11 @@ class NpcPortraitsTest {
                 problems.add(id + ": named " + row.path("name") + ", but the NPC is " + def.getName());
             } else if (!CROPS.contains(row.path("crop").asString())) {
                 problems.add(id + " " + def.getName() + ": crop " + row.path("crop"));
-            } else if (o < 0 || o > 9 || f < 0 || f > 2 || NpcSpriteAtlasBaker.compose(surface, def, o, f) == null) {
+            } else if (o < 0
+                    || o > 9
+                    || f < 0
+                    || f > 2
+                    || NpcSpriteAtlasBaker.compose(surface, defs, def, o, f) == null) {
                 problems.add(id + " " + def.getName() + ": no frame " + f + " of order " + o);
             }
         }
@@ -59,10 +63,10 @@ class NpcPortraitsTest {
         assertEquals(List.of(), problems);
     }
 
-    private static boolean hasAnyFrame(HeadlessSurface surface, NPCDef def) {
+    private static boolean hasAnyFrame(HeadlessSurface surface, EntityHandler defs, NPCDef def) {
         for (int o = 0; o < 10; o++) {
             for (int f = 0; f < 3; f++) {
-                if (NpcSpriteAtlasBaker.compose(surface, def, o, f) != null) {
+                if (NpcSpriteAtlasBaker.compose(surface, defs, def, o, f) != null) {
                     return true;
                 }
             }

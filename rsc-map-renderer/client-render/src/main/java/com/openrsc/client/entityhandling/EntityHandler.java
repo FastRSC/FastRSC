@@ -9,43 +9,46 @@ import orsc.Config;
 
 public class EntityHandler {
 
-    public static ArrayList<NPCDef> npcs = new ArrayList<>();
-    private static final ArrayList<ItemDef> items = new ArrayList<>();
-    private static final ArrayList<TextureDef> textures = new ArrayList<>();
-    private static final ArrayList<AnimationDef> animations = new ArrayList<>();
-    private static final ArrayList<TileDef> tiles = new ArrayList<>();
-    private static final ArrayList<DoorDef> doors = new ArrayList<>();
-    private static final ArrayList<ElevationDef> elevation = new ArrayList<>();
-    private static final ArrayList<GameObjectDef> objects = new ArrayList<>();
-    private static final ArrayList<String> models = new ArrayList<>();
+    /** The world this has the definitions of. */
+    public final Config config;
 
-    public static int getModelCount() {
+    private final ArrayList<NPCDef> npcs = new ArrayList<>();
+    private final ArrayList<ItemDef> items = new ArrayList<>();
+    private final ArrayList<TextureDef> textures = new ArrayList<>();
+    private final ArrayList<AnimationDef> animations = new ArrayList<>();
+    private final ArrayList<TileDef> tiles = new ArrayList<>();
+    private final ArrayList<DoorDef> doors = new ArrayList<>();
+    private final ArrayList<ElevationDef> elevation = new ArrayList<>();
+    private final ArrayList<GameObjectDef> objects = new ArrayList<>();
+    private final ArrayList<String> models = new ArrayList<>();
+
+    public int getModelCount() {
         return models.size();
     }
 
-    public static String getModelName(int id) {
+    public String getModelName(int id) {
         if (id < 0 || id >= models.size()) {
             return null;
         }
         return models.get(id);
     }
 
-    public static int npcCount() {
+    public int npcCount() {
         return npcs.size();
     }
 
-    public static NPCDef getNpcDef(int id) {
+    public NPCDef getNpcDef(int id) {
         if (id < 0 || id >= npcs.size()) {
             return npcs.get(825); // Default NPC is Ana (not in a barrel)
         }
         return npcs.get(id);
     }
 
-    public static int itemCount() {
+    public int itemCount() {
         return items.size();
     }
 
-    public static ItemDef getItemDef(int id) {
+    public ItemDef getItemDef(int id) {
         int newId = id;
         boolean noted = false;
         if (id < 0) {
@@ -58,7 +61,7 @@ public class EntityHandler {
         return findItem(newId, noted);
     }
 
-    public static ItemDef findItem(int id, boolean isNote) {
+    public ItemDef findItem(int id, boolean isNote) {
         ItemDef res = null;
         for (Iterator<ItemDef> iter = items.iterator(); iter.hasNext(); ) {
             ItemDef it = iter.next();
@@ -66,53 +69,53 @@ public class EntityHandler {
             if (!isNote) {
                 return it;
             } else {
-                return ItemDef.asNote(it);
+                return ItemDef.asNote(it, config.S_WANT_CERT_AS_NOTES);
             }
         }
         return res;
     }
 
-    public static int textureCount() {
+    public int textureCount() {
         return textures.size();
     }
 
-    public static int animationCount() {
+    public int animationCount() {
         return animations.size();
     }
 
-    public static AnimationDef getAnimationDef(int id) {
+    public AnimationDef getAnimationDef(int id) {
         if (id < 0 || id >= animations.size()) {
             return animations.get(0);
         }
         return animations.get(id);
     }
 
-    public static TileDef getTileDef(int id) {
+    public TileDef getTileDef(int id) {
         if (id < 0 || id >= tiles.size()) {
             return null;
         }
         return tiles.get(id);
     }
 
-    public static int doorCount() {
+    public int doorCount() {
         return doors.size();
     }
 
-    public static DoorDef getDoorDef(int id) {
+    public DoorDef getDoorDef(int id) {
         if (id < 0 || id >= doors.size()) {
             return null;
         }
         return doors.get(id);
     }
 
-    public static ElevationDef getElevationDef(int id) {
+    public ElevationDef getElevationDef(int id) {
         if (id < 0 || id >= elevation.size()) {
             return null;
         }
         return elevation.get(id);
     }
 
-    public static GameObjectDef getObjectDef(int id) {
+    public GameObjectDef getObjectDef(int id) {
         if (id < 0 || id >= objects.size() || (objects.get(id) != null && objects.get(id).id != id)) {
             // There may be a gap in the object definitions that causes this. Check for that.
             for (int i = objects.size() - 1; i >= 0; i--) {
@@ -123,7 +126,7 @@ public class EntityHandler {
         return objects.get(id);
     }
 
-    private static void loadTileDefinitions() {
+    private void loadTileDefinitions() {
         tiles.add(new TileDef(-16913, 1, 0));
         tiles.add(new TileDef(1, 3, 1));
         tiles.add(new TileDef(3, 2, 0));
@@ -151,7 +154,7 @@ public class EntityHandler {
         tiles.add(new TileDef(1, 3, 0));
     }
 
-    private static void loadElevationDefinitions() {
+    private void loadElevationDefinitions() {
         elevation.add(new ElevationDef(64, 6));
         elevation.add(new ElevationDef(64, 3));
         elevation.add(new ElevationDef(96, 2));
@@ -160,7 +163,7 @@ public class EntityHandler {
         elevation.add(new ElevationDef(90, 49));
     }
 
-    private static void loadTextureDefinitions() {
+    private void loadTextureDefinitions() {
         textures.add(new TextureDef("wall", "door"));
         textures.add(new TextureDef("water", ""));
         textures.add(new TextureDef("wall", ""));
@@ -217,12 +220,12 @@ public class EntityHandler {
         textures.add(new TextureDef("cavern2", "crumbled"));
         textures.add(new TextureDef("lava", "flames"));
 
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             loadCustomTextureDefinitions();
         }
     }
 
-    private static void loadCustomTextureDefinitions() {
+    private void loadCustomTextureDefinitions() {
         /*textures.add(new TextureDef("sapgift", ""));
         textures.add(new TextureDef("emegift", ""));
         textures.add(new TextureDef("rubygift", ""));
@@ -230,21 +233,21 @@ public class EntityHandler {
         textures.add(new TextureDef("ornamenttree", ""));*/
     }
 
-    private static void loadNpcDefinitions1() {
+    private void loadNpcDefinitions1() {
         int i = 0;
         // SPRITE ARRAY ORDER
         // head, shirt, pants, shield, weapon, hat, body, legs, gloves, boots, amulet, cape
         int[] sprites;
 
         /* Configurable NPC Data */
-        String bankerOption1 = Config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
-        String bankerOption2 = Config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Banker collect for auctions
-        String shopOption = Config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
+        String bankerOption1 = config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
+        String bankerOption2 = config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Banker collect for auctions
+        String shopOption = config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
 
         sprites = new int[] {130, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
         npcs.add(new NPCDef(
                 "Unicorn", "It's a unicorn", "", 21, 23, 19, 23, true, sprites, 0, 0, 0, 0, 201, 230, 6, 6, 7, i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, 518};
         } else {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -515,7 +518,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {0, 28, 2, -1, -1, -1, -1, -1, -1, -1, -1, 314};
         } else {
             sprites = new int[] {0, 28, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -1133,7 +1136,7 @@ public class EntityHandler {
         npcs.add(new NPCDef(
                 "Aubury",
                 "I think he might be a shop keeper",
-                (Config.S_RIGHT_CLICK_TRADE ? "Trade" : ""),
+                (config.S_RIGHT_CLICK_TRADE ? "Trade" : ""),
                 0,
                 0,
                 3,
@@ -1213,7 +1216,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {0, 1, 2, -1, -1, -1, 45, -1, -1, -1, -1, 517};
         } else {
             sprites = new int[] {0, 1, 2, -1, -1, -1, 45, -1, -1, -1, -1, -1};
@@ -2704,7 +2707,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {6, 1, 2, -1, -1, 8, -1, -1, -1, -1, 9, 310};
         } else {
             sprites = new int[] {6, 1, 2, -1, -1, 8, -1, -1, -1, -1, 9, -1};
@@ -2729,7 +2732,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {6, 1, 2, -1, -1, -1, 45, -1, -1, -1, -1, 383};
         } else {
             sprites = new int[] {6, 1, 2, -1, -1, -1, 45, -1, -1, -1, -1, -1};
@@ -2817,7 +2820,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {19, 34, 43, -1, 49, -1, -1, -1, -1, -1, -1, 512};
         } else {
             sprites = new int[] {19, 34, 43, -1, 49, -1, -1, -1, -1, -1, -1, -1};
@@ -3602,7 +3605,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {7, 1, 2, -1, -1, -1, 83, 87, -1, -1, -1, 516};
         } else {
             sprites = new int[] {7, 1, 2, -1, -1, -1, 83, 87, -1, -1, -1, -1};
@@ -3742,7 +3745,7 @@ public class EntityHandler {
                 30,
                 i++));
         sprites = new int[] {3, 4, 2, -1, -1, -1, -1, -1, -1, -1, 9, -1};
-        if (Config.S_WANT_OPENPK_POINTS) {
+        if (config.S_WANT_OPENPK_POINTS) {
             npcs.add(new NPCDef(
                     "Points Shopkeeper",
                     "He will buy my points and sell me stuff",
@@ -3786,7 +3789,7 @@ public class EntityHandler {
                     i++));
         }
         sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, 9, -1};
-        if (Config.S_WANT_OPENPK_POINTS) {
+        if (config.S_WANT_OPENPK_POINTS) {
             npcs.add(new NPCDef(
                     "Points Shopkeeper",
                     "She will buy my points and sell me stuff",
@@ -4168,7 +4171,7 @@ public class EntityHandler {
                 7,
                 30,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {6, 1, 2, -1, -1, -1, 85, 86, -1, -1, -1, 514};
         } else {
             sprites = new int[] {6, 1, 2, -1, -1, -1, 85, 86, -1, -1, -1, -1};
@@ -4686,7 +4689,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {5, 1, 2, -1, -1, -1, -1, -1, -1, -1, 10, 440};
         } else {
             sprites = new int[] {5, 1, 2, -1, -1, -1, -1, -1, -1, -1, 10, -1};
@@ -5098,14 +5101,14 @@ public class EntityHandler {
         }*/
     }
 
-    private static void loadNpcDefinitions2() {
+    private void loadNpcDefinitions2() {
         int[] sprites;
         int i = npcs.size() - 1;
 
         /* Configurable NPC Data */
-        String bankerOption1 = Config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
-        String bankerOption2 = Config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Auction collect banker
-        String shopOption = Config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
+        String bankerOption1 = config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
+        String bankerOption2 = config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Auction collect banker
+        String shopOption = config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
 
         sprites = new int[] {5, 1, 2, -1, -1, -1, -1, -1, -1, -1, 9, -1};
         npcs.add(new NPCDef(
@@ -5152,7 +5155,7 @@ public class EntityHandler {
         sprites = new int[] {156, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
         npcs.add(new NPCDef(
                 "Firebird", "Probably not a chicken", "", 6, 7, 5, 7, true, sprites, 0, 0, 0, 0, 70, 62, 6, 6, 5, i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {3, 59, 41, 102, 113, 74, -1, -1, -1, -1, -1, 384};
         } else {
             sprites = new int[] {3, 59, 41, 102, 113, 74, -1, -1, -1, -1, -1, -1};
@@ -5766,7 +5769,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, 10, 513};
         } else {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, 10, -1};
@@ -5917,7 +5920,7 @@ public class EntityHandler {
                 11,
                 30,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, 429};
         } else {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1};
@@ -6971,7 +6974,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_PRIDE_MONTH) {
+        if (config.S_PRIDE_MONTH) {
             sprites = new int[] {6, 1, 2, -1, 122, -1, 84, -1, -1, -1, -1, 509};
         } else {
             sprites = new int[] {6, 1, 2, -1, 122, -1, 84, -1, -1, -1, -1, 68};
@@ -7549,7 +7552,7 @@ public class EntityHandler {
                 7,
                 45,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {5, 1, 2, -1, -1, -1, -1, -1, 46, -1, -1, 309};
         } else {
             sprites = new int[] {5, 1, 2, -1, -1, -1, -1, -1, 46, -1, -1, -1};
@@ -8960,7 +8963,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, 9, 385};
         } else {
             sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, 9, -1};
@@ -10297,14 +10300,14 @@ public class EntityHandler {
                 i++));
     }
 
-    private static void loadNPCDefinitions3() {
+    private void loadNPCDefinitions3() {
         int[] sprites;
         int i = npcs.size() - 1;
 
         /* Configurable NPC Data */
-        String bankerOption1 = Config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
-        String bankerOption2 = Config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Auction collect banker
-        String shopOption = Config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
+        String bankerOption1 = config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
+        String bankerOption2 = config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Auction collect banker
+        String shopOption = config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
 
         sprites = new int[] {3, 4, 2, -1, -1, -1, -1, 86, -1, -1, -1, -1};
         npcs.add(new NPCDef(
@@ -10621,7 +10624,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {6, 1, 2, -1, -1, 77, 76, 81, -1, -1, -1, 439};
         } else {
             sprites = new int[] {6, 1, 2, -1, -1, 77, 76, 81, -1, -1, -1, -1};
@@ -12074,7 +12077,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {6, 1, 2, -1, 109, 70, 45, -1, 46, -1, -1, 511};
         } else {
             sprites = new int[] {6, 1, 2, -1, 109, 70, 45, -1, 46, -1, -1, -1};
@@ -15483,14 +15486,14 @@ public class EntityHandler {
                 i++));
     }
 
-    private static void loadNpcDefinitions4() {
+    private void loadNpcDefinitions4() {
         int[] sprites;
         int i = npcs.size() - 1;
 
         /* Configurable NPC Data */
-        String bankerOption1 = Config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
-        String bankerOption2 = Config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Auction collect banker
-        String shopOption = Config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
+        String bankerOption1 = config.S_RIGHT_CLICK_BANK ? "Bank" : ""; // Banker right click bank
+        String bankerOption2 = config.S_SPAWN_AUCTION_NPCS ? "Collect" : null; // Auction collect banker
+        String shopOption = config.S_RIGHT_CLICK_TRADE ? "Trade" : ""; // Shop right click trade
 
         sprites = new int[] {0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1};
         npcs.add(new NPCDef(
@@ -15975,7 +15978,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {6, 1, 2, -1, -1, -1, 45, -1, -1, -1, -1, 430};
         } else {
             sprites = new int[] {6, 1, 2, -1, -1, -1, 45, -1, -1, -1, -1, -1};
@@ -16761,7 +16764,7 @@ public class EntityHandler {
                 6,
                 5,
                 i++));
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             sprites = new int[] {3, 4, 2, -1, -1, -1, 426, -1, 46, -1, -1, 428};
         } else {
             sprites = new int[] {3, 4, 2, -1, -1, -1, 426, -1, 46, -1, -1, -1};
@@ -17255,7 +17258,7 @@ public class EntityHandler {
                 5,
                 i++));
 
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             // Ranael
             npcs.get(103).sprites = new int[] {3, 4, -1, -1, -1, -1, -1, 247, -1, -1, -1, -1};
             // Zenesha
@@ -17263,7 +17266,7 @@ public class EntityHandler {
         }
     }
 
-    private static void loadItemDefinitions() {
+    private void loadItemDefinitions() {
 
         items.add(new ItemDef(
                 "Iron Mace", "A spiky mace", "", 63, 0, "items:0", false, true, 16, 15654365, false, false, true, 0));
@@ -17412,8 +17415,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 16737817,
                 false,
                 false,
@@ -19406,8 +19409,8 @@ public class EntityHandler {
                 72,
                 "items:72",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
                 16737817,
                 false,
                 false,
@@ -19866,8 +19869,8 @@ public class EntityHandler {
                 56,
                 "items:56",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
                 0,
                 false,
                 false,
@@ -20267,8 +20270,8 @@ public class EntityHandler {
                 "2 doses of strength potion",
                 "Drink",
                 13,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -20282,8 +20285,8 @@ public class EntityHandler {
                 "1 dose of strength potion",
                 "Drink",
                 11,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -21120,8 +21123,8 @@ public class EntityHandler {
                 123,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 16763980,
                 false,
                 false,
@@ -21135,8 +21138,8 @@ public class EntityHandler {
                 123,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 19711,
                 false,
                 false,
@@ -21150,8 +21153,8 @@ public class EntityHandler {
                 123,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 3394611,
                 false,
                 false,
@@ -21165,8 +21168,8 @@ public class EntityHandler {
                 123,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 16724736,
                 false,
                 false,
@@ -21180,8 +21183,8 @@ public class EntityHandler {
                 123,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 0,
                 false,
                 false,
@@ -23607,7 +23610,7 @@ public class EntityHandler {
                 true,
                 463));
         items.add(new ItemDef(
-                Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Vial of Water" : "Vial",
+                config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Vial of Water" : "Vial",
                 "It's full of water",
                 "",
                 2,
@@ -23750,8 +23753,8 @@ public class EntityHandler {
                 "2 doses of attack potion",
                 "Drink",
                 9,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -23765,8 +23768,8 @@ public class EntityHandler {
                 "1 dose of attack potion",
                 "Drink",
                 6,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -23795,8 +23798,8 @@ public class EntityHandler {
                 "2 doses of stat restoration potion",
                 "Drink",
                 66,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -23810,8 +23813,8 @@ public class EntityHandler {
                 "1 dose of stat restoration potion",
                 "Drink",
                 44,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -23840,8 +23843,8 @@ public class EntityHandler {
                 "2 doses of defense potion",
                 "Drink",
                 90,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -23855,8 +23858,8 @@ public class EntityHandler {
                 "1 dose of defense potion",
                 "Drink",
                 60,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -23885,8 +23888,8 @@ public class EntityHandler {
                 "2 doses of restore prayer potion",
                 "Drink",
                 114,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -23900,8 +23903,8 @@ public class EntityHandler {
                 "1 dose of restore prayer potion",
                 "Drink",
                 76,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -23930,8 +23933,8 @@ public class EntityHandler {
                 "2 doses of attack potion",
                 "Drink",
                 135,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -23945,8 +23948,8 @@ public class EntityHandler {
                 "1 dose of attack potion",
                 "Drink",
                 90,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -23975,8 +23978,8 @@ public class EntityHandler {
                 "2 doses of fishing potion",
                 "Drink",
                 150,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -23990,8 +23993,8 @@ public class EntityHandler {
                 "1 dose of fishing potion",
                 "Drink",
                 100,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -24020,8 +24023,8 @@ public class EntityHandler {
                 "2 doses of strength potion",
                 "Drink",
                 165,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -24035,8 +24038,8 @@ public class EntityHandler {
                 "1 dose of strength potion",
                 "Drink",
                 110,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -24065,8 +24068,8 @@ public class EntityHandler {
                 "2 doses of defense potion",
                 "Drink",
                 198,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -24080,8 +24083,8 @@ public class EntityHandler {
                 "1 dose of defense potion",
                 "Drink",
                 132,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -24110,8 +24113,8 @@ public class EntityHandler {
                 "2 doses of ranging potion",
                 "Drink",
                 216,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -24125,8 +24128,8 @@ public class EntityHandler {
                 "1 dose of ranging potion",
                 "Drink",
                 144,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -24760,8 +24763,8 @@ public class EntityHandler {
                 123,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 12255487,
                 true,
                 false,
@@ -25104,8 +25107,8 @@ public class EntityHandler {
                 "2 doses of cure poison potion",
                 "Drink",
                 216,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -25119,8 +25122,8 @@ public class EntityHandler {
                 "1 dose of cure poison potion",
                 "Drink",
                 144,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -25149,8 +25152,8 @@ public class EntityHandler {
                 "2 doses of anti poison potion",
                 "Drink",
                 216,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -25164,8 +25167,8 @@ public class EntityHandler {
                 "1 dose of anti poison potion",
                 "Drink",
                 144,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -25212,8 +25215,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 16737817,
                 true,
                 false,
@@ -25404,8 +25407,8 @@ public class EntityHandler {
                 56,
                 "items:56",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
                 0,
                 true,
                 false,
@@ -25569,7 +25572,7 @@ public class EntityHandler {
                 "Bury",
                 1,
                 20,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:bat_bones" : "items:20",
+                config.S_WANT_CUSTOM_SPRITES ? "items:bat_bones" : "items:20",
                 false,
                 false,
                 0,
@@ -26081,8 +26084,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 15654365,
                 true,
                 false,
@@ -26096,8 +26099,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 15654365,
                 true,
                 false,
@@ -26111,8 +26114,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 15658734,
                 true,
                 false,
@@ -26126,8 +26129,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 15658734,
                 true,
                 false,
@@ -26141,8 +26144,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 9614028,
                 true,
                 false,
@@ -26156,8 +26159,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 9614028,
                 true,
                 false,
@@ -26171,8 +26174,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 11717785,
                 true,
                 false,
@@ -26186,8 +26189,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 11717785,
                 true,
                 false,
@@ -26201,8 +26204,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 65535,
                 true,
                 false,
@@ -26216,8 +26219,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 65535,
                 true,
                 false,
@@ -26874,7 +26877,7 @@ public class EntityHandler {
                 false,
                 689));
         items.add(new ItemDef(
-                (Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "gold",
+                (config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "gold",
                 "this needs refining",
                 "",
                 150,
@@ -26889,7 +26892,7 @@ public class EntityHandler {
                 true,
                 690));
         items.add(new ItemDef(
-                (Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "gold bar",
+                (config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "gold bar",
                 "this looks valuable",
                 "",
                 300,
@@ -26904,7 +26907,7 @@ public class EntityHandler {
                 true,
                 691));
         items.add(new ItemDef(
-                (Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "Ruby ring",
+                (config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "Ruby ring",
                 "A valuable ring",
                 "",
                 2025,
@@ -26919,7 +26922,7 @@ public class EntityHandler {
                 true,
                 692));
         items.add(new ItemDef(
-                (Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "Ruby necklace",
+                (config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Perfect " : "") + "Ruby necklace",
                 "I wonder if this is valuable",
                 "",
                 2175,
@@ -27363,8 +27366,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 11206655,
                 true,
                 true,
@@ -28282,8 +28285,8 @@ public class EntityHandler {
                 266,
                 "items:266",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
                 0,
                 true,
                 false,
@@ -28661,7 +28664,7 @@ public class EntityHandler {
                 "Bury",
                 1,
                 137,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:dragon_bones" : "items:137",
+                config.S_WANT_CUSTOM_SPRITES ? "items:dragon_bones" : "items:137",
                 false,
                 false,
                 0,
@@ -29461,7 +29464,7 @@ public class EntityHandler {
         items.add(new ItemDef(
                 "cream", "Fresh cream", "eat", 2, 296, "items:296", false, false, 0, 0, true, false, true, 871));
         items.add(new ItemDef(
-                Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Drunk dragon (Player-mixed)" : "Drunk dragon",
+                config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Drunk dragon (Player-mixed)" : "Drunk dragon",
                 "A warm creamy alcoholic beverage",
                 "drink",
                 2,
@@ -30832,8 +30835,8 @@ public class EntityHandler {
                 "It looks scary",
                 "drink",
                 25,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -30847,8 +30850,8 @@ public class EntityHandler {
                 "It looks scary",
                 "drink",
                 25,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -33038,7 +33041,7 @@ public class EntityHandler {
         items.add(new ItemDef(
                 "cat",
                 "looks like a healthy one",
-                (Config.S_WANT_EXTENDED_CATS_BEHAVIOR ? "stroke" : ""),
+                (config.S_WANT_EXTENDED_CATS_BEHAVIOR ? "stroke" : ""),
                 1,
                 381,
                 "items:381",
@@ -34398,8 +34401,8 @@ public class EntityHandler {
                 "A cape from the almighty zamorak",
                 "",
                 100,
-                Config.S_WANT_CUSTOM_SPRITES ? 553 : 59,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:553" : "items:59",
+                config.S_WANT_CUSTOM_SPRITES ? 553 : 59,
+                config.S_WANT_CUSTOM_SPRITES ? "items:553" : "items:59",
                 false,
                 true,
                 2048,
@@ -34413,8 +34416,8 @@ public class EntityHandler {
                 "A cape from the almighty saradomin",
                 "",
                 100,
-                Config.S_WANT_CUSTOM_SPRITES ? 552 : 59,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:552" : "items:59",
+                config.S_WANT_CUSTOM_SPRITES ? 552 : 59,
+                config.S_WANT_CUSTOM_SPRITES ? "items:552" : "items:59",
                 false,
                 true,
                 2048,
@@ -34428,8 +34431,8 @@ public class EntityHandler {
                 "A cape from the almighty guthix",
                 "",
                 100,
-                Config.S_WANT_CUSTOM_SPRITES ? 551 : 59,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:551" : "items:59",
+                config.S_WANT_CUSTOM_SPRITES ? 551 : 59,
+                config.S_WANT_CUSTOM_SPRITES ? "items:551" : "items:59",
                 false,
                 true,
                 2048,
@@ -35037,8 +35040,8 @@ public class EntityHandler {
                 72,
                 "items:72",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
                 15654365,
                 false,
                 false,
@@ -35052,8 +35055,8 @@ public class EntityHandler {
                 72,
                 "items:72",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
                 15658734,
                 false,
                 false,
@@ -35067,8 +35070,8 @@ public class EntityHandler {
                 72,
                 "items:72",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
                 10072780,
                 false,
                 false,
@@ -35082,8 +35085,8 @@ public class EntityHandler {
                 72,
                 "items:72",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
                 11717785,
                 false,
                 false,
@@ -35097,8 +35100,8 @@ public class EntityHandler {
                 72,
                 "items:72",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 16 : 0,
                 65535,
                 false,
                 false,
@@ -35512,12 +35515,12 @@ public class EntityHandler {
         // loadNoteDefinitions();
 
         // Load custom sprites
-        // if (Config.S_WANT_CUSTOM_SPRITES)
+        // if (config.S_WANT_CUSTOM_SPRITES)
         // TODO: Maybe it should only load if WANT_CUSTOM_SPRITES but client needs to handle item ID out of bounds
         // better if that's enabled.
         loadCustomItemDefinitions();
 
-        if (Config.S_SHOW_UNIDENTIFIED_HERB_NAMES) {
+        if (config.S_SHOW_UNIDENTIFIED_HERB_NAMES) {
             items.get(165).name = "Unidentified Guam";
             items.get(435).name = "Unidentified Marrentill";
             items.get(436).name = "Unidentified Tarromin";
@@ -35551,7 +35554,7 @@ public class EntityHandler {
             items.get(1074).name = "Unfinished Jangerberries potion";
         }
 
-        if (Config.S_WANT_BANK_NOTES && !Config.S_WANT_CERT_AS_NOTES) {
+        if (config.S_WANT_BANK_NOTES && !config.S_WANT_CERT_AS_NOTES) {
             // notes themed as certificates, "old" certs change name
             int oldCertids[] = {
                 517, 518, 519, 520, 521, 528, 529, 530, 531, 532, 533, 534, 535, 536, 628, 629, 630, 631, 711, 712, 713,
@@ -35605,7 +35608,7 @@ public class EntityHandler {
 
     }
 
-    private static void loadCustomItemDefinitions() {
+    private void loadCustomItemDefinitions() {
         /*
          * These are the custom item definitions.
          * ------------------------------------------------------------------------------
@@ -36094,8 +36097,8 @@ public class EntityHandler {
                 -1,
                 "items:123",
                 false,
-                Config.S_WANT_CUSTOM_SPRITES,
-                Config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
+                config.S_WANT_CUSTOM_SPRITES,
+                config.S_WANT_CUSTOM_SPRITES ? 1200 : 0,
                 16777124,
                 false,
                 false,
@@ -38027,8 +38030,8 @@ public class EntityHandler {
                 11,
                 "items:11",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 16711748,
                 true,
                 false,
@@ -38042,8 +38045,8 @@ public class EntityHandler {
                 206,
                 "items:206",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1000 : 0,
                 16711748,
                 true,
                 false,
@@ -38057,8 +38060,8 @@ public class EntityHandler {
                 -1,
                 "items:dragonbolts",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
                 16711748,
                 8257536,
                 true,
@@ -38073,8 +38076,8 @@ public class EntityHandler {
                 -1,
                 "items:poisondragonbolts",
                 true,
-                Config.S_WANT_EQUIPMENT_TAB,
-                Config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
+                config.S_WANT_EQUIPMENT_TAB,
+                config.S_WANT_EQUIPMENT_TAB ? 1001 : 0,
                 16711748,
                 8257536,
                 true,
@@ -38329,8 +38332,8 @@ public class EntityHandler {
                 "2 doses of magic potion",
                 "Drink",
                 216,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -38344,8 +38347,8 @@ public class EntityHandler {
                 "1 dose of magic potion",
                 "Drink",
                 144,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -38374,8 +38377,8 @@ public class EntityHandler {
                 "It looks dauntless",
                 "drink",
                 25,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -38389,8 +38392,8 @@ public class EntityHandler {
                 "It looks dauntless",
                 "drink",
                 25,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -38419,8 +38422,8 @@ public class EntityHandler {
                 "2 doses of ranging potion",
                 "Drink",
                 216,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -38434,8 +38437,8 @@ public class EntityHandler {
                 "1 dose of ranging potion",
                 "Drink",
                 144,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -38464,8 +38467,8 @@ public class EntityHandler {
                 "2 doses of magic potion",
                 "Drink",
                 216,
-                Config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 436 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:436" : "items:48",
                 false,
                 false,
                 0,
@@ -38479,8 +38482,8 @@ public class EntityHandler {
                 "1 dose of magic potion",
                 "Drink",
                 144,
-                Config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
-                Config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
+                config.S_WANT_CUSTOM_SPRITES ? 437 : 48,
+                config.S_WANT_CUSTOM_SPRITES ? "items:437" : "items:48",
                 false,
                 false,
                 0,
@@ -40148,7 +40151,7 @@ public class EntityHandler {
                 1589));
 
         // Custom certificate names
-        if (Config.S_WANT_BANK_NOTES && !Config.S_WANT_CERT_AS_NOTES) {
+        if (config.S_WANT_BANK_NOTES && !config.S_WANT_CERT_AS_NOTES) {
             for (int i : new int[] {1543, 1546, 1547, 1548, 1549, 1550, 1551, 1552}) {
                 items.get(i).name = items.get(i).getName() + " (market)";
             }
@@ -40180,14 +40183,14 @@ public class EntityHandler {
         items.get(636).spriteLocation = "items:504";
     }
 
-    private static void loadAnimationDefinitions() {
+    private void loadAnimationDefinitions() {
         animations.add(new AnimationDef("head1", "player", 1, 13, true, false, 0)); // 0
         animations.add(new AnimationDef("body1", "player", 2, 6, true, false, 0)); // 1
         animations.add(new AnimationDef("legs1", "player", 3, 15, true, false, 0)); // 2
         animations.add(new AnimationDef("fhead1", "player", 1, 13, true, false, 0)); // 3
         animations.add(new AnimationDef("fbody1", "player", 2, 10, true, false, 0)); // 4
         animations.add(new AnimationDef("head2", "player", 1, 13, true, false, 0)); // 5
-        if (Config.S_ALLOW_BEARDED_LADIES) {
+        if (config.S_ALLOW_BEARDED_LADIES) {
             animations.add(new AnimationDef("head3", "player", 1, 13, true, false, 0)); // 6
         } else {
             animations.add(new AnimationDef("head3", "player", 1, 5, true, false, 0)); // 6
@@ -40418,7 +40421,7 @@ public class EntityHandler {
          Add custom animation below.
         */
 
-        if (Config.S_WANT_CUSTOM_SPRITES) {
+        if (config.S_WANT_CUSTOM_SPRITES) {
             // Hatchets
             animations.add(
                     new AnimationDef("hatchet", "equipment", 16737817, 0, true, false, 0)); // 229 - bronze hatchet
@@ -41049,7 +41052,7 @@ public class EntityHandler {
         }
     }
 
-    private static void loadDoorDefinitions() {
+    private void loadDoorDefinitions() {
         int i = 0;
         doors.add(new DoorDef("Wall", "", "WalkTo", "Examine", 1, 0, 192, 2, 2, i++));
         doors.add(new DoorDef("Doorframe", "", "WalkTo", "Close", 0, 1, 192, 4, 4, i++));
@@ -41079,8 +41082,8 @@ public class EntityHandler {
         doors.add(new DoorDef(
                 "web",
                 "A spider's web",
-                Config.S_WANT_LEFTCLICK_WEBS ? "Slice" : "WalkTo",
-                Config.S_WANT_LEFTCLICK_WEBS ? "WalkTo" : "Examine",
+                config.S_WANT_LEFTCLICK_WEBS ? "Slice" : "WalkTo",
+                config.S_WANT_LEFTCLICK_WEBS ? "WalkTo" : "Examine",
                 1,
                 1,
                 192,
@@ -41357,7 +41360,7 @@ public class EntityHandler {
         doors.add(new DoorDef("Door", "The door is shut", "Open", "Examine", 1, 1, 192, 0, 0, i++));
     }
 
-    private static void loadGameObjectDefinitionsA() { // GOOD
+    private void loadGameObjectDefinitionsA() { // GOOD
         int i = 0;
         objects.add(new GameObjectDef("Tree", "A pointy tree", "Chop", "Examine", 1, 1, 1, 0, "tree2", i++));
         objects.add(new GameObjectDef("Tree", "A leafy tree", "Chop", "Examine", 1, 1, 1, 0, "tree", i++));
@@ -42100,7 +42103,7 @@ public class EntityHandler {
         objects.add(new GameObjectDef(
                 "Yew Tree", "A tough looking yew tree", "Chop", "Examine", 1, 2, 2, 0, "yewtree", i++));
         objects.add(new GameObjectDef(
-                Config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Magic Tree" : "Tree",
+                config.S_IMPROVED_ITEM_OBJECT_NAMES ? "Magic Tree" : "Tree",
                 "A magical tree",
                 "Chop",
                 "Examine",
@@ -42116,8 +42119,8 @@ public class EntityHandler {
         objects.add(new GameObjectDef(
                 "flax",
                 "A flax plant",
-                Config.S_BATCH_PROGRESSION ? "pick" : "WalkTo",
-                Config.S_BATCH_PROGRESSION ? "Examine" : "pick",
+                config.S_BATCH_PROGRESSION ? "pick" : "WalkTo",
+                config.S_BATCH_PROGRESSION ? "Examine" : "pick",
                 0,
                 1,
                 1,
@@ -42356,7 +42359,7 @@ public class EntityHandler {
                 "young spirit Tree", "Ancestor of the spirit tree", "talk to", "Examine", 1, 1, 1, 0, "tree2", i++));
     }
 
-    private static void loadGameObjectDefinitionsB() {
+    private void loadGameObjectDefinitionsB() {
         int i = objects.size();
         objects.add(new GameObjectDef(
                 "gate", "The gate is closed", "talk through", "Examine", 2, 1, 2, 0, "metalgateclosed", i++));
@@ -46901,7 +46904,12 @@ public class EntityHandler {
                 ++i)); // 1295
     }
 
-    public static void load(boolean loadMembers) {
+    /**
+     * The client's compiled-in definitions as a world with {@code config} has them. The client keeps them in statics,
+     * loaded once; here each world has its own, so worlds whose flags differ can be drawn side by side.
+     */
+    public EntityHandler(Config config, boolean loadMembers) {
+        this.config = config;
         // Each function should contain only 250 definitions,
         // otherwise they get too big to compile.
         loadNpcDefinitions1();
@@ -46916,7 +46924,7 @@ public class EntityHandler {
         loadElevationDefinitions();
         loadGameObjectDefinitionsA();
         loadGameObjectDefinitionsB();
-        if (!Config.S_WANT_CUSTOM_SPRITES) {
+        if (!config.S_WANT_CUSTOM_SPRITES) {
             for (ItemDef item : items) {
                 if (item.membersItem && !loadMembers) {
                     item.name = "Members object";
@@ -46932,7 +46940,7 @@ public class EntityHandler {
         }
     }
 
-    public static int storeModel(String name) {
+    public int storeModel(String name) {
         if (name.equalsIgnoreCase("na")) {
             return 0;
         }

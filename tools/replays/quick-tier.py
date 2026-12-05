@@ -5,7 +5,7 @@ Chooses the quick tier (docs/replay-checks.md §2): a subset of the full set's r
 code as the whole set does, for as little replay time as it can.
 
 - <exec dir>: rrec verify's -Drrec.coverage output, searched recursively: one JaCoCo .exec per recording, its path in
-  the .path beside it.
+  the .path beside it (gh-replays run --probes, fetched: its runs/).
 - <timing report>: a full run's rrec verify report (gh-replays fetch's report.txt), for each recording's time; a
   recording is its path from fastrsc-corpus/ on, wherever it was replayed.
 
@@ -78,6 +78,9 @@ def read_exec(path):
         else:
             raise ValueError(f'{path}: unknown block {block:#x} at {i - 1}')
     return units, names
+
+
+LIST_ROOT = '~/projects/openrsc/'
 
 
 def corpus_key(path):
@@ -190,11 +193,11 @@ def main():
         verdicts[t[p][1]] += 1
     print('  verdicts in the full run: ' + ', '.join(f'{k} {v}' for k, v in sorted(verdicts.items())))
     if a.out:
-        home = os.path.expanduser('~') + '/'
         with open(a.out, 'w') as f:
-            # Longest first: rrec verify starts them in this order, so the long ones do not end the run alone.
+            # Longest first: rrec verify starts them in this order, so the long ones do not end the run alone. Each as
+            # this machine's corpus directory holds it, wherever it was replayed.
             for p in sorted(picks, key=lambda p: (-t[p][0], p)):
-                f.write(p.replace(home, '~/') + '\n')
+                f.write(LIST_ROOT + corpus_key(p) + '\n')
 
 
 if __name__ == '__main__':

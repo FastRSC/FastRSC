@@ -1,6 +1,5 @@
 package openrsc.maprender.bake;
 
-import com.openrsc.client.entityhandling.EntityHandler;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -120,7 +119,7 @@ public final class SceneryAtlasBaker {
             var s = r.sprite();
             int[] p = positions.get(i);
             g.drawImage(s.image(), p[0], p[1], null);
-            var def = EntityHandler.getObjectDef(r.id());
+            var def = renderer.defs().getObjectDef(r.id());
             int tw;
             int th;
             if (r.dir() == 0 || r.dir() == 4) {

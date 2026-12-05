@@ -12,16 +12,19 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A crowd to draw cards of, as a file: its floor, the players, NPCs and ground items ({@code z} absolute), the camera
- * (else one fitted to the players), and the cards to draw of it, each an angle of the bake, a size and a zoom (else the
- * camera's, scaled to the card's height):
+ * (else one fitted to the players; its {@code y} else the ground's under it), and the cards to draw of it, each a
+ * {@link CardAngle}, a size and a zoom (else the camera's):
  *
  * <pre>
  * {"floor": 0, "camera": {"x": 0, "z": 0, "y": 0, "zoom": 0},
- *  "mobs": [{"kind": "PLAYER", "id": 0, "x": 0, "z": 0, "dir": 0, "look": "1,2,…|2,8,14,0", "inCombat": false}, …],
+ *  "mobs": [{"kind": "PLAYER", "id": 0, "x": 0, "z": 0, "dir": 0, "look": "1,2,…|2,8,14,0"}, …],
  *  "cards": [{"angle": "y0p45", "w": 480, "h": 252, "zoom": 9.5}, …]}
  * </pre>
  */
-public record CardScene(int floor, @Nullable CardCamera camera, List<CardComposer.Mob> mobs, List<Card> cards) {
+public record CardScene(int floor, @Nullable Camera camera, List<CardRender.Mob> mobs, List<Card> cards) {
+
+    /** The file's camera: {@code y} null for the ground's under it. */
+    public record Camera(double x, double z, @Nullable Double y, double zoom) {}
 
     public record Card(String angle, int w, int h, double zoom) {}
 
@@ -32,15 +35,15 @@ public record CardScene(int floor, @Nullable CardCamera camera, List<CardCompose
         }
         int floor = s.path("floor").asInt(0);
         JsonNode c = s.path("camera");
-        CardCamera camera = c.isObject()
-                ? new CardCamera(c.get("x").asDouble(), c.get("z").asDouble(), floor, c.path("y").asDouble(0),
-                        c.get("zoom").asDouble())
+        Camera camera = c.isObject()
+                ? new Camera(c.get("x").asDouble(), c.get("z").asDouble(),
+                        c.path("y").isNumber() ? c.get("y").asDouble() : null, c.get("zoom").asDouble())
                 : null;
-        List<CardComposer.Mob> mobs = new ArrayList<>();
+        List<CardRender.Mob> mobs = new ArrayList<>();
         for (JsonNode m : s.path("mobs")) {
-            mobs.add(new CardComposer.Mob(CardComposer.Kind.valueOf(m.get("kind").asString()), m.path("id").asInt(0),
+            mobs.add(new CardRender.Mob(CardRender.Kind.valueOf(m.get("kind").asString()), m.path("id").asInt(0),
                     m.get("x").asInt(), m.get("z").asInt(), m.path("dir").asInt(-1),
-                    m.path("look").isString() ? m.get("look").asString() : null, m.path("inCombat").asBoolean(false)));
+                    m.path("look").isString() ? m.get("look").asString() : null));
         }
         List<Card> cards = new ArrayList<>();
         for (JsonNode k : s.path("cards")) {
@@ -50,23 +53,30 @@ public record CardScene(int floor, @Nullable CardCamera camera, List<CardCompose
     }
 
     /** The players' tiles, {@code x, z} pairs floor-local. */
-    long[] players(int floorHeight) {
+    long[] players() {
         List<Long> out = new ArrayList<>();
-        for (CardComposer.Mob m : mobs) {
-            if (m.kind() == CardComposer.Kind.PLAYER && m.z() / floorHeight == floor) {
+        for (CardRender.Mob m : mobs) {
+            if (m.kind() == CardRender.Kind.PLAYER && m.z() / CardCamera.FLOOR_HEIGHT == floor) {
                 out.add((long) m.x());
-                out.add((long) (m.z() % floorHeight));
+                out.add((long) (m.z() % CardCamera.FLOOR_HEIGHT));
             }
         }
         return out.stream().mapToLong(Long::longValue).toArray();
     }
 
-    /** The scene's camera, or one fitted to its players at {@code angles} for a card {@code w} by {@code h}. */
-    CardCamera camera(CardBake bake, List<CardAngle> angles, int w, int h) {
+    /**
+     * The scene's camera, its zoom {@code zoom} where that is above 0, standing where {@code render} has the ground; or
+     * one fitted to its players at {@code angles} for {@code render}'s cards.
+     */
+    public CardCamera camera(CardRender render, List<CardAngle> angles, double zoom) {
+        CardCamera.StandHeight stand = (x, z) -> render.standAt(floor, x, z);
         if (camera != null) {
-            return camera;
+            double y = camera.y() != null
+                    ? camera.y()
+                    : stand.at((int) Math.floor(camera.x()), (int) Math.floor(camera.z()));
+            return new CardCamera(camera.x(), camera.z(), floor, y, zoom > 0 ? zoom : camera.zoom());
         }
-        long[] at = players(bake.floorHeight);
+        long[] at = players();
         double sx = 0;
         double sz = 0;
         for (int i = 0; i + 1 < at.length; i += 2) {
@@ -74,12 +84,8 @@ public record CardScene(int floor, @Nullable CardCamera camera, List<CardCompose
             sz += at[i + 1];
         }
         int n = Math.max(1, at.length / 2);
-        return CardCamera.ofCrowd(at, floor, sx / n, sz / n, angles, w, h, (x, z) -> {
-            try {
-                return bake.standAt(floor, x, z);
-            } catch (IOException e) {
-                throw new IllegalStateException(e);
-            }
-        });
+        CardCamera fitted =
+                CardCamera.ofCrowd(at, floor, sx / n, sz / n, angles, render.width(), render.height(), stand);
+        return zoom > 0 ? new CardCamera(fitted.x(), fitted.z(), floor, fitted.y(), zoom) : fitted;
     }
 }

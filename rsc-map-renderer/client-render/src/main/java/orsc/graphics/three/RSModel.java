@@ -1,6 +1,5 @@
 package orsc.graphics.three;
 
-import orsc.MiscFunctions;
 import orsc.buffers.RSBufferUtils;
 import orsc.util.FastMath;
 import orsc.util.GenUtil;
@@ -771,6 +770,17 @@ public final class RSModel {
         }
     }
 
+    /** Adds a vertex without looking for an equal one, as {@link Scene#drawSprite} needs. */
+    final int insertVertex2(int x, int y, int z) {
+        if (this.vertHead >= this.vertexCount2) {
+            return -1;
+        }
+        this.vertX[this.vertHead] = x;
+        this.vertY[this.vertHead] = y;
+        this.vertZ[this.vertHead] = z;
+        return this.vertHead++;
+    }
+
     public final int insertVertex(int x, int y, int z) {
         try {
 
@@ -899,16 +909,17 @@ public final class RSModel {
             int rotZ,
             int rotX,
             int zTop,
-            int orthoScale) {
+            int orthoScale,
+            Frustum frustum) {
         try {
 
             this.resetTransformCache((int) 7972);
-            if (this.minZ <= MiscFunctions.frustumMinX
-                    && this.maxZ >= MiscFunctions.frustumMaxX
-                    && this.minX <= MiscFunctions.frustumMinY
-                    && this.maxX >= MiscFunctions.frustumMaxY
-                    && this.minY <= MiscFunctions.frustumNearZ
-                    && this.maxY >= MiscFunctions.frustumFarZ) {
+            if (this.minZ <= frustum.minX
+                    && this.maxZ >= frustum.maxX
+                    && this.minX <= frustum.minY
+                    && this.maxX >= frustum.maxY
+                    && this.minY <= frustum.nearZ
+                    && this.maxY >= frustum.farZ) {
                 this.m_dc = true;
                 int xy_xy = 0;
                 if (var4 > -105) {

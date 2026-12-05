@@ -24,16 +24,6 @@ public record CardCamera(double x, double z, int floor, double y, double zoom) {
     static final double MARGIN = 3;
     static final double HEADROOM_UNITS = 2 * 128;
 
-    /** The look point's place on {@code angle}'s image plane: U, V (engine units). */
-    double[] uv(CardAngle angle, int botXTiles) {
-        double x3 = botXTiles * 128.0 - x * 128;
-        double z3 = z * 128;
-        return new double[] {
-            x3 * angle.cosYaw() - z3 * angle.sinYaw(),
-            -x3 * angle.sinPitch() * angle.sinYaw() + y * angle.cosPitch() - z3 * angle.sinPitch() * angle.cosYaw()
-        };
-    }
-
     /**
      * The 3D map's own camera for this view at {@code angle}: the point on the ground's level 0 it looks at, {@code x,
      * z} tiles as its URL names them, and its zoom, for a view {@code h} px high of the same pixels as a card {@code

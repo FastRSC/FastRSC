@@ -28,20 +28,20 @@ public final class DoorLibExporter {
 
     /** Rebakes only the door library: {@code DoorLibExporter [outDir] [clientCacheDir]}. */
     public static void main(String[] args) throws Exception {
-        WorldRenderer.configureCache(args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache");
+        var defs = WorldRenderer.defs(args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache");
         var conf = ServerConf.resolve();
         List<BoundaryLocs.Loc> boundaries = BoundaryLocs.load(conf.locs().resolve("BoundaryLocs.json"));
-        export(boundaries, new File(args.length > 0 ? args[0] : "/tmp/doorlib"), System.out::println);
+        export(defs, boundaries, new File(args.length > 0 ? args[0] : "/tmp/doorlib"), System.out::println);
     }
 
     /**
-     * Reads the client defs, so {@link WorldRenderer#configureCache} must have run first.
-     * {@code boundaries} is not read.
+     * Writes {@code defs}' doors. {@code boundaries} is not read.
      */
-    public static void export(List<BoundaryLocs.Loc> boundaries, File outDir, Consumer<String> log) throws IOException {
-        List<DoorDefJson> defs = new ArrayList<>();
-        for (int id = 0; id < EntityHandler.doorCount(); id++) {
-            DoorDef d = EntityHandler.getDoorDef(id);
+    public static void export(EntityHandler defs, List<BoundaryLocs.Loc> boundaries, File outDir, Consumer<String> log)
+            throws IOException {
+        List<DoorDefJson> doors = new ArrayList<>();
+        for (int id = 0; id < defs.doorCount(); id++) {
+            DoorDef d = defs.getDoorDef(id);
             if (d == null) {
                 continue;
             }
@@ -50,7 +50,7 @@ public final class DoorLibExporter {
             if (cmd2 != null && cmd2.equalsIgnoreCase("Examine")) {
                 cmd2 = null;
             }
-            defs.add(new DoorDefJson(
+            doors.add(new DoorDefJson(
                     id,
                     d.getWallObjectHeight(),
                     d.getModelVar2(),
@@ -60,8 +60,8 @@ public final class DoorLibExporter {
                     BakeJson.menuCmd(cmd2),
                     d.getName()));
         }
-        BakeJson.MAPPER.writeValue(new File(outDir, "doorlib.json"), new DoorLib(defs));
-        log.accept("door library: " + defs.size() + " defs");
+        BakeJson.MAPPER.writeValue(new File(outDir, "doorlib.json"), new DoorLib(doors));
+        log.accept("door library: " + doors.size() + " defs");
     }
 
     private DoorLibExporter() {}

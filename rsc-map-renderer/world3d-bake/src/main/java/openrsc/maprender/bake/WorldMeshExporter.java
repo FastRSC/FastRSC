@@ -217,7 +217,7 @@ public final class WorldMeshExporter {
         LandscapeSectorProvider provider = new LandscapeSectorProvider(landscape);
         provider.stripBoundaries(boundaries);
         r.setSectorProvider(provider);
-        ObjectLibExporter.registerAnimModels();
+        ObjectLibExporter.registerAnimModels(r.defs());
         r.loadModels();
         int textures = r.dumpTextures(new File(outDir, "tex"));
         IntFunction<BufferedImage> textureImages =
@@ -227,11 +227,11 @@ public final class WorldMeshExporter {
 
         r.loadRegion(51 * 48 + 23, 50 * 48 + 23, 0);
         ObjectLibExporter.export(r, outDir, log);
-        DoorLibExporter.export(boundaries, outDir, log);
-        NpcSpriteAtlasBaker.export(outDir, log);
-        ItemSpriteAtlasBaker.export(outDir, log);
+        DoorLibExporter.export(r.defs(), boundaries, outDir, log);
+        NpcSpriteAtlasBaker.export(r.defs(), outDir, log);
+        ItemSpriteAtlasBaker.export(r.defs(), outDir, log);
         FontAtlasBaker.export(cacheDir, outDir, log);
-        PlayerLayerAtlasBaker.export(cacheDir, new File(outDir, "player-layers").toPath(), log);
+        PlayerLayerAtlasBaker.export(r.defs(), new File(outDir, "player-layers").toPath(), log);
 
         List<Cell> manifestCells = new ArrayList<>();
         List<Bundle> bundles = new ArrayList<>();

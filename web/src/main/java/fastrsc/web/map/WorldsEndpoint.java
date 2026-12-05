@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
  *       realm's land at random ({@link RealmShot}); {@code players} where that world's players stand that the public
  *       map shows inside it, z absolute (floor {@code z / floorHeight}); {@code count} the public's count over the
  *       realm's live worlds, as {@code /api/worlds} gives each (null while none is live); {@code frame} the realm's 3D
- *       card's frame of now ({@link RealmCard3d}), null while it has no card bake.
+ *       card's frame of now ({@link RealmCard3d}), null while it has no 3D card.
  *       A realm's answer is made at most once a game tick (the realm's worlds' shortest, {@link
  *       #DEFAULT_TICK_MS} while none says) for every caller, and kept by no browser ({@code no-store}): a browser that
  *       may keep it makes each request for it wait for the one still loading it. A shared cache keeps it {@link

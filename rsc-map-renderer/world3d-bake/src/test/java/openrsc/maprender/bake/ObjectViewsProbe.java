@@ -1,6 +1,5 @@
 package openrsc.maprender.bake;
 
-import com.openrsc.client.entityhandling.EntityHandler;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -8,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import openrsc.bot.render.ObjectSpriteRenderer;
-import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -24,14 +22,13 @@ class ObjectViewsProbe {
     @Timeout(value = 30, unit = TimeUnit.MINUTES)
     void bakeCandidates() throws Exception {
         String cache = ServerConf.clientCache().toString();
-        WorldRenderer.configureCache(cache);
         ObjectSpriteRenderer r = new ObjectSpriteRenderer(cache);
         File out = new File("target/reports/object-views");
         out.mkdirs();
         List<Integer> ids = ObjectPreviewBaker.objectsWithModels(r);
         StringBuilder sb = new StringBuilder("[\n");
         for (int i = 0; i < ids.size(); i++) {
-            var def = EntityHandler.getObjectDef(ids.get(i));
+            var def = r.defs().getObjectDef(ids.get(i));
             sb.append(String.format(
                     "{\"id\": %d, \"model\": %d, \"w\": %d, \"h\": %d, \"name\": \"%s\"}%s%n",
                     def.id,

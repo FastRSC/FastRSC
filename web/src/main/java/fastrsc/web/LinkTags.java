@@ -29,7 +29,7 @@ import org.springframework.web.util.UriUtils;
  * </ul>
  *
  * Every URL is absolute, on {@code site.public_url}, else on the request's own scheme and host. The image is {@link
- * RealmCard3d}'s where the realm has a card bake, else {@link RealmCard}'s, with a query that changes every {@link
+ * RealmCard3d}'s where the realm has a 3D card, else {@link RealmCard}'s, with a query that changes every {@link
  * #IMAGE_BUCKET_MS} so a preview's cache moves on with it.
  */
 final class LinkTags {

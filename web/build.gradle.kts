@@ -15,6 +15,8 @@ java {
 
 dependencies {
     implementation(project(":backbone"))
+    // The realm conf's client flags, as the server reads them, for the cards' client definitions (CardRender).
+    implementation(project(":world"))
     // The map's libraries, without the BOM they enforce on themselves: here the BOM only recommends, so that it moves
     // none of backbone's versions (below).
     for (library in listOf("openrsc.bot:live-map", "openrsc.bot:map-bake")) {
@@ -27,6 +29,7 @@ dependencies {
     runtimeOnly(map.logback.classic)
 
     testImplementation(testFixtures(project(":backbone")))
+    testImplementation(project(":test-inputs"))
     // The launcher's sign-in, run against the website (LauncherSignInTest).
     testImplementation(project(":launcher"))
     // The live map's stream client on a fake socket, a viewer of the map's tests.
@@ -55,11 +58,12 @@ dependencies {
     }
 }
 
-// The map's logging is logback's; backbone's no-op binding would take SLF4J's lines instead. The map only serves bakes
-// made ahead of time (map-bake): the libraries that bake them, and the bot's navigation, stay out of what it runs on.
+// The map's logging is logback's; backbone's no-op binding would take SLF4J's lines instead. The map serves bakes made
+// ahead of time (map-bake), and the cards draw with the client's renderer (client-render, world3d-bake's RealmScene):
+// the 2D map's baker and the bot's navigation stay out of what it runs on.
 configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath") }.configureEach {
     exclude(group = "org.slf4j", module = "slf4j-nop")
-    for (bakeOnly in listOf("world3d-bake", "map2d", "client-render", "nav")) {
+    for (bakeOnly in listOf("map2d", "nav")) {
         exclude(group = "openrsc.bot", module = bakeOnly)
     }
 }
@@ -125,6 +129,15 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing", "-parameters"))
 }
 
+/** CardGoldenTest's `-Dfastrsc.web.clientCache`: the client's own cache, in the checkout. */
+abstract class ClientCache : CommandLineArgumentProvider {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val dir: DirectoryProperty
+
+    override fun asArguments() = listOf("-Dfastrsc.web.clientCache=" + dir.get().asFile.absolutePath)
+}
+
 /** GoldenFramesTest's `-Dfastrsc.web.feedWireGolden`: the page decoder's golden file, in the checkout. */
 abstract class FeedWireGolden : CommandLineArgumentProvider {
     @get:InputFile
@@ -147,6 +160,9 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     jvmArgumentProviders.add(objects.newInstance<FeedWireGolden>().apply {
         file = renderer.resolve("live-map-web/src/feedWire.golden.json")
+    })
+    jvmArgumentProviders.add(objects.newInstance<ClientCache>().apply {
+        dir = rootDir.resolve("clients/openrsc/Client_Base/Cache")
     })
 }
 
@@ -171,10 +187,10 @@ tasks.register<Test>("mapBench") {
     outputs.upToDateWhen { false }
 }
 
-// The realm cards' compositor by hand (fastrsc.web.map.card3d.CardTool): --args="bench|frame|fixture …";
-// -PcardTool.jfr=<file> records it under JFR's profile settings.
+// The realm cards by hand (fastrsc.web.map.card3d.CardTool): --args="bench|frame|cards …"; -PcardTool.jfr=<file>
+// records it under JFR's profile settings.
 tasks.register<JavaExec>("cardTool") {
-    description = "The realm cards' compositor by hand: a bench to profile, one frame, the golden fixture (CardTool)."
+    description = "The realm cards by hand: a bench to profile, one frame, the golden images (CardTool)."
     group = "application"
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "fastrsc.web.map.card3d.CardTool"

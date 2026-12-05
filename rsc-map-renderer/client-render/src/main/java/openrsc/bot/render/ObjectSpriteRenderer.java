@@ -99,8 +99,9 @@ public final class ObjectSpriteRenderer {
         r.removeLandscape();
     }
 
-    public static GameObjectDef objectDef(int id) {
-        return EntityHandler.getObjectDef(id);
+    /** The definitions this draws with. */
+    public EntityHandler defs() {
+        return r.defs();
     }
 
     /** Whether object {@code id} has a model to render. */
@@ -140,7 +141,7 @@ public final class ObjectSpriteRenderer {
         }
         m.setScale256(256, ySquash, 256);
         try {
-            GameObjectDef def = EntityHandler.getObjectDef(id);
+            GameObjectDef def = r.defs().getObjectDef(id);
             int xSize;
             int zSize;
             if (direction == 0 || direction == 4) {

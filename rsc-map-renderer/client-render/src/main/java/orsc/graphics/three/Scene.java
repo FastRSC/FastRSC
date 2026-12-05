@@ -24,6 +24,11 @@ public final class Scene {
     /** Orthographic world→screen scale (8.8 fixed point); 0 = perspective. */
     public int orthoScale = 0;
 
+    /** This scene's view volume in world space, which {@link RSModel#rotate1024} culls whole models against. */
+    final Frustum frustum = new Frustum();
+    /** The stamp of the next texture made ready, for evicting the least recently used. */
+    private long textureStamp;
+
     private final int rot1024_zTop = 5;
     public int fogSmoothingStartDistance = 10;
     public int fogZFalloff = 20;
@@ -363,6 +368,36 @@ public final class Scene {
         }
     }
 
+    /**
+     * Adds a sprite standing at {@code x, y, z} (its feet), {@code width} by {@code height} world units: the scene
+     * sorts it among the models and has {@link GraphicsController#drawEntity} paint it with {@code id}. Upstream's
+     * {@code Scene.drawSprite} without its unused arguments.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/graphics/three/Scene.java#L2532">Scene.drawSprite</a>
+     */
+    public final int drawSprite(int id, int z, int tag, int x, int y, int width, int height) {
+        this.m_gb[this.m_n] = id;
+        this.m_ob[this.m_n] = width;
+        this.m_Eb[this.m_n] = height;
+        this.m_Q[this.m_n] = 0;
+        int foot = this.m_T.insertVertex2(x, y, z);
+        int head = this.m_T.insertVertex2(x, y - height, z);
+        this.m_T.insertFace(2, new int[] {foot, head}, 0, 0, false);
+        this.m_T.facePickIndex[this.m_n] = tag;
+        this.m_T.m_zb[this.m_n++] = 0;
+        return this.m_n - 1;
+    }
+
+    /** How many sprites {@link #drawSprite} has added since they were last reduced. */
+    public final int spriteCount() {
+        return this.m_n;
+    }
+
+    /** A sprite's {@code size} in world units on screen at {@code depth}: by the scale alone in ortho. */
+    private int spriteSize(int size, int depth) {
+        return this.orthoScale != 0 ? (size * this.orthoScale) >> 8 : (size << this.rot1024_vp_src) / depth;
+    }
+
     private void resetMTVertHead() {
         try {
 
@@ -585,28 +620,28 @@ public final class Scene {
                 y = var10;
             }
 
-            if (x > MiscFunctions.frustumMinX) {
-                MiscFunctions.frustumMinX = x;
+            if (x > this.frustum.minX) {
+                this.frustum.minX = x;
             }
 
-            if (z < MiscFunctions.frustumFarZ) {
-                MiscFunctions.frustumFarZ = z;
+            if (z < this.frustum.farZ) {
+                this.frustum.farZ = z;
             }
 
-            if (y > MiscFunctions.frustumMinY) {
-                MiscFunctions.frustumMinY = y;
+            if (y > this.frustum.minY) {
+                this.frustum.minY = y;
             }
 
-            if (z > MiscFunctions.frustumNearZ) {
-                MiscFunctions.frustumNearZ = z;
+            if (z > this.frustum.nearZ) {
+                this.frustum.nearZ = z;
             }
 
-            if (x < MiscFunctions.frustumMaxX) {
-                MiscFunctions.frustumMaxX = x;
+            if (x < this.frustum.maxX) {
+                this.frustum.maxX = x;
             }
 
-            if (y < MiscFunctions.frustumMaxY) {
-                MiscFunctions.frustumMaxY = y;
+            if (y < this.frustum.maxY) {
+                this.frustum.maxY = y;
             }
 
         } catch (RuntimeException var11) {
@@ -622,7 +657,7 @@ public final class Scene {
             this.resourceDatabase = new int[var4][];
             this.m_i = new int[var3][];
             this.m_S = new boolean[var4];
-            MiscFunctions.world_s_e = (long) var1;
+            this.textureStamp = var1;
             this.m_cb = var4;
             this.m_Hb = new int[var4];
             this.m_ec = new int[var2][];
@@ -2101,6 +2136,23 @@ public final class Scene {
                         var28 = var20 >> 4;
                         var29 = var23 >> 4;
                         var30 = var26 >> 4;
+
+                        if (this.orthoScale != 0) {
+                            // In ortho a face's plane is affine on screen: u and v change linearly and the divisor not
+                            // at all. The
+                            // perspective terms above with the depth over the focal length read as world units a pixel,
+                            // 256 / scale,
+                            // and the terms without the depth dropped.
+                            var20 = (int) (((long) var17 << 24) / this.orthoScale);
+                            var21 = (int) (-((long) var16 << 20) / this.orthoScale);
+                            var23 = (int) (((long) var14 << 24) / this.orthoScale);
+                            var24 = (int) (-((long) var13 << 20) / this.orthoScale);
+                            var26 = 0;
+                            var27 = 0;
+                            var28 = var20 >> 4;
+                            var29 = var23 >> 4;
+                            var30 = 0;
+                        }
                         var31 = this.m_Xb - this.m_Nb;
                         var32 = this.m_vb;
                         var33 = var32 * this.m_Xb + this.m_Zb;
@@ -2282,6 +2334,23 @@ public final class Scene {
                         var28 = var20 >> 4;
                         var29 = var23 >> 4;
                         var30 = var26 >> 4;
+
+                        if (this.orthoScale != 0) {
+                            // In ortho a face's plane is affine on screen: u and v change linearly and the divisor not
+                            // at all. The
+                            // perspective terms above with the depth over the focal length read as world units a pixel,
+                            // 256 / scale,
+                            // and the terms without the depth dropped.
+                            var20 = (int) (((long) var17 << 23) / this.orthoScale);
+                            var21 = (int) (-((long) var16 << 19) / this.orthoScale);
+                            var23 = (int) (((long) var14 << 23) / this.orthoScale);
+                            var24 = (int) (-((long) var13 << 19) / this.orthoScale);
+                            var26 = 0;
+                            var27 = 0;
+                            var28 = var20 >> 4;
+                            var29 = var23 >> 4;
+                            var30 = 0;
+                        }
                         var31 = this.m_Xb - this.m_Nb;
                         var32 = this.m_vb;
                         var33 = var32 * this.m_Xb + this.m_Zb;
@@ -2610,7 +2679,7 @@ public final class Scene {
             }
 
             if (var1 >= 0) {
-                this.m_D[var1] = (long) MiscFunctions.world_s_e++;
+                this.m_D[var1] = this.textureStamp++;
                 if (this.resourceDatabase[var1] == null) {
                     int var3;
                     int var5;
@@ -2748,27 +2817,41 @@ public final class Scene {
 
             this.m_f = this.graphics.interlace;
             int var7 = (this.m_A * this.fogLandscapeDistance) >> this.rot1024_vp_src;
-            MiscFunctions.frustumFarZ = 0;
-            MiscFunctions.frustumNearZ = 0;
-            MiscFunctions.frustumMaxX = 0;
-            MiscFunctions.frustumMinX = 0;
+            this.frustum.farZ = 0;
+            this.frustum.nearZ = 0;
+            this.frustum.maxX = 0;
+            this.frustum.minX = 0;
             int var8 = (this.fogLandscapeDistance * this.m_wb) >> this.rot1024_vp_src;
-            MiscFunctions.frustumMinY = 0;
-            MiscFunctions.frustumMaxY = 0;
-            this.setFrustum(this.fogLandscapeDistance, -var7, -var8);
-            this.setFrustum(this.fogLandscapeDistance, -var7, var8);
-            this.setFrustum(this.fogLandscapeDistance, var7, -var8);
-            this.setFrustum(this.fogLandscapeDistance, var7, var8);
-            this.setFrustum(0, -this.m_A, -this.m_wb);
-            this.setFrustum(0, -this.m_A, this.m_wb);
-            this.setFrustum(0, this.m_A, -this.m_wb);
-            this.setFrustum(0, this.m_A, this.m_wb);
-            MiscFunctions.frustumNearZ += this.rot1024_off_y;
-            MiscFunctions.frustumMinX += this.rot1024_off_z;
-            MiscFunctions.frustumFarZ += this.rot1024_off_y;
-            MiscFunctions.frustumMaxY += this.rot1024_off_x;
-            MiscFunctions.frustumMaxX += this.rot1024_off_z;
-            MiscFunctions.frustumMinY += this.rot1024_off_x;
+            this.frustum.minY = 0;
+            this.frustum.maxY = 0;
+            if (this.orthoScale != 0) {
+                // The view is a box: the screen's half-size in world units at every depth.
+                int halfW = ((this.m_A << 8) + this.orthoScale - 1) / this.orthoScale;
+                int halfH = ((this.m_wb << 8) + this.orthoScale - 1) / this.orthoScale;
+                this.setFrustum(this.fogLandscapeDistance, -halfW, -halfH);
+                this.setFrustum(this.fogLandscapeDistance, -halfW, halfH);
+                this.setFrustum(this.fogLandscapeDistance, halfW, -halfH);
+                this.setFrustum(this.fogLandscapeDistance, halfW, halfH);
+                this.setFrustum(0, -halfW, -halfH);
+                this.setFrustum(0, -halfW, halfH);
+                this.setFrustum(0, halfW, -halfH);
+                this.setFrustum(0, halfW, halfH);
+            } else {
+                this.setFrustum(this.fogLandscapeDistance, -var7, -var8);
+                this.setFrustum(this.fogLandscapeDistance, -var7, var8);
+                this.setFrustum(this.fogLandscapeDistance, var7, -var8);
+                this.setFrustum(this.fogLandscapeDistance, var7, var8);
+                this.setFrustum(0, -this.m_A, -this.m_wb);
+                this.setFrustum(0, -this.m_A, this.m_wb);
+                this.setFrustum(0, this.m_A, -this.m_wb);
+                this.setFrustum(0, this.m_A, this.m_wb);
+            }
+            this.frustum.nearZ += this.rot1024_off_y;
+            this.frustum.minX += this.rot1024_off_z;
+            this.frustum.farZ += this.rot1024_off_y;
+            this.frustum.maxY += this.rot1024_off_x;
+            this.frustum.maxX += this.rot1024_off_z;
+            this.frustum.minY += this.rot1024_off_x;
             this.models[this.modelCount] = this.m_T;
             this.m_T.m_Yb = 2;
 
@@ -2784,7 +2867,8 @@ public final class Scene {
                         this.cameraProjZ,
                         this.cameraProjX,
                         this.rot1024_zTop,
-                        this.orthoScale);
+                        this.orthoScale,
+                        this.frustum);
             }
 
             this.models[this.modelCount].rotate1024(
@@ -2797,7 +2881,8 @@ public final class Scene {
                     this.cameraProjZ,
                     this.cameraProjX,
                     this.rot1024_zTop,
-                    this.orthoScale);
+                    this.orthoScale,
+                    this.frustum);
             this.m_zb = 0;
 
             RSModel var2;
@@ -2905,8 +2990,8 @@ public final class Scene {
                     var12 = var2.vertexParam2[var10];
                     var13 = var2.vertZRot[var10];
                     if (this.rot1024_zTop < var13 && var13 < this.fogEntityDistance) {
-                        var14 = (this.m_ob[var3] << this.rot1024_vp_src) / var13;
-                        var15 = (this.m_Eb[var3] << this.rot1024_vp_src) / var13;
+                        var14 = this.spriteSize(this.m_ob[var3], var13);
+                        var15 = this.spriteSize(this.m_Eb[var3], var13);
                         if (this.m_A >= var26 - var14 / 2
                                 && -this.m_A <= var26 + var14 / 2
                                 && var12 - var15 <= this.m_wb
@@ -2939,8 +3024,8 @@ public final class Scene {
                         var13 = var2.vertexParam6[var12];
                         var14 = var2.vertexParam2[var12];
                         var15 = var2.vertZRot[var12];
-                        var28 = (this.m_ob[var3] << this.rot1024_vp_src) / var15;
-                        var17 = (this.m_Eb[var3] << this.rot1024_vp_src) / var15;
+                        var28 = this.spriteSize(this.m_ob[var3], var15);
+                        var17 = this.spriteSize(this.m_Eb[var3], var15);
                         int var29 = var14 - var2.vertexParam2[var11[1]];
                         var19 = var29 * (var2.vertexParam6[var11[1]] - var13) / var17;
                         var19 = var2.vertexParam6[var11[1]] - var13;
@@ -2952,7 +3037,7 @@ public final class Scene {
                                 var21,
                                 var28,
                                 var17,
-                                (256 << this.rot1024_vp_src) / var15,
+                                this.spriteSize(256, var15),
                                 var19);
                         if (this.m_K && this.m_db > this.m_cc) {
                             var20 += (this.m_Q[var3] << this.rot1024_vp_src) / var15;

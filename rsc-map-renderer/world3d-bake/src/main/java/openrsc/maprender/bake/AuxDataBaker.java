@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
-import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.DataViews;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
@@ -32,8 +31,6 @@ public final class AuxDataBaker {
 
     public static void export(String clientCacheDir, Path siteRoot, Consumer<String> log, WorldProfile world)
             throws Exception {
-        WorldRenderer.configureCache(clientCacheDir);
-
         var conf = ServerConf.resolve();
 
         List<SceneryLocs.Loc> scenery = new ArrayList<>();

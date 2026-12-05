@@ -4,14 +4,7 @@ import orsc.util.GenUtil;
 
 public final class MiscFunctions {
 
-    public static int frustumNearZ;
-    public static int frustumMinY;
     public static int[] class14_s_d = new int[256];
-    public static int frustumMinX;
-    public static int frustumFarZ;
-    public static int frustumMaxY;
-    public static int frustumMaxX;
-    public static long world_s_e = 0L;
     private static byte[] class14_s_e = new byte[64];
     private static long[] gameModeWhat_s_h = new long[256];
 

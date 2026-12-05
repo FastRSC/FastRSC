@@ -1,6 +1,7 @@
 package openrsc.bot.render;
 
 import com.openrsc.client.entityhandling.EntityHandler;
+import com.openrsc.client.entityhandling.defs.GameObjectDef;
 import com.openrsc.client.model.Sprite;
 import com.openrsc.data.DataFileDecrypter;
 import com.openrsc.data.DataOperations;
@@ -14,20 +15,21 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import orsc.Config;
 import orsc.graphics.three.RSModel;
 import orsc.graphics.three.Scene;
 import orsc.graphics.three.SectorProvider;
 import orsc.graphics.three.World;
-import orsc.graphics.two.GraphicsController;
 import orsc.graphics.two.HeadlessSurface;
 
 /**
  * Headless driver for the ported OpenRSC software renderer.
  *
- * <p>Builds a {@link GraphicsController} pixel buffer (no AWT/applet), a
+ * <p>Builds a {@code GraphicsController} pixel buffer (no AWT/applet), a
  * {@link Scene}, and a {@link World}, loads a 96×96 landscape region from the
  * {@code Authentic_Landscape.orsc} cache, points a camera at it, rasterizes,
  * and exposes the result as a {@link BufferedImage}.
@@ -45,9 +47,20 @@ public final class WorldRenderer {
     /** Sprite-archive base index of the ground/wall texture sprites. */
     private static final int SPRITE_TEXTURE = 3225;
 
-    private final GraphicsController surface;
+    private final EntityHandler defs;
+    private final HeadlessSurface surface;
+    private final EntitySprites sprites;
     private final Scene scene;
     private final World world;
+    /** The image's size, and the surface row its first row is. */
+    private final int width;
+
+    private final int height;
+    private final int top;
+    /** What a pixel nothing drew is filled with; {@link #SENTINEL} keeps it. */
+    private int background = SENTINEL;
+    /** The {@code groundItemVar} of the scenery placed on each tile, by {@link #tileKey}: what items there stand on. */
+    private final Map<Integer, Integer> itemHeights = new HashMap<>();
 
     /** When true, fill sentinel hairlines left by the ortho texturer (see render). */
     private boolean inpaint = true;
@@ -62,14 +75,12 @@ public final class WorldRenderer {
     /** Projection scale (focal numerator, {@code m_A}); larger = region fills more pixels. */
     private int projScale;
 
-    private static boolean defsLoaded;
-
     /**
-     * Point the client at a cache directory and load its compiled-in defs, exactly once per JVM.
+     * The client's view of a world drawn from the cache at {@code cacheDir}: its custom sprites from the cache.
      *
      * <p>{@code S_WANT_CUSTOM_SPRITES} is derived from whether {@code video/Custom_Sprites.osar} is
-     * present, NOT from the world's {@code custom_sprites} setting, and this MUST happen before
-     * {@link EntityHandler#load}. Two reasons, and the second is a correctness trap:
+     * present, NOT from the world's {@code custom_sprites} setting, and it must be set before the
+     * definitions are made from it. Two reasons, and the second is a correctness trap:
      *
      * <ol>
      *   <li><b>HD art is wanted on every world</b>, authentic included — the custom pack replaces all
@@ -92,14 +103,11 @@ public final class WorldRenderer {
      * sprite path for the npc/item/player atlases at all (those bakers throw without the {@code
      * .osar}). See {@code WorldProfile.customSprites()}.
      *
-     * <p>Callers that load defs without building a renderer (the atlas bakers) must come through here
-     * too, or whichever runs first pins the wrong table for the whole JVM.
-     *
      * @param cacheDir directory containing {@code video/Authentic_Landscape.orsc},
      *     {@code video/Authentic_Sprites.orsc} and {@code video/Custom_Sprites.osar}
      */
-    public static synchronized void configureCache(String cacheDir) {
-        Config.F_CACHE_DIR = cacheDir;
+    public static Config cacheConfig(String cacheDir) {
+        Config config = new Config(cacheDir);
         boolean customPack = new File(cacheDir, "video" + File.separator + "Custom_Sprites.osar").exists();
         if (!customPack) {
             // Not fatal here (a terrain-only bake still works), but never let it be silent: the atlas
@@ -110,33 +118,44 @@ public final class WorldRenderer {
                     + " npcs referencing higher ids (Ironman, Bunny, Duck, Gaia, ...) will render as heads,"
                     + " and the npc/item/player atlas bakes will fail.");
         }
-        Config.S_WANT_CUSTOM_SPRITES = customPack;
-        Config.S_WANT_CUSTOM_LANDSCAPE = false;
+        config.S_WANT_CUSTOM_SPRITES = customPack;
+        return config;
+    }
 
-        // EntityHandler holds all tile/elevation/door/object defs as compiled-in
-        // tables (no cache file); load once per JVM. Tolerate a load that happened
-        // outside this seam — EntityHandler throws rather than no-ops on a re-load.
-        if (!defsLoaded) {
-            try {
-                EntityHandler.load(false);
-            } catch (RuntimeException alreadyLoaded) {
-                // defs already loaded by another entry point
-            }
-            defsLoaded = true;
-        }
+    /** The client's definitions as {@link #cacheConfig} has them, for code that reads them without a renderer. */
+    public static EntityHandler defs(String cacheDir) {
+        return new EntityHandler(cacheConfig(cacheDir), false);
     }
 
     /**
+     * A renderer of the client's 2 by 2 sector window, with {@link #defs(String)}.
+     *
      * @param cacheDir directory containing {@code video/Authentic_Landscape.orsc}
      *     and {@code video/Authentic_Sprites.orsc}
      */
     public WorldRenderer(String cacheDir, int width, int height) {
-        configureCache(cacheDir);
+        this(defs(cacheDir), width, height, 2);
+    }
 
+    /**
+     * A renderer of {@code width} by {@code height} pixels drawing {@code defs}' world, which loads {@code span} by
+     * {@code span} sectors at a time (the client's own loads 2 by 2). Renderers may share {@code defs}.
+     */
+    public WorldRenderer(EntityHandler defs, int width, int height, int span) {
+        this.defs = defs;
+        this.width = width;
+        this.height = height;
+        // The rasteriser fills the rows from the centre's less half the surface's height up to the one before the
+        // centre's plus half, leaving the last unfilled: the surface is a row or two taller than the image, which is
+        // the rows between its first and its last, its centre the surface's.
+        this.top = height % 2 == 0 ? 1 : 2;
         // spriteCount 4501 mirrors the stock client's sprite-archive sizing.
-        this.surface = new HeadlessSurface(width, height, 4501);
-        this.scene = new Scene(this.surface, 25000, 50000, 1000);
-        this.world = new World(this.scene, this.surface);
+        this.surface = new HeadlessSurface(defs.config, width, 2 * (height / 2 + this.top), 4501);
+        this.sprites = new EntitySprites(defs);
+        this.surface.setEntityPainter(this.sprites);
+        // The client's capacities for its 2 by 2 sectors, in proportion to the sectors held.
+        this.scene = new Scene(this.surface, 25000 * span * span / 4, 50000 * span * span / 4, SPRITES);
+        this.world = new World(this.scene, this.surface, defs, span);
 
         // Viewport / projection setup (mirrors mudclient.setMidpoints with the
         // in-game projection scale m_qd = 64). Allocates the scanline buffer and
@@ -187,7 +206,7 @@ public final class WorldRenderer {
      * colour through {@code Scene.resourceToColor} against these textures.
      */
     private void loadTexturesAuthentic() {
-        int count = EntityHandler.textureCount();
+        int count = defs.textureCount();
         // Sizes the scene's texture-cache arrays (resourceDatabase, m_ec, m_i, ...).
         scene.setFrustum(0, 11, 7, count);
 
@@ -295,7 +314,7 @@ public final class WorldRenderer {
      * a value like 64 silently becomes {@code >>0} = no perspective division).
      */
     private void applyProjection() {
-        int halfW = surface.width2 / 2;
+        int halfW = width / 2;
         int halfH = surface.height2 / 2;
         scene.setMidpoints(halfH, true, surface.width2, projScale, halfH, projShift, halfW);
     }
@@ -335,12 +354,13 @@ public final class WorldRenderer {
      *     overhead-map attempt. Keep off for live-fidelity sprites.
      */
     public void loadModels(boolean doubleSided) {
-        byte[] archive = unpackArchive(Config.F_CACHE_DIR + File.separator + "video" + File.separator + "models.orsc");
-        int count = EntityHandler.getModelCount();
+        byte[] archive =
+                unpackArchive(defs.config.cacheDir + File.separator + "video" + File.separator + "models.orsc");
+        int count = defs.getModelCount();
         RSModel[] cache = new RSModel[count];
         int loaded = 0;
         for (int j = 0; j < count; j++) {
-            int offset = DataOperations.getDataFileOffset(EntityHandler.getModelName(j) + ".ob3", archive);
+            int offset = DataOperations.getDataFileOffset(defs.getModelName(j) + ".ob3", archive);
             if (offset == 0) {
                 cache[j] = new RSModel(1, 1);
             } else {
@@ -362,6 +382,12 @@ public final class WorldRenderer {
      * {@link #removeLandscape} for isolated transparent-background sprites.
      */
     public RSModel placeObjectClient(int id, int localX, int localZ, int direction) {
+        GameObjectDef def = defs.getObjectDef(id);
+        if (def != null) {
+            // An item lies on the first object placed at its tile, as the client finds it (PacketHandler.java:2848 at
+            // 273e630b6).
+            itemHeights.putIfAbsent(tileKey(localX, localZ), def.getGroundItemVar());
+        }
         return world.placeObjectClient(id, localX, localZ, direction);
     }
 
@@ -373,6 +399,11 @@ public final class WorldRenderer {
     /** Remove a model previously placed via {@link #placeObjectClient}. */
     public void removeModel(RSModel m) {
         world.removeModel(m);
+    }
+
+    /** The definitions this draws with. */
+    public EntityHandler defs() {
+        return defs;
     }
 
     /** The engine World — for the mesh exporters (browser-viewer bake). */
@@ -433,13 +464,13 @@ public final class WorldRenderer {
         } finally {
             this.inpaint = prevInpaint;
         }
-        int w = surface.width2;
-        int h = surface.height2;
+        int w = width;
+        int h = height;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         int[] row = new int[w];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int p = surface.pixelData[y * w + x];
+                int p = surface.pixelData[(top + y) * w + x];
                 row[x] = p == SENTINEL ? 0 : 0xFF000000 | p;
             }
             img.setRGB(0, y, w, 1, row, 0, w);
@@ -488,6 +519,67 @@ public final class WorldRenderer {
      */
     public void loadRegion(int tileX, int tileZ, int plane) {
         world.loadSections(tileX, tileZ, plane);
+        sprites.clear();
+        itemHeights.clear();
+    }
+
+    /** Drops the players, NPCs and ground items {@link #addPlayer}, {@link #addNpc} and {@link #addItem} added. */
+    public void clearEntities() {
+        scene.reduceSprites((byte) 67, scene.spriteCount());
+        sprites.clear();
+    }
+
+    /**
+     * Adds a player standing on local tile {@code tileX, tileZ}, facing {@code dir} (the client's 0 to 7, or 8 and 9
+     * fighting on the left and the right): {@code layers} are the 12 worn layers' animation ids plus one, 0 for none;
+     * {@code hair}, {@code top}, {@code bottom} and {@code skin} index the client's colour tables.
+     */
+    public void addPlayer(int tileX, int tileZ, int dir, int[] layers, int hair, int top, int bottom, int skin) {
+        sprites.players.add(new EntitySprites.Player(layers.clone(), hair, top, bottom, skin, dir));
+        standing(EntitySprites.PLAYER + sprites.players.size() - 1, tileX, tileZ, 0, 145, 220);
+    }
+
+    /** Adds NPC {@code id} standing on local tile {@code tileX, tileZ}, facing {@code dir} as {@link #addPlayer}'s. */
+    public void addNpc(int tileX, int tileZ, int dir, int id) {
+        sprites.npcs.add(new EntitySprites.Npc(id, dir));
+        var def = defs.getNpcDef(id);
+        standing(EntitySprites.NPC + sprites.npcs.size() - 1, tileX, tileZ, 0, def.getCamera1(), def.getCamera2());
+    }
+
+    /** Adds ground item {@code id} lying on local tile {@code tileX, tileZ}: on the scenery there, as the client lifts it. */
+    public void addItem(int tileX, int tileZ, int id) {
+        if (id < 0) {
+            return;
+        }
+        int lift = itemHeights.getOrDefault(tileKey(tileX, tileZ), 0);
+        standing(EntitySprites.ITEM + id, tileX, tileZ, lift, 96, 64);
+    }
+
+    private void standing(int id, int tileX, int tileZ, int lift, int spriteWidth, int spriteHeight) {
+        if (scene.spriteCount() >= SPRITES) {
+            return;
+        }
+        int x = tileX * TILE + TILE / 2;
+        int z = tileZ * TILE + TILE / 2;
+        scene.drawSprite(id, z, 0, x, -world.getElevation(x, z) - lift, spriteWidth, spriteHeight);
+    }
+
+    private static int tileKey(int tileX, int tileZ) {
+        return tileX << 16 | (tileZ & 0xFFFF);
+    }
+
+    /** Fills what nothing drew, after the inpainting, with {@code rgb}; {@link #SENTINEL} leaves it. */
+    public void setBackground(int rgb) {
+        this.background = rgb;
+    }
+
+    /**
+     * Renders looking at local point {@code x, z} at height {@code y} (world units up), from {@code distance} away
+     * along the view, into an image of the renderer's size.
+     */
+    public BufferedImage renderLookingAt(int x, int y, int z, int pitch1024, int yaw1024, int distance) {
+        draw(x, -y, z, pitch1024, yaw1024, 0, distance);
+        return toImage();
     }
 
     /**
@@ -500,29 +592,7 @@ public final class WorldRenderer {
      */
     public BufferedImage render(
             int camX, int camZ, int yElevationBias, int pitch1024, int yaw1024, int roll1024, int zoom) {
-        // Fog distance must exceed the camera-to-far-geometry distance (≈ zoom plus
-        // the region's depth spread) so geometry isn't culled. The far-clip frustum
-        // corner is m_A*fog>>shift (Scene.endScene ~2559); at the large shifts used
-        // for high-camera (flat) renders that stays bounded, so fog can track zoom
-        // directly instead of being capped. A flat margin covers the region spread.
-        int fog = zoom + 24000;
-        scene.fogLandscapeDistance = fog;
-        scene.fogEntityDistance = fog;
-        scene.fogZFalloff = 1;
-        scene.fogSmoothingStartDistance = fog;
-
-        // Clear to a sentinel so the 3D scene's true coverage is unambiguous
-        // (anything left as sentinel = not covered by a 3D polygon; e.g. the
-        // minimap raster generateLandscapeModel draws into the top-left).
-        Arrays.fill(surface.pixelData, SENTINEL);
-
-        int camY = -world.getElevation(camX, camZ) + yElevationBias;
-        scene.setCamera(camX, camY, camZ, pitch1024, yaw1024, roll1024, zoom);
-        scene.endScene(0);
-
-        if (inpaint) {
-            inpaintSentinel(surface.pixelData, surface.width2, surface.height2);
-        }
+        draw(camX, -world.getElevation(camX, camZ) + yElevationBias, camZ, pitch1024, yaw1024, roll1024, zoom);
         BufferedImage img = toImage();
         if (drawWalls) {
             // World→screen scale for ground-level points. Ortho: orthoScale/256.
@@ -534,6 +604,37 @@ public final class WorldRenderer {
         return img;
     }
 
+    private void draw(int camX, int camY, int camZ, int pitch1024, int yaw1024, int roll1024, int zoom) {
+        // Fog distance must exceed the camera-to-far-geometry distance (≈ zoom plus
+        // the region's depth spread) so geometry isn't culled. A flat margin covers the region spread.
+        int fog = zoom + 24000;
+        scene.fogLandscapeDistance = fog;
+        scene.fogEntityDistance = fog;
+        scene.fogZFalloff = 1;
+        scene.fogSmoothingStartDistance = fog;
+
+        // Clear to a sentinel so the 3D scene's true coverage is unambiguous
+        // (anything left as sentinel = not covered by a 3D polygon; e.g. the
+        // minimap raster generateLandscapeModel draws into the top-left).
+        Arrays.fill(surface.pixelData, SENTINEL);
+
+        sprites.cameraRotation = (yaw1024 >> 2) & 255;
+        scene.setCamera(camX, camY, camZ, pitch1024, yaw1024, roll1024, zoom);
+        scene.endScene(0);
+
+        int offset = top * width;
+        if (inpaint) {
+            inpaintSentinel(surface.pixelData, offset, width, height);
+        }
+        if (background != SENTINEL) {
+            for (int i = offset; i < offset + width * height; i++) {
+                if (surface.pixelData[i] == SENTINEL) {
+                    surface.pixelData[i] = background;
+                }
+            }
+        }
+    }
+
     /**
      * Draw the region's walls as floor-plan lines, projected with the same
      * straight-down orthographic transform as the 3D pass so they sit exactly on
@@ -543,8 +644,8 @@ public final class WorldRenderer {
      */
     private void drawWallOverlay(BufferedImage img, int camX, int camZ, double s) {
         List<int[]> segments = world.collectWallSegments();
-        double cx = surface.width2 / 2.0;
-        double cy = surface.height2 / 2.0;
+        double cx = width / 2.0;
+        double cy = height / 2.0;
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(WALL_COLOR);
@@ -559,8 +660,11 @@ public final class WorldRenderer {
         g.dispose();
     }
 
-    /** Pre-multiplied sentinel: never produced by the texturer (it skips this key). */
-    private static final int SENTINEL = 0x00FF00FF;
+    /** The players, NPCs and ground items a frame holds at most; any more are left out. */
+    private static final int SPRITES = 4000;
+
+    /** What a pixel nothing drew holds: never produced by the texturer (it skips this key). */
+    public static final int SENTINEL = 0x00FF00FF;
 
     /**
      * Fill the 1-px sentinel hairlines that the texturer leaves where ortho U/V
@@ -570,9 +674,9 @@ public final class WorldRenderer {
      * neighbours), so they remain croppable for tiling. A couple of passes close
      * 1–2 px seams without materially eroding the exterior boundary.
      */
-    private static void inpaintSentinel(int[] px, int w, int h) {
+    private static void inpaintSentinel(int[] px, int offset, int w, int h) {
         for (int pass = 0; pass < 8; pass++) {
-            int[] src = px.clone();
+            int[] src = Arrays.copyOfRange(px, offset, offset + w * h);
             boolean changed = false;
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
@@ -602,7 +706,7 @@ public final class WorldRenderer {
                         }
                     }
                     if (n >= 1) {
-                        px[i] = ((r / n) << 16) | ((g / n) << 8) | (b / n);
+                        px[offset + i] = ((r / n) << 16) | ((g / n) << 8) | (b / n);
                         changed = true;
                     }
                 }
@@ -614,11 +718,9 @@ public final class WorldRenderer {
     }
 
     private BufferedImage toImage() {
-        int w = surface.width2;
-        int h = surface.height2;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         // surface.pixelData is packed 0x00RRGGBB, row-major.
-        img.setRGB(0, 0, w, h, surface.pixelData, 0, w);
+        img.setRGB(0, 0, width, height, surface.pixelData, top * width, width);
         return img;
     }
 

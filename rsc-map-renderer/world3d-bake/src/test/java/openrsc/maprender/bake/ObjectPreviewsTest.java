@@ -2,7 +2,6 @@ package openrsc.maprender.bake;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.openrsc.client.entityhandling.EntityHandler;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -12,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import openrsc.bot.render.ObjectSpriteRenderer;
-import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -27,7 +25,6 @@ class ObjectPreviewsTest {
     @Test
     void everyObjectWithAModelHasOneRowNamingAViewAndATurn() throws Exception {
         String cache = ServerConf.clientCache().toString();
-        WorldRenderer.configureCache(cache);
         ObjectSpriteRenderer renderer = new ObjectSpriteRenderer(cache);
         List<String> problems = new ArrayList<>();
         Map<Integer, JsonNode> rows = new HashMap<>();
@@ -37,7 +34,7 @@ class ObjectPreviewsTest {
             }
         }
         for (int id : ObjectPreviewBaker.objectsWithModels(renderer)) {
-            String name = EntityHandler.getObjectDef(id).getName();
+            String name = renderer.defs().getObjectDef(id).getName();
             JsonNode row = rows.remove(id);
             if (row == null) {
                 problems.add(id + " " + name + ": no row");

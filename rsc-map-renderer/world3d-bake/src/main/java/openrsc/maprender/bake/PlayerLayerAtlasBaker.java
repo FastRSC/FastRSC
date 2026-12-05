@@ -100,6 +100,7 @@ public final class PlayerLayerAtlasBaker {
     private static final int A_CHAR = 0xFF0101, A_SKIN = 0x01FF01, A_BLUE = 0x0101FF;
     private static final int B_CHAR = 0x01FF01, B_SKIN = 0x0101FF, B_BLUE = 0xFF0101;
 
+    private final EntityHandler defs;
     private final HeadlessSurface surface;
     private final int width1 = Math.max(1, (int) Math.round(PLAYER_W * SCALE));
     private final int height = Math.max(1, (int) Math.round(PLAYER_H * SCALE));
@@ -107,7 +108,8 @@ public final class PlayerLayerAtlasBaker {
     private final Map<Long, Integer> normalUid = new HashMap<>();
     private final Map<Long, Integer> normalPlace = new HashMap<>();
 
-    private PlayerLayerAtlasBaker(HeadlessSurface surface) {
+    private PlayerLayerAtlasBaker(EntityHandler defs, HeadlessSurface surface) {
+        this.defs = defs;
         this.surface = surface;
     }
 
@@ -115,17 +117,16 @@ public final class PlayerLayerAtlasBaker {
     public static void main(String[] args) throws Exception {
         String cache = args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache";
         Path out = Path.of(args.length > 0 ? args[0] : "player-layers");
-        export(cache, out, System.out::println);
+        export(WorldRenderer.defs(cache), out, System.out::println);
     }
 
     /** @throws IOException when a file cannot be written or the cache has no custom sprite archive */
-    public static void export(String clientCacheDir, Path outDir, Consumer<String> log) throws IOException {
-        WorldRenderer.configureCache(clientCacheDir);
-        HeadlessSurface s = new HeadlessSurface(SURF, SURF, 4501);
+    public static void export(EntityHandler defs, Path outDir, Consumer<String> log) throws IOException {
+        HeadlessSurface s = new HeadlessSurface(defs.config, SURF, SURF, 4501);
         if (!s.fillSpriteTree()) {
             throw new IOException("Custom_Sprites.osar missing");
         }
-        new PlayerLayerAtlasBaker(s).run(outDir, log);
+        new PlayerLayerAtlasBaker(defs, s).run(outDir, log);
     }
 
     private void run(Path outDir, Consumer<String> log) throws IOException {
@@ -134,11 +135,11 @@ public final class PlayerLayerAtlasBaker {
         List<Tagged> unique = new ArrayList<>();
         Map<String, Integer> byHash = new HashMap<>();
         Map<String, Map<String, Map<String, int[]>>> crops = new LinkedHashMap<>();
-        int animCount = EntityHandler.animationCount();
+        int animCount = defs.animationCount();
         int baked = 0;
 
         for (int animId = 0; animId < animCount; animId++) {
-            AnimationDef anim = EntityHandler.getAnimationDef(animId);
+            AnimationDef anim = defs.getAnimationDef(animId);
             if (anim == null || !isWearable(anim)) {
                 continue;
             }

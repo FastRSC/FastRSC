@@ -1,19 +1,36 @@
 package orsc.graphics.two;
 
+import orsc.Config;
+
 /**
- * Headless concrete {@link GraphicsController}.
- *
- * <p>{@code GraphicsController}'s constructor is package-private and the stock
- * client only ever instantiated it through {@code MudClientGraphics} (which
- * delegated entity billboards back to the {@code mudclient} god-object). We
- * dropped that subclass, so this thin stand-in re-exposes the constructor for
- * the headless world renderer. {@code drawEntity} is concrete on the base class
- * and is never invoked for terrain/scenery rasterization, so nothing else is
- * needed.
+ * A {@link GraphicsController} drawn into memory. The scene's sprites go to the painter given to {@link
+ * #setEntityPainter}; without one, to the base class's sprite table, as the client's own.
  */
 public final class HeadlessSurface extends GraphicsController {
 
-    public HeadlessSurface(int width, int height, int spriteCount) {
-        super(width, height, spriteCount);
+    /** Paints a scene sprite: the arguments of {@link GraphicsController#drawEntity}. */
+    @FunctionalInterface
+    public interface EntityPainter {
+        void drawEntity(
+                HeadlessSurface surface, int id, int x, int y, int width, int height, int overlayMovement, int skew);
+    }
+
+    private EntityPainter painter;
+
+    public HeadlessSurface(Config config, int width, int height, int spriteCount) {
+        super(config, width, height, spriteCount);
+    }
+
+    public void setEntityPainter(EntityPainter painter) {
+        this.painter = painter;
+    }
+
+    @Override
+    public void drawEntity(int index, int x, int y, int width, int height, int var1, int var8) {
+        if (painter != null) {
+            painter.drawEntity(this, index, x, y, width, height, var1, var8);
+        } else {
+            super.drawEntity(index, x, y, width, height, var1, var8);
+        }
     }
 }

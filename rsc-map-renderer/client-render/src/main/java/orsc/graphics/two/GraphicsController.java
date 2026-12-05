@@ -35,7 +35,11 @@ public class GraphicsController {
     public Map<String, Map<String, Entry>> spriteTree = new HashMap<>();
     private ZipFile spriteArchive;
 
-    GraphicsController(int var1, int var2, int var3) {
+    /** The world whose sprites this draws. */
+    protected final Config config;
+
+    GraphicsController(Config config, int var1, int var2, int var3) {
+        this.config = config;
         try {
             this.clipBottom = var2;
             this.clipRight = var1;
@@ -43,9 +47,9 @@ public class GraphicsController {
             this.height2 = var2;
             this.width2 = var1;
             try {
-                if (!Config.S_WANT_CUSTOM_SPRITES) {
+                if (!config.S_WANT_CUSTOM_SPRITES) {
                     spriteArchive = new ZipFile(
-                            Config.F_CACHE_DIR + File.separator + "video" + File.separator + "Authentic_Sprites.orsc");
+                            config.cacheDir + File.separator + "video" + File.separator + "Authentic_Sprites.orsc");
                     sprites = new Sprite[var3];
                 }
             } catch (Exception e) {
@@ -1047,7 +1051,7 @@ public class GraphicsController {
     }
 
     public boolean fillSpriteTree() {
-        File workspaceFile = new File(Config.F_CACHE_DIR, "video" + File.separator + "Custom_Sprites.osar");
+        File workspaceFile = new File(config.cacheDir, "video" + File.separator + "Custom_Sprites.osar");
         if (!workspaceFile.exists()) return false;
 
         Unpacker unpacker = new Unpacker();

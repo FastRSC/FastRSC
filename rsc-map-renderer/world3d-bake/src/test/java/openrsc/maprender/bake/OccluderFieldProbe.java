@@ -21,7 +21,6 @@ class OccluderFieldProbe {
     @Test
     void bake() throws Exception {
         String cache = ServerConf.clientCache().toString();
-        WorldRenderer.configureCache(cache);
         ServerConf conf = ServerConf.resolve();
         WorldProfile world = WorldProfile.authentic();
         List<SceneryLocs.Loc> scenery = new ArrayList<>();

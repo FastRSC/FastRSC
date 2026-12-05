@@ -6,6 +6,9 @@ public class GameObjectDef extends EntityDef {
     public int type;
     public int width;
     public int height;
+    /** How high an item lying on this object stands, in world units. */
+    private final int groundItemVar;
+
     private String objectModel;
     public int modelID;
 
@@ -26,7 +29,12 @@ public class GameObjectDef extends EntityDef {
         this.type = type;
         this.width = width;
         this.height = height;
+        this.groundItemVar = groundItemVar;
         this.objectModel = objectModel;
+    }
+
+    public int getGroundItemVar() {
+        return groundItemVar;
     }
 
     public String getObjectModel() {

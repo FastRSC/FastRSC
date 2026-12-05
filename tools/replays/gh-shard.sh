@@ -5,7 +5,8 @@
 #
 #   REC=<recordings clone> TIER=full|quick SHARDS=<n> SHARD=<0..n-1> JOBS=<replays at once> HEAP=<-Xmx>
 #   WORK=<scratch directory> [SELECT=<selection>] [PHASES=1] [FRESH=1] [REFERENCE=<jar>]
-#   [COVERAGE=1 JACOCO=<jacocoagent.jar>] tools/replays/gh-shard.sh
+#   [COVERAGE=1 JACOCO=<jacocoagent.jar>] [PROBES=1 JACOCO=<jacocoagent.jar> LANES=<n> LANE_HEAP=<-Xmx>]
+#   tools/replays/gh-shard.sh
 #
 # SELECT narrows the tier to a selection's recordings (gh-shard.py select); PHASES=1 adds each replay's phase times
 # (-Drrec.phases) to the log; FRESH=1 gives each replay a class loader of its own (--fresh-loaders). REFERENCE replays
@@ -23,6 +24,12 @@
 #   late   the ones rest found CLEAN, run again on their own as a proof pass, retried as clean is.
 # clean.exec and late.exec are the proof. passes.tsv holds each recording's last verdict and the pass that gave it; the
 # verdicts compared are the last ones (gh-shard.py merge).
+#
+# PROBES=1 replays each recording alone under the agent, for choosing the quick tier (tools/replays/quick-tier.py,
+# docs/replay-checks.md §2): LANES JVMs at once, each `rrec verify --jobs 1` over its share of the shard's recordings
+# (gh-shard.py lanes) with a heap of LANE_HEAP, the agent's data dumped and reset after each replay (-Drrec.coverage)
+# into WORK/runs/shard-<SHARD>/lane-<k>/: <n>-<recording>.exec, the recording's path beside it in .path. The verdicts
+# are compared as without the agent. Neither with COVERAGE nor with REFERENCE.
 #
 # Writes WORK/summary.md (public: numbers only) and WORK/status (`same` or `differs`). Exits 0 once both are written,
 # whatever the verdicts.
@@ -71,7 +78,34 @@ verify() {
 
 rc=0
 [ "${COVERAGE:-}" != 1 ] || [ -z "${REFERENCE:-}" ] || { echo "coverage or a reference jar, not both"; exit 1; }
-if [ "${COVERAGE:-}" != 1 ]; then
+[ "${PROBES:-}" != 1 ] || { [ "${COVERAGE:-}" != 1 ] && [ -z "${REFERENCE:-}" ]; } ||
+  { echo "probes, not with coverage or a reference jar"; exit 1; }
+if [ "${PROBES:-}" = 1 ]; then
+  : "${JACOCO:?}" "${LANES:?}" "${LANE_HEAP:?}"
+  echo "=== gh-shard probes"
+  C=$WORK/runs/shard-$SHARD
+  mkdir -p "$C"
+  flags+=(--tick-timeout 60000)
+  opts=${opts/-Xmx$HEAP/-Xmx$LANE_HEAP}
+  JOBS=1
+  python3 "$here/gh-shard.py" lanes "$REC" "$WORK/files.txt" "$LANES" "$WORK/lane"
+  lanes=()
+  for k in $(seq 0 $((LANES - 1))); do
+    [ -s "$WORK/lane-$k.list" ] || continue
+    # The agent's own file gets only what follows the last dump: nothing of a recording's.
+    agent="-javaagent:$JACOCO=destfile=$WORK/lane-$k-rest.exec,includes=fastrsc.*,excludes=fastrsc.harness.*"
+    agent="$agent,inclnolocationclasses=true,append=false"
+    (verify "$WORK/lane-$k.txt" "$WORK/logs/lane-$k" "$WORK/lane-$k.list" "$agent" "-Drrec.coverage=$C/lane-$k" \
+      > /dev/null; echo "lane $k: $(wc -l < "$WORK/lane-$k.list") recordings, rrec verify exit $rc") &
+    lanes+=("$WORK/lane-$k.txt")
+  done
+  wait
+  echo "=== gh-shard report"
+  if [ ${#lanes[@]} -gt 0 ]; then
+    python3 "$here/gh-shard.py" merge "$WORK/report.txt" "${lanes[@]}"
+    cat "$WORK/report.txt"
+  fi
+elif [ "${COVERAGE:-}" != 1 ]; then
   echo "=== gh-shard report"
   [ ${#files[@]} -eq 0 ] || verify "$WORK/report.txt" "$WORK/logs" "$WORK/files.txt"
 else
@@ -131,5 +165,5 @@ fi
 
 echo "=== gh-shard compare"
 # 1 when any recording is not CLEAN; the comparison decides.
-[ "${COVERAGE:-}" = 1 ] || echo "rrec verify exit $rc"
+[ "${COVERAGE:-}" = 1 ] || [ "${PROBES:-}" = 1 ] || echo "rrec verify exit $rc"
 python3 "$here/gh-shard.py" summary "$REC" "$WORK/files.txt" "$WORK/report.txt" "$WORK/summary.md" "$WORK/status"

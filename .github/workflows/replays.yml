@@ -28,6 +28,10 @@
 # and the build's classes split by module, its sources and the live confs' settings (tools/fcov/split.sh), go through
 # age into the artifacts as the logs do: tools/fcov reads them once gh-replays fetch has decrypted them.
 #
+# With `probes`, each shard replays each recording alone under the agent, the agent's data dumped after each replay
+# (tools/replays/gh-shard.sh, PROBES=1), and those .exec files go through age into the artifacts the same way:
+# tools/replays/quick-tier.py chooses the quick tier from them.
+#
 # A dispatched run succeeds when its machinery did: verdicts that moved from the expected ones, and failed authentic
 # tests, are in its artifacts (authentic.rc, the tests' Gradle exit status), which gh-replays fetch reads and exits 1
 # on, so that GitHub mails no one for them. A step that fails otherwise (a clone, a decryption, the build, a shard that
@@ -35,7 +39,7 @@
 # the point.
 name: Replays
 run-name: >-
-  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && format(' {0}', inputs.files) || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && format(' {0}', inputs.files) || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.probes && ' probes' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
 
 on:
   schedule:
@@ -83,6 +87,10 @@ on:
         description: "Each replay under JaCoCo's agent, the .exec files and the build's classes and sources encrypted in the artifacts, for tools/fcov"
         type: boolean
         default: false
+      probes:
+        description: "Each recording alone under JaCoCo's agent, its own .exec encrypted in the artifacts, for tools/replays/quick-tier.py"
+        type: boolean
+        default: false
       tag:
         description: "Set by gh-replays: a word in the run's name that finds it among the runs in flight"
         required: false
@@ -119,6 +127,7 @@ jobs:
           FILES: ${{ inputs.files }}
           REFERENCE: ${{ inputs.reference }}
           COVERAGE: ${{ inputs.coverage }}
+          PROBES: ${{ inputs.probes }}
           TAG: ${{ inputs.tag }}
         run: |
           case $TIER in full) n=16 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
@@ -132,6 +141,8 @@ jobs:
           [ -z "$FILES" ] || [[ $FILES =~ ^sel/[0-9a-f]{12,64}$ ]] || { echo "files: sel/<id>" >&2; exit 1; }
           [ -z "$REFERENCE" ] || [[ $REFERENCE =~ ^ref/[0-9a-f]{12,40}$ ]] || { echo "reference: ref/<id>" >&2; exit 1; }
           [ -z "$REFERENCE" ] || [ "$COVERAGE" != true ] || { echo "reference or coverage, not both" >&2; exit 1; }
+          [ "$PROBES" != true ] || { [ -z "$REFERENCE" ] && [ "$COVERAGE" != true ]; } ||
+            { echo "probes, not with reference or coverage" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
@@ -246,6 +257,9 @@ jobs:
       # replays used under 2 GB in all, Postgres included.
       JOBS: 6
       HEAP: 6g
+      # Probes: each JVM replays one recording at a time, so three of them keep the 4 vCPUs busy.
+      LANES: 3
+      LANE_HEAP: 3g
     steps:
       - name: Paths
         run: |
@@ -269,7 +283,7 @@ jobs:
           path: ${{ runner.temp }}
       # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
       - name: JaCoCo
-        if: ${{ inputs.coverage }}
+        if: ${{ inputs.coverage || inputs.probes }}
         run: |
           curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
           echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
@@ -319,14 +333,15 @@ jobs:
           PHASES: ${{ inputs.phases && '1' || '' }}
           FRESH: ${{ inputs.fresh-loaders && '1' || '' }}
           COVERAGE: ${{ inputs.coverage && '1' || '' }}
+          PROBES: ${{ inputs.probes && '1' || '' }}
         run: |
           set -o pipefail
           [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
           mkdir -p "$RUNNER_TEMP/out"
           tools/replays/gh-shard.sh 2>&1 | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/shard-$SHARD.log.age"
-      # The passes' .exec files, lists and reports: the lists and reports name recordings.
+      # The passes' or the probes' .exec files, lists and reports: the lists, reports and paths name recordings.
       - name: Encrypted coverage
-        if: ${{ always() && inputs.coverage }}
+        if: ${{ always() && (inputs.coverage || inputs.probes) }}
         env:
           AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
         run: |

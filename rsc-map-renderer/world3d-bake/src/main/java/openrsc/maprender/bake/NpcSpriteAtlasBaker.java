@@ -100,22 +100,24 @@ public final class NpcSpriteAtlasBaker {
 
     /** Rebakes only this atlas: {@code NpcSpriteAtlasBaker [outDir] [clientCacheDir]}. */
     public static void main(String[] args) throws Exception {
-        WorldRenderer.configureCache(args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache");
-        export(new File(args.length > 0 ? args[0] : "/tmp/npc-atlas"), System.out::println);
+        export(
+                WorldRenderer.defs(args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache"),
+                new File(args.length > 0 ? args[0] : "/tmp/npc-atlas"),
+                System.out::println);
     }
 
     /**
-     * Reads the client defs, so {@link WorldRenderer#configureCache} must have run first.
+     * Bakes {@code defs}' NPCs.
      *
      * @throws IllegalStateException when the cache has no custom sprite archive
      */
-    public static void export(File outDir, Consumer<String> log) throws Exception {
+    public static void export(EntityHandler defs, File outDir, Consumer<String> log) throws Exception {
         Set<Integer> ids = new LinkedHashSet<>();
-        for (int id = 0; id < EntityHandler.npcCount(); id++) {
+        for (int id = 0; id < defs.npcCount(); id++) {
             ids.add(id);
         }
 
-        HeadlessSurface surface = surface();
+        HeadlessSurface surface = surface(defs);
 
         record Frame(int id, int order, int frame, BufferedImage img, int ax, int ay) {}
         List<Frame> frames = new ArrayList<>();
@@ -123,7 +125,7 @@ public final class NpcSpriteAtlasBaker {
         int skipped = 0;
 
         for (int id : ids) {
-            NPCDef def = EntityHandler.getNpcDef(id);
+            NPCDef def = defs.getNpcDef(id);
             if (def == null) {
                 skipped++;
                 continue;
@@ -131,7 +133,7 @@ public final class NpcSpriteAtlasBaker {
             boolean any = false;
             for (int order = 0; order < 10; order++) {
                 for (int walk = 0; walk < 3; walk++) {
-                    Composed c = compose(surface, def, order, walk);
+                    Composed c = compose(surface, defs, def, order, walk);
                     if (c == null) {
                         continue;
                     }
@@ -271,8 +273,8 @@ public final class NpcSpriteAtlasBaker {
      *
      * @throws IllegalStateException when the cache has no custom sprite archive
      */
-    static HeadlessSurface surface() {
-        HeadlessSurface surface = new HeadlessSurface(512, 512, 4501);
+    static HeadlessSurface surface(EntityHandler defs) {
+        HeadlessSurface surface = new HeadlessSurface(defs.config, 512, 512, 4501);
         if (!surface.fillSpriteTree()) {
             throw new IllegalStateException("Custom_Sprites.osar missing — npc frames unavailable");
         }
@@ -280,7 +282,7 @@ public final class NpcSpriteAtlasBaker {
     }
 
     /** {@code def}'s frame {@code walk} of order {@code order}, as the atlas holds it; null when it draws nothing. */
-    static Composed compose(HeadlessSurface surface, NPCDef def, int order, int walk) {
+    static Composed compose(HeadlessSurface surface, EntityHandler defs, NPCDef def, int order, int walk) {
         int set = order;
         int layerRow = order;
         boolean flip = false;
@@ -318,7 +320,7 @@ public final class NpcSpriteAtlasBaker {
                 if (animId < 0) {
                     continue;
                 }
-                AnimationDef anim = EntityHandler.getAnimationDef(animId);
+                AnimationDef anim = defs.getAnimationDef(animId);
                 if (anim == null) {
                     continue;
                 }

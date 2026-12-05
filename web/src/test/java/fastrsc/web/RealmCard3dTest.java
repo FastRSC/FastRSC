@@ -4,33 +4,30 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.testing.TestInputs;
 import fastrsc.web.map.RealmCard3d;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.SequencedMap;
-import java.util.stream.Stream;
 import javax.imageio.ImageIO;
-import openrsc.mapbake.BakedTree;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The realms' 3D cards over a served website ({@link RealmCard3d}): a realm with a card bake of its map bake (the
- * compositor's golden fixture, its bake and sprites) has a frame of now in its shot, each frame of now's neighbours drawn
- * once for every caller and kept for good, any other refused, and its link preview the frame of now; a realm without one
- * keeps its 2D card.
+ * The realms' 3D cards over a served website ({@link RealmCard3d}): a realm whose data root, conf and client cache are
+ * set (the test data root's Coleslaw realm, the client's own cache) has a frame of now in its shot, each frame of now's
+ * neighbours drawn once for every caller and kept for good, any other refused, and its link preview the frame of now; a
+ * realm without them keeps its 2D card.
  */
 class RealmCard3dTest {
 
@@ -57,32 +54,19 @@ class RealmCard3dTest {
     }
 
     @Test
-    void aRealmWithACardBakeServesItsFramesAndItsPreview() throws Exception {
+    void aRealmWithItsInputsServesItsFramesAndItsPreview() throws Exception {
         SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
         realms.put("radium", List.of(1));
         realms.put("kimchi", List.of(1001));
-        f = new WebFixture(dir, realms);
-        Path fixture = Path.of(Objects.requireNonNull(
-                getClass().getResource("/fastrsc/web/map/card3d/fixture/scene.json")).toURI()).getParent();
-        // The stand-in bake with the fixture's sprites, hashed again: a bake's hash is its files'.
-        Path bake = dir.resolve("bake-kimchi");
-        ObjectNode info = (ObjectNode) WebFixture.MAPPER.readTree(bake.resolve(BakedTree.INFO).toFile());
-        Path tree = bake.resolve(info.path("hash").asString());
-        copy(fixture.resolve("world3d"), tree.resolve("api/world3d"));
-        String hash = BakedTree.hash(tree);
-        Files.move(tree, bake.resolve(hash));
-        info.put("hash", hash);
-        WebFixture.MAPPER.writeValue(bake.resolve(BakedTree.INFO).toFile(), info);
-        Path cards = bake.resolve("card3d/fx");
-        copy(fixture.resolve("bake"), cards);
-        ObjectNode meta = (ObjectNode) WebFixture.MAPPER.readTree(cards.resolve("card3d.json").toFile());
-        meta.put("mapHash", hash);
-        WebFixture.MAPPER.writeValue(cards.resolve("card3d.json").toFile(), meta);
-        Files.writeString(bake.resolve("card3d/current"), "fx\n");
+        f = new WebFixture(dir, realms,
+                "map.realm.kimchi.data_root = " + TestInputs.dataRoot(),
+                "map.realm.kimchi.conf = rsccoleslaw.conf",
+                "map.realm.kimchi.client_cache = "
+                        + Objects.requireNonNull(System.getProperty("fastrsc.web.clientCache"), "fastrsc.web.clientCache"));
         f.start();
 
         JsonNode shots = WebFixture.MAPPER.readTree(f.get("/api/realms/players").body());
-        assertTrue(shots.path("radium").path("frame").isNull(), "radium has no card bake: " + shots);
+        assertTrue(shots.path("radium").path("frame").isNull(), "radium has no inputs: " + shots);
         long frame = shots.path("kimchi").path("frame").asLong(-1);
         assertTrue(frame > 0, "kimchi's frame of now: " + shots);
 
@@ -117,18 +101,5 @@ class RealmCard3dTest {
         WebFixture w = Objects.requireNonNull(f);
         HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + Objects.requireNonNull(w.web).port() + path)).build();
         return w.http.send(r, HttpResponse.BodyHandlers.ofByteArray());
-    }
-
-    private static void copy(Path from, Path to) throws Exception {
-        try (Stream<Path> all = Files.walk(from)) {
-            for (Path p : all.toList()) {
-                Path q = to.resolve(from.relativize(p).toString());
-                if (Files.isDirectory(p)) {
-                    Files.createDirectories(q);
-                } else {
-                    Files.copy(p, q);
-                }
-            }
-        }
     }
 }

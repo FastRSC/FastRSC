@@ -1,6 +1,5 @@
 package openrsc.maprender.bake;
 
-import com.openrsc.client.entityhandling.EntityHandler;
 import com.openrsc.client.entityhandling.defs.GameObjectDef;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -89,7 +88,7 @@ public final class ObjectPreviewBaker {
     public static List<Integer> objectsWithModels(ObjectSpriteRenderer renderer) {
         List<Integer> ids = new ArrayList<>();
         for (int id = 0; id < MAX_OBJECTS; id++) {
-            GameObjectDef def = EntityHandler.getObjectDef(id);
+            GameObjectDef def = renderer.defs().getObjectDef(id);
             if (def != null && def.id == id && renderer.hasModel(id)) {
                 ids.add(id);
             }

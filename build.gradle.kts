@@ -57,9 +57,9 @@ for ((path, first) in longClasses) {
     }
 }
 
-// The data root the world-booting suites of these projects read (-Pfastrsc.dataRoot=<dir>, buildSrc's TestInputs): its
+// The data root these projects' tests read (-Pfastrsc.dataRoot=<dir>, buildSrc's TestInputs), the web's for its cards: its
 // files by their paths inside it are the tests' input, so a copy of it elsewhere hits the same cached results.
-for (p in listOf(":server", ":content-api", ":harness", ":backbone")) {
+for (p in listOf(":server", ":content-api", ":harness", ":backbone", ":web")) {
     project(p) {
         tasks.withType<Test>().matching { it.name != "differentialTest" }.configureEach {
             TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }

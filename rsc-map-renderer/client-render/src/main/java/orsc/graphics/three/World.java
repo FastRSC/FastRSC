@@ -11,21 +11,28 @@ import java.util.List;
 import java.util.Objects;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import orsc.Config;
 import orsc.graphics.two.GraphicsController;
 import orsc.util.FastMath;
 import orsc.util.GenUtil;
 
 public final class World {
     private final int[] colorToResource = new int[256];
-    private final int[][] tileElevationCache = new int[96][96];
-    private final int[][] tileDirection = new int[96][96];
+    private final EntityHandler defs;
+    /** Sectors along each side of the loaded window: the client's 2, or more. */
+    private final int span;
+    /** Tiles along each side of the loaded window. */
+    private final int size;
+    /** Model cells along each side of the window, 12 tiles each, that the terrain, walls and roofs are cut into. */
+    private final int cellsPerSide;
+
+    private final int[][] tileElevationCache;
+    private final int[][] tileDirection;
     private final boolean showInvisibleWalls = false;
-    public int[][] collisionFlags = new int[96][96];
-    public int[] faceTileX = new int[18432];
-    public int[] faceTileZ = new int[18432];
-    public RSModel[][] modelWallGrid = new RSModel[4][64];
-    public RSModel[][] modelRoofGrid = new RSModel[4][64];
+    public int[][] collisionFlags;
+    public int[] faceTileX;
+    public int[] faceTileZ;
+    public RSModel[][] modelWallGrid;
+    public RSModel[][] modelRoofGrid;
     // private final byte[][] elevation = new byte[4][2304];
     // private final byte[][] terrainColour = new byte[4][2304];
     // private final byte[][] tileDecoration = new byte[4][2304];
@@ -38,7 +45,7 @@ public final class World {
     private GraphicsController minimapGraphics;
     private Scene scene;
     private RSModel modelAccumulate;
-    private RSModel[] modelLandscapeGrid = new RSModel[64];
+    private RSModel[] modelLandscapeGrid;
     private ZipFile tileArchive;
     private Sector[] sectors;
 
@@ -126,7 +133,7 @@ public final class World {
      *     when done), or null when the def/model is missing or empty
      */
     public RSModel placeObjectClient(int id, int localX, int localZ, int direction) {
-        var def = EntityHandler.getObjectDef(id);
+        var def = this.defs.getObjectDef(id);
         return def == null ? null : placeObjectClient(id, localX, localZ, direction, def.modelID);
     }
 
@@ -137,7 +144,7 @@ public final class World {
         if (modelCache == null) {
             return null;
         }
-        var def = EntityHandler.getObjectDef(id);
+        var def = this.defs.getObjectDef(id);
         if (def == null || modelId < 0 || modelId >= modelCache.length) {
             return null;
         }
@@ -180,8 +187,8 @@ public final class World {
      */
     public List<int[]> collectWallSegments() {
         List<int[]> segs = new ArrayList<>();
-        for (int x = 0; x < 95; x++) {
-            for (int z = 0; z < 95; z++) {
+        for (int x = 0; x < (this.size - 1); x++) {
+            for (int z = 0; z < (this.size - 1); z++) {
                 if (isVisibleWall(getVerticalWall(x, z))) {
                     segs.add(new int[] {x, z, x + 1, z}); // runs east-west
                 }
@@ -204,7 +211,7 @@ public final class World {
     }
 
     private boolean isVisibleDoor(int doorId) {
-        var def = EntityHandler.getDoorDef(doorId);
+        var def = this.defs.getDoorDef(doorId);
         return def != null && def.getUnknown() == 0;
     }
 
@@ -223,7 +230,23 @@ public final class World {
         this.modelCache = modelCache;
     }
 
-    public World(Scene var1, GraphicsController var2) {
+    /**
+     * A world with {@code defs}' definitions that loads {@code span} by {@code span} sectors of 48 tiles round the
+     * point {@link #loadSections} names; the client's own loads 2 by 2.
+     */
+    public World(Scene var1, GraphicsController var2, EntityHandler defs, int span) {
+        this.defs = defs;
+        this.span = span;
+        this.size = span * 48;
+        this.cellsPerSide = this.size / 12;
+        this.tileElevationCache = new int[this.size][this.size];
+        this.tileDirection = new int[this.size][this.size];
+        this.collisionFlags = new int[this.size][this.size];
+        this.faceTileX = new int[this.size * this.size * 2];
+        this.faceTileZ = new int[this.size * this.size * 2];
+        this.modelWallGrid = new RSModel[4][this.cellsPerSide * this.cellsPerSide];
+        this.modelRoofGrid = new RSModel[4][this.cellsPerSide * this.cellsPerSide];
+        this.modelLandscapeGrid = new RSModel[this.cellsPerSide * this.cellsPerSide];
         try {
             this.minimapGraphics = var2;
             this.scene = var1;
@@ -244,13 +267,15 @@ public final class World {
                 this.colorToResource[192 + var3] = GenUtil.colorToResource(
                         96 - (int) ((double) var3 * 1.5D), (int) ((double) var3 * 1.5D) + 48, 0);
 
-            sectors = new Sector[4];
+            sectors = new Sector[span * span];
 
             try {
                 String path;
-                if (Config.S_WANT_CUSTOM_LANDSCAPE)
-                    path = Config.F_CACHE_DIR + File.separator + "video" + File.separator + "Custom_Landscape.orsc";
-                else path = Config.F_CACHE_DIR + File.separator + "video" + File.separator + "Authentic_Landscape.orsc";
+                if (defs.config.S_WANT_CUSTOM_LANDSCAPE)
+                    path = defs.config.cacheDir + File.separator + "video" + File.separator + "Custom_Landscape.orsc";
+                else
+                    path = defs.config.cacheDir + File.separator + "video" + File.separator
+                            + "Authentic_Landscape.orsc";
                 tileArchive = new ZipFile(new File(path));
             } catch (Exception e) {
                 // Tolerant: the headless renderer feeds sectors via setSectorProvider
@@ -271,31 +296,29 @@ public final class World {
         try {
             if (!var3) {
 
-                if (xTile >= 0 && zTile >= 0 && xTile < 95 && zTile < 95)
-                    if (Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
-                                            .getType()
-                                    == 1
-                            || Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
+                if (xTile >= 0 && zTile >= 0 && xTile < (this.size - 1) && zTile < (this.size - 1))
+                    if (Objects.requireNonNull(this.defs.getObjectDef(objectID)).getType() == 1
+                            || Objects.requireNonNull(this.defs.getObjectDef(objectID))
                                             .getType()
                                     == 2) {
                         int dir = this.getTileDirection((int) xTile, zTile);
                         int xSize;
                         int zSize;
                         if (dir == 0 || dir == 4) {
-                            xSize = Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
+                            xSize = Objects.requireNonNull(this.defs.getObjectDef(objectID))
                                     .getWidth();
-                            zSize = Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
+                            zSize = Objects.requireNonNull(this.defs.getObjectDef(objectID))
                                     .getHeight();
                         } else {
-                            xSize = Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
+                            xSize = Objects.requireNonNull(this.defs.getObjectDef(objectID))
                                     .getHeight();
-                            zSize = Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
+                            zSize = Objects.requireNonNull(this.defs.getObjectDef(objectID))
                                     .getWidth();
                         }
 
                         for (int x = xTile; x < xSize + xTile; ++x)
                             for (int z = zTile; zTile + zSize > z; ++z)
-                                if (Objects.requireNonNull(EntityHandler.getObjectDef(objectID))
+                                if (Objects.requireNonNull(this.defs.getObjectDef(objectID))
                                                 .getType()
                                         == 1)
                                     this.collisionFlags[x][z] =
@@ -304,7 +327,7 @@ public final class World {
                                     if (dir == 2) {
                                         this.collisionFlags[x][z] =
                                                 FastMath.bitwiseOr(this.collisionFlags[x][z], CollisionFlag.WALL_SOUTH);
-                                        if (z < 95)
+                                        if (z < (this.size - 1))
                                             this.collisionFlagBitwiseOr(x, (int) (1 + z), CollisionFlag.WALL_NORTH);
                                     } else if (dir != 4) {
                                         if (dir == 6) {
@@ -316,7 +339,7 @@ public final class World {
                                     } else {
                                         this.collisionFlags[x][z] =
                                                 FastMath.bitwiseOr(this.collisionFlags[x][z], CollisionFlag.WALL_WEST);
-                                        if (x < 95)
+                                        if (x < (this.size - 1))
                                             this.collisionFlagBitwiseOr(x + 1, (int) z, CollisionFlag.WALL_EAST);
                                     }
                                 } else {
@@ -336,8 +359,7 @@ public final class World {
     private void applyWallToElevationCache(int wallID, int x1, int z1, int x2, int z2) {
         try {
 
-            int height =
-                    Objects.requireNonNull(EntityHandler.getDoorDef(wallID)).getWallObjectHeight();
+            int height = Objects.requireNonNull(this.defs.getDoorDef(wallID)).getWallObjectHeight();
 
             if (this.tileElevationCache[x1][z1] < 80000) this.tileElevationCache[x1][z1] += height + 80000;
 
@@ -361,7 +383,7 @@ public final class World {
     private int collisionFlagSafe(int x, int z) {
         try {
 
-            return x >= 0 && z >= 0 && x < 96 && z < 96 ? this.collisionFlags[x][z] : 0;
+            return x >= 0 && z >= 0 && x < this.size && z < this.size ? this.collisionFlags[x][z] : 0;
         } catch (RuntimeException var5) {
             throw GenUtil.makeThrowable(var5, "k.JA(" + -38 + ',' + z + ',' + x + ')');
         }
@@ -408,45 +430,50 @@ public final class World {
 
             int chunkX = (24 + var1) / 48;
             int chunkZ = (24 + var5) / 48;
-            this.loadSection(0, plane, chunkX - 1, chunkZ - 1);
-            this.loadSection(1, plane, chunkX, chunkZ - 1);
+            this.loadSectors(plane, chunkX, chunkZ);
             if (var2 >= 66) {
-                this.loadSection(2, plane, chunkX - 1, chunkZ);
-                this.loadSection(3, plane, chunkX, chunkZ);
                 this.setTileDecorationOnBridge();
                 if (this.modelAccumulate == null)
-                    this.modelAccumulate = new RSModel(18688, 18688, true, true, false, false, true);
+                    this.modelAccumulate = new RSModel(
+                            this.size * this.size * 2 + 256,
+                            this.size * this.size * 2 + 256,
+                            true,
+                            true,
+                            false,
+                            false,
+                            true);
 
                 if (showWallOnMinimap) {
                     this.minimapGraphics.blackScreen(true);
 
-                    for (int x = 0; x < 96; ++x) for (int z = 0; z < 96; ++z) this.collisionFlags[x][z] = 0;
+                    for (int x = 0; x < this.size; ++x)
+                        for (int z = 0; z < this.size; ++z) this.collisionFlags[x][z] = 0;
 
                     RSModel worldMod = this.modelAccumulate;
                     worldMod.resetFaceVertHead((int) 1);
 
-                    for (int x = 0; x < 96; ++x)
-                        for (int z = 0; z < 96; ++z) {
+                    for (int x = 0; x < this.size; ++x)
+                        for (int z = 0; z < this.size; ++z) {
                             int y = -this.getTileElevation(x, z);
                             if (this.getTileDecorationID(x, z, plane) > 0
-                                    && Objects.requireNonNull(EntityHandler.getTileDef(
-                                                            getTileDecorationID(x, z, plane) - 1))
+                                    && Objects.requireNonNull(
+                                                            this.defs.getTileDef(getTileDecorationID(x, z, plane) - 1))
                                                     .getTileValue()
                                             == 4) y = 0;
                             if (this.getTileDecorationID(x - 1, z, plane) > 0
-                                    && Objects.requireNonNull(EntityHandler.getTileDef(
+                                    && Objects.requireNonNull(this.defs.getTileDef(
                                                             this.getTileDecorationID(x - 1, z, plane) - 1))
                                                     .getTileValue()
                                             == 4) y = 0;
 
                             if (this.getTileDecorationID(x, z - 1, plane) > 0
-                                    && Objects.requireNonNull(EntityHandler.getTileDef(
+                                    && Objects.requireNonNull(this.defs.getTileDef(
                                                             this.getTileDecorationID(x, z - 1, plane) - 1))
                                                     .getTileValue()
                                             == 4) y = 0;
 
                             if (this.getTileDecorationID(x - 1, z - 1, plane) > 0
-                                    && Objects.requireNonNull(EntityHandler.getTileDef(
+                                    && Objects.requireNonNull(this.defs.getTileDef(
                                                             this.getTileDecorationID(x - 1, z - 1, plane) - 1))
                                                     .getTileValue()
                                             == 4) y = 0;
@@ -465,8 +492,8 @@ public final class World {
                             worldMod.setVertexLightOther(vID, val);
                         }
 
-                    for (int x = 0; x < 95; ++x)
-                        for (int z = 0; z < 95; ++z) {
+                    for (int x = 0; x < (this.size - 1); ++x)
+                        for (int z = 0; z < (this.size - 1); ++z) {
                             int colorResource = this.colorToResource[this.getTerrainColour(x, z)];
                             int res01 = colorResource;
                             int defaultVal = colorResource;
@@ -479,13 +506,13 @@ public final class World {
                             byte bridge00_11 = 0;
                             if (this.getTileDecorationID((int) x, z, plane) > 0) {
                                 int decorID = this.getTileDecorationID((int) x, z, plane);
-                                int decorType = Objects.requireNonNull(EntityHandler.getTileDef(decorID - 1))
+                                int decorType = Objects.requireNonNull(this.defs.getTileDef(decorID - 1))
                                         .getTileValue(); // CacheValues.tileType[decorID
                                 // -
                                 // 1];
 
                                 int decorType2 = this.isTileType2(x, z, plane, 15282);
-                                colorResource = res01 = Objects.requireNonNull(EntityHandler.getTileDef(decorID - 1))
+                                colorResource = res01 = Objects.requireNonNull(this.defs.getTileDef(decorID - 1))
                                         .getColour();
                                 if (decorType == 4) {
                                     colorResource = 1;
@@ -543,13 +570,13 @@ public final class World {
                                         bridge00_11 = 1;
                                     }
 
-                                if (Objects.requireNonNull(EntityHandler.getTileDef(decorID - 1))
+                                if (Objects.requireNonNull(this.defs.getTileDef(decorID - 1))
                                                 .getObjectType()
                                         != 0)
                                     this.collisionFlags[x][z] =
                                             FastMath.bitwiseOr(this.collisionFlags[x][z], CollisionFlag.FULL_BLOCK_C);
 
-                                if (Objects.requireNonNull(EntityHandler.getTileDef(decorID - 1))
+                                if (Objects.requireNonNull(this.defs.getTileDef(decorID - 1))
                                                 .getTileValue()
                                         == 2)
                                     this.collisionFlags[x][z] =
@@ -565,7 +592,10 @@ public final class World {
                             if (colorResource == res01 && slope == 0) {
                                 if (colorResource != Scene.TRANSPARENT) {
                                     faceIndicies = new int[] {
-                                        z - (-(x * 96) - 96), z + x * 96, 1 + x * 96 + z, z - (-(x * 96) - 96) + 1
+                                        z - (-(x * this.size) - this.size),
+                                        z + x * this.size,
+                                        1 + x * this.size + z,
+                                        z - (-(x * this.size) - this.size) + 1
                                     };
                                     int faceID = worldMod.insertFace(
                                             4, faceIndicies, Scene.TRANSPARENT, colorResource, false);
@@ -578,9 +608,9 @@ public final class World {
                                 int[] faceIndices2 = new int[3];
                                 if (bridge00_11 == 0) {
                                     if (colorResource != Scene.TRANSPARENT) {
-                                        faceIndicies[1] = x * 96 + z;
-                                        faceIndicies[0] = 96 + z + x * 96;
-                                        faceIndicies[2] = 1 + z + x * 96;
+                                        faceIndicies[1] = x * this.size + z;
+                                        faceIndicies[0] = this.size + z + x * this.size;
+                                        faceIndicies[2] = 1 + z + x * this.size;
                                         int faceID = worldMod.insertFace(
                                                 3, faceIndicies, Scene.TRANSPARENT, colorResource, false);
                                         this.faceTileX[faceID] = x;
@@ -589,9 +619,9 @@ public final class World {
                                     }
 
                                     if (res01 != Scene.TRANSPARENT) {
-                                        faceIndices2[2] = z + x * 96 + 96;
-                                        faceIndices2[1] = 97 + x * 96 + z;
-                                        faceIndices2[0] = 1 + x * 96 + z;
+                                        faceIndices2[2] = z + x * this.size + this.size;
+                                        faceIndices2[1] = (this.size + 1) + x * this.size + z;
+                                        faceIndices2[0] = 1 + x * this.size + z;
                                         int faceID =
                                                 worldMod.insertFace(3, faceIndices2, Scene.TRANSPARENT, res01, false);
                                         this.faceTileX[faceID] = x;
@@ -600,9 +630,9 @@ public final class World {
                                     }
                                 } else {
                                     if (colorResource != Scene.TRANSPARENT) {
-                                        faceIndicies[2] = z + x * 96;
-                                        faceIndicies[1] = 96 + x * 96 + z + 1;
-                                        faceIndicies[0] = 1 + x * 96 + z;
+                                        faceIndicies[2] = z + x * this.size;
+                                        faceIndicies[1] = this.size + x * this.size + z + 1;
+                                        faceIndicies[0] = 1 + x * this.size + z;
                                         int faceID = worldMod.insertFace(
                                                 3, faceIndicies, Scene.TRANSPARENT, colorResource, false);
                                         this.faceTileX[faceID] = x;
@@ -611,9 +641,9 @@ public final class World {
                                     }
 
                                     if (res01 != Scene.TRANSPARENT) {
-                                        faceIndices2[1] = z + x * 96;
-                                        faceIndices2[2] = z - (-(x * 96) - 97);
-                                        faceIndices2[0] = x * 96 + z + 96;
+                                        faceIndices2[1] = z + x * this.size;
+                                        faceIndices2[2] = z - (-(x * this.size) - (this.size + 1));
+                                        faceIndices2[0] = x * this.size + z + this.size;
                                         int faceID =
                                                 worldMod.insertFace(3, faceIndices2, Scene.TRANSPARENT, res01, false);
                                         this.faceTileX[faceID] = x;
@@ -624,16 +654,16 @@ public final class World {
                             }
                         }
 
-                    for (int x = 1; x < 95; ++x)
-                        for (int z = 1; z < 95; ++z)
+                    for (int x = 1; x < (this.size - 1); ++x)
+                        for (int z = 1; z < (this.size - 1); ++z)
                             if (this.getTileDecorationID((int) x, z, plane) > 0
-                                    && Objects.requireNonNull(EntityHandler.getTileDef(
+                                    && Objects.requireNonNull(this.defs.getTileDef(
                                                             this.getTileDecorationID((int) x, z, plane) - 1))
                                                     .getTileValue()
                                             == 4) {
 
                                 int tileDecor = Objects.requireNonNull(
-                                                EntityHandler.getTileDef(this.getTileDecorationID(x, z, plane) - 1))
+                                                this.defs.getTileDef(this.getTileDecorationID(x, z, plane) - 1))
                                         .getColour();
                                 int v00 = worldMod.insertVertex(x * 128, -this.getTileElevation(x, z), z * 128);
                                 int v10 =
@@ -649,16 +679,16 @@ public final class World {
                                 worldMod.facePickIndex[faceID] = faceID + 200000;
                                 this.drawMinimapTile(x, z, 0, tileDecor, tileDecor);
                             } else if (this.getTileDecorationID((int) x, z, plane) == 0
-                                    || Objects.requireNonNull(EntityHandler.getTileDef(
+                                    || Objects.requireNonNull(this.defs.getTileDef(
                                                             this.getTileDecorationID(x, z, plane) - 1))
                                                     .getTileValue()
                                             != 3) {
                                 if (this.getTileDecorationID(x, z + 1, plane) > 0
-                                        && Objects.requireNonNull(EntityHandler.getTileDef(
+                                        && Objects.requireNonNull(this.defs.getTileDef(
                                                                 this.getTileDecorationID(x, 1 + z, plane) - 1))
                                                         .getTileValue()
                                                 == 4) {
-                                    int tileDecor = Objects.requireNonNull(EntityHandler.getTileDef(
+                                    int tileDecor = Objects.requireNonNull(this.defs.getTileDef(
                                                     this.getTileDecorationID((int) x, z + 1, plane) - 1))
                                             .getColour();
                                     int v00 = worldMod.insertVertex(x * 128, -this.getTileElevation(x, z), z * 128);
@@ -677,11 +707,11 @@ public final class World {
                                 }
 
                                 if (this.getTileDecorationID((int) x, z - 1, plane) > 0
-                                        && Objects.requireNonNull(EntityHandler.getTileDef(
+                                        && Objects.requireNonNull(this.defs.getTileDef(
                                                                 this.getTileDecorationID((int) x, z - 1, plane) - 1))
                                                         .getTileValue()
                                                 == 4) {
-                                    int tileDecor = Objects.requireNonNull(EntityHandler.getTileDef(
+                                    int tileDecor = Objects.requireNonNull(this.defs.getTileDef(
                                                     this.getTileDecorationID((int) x, z - 1, plane) - 1))
                                             .getColour();
                                     int v00 = worldMod.insertVertex(x * 128, -this.getTileElevation(x, z), z * 128);
@@ -700,11 +730,11 @@ public final class World {
                                 }
 
                                 if (this.getTileDecorationID((int) (x + 1), z, plane) > 0
-                                        && Objects.requireNonNull(EntityHandler.getTileDef(
+                                        && Objects.requireNonNull(this.defs.getTileDef(
                                                                 this.getTileDecorationID((int) (x + 1), z, plane) - 1))
                                                         .getTileValue()
                                                 == 4) {
-                                    int tileDecor = Objects.requireNonNull(EntityHandler.getTileDef(
+                                    int tileDecor = Objects.requireNonNull(this.defs.getTileDef(
                                                     this.getTileDecorationID((int) (1 + x), z, plane) - 1))
                                             .getColour();
                                     int v00 = worldMod.insertVertex(x * 128, -this.getTileElevation(x, z), z * 128);
@@ -723,11 +753,11 @@ public final class World {
                                 }
 
                                 if (this.getTileDecorationID((int) (x - 1), z, plane) > 0
-                                        && Objects.requireNonNull(EntityHandler.getTileDef(
+                                        && Objects.requireNonNull(this.defs.getTileDef(
                                                                 this.getTileDecorationID((int) (x - 1), z, plane) - 1))
                                                         .getTileValue()
                                                 == 4) {
-                                    int tileDecor = Objects.requireNonNull(EntityHandler.getTileDef(
+                                    int tileDecor = Objects.requireNonNull(this.defs.getTileDef(
                                                     this.getTileDecorationID((int) (x - 1), z, plane) - 1))
                                             .getColour();
                                     int v00 = worldMod.insertVertex(x * 128, -this.getTileElevation(x, z), z * 128);
@@ -747,29 +777,38 @@ public final class World {
                             }
 
                     worldMod.setDiffuseLightAndColor(-50, -10, -50, 40, 48, true, 105);
-                    this.modelLandscapeGrid =
-                            this.modelAccumulate.divideModelByGrid(0, 8, 1536, 112, 64, 233, 1536, false, 0);
+                    this.modelLandscapeGrid = this.modelAccumulate.divideModelByGrid(
+                            0,
+                            this.cellsPerSide,
+                            1536,
+                            112,
+                            this.cellsPerSide * this.cellsPerSide,
+                            233,
+                            1536,
+                            false,
+                            0);
 
-                    for (int x = 0; x < 64; ++x) this.scene.addModel(this.modelLandscapeGrid[x]);
+                    for (int x = 0; x < this.cellsPerSide * this.cellsPerSide; ++x)
+                        this.scene.addModel(this.modelLandscapeGrid[x]);
 
-                    for (int x = 0; x < 96; ++x)
-                        for (int z = 0; z < 96; ++z) this.tileElevationCache[x][z] = this.getTileElevation(x, z);
+                    for (int x = 0; x < this.size; ++x)
+                        for (int z = 0; z < this.size; ++z) this.tileElevationCache[x][z] = this.getTileElevation(x, z);
                 }
                 this.modelAccumulate.resetFaceVertHead((int) 1);
 
                 final int wallColor = 6316128;
-                for (int x = 0; x < 95; ++x)
-                    for (int z = 0; z < 95; ++z) {
+                for (int x = 0; x < (this.size - 1); ++x)
+                    for (int z = 0; z < (this.size - 1); ++z) {
 
                         int wall = this.getVerticalWall(x, z);
                         if (wall > 0
-                                && (Objects.requireNonNull(EntityHandler.getDoorDef(wall - 1))
+                                && (Objects.requireNonNull(this.defs.getDoorDef(wall - 1))
                                                         .getUnknown()
                                                 == 0
                                         || this.showInvisibleWalls)) {
                             this.insertWallIntoModel(wall - 1, this.modelAccumulate, 1 + x, z, x, -14584, z);
                             if (showWallOnMinimap
-                                    && Objects.requireNonNull(EntityHandler.getDoorDef(wall - 1))
+                                    && Objects.requireNonNull(this.defs.getDoorDef(wall - 1))
                                                     .getDoorType()
                                             != 0) {
                                 this.collisionFlags[x][z] =
@@ -782,13 +821,13 @@ public final class World {
 
                         wall = this.getHorizontalWall(x, z);
                         if (wall > 0
-                                && (Objects.requireNonNull(EntityHandler.getDoorDef(wall - 1))
+                                && (Objects.requireNonNull(this.defs.getDoorDef(wall - 1))
                                                         .getUnknown()
                                                 == 0
                                         || this.showInvisibleWalls)) {
                             this.insertWallIntoModel(wall - 1, this.modelAccumulate, x, z, x, -14584, 1 + z);
                             if (showWallOnMinimap
-                                    && Objects.requireNonNull(EntityHandler.getDoorDef(wall - 1))
+                                    && Objects.requireNonNull(this.defs.getDoorDef(wall - 1))
                                                     .getDoorType()
                                             != 0) {
                                 this.collisionFlags[x][z] =
@@ -802,13 +841,13 @@ public final class World {
                         wall = this.getWallDiagonal(x, z);
                         if (wall > 0
                                 && wall < 12000
-                                && (Objects.requireNonNull(EntityHandler.getDoorDef(wall - 1))
+                                && (Objects.requireNonNull(this.defs.getDoorDef(wall - 1))
                                                         .getUnknown()
                                                 == 0
                                         || this.showInvisibleWalls)) {
                             this.insertWallIntoModel(wall - 1, this.modelAccumulate, x + 1, z, x, -14584, 1 + z);
                             if (showWallOnMinimap
-                                    && Objects.requireNonNull(EntityHandler.getDoorDef(wall - 1))
+                                    && Objects.requireNonNull(this.defs.getDoorDef(wall - 1))
                                                     .getDoorType()
                                             != 0)
                                 this.collisionFlags[x][z] =
@@ -823,13 +862,13 @@ public final class World {
 
                         if (wall > 12000
                                 && wall < 24000
-                                && (Objects.requireNonNull(EntityHandler.getDoorDef(wall - 12001))
+                                && (Objects.requireNonNull(this.defs.getDoorDef(wall - 12001))
                                                         .getUnknown()
                                                 == 0
                                         || this.showInvisibleWalls)) {
                             this.insertWallIntoModel(wall - 12001, this.modelAccumulate, x, z, x + 1, -14584, 1 + z);
                             if (showWallOnMinimap
-                                    && Objects.requireNonNull(EntityHandler.getDoorDef(wall - 12001))
+                                    && Objects.requireNonNull(this.defs.getDoorDef(wall - 12001))
                                                     .getDoorType()
                                             != 0)
                                 this.collisionFlags[x][z] =
@@ -843,20 +882,21 @@ public final class World {
                         }
                     }
 
-                if (showWallOnMinimap)
-                    this.minimapGraphics.copyPixelDataToSurface(
-                            GraphicsController.SPRITE_LAYER.MINIMAP, 0, 0, 285, 285);
+                // The client keeps the minimap drawn here as a sprite; a renderer of the scene alone has no minimap,
+                // and
+                // a surface smaller than it.
 
                 this.modelAccumulate.setDiffuseLightAndColor(-50, -10, -50, 60, 24, false, 122);
-                this.modelWallGrid[plane] =
-                        this.modelAccumulate.divideModelByGrid(0, 8, 1536, -120, 64, 338, 1536, true, 0);
+                this.modelWallGrid[plane] = this.modelAccumulate.divideModelByGrid(
+                        0, this.cellsPerSide, 1536, -120, this.cellsPerSide * this.cellsPerSide, 338, 1536, true, 0);
 
-                for (int x = 0; x < 64; ++x) this.scene.addModel(this.modelWallGrid[plane][x]);
+                for (int x = 0; x < this.cellsPerSide * this.cellsPerSide; ++x)
+                    this.scene.addModel(this.modelWallGrid[plane][x]);
                 this.modelAccumulate.resetFaceVertHead((int) 1);
 
                 // Prepare the elevation cache.
-                for (int x = 0; x < 95; ++x)
-                    for (int z = 0; z < 95; ++z) {
+                for (int x = 0; x < (this.size - 1); ++x)
+                    for (int z = 0; z < (this.size - 1); ++z) {
                         int wall = this.getVerticalWall(x, z);
                         if (wall > 0) this.applyWallToElevationCache(wall - 1, x, z, x + 1, z);
 
@@ -871,8 +911,8 @@ public final class World {
                     }
 
                 // Clean the elevation cache.
-                for (int x = 1; x < 95; ++x)
-                    for (int z = 1; z < 95; ++z) {
+                for (int x = 1; x < (this.size - 1); ++x)
+                    for (int z = 1; z < (this.size - 1); ++z) {
                         int roof = this.getWallRoof(x, z);
                         if (roof > 0) {
                             int xp1 = x + 1;
@@ -913,8 +953,8 @@ public final class World {
                 // Insert roof faces
 
                 // Insert roof faces
-                for (int x = 1; x < 95; ++x)
-                    for (int z = 1; z < 95; ++z) {
+                for (int x = 1; x < (this.size - 1); ++x)
+                    for (int z = 1; z < (this.size - 1); ++z) {
                         int roof = this.getWallRoof(x, z);
                         if (roof > 0) {
                             int x10 = x + 1;
@@ -935,7 +975,7 @@ public final class World {
                             int ec10 = this.tileElevationCache[x10][z];
                             int ec11 = this.tileElevationCache[x11][z11];
                             int ec01 = this.tileElevationCache[x][z01];
-                            int var32 = Objects.requireNonNull(EntityHandler.getElevationDef(roof - 1))
+                            int var32 = Objects.requireNonNull(this.defs.getElevationDef(roof - 1))
                                     .getUnknown1();
                             if (this.hasRoofTile(x, z) && ec00 < 80000) {
                                 ec00 += var32 + 80000;
@@ -987,7 +1027,7 @@ public final class World {
                             if (this.hasRoofStrut(x, z01 - 1)) p01z -= eaveSize;
                             if (this.hasRoofStrut(x, z01 + 1)) p01z += eaveSize;
 
-                            roof = Objects.requireNonNull(EntityHandler.getElevationDef(roof - 1))
+                            roof = Objects.requireNonNull(this.defs.getElevationDef(roof - 1))
                                     .getUnknown2();
                             ec10 = -ec10;
                             ec01 = -ec01;
@@ -1085,15 +1125,16 @@ public final class World {
                     }
 
                 this.modelAccumulate.setDiffuseLightAndColor(-50, -10, -50, 50, 50, true, -98);
-                this.modelRoofGrid[plane] =
-                        this.modelAccumulate.divideModelByGrid(0, 8, 1536, -112, 64, 169, 1536, true, 0);
+                this.modelRoofGrid[plane] = this.modelAccumulate.divideModelByGrid(
+                        0, this.cellsPerSide, 1536, -112, this.cellsPerSide * this.cellsPerSide, 169, 1536, true, 0);
 
-                for (int x = 0; x < 64; ++x) this.scene.addModel(this.modelRoofGrid[plane][x]);
+                for (int x = 0; x < this.cellsPerSide * this.cellsPerSide; ++x)
+                    this.scene.addModel(this.modelRoofGrid[plane][x]);
 
                 if (this.modelRoofGrid[plane][0] == null) throw new RuntimeException("null roof!");
                 else
-                    for (int x = 0; x < 96; ++x)
-                        for (int z = 0; z < 96; ++z)
+                    for (int x = 0; x < this.size; ++x)
+                        for (int z = 0; z < this.size; ++z)
                             if (this.tileElevationCache[x][z] >= 80000) this.tileElevationCache[x][z] -= 80000;
             }
         } catch (RuntimeException var37) {
@@ -1103,7 +1144,7 @@ public final class World {
     }
 
     public void registerObjectDir(int x, int y, int dir) {
-        if (x < 0 || x >= 96 || y < 0 || y >= 96) {
+        if (x < 0 || x >= this.size || y < 0 || y >= this.size) {
             return;
         }
         tileDirection[x][y] = (byte) dir;
@@ -1116,7 +1157,7 @@ public final class World {
             int zTile = z >> 7;
             int xLerp = 127 & x;
             int zLerp = 127 & z;
-            if (xTile >= 0 && zTile >= 0 && xTile < 95 && zTile < 95) {
+            if (xTile >= 0 && zTile >= 0 && xTile < (this.size - 1) && zTile < (this.size - 1)) {
                 int tileCorner;
                 int dEX;
                 int dEZ;
@@ -1142,19 +1183,10 @@ public final class World {
     private int getTerrainColour(int tileX, int tileZ) {
         try {
 
-            if (tileX >= 0 && tileX < 96 && tileZ >= 0 && tileZ < 96) {
-                byte chunk = 0;
-                if (tileX >= 48 && tileZ < 48) {
-                    tileX -= 48;
-                    chunk = 1;
-                } else if (tileX < 48 && tileZ >= 48) {
-                    chunk = 2;
-                    tileZ -= 48;
-                } else if (tileX >= 48 && tileZ >= 48) {
-                    tileX -= 48;
-                    chunk = 3;
-                    tileZ -= 48;
-                }
+            if (tileX >= 0 && tileX < this.size && tileZ >= 0 && tileZ < this.size) {
+                int chunk = (tileZ / 48) * this.span + tileX / 48;
+                tileX %= 48;
+                tileZ %= 48;
                 return sectors[chunk].getTile(tileX, tileZ).groundTexture & 0xff;
             } else return 0;
         } catch (RuntimeException var5) {
@@ -1169,7 +1201,7 @@ public final class World {
             if (id == 0) {
                 return defaultVal;
             }
-            return Objects.requireNonNull(EntityHandler.getTileDef(id - 1)).getColour();
+            return Objects.requireNonNull(this.defs.getTileDef(id - 1)).getColour();
         } catch (RuntimeException var7) {
             throw GenUtil.makeThrowable(
                     var7, "k.M(dummy" + ',' + xTile + ',' + defaultVal + ',' + plane + ',' + zTile + ')');
@@ -1179,19 +1211,10 @@ public final class World {
     private int getTileDecorationID(int xTile, int zTile, int plane) {
         try {
 
-            if (xTile >= 0 && xTile < 96 && zTile >= 0 && zTile < 96) {
-                byte chunk = 0;
-                if (xTile >= 48 && zTile < 48) {
-                    xTile -= 48;
-                    chunk = 1;
-                } else if (xTile < 48 && zTile >= 48) {
-                    zTile -= 48;
-                    chunk = 2;
-                } else if (xTile >= 48 && zTile >= 48) {
-                    zTile -= 48;
-                    xTile -= 48;
-                    chunk = 3;
-                }
+            if (xTile >= 0 && xTile < this.size && zTile >= 0 && zTile < this.size) {
+                int chunk = (zTile / 48) * this.span + xTile / 48;
+                xTile %= 48;
+                zTile %= 48;
                 return sectors[chunk].getTile(xTile, zTile).groundOverlay & 0xFF;
                 // like this while adding stuff, objects etc.
                 // return 255 & this.tileDecoration[chunk][xTile * 48 + zTile];
@@ -1204,7 +1227,7 @@ public final class World {
     private int getTileDirection(int xTile, int zTile) {
         try {
 
-            if (xTile >= 0 && xTile < 96 && zTile >= 0 && zTile < 96) {
+            if (xTile >= 0 && xTile < this.size && zTile >= 0 && zTile < this.size) {
                 return this.tileDirection[xTile][zTile];
             } else return 0;
         } catch (RuntimeException var5) {
@@ -1215,19 +1238,10 @@ public final class World {
     private int getTileElevation(int xTile, int zTile) {
         try {
 
-            if (xTile >= 0 && xTile < 96 && zTile >= 0 && zTile < 96) {
-                byte region = 0;
-                if (xTile >= 48 && zTile < 48) {
-                    region = 1;
-                    xTile -= 48;
-                } else if (xTile < 48 && zTile >= 48) {
-                    zTile -= 48;
-                    region = 2;
-                } else if (xTile >= 48 && zTile >= 48) {
-                    region = 3;
-                    zTile -= 48;
-                    xTile -= 48;
-                }
+            if (xTile >= 0 && xTile < this.size && zTile >= 0 && zTile < this.size) {
+                int region = (zTile / 48) * this.span + xTile / 48;
+                xTile %= 48;
+                zTile %= 48;
                 return (sectors[region].getTile(xTile, zTile).groundElevation & 0xff) * 3;
                 // return (255 & this.elevation[region][xTile * 48 + zTile]) *
                 // 3;
@@ -1240,19 +1254,10 @@ public final class World {
     private int getWallDiagonal(int tileX, int tileZ) {
         try {
 
-            if (tileX >= 0 && tileX < 96 && tileZ >= 0 && tileZ < 96) {
-                byte chunk = 0;
-                if (tileX >= 48 && tileZ < 48) {
-                    tileX -= 48;
-                    chunk = 1;
-                } else if (tileX < 48 && tileZ >= 48) {
-                    chunk = 2;
-                    tileZ -= 48;
-                } else if (tileX >= 48 && tileZ >= 48) {
-                    tileZ -= 48;
-                    chunk = 3;
-                    tileX -= 48;
-                }
+            if (tileX >= 0 && tileX < this.size && tileZ >= 0 && tileZ < this.size) {
+                int chunk = (tileZ / 48) * this.span + tileX / 48;
+                tileX %= 48;
+                tileZ %= 48;
 
                 return sectors[chunk].getTile(tileX, tileZ).diagonalWalls;
                 // here.
@@ -1265,19 +1270,10 @@ public final class World {
     private int getVerticalWall(int tileX, int tileZ) {
         try {
 
-            if (tileX >= 0 && tileX < 96 && tileZ >= 0 && tileZ < 96) {
-                byte chunk = 0;
-                if (tileX >= 48 && tileZ < 48) {
-                    tileX -= 48;
-                    chunk = 1;
-                } else if (tileX < 48 && tileZ >= 48) {
-                    tileZ -= 48;
-                    chunk = 2;
-                } else if (tileX >= 48 && tileZ >= 48) {
-                    tileZ -= 48;
-                    tileX -= 48;
-                    chunk = 3;
-                }
+            if (tileX >= 0 && tileX < this.size && tileZ >= 0 && tileZ < this.size) {
+                int chunk = (tileZ / 48) * this.span + tileX / 48;
+                tileX %= 48;
+                tileZ %= 48;
                 return sectors[chunk].getTile(tileX, tileZ).verticalWall & 0xff;
             } else return 0;
         } catch (RuntimeException var6) {
@@ -1288,19 +1284,10 @@ public final class World {
     private int getHorizontalWall(int xTile, int zTile) {
         try {
 
-            if (xTile >= 0 && xTile < 96 && zTile >= 0 && zTile < 96) {
-                byte chunk = 0;
-                if (xTile >= 48 && zTile < 48) {
-                    xTile -= 48;
-                    chunk = 1;
-                } else if (xTile < 48 && zTile >= 48) {
-                    chunk = 2;
-                    zTile -= 48;
-                } else if (xTile >= 48 && zTile >= 48) {
-                    zTile -= 48;
-                    xTile -= 48;
-                    chunk = 3;
-                }
+            if (xTile >= 0 && xTile < this.size && zTile >= 0 && zTile < this.size) {
+                int chunk = (zTile / 48) * this.span + xTile / 48;
+                xTile %= 48;
+                zTile %= 48;
                 return sectors[chunk].getTile(xTile, zTile).horizontalWall & 0xFF;
             } else return 0;
         } catch (RuntimeException var6) {
@@ -1311,19 +1298,10 @@ public final class World {
     private int getWallRoof(int tileX, int tileZ) {
         try {
 
-            if (tileX >= 0 && tileX < 96 && tileZ >= 0 && tileZ < 96) {
-                byte chunk = 0;
-                if (tileX >= 48 && tileZ < 48) {
-                    chunk = 1;
-                    tileX -= 48;
-                } else if (tileX < 48 && tileZ >= 48) {
-                    chunk = 2;
-                    tileZ -= 48;
-                } else if (tileX >= 48 && tileZ >= 48) {
-                    chunk = 3;
-                    tileX -= 48;
-                    tileZ -= 48;
-                }
+            if (tileX >= 0 && tileX < this.size && tileZ >= 0 && tileZ < this.size) {
+                int chunk = (tileZ / 48) * this.span + tileX / 48;
+                tileX %= 48;
+                tileZ %= 48;
                 return sectors[chunk].getTile(tileX, tileZ).roofTexture;
                 // return this.wallsRoof[chunk][tileZ + tileX * 48];
             } else return 0;
@@ -1361,13 +1339,12 @@ public final class World {
 
             this.setVertexLightOther(t1X, t1Z, 40);
             this.setVertexLightOther(t2X, t2Z, 40);
-            int height = Objects.requireNonNull(EntityHandler.getDoorDef(var1))
+            int height = Objects.requireNonNull(this.defs.getDoorDef(var1))
                     .getWallObjectHeight(); // CacheValues.wallObjectHeight[var1];
-            int frontTex =
-                    Objects.requireNonNull(EntityHandler.getDoorDef(var1)).getModelVar2();
+            int frontTex = Objects.requireNonNull(this.defs.getDoorDef(var1)).getModelVar2();
             if (var6 != -14584) this.getTerrainColour((int) 104, -113);
 
-            int backTex = Objects.requireNonNull(EntityHandler.getDoorDef(var1)).getModelVar3();
+            int backTex = Objects.requireNonNull(this.defs.getDoorDef(var1)).getModelVar3();
             int x1 = t1X * 128;
             int z1 = t1Z * 128;
             int x2 = t2X * 128;
@@ -1378,7 +1355,7 @@ public final class World {
             int v4 = model.insertVertex(x2, -this.tileElevationCache[t2X][t2Z], z2);
             int[] var19 = new int[] {v1, v2, v3, v4};
             int face = model.insertFace(4, var19, frontTex, backTex, false);
-            if (Objects.requireNonNull(EntityHandler.getDoorDef(var1)).getUnknown() == 5)
+            if (Objects.requireNonNull(this.defs.getDoorDef(var1)).getUnknown() == 5)
                 model.facePickIndex[face] = 30000 + var1;
             else model.facePickIndex[face] = 0;
 
@@ -1398,8 +1375,7 @@ public final class World {
             int id = this.getTileDecorationID(xTile, zTile, plane);
             if (id == 0) return -1;
             else {
-                int type =
-                        Objects.requireNonNull(EntityHandler.getTileDef(id - 1)).getTileValue();
+                int type = Objects.requireNonNull(this.defs.getTileDef(id - 1)).getTileValue();
                 return type != 2 ? 0 : 1;
             }
         } catch (RuntimeException var7) {
@@ -1418,10 +1394,7 @@ public final class World {
             if (plane == 0) {
                 this.generateLandscapeModel(worldX, 112, false, 1, worldZ);
                 this.generateLandscapeModel(worldX, 69, false, 2, worldZ);
-                this.loadSection(0, plane, x - 1, z - 1);
-                this.loadSection(1, plane, x, z - 1);
-                this.loadSection(2, plane, x - 1, z);
-                this.loadSection(3, plane, x, z);
+                this.loadSectors(plane, x, z);
                 this.setTileDecorationOnBridge();
             }
 
@@ -1435,7 +1408,7 @@ public final class World {
             boolean removeAllObjectsOnReset = true;
             if (removeAllObjectsOnReset) this.scene.removeAllGameObjects(false);
 
-            for (int j = 0; j < 64; ++j) {
+            for (int j = 0; j < this.cellsPerSide * this.cellsPerSide; ++j) {
                 this.modelLandscapeGrid[j] = null;
 
                 int i;
@@ -1453,19 +1426,10 @@ public final class World {
     private void setTileDecoration(int xTile, int zTile, int val) {
         try {
 
-            if (xTile >= 0 && xTile < 96 && zTile >= 0 && zTile < 96) {
-                byte chunk = 0;
-                if (xTile >= 48 && zTile < 48) {
-                    chunk = 1;
-                    xTile -= 48;
-                } else if (xTile < 48 && zTile >= 48) {
-                    chunk = 2;
-                    zTile -= 48;
-                } else if (xTile >= 48 && zTile >= 48) {
-                    xTile -= 48;
-                    zTile -= 48;
-                    chunk = 3;
-                }
+            if (xTile >= 0 && xTile < this.size && zTile >= 0 && zTile < this.size) {
+                int chunk = (zTile / 48) * this.span + xTile / 48;
+                xTile %= 48;
+                zTile %= 48;
                 sectors[chunk].getTile(xTile, zTile).groundOverlay = (byte) val;
                 // this.tileDecoration[chunk][zTile + xTile * 48] = (byte) val;
             }
@@ -1477,13 +1441,15 @@ public final class World {
     private void setTileDecorationOnBridge() {
         try {
 
-            for (int x = 0; x < 96; ++x)
-                for (int z = 0; z < 96; ++z)
+            for (int x = 0; x < this.size; ++x)
+                for (int z = 0; z < this.size; ++z)
                     if (this.getTileDecorationID((int) x, z, 0) == 250)
-                        if (x == 47
+                        if (x % 48 == 47
+                                && x < this.size - 1
                                 && this.getTileDecorationID((int) (x + 1), z, 0) != 250
                                 && this.getTileDecorationID((int) (1 + x), z, 0) != 2) this.setTileDecoration(x, z, 9);
-                        else if (z == 47
+                        else if (z % 48 == 47
+                                && z < this.size - 1
                                 && this.getTileDecorationID((int) x, z + 1, 0) != 250
                                 && this.getTileDecorationID((int) x, 1 + z, 0) != 2) this.setTileDecoration(x, z, 9);
                         else this.setTileDecoration(x, z, 2);
@@ -1496,7 +1462,7 @@ public final class World {
     private void setVertexLightArea(int tileX, int tileZ, int width, int height) {
         try {
 
-            if (tileX >= 1 && tileZ >= 1 && width + tileX < 96 && height + tileZ < 96)
+            if (tileX >= 1 && tileZ >= 1 && width + tileX < this.size && height + tileZ < this.size)
                 for (int x = tileX; x <= width + tileX; ++x)
                     for (int z = tileZ; tileZ + height >= z; ++z) {
                         final int flag00 = CollisionFlag.FULL_BLOCK_C
@@ -1550,7 +1516,7 @@ public final class World {
     private void setVertexLightOther(int chunkX, int chunkZ, int tileX, int tileZ, int light) {
         try {
 
-            RSModel m = this.modelLandscapeGrid[chunkX + chunkZ * 8];
+            RSModel m = this.modelLandscapeGrid[chunkX + chunkZ * this.cellsPerSide];
 
             for (int id = 0; m.vertHead > id; ++id)
                 if (m.vertX[id] == tileX * 128 && tileZ * 128 == m.vertZ[id]) {
@@ -1561,6 +1527,15 @@ public final class World {
         } catch (RuntimeException var9) {
             throw GenUtil.makeThrowable(
                     var9, "k.A(" + tileZ + ',' + light + ',' + chunkZ + ',' + 2 + ',' + chunkX + ',' + tileX + ')');
+        }
+    }
+
+    /** The window's sectors, from section {@code chunkX - 1, chunkZ - 1}, x fastest. */
+    private void loadSectors(int plane, int chunkX, int chunkZ) {
+        for (int dz = 0; dz < this.span; dz++) {
+            for (int dx = 0; dx < this.span; dx++) {
+                this.loadSection(dz * this.span + dx, plane, chunkX - 1 + dx, chunkZ - 1 + dz);
+            }
         }
     }
 

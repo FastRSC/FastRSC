@@ -48,7 +48,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * Bakes a world's map into a {@link BakedTree}: the 2D floors of both audiences, the world data and items the pages
  * read, and, given a client cache, the 3D world and the scenery atlas. A bake of the same {@link Inputs} into a
- * directory that holds one already is skipped. One bake at a time per JVM: the 3D world's renderer is static.
+ * directory that holds one already is skipped.
  */
 public final class WorldBake {
 

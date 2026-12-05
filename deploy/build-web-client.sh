@@ -2,7 +2,7 @@
 # Builds the browser game client (clients/java/browser: OpenRSC's client compiled to JavaScript by TeaVM) from the
 # checkout this script is in, baked from a given OpenRSC client cache, and copies what the website's Play page loads
 # (teavm/classes.js and its source map, cache/, pack/) into <out-dir>, for the website's map.play_client (docs/deploy.md,
-# Play now).
+# Play now); its cache/ holds the client cache's whole video/ as well, for map.client_cache.
 #
 #   deploy/build-web-client.sh [--site <dir>] <cache-dir> <out-dir>
 #
@@ -54,6 +54,10 @@ mkdir -p "$stage/teavm"
 cp "$site/teavm/classes.js" "$stage/teavm/"
 [ -f "$site/teavm/classes.js.map" ] && cp "$site/teavm/classes.js.map" "$stage/teavm/"
 cp -r "$site/cache" "$site/pack" "$stage/"
+# The cache's whole video/ beside the page's own files, so that <out-dir>/cache is a client cache the website's 3D cards
+# draw with too (map.client_cache, docs/deploy.md).
+mkdir -p "$stage/cache/video"
+cp -rn "$cache/video/." "$stage/cache/video/"
 printf 'client %s\nclients %s\ncache %s\n' "$commit" "$clients" "$cache_hash" > "$stage/BUILD"
 chmod -R u=rwX,go=rX "$stage"
 if [ -e "$out" ]; then

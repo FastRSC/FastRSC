@@ -1,7 +1,5 @@
 package com.openrsc.client.entityhandling.defs;
 
-import orsc.Config;
-
 public class ItemDef extends EntityDef {
     public String[] command;
     public int basePrice;
@@ -141,9 +139,9 @@ public class ItemDef extends EntityDef {
         this.hasNoteType = calcHasNoteType();
     }
 
-    public static ItemDef asNote(ItemDef item) {
+    public static ItemDef asNote(ItemDef item, boolean certAsNotes) {
         if (item.hasNoteType) {
-            if (Config.S_WANT_CERT_AS_NOTES) {
+            if (certAsNotes) {
                 return new ItemDef(
                         item.name,
                         "Swap this note at any bank for the equivalent item.",

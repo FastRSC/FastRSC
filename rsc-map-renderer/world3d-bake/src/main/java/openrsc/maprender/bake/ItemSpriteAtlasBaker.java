@@ -73,17 +73,19 @@ public final class ItemSpriteAtlasBaker {
 
     /** Rebakes only this atlas: {@code ItemSpriteAtlasBaker [outDir] [clientCacheDir]}. */
     public static void main(String[] args) throws Exception {
-        WorldRenderer.configureCache(args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache");
-        export(new File(args.length > 0 ? args[0] : "/tmp/item-atlas"), System.out::println);
+        export(
+                WorldRenderer.defs(args.length > 1 ? args[1] : "../../openrsc/Client_Base/Cache"),
+                new File(args.length > 0 ? args[0] : "/tmp/item-atlas"),
+                System.out::println);
     }
 
     /**
-     * Reads the client defs, so {@link WorldRenderer#configureCache} must have run first.
+     * Bakes {@code defs}' items.
      *
      * @throws IllegalStateException when the cache has no custom sprite archive
      */
-    public static void export(File outDir, Consumer<String> log) throws Exception {
-        HeadlessSurface surface = new HeadlessSurface(512, 512, 4501);
+    public static void export(EntityHandler defs, File outDir, Consumer<String> log) throws Exception {
+        HeadlessSurface surface = new HeadlessSurface(defs.config, 512, 512, 4501);
         if (!surface.fillSpriteTree()) {
             throw new IllegalStateException("Custom_Sprites.osar missing — item frames unavailable");
         }
@@ -91,8 +93,8 @@ public final class ItemSpriteAtlasBaker {
         record Frame(int id, BufferedImage img, int ax, int ay) {}
         List<Frame> frames = new ArrayList<>();
         int skipped = 0;
-        for (int id = 0; id < EntityHandler.itemCount(); id++) {
-            ItemDef def = EntityHandler.getItemDef(id);
+        for (int id = 0; id < defs.itemCount(); id++) {
+            ItemDef def = defs.getItemDef(id);
             if (def == null) {
                 skipped++;
                 continue;

@@ -23,9 +23,13 @@
         Coverage: prints those of FILES that REPORT has CLEAN, and the others with their verdict to stderr; exits 1 if
         any is not CLEAN.
 
+    gh-shard.py lanes REC FILES N PREFIX
+        Probes (gh-shard.sh, PROBES=1): FILES dealt out to N lanes by their baseline times as select deals the shards,
+        lane k's to PREFIX-k.list, longest first.
+
     gh-shard.py merge OUT REPORT...
-        Coverage: the passes' reports, in the order they ran, as one in OUT: each recording's last result with its
-        report lines, then a total.
+        Coverage and probes: the passes' or lanes' reports, in the order they ran, as one in OUT: each recording's
+        last result with its report lines, then a total.
 
     gh-shard.py passes REC OUT REPORT...
         Coverage: each recording's last verdict as TSV in OUT: path from `fastrsc-corpus/` on, verdict, tick, the pass
@@ -46,7 +50,8 @@
         no test: the authentic job's public summary of a lab branch's tests.
 
 A shard's log is sections, each opened by a line `=== gh-shard <name>`: `files`, `passes` (with coverage: each pass's
-rrec output), `report` (rrec's output, or the passes' merged), `phases` (with --phases), `compare`.
+rrec output) or `probes` (with probes: the lanes), `report` (rrec's output, or the passes' or lanes' merged), `phases`
+(with --phases), `compare`.
 """
 import glob
 import importlib.util
@@ -222,6 +227,16 @@ def last(reports):
             out.pop(k, None)
             out[k] = (r, lines)
     return out
+
+
+def lanes(rec, files, n, prefix):
+    ms = {os.path.join(os.path.abspath(rec), p): t for p, t, _ in manifest(rec)}
+    paths = [l.strip() for l in open(files, encoding='utf-8') if l.strip()]
+    dealt, loads = deal([(p, ms.get(p, 1), False) for p in paths], int(n))
+    for k, d in enumerate(dealt):
+        with open(f'{prefix}-{k}.list', 'w', encoding='utf-8') as f:
+            f.writelines(p + '\n' for p in d)
+        print(f'lane {k}: {len(d)} recordings, {loads[k] / 1000:.0f} s of baseline time')
 
 
 def merge(out, *reports):
@@ -430,6 +445,8 @@ def main():
         split(*a[1:])
     elif a[:1] == ['clean'] and len(a) == 3:
         sys.exit(clean(*a[1:]))
+    elif a[:1] == ['lanes'] and len(a) == 5:
+        lanes(*a[1:])
     elif a[:1] == ['merge'] and len(a) > 2:
         merge(*a[1:])
     elif a[:1] == ['passes'] and len(a) > 3:

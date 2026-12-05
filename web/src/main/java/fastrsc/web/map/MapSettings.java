@@ -49,8 +49,8 @@ import org.jspecify.annotations.Nullable;
  * are relative to the settings file's folder unless said otherwise.
  *
  * <p>What a bake is made from, {@code data_root}, {@code realm_conf} (a realm's {@code conf}) and {@code client_cache},
- * shared or a realm's own, is the bake tool's to read: the service reads none of it, and keeps it only to name the bake
- * a missing or stale bake needs ({@link Realm#bake}).
+ * shared or a realm's own, is the bake tool's to read: the service names it in the bake a missing or stale bake needs
+ * ({@link Realm#bake}), and draws the realm's 3D card from it ({@code RealmCard3d}).
  *
  * @param realms in the order the world picker lists them, at least one, no world in two
  * @param play the game client the service serves at {@code /play/web}; null for none

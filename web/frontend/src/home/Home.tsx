@@ -54,7 +54,7 @@ function Figure({
 
 /**
  * A realm: the whole card one link to its play page, over a live view of its crowd in 3D (its map in 2D while it has no
- * card bake), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot, asked while it is on screen, brings its
+ * 3D card), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot, asked while it is on screen, brings its
  * online count each time.
  */
 function RealmCard({

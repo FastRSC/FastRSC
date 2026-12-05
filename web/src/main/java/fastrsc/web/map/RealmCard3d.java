@@ -1,14 +1,11 @@
 package fastrsc.web.map;
 
+import com.openrsc.client.entityhandling.EntityHandler;
 import fastrsc.web.map.card3d.CardAngle;
-import fastrsc.web.map.card3d.CardBake;
 import fastrsc.web.map.card3d.CardCamera;
-import fastrsc.web.map.card3d.CardComposer;
 import fastrsc.web.map.card3d.CardEncoder;
-import fastrsc.web.map.card3d.CardSprites;
+import fastrsc.web.map.card3d.CardRender;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,24 +25,25 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * A realm's card in 3D, as the 3D map draws its crowd ({@link CardComposer}), {@value #WIDTH} by {@value #HEIGHT} px,
- * from the realm's card bake ({@code <bake_dir>/card3d/}, tools/realm3d) and the world feed:
+ * A realm's card in 3D, {@value #WIDTH} by {@value #HEIGHT} px, its crowd as the game client draws its world ({@link
+ * CardRender}) from what the realm's bake is made from ({@link MapSettings.BakeInputs}: its data root, its conf and the
+ * client's cache) and the world feed:
  *
  * <ul>
  *   <li>{@code GET /api/realms/{key}/card3d/{n}.jpg}: frame {@code n}, the {@code n}th {@link #FRAME_MS} of the realm's
  *       clock ({@link #frame}), one of {@code n - 1} to {@code n + 1} of now; any other is 404. A frame shows the realm's
- *       crowd of the moment from one of the bake's angles: each crowd is shown from {@link #ANGLES_PER_CROWD} angles in
- *       turn, the angles taken round the bake's list, then the next crowd ({@link RealmShot}, the busiest places of
- *       the realm's busiest world in turn, or a spot of its land while no one is about). A frame is made once, at its
- *       first request, for every caller, and may be kept for good by anyone: its address is its own.
+ *       crowd of the moment from one of {@link CardAngle#ALL}: each crowd is shown from {@link #ANGLES_PER_CROWD} angles
+ *       in turn, the angles taken round the list, then the next crowd ({@link RealmShot}, the busiest places of the
+ *       realm's busiest world in turn, or a spot of its land while no one is about). A frame is drawn once, at its first
+ *       request, for every caller, and may be kept for good by anyone: its address is its own.
  *   <li>{@code GET /api/realms/{key}/card.jpg}: the frame of now, for a link's preview (its {@code ?v=} the caller's),
- *       kept for {@link RealmCard#KEEP_MS} by anyone; {@link RealmCard}'s 2D image while the realm has no card bake or
- *       its frame fails.
+ *       kept for {@link RealmCard#KEEP_MS} by anyone; {@link RealmCard}'s 2D image while the realm's inputs are not all
+ *       there or its frame fails.
  * </ul>
  *
- * Nothing is drawn while no one asks: a realm's bake is read when first asked about, its sprites at its first frame,
- * and both kept. The bake named in {@code card3d/current} is looked at again once a {@link #RECHECK_MS}, so a card bake
- * shipped after the website started is taken up without a restart.
+ * Nothing is drawn while no one asks: a realm's definitions, land and scenery are read when it is first asked about, and
+ * kept; a realm whose inputs could not be read is tried again once a {@link #RETRY_MS}. Each realm draws with
+ * definitions of its own, one frame at a time across the realms.
  */
 @RestController
 public class RealmCard3d {
@@ -57,25 +55,20 @@ public class RealmCard3d {
     public static final long FRAME_MS = 5000;
     public static final int ANGLES_PER_CROWD = 3;
     static final float QUALITY = 0.85f;
-    /**
-     * The bake's decoded tiles kept per realm while a frame is drawn: a frame's at the finest level, about a dozen. They
-     * are dropped once it is drawn: the next frame is of another angle, and an angle comes back only for another crowd.
-     */
-    static final int KEPT_TILES = 16;
     /** The frames kept per realm: the one before now, now's and the next. */
     static final int KEPT_FRAMES = 3;
-    static final long RECHECK_MS = 60_000;
+    static final long RETRY_MS = 60_000;
 
     private final MapSettings settings;
     private final WorldsEndpoint worlds;
-    private final RealmAddresses addresses;
     private final RealmCard flat;
     private final Map<String, Realm> realms = new ConcurrentHashMap<>();
+    /** Held while a frame is drawn: one at a time, which bounds the CPU the cards take. */
+    private final Object drawing = new Object();
 
-    RealmCard3d(MapSettings settings, WorldsEndpoint worlds, RealmAddresses addresses, RealmCard flat) {
+    RealmCard3d(MapSettings settings, WorldsEndpoint worlds, RealmCard flat) {
         this.settings = settings;
         this.worlds = worlds;
-        this.addresses = addresses;
         this.flat = flat;
     }
 
@@ -87,16 +80,16 @@ public class RealmCard3d {
         return Math.floorDiv(nowMs + FRAME_MS * Math.max(index, 0) / Math.max(realms, 1), FRAME_MS);
     }
 
-    /** The realm's frame now; null while it has no card bake. */
+    /** The realm's frame now; null while it has no 3D card. */
     public @Nullable Long frameNow(String key) {
         Realm r = realm(key);
-        return r == null || r.loaded() == null ? null : frameOf(key, System.currentTimeMillis());
+        return r == null || r.render() == null ? null : frameOf(key, System.currentTimeMillis());
     }
 
-    /** Whether the realm has a card bake that goes with its map's. */
+    /** Whether the realm has a 3D card: its inputs are there and were read. */
     public boolean has(String key) {
         Realm r = realm(key);
-        return r != null && r.loaded() != null;
+        return r != null && r.render() != null;
     }
 
     private long frameOf(String key, long nowMs) {
@@ -113,7 +106,7 @@ public class RealmCard3d {
     @GetMapping("/api/realms/{key}/card3d/{n}.jpg")
     ResponseEntity<byte[]> frame(@PathVariable String key, @PathVariable long n) {
         Realm r = realm(key);
-        if (r == null || r.loaded() == null) {
+        if (r == null || r.render() == null) {
             return ResponseEntity.notFound().build();
         }
         long now = frameOf(key, System.currentTimeMillis());
@@ -136,7 +129,7 @@ public class RealmCard3d {
             return ResponseEntity.notFound().build();
         }
         Realm r = realm(key);
-        byte[] jpg = r == null || r.loaded() == null ? null : r.frame(frameOf(key, System.currentTimeMillis()));
+        byte[] jpg = r == null || r.render() == null ? null : r.frame(frameOf(key, System.currentTimeMillis()));
         if (jpg == null) {
             return flat.card(key);
         }
@@ -155,100 +148,55 @@ public class RealmCard3d {
         return null;
     }
 
-    /** What a realm's frames are drawn from: its bake, read when first asked about, and its sprites, at its first frame. */
-    private static final class Loaded {
-        final CardBake bake;
-        final Path world3d;
-        private @Nullable CardComposer composer;
+    /** The crowd a run of frames shows: its world (null while none is live) and the camera on it. */
+    private record Crowd(long number, @Nullable Integer world, CardCamera camera) {}
 
-        Loaded(CardBake bake, Path world3d) {
-            this.bake = bake;
-            this.world3d = world3d;
-        }
-
-        CardBake bake() {
-            return bake;
-        }
-
-        CardComposer composer() throws IOException {
-            if (composer == null) {
-                composer = new CardComposer(bake, new CardSprites(world3d));
-            }
-            return composer;
-        }
-    }
-
-    /** The crowd a run of frames shows: its world (null while none is live) and the camera on it, in bake {@code of}. */
-    private record Crowd(Loaded of, long number, @Nullable Integer world, CardCamera camera) {}
-
-    /** One realm's card: its bake, the crowd shown and its last frames. */
+    /** One realm's card: its renderer, the crowd shown and its last frames. */
     private final class Realm {
 
         private final MapSettings.Realm settings;
-        /** Guards the bake: looking at {@code current} never waits on a frame being drawn. */
-        private final Object looking = new Object();
-        private @Nullable Loaded loaded;
-        /** The bake {@code current} named when last looked at, and when; null before the first look. */
-        private @Nullable String named;
-        private long lookedMs;
+        private final CardRender.@Nullable Inputs inputs;
+        /** Guards the renderer's reading: asking whether there is one never waits on a frame being drawn. */
+        private final Object reading = new Object();
+        private @Nullable CardRender render;
+        /** When the inputs were last found unreadable; 0 before. */
+        private long failedMs;
         private @Nullable RealmShot shot;
         private @Nullable Crowd crowd;
         private final Map<Long, CompletableFuture<byte @Nullable []>> frames = new ConcurrentHashMap<>();
 
         Realm(MapSettings.Realm settings) {
             this.settings = settings;
-        }
-
-        /**
-         * The bake {@code current} names and its composer, read when it names another; null for none, or one made from
-         * another map bake.
-         */
-        @Nullable Loaded loaded() {
-            synchronized (looking) {
-                long now = System.currentTimeMillis();
-                if (named == null || now - lookedMs >= RECHECK_MS) {
-                    lookedMs = now;
-                    String name = current();
-                    if (!name.equals(named)) {
-                        named = name;
-                        loaded = name.isEmpty() ? null : load(name);
-                        frames.clear();
-                    }
-                }
-                return loaded;
+            MapSettings.BakeInputs b = settings.bake();
+            this.inputs = CardRender.Inputs.of(b.dataRoot(), b.realmConf(), b.clientCache());
+            if (inputs == null) {
+                LOG.info("{}'s card stays flat: its data_root, conf or client_cache is not set or not there",
+                        settings.key());
             }
         }
 
-        /** The name in {@code card3d/current}; empty for none. */
-        private String current() {
-            try {
-                Path current = settings.bakeDir().resolve("card3d").resolve("current");
-                return Files.isRegularFile(current) ? Files.readString(current).strip() : "";
-            } catch (IOException e) {
-                LOG.warn("{}'s card bake unread: its cards stay flat", settings.key(), e);
-                return "";
-            }
-        }
-
-        private @Nullable Loaded load(String name) {
-            try {
-                Path dir = settings.bakeDir().resolve("card3d").resolve(name);
-                CardBake bake = new CardBake(dir, KEPT_TILES);
-                RealmAddress a = addresses.of(settings.key());
-                if (!bake.mapHash().equals(a.tree().hash())) {
-                    LOG.warn("{}'s card bake {} is of map bake {}, not {}: its cards stay flat", settings.key(), dir,
-                            bake.mapHash(), a.tree().hash());
-                    return null;
-                }
-                LOG.info("{}'s card bake {}", settings.key(), dir);
-                return new Loaded(bake, a.tree().files().resolve("api/world3d"));
-            } catch (IOException | RuntimeException e) {
-                LOG.warn("{}'s card bake unread: its cards stay flat", settings.key(), e);
+        /** The realm's renderer, read at the first call; null while its inputs are missing or unreadable. */
+        @Nullable CardRender render() {
+            if (inputs == null) {
                 return null;
             }
+            synchronized (reading) {
+                long now = System.currentTimeMillis();
+                if (render == null && (failedMs == 0 || now - failedMs >= RETRY_MS)) {
+                    try {
+                        EntityHandler defs = inputs.defs();
+                        render = new CardRender(inputs, defs, WIDTH, HEIGHT);
+                        LOG.info("{}'s card drawn from {}", settings.key(), inputs);
+                    } catch (IOException | RuntimeException e) {
+                        failedMs = now;
+                        LOG.warn("{}'s card inputs unread: its card stays flat", settings.key(), e);
+                    }
+                }
+                return render;
+            }
         }
 
-        /** Frame {@code n}, made once for every caller; null where it cannot be drawn. */
+        /** Frame {@code n}, drawn once for every caller; null where it cannot be drawn. */
         byte @Nullable [] frame(long n) {
             CompletableFuture<byte @Nullable []> mine = new CompletableFuture<>();
             CompletableFuture<byte @Nullable []> f = frames.putIfAbsent(n, mine);
@@ -265,32 +213,24 @@ public class RealmCard3d {
             return f.join();
         }
 
-        private synchronized byte @Nullable [] draw(long n) throws IOException {
-            Loaded l = loaded();
-            if (l == null) {
+        private byte @Nullable [] draw(long n) throws IOException {
+            CardRender r = render();
+            if (r == null) {
                 return null;
             }
-            List<CardAngle> angles = angles(l.bake(), n);
-            Crowd c = crowd(l, n / ANGLES_PER_CROWD, angles);
-            if (c == null) {
-                return null;
-            }
-            CardAngle angle = angles.get(Math.floorMod(n, ANGLES_PER_CROWD));
-            if (!l.bake().has(c.camera().floor(), angle)) {
-                return null;
-            }
-            FeedWorld w = c.world() == null ? null : worlds.feed(c.world());
-            List<CardComposer.Mob> mobs = w == null ? List.of() : mobs(w);
-            try {
-                return CardEncoder.jpeg(l.composer().compose(c.camera(), angle, mobs, WIDTH, HEIGHT, null), QUALITY);
-            } finally {
-                l.bake().forget();
+            synchronized (drawing) {
+                List<CardAngle> angles = angles(n);
+                Crowd c = crowd(r, n / ANGLES_PER_CROWD, angles);
+                CardAngle angle = angles.get(Math.floorMod(n, ANGLES_PER_CROWD));
+                FeedWorld w = c.world() == null ? null : worlds.feed(c.world());
+                List<CardRender.Mob> mobs = w == null ? List.of() : mobs(w);
+                return CardEncoder.jpeg(r.draw(c.camera(), angle, mobs), QUALITY);
             }
         }
 
-        /** The angles of frame {@code n}'s crowd: the bake's, {@link #ANGLES_PER_CROWD} at a time, round its list. */
-        private List<CardAngle> angles(CardBake bake, long n) {
-            List<CardAngle> all = bake.angles();
+        /** The angles of frame {@code n}'s crowd: {@link #ANGLES_PER_CROWD} at a time, round {@link CardAngle#ALL}. */
+        private static List<CardAngle> angles(long n) {
+            List<CardAngle> all = CardAngle.ALL;
             long first = Math.floorDiv(n, ANGLES_PER_CROWD) * ANGLES_PER_CROWD;
             List<CardAngle> out = new ArrayList<>();
             for (int k = 0; k < ANGLES_PER_CROWD; k++) {
@@ -300,8 +240,8 @@ public class RealmCard3d {
         }
 
         /** Crowd {@code number}: found at its first frame, the same place and camera for the rest of its frames. */
-        private @Nullable Crowd crowd(Loaded l, long number, List<CardAngle> angles) throws IOException {
-            if (crowd != null && crowd.of() == l && crowd.number() == number) {
+        private Crowd crowd(CardRender r, long number, List<CardAngle> angles) {
+            if (crowd != null && crowd.number() == number) {
                 return crowd;
             }
             WorldsEndpoint.Seen seen = worlds.seen(settings);
@@ -317,29 +257,22 @@ public class RealmCard3d {
                 local[i] = in.get(i);
                 local[i + 1] = in.get(i + 1) - base;
             }
-            CardBake bake = l.bake();
             CardCamera camera = CardCamera.ofCrowd(local, floor, (box[0] + box[2] + 1) / 2.0,
-                    (box[1] + box[3] + 1) / 2.0 - base, angles, WIDTH, HEIGHT, (x, z) -> {
-                        try {
-                            return bake.standAt(floor, x, z);
-                        } catch (IOException e) {
-                            throw new IllegalStateException(e);
-                        }
-                    });
-            crowd = new Crowd(l, number, seen.world(), camera);
+                    (box[1] + box[3] + 1) / 2.0 - base, angles, WIDTH, HEIGHT, (x, z) -> r.standAt(floor, x, z));
+            crowd = new Crowd(number, seen.world(), camera);
             return crowd;
         }
     }
 
     /** The players, NPCs and ground items of {@code w} that the public map shows. */
-    static List<CardComposer.Mob> mobs(FeedWorld w) {
-        List<CardComposer.Mob> out = new ArrayList<>();
+    static List<CardRender.Mob> mobs(FeedWorld w) {
+        List<CardRender.Mob> out = new ArrayList<>();
         synchronized (w) {
             for (String cls : WorldWire.MOBS) {
-                CardComposer.Kind kind = switch (cls) {
-                    case "players" -> CardComposer.Kind.PLAYER;
-                    case "npcs" -> CardComposer.Kind.NPC;
-                    default -> CardComposer.Kind.ITEM;
+                CardRender.Kind kind = switch (cls) {
+                    case "players" -> CardRender.Kind.PLAYER;
+                    case "npcs" -> CardRender.Kind.NPC;
+                    default -> CardRender.Kind.ITEM;
                 };
                 for (long k : w.keys(cls)) {
                     List<@Nullable Object> row = w.row(cls, k);
@@ -349,9 +282,8 @@ public class RealmCard3d {
                     }
                     int id = at(v, WorldWire.ID) instanceof Long i ? i.intValue() : 0;
                     int dir = at(v, WorldWire.DIR) instanceof Long d ? d.intValue() : -1;
-                    boolean fighting = at(v, WorldWire.IN_COMBAT) instanceof Long c && c != 0;
                     String look = at(v, WorldWire.LOOK) instanceof String s ? s : null;
-                    out.add(new CardComposer.Mob(kind, id, x.intValue(), z.intValue(), dir, look, fighting));
+                    out.add(new CardRender.Mob(kind, id, x.intValue(), z.intValue(), dir, look));
                 }
             }
         }

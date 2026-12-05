@@ -2,8 +2,8 @@
 # gh-replays: the replay workflow on GitHub's runners (.github/workflows/replays.yml), from here.
 #
 #   gh-replays run [--tier full|quick] [--ref REF | --branch [REF] | --source src/ID] [--reference JAR]
-#                  [--files LIST|CORPUS|PATH]... [--shards N] [--phases] [--fresh-loaders] [--coverage] [--no-authentic]
-#                  [--no-watch] [--out DIR]
+#                  [--files LIST|CORPUS|PATH]... [--shards N] [--phases] [--fresh-loaders] [--coverage | --probes]
+#                  [--no-authentic] [--no-watch] [--out DIR]
 #       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does (into DIR). Exits 1
 #       when a recording's verdict is not the expected one.
 #       --ref       a commit, branch or tag of the GitHub repository, built there.
@@ -25,6 +25,9 @@
 #       --phases    each replay's phase times (-Drrec.phases), in the fetched phases.tsv.
 #       --coverage  each replay under JaCoCo's agent, in passes (gh-shard.sh): the fetch writes tools/fcov's layout
 #                   (runs/shard-<n>/*.exec, classes/, src/, commit.txt, confs.json), which tools/fcov/report.sh reads.
+#       --probes    each recording replayed alone under JaCoCo's agent, its own .exec (gh-shard.sh, PROBES=1): the fetch
+#                   writes runs/shard-<n>/lane-<k>/, each .exec beside its recording's .path, which
+#                   tools/replays/quick-tier.py reads (docs/replay-checks.md §2).
 #       Each run also cleans as `clean` does.
 #   gh-replays rerun [RUN] (--moved | --not-clean | LIST|CORPUS|PATH...) [run's options]
 #       Replays again, on the source of RUN (default: the run `run` last started from this checkout, else the latest
@@ -41,9 +44,9 @@
 #       started from this checkout, else the latest finished one), decrypts them with the age key, and writes DIR
 #       (default $FASTRSC_DATA/gh-replays/<run>): shard-<n>.log, each shard's whole log; report.txt, the run's rrec
 #       report as one (compare-verdicts.py reads it); corpora.tsv, each corpus's counts; moved.list and not-clean.list
-#       (rerun's); phases.tsv with --phases; a lab branch's build.log and authentic.log; and a coverage run's runs/,
-#       classes/, src/, commit.txt, confs.json and split.log. Prints the run's verdicts: the counts, then what moved
-#       from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved,
+#       (rerun's); phases.tsv with --phases; a lab branch's build.log and authentic.log; a coverage run's runs/,
+#       classes/, src/, commit.txt, confs.json and split.log; and a probes run's runs/. Prints the run's verdicts: the
+#       counts, then what moved from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved,
 #       when the authentic tests failed (authentic.rc), or when the run failed, which a dispatched run does only when its
 #       machinery did (replays.yml), never for a verdict. A run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
 #       it: the CLEAN recordings, valid at the jar; those diverging at INIT, by corpus; those diverging later, each with
@@ -155,6 +158,9 @@ fetch() {
   if [[ " $title " == *" coverage "* ]]; then
     coverage "$enc" "$out" "$shards" || rc=1
   fi
+  if [[ " $title " == *" probes "* ]]; then
+    probes "$enc" "$out" "$shards" || rc=1
+  fi
   if [ "$shards" != "$jobs" ]; then
     echo "gh-replays: the logs of $shards of the $jobs shards came back"
     rc=1
@@ -210,8 +216,29 @@ coverage() {
   echo "coverage: $out (runs/shard-<n>/*.exec, passes.tsv; classes/, src/, confs.json): tools/fcov/report.sh $out"
 }
 
+# probes <downloads> <out> <shards>: a probes run's tars decrypted into <out>/runs/shard-<n>/lane-<k>/. Fails when any
+# shard's is missing.
+probes() {
+  local enc=$1 out=$2 shards=$3 f n=0
+  rm -rf -- "$out/runs"
+  while IFS= read -r -d '' f; do
+    if ! age -d -i "$KEY" "$f" | tar -xzf - -C "$out"; then
+      echo "gh-replays: $(basename "$f") does not decrypt and unpack" >&2
+      return 1
+    fi
+    n=$((n + 1))
+  done < <(find "$enc" -name 'coverage-*.tar.age' -print0)
+  if [ "$n" != "$shards" ]; then
+    echo "gh-replays: the probes of $n of the $shards shards came back" >&2
+    return 1
+  fi
+  echo "probes: $out/runs ($(find "$out/runs" -name '*.exec' | wc -l) .exec files):" \
+    "tools/replays/quick-tier.py $out/runs <a full run>/report.txt --budget 0.10"
+}
+
 run() {
-  local args=() watch=1 tier=full ref='' branch='' source='' reference='' files=() selection='' coverage='' out=()
+  local args=() watch=1 tier=full ref='' branch='' source='' reference='' files=() selection='' coverage='' probes=''
+  local out=()
   while [ $# -gt 0 ]; do
     case $1 in
       --tier) tier=$2; args+=(-f "tier=$2"); shift 2 ;;
@@ -225,6 +252,7 @@ run() {
       --phases) args+=(-f phases=true); shift ;;
       --fresh-loaders) args+=(-f fresh-loaders=true); shift ;;
       --coverage) coverage=1; args+=(-f coverage=true); shift ;;
+      --probes) probes=1; args+=(-f probes=true); shift ;;
       --no-authentic) args+=(-f authentic=false); shift ;;
       --no-watch) watch=0; shift ;;
       --out) out=(--out "$2"); shift 2 ;;
@@ -234,6 +262,7 @@ run() {
   local given=0 x
   for x in "$ref" "$branch" "$source"; do [ -z "$x" ] || given=$((given + 1)); done
   [ "$given" -le 1 ] || die "one of --ref, --branch and --source"
+  [ -z "$probes" ] || { [ -z "$coverage" ] && [ -z "$reference" ]; } || die "--probes, not with --coverage or --reference"
   if [ -n "$branch" ]; then
     source=$(send_branch "$branch")
   elif [ -n "$source" ]; then
@@ -253,7 +282,7 @@ run() {
   clean
   local tag title run
   tag=$(new_tag)
-  title="Replays ${source:-${ref:-main}} $tier${selection:+ $selection}${coverage:+ coverage}"
+  title="Replays ${source:-${ref:-main}} $tier${selection:+ $selection}${coverage:+ coverage}${probes:+ probes}"
   title+="${reference:+ against $reference} $tag"
   run=$(dispatch "$title" "${args[@]}" -f "tag=$tag")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"

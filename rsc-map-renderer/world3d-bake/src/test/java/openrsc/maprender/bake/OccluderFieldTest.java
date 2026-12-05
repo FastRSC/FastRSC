@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import openrsc.bot.render.ObjectSpriteRenderer;
 import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
@@ -36,7 +35,6 @@ class OccluderFieldTest {
     @BeforeAll
     static void bake() throws Exception {
         String cache = ServerConf.clientCache().toString();
-        WorldRenderer.configureCache(cache);
         ServerConf conf = ServerConf.resolve();
         WorldProfile world = WorldProfile.authentic();
         scenery = new ArrayList<>();
@@ -115,7 +113,7 @@ class OccluderFieldTest {
     }
 
     private static boolean isTree(int id) {
-        var def = ObjectSpriteRenderer.objectDef(id);
+        var def = renderer.defs().getObjectDef(id);
         return def != null && def.getName().equalsIgnoreCase("Tree");
     }
 
