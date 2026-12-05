@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
  * What the pages show while their reads are still to come, in a headless Chromium against the website over a real
  * database ({@link WebFixture}), each read held back in the page until the check lets it go: the hiscores' table a
  * page of rows, its pager and its modes; the account page's sessions and history; a character's map and stats tab; a
- * realm card's map; a staff player's page, a realm's characters, the logins and the audit's. Each is
+ * realm card without a 3D frame; a staff player's page, a realm's characters, the logins and the audit's. Each is
  * a placeholder in the content's
  * place, and the content lands where it stood: the boxes around it do not move. At a desktop's width and a phone's,
  * each page's capture while it waits and once its content is in is in {@code web/build/browser/placeholders/}. Run by
@@ -131,13 +131,13 @@ class PlaceholdersBrowserTest {
             assertEquals(character, boxes(panel), "the character's stats tab lands where its placeholder stood");
             shot(width + "-character-loaded");
 
-            held("/", "/api/map/floors");
+            held("/", "/api/realms/players");
             browser.waitFor("document.querySelector('.hm-realm .rv .sk-fill') != null");
             String[] card = {".hm-realm", ".hm-figs"};
             Map<String, String> home = boxes(card);
             shot(width + "-home-loading");
-            // The fixture's stand-in bake has no floors: the card keeps its backdrop, no placeholder over it.
-            release("document.querySelector('.hm-realm .sk-fill') == null");
+            // The fixture's stand-in bake has no 3D card: the card keeps its placeholder once its shot is in.
+            release("document.querySelector('.hm-realm .rv .sk-fill') != null && document.querySelector('.hm-realm .rv[data-frame]') == null");
             assertEquals(home, boxes(card), "the realm's card where it was");
             shot(width + "-home-loaded");
 

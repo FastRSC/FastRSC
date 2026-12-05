@@ -298,42 +298,6 @@ export function sanction(
     return null;
 }
 
-/** What a realm card's shot shows: its tiles (`x0, z0, x1, z1`, both corners in) and the players in them, `[x, z, …]`. */
-export interface ShotView {
-    box: readonly number[];
-    players: readonly number[];
-}
-
-/** A realm card's two maps, one over the other: what each shows, the one in front, and whether the other is to fade in. */
-export interface Shots {
-    slots: [ShotView | null, ShotView | null];
-    front: 0 | 1;
-    fading: boolean;
-}
-
-const sameBox = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
-
-/**
- * The card's maps once `shot` comes: its players to the map showing its box, a fade not yet begun called off; else,
- * unless `hold`, the hidden map moved to it, to fade in. Held, the first box stays, a shot of another passed over.
- */
-export function nextShots(s: Shots, shot: ShotView, hold: boolean): Shots {
-    const front = s.slots[s.front];
-    const slots: [ShotView | null, ShotView | null] = [s.slots[0], s.slots[1]];
-    if (front == null || sameBox(front.box, shot.box)) {
-        slots[s.front] = shot;
-        return {...s, slots, fading: false};
-    }
-    if (hold) return s;
-    slots[s.front === 0 ? 1 : 0] = shot;
-    return {...s, slots, fading: true};
-}
-
-/** The card's maps once the hidden one has faded in. */
-export function shotFaded(s: Shots): Shots {
-    return s.fading ? {...s, front: s.front === 0 ? 1 : 0, fading: false} : s;
-}
-
 /** A hiscores table on offer: as `/api/hiscores` names it, its label, and its skill's sprite (none for Overall). */
 export interface HiscoreChoice {
     key: string;

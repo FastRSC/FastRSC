@@ -42,8 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code GET /api/realms/{key}/card.jpg?v=n}: a link's preview, frame {@code n}'s image, kept for good by anyone
  *       as {@code card3d/n.jpg} is, for {@code n} one of {@code n - 1} to {@code n + 1} of now. Without {@code v}, or for
  *       any other, the frame of now, kept for one {@link #FRAME_MS}: a preview asked for again long after its page was
- *       read still shows the realm. {@link RealmCard}'s 2D image while the realm's inputs are not all there or its
- *       frame fails.
+ *       read still shows the realm. 404 while the realm's inputs are not all there or its frame fails.
  * </ul>
  *
  * Nothing is drawn while no one asks: a realm's definitions, land and scenery are read when it is first asked about, and
@@ -66,15 +65,13 @@ public class RealmCard3d {
 
     private final MapSettings settings;
     private final WorldsEndpoint worlds;
-    private final RealmCard flat;
     private final Map<String, Realm> realms = new ConcurrentHashMap<>();
     /** Held while a frame is drawn: one at a time, which bounds the CPU the cards take. */
     private final Object drawing = new Object();
 
-    RealmCard3d(MapSettings settings, WorldsEndpoint worlds, RealmCard flat) {
+    RealmCard3d(MapSettings settings, WorldsEndpoint worlds) {
         this.settings = settings;
         this.worlds = worlds;
-        this.flat = flat;
     }
 
     /** The frame of wall-clock {@code nowMs}, every realm's. */
@@ -124,7 +121,7 @@ public class RealmCard3d {
         boolean exact = v != null && v >= now - 1 && v <= now + 1;
         byte[] jpg = r == null || r.render() == null ? null : r.frame(exact ? v : now);
         if (jpg == null) {
-            return flat.card(key);
+            return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
@@ -165,7 +162,7 @@ public class RealmCard3d {
             MapSettings.BakeInputs b = settings.bake();
             this.inputs = CardRender.Inputs.of(b.dataRoot(), b.realmConf(), b.clientCache());
             if (inputs == null) {
-                LOG.info("{}'s card stays flat: its data_root, conf or client_cache is not set or not there",
+                LOG.info("{} has no card: its data_root, conf or client_cache is not set or not there",
                         settings.key());
             }
         }
@@ -184,7 +181,7 @@ public class RealmCard3d {
                         LOG.info("{}'s card drawn from {}", settings.key(), inputs);
                     } catch (IOException | RuntimeException e) {
                         failedMs = now;
-                        LOG.warn("{}'s card inputs unread: its card stays flat", settings.key(), e);
+                        LOG.warn("{}'s card inputs unread: it has no card", settings.key(), e);
                     }
                 }
                 return render;

@@ -33,17 +33,12 @@ import org.springframework.web.bind.annotation.RestController;
  *       and not full. Kept by no browser ({@code no-store}), and by a shared cache for {@link #SHARED_S} s ({@link
  *       SharedCache});
  *   <li>{@code GET /api/realms/players}: every realm's home card's shot by the realm's key, in the realms' order, one
- *       answer for every caller, each as {@code {"world", "box": [x0, z0, x1, z1], "players": [x, z, x, z, …],
- *       "count"}}: {@code world} the realm's busiest live world (the most players the public count shows, the first
- *       on a tie; null while none is live), the shot's, kept while the busiest has no more than {@link
- *       #SWITCH_MARGIN} times its players and it has some; {@code box} the tiles the shot shows, both corners in, z
- *       absolute (its floor {@code z0 / floorHeight}, the ground or the underground), inside its floor's edges, one of
- *       that world's busiest places in turn, a new one every few seconds (each realm's a share of {@link
- *       RealmShot#SHOT_MS} after the one before it in the realms' order), or while no one is about a spot of the
- *       realm's land at random ({@link RealmShot}); {@code players} where that world's players stand that the public
- *       map shows inside it, z absolute (floor {@code z / floorHeight}); {@code count} the public's count over the
- *       realm's live worlds, as {@code /api/worlds} gives each (null while none is live); {@code frame} the realm's 3D
- *       card's frame of now ({@link RealmCard3d}), null while it has no 3D card.
+ *       answer for every caller, each as {@code {"world", "count", "frame"}}: {@code world} the realm's busiest live
+ *       world (the most players the public count shows, the first on a tie; null while none is live), whose crowds the
+ *       3D card shows, kept while the busiest has no more than {@link #SWITCH_MARGIN} times its players and it has
+ *       some; {@code count} the public's count over the realm's live worlds, as {@code /api/worlds} gives each (null
+ *       while none is live); {@code frame} the realm's 3D card's frame of now ({@link RealmCard3d}), null while it has
+ *       no 3D card.
  *       A realm's answer is made at most once a game tick (the realm's worlds' shortest, {@link
  *       #DEFAULT_TICK_MS} while none says) for every caller, and kept by no browser ({@code no-store}): a browser that
  *       may keep it makes each request for it wait for the one still loading it. A shared cache keeps it {@link
@@ -67,7 +62,6 @@ public class WorldsEndpoint {
     private final WorldCapacity capacity;
     /** Each realm's answer as last made, and when: shared by every caller until a tick has passed. */
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
-    private final Map<String, RealmShot> shots = new ConcurrentHashMap<>();
     /** Each realm's world its shot last showed. */
     private final Map<String, Integer> shown = new ConcurrentHashMap<>();
 
@@ -194,13 +188,8 @@ public class WorldsEndpoint {
 
     private Map<String, Object> body(MapSettings.Realm realm, Map<Integer, FeedWorld> byNumber) {
         Seen seen = seen(realm, byNumber);
-        long[] box = shots.computeIfAbsent(realm.key(), this::shot)
-                .box(shot(System.currentTimeMillis(), settings.realms().indexOf(realm), settings.realms().size()),
-                        seen.at());
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("world", seen.world());
-        o.put("box", box);
-        o.put("players", inBox(seen.at(), box));
         o.put("count", seen.count());
         RealmCard3d cards = cards3d.getIfAvailable();
         o.put("frame", cards == null ? null : cards.frameNow(realm.key()));
@@ -279,14 +268,6 @@ public class WorldsEndpoint {
             return shown;
         }
         return worlds.get(best);
-    }
-
-    /**
-     * The shot (over {@link RealmShot#SHOT_MS}) at wall-clock {@code nowMs} of the realm {@code index}th of {@code
-     * realms}: each realm's shots begin a share of a shot after the one before it, so the cards change one at a time.
-     */
-    static long shot(long nowMs, int index, int realms) {
-        return Math.floorDiv(nowMs + RealmShot.SHOT_MS * Math.max(index, 0) / Math.max(realms, 1), RealmShot.SHOT_MS);
     }
 
     /** The positions ({@code x, z} pairs) inside {@code box} ({@code x0, z0, x1, z1}), both corners in. */

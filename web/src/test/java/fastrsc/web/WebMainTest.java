@@ -131,12 +131,8 @@ class WebMainTest {
         assertEquals("public, max-age=1", shot.headers().firstValue("CDN-Cache-Control").orElse(""),
                 "kept a second by a shared cache, the cards' poll");
         JsonNode at = WebFixture.MAPPER.readTree(shot.body()).path("radium");
-        assertEquals(0, at.path("players").size(), at.toString());
-        assertTrue(at.path("count").isNull(), "no live world, no count");
+        assertTrue(at.path("count").isNull(), "no live world, no count: " + at);
         assertTrue(at.path("world").isNull(), "nor a busiest world");
-        JsonNode box = at.path("box");
-        assertTrue(box.size() == 4 && box.get(0).asLong() < box.get(2).asLong() && box.get(1).asLong() < box.get(3).asLong(),
-                "no one about: the realm's own view, " + box);
     }
 
     /**

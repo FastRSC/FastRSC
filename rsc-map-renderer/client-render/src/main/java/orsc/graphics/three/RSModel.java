@@ -108,6 +108,7 @@ public final class RSModel {
             }
 
             this.vertHead = vertexCount;
+            this.unindexVertices();
 
             for (j = 0; j < faceCount; ++j) {
                 this.faceIndexCount[j] = FastMath.bitwiseAnd(255, data[offset++]);
@@ -267,6 +268,8 @@ public final class RSModel {
             }
 
             this.m_Yb = 1;
+            // An index built while copying the models: the copy takes no more vertices to need it.
+            this.unindexVertices();
         } catch (RuntimeException var14) {
             throw GenUtil.makeThrowable(
                     var14,
@@ -478,6 +481,7 @@ public final class RSModel {
                 this.vertY[i] = this.vertYTransform[i];
                 this.vertZ[i] = this.vertZTransform[i];
             }
+            this.unindexVertices();
 
             this.rot256Z = 0;
             this.rot256X = 0;
@@ -735,6 +739,7 @@ public final class RSModel {
 
             for (int sumX = 0; outModels > sumX; ++sumX) {
                 output[sumX].clearRotDataAndParams26((byte) 71);
+                output[sumX].unindexVertices();
             }
             return output;
         } catch (RuntimeException var19) {
@@ -770,6 +775,76 @@ public final class RSModel {
         }
     }
 
+    /** The vertex count from which {@link #insertVertex} finds an equal vertex by {@link #vertexIndex}. */
+    private static final int INDEX_FROM = 32;
+
+    /**
+     * The vertices by their place, an open-addressed table of vertex ids plus one (0 empty), each place's first vertex
+     * only: {@link #insertVertex} finds the vertex the client's search from the first finds, without the search. Null
+     * until a model has {@link #INDEX_FROM} vertices, and again once its vertices change other than by being added.
+     */
+    private int[] vertexIndex;
+
+    private int vertexIndexSize;
+
+    private static int vertexHash(int x, int y, int z) {
+        int h = x * 0x9E3779B1 + y * 0x85EBCA77 + z * 0xC2B2AE3D;
+        return h ^ (h >>> 15);
+    }
+
+    /** The first vertex at {@code x, y, z}, or -1. */
+    private int indexed(int x, int y, int z) {
+        int mask = this.vertexIndex.length - 1;
+        for (int slot = vertexHash(x, y, z) & mask; ; slot = (slot + 1) & mask) {
+            int id = this.vertexIndex[slot] - 1;
+            if (id < 0) {
+                return -1;
+            }
+            if (this.vertX[id] == x && this.vertY[id] == y && this.vertZ[id] == z) {
+                return id;
+            }
+        }
+    }
+
+    /** Adds vertex {@code id}, the first at its place, to {@link #vertexIndex}. */
+    private void index(int id) {
+        if (++this.vertexIndexSize * 2 > this.vertexIndex.length) {
+            int[] old = this.vertexIndex;
+            this.vertexIndex = new int[old.length * 2];
+            for (int e : old) {
+                if (e != 0) {
+                    this.place(e - 1);
+                }
+            }
+        }
+        this.place(id);
+    }
+
+    private void place(int id) {
+        int mask = this.vertexIndex.length - 1;
+        int slot = vertexHash(this.vertX[id], this.vertY[id], this.vertZ[id]) & mask;
+        while (this.vertexIndex[slot] != 0) {
+            slot = (slot + 1) & mask;
+        }
+        this.vertexIndex[slot] = id + 1;
+    }
+
+    private void indexVertices() {
+        this.vertexIndex = new int[Integer.highestOneBit(Math.max(INDEX_FROM, this.vertHead) * 4)];
+        this.vertexIndexSize = 0;
+        for (int i = 0; i < this.vertHead; i++) {
+            if (this.indexed(this.vertX[i], this.vertY[i], this.vertZ[i]) < 0) {
+                this.index(i);
+            }
+        }
+    }
+
+    /** Drops {@link #vertexIndex}, for vertices changed other than by being added. */
+    private void unindexVertices() {
+        this.vertexIndex = null;
+        this.vertexIndexSize = 0;
+    }
+
     /** Adds a vertex without looking for an equal one, as {@link Scene#drawSprite} needs. */
     final int insertVertex2(int x, int y, int z) {
         if (this.vertHead >= this.vertexCount2) {
@@ -778,22 +853,41 @@ public final class RSModel {
         this.vertX[this.vertHead] = x;
         this.vertY[this.vertHead] = y;
         this.vertZ[this.vertHead] = z;
+        if (this.vertexIndex != null && this.indexed(x, y, z) < 0) {
+            this.index(this.vertHead);
+        }
         return this.vertHead++;
     }
 
     public final int insertVertex(int x, int y, int z) {
         try {
 
-            for (int i = 0; this.vertHead > i; ++i) {
-                if (x == this.vertX[i] && y == this.vertY[i] && z == this.vertZ[i]) {
-                    return i;
+            int found;
+            if (this.vertexIndex == null && this.vertHead < INDEX_FROM) {
+                found = -1;
+                for (int i = 0; this.vertHead > i; ++i) {
+                    if (x == this.vertX[i] && y == this.vertY[i] && z == this.vertZ[i]) {
+                        found = i;
+                        break;
+                    }
                 }
+            } else {
+                if (this.vertexIndex == null) {
+                    this.indexVertices();
+                }
+                found = this.indexed(x, y, z);
+            }
+            if (found >= 0) {
+                return found;
             }
 
             if (this.vertHead < this.vertexCount2) {
                 this.vertX[this.vertHead] = x;
                 this.vertY[this.vertHead] = y;
                 this.vertZ[this.vertHead] = z;
+                if (this.vertexIndex != null) {
+                    this.index(this.vertHead);
+                }
                 return this.vertHead++;
             } else {
                 return -1;
@@ -819,6 +913,7 @@ public final class RSModel {
             if (this.vertHead < 0) {
                 this.vertHead = 0;
             }
+            this.unindexVertices();
 
         } catch (RuntimeException var5) {
             throw GenUtil.makeThrowable(var5, "ca.F(" + deleteVerts + ',' + var2 + ',' + deleteFaces + ')');
@@ -829,6 +924,7 @@ public final class RSModel {
         try {
             this.faceHead = 0;
             this.vertHead = 0;
+            this.unindexVertices();
 
         } catch (RuntimeException var3) {
             throw GenUtil.makeThrowable(var3, "ca.M(" + 1 + ')');
@@ -837,6 +933,10 @@ public final class RSModel {
 
     private void resetTransformCache(int var1) {
         try {
+            if (this.vertXTransform == this.vertX) {
+                // The transforms below move the vertices themselves.
+                this.unindexVertices();
+            }
             if (var1 != 7972) {
                 this.translate2(120, 57, 20);
             }
@@ -1183,6 +1283,7 @@ public final class RSModel {
             this.translateY = 0;
             this.appliedTransform = 0;
             this.vertHead = 0;
+            this.unindexVertices();
             this.scaleY = 256;
             if (var3 <= 68) {
                 this.faceIndexCount = (int[]) null;

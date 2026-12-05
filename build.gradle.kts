@@ -1,3 +1,4 @@
+import fastrsc.gradle.PostgresLogs
 import fastrsc.gradle.TestInputs
 import fastrsc.gradle.TestInputsPlugin
 
@@ -6,8 +7,9 @@ apply<TestInputsPlugin>()
 
 // Test JVMs per test task, side by side: -Pfastrsc.testForks, -Pfastrsc.testForks.<project> for one project, or
 // -Pfastrsc.testForks.<project>.<task> for one task (1 by default, since the box's memory is shared; a check's runner
-// sets 4, .github/workflows/checks.yml). Each JVM starts its own embedded Postgres and its worlds on free ports, so the
-// classes split freely. Gradle deals a task's classes to its JVMs in turn, up front, so a project of a few long classes
+// sets 4, .github/workflows/checks.yml). Each JVM starts its own embedded Postgres, on a port no other JVM here is given
+// (tools/embedded-postgres), logging into build/reports/postgres, and its worlds on free ports, so the classes split
+// freely. Gradle deals a task's classes to its JVMs in turn, up front, so a project of a few long classes
 // among many short ones needs more JVMs than its share (and gradle/long-test-classes.txt, below).
 // -Pfastrsc.testJvmArgs=<options>: more options for the test JVMs and the world JVMs their tests start
 // (fastrsc.childJvmArgs).
@@ -17,6 +19,7 @@ subprojects {
     val forks = prop("fastrsc.testForks.$module").orElse(prop("fastrsc.testForks")).map(String::toInt).getOrElse(1)
     val extra = prop("fastrsc.testJvmArgs").map { it.split(' ').filter(String::isNotBlank) }.getOrElse(emptyList())
     tasks.withType<Test>().configureEach {
+        PostgresLogs.declare(this)
         val own = prop("fastrsc.testForks.$module.$name").map(String::toInt).orNull
         if (this.name == "test" || this.name == "cabbageTest") {
             maxParallelForks = own ?: forks

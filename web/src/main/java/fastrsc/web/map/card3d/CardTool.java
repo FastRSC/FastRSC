@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,9 @@ import java.util.Objects;
  *       FRAMES frames (default 48) of the scene at the card size (default 1200x630), the angles in turn as the website
  *       takes them, after a first round of them; prints the load's and each stage's time per frame. Under JFR:
  *       ./gradlew :web:cardTool -PcardTool.jfr=cards.jfr --args="bench …"
+ *   areas ROOT CONF CACHE SCENE [ROUNDS]
+ *       a new crowd in each of {@link #PLACES} in turn, ROUNDS times (default 3) after a first round: the scene's crowd
+ *       moved there, its area loaded, its first frame drawn and encoded; prints each stage's time per place
  *   frame ROOT CONF CACHE SCENE ANGLE WxH OUT.png
  *       one card, and the 3D map's URL camera that shows the same view
  *   cards ROOT CONF CACHE SCENE OUT
@@ -42,6 +46,7 @@ public final class CardTool {
         switch (args[0]) {
             case "bench" -> bench(in, scene, args.length > 5 ? Integer.parseInt(args[5]) : 48,
                     args.length > 6 ? args[6] : "1200x630");
+            case "areas" -> areas(in, scene, args.length > 5 ? Integer.parseInt(args[5]) : 3);
             case "frame" -> frame(in, scene, args[5], args[6], Path.of(args[7]));
             case "cards" -> {
                 Path out = Files.createDirectories(Path.of(args[5]));
@@ -49,7 +54,7 @@ public final class CardTool {
                     Files.write(out.resolve(c.getKey()), CardEncoder.png(c.getValue()));
                 }
             }
-            default -> throw new IllegalArgumentException("bench, frame or cards, not " + args[0]);
+            default -> throw new IllegalArgumentException("bench, areas, frame or cards, not " + args[0]);
         }
     }
 
@@ -132,6 +137,55 @@ public final class CardTool {
                             + " %.1f MiB allocated%n", drawCpu / 1e6 / frames, drawNs / 1e6 / frames,
                     jpegCpu / 1e6 / frames, jpegNs / 1e6 / frames, jpegBytes / frames >> 10,
                     alloc / 1048576.0 / frames);
+        }
+        Runtime rt = Runtime.getRuntime();
+        System.gc();
+        System.out.printf("heap after: %.0f MiB%n", (rt.totalMemory() - rt.freeMemory()) / 1048576.0);
+    }
+
+    /** Places far enough apart that each is an area of its own, as the website's crowds move between them. */
+    static final int[][] PLACES = {
+        {120, 650}, {130, 510}, {300, 550}, {220, 630}, {80, 680}, {215, 445}, {440, 500}, {550, 600}, {590, 750},
+        {370, 690}, {500, 460}, {220, 300}, {660, 500}, {280, 180}, {170, 130}, {460, 650}
+    };
+
+    private static void areas(CardRender.Inputs in, CardScene scene, int rounds) throws IOException {
+        var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long tid = Thread.currentThread().threadId();
+        CardScene.Camera at = Objects.requireNonNull(scene.camera(), "the scene's camera");
+        try (CardRender r = new CardRender(in, in.defs(), 1200, 630)) {
+            for (int round = 0; round <= rounds; round++) {
+                long load = 0, loadCpu = 0, draw = 0, jpeg = 0, alloc = 0;
+                for (int k = 0; k < PLACES.length; k++) {
+                    int dx = PLACES[k][0] - (int) Math.floor(at.x());
+                    int dz = PLACES[k][1] - (int) Math.floor(at.z());
+                    List<CardRender.Mob> mobs = new ArrayList<>();
+                    for (CardRender.Mob m : scene.mobs()) {
+                        mobs.add(new CardRender.Mob(m.kind(), m.id(), m.x() + dx, m.z() + dz, m.dir(), m.look()));
+                    }
+                    long a0 = threads.getThreadAllocatedBytes(tid);
+                    long c0 = threads.getCurrentThreadCpuTime();
+                    long t0 = System.nanoTime();
+                    double y = r.standAt(0, PLACES[k][0], PLACES[k][1]);
+                    long t1 = System.nanoTime();
+                    long c1 = threads.getCurrentThreadCpuTime();
+                    BufferedImage im = r.draw(new CardCamera(PLACES[k][0] + 0.5, PLACES[k][1] + 0.5, 0, y, at.zoom()),
+                            CardAngle.ALL.get(k % CardAngle.ALL.size()), mobs, List.of());
+                    long t2 = System.nanoTime();
+                    CardEncoder.jpeg(im, 0.85f);
+                    long t3 = System.nanoTime();
+                    alloc += threads.getThreadAllocatedBytes(tid) - a0;
+                    load += t1 - t0;
+                    loadCpu += c1 - c0;
+                    draw += t2 - t1;
+                    jpeg += t3 - t2;
+                }
+                int n = PLACES.length;
+                System.out.printf("%s: a new area, wall ms: load %.1f (CPU %.1f), first frame %.1f, JPEG %.1f, all %.1f;"
+                                + " %.1f MiB allocated%n", round == 0 ? "first round" : "round " + round, load / 1e6 / n,
+                        loadCpu / 1e6 / n, draw / 1e6 / n, jpeg / 1e6 / n, (load + draw + jpeg) / 1e6 / n,
+                        alloc / 1048576.0 / n);
+            }
         }
         Runtime rt = Runtime.getRuntime();
         System.gc();

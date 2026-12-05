@@ -1,6 +1,7 @@
 package fastrsc.backbone.engine;
 
 import fastrsc.backbone.Pg;
+import fastrsc.embeddedpg.PostgresPort;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,8 +17,9 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A Postgres of the test's own, as small as the test JVM's shared one ({@code TestPostgres}), its data kept in a
- * directory so that it can be restarted on the same port: a fast shutdown, which ends every connection and rolls back
- * every open transaction, then a start on the same data; or a crash, which loses what of the log was not yet written.
+ * directory so that it can be restarted on the same port, held for it throughout ({@link PostgresPort}): a fast
+ * shutdown, which ends every connection and rolls back every open transaction, then a start on the same data; or a
+ * crash, which loses what of the log was not yet written.
  * For a test that restarts the database under a world without touching the other tests' databases. Commits wait for
  * the log as the deployment's do ({@code deploy/postgresql.conf}, {@code synchronous_commit = on}), so a crash loses what
  * it loses there: the transactions that commit without waiting (the lazy autosaves, the heartbeats). The log is not
@@ -28,7 +30,7 @@ final class OwnPostgres implements AutoCloseable {
 
     private final Path data;
     private final Map<String, String> settings;
-    private int port;
+    private final PostgresPort port = PostgresPort.take();
     private EmbeddedPostgres server;
 
     OwnPostgres(Path data) throws IOException {
@@ -44,7 +46,6 @@ final class OwnPostgres implements AutoCloseable {
 
     private void start() throws IOException {
         EmbeddedPostgres.Builder b = EmbeddedPostgres.builder()
-                .setDataDirectory(data)
                 .setCleanDataDirectory(false)
                 .setServerConfig("shared_buffers", "16MB")
                 .setServerConfig("max_connections", "40")
@@ -58,15 +59,11 @@ final class OwnPostgres implements AutoCloseable {
                 .setServerConfig("autovacuum", "off")
                 .setPGStartupWait(Duration.ofSeconds(60));
         settings.forEach(b::setServerConfig);
-        if (port != 0) {
-            b.setPort(port);
-        }
-        server = b.start();
-        port = server.getPort();
+        server = port.start(b, data, ProcessHandle.current().pid() + "-" + port.number());
     }
 
     int port() {
-        return port;
+        return port.number();
     }
 
     /** A new empty database: its JDBC URL. */
@@ -76,7 +73,7 @@ final class OwnPostgres implements AutoCloseable {
         } catch (SQLException e) {
             throw new IllegalStateException(e);
         }
-        return Pg.url(port, name);
+        return Pg.url(port.number(), name);
     }
 
     /** Stopped fast and started again on the same port and data. */
@@ -154,6 +151,10 @@ final class OwnPostgres implements AutoCloseable {
 
     @Override
     public synchronized void close() throws IOException {
-        server.close();
+        try {
+            server.close();
+        } finally {
+            port.close();
+        }
     }
 }

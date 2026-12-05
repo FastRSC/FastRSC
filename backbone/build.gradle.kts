@@ -27,10 +27,7 @@ dependencies {
     implementation("org.bouncycastle:bcpg-jdk18on:1.80.2")
 
     // One embedded Postgres per test JVM, for this module's tests and every module whose tests boot a world.
-    testFixturesApi("io.zonky.test:embedded-postgres:2.2.2")
-    testFixturesApi(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:19.0.0"))
-    testFixturesRuntimeOnly("io.zonky.test.postgres:embedded-postgres-binaries-linux-amd64")
-    testFixturesRuntimeOnly("io.zonky.test.postgres:embedded-postgres-binaries-linux-arm64v8")
+    testFixturesApi(project(":embedded-postgres"))
     testFixturesRuntimeOnly("org.slf4j:slf4j-nop:2.0.17")
     // The importer's MySQL path against a real server: MariaDB, which upstream's own deployment runs (docker-compose.yml).
     testImplementation("ch.vorburger.mariaDB4j:mariaDB4j-core:3.3.1")

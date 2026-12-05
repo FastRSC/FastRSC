@@ -15,10 +15,7 @@ dependencies {
     implementation(project(":world"))
     implementation(project(":backbone"))
     implementation("org.postgresql:postgresql:42.7.10")
-    implementation("io.zonky.test:embedded-postgres:2.2.2")
-    implementation(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:19.0.0"))
-    runtimeOnly("io.zonky.test.postgres:embedded-postgres-binaries-linux-amd64")
-    runtimeOnly("io.zonky.test.postgres:embedded-postgres-binaries-linux-arm64v8")
+    implementation(project(":embedded-postgres"))
     runtimeOnly("org.slf4j:slf4j-nop:2.0.17")
     // The persistence bench's upstream side: upstream's MySQL schema on MariaDB, the server its deployment runs
     // (docker-compose.yml), with the driver upstream's server/lib ships.

@@ -1,4 +1,4 @@
-import {lazy, Suspense, useRef, type ReactNode} from "react";
+import {useRef, type ReactNode} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {fetchActivity, type Realm, type RealmFigures, type SiteRealm, type World} from "./api";
 import {boot, useSite} from "./boot";
@@ -8,13 +8,10 @@ import {xpRate} from "./logic";
 import {num} from "./numbers";
 import {NewsList} from "./News";
 import RealmView3d from "./RealmView3d";
-import {useOnScreen, useRealmShot, warmRealm} from "./realmWarm";
+import {useOnScreen, useRealmShot} from "./realmWarm";
 import {follow} from "./router";
 import {Sk, SkFill} from "./Skeleton";
 import {usePoll} from "./useData";
-
-/** The card's 2D map, with Leaflet, loaded after the page itself. */
-const RealmView = lazy(() => import("./RealmView"));
 
 const ACTIVITY_EVERY_MS = 60_000;
 
@@ -53,9 +50,9 @@ function Figure({
 }
 
 /**
- * A realm: the whole card one link to its play page, over a live view of its crowd in 3D (its map in 2D while it has no
- * 3D card), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot, asked while it is on screen, brings its
- * online count each time.
+ * A realm: the whole card one link to its play page, over a live view of its crowd in 3D (a placeholder while it has no
+ * frame), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot,
+ * asked while it is on screen, brings its online count each time.
  */
 function RealmCard({
     realm,
@@ -76,7 +73,6 @@ function RealmCard({
     const players = shot ? shot.count : realmPlayers(worlds, realm.key);
     // Down once the worlds are known and none of the realm's is live; until then, as if up.
     const offline = worlds != null && !worlds.some((w) => w.realm === realm.key && w.live);
-    warmRealm(realm.root);
     const rate = facts ? xpRate(facts.combatXpRate, facts.skillingXpRate) : null;
     const toCome = <Sk w="2.5em" />;
     return (
@@ -91,15 +87,9 @@ function RealmCard({
             {shot?.frame != null ? (
                 <RealmView3d realm={realm.key} frame={shot.frame} />
             ) : (
-                <Suspense
-                    fallback={
-                        <div className="rv">
-                            <SkFill />
-                        </div>
-                    }
-                >
-                    <RealmView root={realm.root} shot={shot} />
-                </Suspense>
+                <div className="rv">
+                    <SkFill />
+                </div>
             )}
             <div className="hm-realm-text">
                 <div className="hm-realm-name">

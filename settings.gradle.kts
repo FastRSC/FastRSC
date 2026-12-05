@@ -38,6 +38,10 @@ project(":authentic-replays").projectDir = file("tools/authentic-replays")
 include(":test-inputs")
 project(":test-inputs").projectDir = file("tools/test-inputs")
 
+// The embedded Postgres the tests, the replays and the bench start, and the ports the tests' and the replays' take.
+include(":embedded-postgres")
+project(":embedded-postgres").projectDir = file("tools/embedded-postgres")
+
 // The deviation register: docs/deviations.tsv rendered as docs/deviations.md, and checked against the code's markers.
 include(":deviations")
 project(":deviations").projectDir = file("tools/deviations")

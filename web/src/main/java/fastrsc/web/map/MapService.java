@@ -385,7 +385,7 @@ public final class MapService implements AutoCloseable {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     @EnableWebSocket
-    @Import({AuthEndpoints.class, RealmsEndpoint.class, WorldsEndpoint.class, RealmCard.class, RealmCard3d.class,
+    @Import({AuthEndpoints.class, RealmsEndpoint.class, WorldsEndpoint.class, RealmCard3d.class,
         MapWeb.class})
     static class App {}
 }

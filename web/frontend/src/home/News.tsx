@@ -3,7 +3,7 @@ import {NEWS, type NewsItem} from "./content";
 /** News items, newest first: the day, the title, its line. */
 export function NewsList({items}: {items: NewsItem[]}) {
     return (
-        <ol className="news">
+        <ol className="news-list">
             {items.map((n) => (
                 <li key={`${n.date}-${n.title}`}>
                     <time className="num" dateTime={n.date}>

@@ -1,31 +1,37 @@
 package fastrsc.backbone.testing;
 
 import fastrsc.backbone.Database;
+import fastrsc.embeddedpg.PostgresPort;
 import fastrsc.server.embed.Embedded;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.time.Duration;
 
 /**
- * One embedded Postgres per test JVM, kept small (the box's memory is shared), started at first use and stopped as the
- * JVM exits; and scratch databases on it, each the schema's template cloned ({@link Database#scratch}).
+ * One embedded Postgres per test JVM, kept small (the box's memory is shared), on a port of its own ({@link PostgresPort}),
+ * started at first use and stopped as the JVM exits; and scratch databases on it, each the schema's template cloned
+ * ({@link Database#scratch}).
  */
 public final class TestPostgres {
 
     public static final String USER = "postgres";
 
     private static EmbeddedPostgres server;
+    /** Held until the JVM ends: unreachable, its lock would go with the file it is on. */
+    private static PostgresPort port;
 
     private TestPostgres() {}
 
     public static synchronized EmbeddedPostgres server() {
         if (server == null) {
+            port = PostgresPort.take();
             try {
                 // deploy/postgresql.conf's checkpoint_timeout; its shared_buffers and max_wal_size kept small, and its lz4
                 // left out: zonky's binaries have only pglz, already TOAST's default, and with full_page_writes off few
                 // page images are left to compress.
-                server = EmbeddedPostgres.builder()
+                server = port.start(EmbeddedPostgres.builder()
                         .setServerConfig("shared_buffers", "16MB")
                         .setServerConfig("max_connections", "80")
                         .setServerConfig("work_mem", "1MB")
@@ -36,8 +42,8 @@ public final class TestPostgres {
                         .setServerConfig("max_wal_size", "64MB")
                         .setServerConfig("checkpoint_timeout", "15min")
                         .setServerConfig("autovacuum", "off")
-                        .setPGStartupWait(Duration.ofSeconds(60))
-                        .start();
+                        .setPGStartupWait(Duration.ofSeconds(60)),
+                        Files.createTempDirectory("epg"), ProcessHandle.current().pid() + "-" + port.number());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

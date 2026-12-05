@@ -37,7 +37,7 @@ import tools.jackson.databind.ObjectMapper;
  * /api/worlds} and {@code /api/activity} ones, and {@code realmPlayers} the {@code /api/realms/players}
  * one. So the page draws who is signed in, and each realm's facts, figures and card's shot, without asking
  * first. Beside it go the page's link-preview tags ({@link LinkTags}: its title, the online counts, the absolute URL of
- * the page and of a realm's card image, {@code RealmCard3d}'s or {@code RealmCard}'s), for the readers of a shared link
+ * the page and of a realm's 3D card image, {@code RealmCard3d}'s), for the readers of a shared link
  * that run no script. The
  * page is never kept ({@code no-store}), so one sent to a session is not another's; its assets are the same for all and
  * kept as ever. A page whose {@code index.html} the jar does not hold is left to the host pages ({@code HostPages}).

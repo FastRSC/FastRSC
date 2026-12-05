@@ -14,39 +14,34 @@ import openrsc.gamedata.world.CollisionMap;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The part of a realm's ground floor its home card shows: one of its busiest places, the next every {@link #SHOT_MS},
- * the same for every viewer at the same time; while no one is about, a spot of its land at random each shot ({@link
- * Land}), or its {@link #fallback} without a floor image to tell land from void. The places are found again at each
+ * The part of a realm's ground floor its 3D card's crowd is found in ({@link RealmCard3d}): one of its busiest places,
+ * the next at each shot, the same for every viewer; while no one is about, a spot of its land at random each shot
+ * ({@link Land}), or its {@link #fallback} without a floor image to tell land from void. The places are found again at each
  * shot from where every player stands then, so a shot never opens on a place its players have left, and a shot's place
  * never moves within it. The places are taken in turn, passing over one within {@link #APART} tiles of the place just
  * shown.
  */
 final class RealmShot {
 
-    /** The cards' zoom (web/frontend RealmView.tsx, SPOT_ZOOM): on Leaflet's simple CRS a tile is 2^zoom px. */
+    /** The scale the box is measured at: a tile 2^zoom px. */
     static final double ZOOM = 2.2;
-    /**
-     * The widest and tallest view a realm's map is drawn in, px: the login page's window (home.css, .lg-page and
-     * .lg-window, 1,192 by 520 at the page's widest), wider than any card (a lone card just under the 1,024 px
-     * breakpoint, about 975 by 340; side by side, 588 by 440).
-     */
+    /** The view the box covers at {@link #ZOOM}, px. */
     static final int VIEW_WIDTH_PX = 1200;
     static final int VIEW_HEIGHT_PX = 540;
-    /** Tiles past the view on every side, so a dot whose tile is just outside still shows its part inside. */
+    /** Tiles past the view on every side. */
     static final int PAD = 2;
     static final int HALF_WIDTH = (int) Math.ceil(VIEW_WIDTH_PX / 2.0 / Math.pow(2, ZOOM)) + PAD;
     static final int HALF_HEIGHT = (int) Math.ceil(VIEW_HEIGHT_PX / 2.0 / Math.pow(2, ZOOM)) + PAD;
-    /** The smallest view, two cards side by side (588 by 440 px), whose land a random spot is judged by too. */
+    /** The smaller view, px at {@link #ZOOM}, whose land a random spot is judged by too. */
     static final int LEAST_HALF_WIDTH = (int) Math.ceil(588 / 2.0 / Math.pow(2, ZOOM));
     static final int LEAST_HALF_HEIGHT = (int) Math.ceil(440 / 2.0 / Math.pow(2, ZOOM));
-    static final long SHOT_MS = 7000;
     static final int CELL = 16;
     static final int MAX_SPOTS = 4;
     static final int APART = 64;
     /** The floor below ground (dungeons, mines), the last. */
     static final int UNDERGROUND = 3;
 
-    /** Where a realm's card looks while no one is about: shares of the ground floor's width and height, as Leaflet lays it. */
+    /** Where a realm's card looks while no one is about: shares of the ground floor's width and height, west to east mirrored. */
     private record Share(double x, double y) {}
 
     private static final Share OTHER = new Share(0.8, 0.6);
@@ -79,7 +74,7 @@ final class RealmShot {
     }
 
     /**
-     * The box of shot {@code shot} (wall-clock ms over {@link #SHOT_MS}) as {@code x0, z0, x1, z1}, both corners in:
+     * The box of shot {@code shot} (the card's crowd's number) as {@code x0, z0, x1, z1}, both corners in:
      * the place it falls on among those found in {@code at} ({@code x, z} pairs, z absolute), or the fallback.
      */
     synchronized long[] box(long shot, long[] at) {

@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.SequencedMap;
+import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -38,7 +39,9 @@ import tools.jackson.databind.JsonNode;
  * is taken whole, scrolled a screen at a time under the top bar, into {@code web/build/browser/tour/<width>/}; its
  * geometry checks (sideways scroll, the content's edges against the top bar's, boxes overflowing or overlapping,
  * one-line labels wrapping, controls of a row at uneven heights, icons off their text's centre) are listed in
- * {@code audit.txt} beside them. No page scrolls sideways at any width.
+ * {@code audit.txt} beside them. No page scrolls sideways at any width; at 1440 by 900 the worlds, play, hiscores, news,
+ * FAQ, rules and login pages, signed out and in, are one screen high, and on a 390 by 844 phone the news, FAQ, rules,
+ * login and first-character pages.
  */
 @Tag("browser")
 class SiteTourBrowserTest {
@@ -50,6 +53,10 @@ class SiteTourBrowserTest {
         "Saradom", "Mithril", "Ghostly", "Paladin", "Hawkeye"};
     private static final String[] MINE = {"Mossy", "Pebble", "Bramble", "Tinder", "Quill", "Fennel", "Sorrel",
         "Juniper", "Thistle", "Clover", "Cobble Stone"};
+    /** The pages one screen high at 1440 by 900, by their captures' names. */
+    private static final Pattern ONE_SCREEN = Pattern.compile("(out|in)-(worlds|play|hiscores|news|faq|rules|login)\\b.*");
+    /** The pages one screen high on a 390 by 844 phone, the tab bar's room under them included. */
+    private static final Pattern ONE_PHONE_SCREEN = Pattern.compile("(out|in|new)-(news|faq|rules|login|welcome)");
 
     @TempDir
     Path dir;
@@ -151,7 +158,7 @@ class SiteTourBrowserTest {
                 + " || document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
         page(w, "out-rules", "/rules", "document.body.innerText.includes('Welcome. You may play')");
         page(w, "out-faq", "/faq", "document.body.innerText.includes('How many characters can I play?')");
-        page(w, "out-news", "/news", "document.querySelector('.news li') != null");
+        page(w, "out-news", "/news", "document.querySelector('.news-list li') != null");
         page(w, "out-login", "/login", "document.querySelector('.lg-card .btn') != null");
         page(w, "out-account", "/account", "location.pathname === '/login' && document.querySelector('.lg-card .btn') != null");
     }
@@ -183,7 +190,7 @@ class SiteTourBrowserTest {
         page(w, "in-hiscores-found", "/hiscores?name=Wren", "document.querySelector('.hs-row.found') != null");
         page(w, "in-rules", "/rules", "document.body.innerText.includes('Welcome. You may play')");
         page(w, "in-faq", "/faq", "document.body.innerText.includes('How many characters can I play?')");
-        page(w, "in-news", "/news", "document.querySelector('.news li') != null && document.querySelector('a.hm-user') != null");
+        page(w, "in-news", "/news", "document.querySelector('.news-list li') != null && document.querySelector('a.hm-user') != null");
         page(w, "in-account", "/account", "document.querySelector('.ac-row') != null");
     }
 
@@ -245,6 +252,11 @@ class SiteTourBrowserTest {
     private void shot(String w, String name, boolean screenOnly) throws Exception {
         browser.eval("document.fonts.ready.then(() => new Promise(r => setTimeout(r, 400)))");
         String state = w + " " + name;
+        if (w.equals("1440") && ONE_SCREEN.matcher(name).matches()
+                || w.equals("390") && ONE_PHONE_SCREEN.matcher(name).matches()) {
+            assertTrue(browser.eval("document.documentElement.scrollHeight <= innerHeight").asBoolean(),
+                    state + ": one screen high, no scroll");
+        }
         for (JsonNode n : browser.eval(AUDIT)) {
             audit.add(state + ": " + n.asString());
         }
@@ -456,7 +468,7 @@ class SiteTourBrowserTest {
               }
               const oneLine = '.btn, .chip, a.hm-user, .hm-nav a, .hm-tabs a, h1, h2, .card-title, .hm-small-title, .ch-thead > *,'
                 + ' .hs-thead > *, .wl-head > *, .fig b, .fig small, .realm-tag, .seg > *, .cd-tab, .hs-choice, .pl-big-head b,'
-                + ' .wl-row > *, .ch-row > *, .hs-row > *, .ac-row > *, label, .news time, .hm-footer > *';
+                + ' .wl-row > *, .ch-row > *, .hs-row > *, .ac-row > *, label, .news-list time, .hm-footer > *';
               for (const e of all.filter((e) => e.matches(oneLine))) {
                 const tops = new Set();
                 for (const t of e.childNodes) {

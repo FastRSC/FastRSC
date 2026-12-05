@@ -26,9 +26,6 @@ import {
     sanction,
     skillNames,
     sortWorlds,
-    nextShots,
-    shotFaded,
-    type Shots,
     tickHealth,
     loadText,
     worldLoad,
@@ -196,27 +193,6 @@ void test("a sanction in force, a ban first", () => {
         reason: null,
     });
     assert.equal(sanction({...none, muteExpires: NOW - 1}, NOW), null);
-});
-
-void test("a card's shots: the shown map's dots refreshed, another box faded in over it, or held", () => {
-    const a = {box: [0, 0, 10, 10], players: [1, 1]};
-    const a2 = {box: [0, 0, 10, 10], players: [2, 2]};
-    const b = {box: [50, 50, 60, 60], players: [55, 55]};
-    const none: Shots = {slots: [null, null], front: 0, fading: false};
-    const first = nextShots(none, a, false);
-    assert.deepEqual(first, {slots: [a, null], front: 0, fading: false}, "the first shot shown at once");
-    assert.deepEqual(nextShots(first, a2, false).slots, [a2, null], "the same box: its dots refreshed");
-    const toB = nextShots(first, b, false);
-    assert.deepEqual(toB, {slots: [a, b], front: 0, fading: true}, "another: the hidden map moved to it");
-    assert.deepEqual(shotFaded(toB), {slots: [a, b], front: 1, fading: false}, "then in front");
-    assert.deepEqual(
-        nextShots(toB, a2, false),
-        {slots: [a2, b], front: 0, fading: false},
-        "the shown box again before the fade: the fade called off, its dots refreshed",
-    );
-    assert.equal(shotFaded(first), first);
-    assert.equal(nextShots(first, b, true), first, "held: another box passed over");
-    assert.deepEqual(nextShots(first, a2, true).slots, [a2, null], "and its own dots still refreshed");
 });
 
 void test("the hiscores' tables: Overall, Fighting, then each skill after hits, the extra two where the realm has them", () => {

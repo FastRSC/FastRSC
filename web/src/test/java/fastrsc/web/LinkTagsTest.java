@@ -6,23 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.web.map.MapSettings;
-import fastrsc.web.map.RealmCard;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.net.InetSocketAddress;
-import java.net.URI;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.SequencedMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.imageio.ImageIO;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A page's link-preview tags ({@link LinkTags}, sent by {@link SiteBoot}): each route's title, counts and realm card,
  * the busiest world's realm for a page of no realm, and, over a served website ({@link WebFixture}), the tags in the page
- * with absolute, escaped URLs and the card image ({@code RealmCard}) they name.
+ * with absolute, escaped URLs, no image named for a realm without a 3D card (its image, {@code RealmCard3dTest}).
  */
 class LinkTagsTest {
 
@@ -105,33 +97,21 @@ class LinkTagsTest {
     }
 
     @Test
-    void aServedPageCarriesItsTagsAndTheCardTheyName() throws Exception {
+    void aServedPageCarriesItsTags() throws Exception {
         SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
         realms.put("radium", List.of(1));
         realms.put("kimchi", List.of(1001));
         f = new WebFixture(dir, realms, "site.public_url = https://cards.example/a&b");
         f.start();
         String base = "https://cards.example/a&amp;b";
-        Map<String, String> images = new LinkedHashMap<>();
-        images.put("/", "radium");
-        images.put("/worlds/kimchi", "kimchi");
-        images.put("/play/1001", "kimchi");
-        images.put("/hiscores/kimchi", "kimchi");
-        images.put("/map?world=1001&x=1", "kimchi");
-        images.put("/map", "radium");
-        images.put("/faq", "radium");
-        for (Map.Entry<String, String> e : images.entrySet()) {
-            String page = f.get(e.getKey()).body();
-            String image = meta(page, "og:image");
-            assertTrue(image != null && image.matches(Pattern.quote(base + "/api/realms/" + e.getValue() + "/card.png?v=") + "[0-9]+"),
-                    e.getKey() + ": " + image);
-            assertEquals(base + e.getKey().replace("&", "&amp;"), meta(page, "og:url"), e.getKey());
-            assertEquals("summary_large_image", meta(page, "twitter:card"));
-            assertEquals("1200", meta(page, "og:image:width"));
-            assertEquals("630", meta(page, "og:image:height"));
+        for (String path : List.of("/", "/worlds/kimchi", "/play/1001", "/hiscores/kimchi", "/map?world=1001&x=1", "/map", "/faq")) {
+            String page = f.get(path).body();
+            assertEquals(base + path.replace("&", "&amp;"), meta(page, "og:url"), path);
+            assertNull(meta(page, "og:image"), path + ": a stand-in bake has no 3D card");
+            assertNull(meta(page, "twitter:card"), path);
             assertEquals("FastRSC", meta(page, "og:site_name"));
             assertEquals("#e9b949", meta(page, "theme-color"));
-            assertTrue(page.indexOf("og:image") < page.indexOf("</head>"), "in the head");
+            assertTrue(page.indexOf("og:url") < page.indexOf("</head>"), "in the head");
         }
         String home = f.get("/").body();
         assertEquals("FastRSC · RSC botting server", meta(home, "og:title"));
@@ -139,17 +119,5 @@ class LinkTagsTest {
         assertEquals("Kimchi · World 1001 · FastRSC", meta(f.get("/play/1001").body(), "og:title"));
         assertEquals("Offline", meta(f.get("/play/1001").body(), "og:description"));
         assertFalse(home.contains("a&b"), "every attribute escaped");
-
-        HttpResponse<byte[]> card = f.http.send(HttpRequest.newBuilder(URI.create(
-                        "http://127.0.0.1:" + Objects.requireNonNull(f.web).port() + "/api/realms/kimchi/card.png?v=1"))
-                .build(), HttpResponse.BodyHandlers.ofByteArray());
-        assertEquals(200, card.statusCode());
-        assertEquals("image/png", card.headers().firstValue("Content-Type").orElse(""));
-        assertEquals("max-age=60, public", card.headers().firstValue("Cache-Control").orElse(""), "one image for all, a minute");
-        BufferedImage im = ImageIO.read(new ByteArrayInputStream(card.body()));
-        assertEquals(RealmCard.WIDTH, im.getWidth());
-        assertEquals(RealmCard.HEIGHT, im.getHeight());
-        assertEquals(0x0d1420, im.getRGB(600, 315) & 0xffffff, "a stand-in bake has no floor image: the backdrop alone");
-        assertEquals(404, f.get("/api/realms/nowhere/card.png").statusCode());
     }
 }

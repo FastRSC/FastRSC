@@ -1,33 +1,11 @@
 import {type RefObject, useEffect, useState, useSyncExternalStore} from "react";
-import {fetchFloors, fetchRealmShots, type Floors, type RealmShot} from "./api";
+import {fetchRealmShots, type RealmShot} from "./api";
 import {boot} from "./boot";
 
 /**
- * A realm card's requests, made by the card rather than its map, whose code is loaded apart (`RealmView`, with
- * Leaflet): its floors, asked as the card is drawn and kept, and its shot.
- */
-const floorsCache = new Map<string, Promise<Floors>>();
-
-/**
- * How often a card on screen asks for its shot: about the map's own live rate, a tick or two. The website makes one
- * answer a tick for every viewer.
+ * How often a card on screen asks for its shot: a tick or two. The website makes one answer a tick for every viewer.
  */
 const SHOT_EVERY_MS = 1000;
-
-export function floorsOf(root: string): Promise<Floors> {
-    let p = floorsCache.get(root);
-    if (!p) {
-        p = fetchFloors(root);
-        floorsCache.set(root, p);
-        p.catch(() => floorsCache.delete(root));
-    }
-    return p;
-}
-
-/** Asks for the card's floors now, once per page. */
-export function warmRealm(root: string): void {
-    void floorsOf(root).catch(() => undefined);
-}
 
 /** Whether `ref`'s element is on screen: true until known otherwise. */
 export function useOnScreen(ref: RefObject<HTMLElement | null>): boolean {

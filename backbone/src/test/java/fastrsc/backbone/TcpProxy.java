@@ -11,7 +11,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * A TCP proxy to the test's Postgres that can be cut: a partition closes every connection through it and refuses new
- * ones until it heals. What a world behind it sees is a database out of reach.
+ * ones until it heals. What a world behind it sees is a database out of reach. From the partition's start nothing more
+ * is passed on: a client that has seen one of its connections close sends nothing to the server through another before
+ * that one is closed too.
  */
 public final class TcpProxy implements AutoCloseable {
 
@@ -35,13 +37,17 @@ public final class TcpProxy implements AutoCloseable {
         while (!closed) {
             try {
                 Socket client = server.accept();
-                if (cut) {
-                    client.close();
-                    continue;
+                Socket upstream;
+                // Held against a partition, which closes every connection made before it.
+                synchronized (this) {
+                    if (cut) {
+                        client.close();
+                        continue;
+                    }
+                    upstream = new Socket(InetAddress.getLoopbackAddress(), target);
+                    open.add(client);
+                    open.add(upstream);
                 }
-                Socket upstream = new Socket(InetAddress.getLoopbackAddress(), target);
-                open.add(client);
-                open.add(upstream);
                 Thread.ofVirtual().start(() -> pipe(client, upstream));
                 Thread.ofVirtual().start(() -> pipe(upstream, client));
             } catch (IOException e) {
@@ -55,7 +61,7 @@ public final class TcpProxy implements AutoCloseable {
     private void pipe(Socket from, Socket to) {
         byte[] buf = new byte[16 * 1024];
         try (InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream()) {
-            for (int n; (n = in.read(buf)) >= 0; ) {
+            for (int n; (n = in.read(buf)) >= 0 && !cut; ) {
                 out.write(buf, 0, n);
                 out.flush();
             }
@@ -70,7 +76,7 @@ public final class TcpProxy implements AutoCloseable {
     }
 
     /** Every connection through the proxy closed, and new ones refused. */
-    public void partition() {
+    public synchronized void partition() {
         cut = true;
         for (Socket s : open) {
             quietly(s);
@@ -78,7 +84,7 @@ public final class TcpProxy implements AutoCloseable {
         open.clear();
     }
 
-    public void heal() {
+    public synchronized void heal() {
         cut = false;
     }
 

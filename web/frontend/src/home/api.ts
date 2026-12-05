@@ -226,15 +226,12 @@ export const fetchWorlds = () => json<World[]>("/api/worlds");
 /** How often a page showing the worlds asks for them again. */
 export const WORLDS_EVERY_MS = 5000;
 /**
- * A realm card's shot (each realm's in `/api/realms/players`), one for every viewer at a time: the ground-floor tiles it shows
- * (`x0, z0, x1, z1`, both corners in, one of the realm's busiest places in turn, or its own view while no one is about),
- * the players in them, `[x, z, …]`, and the public's count over the realm (null while none of its worlds is live).
+ * A realm card's shot (each realm's in `/api/realms/players`), one for every viewer at a time: the public's count over
+ * the realm (null while none of its worlds is live) and its 3D card's frame of now.
  */
 export interface RealmShot {
-    /** The realm's busiest live world, whose busy places and players the shot shows; null while none is live. */
+    /** The realm's busiest live world, whose crowds the 3D card shows; null while none is live. */
     world: number | null;
-    box: [number, number, number, number];
-    players: number[];
     count: number | null;
     /** The realm's 3D card's frame of now (`/api/realms/<realm>/card3d/<frame>.jpg`); null while it has none. */
     frame: number | null;
@@ -312,5 +309,4 @@ export const logoutEverywhere = () => write<{ended: number}>("POST", "/api/me/lo
 
 /** Where the floor's image is, of the realm whose assets are under `root`. */
 export const floorImage = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.public.png`;
-export const floorWallsFill = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.walls-fill.public.png`;
 export const floorWalls = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.walls-lines.public.png`;

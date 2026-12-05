@@ -12,20 +12,11 @@ body {
     font: var(--ov-fs-body) / 1.45 var(--ov-font);
     -webkit-text-size-adjust: 100%;
 }
-/*
- * A page that scrolls and one that does not, one width: the scrollbar is always there, but on the browser client's, so
- * the top bar's line runs to it on either. Only the root's background colour paints a kept gutter (scrollbar-gutter),
- * which would leave the line 15 px short of the window's edge on a page too short to scroll.
- */
-html {
-    overflow-y: scroll;
-}
-html:has(.ov.home.client) {
-    overflow-y: auto;
-}
 
+/* Its padding (a phone's room for the tab bar) inside the screen's height, not under it. */
 .ov.home {
     --hm-footer-h: 64px;
+    box-sizing: border-box;
     min-height: 100vh;
     min-height: 100dvh;
 }
@@ -465,7 +456,7 @@ html:has(.ov.home.client) {
     min-height: 60vh;
 }
 
-/* A realm's live view: two shots of its map, one faded in over the other, or its 3D card. */
+/* A realm's live view: its 3D card. */
 .rv {
     position: absolute;
     z-index: 0;
@@ -473,16 +464,6 @@ html:has(.ov.home.client) {
     overflow: hidden;
     background: #0d1420;
     pointer-events: none;
-}
-.rv-shot {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity 1.2s ease-in-out;
-}
-.rv-shot.on {
-    z-index: 1;
-    opacity: 1;
 }
 /* A realm's 3D card: the frame shown stays whole under the next while that fades in over it. */
 .rv3-shot {
@@ -505,11 +486,6 @@ html:has(.ov.home.client) {
     height: 100%;
     object-fit: cover;
 }
-.ov .rv-map {
-    width: 100%;
-    height: 100%;
-    background: #0d1420;
-}
 
 /* Below the realms: the news. */
 .hm-below {
@@ -528,27 +504,27 @@ html:has(.ov.home.client) {
 .hm-more .ov-i {
     transform: rotate(-90deg);
 }
-.news {
+.news-list {
     margin: 0;
     padding: 0 16px 10px;
     list-style: none;
 }
-.news li {
+.news-list li {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);
     gap: 12px;
     padding: 8px 0;
     border-top: 1px solid var(--ov-line);
 }
-.news li:first-child {
+.news-list li:first-child {
     border-top: 0;
 }
-.news time {
+.news-list time {
     color: var(--ov-text-3);
     font-size: var(--ov-fs-meta);
     line-height: 1.6;
 }
-.news p {
+.news-list p {
     margin: 2px 0 0;
     color: var(--ov-text-2);
 }
@@ -1764,7 +1740,7 @@ html:has(.ov.home.client) {
     .hm-footer {
         padding: 12px 16px 16px;
     }
-    .news li {
+    .news-list li {
         grid-template-columns: 84px minmax(0, 1fr);
     }
     .hs-page {

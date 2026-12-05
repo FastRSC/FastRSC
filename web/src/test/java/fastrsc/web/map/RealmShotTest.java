@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A realm card's shot ({@link RealmShot}), the world it shows ({@link WorldsEndpoint#busiest}), when it changes ({@link
- * WorldsEndpoint#shot}) and the players inside its box ({@link WorldsEndpoint#inBox}).
+ * A realm card's shot ({@link RealmShot}), the world it shows ({@link WorldsEndpoint#busiest}) and the players inside
+ * its box ({@link WorldsEndpoint#inBox}).
  */
 class RealmShotTest {
 
@@ -190,15 +190,6 @@ class RealmShotTest {
         assertEquals(1002, WorldsEndpoint.busiest(worlds, List.of(0, 1, 0), 1001), "an empty world keeps nothing");
         assertEquals(1002, WorldsEndpoint.busiest(List.of(1002, 1003), List.of(5, 5), 1001), "nor one no longer live");
         assertNull(WorldsEndpoint.busiest(List.of(), List.of(), 1001));
-    }
-
-    @Test
-    void theRealmsShotsChangeOneAtATime() {
-        long t = 10 * RealmShot.SHOT_MS;
-        assertEquals(10, WorldsEndpoint.shot(t, 0, 2));
-        assertEquals(10, WorldsEndpoint.shot(t, 1, 2));
-        assertEquals(11, WorldsEndpoint.shot(t + RealmShot.SHOT_MS / 2, 1, 2), "the second realm's half a shot on");
-        assertEquals(10, WorldsEndpoint.shot(t + RealmShot.SHOT_MS / 2, 0, 2), "the first's not yet");
     }
 
     @Test

@@ -132,7 +132,7 @@ class HomePageBrowserTest {
                 "the page's boot facts carry the user");
         assertTrue(browser.eval("(() => { const b = JSON.parse(document.getElementById('boot').textContent);"
                 + " return b.worlds.length > 0 && b.activity.realms.length > 0"
-                + " && b.realmPlayers.radium.box.length === 4; })()").asBoolean(),
+                + " && 'frame' in b.realmPlayers.radium; })()").asBoolean(),
                 "and the worlds, the realms' figures and their shots, the home cards' first paint");
         // The map's page has the site's top bar, the map's controls in it, and the user's link to their account.
         browser.navigate(site + "/map");

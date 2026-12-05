@@ -927,6 +927,43 @@ public final class ReplayDriver {
         }
     }
 
+    /**
+     * The target log's lines naming a {@link StackOverflowError}: how many, the first, and the last line before it
+     * that names a tick. A server thread that ran out of stack is outside the contract (record/replay §10.4,
+     * {@code stack-overflow}): where it runs out depends on the replaying JVM's stack and frame sizes.
+     */
+    private static String stackOverflow(String log) {
+        String first = null;
+        String tick = null;
+        String lastTick = null;
+        int count = 0;
+        try (var lines = java.nio.file.Files.lines(java.nio.file.Path.of(log), java.nio.charset.StandardCharsets.ISO_8859_1)) {
+            for (var it = lines.iterator(); it.hasNext(); ) {
+                String line = it.next();
+                if (line.contains("StackOverflowError")) {
+                    if (count++ == 0) {
+                        first = line;
+                        tick = lastTick;
+                    }
+                } else if (first == null && line.contains("Tick ")) {
+                    lastTick = line;
+                }
+            }
+        } catch (IOException | UncheckedIOException e) {
+            return "the target log not read for a StackOverflowError: " + e;
+        }
+        if (count == 0) {
+            return null;
+        }
+        return "the target log names a StackOverflowError on " + count + " line(s), the first: " + clip(first)
+                + (tick == null ? "" : "; the last tick line before it: " + clip(tick));
+    }
+
+    private static String clip(String line) {
+        String s = line.strip();
+        return s.length() <= 240 ? s : s.substring(0, 240) + " …";
+    }
+
     private Outcome finish(Outcome o, long lastTick) {
         if (watcher != null) {
             watcher.close();
@@ -935,6 +972,12 @@ public final class ReplayDriver {
         String log = target.logFile();
         if (log != null) {
             notes.add("target log: " + log);
+            if (!(o instanceof Outcome.Clean)) {
+                String overflow = stackOverflow(log);
+                if (overflow != null) {
+                    notes.add(overflow);
+                }
+            }
         }
         if (Boolean.getBoolean(WORLD_FEED) || Boolean.getBoolean(WORLD_FEED_WATCH)) {
             boolean listening = false;

@@ -14,10 +14,7 @@ dependencies {
     implementation("com.github.luben:zstd-jni:1.5.6-9")
     implementation("tools.jackson.core:jackson-databind:3.1.2")
     // A deployment's replay boots its worlds on an empty database: an embedded Postgres unless one is named.
-    implementation("io.zonky.test:embedded-postgres:2.2.2")
-    implementation(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:19.0.0"))
-    runtimeOnly("io.zonky.test.postgres:embedded-postgres-binaries-linux-amd64")
-    runtimeOnly("io.zonky.test.postgres:embedded-postgres-binaries-linux-arm64v8")
+    implementation(project(":embedded-postgres"))
     implementation("org.postgresql:postgresql:42.7.10")
     runtimeOnly("org.slf4j:slf4j-nop:2.0.17")
 
@@ -43,7 +40,11 @@ application {
     // Every replay loads a whole server in a class loader of its own; fastrsc's scripts run on
     // jdk.internal.vm.Continuation, which the target's unnamed module needs exported, and a target's
     // close lists the JVM's virtual threads through jdk.internal.vm's thread containers.
-    applicationDefaultJvmArgs = listOf("-XX:MaxMetaspaceSize=2g", "--enable-native-access=ALL-UNNAMED",
+    // A reference's plugin threads take the default stack size, and a dialogue that calls itself on every answer runs
+    // out of the default 1 MB at a depth set by frame sizes and JIT state: a replay must not run out where its
+    // recording did not (record/replay §10.4, stack-overflow). 64 MB is far deeper than any recording goes; a stack
+    // is reserved, not committed, until used.
+    applicationDefaultJvmArgs = listOf("-XX:MaxMetaspaceSize=2g", "-Xss64m", "--enable-native-access=ALL-UNNAMED",
         "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
 }
 

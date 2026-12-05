@@ -2,6 +2,7 @@ package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.testing.TestInputs;
@@ -27,7 +28,7 @@ import tools.jackson.databind.JsonNode;
  * The realms' 3D cards over a served website ({@link RealmCard3d}): a realm whose data root, conf and client cache are
  * set (the test data root's Coleslaw realm, the client's own cache) has a frame of now in its shot, each frame of now's
  * neighbours drawn once for every caller and kept for good, any other refused, and its link preview the frame of now; a
- * realm without them keeps its 2D card.
+ * realm without them has no card and no preview.
  */
 class RealmCard3dTest {
 
@@ -93,16 +94,15 @@ class RealmCard3dTest {
             String brief = card.headers().firstValue("Cache-Control").orElse("");
             assertTrue(brief.contains("max-age=5") && !brief.contains("immutable"), other + ": " + brief);
         }
-        HttpResponse<byte[]> flat = bytes("/api/realms/radium/card.jpg");
-        assertEquals(200, flat.statusCode());
-        assertEquals("image/png", flat.headers().firstValue("Content-Type").orElse(""), "radium's 2D card");
+        assertEquals(404, bytes("/api/realms/radium/card.jpg").statusCode(), "radium has no card");
+        assertEquals(404, bytes("/api/realms/nowhere/card.jpg").statusCode(), "nor a key of no realm's");
 
         String page = f.get("/worlds/kimchi").body();
         long at = RealmCard3d.frame(System.currentTimeMillis());
         assertTrue(page.contains("/api/realms/kimchi/card.jpg?v=" + at) || page.contains("/api/realms/kimchi/card.jpg?v=" + (at - 1)),
                 "kimchi's preview is its 3D card's frame of now: " + page);
         assertTrue(page.contains("content=\"image/jpeg\""), "of its type");
-        assertTrue(f.get("/worlds/radium").body().contains("/api/realms/radium/card.png?v="), "radium's stays flat");
+        assertFalse(f.get("/worlds/radium").body().contains("og:image"), "radium's page names no image");
     }
 
     private HttpResponse<byte[]> bytes(String path) throws Exception {
