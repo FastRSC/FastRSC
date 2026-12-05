@@ -2875,3 +2875,10 @@ python3 -I $F/classify.py ~/projects/openrsc/fastrsc-data/scratch/fcov/ms2 --wor
   the audit log's writer and sync threads and the socket's write interest, which run as the threads happen to meet and
   differ as much between two runs on the pool; the `tests` tier 25 lines apart, in tests whose RNG and wall clock
   decide what they run (`NpcDeath`'s drops, the view's offsets, `PgBus`).
+- **The test tiers on GitHub's runners** (`tests.sh`, one `gh-check run --coverage` on 8 runners), over the full set's
+  coverage run at `042c36e89` (`fastrsc-data/scratch/fcov/gh-tests/`): 1,949 tests, none failed, 2 skipped by their
+  own conditions; 7.5 minutes from sending the tree to the merged `.exec` files, and every class's bytes those of the
+  replays' build. `diff` 2.9% of all lines (3,897; `ms3` on the pool, 3,814 at `e41ba03`, before `net` and `prelogin`
+  left `server`), `tests` 44.3% (59,649 of 134,587; `ms3` 37.0% of 119,967), any tier 84.1%. `classify.py` stops on
+  that tree: it looks a `fastrsc.server` class's source up in the `server` module, and `net` and `prelogin` now hold
+  some (`protocol/rev235/LoginBlock.java`).
