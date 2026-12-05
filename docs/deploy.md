@@ -876,9 +876,8 @@ install -m 0644 web/build/libs/fastrsc-web.jar /opt/fastrsc/
 ```
 
 `-Pfastrsc.mapRenderer=<dir>` builds on another rsc-map-renderer checkout instead, such as a headless-bot-java
-worktree's `rsc-map-renderer` (on the build pool it goes along: `BUILD_POOL_SHIP=<dir>`). The map's bake tool
-(`map-bake.jar`, Baking the map) comes from the same rsc-map-renderer commit. The jar holds the web module with its
-pages, the backbone with the server, the map's libraries and every dependency, at backbone's own versions of the database drivers
+worktree's `rsc-map-renderer`. The map's bake tool (`map-bake.jar`, Baking the map) comes from the same rsc-map-renderer
+commit. The jar holds the web module with its pages, the backbone with the server, the map's libraries and every dependency, at backbone's own versions of the database drivers
 (`:web:checkBackboneVersions`).
 
 **Running.** `/etc/fastrsc/web.properties` (`deploy/web.properties`) holds both halves: the map's keys (The world map,

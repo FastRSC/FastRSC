@@ -189,7 +189,7 @@ val browserTest = tasks.register<Test>("browserTest") {
 }
 
 // The test classpath in build/e2e/classpath.txt, which web/frontend's browser checks run E2eHost on (e2e/jank.mjs): a
-// local build's paths, so it is built with the build pool off (BUILD_POOL=off).
+// local build's paths, so it is built here.
 tasks.register("e2eClasspath") {
     description = "Writes the test classpath for E2eHost, what the world map's browser checks run the website over."
     val classpath = sourceSets.test.get().runtimeClasspath

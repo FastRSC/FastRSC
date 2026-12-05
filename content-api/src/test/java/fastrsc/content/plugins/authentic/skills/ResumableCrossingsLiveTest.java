@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fastrsc.content.api.content.ResumableCrossings;
 import fastrsc.content.api.model.Point;
 import fastrsc.content.api.model.entity.GameObject;
+import fastrsc.backbone.Database;
 import fastrsc.server.ContentLiveWorld;
 import fastrsc.server.login.Logins;
 import fastrsc.server.model.player.Player;
@@ -52,9 +53,28 @@ class ResumableCrossingsLiveTest {
 
     private static int logins;
 
+    /**
+     * The characters whose crossing starts or ends among aggressive NPCs, each of which sets on a player of these
+     * characters' combat level that comes in range: the poison spiders by the King Black Dragon's lava stones, the
+     * Wilderness ledge's skeletons, the white wolves and pack leaders where the glider lands on White Wolf Mountain,
+     * the Undead Ones where the raft starts and where the fissure lands, the jogres and jungle spiders where the raft
+     * lands, the giant bats by the trap grills. One could hold the player in a fight, poison it or kill it, which moves
+     * it to where it respawns, before the test reads it: each is invulnerable from its first login ({@code
+     * Player.isInvulnerableTo}, Player.java:3704-3713, which keeps an NPC from setting on it and changes nothing a
+     * crossing does). The crash's player is not, as its crossing ends with the jogre's chase.
+     */
+    private static final Set<String> AMONG_AGGRESSIVE_NPCS =
+            Set.of("todungeon", "tokbd", "stale", "walker", "ledge", "wolf", "raft", "fissure", "grill");
+
     @BeforeAll
     static void boot() throws Exception {
-        live = ContentLiveWorld.boot(dir, "rsccabbage.conf", FAST,
+        String names = AMONG_AGGRESSIVE_NPCS.stream().map(n -> "'" + n + "'").collect(java.util.stream.Collectors.joining(", "));
+        // The cache as a save writes it (CharacterRows: its keys by cache_keys id, type 2 a Boolean, its values as text).
+        live = ContentLiveWorld.bootAfter(dir, "rsccabbage.conf", FAST, java.util.List.of(
+                        "INSERT INTO cache_keys (name) VALUES ('invulnerable') ON CONFLICT (name) DO NOTHING",
+                        "UPDATE characters c SET cache_key = ARRAY[(SELECT id FROM cache_keys WHERE name = 'invulnerable')],"
+                                + " cache_type = ARRAY[2]::smallint[], cache_value = ARRAY['true'] FROM accounts a"
+                                + " WHERE a.id = c.account_id AND lower(a.username) IN (" + names + ")"),
                 character("todungeon", 276, 3015),
                 character("tokbd", 276, 3015),
                 character("ledge", 299, 111),
@@ -76,6 +96,13 @@ class ResumableCrossingsLiveTest {
                 character("walker", 120, 648),
                 character("passer", 120, 648),
                 character("kicked", 120, 648));
+        Database.Config db = live.database();
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection(db.url(), db.user(), db.password());
+                java.sql.ResultSet rs = c.createStatement().executeQuery("SELECT count(*) FROM characters c JOIN accounts a"
+                        + " ON a.id = c.account_id WHERE cardinality(c.cache_key) = 1 AND lower(a.username) IN (" + names + ")")) {
+            rs.next();
+            assertEquals(AMONG_AGGRESSIVE_NPCS.size(), rs.getInt(1), "each invulnerable as it is stored");
+        }
     }
 
     private static ContentLiveWorld.Character character(String name, int x, int y) {
@@ -178,6 +205,7 @@ class ResumableCrossingsLiveTest {
     private static void runsOnTo(String name, ContentLiveWorld.Client client, int x, int y) throws Exception {
         ContentLiveWorld.waitFor(() -> {
             int[] here = at(name);
+            assertNotNull(here, name + " in the world");
             return here[0] == x && here[1] == y && record(name) == null;
         }, name + " at " + x + "," + y + " with no record");
         live.ticks(4);
@@ -276,10 +304,15 @@ class ResumableCrossingsLiveTest {
         }
     }
 
+    /**
+     * The fall's last line is said on its floor, among the Undead Ones, for some 50 ticks before the crossing ends: one that
+     * set on the player could kill it first, and the crossing would end where it respawns ({@link #AMONG_AGGRESSIVE_NPCS}).
+     */
     @Test
     void theFissureFallRunsOnToItsFloorAndMovesTheQuestOn() throws Exception {
         try (ContentLiveWorld.Client client = savedWith("fissure", "shilo_fissure_fall:3",
                 p -> p.updateQuestStage(SHILO_VILLAGE, 2))) {
+            assertTrue(live.<Boolean>of("fissure", p -> p.cacheBool("invulnerable", false)), "invulnerable after the login");
             runsOnTo("fissure", client, 352, 3650);
             said(client, "Your body is battered as you hit the cavern walls.", "You hit the floor and it knocks the wind out of you!");
             assertTrue(hits("fissure") < HITS, "the fall's damage");

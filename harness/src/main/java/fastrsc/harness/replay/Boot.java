@@ -69,8 +69,8 @@ public record Boot(String conf, Map<String, String> overrides, String confsSha25
 
     /**
      * A recorded conf path under a home directory that is not here, as the same path under this JVM's home when the file
-     * is there: a replay on another machine, a build-pool builder say, where the recording machine's home is mirrored
-     * under the builder's. Any other path as it is.
+     * is there: a replay on another machine, a GitHub runner say, where the recording machine's home is mirrored
+     * under the runner's. Any other path as it is.
      */
     static String underThisHome(String conf) {
         if (conf == null) {

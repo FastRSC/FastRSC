@@ -113,11 +113,10 @@ class PlayTokenTest {
         assertEquals(200, mint(cookie, 1, "wREN").statusCode(), "the account's name in any case");
         assertEquals(2, tokens());
 
-        assertEquals(200, f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie).statusCode());
-        assertEquals(0, tokens(), "a logout revokes the user's tokens");
-
         String again = WebFixture.cookie(WebFixture.token(f.login("Wren")));
         assertEquals(200, mint(again, 1, wren).statusCode());
+        assertEquals(200, f.send("POST", "/api/auth/logout", "{}", "Cookie", cookie).statusCode());
+        assertEquals(1, tokens(), "a logout revokes its own session's tokens, not another session's of the user");
         f.operator.accounts().ban("Wren", 60, "operator");
         assertEquals(0, tokens(), "a ban revokes them");
         assertEquals(403, mint(again, 1, wren).statusCode(), "and a banned user is minted none");

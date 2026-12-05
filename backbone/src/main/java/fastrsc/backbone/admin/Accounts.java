@@ -1196,9 +1196,9 @@ public final class Accounts {
     }
 
     /**
-     * {@link #mapLogout} of the session whose token is {@code token}, which needs no resolve first, and every browser login
-     * token of its user revoked ({@link SessionTokenRows#revokeBrowser}), the characters those logged in logged out where
-     * they play ({@link #logOut}); false when no session has the token.
+     * {@link #mapLogout} of the session whose token is {@code token}, which needs no resolve first, and the characters the
+     * browser tokens it minted logged in logged out where they play ({@link #logOut}), as {@link #endSessionOf} does; the
+     * browser tokens of the user's other sessions are left open. False when no session has the token.
      */
     public boolean mapLogoutByToken(String token, String reason) {
         String why = mapField("reason", reason);
@@ -1213,9 +1213,8 @@ public final class Accounts {
             if (r == null) {
                 return false;
             }
-            out.addAll(SessionTokenRows.openedBy(c, "t.user_id = ? AND t.kind = 'browser'", p -> p.setLong(1, r.user())));
+            out.addAll(SessionTokenRows.openedBy(c, "t.website_session = ?", p -> p.setString(1, r.id())));
             endRow(c, r, why);
-            SessionTokenRows.revokeBrowser(c, r.user());
             return true;
         });
         launchers.logOut(out, "logout");

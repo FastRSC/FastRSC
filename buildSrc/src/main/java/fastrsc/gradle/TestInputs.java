@@ -13,8 +13,8 @@ import org.gradle.process.JavaForkOptions;
 
 /**
  * What the tests read from outside the checkout (README.md, "Building"): each a file or directory a Gradle property names
- * ({@code -P<key>=<path>}), else its default under the home directory, the lab's own place for it, which .pool-ship sends
- * to a build-pool builder. The JVM gets it as {@code -D<key>=<absolute path>}, and the test reads it through the
+ * ({@code -P<key>=<path>}), else its default under the home directory, the lab's own place for it, which a check's runner
+ * gets as tools/checks/inputs.tsv says (docs/checks.md). The JVM gets it as {@code -D<key>=<absolute path>}, and the test reads it through the
  * test-inputs module's {@code TestInputs}, which fails the test when there is nothing there, or with {@code -Pfastrsc.public}
  * skips it and has the build list it at its end ({@link TestInputsPlugin}).
  *
@@ -105,7 +105,7 @@ public final class TestInputs implements CommandLineArgumentProvider {
         public void execute(Task task) {
             if (!path.exists()) {
                 throw new InvalidUserDataException("-P" + key + " names " + path.getAbsolutePath() + ", where there is nothing"
-                        + " (a path outside the checkout reaches a build-pool builder only in BUILD_POOL_SHIP or .pool-ship)");
+                        + " (a check's runner has a path outside the checkout only at an input's default, tools/checks/inputs.tsv)");
             }
         }
     }

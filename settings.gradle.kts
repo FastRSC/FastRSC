@@ -65,7 +65,8 @@ include(":launcher")
 // The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
 // libraries and compiles its viewer's and live map's pages, and the launcher's links (bot-link), built from that
 // build's own folder: the vendored rsc-map-renderer/ (gradle.properties), or another checkout of it,
-// -Pfastrsc.mapRenderer=<a headless-bot-java checkout's rsc-map-renderer>. On the build pool a folder outside this checkout goes along: BUILD_POOL_SHIP=<it>.
+// -Pfastrsc.mapRenderer=<a headless-bot-java checkout's rsc-map-renderer>. A check's runner
+// (docs/checks.md) has only the checkout: there, the vendored one.
 val mapRenderer = settingsDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get())
 require(mapRenderer.resolve("settings.gradle.kts").isFile && mapRenderer.resolve("live-map").isDirectory) {
     "fastrsc.mapRenderer names $mapRenderer, which is not an rsc-map-renderer checkout"

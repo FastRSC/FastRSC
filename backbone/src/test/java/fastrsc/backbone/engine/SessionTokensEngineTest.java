@@ -230,10 +230,14 @@ class SessionTokensEngineTest {
                     + " expires_ms = " + SessionTokenRows.NOW_MS + " - 1");
             assertEquals(REJECTED, loginOnce(botPort, "Tokie", t.token()), "an expired token");
 
+            Accounts.MapSession elsewhere = accounts.userLogin(in.user(), in.login(), "10.0.0.2", "", Accounts.MapPolicy.of(true));
+            users.playToken(in.user(), elsewhere.id(), "Tokie", 1, UNUSED_MS, IDLE_MS);
             Users.PlayToken out = users.playToken(in.user(), site.id(), "Tokie", 1, UNUSED_MS, IDLE_MS);
             assertTrue(accounts.mapLogoutByToken(site.token(), "logout"));
-            assertEquals(0, tokens(url), "a logout revokes the user's tokens");
+            assertEquals(1, tokens(url), "a logout revokes its own session's tokens, not another session's of the user");
             assertEquals(REJECTED, loginOnce(botPort, "Tokie", out.token()), "a revoked token");
+            accounts.mapLogout(elsewhere.id(), "expired");
+            assertEquals(0, tokens(url));
 
             Accounts.MapSession second = accounts.userLogin(in.user(), in.login(), "10.0.0.1", "", Accounts.MapPolicy.of(true));
             users.playToken(in.user(), second.id(), "Tokie", 1, UNUSED_MS, IDLE_MS);

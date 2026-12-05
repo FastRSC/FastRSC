@@ -12,7 +12,7 @@
 //   python3 -I frontend/e2e/fakes.py 48372 1001 kimchi 640 &
 //   java --enable-native-access=ALL-UNNAMED -cp "$(cat build/e2e/classpath.txt)" fastrsc.web.E2eHost --dir <scratch> \
 //       --bake <bake dir> --serve
-// (Gradle's :web:e2eClasspath and :web:frontend:bundleWorld build what these read, locally: BUILD_POOL=off). The page is served from --dist
+// (Gradle's :web:e2eClasspath and :web:frontend:bundleWorld build what these read, here). The page is served from --dist
 // (bundleWorld's target/pages/world/) at /map, with /api, /c and the websocket proxied to --upstream, which is only
 // ever sent reads (and the logout's post); --dist live serves the upstream's own page.
 // Exits 1 when a step fails; a report (report.json) and, with --strips, frame strips of failing steps go to --out, and

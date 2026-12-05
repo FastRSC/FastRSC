@@ -1237,9 +1237,9 @@ The website's browser client (`clients/java/browser`) logs in over a bot link as
   character out at once, as every session its user ends elsewhere does (D-self-service-logout): an ordinary logout
   request, which logs it out if it may log out, then, two ticks on, its connection closed, as a client going away
   closes it, which waits out a fight or a duel as upstream does (RSCConnectionHandler.java:149,
-  UnregisterRequest.java:50-69). Never a kick: no way out of a fight. A website logout revokes every browser token of
-  the user and logs out what each opened. A token revoked or lapsed otherwise ends the link at its next check (ERROR
-  11), within a minute, its players logged out the same way first; a token in use never lapses.
+  UnregisterRequest.java:50-69). Never a kick: no way out of a fight. A website logout ends only that session's
+  browser tokens; the user's other website sessions keep theirs. A token revoked or lapsed otherwise ends the link at
+  its next check (ERROR 11), within a minute, its players logged out the same way first; a token in use never lapses.
 - **The token's lifetime** is the website's (`docs/2026-11-27-users-and-accounts.md`, Login tokens): unused for 2
   minutes, then 15 minutes idle after each login and logout, a token in use kept open once a minute. A logged-out
   page's link ends with ERROR 11 once its token lapses; the client's Log in asks the page for a new token, as after

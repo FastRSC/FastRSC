@@ -83,5 +83,6 @@ every test runs.
 
 ## 5. Built files
 
-`--fetch PATH` brings a file of the tree back, built, encrypted like the reports: from each shard that has it after its
-build, into the checkout at its path. With `--shards 1` one runner builds everything asked for.
+`--fetch PATH` brings a file or directory of the tree back, built (a jar, or `clients/java/browser/build/site`, the
+browser client), encrypted like the reports: from each shard that has it after its build, into the checkout at its path.
+With `--shards 1` one runner builds everything asked for.

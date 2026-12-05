@@ -86,14 +86,6 @@ public final class SessionTokenRows {
         return token;
     }
 
-    /** The browser tokens of user {@code user} deleted; how many. */
-    public static int revokeBrowser(Connection c, long user) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("DELETE FROM session_tokens WHERE user_id = ? AND kind = 'browser'")) {
-            p.setLong(1, user);
-            return p.executeUpdate();
-        }
-    }
-
     /** Every token of user {@code user} deleted; how many. */
     public static int revokeAll(Connection c, long user) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("DELETE FROM session_tokens WHERE user_id = ?")) {

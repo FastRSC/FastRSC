@@ -56,7 +56,7 @@ on:
         required: false
         default: ""
       shards:
-        description: "Shards (default: 19 for full, 2 for quick or files)"
+        description: "Shards (default: 16 for full, 2 for quick or files)"
         required: false
         default: ""
       authentic:
@@ -100,8 +100,8 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       count: ${{ steps.plan.outputs.count }}
     steps:
-      # The full set replays in about 2 runner-hours at 6 jobs (10.5 h of replay time at 12 jobs on 8 cores): 19 shards
-      # take 8 to 14 minutes each, and hold 19 of the plan's 20 concurrent jobs.
+      # The full set replays in about 2 runner-hours at 6 jobs (10.5 h of replay time at 12 jobs on 8 cores): 16 shards
+      # hold 16 of the plan's 20 concurrent jobs, leaving 4 for checks.
       - name: Plan
         id: plan
         env:
@@ -113,7 +113,7 @@ jobs:
           COVERAGE: ${{ inputs.coverage }}
           TAG: ${{ inputs.tag }}
         run: |
-          case $TIER in full) n=19 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
+          case $TIER in full) n=16 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
           [ -z "$FILES" ] || n=2
           if [ -n "$SHARDS_INPUT" ]; then
             [[ $SHARDS_INPUT =~ ^[1-9][0-9]?$ ]] || { echo "shards: 1 to 99" >&2; exit 1; }
@@ -228,7 +228,7 @@ jobs:
     environment: replays
     strategy:
       fail-fast: false
-      max-parallel: 19
+      max-parallel: 16
       matrix:
         shard: ${{ fromJSON(needs.build.outputs.shards) }}
     env:
