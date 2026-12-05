@@ -13,7 +13,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import javax.management.ObjectName;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -126,7 +125,9 @@ class GroundItemCrowdTest {
     /**
      * 20,000 items nobody owns on one tile, seen by 50 players: the view's sets hold them in under 16 bytes an item a
      * viewer, and once the viewers leave for upstairs and the passes have run a while, the sets and the outboxes hold
-     * well under a byte an item a viewer.
+     * well under a byte an item a viewer. What the crowd's item sets, clear buffers and outboxes hold is counted ({@link
+     * #heldBytes}), not the JVM's live heap, which the classes run before this one in the same test JVM move by megabytes
+     * either way, nor the scenery and boundary sets, which hold the floor a viewer stands on, not the pile.
      */
     @Test
     void a_viewers_share_of_a_pile_costs_a_few_bytes_an_item_and_goes_back_when_it_leaves() throws Exception {
@@ -141,7 +142,6 @@ class GroundItemCrowdTest {
         for (int i = 0; i < items; i++) {
             world.placeItem(BOW_STRING, 1, false, null, PILE_X, PILE_Y);
         }
-        long placed = liveBytes();
         tick(world, view, crowd);
         for (Player p : crowd) {
             assertEquals(items, p.view.items.count());
@@ -149,7 +149,7 @@ class GroundItemCrowdTest {
         for (int t = 0; t < 400; t++) {
             tick(world, view, crowd);
         }
-        double seen = (double) (liveBytes() - placed) / items / crowd.size();
+        double seen = (double) heldBytes(crowd) / items / crowd.size();
         System.out.printf("seen: %.2f bytes an item a viewer%n", seen);
         assertTrue(seen < 16, "the views hold " + seen + " bytes an item a viewer");
         for (Player p : crowd) {
@@ -162,7 +162,7 @@ class GroundItemCrowdTest {
         for (Player p : crowd) {
             assertEquals(0, p.view.items.count());
         }
-        double left = (double) (liveBytes() - placed) / items / crowd.size();
+        double left = (double) heldBytes(crowd) / items / crowd.size();
         System.out.printf("left: %.2f bytes an item a viewer%n", left);
         assertTrue(left < 0.5, "the views hold " + left + " bytes an item a viewer after leaving");
     }
@@ -226,13 +226,91 @@ class GroundItemCrowdTest {
         return null;
     }
 
-    /** The live heap after a full collection: the class histogram's total. */
-    private static long liveBytes() throws Exception {
-        String h = (String) ManagementFactory.getPlatformMBeanServer().invoke(new ObjectName("com.sun.management:type=DiagnosticCommand"),
-                "gcClassHistogram", new Object[] {new String[0]}, new String[] {String[].class.getName()});
-        String[] lines = h.strip().split("\n");
-        String[] total = lines[lines.length - 1].trim().split("\\s+");
-        assertEquals("Total", total[0]);
-        return Long.parseLong(total[2]);
+    /**
+     * The bytes where a pile can take a viewer's memory: each player's item set and buffer of tiles to clear ({@link
+     * PlayerView}) and its {@link fastrsc.server.protocol.Outbox}, and what of theirs they reach, the view's and the
+     * outbox's own objects and every array, but not the world's entities, profiles, codecs or ciphers the arrays and
+     * fields point at. An object or array
+     * counts as HotSpot lays it out on a 64-bit JVM: a 16-byte header (an array's length in it), its fields or elements,
+     * rounded up to 8; a reference 4 bytes with compressed oops, 8 without.
+     */
+    private static long heldBytes(List<Player> crowd) throws Exception {
+        boolean compressed = Boolean.parseBoolean(ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class)
+                .getVMOption("UseCompressedOops").getValue());
+        int ref = compressed ? 4 : 8;
+        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        ArrayDeque<Object> todo = new ArrayDeque<>();
+        for (Player p : crowd) {
+            todo.add(p.view.items);
+            todo.add(p.view.toClear);
+            todo.add(p.out);
+        }
+        long bytes = 0;
+        while (!todo.isEmpty()) {
+            Object o = todo.pop();
+            if (!seen.add(o)) {
+                continue;
+            }
+            Class<?> c = o.getClass();
+            if (c.isArray()) {
+                int n = java.lang.reflect.Array.getLength(o);
+                Class<?> e = c.getComponentType();
+                bytes += align(16L + (long) n * (e.isPrimitive() ? primitiveBytes(e) : ref));
+                if (!e.isPrimitive()) {
+                    for (int i = 0; i < n; i++) {
+                        Object x = java.lang.reflect.Array.get(o, i);
+                        if (x != null && held(x)) {
+                            todo.add(x);
+                        }
+                    }
+                }
+                continue;
+            }
+            if (o instanceof java.util.concurrent.atomic.AtomicReference<?> a) {
+                // The outbox's spare buffer.
+                bytes += align(12L + ref);
+                if (a.get() != null) {
+                    todo.add(a.get());
+                }
+                continue;
+            }
+            long size = 12;
+            for (Class<?> k = c; k != Object.class; k = k.getSuperclass()) {
+                for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                        continue;
+                    }
+                    Class<?> t = f.getType();
+                    size += t.isPrimitive() ? primitiveBytes(t) : ref;
+                    if (!t.isPrimitive()) {
+                        f.setAccessible(true);
+                        Object x = f.get(o);
+                        if (x != null && held(x)) {
+                            todo.add(x);
+                        }
+                    }
+                }
+            }
+            bytes += align(size);
+        }
+        return bytes;
+    }
+
+    /**
+     * Whether a view or an outbox holds {@code x} as its own: an array, or one of the view's or the outbox's objects; not
+     * the outbox's {@code giveBack}, a lambda holding only the outbox.
+     */
+    private static boolean held(Object x) {
+        Class<?> c = x.getClass();
+        return c.isArray() || x instanceof java.util.concurrent.atomic.AtomicReference<?>
+                || !c.isHidden() && (c.getName().startsWith("fastrsc.server.view.") || c.getName().startsWith("fastrsc.server.protocol.Outbox"));
+    }
+
+    private static int primitiveBytes(Class<?> t) {
+        return t == long.class || t == double.class ? 8 : t == int.class || t == float.class ? 4 : t == short.class || t == char.class ? 2 : 1;
+    }
+
+    private static long align(long bytes) {
+        return (bytes + 7) & ~7L;
     }
 }

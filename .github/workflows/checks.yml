@@ -170,10 +170,11 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
+      # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
       - name: JaCoCo
         if: ${{ inputs.coverage }}
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
+          curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
           echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
       # The init script deals the work out and fetches the inputs this shard's tests read before any task runs. With
       # coverage, the tree's own fcov init script puts each test task under the agent, its .exec in the results.

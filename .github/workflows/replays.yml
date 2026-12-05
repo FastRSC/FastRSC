@@ -267,10 +267,11 @@ jobs:
         with:
           name: replay-jar
           path: ${{ runner.temp }}
+      # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
       - name: JaCoCo
         if: ${{ inputs.coverage }}
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
+          curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
           echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
           echo "JACOCO=$RUNNER_TEMP/jacocoagent.jar" >> "$GITHUB_ENV"
       # The whole set: a partial clone of all but the reference jar fetches its blobs far slower than one clone does.
