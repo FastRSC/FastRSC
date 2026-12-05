@@ -4,11 +4,13 @@
 # reads recorded content: the workflow pipes it all through age, and only PUBLIC (gh-shard.py summary) is shown.
 #
 #   REC=<recordings clone> TIER=full|quick SHARDS=<n> SHARD=<0..n-1> JOBS=<replays at once> HEAP=<-Xmx>
-#   WORK=<scratch directory> [SELECT=<selection>] [PHASES=1] [FRESH=1] [COVERAGE=1 JACOCO=<jacocoagent.jar>]
-#   tools/replays/gh-shard.sh
+#   WORK=<scratch directory> [SELECT=<selection>] [PHASES=1] [FRESH=1] [REFERENCE=<jar>]
+#   [COVERAGE=1 JACOCO=<jacocoagent.jar>] tools/replays/gh-shard.sh
 #
 # SELECT narrows the tier to a selection's recordings (gh-shard.py select); PHASES=1 adds each replay's phase times
-# (-Drrec.phases) to the log; FRESH=1 gives each replay a class loader of its own (--fresh-loaders).
+# (-Drrec.phases) to the log; FRESH=1 gives each replay a class loader of its own (--fresh-loaders). REFERENCE replays
+# into a reference server's jar instead of fastrsc's, each replay with a loader of its own (the reference's statics
+# clash across replays), and expects every recording CLEAN (gh-shard.py summary).
 #
 # COVERAGE=1 replays under JaCoCo's agent on fastrsc's own classes (the harness's left out), each replay's server
 # running its world feed (-Drrec.worldFeed=true, listening and read by nothing), with a tick timeout of 60 s since the
@@ -48,7 +50,9 @@ country=${locale#*-}; [ "$country" = "$locale" ] && country=
 opts="-Xmx$HEAP -Duser.timezone=$zone -Duser.language=$language${country:+ -Duser.country=$country}"
 [ "${PHASES:-}" = 1 ] && opts="$opts -Drrec.phases=$WORK/phases.tsv"
 flags=()
-[ "${FRESH:-}" = 1 ] && flags+=(--fresh-loaders)
+if [ "${FRESH:-}" = 1 ] || [ -n "${REFERENCE:-}" ]; then flags+=(--fresh-loaders); fi
+target=${REFERENCE:-server/build/libs/fastrsc-server.jar}
+[ -f "$target" ] || { echo "no jar $target"; exit 1; }
 
 # verify <report> <log dir> <list> [option]...: one rrec verify of the listed recordings, its output printed and in
 # <report>, the options added to the JVM's; its exit status in rc.
@@ -59,13 +63,14 @@ verify() {
   mapfile -t listed < "$list"
   set +e
   TZ=$zone RREC_OPTS="$opts $*" \
-    harness/build/install/rrec/bin/rrec verify --no-dump "${flags[@]}" --target server/build/libs/fastrsc-server.jar \
+    harness/build/install/rrec/bin/rrec verify --no-dump "${flags[@]}" --target "$target" \
     --jobs "$JOBS" --log-dir "$logs" "${roots[@]}" "${listed[@]}" 2>&1 | tee "$report"
   rc=${PIPESTATUS[0]}
   set -e
 }
 
 rc=0
+[ "${COVERAGE:-}" != 1 ] || [ -z "${REFERENCE:-}" ] || { echo "coverage or a reference jar, not both"; exit 1; }
 if [ "${COVERAGE:-}" != 1 ]; then
   echo "=== gh-shard report"
   [ ${#files[@]} -eq 0 ] || verify "$WORK/report.txt" "$WORK/logs" "$WORK/files.txt"

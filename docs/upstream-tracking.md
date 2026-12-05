@@ -52,9 +52,9 @@ The dry run's working scripts, clones, jars, recordings and logs are in `fastrsc
 ## 3. The procedure, A to B
 
 Run every step in clones under `fastrsc-data/scratch/<bump>/`. Never fetch into the user's checkouts. Run Gradle under
-the build lock, and run replays and recordings through `scratch-lead/slot.sh`, which holds one of this machine's
-shared slots; the build pool replays nothing. The replay check of fastrsc's own jar over the published set runs on
-GitHub (`replay-checks.md`). The steps are in dependency order: the reference comes first because everything else is
+the build lock. Replays of the published set run on GitHub (`replay-checks.md`), into fastrsc's jar or into a
+reference jar (§3.3); recordings, and replays of what is not published, run through `scratch-lead/slot.sh`, which
+holds one of this machine's shared slots. The build pool replays nothing. The steps are in dependency order: the reference comes first because everything else is
 measured against it.
 
 ### 3.1 Survey
@@ -118,15 +118,32 @@ review moves to the net diff, the merge is cheaper, and corpus names survive wit
 
 ### 3.3 Corpora
 
-1. **Replay every corpus against B's jar**, in differential mode:
+1. **Replay every corpus against B's jar**, in differential mode, on GitHub's runners (`replay-checks.md` §5), once
+   B's jar is in `fastrsc-corpus/jars/` (§3.2, step 6):
 
    ```sh
-   slot.sh rrec verify --no-dump --fresh-loaders --jobs 2 --target <B jar> <corpus>
+   tools/replays/gh-replays run --reference <B>                     # the published set, every corpus of it
+   tools/replays/gh-replays run --reference <B> --files <corpus>    # a corpus of the set
+   tools/replays/gh-replays rerun --not-clean                       # again, into the same jar, what was not CLEAN
    ```
 
-   - For the data root, use B's when the data files changed (§3.6). `rrec verify --data-root` takes one root for all
-     files, so run each world's directory apart, with `--no-data-check`.
-   - When only the jar changed, the root in META (A's) is the same bytes (§5).
+   - `--reference` takes B's commit (a prefix of a jar's name in `jars/`), a jar's path, or a `ref/<id>` already sent.
+     The jar goes age-encrypted to `ref/<id>` of the private recordings repository, id the first 12 digits of the
+     commit its `openrsc-reference.properties` names, deleted after 7 days as a lab branch's tree is. Each shard
+     replays its recordings into it, each with a loader of its own (`--fresh-loaders`: the reference's statics clash
+     across replays), with the harness built at the run's ref (GitHub's `main`, or a lab branch with `--branch`).
+   - Every recording is expected CLEAN, whatever fastrsc's expected verdicts are: the run fails on any that is not,
+     and `fetch` sorts it as step 2 does: the CLEAN ones (valid at B), those DIVERGED at INIT by corpus, those DIVERGED
+     later each with its first finding (tick, connection, bytes or digest, RNG), and those not replayed to a verdict.
+     The public log has only counts and numbers, as any run's.
+   - The run replays the set GitHub has (`tools/replays/full-set.corpora`, every corpus of the current recording).
+     A corpus outside it replays in the local slots: `slot.sh rrec verify --no-dump --fresh-loaders --jobs 2 --target
+     <B jar> <corpus>`.
+   - Each recording boots on the data root its META names, A's, which the set publishes. When only the jar changed,
+     that root is the same bytes as B's (§5). When the data files changed (§3.6), B's root is needed, and the run
+     cannot take one: replay in the local slots, each world's directory apart (`rrec verify --data-root` takes one
+     root for all files), with B's root and `--no-data-check`.
+   - The same run into the recordings' own reference jar is step 3's determinism check, every recording CLEAN.
 2. **Sort the files.**
    - **CLEAN:** still valid at B. It stays under its A name: a file is valid at B exactly when it replays clean on B's
      jar.
@@ -145,7 +162,8 @@ review moves to the net diff, the merge is cheaper, and corpus names survive wit
      submodule is at B's reference. The bot must also speak B's protocol (§3.7);
    - `tools/rerecord` corpora (the rev38–235 translations, hostile) are re-run by `rerecord`, `batch.sh` and
      `Hostile` against B's jar. They take minutes, not hours.
-   - Check each new recording's determinism by replaying it on its own jar (CLEAN).
+   - Check each new recording's determinism by replaying it on its own jar (CLEAN): in the local slots, or once it is
+     published into the set (`replay-checks.md` §6), `gh-replays run --reference <B>`.
 4. **Retire** an A corpus once its B recording exists and fastrsc replays it clean. Keep the A files for history.
 
 ### 3.4 Plugins
@@ -621,7 +639,7 @@ the bump's resolutions, so it went through with no stop and gave the dry run's t
 |---|---|---|
 | An upstream-to-fastrsc table for the 214 core files nothing cites or mirrors (101 protocol structs, 28 database structs, `external`, utilities), read by `citations.py files` | a change to one is invisible today, except an incoming struct's fields, which `:server:differentialTest` compares | half a day (the structs by pattern) |
 | Clean the 176 invalid and 43 ambiguous citations at A | they cannot be followed; `Skills.java` is ambiguous in 43 places | half a day to a day, from `report`'s list |
-| `rrec verify` with a data root per world, or one taken from the target jar | a corpus replayed on B's jar boots with A's data otherwise | 2–3 hours |
+| `rrec verify` with a data root per world, or one taken from the target jar | a corpus replayed on B's jar boots with A's data otherwise, and the GitHub run (§3.3) cannot take B's root | 2–3 hours, then the root published beside the jar |
 | Classify divergences: the reference's coverage of B's changed hunks up to the first diverging tick | "expected divergence" is a judgement today | 1–2 days |
 | A differential test of the custom family's parser and generator (as `rev235`'s) | the custom protocol is checked by corpora only; the duel bytes would fail there first | 1–2 days |
 | Recording plumbing per bump: a headless-bot-java worktree whose submodule is B's reference, the bot taught B's protocol, the bot's confs given new keys | the bot-IT corpora are the bulk of the evidence | per bump: hours to a day; the full IT suite's re-recording is several hours of slots |

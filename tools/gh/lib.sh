@@ -10,7 +10,7 @@ REPO=${GH_REPLAYS_REPO:-FastRSC/FastRSC}
 URL=${RECORDINGS_URL:-https://github.com/FastRSC/replay-recordings.git}
 KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
 KEYS=$(dirname "$KEY")
-# The src/ and sel/ branches a run pushes are deleted this many days after.
+# The src/, sel/ and ref/ branches a run pushes are deleted this many days after.
 KEEP_DAYS=7
 # GitHub refuses a file over 100 MB.
 MAX_FILE=$((100 * 1024 * 1024))
@@ -104,15 +104,16 @@ encrypt_text() {
   age -e -a $rcpt
 }
 
-# clean: the src/ and sel/ branches whose commit is older than KEEP_DAYS, deleted. The workflows' deploy key is
+# clean: the src/, sel/ and ref/ branches whose commit is older than KEEP_DAYS, deleted. The workflows' deploy key is
 # read-only, so only a client that pushes them deletes them.
 clean() {
   local tmp
   tmp=$(mktemp -d -p "$SCRATCH")
   git init -q --bare "$tmp/git"
   if ! git --git-dir "$tmp/git" fetch -q --depth 1 --filter=tree:0 "$URL" \
-      '+refs/heads/src/*:refs/old/src/*' '+refs/heads/sel/*:refs/old/sel/*' 2>"$tmp/err"; then
-    echo "$TOOL: the old src/ and sel/ branches not cleaned: $(head -1 "$tmp/err")" >&2
+      '+refs/heads/src/*:refs/old/src/*' '+refs/heads/sel/*:refs/old/sel/*' '+refs/heads/ref/*:refs/old/ref/*' \
+      2>"$tmp/err"; then
+    echo "$TOOL: the old src/, sel/ and ref/ branches not cleaned: $(head -1 "$tmp/err")" >&2
     return 0
   fi
   local cutoff old
@@ -123,7 +124,7 @@ clean() {
   if git --git-dir "$tmp/git" push -q "$URL" "${old[@]}" 2> "$tmp/err"; then
     echo "deleted ${#old[@]} branch(es) older than $KEEP_DAYS days"
   else
-    echo "$TOOL: the old src/ and sel/ branches not deleted: $(head -1 "$tmp/err")" >&2
+    echo "$TOOL: the old src/, sel/ and ref/ branches not deleted: $(head -1 "$tmp/err")" >&2
   fi
 }
 

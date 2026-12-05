@@ -18,12 +18,16 @@
 # from it. Only the jar and the tests under test are the branch's: every script that runs beside the keys is this
 # run's commit's. A selection of recordings (`files`) is private as their paths are: sel/<id>, encrypted the same way.
 #
+# With `reference` (ref/<id> of the recordings repository, gh-replays run --reference), each shard replays into a
+# reference server's jar instead of the one built, decrypted as the recordings are, and expects every recording CLEAN
+# (docs/upstream-tracking.md §3.3); the harness is still the build's.
+#
 # With `coverage`, each shard replays under JaCoCo's agent in passes (tools/replays/gh-shard.sh), and its .exec files,
 # and the build's classes split by module, its sources and the live confs' settings (tools/fcov/split.sh), go through
 # age into the artifacts as the logs do: tools/fcov reads them once gh-replays fetch has decrypted them.
 name: Replays
 run-name: >-
-  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && ' files' || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && ' files' || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
 
 on:
   schedule:
@@ -41,6 +45,10 @@ on:
         default: ""
       source:
         description: "A lab branch's tree instead, src/<id> of the recordings repository (gh-replays run --branch). Its jar runs beside the recordings: a branch you trust"
+        required: false
+        default: ""
+      reference:
+        description: "A reference server's jar to replay into instead of the one built, ref/<id> of the recordings repository (gh-replays run --reference); every recording expected CLEAN"
         required: false
         default: ""
       files:
@@ -101,6 +109,8 @@ jobs:
           REF: ${{ inputs.ref }}
           SOURCE: ${{ inputs.source }}
           FILES: ${{ inputs.files }}
+          REFERENCE: ${{ inputs.reference }}
+          COVERAGE: ${{ inputs.coverage }}
           TAG: ${{ inputs.tag }}
         run: |
           case $TIER in full) n=19 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
@@ -112,6 +122,8 @@ jobs:
           [ -z "$SOURCE" ] || [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
           [ -z "$SOURCE" ] || [ -z "$REF" ] || { echo "ref or source, not both" >&2; exit 1; }
           [ -z "$FILES" ] || [[ $FILES =~ ^sel/[0-9a-f]{12,64}$ ]] || { echo "files: sel/<id>" >&2; exit 1; }
+          [ -z "$REFERENCE" ] || [[ $REFERENCE =~ ^ref/[0-9a-f]{12,40}$ ]] || { echo "reference: ref/<id>" >&2; exit 1; }
+          [ -z "$REFERENCE" ] || [ "$COVERAGE" != true ] || { echo "reference or coverage, not both" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
@@ -254,12 +266,13 @@ jobs:
           echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
           echo "JACOCO=$RUNNER_TEMP/jacocoagent.jar" >> "$GITHUB_ENV"
       # The whole set: a partial clone of all but the reference jar fetches its blobs far slower than one clone does.
-      # A lab branch's jar, and a selection, decrypt with the same key.
+      # A lab branch's jar, a selection and a reference jar to replay into decrypt with the same key.
       - name: Recordings
         env:
           DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
           FILES: ${{ inputs.files }}
+          REFERENCE_BRANCH: ${{ inputs.reference }}
         run: |
           key=$RUNNER_TEMP/deploy-key
           identity=$RUNNER_TEMP/recordings-key
@@ -275,10 +288,19 @@ jobs:
             tools/replays/open-recordings "$RUNNER_TEMP/select" --identity "$identity"
             echo "SELECT=$RUNNER_TEMP/select/files.txt" >> "$GITHUB_ENV"
           fi
+          if [ -n "$REFERENCE_BRANCH" ]; then
+            tools/replays/clone-recordings.sh "$key" "$REFERENCE_BRANCH" "$RUNNER_TEMP/reference"
+            tools/replays/open-recordings "$RUNNER_TEMP/reference" --identity "$identity"
+            [ -f "$RUNNER_TEMP/reference/reference.jar" ] || { echo "$REFERENCE_BRANCH holds no jar" >&2; exit 1; }
+            echo "REFERENCE=$RUNNER_TEMP/reference/reference.jar" >> "$GITHUB_ENV"
+          fi
       - name: Jar
+        env:
+          REFERENCE_BRANCH: ${{ inputs.reference }}
         run: |
           tar -xzf "$RUNNER_TEMP/replay-jar.tgz"
           echo "replaying $(cat replayed-commit)"
+          [ -z "$REFERENCE_BRANCH" ] || echo "into the reference jar of $REFERENCE_BRANCH"
       - name: Replay
         env:
           AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
