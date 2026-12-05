@@ -249,6 +249,10 @@ fetch() {
       echo "the lab branch's build ($out/build.log) ends:"
       tail -n 40 "$out/build.log"
     fi
+    if [[ " $title " == *" coverage "* ]] && ! coverage "$enc" "$out" 0 && [ -f "$out/split.log" ]; then
+      echo "the build's split ($out/split.log) ends:"
+      tail -n 20 "$out/split.log"
+    fi
     die "run $run: no shard logs"
   fi
   local rc=0
@@ -377,11 +381,12 @@ rerun() {
     esac
   done
   [ -n "$pick" ] || [ ${#names[@]} -gt 0 ] || die "rerun: --moved, --not-clean, or the recordings to replay"
-  [ -z "$pick" ] || [ ${#names[@]} -eq 0 ] || die "rerun: --$pick's recordings or those named, not both"
+  [ -z "$pick" ] || [ ${#names[@]} -eq 0 ] || die "rerun: --moved or --not-clean, or the recordings named, not both"
   [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
-  local from files=()
-  read -ra from <<< "$(replayed "$run")"
+  local source from files=()
+  source=$(replayed "$run")
+  read -ra from <<< "$source"
   if [ -n "$pick" ]; then
     local dir
     dir=$(out_dir "$run")

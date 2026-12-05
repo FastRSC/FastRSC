@@ -7,7 +7,9 @@
 # whose bytes differ from its module's build, goes to <out>/classes.log (report.sh counts nothing of it); it exits 1 when
 # the jar does not unpack or ConfDump fails.
 set -uo pipefail
-W=$1; O=$2; COMMIT=$3
+W=$(cd "$1" && pwd) || exit 2
+O=$(mkdir -p "$2" && cd "$2" && pwd) || exit 2
+COMMIT=$3
 T=$(cd "$(dirname "$0")" && pwd)
 MODULES=(server world content-api content backbone)
 : "${JAVA_HOME:?}"
