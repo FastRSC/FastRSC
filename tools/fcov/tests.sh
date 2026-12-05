@@ -1,12 +1,13 @@
 #!/bin/bash
 # tests.sh <worktree> <label> [diff|tests|both]: the second and third tiers of $FCOV/<label>, from <worktree> at the
-# commit build.sh built (each JaCoCo report counts a class only where its bytes match the build's):
+# commit run.sh replayed (each JaCoCo report counts a class only where its bytes match the build's):
 #   diff   :server:differentialTest, fastrsc's protocol beside the reference jar's: $FCOV/<label>/tests/server-differentialTest.exec
 #   tests  every module's unit and live tests (verify.sh's set, the data-root suites on a copy of the template data
 #          root): one .exec per task. These say a test runs a line, not that it matches upstream.
-# One after the other, each on a build-pool builder (headless-bot-java's tools/pool-gradle, which runs it here under the
-# shared build lock when the pool is off). The agent writes to <worktree>/build/reports/fcov, which the pool sends back
-# with the test results, and each run's .exec files are copied to $FCOV/<label>/tests.
+# One after the other, each through headless-bot-java's tools/pool-gradle (a build-pool builder, or here under the shared
+# build lock when the pool is off): the replays are on GitHub's runners, the test suites not yet. The agent writes to
+# <worktree>/build/reports/fcov, which comes back with the test results, and each run's .exec files are copied to
+# $FCOV/<label>/tests.
 set -uo pipefail
 W=$1; N=$2; WHAT=${3:-both}
 # The data volume by its real path: the build pool mirrors what it ships to the same path on a builder, so a builder
@@ -22,7 +23,7 @@ O=$FCOV/$N
 T=$(cd "$(dirname "$0")" && pwd)
 export JAVA_HOME=$HOME/.asdf/installs/java/temurin-27.0.1+0
 gate() { until [ "$(cat /sys/fs/cgroup/memory.current)" -lt 21474836480 ]; do sleep 30; done; }
-[ -f "$O/commit.txt" ] || { echo "no build at $O: run build.sh"; exit 2; }
+[ -f "$O/commit.txt" ] || { echo "no build at $O: run run.sh"; exit 2; }
 cd "$W" || exit 2
 git diff --quiet "$(head -1 "$O/commit.txt")" -- server world content-api content backbone \
   || { echo "$W's modules differ from the commit $O was built at"; exit 2; }

@@ -84,7 +84,7 @@ class BotZstdTest {
     }
 
     private BotLink link(String host, boolean required, FakePipe pipe) {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), required, 1);
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), required, 1, 20, false);
         transport = new BotTransport(s, "test");
         world = transport.attach(new TestHooks(lines::add) {
             public int world() {

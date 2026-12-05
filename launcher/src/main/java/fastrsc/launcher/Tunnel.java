@@ -1,10 +1,9 @@
 package fastrsc.launcher;
 
 import fastrsc.server.login.RsaKeys;
-import java.io.ByteArrayOutputStream;
+import fastrsc.server.net.ChannelFrames;
 import java.io.IOException;
 import java.io.InputStream;
-import java.math.BigInteger;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -205,7 +204,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     }
 
     private byte[] keep(String realm, byte[] frame) {
-        byte[] mine = withKey(frame, rsa.exponent(), rsa.modulus());
+        byte[] mine = ChannelFrames.withKey(frame, rsa.exponent(), rsa.modulus());
         configs.put(realm, mine);
         return mine;
     }
@@ -278,43 +277,6 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
             links.put(address, p);
             return p;
         }
-    }
-
-    /**
-     * The custom configs frame (a u16 length counting itself, opcode 19, the body; ServerConfigs) with the RSA key it
-     * ends with, the exponent and the modulus as decimal lines before the last two settings, made {@code e} and
-     * {@code n}.
-     */
-    static byte[] withKey(byte[] frame, BigInteger e, BigInteger n) {
-        int end = frame.length - 2;
-        if (end < 4 || frame[end - 1] != '\n') {
-            throw new IllegalArgumentException("not a configs frame");
-        }
-        int modulusStart = digitsBack(frame, end - 1);
-        if (modulusStart < 1 || frame[modulusStart - 1] != '\n') {
-            throw new IllegalArgumentException("a configs frame with no modulus");
-        }
-        int exponentStart = digitsBack(frame, modulusStart - 1);
-        ByteArrayOutputStream b = new ByteArrayOutputStream(frame.length + 64);
-        b.write(frame, 0, exponentStart);
-        b.writeBytes((e + "\n" + n + "\n").getBytes(StandardCharsets.US_ASCII));
-        b.write(frame, end, 2);
-        byte[] out = b.toByteArray();
-        out[0] = (byte) (out.length >> 8);
-        out[1] = (byte) out.length;
-        return out;
-    }
-
-    /** Where the decimal digits ending just before {@code end} start. */
-    private static int digitsBack(byte[] b, int end) {
-        int i = end;
-        while (i > 3 && b[i - 1] >= '0' && b[i - 1] <= '9') {
-            i--;
-        }
-        if (i == end) {
-            throw new IllegalArgumentException("a configs frame with no key");
-        }
-        return i;
     }
 
     /**

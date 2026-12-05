@@ -280,7 +280,9 @@ What changes past the hold, or without it:
    `lastClientActivity`. Any pending lost-connection unregister is cancelled.
 3. **The full login state** is sent as a fresh login sends it, in the family's join order (protocol-layer Appendix D
    §4): configs, world info, stats, experience, inventory, equipment, settings, friends and ignores, quests, fatigue
-   and the rest. The player's own position and region come first.
+   and the rest. The player's own position and region come first. A first login's grants are not made again: a
+   character reattached in its first session gets no second set of starter items, and its appearance screen only while
+   it is still open.
 4. **The views** are emptied: known players, NPCs, scenery, boundaries, ground items and appearances. The next tick
    sends everything in range as new, as to a player who has just joined.
 5. **Interfaces** a fresh login cannot show are ended as the game ends them for a player who walks away:
@@ -1015,13 +1017,14 @@ The server side runs behind `bot_transport` (off unless set), so a world without
 `net/BotTransport` (one a JVM, shared by its worlds through `WorldHost.botTransports`: accepting, the session checks,
 per-host caps and buckets, opens, the reattach lookup; `BotTransport.World` a world's handle on it), `net/BotLink` (one
 link's reader, writer and a batch per world), `net/BotChannel` (a channel as the world's `Connection`), `net/BotWire` (the codec), `net/BotSettings`
-(the switches). The deviations are D-bot-transport, D-bot-reattach and D-bot-per-ip (`docs/deviations.tsv`); D-bot-logins
-is not built (§12.5).
+(the switches). The deviations are D-bot-transport, D-bot-reattach, D-bot-per-ip, D-browser-link (§12.9) and
+D-ws-bot-links-only (`docs/deviations.tsv`); D-bot-logins is not built (§12.5).
 
 ### 12.1 Wires
 
 - **WebSocket**, the public one: the world's WebSocket port and its `ws_server_path`, with the subprotocol
-  `fastrsc-bot.1`; a client offering `binary` gets the game wire as ever. Through the website's tunnel a world's link is
+  `fastrsc-bot.1`; a client offering `binary` gets the game wire as ever, unless `ws_bot_links_only` refuses it, 403
+  (D-ws-bot-links-only). Through the website's tunnel a world's link is
   `wss://<site>/ws/<world>`; any world of the JVM serves the JVM's link. Cloudflare terminates TLS: a link
   from a trusted proxy (`trusted_proxies`, D-trusted-proxies), over TLS, or from loopback is taken; any other is answered
   ERROR 9. The client's address is the one `ClientAddresses` names (`CF-Connecting-IP`). A client's WebSocket message is
@@ -1038,7 +1041,7 @@ is not built (§12.5).
 
 | Type | Name | Payload |
 |---|---|---|
-| 0 | HELLO | `str client`; `str session` (the launcher's session token, `docs/launcher.md` §4); `uv capabilities` (bit 0 zstd; absent is 0); `u8 zstd_max_window_log`, with bit 0 alone |
+| 0 | HELLO | `str client`; `str session` (the launcher's session token, `docs/launcher.md` §4, or the browser client's token, §12.9); `uv capabilities` (bit 0 zstd; absent is 0); `u8 zstd_max_window_log`, with bit 0 alone |
 | 1 | WELCOME | `uv protocol` (2); `uv capabilities` (bit 0 when zstd is granted); `str realm`; `uv count`, then `uv world` each (the JVM's worlds); `uv max_channels`; `uv max_frame`; `uv opens_in_flight`; `uv heartbeat_s`; `uv hold_s` (30, the activity time-out: the most a lost channel's player stays with no packet); `bytes configs` (the configs frame as the custom config request is answered: u16 length, opcode 19, body) |
 | 2 | OPEN | `uv channel`; `uv world`; `uv version`; `str username`; `i64 uid`; `bytes limits` (the custom login's, `LoginPacketHandler.java:509-535`; read for a custom version alone); optionally `uv flags`, bit 0 reattach only (§12.3) |
 | 3 | OPENED | `uv channel`; `u8 status`; `u8 code`; `uv retry_after_ms` |
@@ -1109,8 +1112,9 @@ The launcher keeps each client's ISAAC and framing at its end (`docs/launcher-tu
    OPENED, in the family's code, and every byte after it DATA.
 
 **Where it meets the launcher:** the session token is a `launcher` or `runner` row of `session_tokens` (`docs/launcher.md`
-§4); HELLO takes any token `SessionTokenRows.live` finds unexpired, and each open is the login's token lookup
-(`SessionTokenRows.OPENS`), so a token that opens nothing opens no channel.
+§4); HELLO takes any token `SessionTokenRows.kind` finds unexpired, and each open is the login's token lookup
+(`SessionTokenRows.OPENS`), so a token that opens nothing opens no channel. A `browser` row minted for a website session
+signs a browser link in (§12.9).
 
 ### 12.4 Tokens for tests and load tests
 
@@ -1167,6 +1171,8 @@ Realm conf or a world's overrides; a JVM's transport takes the switches of the f
 | `bot_transport_exempt_hosts` | none (127.0.0.1 always): hosts held to no per-host cap or bucket: an exempt host's links, opens and bot logins have no cap a host or a second, only each link's own (channels, opens in flight); `max_logins_per_second` still answers its logins, as it does every host's |
 | `bot_transport_compression` | `required`: zstd required of every link but loopback's, granted to every link offering it; `off`: granted to none, every link uncompressed (§7.3) |
 | `bot_transport_zstd_level` | 1 (-7 to 19) |
+| `bot_transport_max_browser_links_per_ip` | the world's `max_connections_per_ip` (20): a host's browser links (§12.9), counted apart from `bot_transport_max_links_per_ip` |
+| `ws_bot_links_only` | false: true refuses every WebSocket upgrade but a bot link's, 403; needs `bot_transport` |
 
 ### 12.8 Tests
 
@@ -1186,4 +1192,49 @@ client's DATA and CLOSE cross with the link's other channel playing on, a lost l
 time-out on the tick a silent direct client does, then a reattach only reopen of it refused, the per-host link and bot
 caps, DATA on an id never opened, a remote client through a trusted proxy refused without zstd and played through it
 with, no bot link granted `permessage-deflate`); `AccountsCliTest#tokens_are_minted_into_a_file_only_its_owner_reads`;
-`BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`).
+`BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`); `BotLinkWorldsLiveTest#a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session`
+(§12.9 on a deployment: a plain WebSocket refused under `ws_bot_links_only`, a remote browser link uncompressed opening
+its token's character alone, the host's browser links capped apart from its bot link, `max_players_per_ip` holding a
+second browser player but not a bot player, the end of the website session kicking the character and ending the link);
+`WebSocketWireTest#a_plain_upgrade_is_refused_where_bot_links_alone_are_taken`; `PageLinkTest` (the browser client's
+side, `clients/java/browser`: the configs from WELCOME, a login's OPEN and its OPENED code, frames whole both ways, the
+world's CLOSED, a lost link's reattach and its give-up, the probe, a rejected or renewed token, the page's leaving).
+
+### 12.9 The browser client's link
+
+The website's browser client (`clients/java/browser`) logs in over a bot link as the launcher does
+(`docs/launcher-tunnel.md` §6, §13), D-browser-link:
+
+- **The page's link.** The frame gets a browser token from `POST /api/play/token`, as before, and the client
+  (`orsc.net.PageLink`, `orsc.net.BrowserLink`) opens one WebSocket to the world's address with the subprotocol
+  `fastrsc-bot.1` once a socket needs it, its HELLO naming the client `fastrsc-browser` and carrying the token, offering
+  no zstd. The token is never in a URL, a header or a login packet; the page clears its copy once the client has read
+  it. The link's wire code is bot-link's `Wire`, compiled into the client from its source, and the frames before a
+  login are answered with `:prelogin`'s (`CustomPreLogin`, `CustomLogin`, `ChannelFrames`), the launcher's own.
+- **A socket of the client's** is answered before its login as the world answers a custom client: the configs request
+  with WELCOME's configs and the close; a login opens a channel on the page's world, its uid and limits the login's, its
+  password unread, and OPENED's code is the byte the client reads as its answer; the frames after it go whole as DATA,
+  each at once; the world's CLOSED delivers what it sent, then the socket's end; the client's close of its socket is
+  CLOSE. The configs request at the client's start and every login after share the link.
+- **A lost link** (closed, or no PONG to a probe PING sent 5 s after the last, within 15 s) is opened again from 250 ms,
+  doubling to 4 s, and each channel reattached, reattach only, its frames meanwhile kept up to 64 KiB, until four hold
+  times have passed; a reattach refused other than 4 or THROTTLED ends the socket as a lost connection, and the client
+  reconnects as it does. An open under way when the link goes is answered 8, as the launcher answers it. ERROR 2 or 11
+  opens no link again on the token: a socket's connect then fails, or, once a WELCOME has given the configs, a login is
+  answered 3.
+- **A new token** after a logout (`OPENRSC.relogin`) signs the next link in; a link with no channel in use is let go at
+  once, else once none is. Leaving the page closes each channel, then the link.
+- **The world** takes a browser token's HELLO uncompressed from any host (`SessionTokens.Kind.BROWSER`: a `browser` row
+  of a website session; the operator's tokens of `AccountsCli tokens` are sign-ins'); counts a host's browser links
+  apart from its bot links, at `bot_transport_max_browser_links_per_ip`, the WebSocket port's accept taking either kind
+  up to both caps together and HELLO answering ERROR 6 past its kind's; holds a browser channel's player to
+  `max_players_per_ip` and counts it there, not in `bot_transport_max_players_per_ip`; and records the browser's own
+  upgrade (TLS, User-Agent, Origin) in the login history. Every other bot channel rule holds: no session id, no packet
+  filter connection, no login read rate, the token alone its credential, a lost link's player held for the reattach.
+  The end of the website session that minted the token (revoked by its user, log out everywhere) kicks the character
+  at once; a revoked or lapsed token ends the link at its next check (ERROR 11), within a minute, its players then held
+  as a lost link's to the activity time-out. A website logout revokes the user's browser tokens, so it ends the link so.
+- **The token's lifetime** is the website's (`docs/2026-11-27-users-and-accounts.md`, Login tokens): unused for 2
+  minutes, then 15 minutes idle after each login and logout, a token in use kept open once a minute. A logged-out
+  page's link ends with ERROR 11 once its token lapses; the client's Log in asks the page for a new token, as after
+  every logout.

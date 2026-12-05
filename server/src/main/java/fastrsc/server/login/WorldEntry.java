@@ -82,6 +82,20 @@ public final class WorldEntry {
 
     /** Everything after {@code registerPlayer}: the player is in the world list and its region. */
     public void send(Player p) {
+        send(p, false);
+    }
+
+    /**
+     * The login state, as {@link #send(Player)} sends it, to a bot channel's reattached player (docs/bot-transport.md
+     * §3.10): a character's first login granted its starter items and opened its appearance screen once, so a reattach in
+     * its first session reopens the screen only while it is still open, and a sleeping player stays asleep.
+     * A deliberate deviation (design §2, D-bot-reattach).
+     */
+    public void sendReattached(Player p) {
+        send(p, true);
+    }
+
+    private void send(Player p, boolean reattach) {
         loadHideOnline(p);
         sendPrivacySettings(p);
         // The welcome line, a QUEST message with no sender (ActionSender.java:2070).
@@ -98,7 +112,11 @@ public final class WorldEntry {
         p.send(new Outbound.OnBlackHole(p.inBounds(303, 3298, 307, 3302)));
         p.send(new Outbound.UnlockedAppearances(p.unlockedSkinColours));
         boolean tutorialLanding = p.inBounds(214, 739, 221, 747);
-        if (p.lastLogin == 0L) {
+        if (reattach) {
+            if (p.changingAppearance) {
+                sendAppearanceScreen(p);
+            }
+        } else if (p.lastLogin == 0L) {
             p.cache.put("tutorial_appearance", false);
             sendAppearanceScreen(p);
             if (config.retro().usesClasses()) {
@@ -136,8 +154,10 @@ public final class WorldEntry {
         if (config.custom().wantExperienceElixirs()) {
             throw new fastrsc.server.Unreachable("want_experience_elixirs is refused at a live boot (UnsupportedSettings)");
         }
-        p.sleeping = false;
-        p.send(new Outbound.StopSleep());
+        if (!reattach) {
+            p.sleeping = false;
+            p.send(new Outbound.StopSleep());
+        }
         if (!p.changingAppearance && p.cache.containsKey("tutorial_appearance")) {
             sendAppearanceScreen(p);
         }

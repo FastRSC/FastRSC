@@ -1,9 +1,11 @@
 package fastrsc.launcher;
 
 import fastrsc.server.login.CustomLogin;
+import fastrsc.server.login.CustomPreLogin;
 import fastrsc.server.login.LoginCodes;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.Usernames;
+import fastrsc.server.net.ChannelFrames;
 import fastrsc.server.net.Connection;
 import fastrsc.server.net.Frame;
 import fastrsc.server.net.FrameDecoder;
@@ -135,7 +137,7 @@ final class GameSession {
     private int betweenBytes;
 
     private Directory.World world;
-    private Frames.Outbound outbound;
+    private ChannelFrames.Outbound outbound;
 
     /**
      * @param accepted when the connection was accepted ({@link System#nanoTime}), which the session id's timer counts from
@@ -169,7 +171,7 @@ final class GameSession {
             frame(f.opcode(), f.payload(), f.length());
             return;
         }
-        byte[] b = Frames.encode(f.opcode(), f.payload(), f.head());
+        byte[] b = ChannelFrames.encode(f.opcode(), f.payload(), f.head());
         if (between) {
             if (betweenBytes + b.length <= BETWEEN_LINKS_MAX) {
                 betweenLinks.add(b);
@@ -191,27 +193,24 @@ final class GameSession {
             Thread.ofVirtual().name("configs " + realm).start(this::configs);
             return;
         }
+        if (connection.client() == FrameDecoder.Client.CUSTOM) {
+            switch (CustomPreLogin.answer(opcode, payload, length)) {
+                case LOGIN -> custom(payload);
+                case ZERO -> reply(0);
+                case CLOSE -> close();
+                case NONE, CONFIGS -> {}
+            }
+            return;
+        }
         if (length <= 10 && opcode != 4) {
             return;
         }
-        if (connection.client() == FrameDecoder.Client.CUSTOM) {
-            switch (opcode) {
-                case LOGIN -> custom(payload);
-                case FORGOT_PASSWORD -> reply(0);
-                case RECOVERY_ATTEMPT -> customRecovery(payload);
-                case REGISTER_ACCOUNT -> close();
-                // RELOGIN returns at once for a custom client, and an opcode ReverseOpcodeLookup does not name is no
-                // request at all (LoginPacketHandler.java:79-81, :467-470).
-                default -> {}
-            }
-        } else {
-            switch (opcode) {
-                case LOGIN, RELOGIN -> authentic(payload, length);
-                case FORGOT_PASSWORD -> authenticForgotPassword(payload);
-                case RECOVERY_ATTEMPT -> authenticRecovery(payload);
-                case REGISTER_ACCOUNT -> close();
-                default -> {}
-            }
+        switch (opcode) {
+            case LOGIN, RELOGIN -> authentic(payload, length);
+            case FORGOT_PASSWORD -> authenticForgotPassword(payload);
+            case RECOVERY_ATTEMPT -> authenticRecovery(payload);
+            case REGISTER_ACCOUNT -> close();
+            default -> {}
         }
     }
 
@@ -219,25 +218,6 @@ final class GameSession {
     private void reply(int value) {
         connection.write(new byte[] {(byte) value});
         close();
-    }
-
-    /**
-     * A custom client's RECOVERY_ATTEMPT as the world answers it with recovery off: the account and both passwords, each
-     * a line, then the uid, whose read past the end closes the connection unanswered (LoginPacketHandler.java:953-966,
-     * RSCConnectionHandler.java:154-173); else 0 and the close (RecoveryAttemptRequest.java:122-131).
-     */
-    private void customRecovery(byte[] b) {
-        int at = 0;
-        for (int i = 0; i < 3; i++) {
-            while (at < b.length && b[at++] != 10) {
-                // to the line's end
-            }
-        }
-        if (b.length - at < 8) {
-            close();
-        } else {
-            reply(0);
-        }
     }
 
     /**
@@ -429,7 +409,8 @@ final class GameSession {
         }
         String name = Usernames.sanitize(login.username());
         FrameReader.Framing framing = Families.framing(login.version());
-        outbound = new Frames.Outbound(framing, login.keys() == null ? null : new Isaac(login.keys()), backend.rsa());
+        outbound = new ChannelFrames.Outbound(framing, login.keys() == null ? null : new Isaac(login.keys()), backend.rsa().exponent(),
+                backend.rsa().modulus());
         Carried c;
         try {
             c = backend.open(world.link(), new BotLink.OpenRequest(world.world(), login.version(), name, login.uid(),

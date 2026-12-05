@@ -11,6 +11,7 @@ import orsc.graphics.two.BrowserZipFile;
 import orsc.graphics.two.Fonts;
 import orsc.mudclient;
 import orsc.net.BrowserCache;
+import orsc.net.BrowserLink;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
@@ -441,10 +442,20 @@ public class BrowserClientPort implements ClientPort {
   public void setIconImage(String serverName) {
   }
 
-  /** The page's {@code window.OPENRSC.relogin(callback)}: it mints a new token and calls back with it, or ("", ""). */
+  /**
+   * The page's {@code window.OPENRSC.relogin(callback)}: it mints a new token and calls back with it, or ("", ""). The
+   * token signs the page's link in ({@link BrowserLink#token}); it is never the login's password.
+   */
   @Override
   public boolean requestLogin() {
-    return relogin((user, pass) -> client.loginAnswered(user, pass));
+    return relogin((user, token) -> {
+      if (BrowserLink.active() && !token.isEmpty()) {
+        BrowserLink.token(token);
+        client.loginAnswered(user, "");
+      } else {
+        client.loginAnswered("", "");
+      }
+    });
   }
 
   @JSFunctor

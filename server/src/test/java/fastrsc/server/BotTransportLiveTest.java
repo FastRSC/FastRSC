@@ -1,5 +1,6 @@
 package fastrsc.server;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -56,7 +57,9 @@ class BotTransportLiveTest {
     private static final int CONFIGS = 19;
     private static final int LOGOUT = 102;
     private static final int LOGGED_OUT = 4;
-    private static final String[] NAMES = {"Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Gwen", "Hank", "Ivy", "Jill"};
+    private static final String[] NAMES = {"Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Gwen", "Hank", "Ivy", "Jill", "Newt"};
+    /** A character never logged in before: its first login grants the starter items and opens the appearance screen. */
+    private static final String FIRST = "Newt";
     /** An account of another user's. */
     private static final String STRANGER = "Stranger";
     private static final int CUSTOM = 10010;
@@ -111,6 +114,17 @@ class BotTransportLiveTest {
             assertEquals(new TestBotLink.Closed(0, BotWire.TAKEN_OVER), one.closed(0, WAIT), "the old channel is told it was taken over");
             assertEquals(CONFIGS, two.frame(5, WAIT).opcode(), "the full login state, the configs first");
 
+            // A character's first session, asleep, its appearance screen still open.
+            two.open(6, world, CUSTOM, FIRST);
+            assertEquals(BotWire.OK, two.opened(6, WAIT).status());
+            assertNotNull(two.await(6, 191, WAIT), "joined");
+            int[] first = server.call(() -> {
+                fastrsc.server.model.player.Player p = server.online(FIRST.toLowerCase(java.util.Locale.ROOT));
+                server.world().sleep.enterSleep(p);
+                return new int[] {p.inventory.size(), p.changingAppearance ? 1 : 0};
+            }, 5000);
+            assertEquals(1, first[1], "the first login opened the appearance screen");
+
             // A lost link: the player stays, and the reopen reattaches it.
             two.cut();
             Thread.sleep(500);
@@ -120,6 +134,17 @@ class BotTransportLiveTest {
             assertEquals(BotWire.OK, three.opened(0, WAIT).status(), "a reopen takes the held player up");
             assertEquals(CONFIGS, three.frame(0, WAIT).opcode());
             assertNotNull(three.await(0, 191, WAIT), "the next tick sends the player's region and view as new");
+            // The reattach sends the login state but not the first login's grants: no second set of starter items, the
+            // screen still open, the sleeper still asleep and sent the sleep screen.
+            // A deliberate deviation (design §2, D-bot-reattach).
+            three.open(2, world, CUSTOM, FIRST, BotWire.REATTACH_ONLY);
+            assertEquals(BotWire.OK, three.opened(2, WAIT).status());
+            assertNotNull(three.await(2, 117, WAIT), "the sleep screen again");
+            int[] reattached = server.call(() -> {
+                fastrsc.server.model.player.Player p = server.online(FIRST.toLowerCase(java.util.Locale.ROOT));
+                return new int[] {p.inventory.size(), p.changingAppearance ? 1 : 0, p.sleeping ? 1 : 0};
+            }, 5000);
+            assertArrayEquals(new int[] {first[0], 1, 1}, reattached, "inventory size, appearance screen, asleep");
             String log = Files.readString(Path.of(server.logFile()));
             assertEquals(1, count(log, "login name=Alice"), "Alice joined once, whatever the links did");
             assertEquals(2, count(log, "reattach name=Alice"), "and was reattached twice");
@@ -370,7 +395,7 @@ class BotTransportLiveTest {
         try (OneWorld.Offline offline = OneWorld.offline(database)) {
             for (String name : java.util.stream.Stream.concat(java.util.Arrays.stream(NAMES), java.util.stream.Stream.of(STRANGER))
                     .toList()) {
-                offline.store().create(new NewCharacter(name, hash, "127.0.0.1", "127.0.0.1", 10, 120, 648, 1_000, 1,
+                offline.store().create(new NewCharacter(name, hash, "127.0.0.1", "127.0.0.1", 10, 120, 648, 1_000, name.equals(FIRST) ? 0 : 1,
                         skills.minLevels().clone(), skills.newXp())).join();
             }
         }

@@ -138,7 +138,7 @@ As built (`L/GameSession.java`, `L/LocalPort.java`, the shared code in `:prelogi
   translated per family); a version of no family 5. OPENED's code is written as it comes, the server having translated it.
 - **The family's framing** is installed at OPENED OK, when the world's own socket would install it.
 - **Whole frames:** the client's are re-encoded as they came (the head `FrameDecoder` read, `Frame.head`) and sent
-  only whole; the world's are cut whole from the channel before they are written (`L/Frames.java`), so a link lost
+  only whole; the world's are cut whole from the channel before they are written (`:prelogin`'s `ChannelFrames`, which the browser client shares), so a link lost
   mid-frame leaves no part on either side. A client that reads too slowly (4 MiB waiting) is let go by the transport's
   bound, its line in the log the server's.
 - **The channel ended by the world** (a logout, a kick, a hold run out): every frame it sent before is written to the
@@ -375,7 +375,7 @@ connection <realm> [<character>]        Custom's details: host, port, username, 
 On branch `tunnel-launcher`. `L/` is `launcher/src/main/java/fastrsc/launcher/`.
 
 - **Files:** `Tunnel` (the ports, the website's poll every 5 s, the links, the configs with the launcher's key),
-  `LocalPort`, `GameSession`, `Frames`, `HttpApi`, `Directory`, `Characters`,
+  `LocalPort`, `GameSession`, `HttpApi`, `Directory`, `Characters`,
   `MachineToken`, `ClientConfigs`, `Headless`; `Window` rebuilt to §3.1.
 - **Libraries:** `:prelogin` and `:net`; rsc-map-renderer's `bot-link`, the links, from the included build (`openrsc.bot:bot-link`),
   which puts the jar on Java 26 (`launcher/build.gradle.kts`); and zstd-jni 1.5.6-9 packed into the jar with its natives

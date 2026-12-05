@@ -86,6 +86,15 @@ public interface Connection {
         return false;
     }
 
+    /**
+     * Whether the connection is a channel of a browser link, one the website's browser token signed in (one character's):
+     * a bot channel whose player is held to {@code max_players_per_ip} and counted in it, as a socket's.
+     * A deliberate deviation (design §2, D-browser-link).
+     */
+    default boolean browserChannel() {
+        return false;
+    }
+
     /** Whether the connection came over WebSocket. */
     default boolean webSocket() {
         return false;

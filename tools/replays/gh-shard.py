@@ -15,18 +15,35 @@
         differs, by its number in FILES, its verdict and its tick, beside what was expected. STATUS gets `same` or
         `differs`. A shard of a selection that was dealt nothing is `same`.
 
+    gh-shard.py split REC FILES CLEAN REST
+        Coverage (gh-shard.sh, COVERAGE=1): FILES into the recordings expected.txt has CLEAN, or lacks, and the rest.
+
+    gh-shard.py clean REPORT FILES
+        Coverage: prints those of FILES that REPORT has CLEAN, and the others with their verdict to stderr; exits 1 if
+        any is not CLEAN.
+
+    gh-shard.py merge OUT REPORT...
+        Coverage: the passes' reports, in the order they ran, as one in OUT: each recording's last result with its
+        report lines, then a total.
+
+    gh-shard.py passes REC OUT REPORT...
+        Coverage: each recording's last verdict as TSV in OUT: path from `fastrsc-corpus/` on, verdict, tick, the pass
+        (its report's name), and whether its pass is proof (CLEAN, and neither `rest` nor a pass renamed `<pass>-<k>`).
+
     gh-shard.py combine DIR OUT
         gh-replays's: the decrypted shard logs in DIR (shard-<n>.log) as one report in OUT/report.txt (and their phase
         times, with --phases, in OUT/phases.tsv), and the verdicts of the whole run printed: the counts, then what moved
         from the expected verdicts by recording path: newly DIVERGED (expected CLEAN), newly CLEAN (expected not), and
-        changed (the rest: another verdict, tick or report), each with its lines.
+        changed (the rest: another verdict, tick or report), each with its lines. Writes beside the report, for
+        gh-replays rerun, moved.list (the recordings that moved) and not-clean.list (those not CLEAN), quick-tier.list's
+        form, and corpora.tsv, each corpus's counts.
 
     gh-shard.py junit DIR...
         The counts of the JUnit reports in DIR (TEST-*.xml): tests, skipped, failures and errors, per directory. Names
         no test: the authentic job's public summary of a lab branch's tests.
 
-A shard's log is sections, each opened by a line `=== gh-shard <name>`: `files`, `report` (rrec's output), `phases`
-(with --phases), `compare`.
+A shard's log is sections, each opened by a line `=== gh-shard <name>`: `files`, `passes` (with coverage: each pass's
+rrec output), `report` (rrec's output, or the passes' merged), `phases` (with --phases), `compare`.
 """
 import glob
 import importlib.util
@@ -156,6 +173,72 @@ def summary(rec, files, report, public, status, selected=False):
         f.write('same\n' if differ == 0 and (paths or selected) else 'differs\n')
 
 
+def split(rec, files, clean, rest):
+    expected = CV.read(os.path.join(rec, 'expected.txt'))
+    with open(clean, 'w', encoding='utf-8') as c, open(rest, 'w', encoding='utf-8') as r:
+        for p in (l.rstrip('\n') for l in open(files, encoding='utf-8') if l.strip()):
+            (c if outcome(expected.get(key(p), ['CLEAN']))[0] == 'CLEAN' else r).write(p + '\n')
+
+
+def clean(report, files):
+    got = CV.read(report) if os.path.exists(report) else {}
+    bad = 0
+    for p in (l.rstrip('\n') for l in open(files, encoding='utf-8') if l.strip()):
+        verdict, _ = outcome(got.get(key(p)))
+        if verdict == 'CLEAN':
+            print(p)
+        else:
+            bad += 1
+            print(f'{verdict} {p}', file=sys.stderr)
+    return 1 if bad else 0
+
+
+def blocks(path):
+    """{key: (pass's report, raw lines)} of one report: each result line with the lines after it, as CV.read reads them."""
+    out, current = {}, None
+    for line in open(path, encoding='utf-8', errors='replace'):
+        m = CV.RESULT.match(CV.norm(line.rstrip('\n')))
+        if m:
+            current = m.group(2)
+            out[current] = [line]
+        elif line.startswith(('total:', 'warning:')):
+            current = None
+        elif current is not None:
+            out[current].append(line)
+    return out
+
+
+def last(reports):
+    """{key: (report, raw lines)}: each recording's result in the last report that has one."""
+    out = {}
+    for r in reports:
+        for k, lines in blocks(r).items():
+            out.pop(k, None)
+            out[k] = (r, lines)
+    return out
+
+
+def merge(out, *reports):
+    results = last(reports)
+    totals = {}
+    with open(out, 'w', encoding='utf-8') as f:
+        for _, lines in results.values():
+            f.writelines(lines)
+            v = lines[0].split(' ', 1)[0]
+            totals[v] = totals.get(v, 0) + 1
+        f.write('total: {' + ', '.join(f'{k}={v}' for k, v in sorted(totals.items())) + '}\n')
+
+
+def passes(rec, out, *reports):
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write('path\tverdict\ttick\tpass\tproof\n')
+        for k, (r, lines) in sorted(last(reports).items()):
+            verdict, tick = outcome([CV.norm(lines[0].rstrip('\n'))])
+            name = os.path.basename(r).rsplit('.', 1)[0]
+            proof = verdict == 'CLEAN' and name != 'rest' and '-' not in name
+            f.write(f'{k.lstrip("/")}\t{verdict}\t{"" if tick is None else tick}\t{name}\t{"yes" if proof else "no"}\n')
+
+
 def sections(path):
     out, name = {}, None
     for line in open(path, encoding='utf-8', errors='replace'):
@@ -196,7 +279,7 @@ def combine(directory, out):
     if not logs:
         sys.exit(f'gh-shard: no shard-<n>.log in {directory}')
     os.makedirs(out, exist_ok=True)
-    totals, rows, stopped, compared, phases = {}, [], [], 0, []
+    totals, rows, stopped, compared, phases, verdicts = {}, [], [], 0, [], {}
     with open(os.path.join(out, 'report.txt'), 'w', encoding='utf-8') as r:
         for log in logs:
             s = sections(os.path.join(directory, log))
@@ -204,6 +287,7 @@ def combine(directory, out):
                 m = CV.RESULT.match(line.rstrip('\n'))
                 if m:
                     totals[m.group(1)] = totals.get(m.group(1), 0) + 1
+                    verdicts[key(m.group(2)).lstrip('/')] = m.group(1)
                 if not line.startswith(('verify ', 'the worlds ', 'total:', 'warning:')):
                     r.write(line)
             for line in s.get('phases', []):
@@ -226,6 +310,19 @@ def combine(directory, out):
         with open(os.path.join(out, 'phases.tsv'), 'w', encoding='utf-8') as f:
             f.write('# ' + PHASE_COLUMNS + ' (ms)\n' + '\n'.join(sorted(phases)) + '\n')
         print(f'phases: {os.path.join(out, "phases.tsv")}')
+    corpora = {}
+    for path, v in verdicts.items():
+        c = path.split('/')[1] if path.startswith('fastrsc-corpus/') else path.split('/')[0]
+        n = corpora.setdefault(c, {})
+        n[v] = n.get(v, 0) + 1
+    with open(os.path.join(out, 'corpora.tsv'), 'w', encoding='utf-8') as f:
+        f.write('corpus\trecordings\t' + '\t'.join(VERDICTS) + '\n')
+        for c, n in sorted(corpora.items()):
+            f.write(f'{c}\t{sum(n.values())}\t' + '\t'.join(str(n.get(v, 0)) for v in VERDICTS) + '\n')
+    with open(os.path.join(out, 'moved.list'), 'w', encoding='utf-8') as f:
+        f.writelines(x[1] + '\n' for x in sorted(rows, key=lambda x: x[1]))
+    with open(os.path.join(out, 'not-clean.list'), 'w', encoding='utf-8') as f:
+        f.writelines(p + '\n' for p, v in sorted(verdicts.items()) if v != 'CLEAN')
     verdict = lambda line: line.split(' ', 1)[0]
     newly_diverged = [x for x in rows if verdict(x[3]) == 'CLEAN' and verdict(x[2]) != 'CLEAN']
     newly_clean = [x for x in rows if verdict(x[3]) != 'CLEAN' and verdict(x[2]) == 'CLEAN']
@@ -275,6 +372,14 @@ def main():
         select(*a[1:])
     elif a[:1] == ['summary'] and len(a) == 6:
         summary(*a[1:], selected=bool(os.environ.get('SELECT')))
+    elif a[:1] == ['split'] and len(a) == 5:
+        split(*a[1:])
+    elif a[:1] == ['clean'] and len(a) == 3:
+        sys.exit(clean(*a[1:]))
+    elif a[:1] == ['merge'] and len(a) > 2:
+        merge(*a[1:])
+    elif a[:1] == ['passes'] and len(a) > 3:
+        passes(*a[1:])
     elif a[:1] == ['combine'] and len(a) == 3:
         sys.exit(combine(*a[1:]))
     elif a[:1] == ['junit'] and len(a) > 1:

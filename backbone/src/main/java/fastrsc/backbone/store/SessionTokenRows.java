@@ -221,14 +221,17 @@ public final class SessionTokenRows {
         }
     }
 
-    /** Whether the token whose SHA-256 is {@code hash} opens a login now: neither revoked nor lapsed. */
-    public static boolean live(Connection c, byte[] hash) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT EXISTS (SELECT 1 FROM session_tokens WHERE token_hash = ? AND expires_ms > "
-                + NOW_MS + ")")) {
+    /**
+     * What the token whose SHA-256 is {@code hash} opens now: {@code NONE} once revoked or lapsed; {@code BROWSER} for a
+     * browser token the website minted for one of its sessions ({@link #mintBrowser}); else {@code SESSION}, a launcher's or
+     * a runner's sign-in, or a token the operator minted ({@link #mintFor}).
+     */
+    public static SessionTokens.Kind kind(Connection c, byte[] hash) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT kind = 'browser' AND website_session IS NOT NULL FROM session_tokens"
+                + " WHERE token_hash = ? AND expires_ms > " + NOW_MS)) {
             p.setBytes(1, hash);
             try (java.sql.ResultSet rs = p.executeQuery()) {
-                rs.next();
-                return rs.getBoolean(1);
+                return !rs.next() ? SessionTokens.Kind.NONE : rs.getBoolean(1) ? SessionTokens.Kind.BROWSER : SessionTokens.Kind.SESSION;
             }
         }
     }

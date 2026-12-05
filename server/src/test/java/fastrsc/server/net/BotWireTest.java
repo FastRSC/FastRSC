@@ -152,4 +152,28 @@ class BotWireTest {
         assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport_zstd_level",
                 "20"))));
     }
+
+    /** A deliberate deviation (design §2, D-browser-link). */
+    @Test
+    void the_browser_link_cap_is_the_connection_cap_unless_set() throws Exception {
+        assertEquals(20, BotSettings.read(ConfSettings.empty()).maxBrowserLinksPerIp(), "max_connections_per_ip's default");
+        assertEquals(50, BotSettings.read(ConfSettings.empty().override(Map.of("max_connections_per_ip", "50"))).maxBrowserLinksPerIp());
+        assertEquals(1, BotSettings.read(ConfSettings.empty().override(Map.of("max_connections_per_ip", "0"))).maxBrowserLinksPerIp(),
+                "at least one");
+        assertEquals(3, BotSettings.read(ConfSettings.empty().override(Map.of("max_connections_per_ip", "50",
+                "bot_transport_max_browser_links_per_ip", "3"))).maxBrowserLinksPerIp());
+        assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of(
+                "bot_transport_max_browser_links_per_ip", "0"))));
+    }
+
+    /** A deliberate deviation (design §2, D-ws-bot-links-only). */
+    @Test
+    void ws_bot_links_only_needs_the_bot_transport() throws Exception {
+        assertTrue(!BotSettings.read(ConfSettings.empty()).wsBotLinksOnly(), "upstream's: every upgrade taken");
+        assertTrue(BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport", "true", "ws_bot_links_only", "true")))
+                .wsBotLinksOnly());
+        ConfigException alone = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of(
+                "ws_bot_links_only", "true"))));
+        assertTrue(alone.getMessage().contains("bot_transport"), alone.getMessage());
+    }
 }

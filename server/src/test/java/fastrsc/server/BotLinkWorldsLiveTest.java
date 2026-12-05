@@ -29,6 +29,7 @@ import fastrsc.world.config.ConfSettings;
 import fastrsc.world.config.ConfigParser;
 import fastrsc.world.config.ServerConfig;
 import java.net.ServerSocket;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.sql.PreparedStatement;
@@ -46,7 +47,9 @@ import org.junit.jupiter.api.io.TempDir;
  * WELCOME names the realm and both worlds; one link signed in by a launcher session opens its user's characters on
  * either, a 235 channel on one and a 69 channel on the other, each logging in and exchanging packets in its family's own
  * frames; another user's character is refused NOT_YOURS; a bad session token and the protocol before are refused on the
- * link; and revoking the session kicks the characters it opened and ends the link. Needs {@code
+ * link; and revoking the session kicks the characters it opened and ends the link. The browser client's link, signed in
+ * by the website's token for one character, through a tunnel: see {@link
+ * #a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session}. Needs {@code
  * -Dfastrsc.dataRoot}. A deliberate deviation (design §2, D-bot-transport).
  */
 class BotLinkWorldsLiveTest {
@@ -108,9 +111,14 @@ class BotLinkWorldsLiveTest {
     }
 
     private static DeploymentConfig.World world(int number, Path dataRoot, Path logs, int botPort) {
+        return world(number, dataRoot, logs, botPort, Map.of());
+    }
+
+    private static DeploymentConfig.World world(int number, Path dataRoot, Path logs, int botPort, Map<String, String> more) {
         Map<String, String> o = new TreeMap<>(Map.of("server_name", "W" + number, "server_port", "0", "session_id_sender_timer", "0",
                 "enforce_custom_client_version", "false", "max_logins_per_second", "1000", "max_connections_per_second", "1000",
                 "bot_transport", "true", "bot_transport_port", Integer.toString(botPort)));
+        o.putAll(more);
         return new DeploymentConfig.World(number, "W" + number, REALM, dataRoot, CONF, o, false, 4, logs.resolve("w" + number), true);
     }
 
@@ -231,6 +239,120 @@ class BotLinkWorldsLiveTest {
             assertNotNull(ended, "the link ends");
             assertEquals(BotWire.SESSION_REJECTED, ended.code(), ended.text());
             for (TestBotLink x : new TestBotLink[] {l, bad, before}) {
+                x.close();
+            }
+        }
+    }
+
+    /**
+     * The website's browser client on our deployment's terms: the WebSocket port takes bot links alone, a plain game
+     * WebSocket refused (D-ws-bot-links-only); a browser link from a remote host through the trusted proxy, signed in by the
+     * browser token the website minted for one character of its session, goes uncompressed and opens that character
+     * alone; a host's browser links are capped apart from its bot links, and a browser channel's player is held to
+     * {@code max_players_per_ip} while a bot channel's from the same host is not; and the website's logout kicks the
+     * character and ends the link. A deliberate deviation (design §2, D-browser-link).
+     */
+    @Test
+    void a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session(@TempDir Path dir) throws Exception {
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
+        Database.Config database = TestPostgres.scratch("browserlink");
+        String launcher = characters(database, dataRoot);
+        Path cert = dir.resolve("cert.pem");
+        Path key = dir.resolve("key.pem");
+        try (java.io.InputStream c = BotLinkWorldsLiveTest.class.getResourceAsStream("net/cert.pem");
+                java.io.InputStream k = BotLinkWorldsLiveTest.class.getResourceAsStream("net/key.pem")) {
+            Files.write(cert, c.readAllBytes());
+            Files.write(key, k.readAllBytes());
+        }
+        int botPort = freePort();
+        int wsPort = freePort();
+        Map<String, String> more = new TreeMap<>(Map.of("want_feature_websockets", "true", "ws_server_port", Integer.toString(wsPort),
+                "ssl_server_cert_path", cert.toString(), "ssl_server_key_path", key.toString(), "trusted_proxies", "127.0.0.1",
+                "client_address_headers", "CF-Connecting-IP", "ws_bot_links_only", "true", "max_players_per_ip", "1",
+                "bot_transport_max_links_per_ip", "1", "bot_transport_max_browser_links_per_ip", "2"));
+        DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort, more)),
+                Map.of(), "off");
+        String home = "203.0.113.9";
+        try (Worlds worlds = Worlds.boot(c); Database db = Database.open(database);
+                Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.LIVE, Duration.ofMillis(100)), Duration.ofSeconds(30),
+                        Duration.ofMinutes(10))) {
+            GameServer one = worlds.worlds().get(0).server();
+            Accounts accounts = new Accounts(d, Map.of(REALM, Accounts.RealmRules.DEFAULT), () -> null, id -> null, dir,
+                    System::currentTimeMillis);
+            long user = db.idempotent(x -> {
+                try (PreparedStatement p = x.prepareStatement("SELECT user_id FROM accounts WHERE lower(username) = 'ann'");
+                        ResultSet rs = p.executeQuery()) {
+                    rs.next();
+                    return rs.getLong(1);
+                }
+            });
+            accounts.users().link(null, user, "discord", "browser-ann", false);
+            long login = db.idempotent(x -> {
+                try (PreparedStatement p = x.prepareStatement("SELECT id FROM user_logins WHERE user_id = ?")) {
+                    p.setLong(1, user);
+                    try (ResultSet rs = p.executeQuery()) {
+                        rs.next();
+                        return rs.getLong(1);
+                    }
+                }
+            });
+            Accounts.MapSession site = accounts.userLogin(user, login, "127.0.0.1", "test", Accounts.MapPolicy.of(true));
+            String ann = accounts.users().playToken(user, site.id(), "Ann", 1, 120_000, 900_000).token();
+            String ben = accounts.users().playToken(user, site.id(), "Ben", 1, 120_000, 900_000).token();
+
+            try (fastrsc.server.net.WebSocketClient plain = new fastrsc.server.net.WebSocketClient(wsPort, false)) {
+                assertEquals(403, plain.request("GET / HTTP/1.1", "Host: localhost", "Upgrade: websocket", "Connection: Upgrade",
+                        "Sec-WebSocket-Key: " + fastrsc.server.net.WebSocketClient.key(), "Sec-WebSocket-Version: 13",
+                        "Sec-WebSocket-Protocol: binary"), "the game's own WebSocket refused (D-ws-bot-links-only)");
+            }
+
+            TestBotLink a = TestBotLink.webSocket(wsPort, "/", home, ann, 0);
+            TestBotLink.Welcome w = a.welcome(WAIT);
+            assertNotNull(w, "a remote browser link offering no zstd is welcomed");
+            assertEquals(0, w.capabilities(), "and goes uncompressed");
+            a.open(1, 1, 10010, "Cat");
+            assertEquals(BotWire.NOT_YOURS, a.opened(1, WAIT).status(), "another character of the user's, not the token's");
+            a.open(0, 1, 10010, "Ann");
+            TestBotLink.Opened opened = a.opened(0, WAIT);
+            assertEquals(BotWire.OK, opened.status(), "the token's character: " + opened);
+            assertEquals(0x40, opened.code() & 0x40);
+            assertTrue(frames(a, 0) >= 3, "joined");
+            waitFor(() -> online(one, "Ann"), "Ann in the world");
+
+            TestBotLink b = TestBotLink.webSocket(wsPort, "/", home, ben, 0);
+            assertNotNull(b.welcome(WAIT), "a second browser link from the host");
+            b.open(0, 1, 10010, "Ben");
+            TestBotLink.Opened full = b.opened(0, WAIT);
+            assertEquals(new TestBotLink.Opened(0, BotWire.REFUSED, 6, 0), full, "the host's players at max_players_per_ip");
+            TestBotLink bare = TestBotLink.webSocket(wsPort, "/", home, launcher, 0);
+            TestBotLink.Error zstd = bare.error(WAIT);
+            assertNotNull(zstd);
+            assertEquals(BotWire.COMPRESSION_REQUIRED, zstd.code(), "a launcher's session still needs zstd from afar");
+            bare.close();
+            TestBotLink third = TestBotLink.webSocket(wsPort, "/", home, ann, 0);
+            TestBotLink.Error tooMany = third.error(WAIT);
+            assertNotNull(tooMany, "a third browser link from the host");
+            assertEquals(BotWire.TOO_MANY, tooMany.code(), tooMany.text());
+            third.close();
+            Thread.sleep(500);
+
+            TestBotLink bots = TestBotLink.webSocket(wsPort, "/", home, launcher, 20);
+            TestBotLink.Welcome bw = bots.welcome(WAIT);
+            assertNotNull(bw, "a bot link from the host besides its browser links");
+            assertEquals(BotWire.ZSTD, bw.capabilities());
+            bots.open(0, 1, 10010, "Cat");
+            assertEquals(BotWire.OK, bots.opened(0, WAIT).status(), "a bot player held to the bot cap, not max_players_per_ip");
+
+            assertTrue(accounts.endSessionOf(user, site.id(), "revoked by its user"));
+            waitFor(() -> !online(one, "Ann"), "the website session's end kicks the character its token opened");
+            assertTrue(online(one, "Cat"), "the launcher's character stays");
+            a.open(2, 1, 10010, "Ann");
+            assertEquals(BotWire.NOT_YOURS, a.opened(2, WAIT).status(), "the token opens nothing now");
+            TestBotLink.Error ended = a.error(WAIT);
+            assertNotNull(ended, "the browser link ends");
+            assertEquals(BotWire.SESSION_REJECTED, ended.code(), ended.text());
+            for (TestBotLink x : new TestBotLink[] {a, b, third, bots, bare}) {
                 x.close();
             }
         }

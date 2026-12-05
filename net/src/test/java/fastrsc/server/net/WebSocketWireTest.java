@@ -181,6 +181,34 @@ class WebSocketWireTest {
         }
     }
 
+    /**
+     * {@code ws_bot_links_only}: an upgrade that does not ask for the bot transport's subprotocol refused, 403 with a line
+     * saying why and a close, whatever else it offers; a bot link's taken.
+     * A deliberate deviation (design §2, D-ws-bot-links-only).
+     */
+    @Test
+    void a_plain_upgrade_is_refused_where_bot_links_alone_are_taken() throws Exception {
+        BlockingQueue<Wire.Link> links = new LinkedBlockingQueue<>();
+        transport.botLinks((socket, link, host) -> links.add(link));
+        int port = transport.listen(0, new WebSocketWire(NetFixtures::tls,
+                new WebSocketWire.Options("/", java.util.Set.of(), java.util.Set.of(), true, true)));
+        String key = "Sec-WebSocket-Key: " + WebSocketClient.key();
+        for (String[] plain : new String[][] {{"GET / HTTP/1.1", key, "Sec-WebSocket-Version: 13"},
+                {"GET / HTTP/1.1", key, "Sec-WebSocket-Version: 13", "Sec-WebSocket-Protocol: binary"},
+                {"GET / HTTP/1.1", key, "Sec-WebSocket-Version: 8"}}) {
+            try (WebSocketClient c = new WebSocketClient(port, false)) {
+                assertEquals(403, c.request(plain), String.join(", ", plain));
+                String body = new String(c.in.readAllBytes(), StandardCharsets.US_ASCII);
+                assertTrue(body.contains(WebSocketWire.BOT_SUBPROTOCOL), body);
+            }
+        }
+        try (WebSocketClient c = new WebSocketClient(port, false)) {
+            assertEquals(101, c.request("GET / HTTP/1.1", "Host: x", "Upgrade: websocket", "Connection: Upgrade", key,
+                    "Sec-WebSocket-Version: 13", "Sec-WebSocket-Protocol: " + WebSocketWire.BOT_SUBPROTOCOL));
+            assertNotNull(links.poll(10, TimeUnit.SECONDS), "a bot link taken");
+        }
+    }
+
     /** The same frames over TCP and over WebSocket, the latter split across frames anyhow; and the same bytes back. */
     @Test
     void binary_frames_carry_the_stream_and_a_flush_goes_as_one_frame() throws Exception {

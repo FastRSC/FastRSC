@@ -12,12 +12,23 @@ plugins {
 
 val clientBase = layout.projectDirectory.dir("../../openrsc/Client_Base")
 
+// The bot transport's wire (bot-link's Wire, rsc-map-renderer/bot-link), compiled here from its source: bot-link's own
+// classes are of a release TeaVM does not read, and the rest of bot-link (sockets, zstd, threads) has no place in a page.
+val botLinkWire = rootProject.layout.projectDirectory.dir(providers.gradleProperty("fastrsc.mapRenderer").get())
+    .file("bot-link/src/main/java/openrsc/botlink/Wire.java")
+val botLinkSources = tasks.register<Sync>("botLinkSources") {
+    description = "Copies bot-link's Wire, the bot transport's wire, into this client's sources."
+    from(botLinkWire) { into("openrsc/botlink") }
+    into(layout.buildDirectory.dir("generated/sources/botlink"))
+}
+
 sourceSets.main {
     java.setSrcDirs(listOf(clientBase.dir("src"), "src/main/java"))
+    java.srcDir(botLinkSources)
 }
 
 java {
-    // TeaVM needs a Java 17 runtime; the classes it compiles are the desktop client's, Java 11.
+    // TeaVM needs a Java 17 runtime; the classes it compiles are Java 17: the desktop client's, :prelogin's and Wire.
     toolchain {
         languageVersion = JavaLanguageVersion.of(27)
     }
@@ -28,15 +39,25 @@ java {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release = 11
+    options.release = 17
 }
 
 dependencies {
+    // The game's protocol before a login, which the link answers in the world's place (orsc.net.PageLink).
+    implementation(project(":prelogin"))
     compileOnly("org.teavm:teavm-classlib:0.16.0")
     compileOnly("org.teavm:teavm-jso-apis:0.16.0")
     // The class library substitution and Config's reflection (orsc.teavm), which run inside the TeaVM compiler.
     compileOnly("org.teavm:teavm-extension-spi:0.16.0")
     compileOnly("org.teavm:teavm-extension-apis:0.16.0")
+
+    testImplementation(platform("org.junit:junit-bom:5.11.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 val generated = layout.buildDirectory.dir("generated/js")

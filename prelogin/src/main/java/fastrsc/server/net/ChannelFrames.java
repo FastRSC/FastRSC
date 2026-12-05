@@ -1,18 +1,18 @@
-package fastrsc.launcher;
+package fastrsc.server.net;
 
-import fastrsc.server.login.RsaKeys;
-import fastrsc.server.net.FrameReader;
 import fastrsc.server.protocol.Isaac;
 import java.io.ByteArrayOutputStream;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 
 /**
- * A client's frames as they cross the launcher after its login: each whole, so a link lost mid-frame leaves no part of
- * one on either side, and an ISAAC family's opcodes ciphered toward the client alone, the channel carrying them in the
- * clear (docs/launcher-tunnel.md §4).
+ * A client's frames as they cross between its socket and its channel of a bot link after its login, in the launcher
+ * (docs/launcher-tunnel.md §4) and in the browser client: each whole, so a link lost mid-frame leaves no part of one on
+ * either side, and an ISAAC family's opcodes ciphered toward the client alone, the channel carrying them in the clear.
  */
-final class Frames {
+public final class ChannelFrames {
 
-    private Frames() {}
+    private ChannelFrames() {}
 
     /**
      * A frame the client sent, as the channel carries it: the shape it came in, its opcode as the reader decoded it
@@ -20,7 +20,7 @@ final class Frames {
      * payload; a two-byte one ({@code 160 + length / 256}, the low byte), the opcode, the payload; or a u16 length counting
      * the opcode, the opcode, the payload.
      */
-    static byte[] encode(int opcode, byte[] payload, FrameReader.Head head) {
+    public static byte[] encode(int opcode, byte[] payload, FrameReader.Head head) {
         int n = payload.length;
         switch (head) {
             case ONE -> {
@@ -61,36 +61,38 @@ final class Frames {
      * counting the opcode, the authentic frames' one- or two-byte length counting the opcode, the payload's last byte
      * before the opcode under 160.
      */
-    static final class Outbound {
+    public static final class Outbound {
         /** The custom family's configs frame's opcode. */
-        static final int CONFIGS = 19;
+        public static final int CONFIGS = 19;
 
         private final FrameReader.Framing framing;
         private final Isaac cipher;
-        private final RsaKeys key;
+        private final BigInteger exponent;
+        private final BigInteger modulus;
         private final ByteArrayOutputStream pending = new ByteArrayOutputStream();
 
         /** @param cipher an ISAAC family's outbound cipher; null for any other */
-        Outbound(FrameReader.Framing framing, Isaac cipher) {
-            this(framing, cipher, null);
+        public Outbound(FrameReader.Framing framing, Isaac cipher) {
+            this(framing, cipher, null, null);
         }
 
         /**
-         * @param key the key a custom client's configs frame is given ({@link Tunnel#withKey}); null for none. The world
-         *     sends its configs at each join (opcode 19, PacketHandler.java:272), and the client logs in next with the key
-         *     they carry: the world's own would make its next login one the launcher cannot read.
+         * @param exponent with {@code modulus}, the key a custom client's configs frame is given ({@link #withKey}); null for
+         *     none. The world sends its configs at each join (opcode 19, PacketHandler.java:272), and the client logs in
+         *     next with the key they carry: the world's own would make its next login one the launcher cannot read.
          */
-        Outbound(FrameReader.Framing framing, Isaac cipher, RsaKeys key) {
+        public Outbound(FrameReader.Framing framing, Isaac cipher, BigInteger exponent, BigInteger modulus) {
             this.framing = framing;
             this.cipher = cipher;
-            this.key = key;
+            this.exponent = exponent;
+            this.modulus = modulus;
         }
 
-        interface Sink {
+        public interface Sink {
             void frame(byte[] f);
         }
 
-        void feed(byte[] b, int off, int n, Sink out) {
+        public void feed(byte[] b, int off, int n, Sink out) {
             pending.write(b, off, n);
             byte[] all = pending.toByteArray();
             int at = 0;
@@ -100,8 +102,8 @@ final class Frames {
                     break;
                 }
                 byte[] f = java.util.Arrays.copyOfRange(all, at, at + size);
-                if (key != null && framing == FrameReader.Framing.CUSTOM && size > 2 && f[2] == CONFIGS) {
-                    f = Tunnel.withKey(f, key.exponent(), key.modulus());
+                if (exponent != null && framing == FrameReader.Framing.CUSTOM && size > 2 && f[2] == CONFIGS) {
+                    f = withKey(f, exponent, modulus);
                 }
                 if (cipher != null && size > 1) {
                     int op = f[0] == 1 ? 1 : 2;
@@ -115,7 +117,7 @@ final class Frames {
         }
 
         /** A frame cut part-way by a lost link: dropped, as the next starts a frame. */
-        void discardPartial() {
+        public void discardPartial() {
             pending.reset();
         }
 
@@ -145,5 +147,43 @@ final class Frames {
                 }
             }
         }
+    }
+
+    /**
+     * The custom configs frame (a u16 length counting itself, opcode 19, the body; ServerConfigs) with the RSA key it
+     * ends with, the exponent and the modulus as decimal lines before the last two settings, made {@code e} and
+     * {@code n}.
+     */
+    public static byte[] withKey(byte[] frame, BigInteger e, BigInteger n) {
+        int end = frame.length - 2;
+        if (end < 4 || frame[end - 1] != '\n') {
+            throw new IllegalArgumentException("not a configs frame");
+        }
+        int modulusStart = digitsBack(frame, end - 1);
+        if (modulusStart < 1 || frame[modulusStart - 1] != '\n') {
+            throw new IllegalArgumentException("a configs frame with no modulus");
+        }
+        int exponentStart = digitsBack(frame, modulusStart - 1);
+        ByteArrayOutputStream b = new ByteArrayOutputStream(frame.length + 64);
+        b.write(frame, 0, exponentStart);
+        byte[] key = (e + "\n" + n + "\n").getBytes(StandardCharsets.US_ASCII);
+        b.write(key, 0, key.length);
+        b.write(frame, end, 2);
+        byte[] out = b.toByteArray();
+        out[0] = (byte) (out.length >> 8);
+        out[1] = (byte) out.length;
+        return out;
+    }
+
+    /** Where the decimal digits ending just before {@code end} start. */
+    private static int digitsBack(byte[] b, int end) {
+        int i = end;
+        while (i > 3 && b[i - 1] >= '0' && b[i - 1] <= '9') {
+            i--;
+        }
+        if (i == end) {
+            throw new IllegalArgumentException("a configs frame with no key");
+        }
+        return i;
     }
 }

@@ -54,7 +54,8 @@ import javax.net.ssl.SSLSocket;
  *
  * <p>A bot link ({@link #BOT_SUBPROTOCOL}) is fastrsc's own wire, and keeps to the RFCs with none of upstream's leniency:
  * version 13 alone, {@code Upgrade} and {@code Connection} checked, a key of 16 bytes; a text frame closes it with 1003,
- * a frame past the limit with 1009 (docs/bot-transport.md §3.1).
+ * a frame past the limit with 1009 (docs/bot-transport.md §3.1). With {@code ws_bot_links_only} it is the port's one
+ * wire: any other upgrade is refused, a deliberate deviation (design §2, D-ws-bot-links-only).
  *
  * <p>Outbound, one binary frame per flush: upstream sends one per packet (net/RSCProtocolWebEncoder.java:16-20), and both
  * web clients join frames into one stream, so no client can tell.
@@ -117,13 +118,20 @@ public final class WebSocketWire implements Wire {
      * @param origins the {@code Origin}s, lower case, a browser's upgrade is taken from; none for any, upstream's
      * @param botTransport the subprotocol {@code fastrsc-bot.1} is offered, its links the bot transport's
      *     (docs/bot-transport.md §3.1), a deliberate deviation (design §2, D-bot-transport)
+     * @param botLinksOnly an upgrade that does not ask for {@code fastrsc-bot.1} is refused: the game's own WebSocket wire
+     *     is not served ({@code ws_bot_links_only}), a deliberate deviation (design §2, D-ws-bot-links-only)
      */
-    public record Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins, boolean botTransport) {
+    public record Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins, boolean botTransport,
+            boolean botLinksOnly) {
 
         public static final Options UPSTREAM = new Options("/", java.util.Set.of(), java.util.Set.of());
 
         public Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins) {
-            this(path, keptHeaders, origins, false);
+            this(path, keptHeaders, origins, false, false);
+        }
+
+        public Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins, boolean botTransport) {
+            this(path, keptHeaders, origins, botTransport, false);
         }
 
         public Options {
@@ -238,6 +246,11 @@ public final class WebSocketWire implements Wire {
         String protocols = headers.get("sec-websocket-protocol");
         boolean bot = options.botTransport() && protocols != null
                 && java.util.Arrays.stream(protocols.split(",")).anyMatch(p -> p.trim().equals(BOT_SUBPROTOCOL));
+        if (!bot && options.botLinksOnly()) {
+            String message = "this port takes the subprotocol " + BOT_SUBPROTOCOL + " alone";
+            respond(out, "HTTP/1.1 403 Forbidden\r\ncontent-length: " + message.length() + "\r\n\r\n" + message);
+            return null;
+        }
         String wsVersion = headers.get("sec-websocket-version");
         if (wsVersion == null || !(wsVersion.equals("13") || !bot && (wsVersion.equals("8") || wsVersion.equals("7")))) {
             respond(out, "HTTP/1.1 426 Upgrade Required\r\nsec-websocket-version: 13\r\ncontent-length: 0\r\n\r\n");

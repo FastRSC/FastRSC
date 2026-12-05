@@ -34,12 +34,21 @@ import java.util.Optional;
  *     loopback refused unless its HELLO offers zstd, which every link offering it is granted; {@code off} (false), zstd
  *     granted to none and every link taken uncompressed, a switch for a fault in the compressor or a box short of CPU
  * @param zstdLevel {@code bot_transport_zstd_level}: zstd's level for a link's stream, -7 to 19
+ * @param maxBrowserLinksPerIp {@code bot_transport_max_browser_links_per_ip}: a host's browser links, each signed in by a
+ *     browser token the website minted (one character's), counted apart from {@code maxLinksPerIp}; unset, the world's
+ *     {@code max_connections_per_ip} (20), which caps a host's game WebSockets.
+ *     A deliberate deviation (design §2, D-browser-link).
+ * @param wsBotLinksOnly {@code ws_bot_links_only}: the WebSocket port takes the bot transport's subprotocol alone, every
+ *     other upgrade refused; needs {@code bot_transport}.
+ *     A deliberate deviation (design §2, D-ws-bot-links-only).
  */
 public record BotSettings(boolean enabled, int port, int maxChannels, int opensInFlight, int openBurst, int openRefill,
         int maxPlayersPerIp, int maxLinksPerIp, int maxPendingPerIp, int handshakeBurst, int handshakesPerSecond,
-        int heartbeatSeconds, int queueKibPerPlayer, List<String> exemptHosts, boolean compression, int zstdLevel) {
+        int heartbeatSeconds, int queueKibPerPlayer, List<String> exemptHosts, boolean compression, int zstdLevel,
+        int maxBrowserLinksPerIp, boolean wsBotLinksOnly) {
 
-    public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1);
+    public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20,
+            false);
 
     public BotSettings {
         exemptHosts = List.copyOf(exemptHosts);
@@ -91,9 +100,15 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
                 integer(raw, "bot_transport_queue_kib_per_player", d.queueKibPerPlayer, 1, 1 << 20),
                 hosts(raw.get("bot_transport_exempt_hosts")),
                 compression(raw),
-                integer(raw, "bot_transport_zstd_level", d.zstdLevel, -7, 19));
+                integer(raw, "bot_transport_zstd_level", d.zstdLevel, -7, 19),
+                integer(raw, "bot_transport_max_browser_links_per_ip", Math.clamp(integer(raw, "max_connections_per_ip",
+                        d.maxBrowserLinksPerIp, Integer.MIN_VALUE, Integer.MAX_VALUE), 1, 1 << 16), 1, 1 << 16),
+                bool(raw, "ws_bot_links_only"));
         if (!enabled && port != 0) {
             throw new ConfigException("bot_transport_port needs bot_transport: true");
+        }
+        if (!enabled && s.wsBotLinksOnly) {
+            throw new ConfigException("ws_bot_links_only needs bot_transport: true, or the WebSocket port takes nothing");
         }
         return s;
     }

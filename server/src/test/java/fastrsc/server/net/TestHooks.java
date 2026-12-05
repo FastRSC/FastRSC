@@ -5,7 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import javax.net.ssl.SSLContext;
 
-/** A test world's hooks into a bot transport: every session token live, no certificate, no trusted proxy. */
+/** A test world's hooks into a bot transport: every session token a sign-in's, no certificate, no trusted proxy. */
 abstract class TestHooks implements BotTransport.Hooks {
 
     private final Consumer<String> log;
@@ -15,8 +15,8 @@ abstract class TestHooks implements BotTransport.Hooks {
     }
 
     @Override
-    public CompletableFuture<Boolean> tokenLive(byte[] hash) {
-        return CompletableFuture.completedFuture(true);
+    public CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash) {
+        return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.SESSION);
     }
 
     @Override

@@ -566,6 +566,9 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null && !settings.botTransport().compression()) {
             log.line("bot_transport_compression: off: no bot link is compressed, and links from every host are taken uncompressed");
         }
+        if (settings.botTransport().wsBotLinksOnly() && webSocketPort > 0) {
+            log.line("ws_bot_links_only: the WebSocket port takes bot links alone, every game WebSocket refused");
+        }
         this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
         countdown.register();
     }
@@ -650,7 +653,7 @@ public final class GameServer implements AutoCloseable {
             world.tls = tls;
             return sockets.listen(port, new fastrsc.server.net.WebSocketWire(tls, new fastrsc.server.net.WebSocketWire.Options(
                     settings.wsServerPath(), java.util.Set.copyOf(settings.clientAddresses().headers()),
-                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null)));
+                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null, settings.botTransport().wsBotLinksOnly())));
         } catch (IOException | java.security.GeneralSecurityException e) {
             log.line("ERROR: the WebSocket listener on port " + port + " is not started: " + e);
             return -1;
@@ -698,8 +701,8 @@ public final class GameServer implements AutoCloseable {
                 });
             }
 
-            public java.util.concurrent.CompletableFuture<Boolean> tokenLive(byte[] hash) {
-                return store.tokenLive(hash);
+            public java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash) {
+                return store.tokenKind(hash);
             }
 
             public void log(String line) {
@@ -756,7 +759,7 @@ public final class GameServer implements AutoCloseable {
         if (p.profile.family() == fastrsc.server.protocol.ClientProfile.Family.CUSTOM) {
             p.out.raw(configFrame);
         }
-        worldEntry.send(p);
+        worldEntry.sendReattached(p);
         if (p.sleeping) {
             world.sleep.resend(p);
         }

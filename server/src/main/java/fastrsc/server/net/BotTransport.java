@@ -32,7 +32,9 @@ import javax.net.ssl.SSLSocket;
  *
  * <p>A link is signed in once, by HELLO's session token, and is that token's user's: a channel opens with an account's
  * name alone, and the world's login takes the session token in the password's place ({@code
- * fastrsc.server.login.SessionTokens}, D-login-token), so only the user's characters open.
+ * fastrsc.server.login.SessionTokens}, D-login-token), so only the user's characters open. A browser link, signed in by
+ * the website's browser token of one character, is the browser client's: a player's link, held to a cap of its own per
+ * host, taken uncompressed, its player counted as a socket's, a deliberate deviation (design §2, D-browser-link).
  */
 public final class BotTransport implements AutoCloseable {
 
@@ -49,8 +51,8 @@ public final class BotTransport implements AutoCloseable {
          */
         void reattach(Connection c, Consumer<Boolean> done);
 
-        /** Whether the login token whose SHA-256 is {@code hash} opens a login now. */
-        java.util.concurrent.CompletableFuture<Boolean> tokenLive(byte[] hash);
+        /** What the login token whose SHA-256 is {@code hash} opens now. */
+        java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash);
 
         /** A line of the world's log. */
         void log(String line);
@@ -168,8 +170,16 @@ public final class BotTransport implements AutoCloseable {
     private final Map<Integer, World> worlds = new java.util.concurrent.ConcurrentSkipListMap<>();
     /** The batch slots the worlds attached hold. Guarded by this. */
     private final java.util.BitSet slots = new java.util.BitSet();
-    /** By host: links open, links not yet past WELCOME, channels open or held. Guarded by this. */
+    /** By host, each count at its index below. Guarded by this. */
     private final Map<String, int[]> perHost = new HashMap<>();
+    /** Links not yet past HELLO, whose kind is not known. */
+    static final int PENDING = 0;
+    /** Links past HELLO signed in by a sign-in's session. */
+    private static final int BOT_LINKS = 1;
+    /** Links past HELLO signed in by a browser token. */
+    private static final int BROWSER_LINKS = 2;
+    /** Bot links' channels open or held. */
+    private static final int BOT_CHANNELS = 3;
     private final Map<String, Bucket> opens = new ConcurrentHashMap<>();
     private final Map<String, Bucket> handshakes = new ConcurrentHashMap<>();
     private final Bucket jvmHandshakes;
@@ -314,7 +324,7 @@ public final class BotTransport implements AutoCloseable {
             closeQuietly(s);
             return;
         }
-        if (!reserve(host)) {
+        if (!reserve(host, false)) {
             closeQuietly(s);
             return;
         }
@@ -354,7 +364,7 @@ public final class BotTransport implements AutoCloseable {
                     return;
                 }
             } catch (IOException | RuntimeException e) {
-                release(host, true);
+                release(host, PENDING);
                 closeQuietly(s);
                 return;
             }
@@ -409,15 +419,16 @@ public final class BotTransport implements AutoCloseable {
             closeQuietly(s);
             return;
         }
-        if (!reserve(host)) {
+        if (!reserve(host, true)) {
             BotLink refused = new BotLink(this, pipe, host, secure, true);
             refused.counted = false;
             links.add(refused);
             refused.start();
-            refused.fail(BotWire.TOO_MANY, "too many links from your address: open your bots as channels of one link per JVM");
+            refused.fail(BotWire.TOO_MANY, "too many links from your address");
             return;
         }
         BotLink l = new BotLink(this, pipe, host, secure, true);
+        l.upgrade = h;
         links.add(l);
         l.start();
         if (!secure) {
@@ -455,58 +466,76 @@ public final class BotTransport implements AutoCloseable {
 
     // ---- per-host counts ----
 
-    /** A link from {@code host} counted, open and pending, unless past either cap. */
-    private synchronized boolean reserve(String host) {
-        int[] c = perHost.computeIfAbsent(host, h -> new int[3]);
-        if (!settings.exempt(host) && (c[0] >= settings.maxLinksPerIp() || c[1] >= settings.maxPendingPerIp())) {
-            if (c[0] == 0 && c[2] == 0) {
-                perHost.remove(host);
-            }
-            return false;
-        }
-        c[0]++;
-        c[1]++;
-        return true;
+    private int[] counts(String host) {
+        return perHost.computeIfAbsent(host, h -> new int[4]);
     }
 
-    private synchronized void release(String host, boolean pending) {
-        int[] c = perHost.get(host);
-        if (c == null) {
-            return;
-        }
-        c[0]--;
-        if (pending) {
-            c[1]--;
-        }
-        if (c[0] <= 0 && c[2] <= 0) {
+    private void forgetIfNone(String host, int[] c) {
+        if (c[PENDING] <= 0 && c[BOT_LINKS] <= 0 && c[BROWSER_LINKS] <= 0 && c[BOT_CHANNELS] <= 0) {
             perHost.remove(host);
         }
     }
 
-    synchronized void welcomed(BotLink l) {
-        int[] c = perHost.get(l.host);
-        if (c != null && l.counted) {
-            c[1]--;
+    /**
+     * A link from {@code host} counted as pending, unless past the host's pending links or past the links its kind could
+     * be: over TCP a bot link's cap, every link pending counted as one; over WebSocket, where a browser's link comes too,
+     * both caps together. Its kind is known at HELLO ({@link #admit}).
+     */
+    private synchronized boolean reserve(String host, boolean webSocket) {
+        int[] c = counts(host);
+        int room = webSocket ? settings.maxLinksPerIp() + settings.maxBrowserLinksPerIp() : settings.maxLinksPerIp();
+        int held = c[PENDING] + c[BOT_LINKS] + (webSocket ? c[BROWSER_LINKS] : 0);
+        if (!settings.exempt(host) && (held >= room || c[PENDING] >= settings.maxPendingPerIp())) {
+            forgetIfNone(host, c);
+            return false;
         }
+        c[PENDING]++;
+        return true;
+    }
+
+    /**
+     * A link's HELLO taken: counted as a browser link or a bot link from here, unless its host holds as many of that kind
+     * as it may; false, and the link still pending, when it does.
+     */
+    synchronized boolean admit(BotLink l, boolean browser) {
+        if (!l.counted) {
+            return true;
+        }
+        int[] c = counts(l.host);
+        int kind = browser ? BROWSER_LINKS : BOT_LINKS;
+        if (!settings.exempt(l.host) && c[kind] >= (browser ? settings.maxBrowserLinksPerIp() : settings.maxLinksPerIp())) {
+            return false;
+        }
+        c[PENDING]--;
+        c[kind]++;
+        l.countedAs = kind;
+        return true;
+    }
+
+    private synchronized void release(String host, int kind) {
+        int[] c = perHost.get(host);
+        if (c == null) {
+            return;
+        }
+        c[kind]--;
+        forgetIfNone(host, c);
     }
 
     void linkLost(BotLink l) {
         if (links.remove(l) && l.counted) {
-            release(l.host, !l.welcomed);
+            release(l.host, l.countedAs);
         }
     }
 
     private synchronized int botChannels(String host) {
         int[] c = perHost.get(host);
-        return c == null ? 0 : c[2];
+        return c == null ? 0 : c[BOT_CHANNELS];
     }
 
     private synchronized void channelCounted(String host, int delta) {
-        int[] c = perHost.computeIfAbsent(host, h -> new int[3]);
-        c[2] += delta;
-        if (c[0] <= 0 && c[2] <= 0) {
-            perHost.remove(host);
-        }
+        int[] c = counts(host);
+        c[BOT_CHANNELS] += delta;
+        forgetIfNone(host, c);
     }
 
     /** A channel ended: its host's count down, and it no longer the one its account is looked up by. */
@@ -551,16 +580,16 @@ public final class BotTransport implements AutoCloseable {
     static final int SESSION_CHECK_SECONDS = 60;
 
     /**
-     * Whether the session token whose SHA-256 is {@code hash} opens a login now, asked of an attached world's store; false
-     * with none attached. Blocks: a link's reader alone asks it so.
+     * What the session token whose SHA-256 is {@code hash} opens now, asked of an attached world's store. Blocks: a link's
+     * reader alone asks it so.
      */
-    boolean sessionLive(byte[] hash) throws IOException {
+    fastrsc.server.login.SessionTokens.Kind sessionKind(byte[] hash) throws IOException {
         World w = first();
         if (w == null) {
             throw new BotWire.ProtocolException(BotWire.STOPPING, "no world is up on this JVM");
         }
         try {
-            return w.hooks.tokenLive(hash).get(10, TimeUnit.SECONDS);
+            return w.hooks.tokenKind(hash).get(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException(e);
@@ -589,8 +618,8 @@ public final class BotTransport implements AutoCloseable {
         if (w == null) {
             return;
         }
-        w.hooks.tokenLive(l.sessionHash).whenComplete((live, e) -> {
-            if (e == null && !live) {
+        w.hooks.tokenKind(l.sessionHash).whenComplete((kind, e) -> {
+            if (e == null && kind == fastrsc.server.login.SessionTokens.Kind.NONE) {
                 l.fail(BotWire.SESSION_REJECTED, "the session token no longer opens anything: sign in again");
             }
         });
@@ -656,7 +685,7 @@ public final class BotTransport implements AutoCloseable {
         if (held != null && !mayTakeUp(w.publicOnly, l.host, held.host)) {
             // Refused as the login would be, and the held channel left the one a reattach finds.
             refund(l.host);
-            log.accept("bot link " + l.id + " from " + l.host + ": refusing the reattach of " + name + ", whose login was from "
+            log.accept(l.label() + " from " + l.host + ": refusing the reattach of " + name + ", whose login was from "
                     + (ClientAddresses.isPublic(held.host) ? "a public address" : "an address not public") + " (public_clients_only)");
             l.opened(w, channel, BotWire.REFUSED, code(version, 8), 0);
             return;
@@ -672,7 +701,8 @@ public final class BotTransport implements AutoCloseable {
             l.opened(w, channel, BotWire.REFUSED, code(version, 0), 0);
             return;
         }
-        if (!exempt && botChannels(l.host) >= settings.maxPlayersPerIp()) {
+        // A browser link's player is held to max_players_per_ip as a socket's is, by the world's login, not to the bot cap.
+        if (!l.browser && !exempt && botChannels(l.host) >= settings.maxPlayersPerIp()) {
             refund(l.host);
             l.opened(w, channel, BotWire.BOT_LIMIT, code(version, 6), 0);
             return;
@@ -683,7 +713,11 @@ public final class BotTransport implements AutoCloseable {
         // An older channel of the account stays until it leaves; the newer is what a reattach finds, and the world answers
         // it as a second login of the account.
         w.byName.put(name, c);
-        channelCounted(l.host, 1);
+        if (l.browser) {
+            c.counted.set(false);
+        } else {
+            channelCounted(l.host, 1);
+        }
         c.start(loginFrame(version, username, l.sessionToken, uid,
                 family == fastrsc.server.protocol.ClientProfile.Family.CUSTOM ? limits : new byte[0]));
     }

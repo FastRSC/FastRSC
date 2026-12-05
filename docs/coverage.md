@@ -2704,33 +2704,36 @@ reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fa
 
 ### Method
 
-- **One build, read by every report** (`build.sh <worktree> <label>`): the fat jar and the harness, built on a
-  build-pool builder (`tools/pool-run`), which sends them back with each module's compile output; with the pool off,
-  here under the shared build lock. The jar's `fastrsc/**` classes are split by the module whose compile output holds
-  the same bytes, and kept with the modules' sources as built. The builder's JDK and this machine's compile the same
-  bytes: every class of a pool build and a local one of the same commit, and the jar, are identical. Every report reads those classes, so a class whose bytes differ from what
-  ran counts nothing (`report.sh` prints how many: none in the trial).
-- **Replays under the agent** (`run.sh <label> <corpus>...`): `rrec verify --no-dump --fresh-loaders --jobs 2` through
-  `scratch-lead/slot.sh`, as `verify.sh` runs them, with JaCoCo 0.8.16's agent in `RREC_OPTS` beside `-Xmx1536m`:
-  `includes=fastrsc.*,excludes=fastrsc.harness.*`. `slot.sh` runs each in a shared slot here behind the memory gate;
-  the build pool replays nothing. A report from a builder (older runs) names each file by the builder's copy, under the
-  builder's home; `verdicts.py` reads it as this machine's. The agent instruments each class as each replay's own
-  loader defines it; the harness's classes, which the application loader holds, stay out. `--tick-timeout 60000`
-  instead of the default 10 s: the agent slows class loading, and a tick that times out says nothing of the code.
-  Each replay's server runs its world feed (`-Drrec.worldFeed=true`, `FEED=0` leaves it off), listening on a port of its
-  own that nothing reads: the feed's recorder runs every tick, and its HTTP side only opens.
-- **A line counts as proven only from a file that replays CLEAN.** The probes are per class, and two files replay at
-  once in one JVM, so one run's `.exec` cannot be split by file. Each corpus runs in passes instead, each its own
-  JVM and `.exec`:
-  - `clean`: the files a plain run of the same `main` has CLEAN (`PLAIN=<prefix>`, e.g. `scratch-lead/ms2-`);
+- **On GitHub's runners** (`run.sh <worktree> <label>`): the worktree's committed `HEAD` goes to the replay workflow as
+  a lab branch, `gh-replays run --branch --coverage` (`replay-checks.md` §5), which builds it, replays the set (the full
+  tier, or `--tier quick`, `--files`) under the agent, and brings everything back age-encrypted; the fetch decrypts it
+  into `fastrsc-data/scratch/fcov/<label>/`.
+- **One build, read by every report:** the workflow's build job runs `split.sh` over the tree it built: the jar's
+  `fastrsc/**` classes are split by the module whose compile output holds the same bytes (`classes/<module>`), kept
+  with the modules' sources as built (`src/<module>`), the commit (`commit.txt`) and the live confs' settings
+  (`confs.json`). Every report reads those classes, so a class whose bytes differ from what ran counts nothing
+  (`classes.log` names any the split could not place, and `report.sh` prints how many differ: none in the trial).
+  Builds of one tree compile the same bytes wherever they run.
+- **Replays under the agent:** each shard's `rrec verify --no-dump` at 6 jobs (`tools/replays/gh-shard.sh`, as a plain
+  run's), with JaCoCo 0.8.16's agent in `RREC_OPTS`: `includes=fastrsc.*,excludes=fastrsc.harness.*`. The agent
+  instruments each class as each replay's loader defines it; the harness's classes, which the application loader holds,
+  stay out. `--tick-timeout 60000` instead of the default 10 s: the agent slows class loading, and a tick that times out
+  says nothing of the code. Each replay's server runs its world feed (`-Drrec.worldFeed=true`), listening on a port of
+  its own that nothing reads: the feed's recorder runs every tick, and its HTTP side only opens.
+- **A line counts as proven only from a file that replays CLEAN.** The probes are per class, and several files replay
+  at once in one JVM, so one run's `.exec` cannot be split by file. Each shard runs in passes instead, each its own
+  JVM and `.exec` (`runs/shard-<n>/`):
+  - `clean`: the files the set's expected verdicts (`expected.txt`) have CLEAN;
   - `rest`: the other files. What they would add is reported apart, never as proof;
   - `late`: the files `rest` found CLEAN, run again on their own.
 
   A pass with any file not CLEAN is renamed `<pass>-<k>` and is not proof; its CLEAN files run again, at most three
-  times. The proof is every `clean.exec` and `late.exec`. The plain run only predicts the split; the verdicts under the
-  agent decide it. The cost is one replay of every corpus, and a second pass only where the prediction misses.
-- **The agent changes no verdict.** `plain.sh` replays the same corpora into the same jar without it and compares
-  each file's verdict and divergence tick (`plain-compare.txt`).
+  times. The proof is every `clean.exec` and `late.exec`; `passes.tsv` gives each file's last verdict, its pass and
+  whether that is proof. The expected verdicts only predict the split; the verdicts under the agent decide it. The cost
+  is one replay of the set, and a second pass only where the prediction misses.
+- **The agent changes no verdict.** Each file's last verdict under the agent is set beside the expected one, as any run's
+  is: the run prints what moved and exits 1. For a branch whose verdicts move on purpose, a plain run of the same
+  commit (`gh-replays run --branch`) and `compare-verdicts.py` on the two `report.txt` set them side by side.
 - **Four tiers** (`report.sh <label>`, one JaCoCo report per module and tier):
   - `proof`, the clean replays;
   - `replays`, the proof with what the files that are not CLEAN add;
@@ -2740,8 +2743,9 @@ reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fa
   - `tests`, every module's unit and live tests (`tests.sh ... tests`). It says a test runs the line, not that the line
     matches upstream.
 
-  Both test tiers run on a builder (`tools/pool-gradle`), the agent's jar and the data root shipped with them; the
-  agent writes into the worktree's `build/reports/fcov`, which comes back with the reports. A builder runs many test
+  Both test tiers still run through `tools/pool-gradle` (a builder, or here with the pool off), the agent's jar and the
+  data root shipped with them; the agent writes into the worktree's `build/reports/fcov`, which comes back with the
+  reports. A builder runs many test
   JVMs per task, all writing the task's one `.exec`, so the agent appends (`append=true`, each JVM its own session
   under the agent's file lock) to a file emptied first: with `append=false` each JVM's write replaces the one before.
   The tasks never come from the build cache, which would write no `.exec`.
@@ -2844,26 +2848,24 @@ reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fa
 
 ### At milestone 2
 
-`all.sh`, on a `main` that has `fcov`, runs the steps in order. `PLAIN` names the milestone's plain run of the same `main` (its `verify.sh` label),
-which predicts each corpus's CLEAN files; the corpora are the verify list (`scratch-lead/ms1-corpora.list`), whose
-retired namesakes (`d34afa26b-rev38` and the rest) stay out.
+`all.sh` runs the steps in order over the set the replay workflow replays (`tools/replays/full-set.corpora`); a corpus
+outside it is measured once it is published into the set (`publish-recordings`, `replay-checks.md` §6).
 
 ```sh
-W=~/projects/openrsc/fastrsc/.worktrees/<checkout of main>; F=$W/tools/fcov
-PLAIN=$HOME/projects/openrsc/fastrsc-data/scratch-lead/ms2- $F/all.sh $W ms2
+W=~/projects/openrsc/fastrsc/.worktrees/<checkout>; F=$W/tools/fcov
+$F/all.sh $W ms2                  # [--tier quick | --files <corpus>...], as gh-replays run takes them
 # the same, by step:
-$F/build.sh $W ms2                # the jar, its classes by module, the sources, confs.json
-$F/run.sh ms2 <corpus>...         # each corpus's clean, rest and late passes; runs/<corpus>/verdicts.tsv, compare.txt
+$F/run.sh $W ms2                  # on GitHub: the build, its classes by module, the sources, confs.json; each shard's
+                                  # clean, rest and late passes, runs/shard-<n>/passes.tsv
 $F/tests.sh $W ms2 both           # the differential tests, then every module's tests, under the agent
 $F/report.sh ms2                  # the four tiers' reports per module, reports/html, summary.tsv
 python3 -I $F/classify.py ~/projects/openrsc/fastrsc-data/scratch/fcov/ms2 --worktree $W
-$F/plain.sh ms2 <corpus>...       # optional: the same replays without the agent, verdicts compared
 ```
 
 - **Time,** from the trial's factor over `ms1`'s per-file times (19,122 s over the 31 corpora at `--jobs 2`): the
   replays about 3.5 to 4 hours in one slot, the tests about 50 minutes (the backbone's suites take most), the
   reports and the sort minutes: about 4.5 hours in all.
-- **On the pool,** three corpora (`cda2d0c3c-hostile`, `b62470c93-85b8b88-staff`, `d34afa26b-hostile`, 53 files) at
+- **On the build pool, before the replays moved to GitHub,** three corpora (`cda2d0c3c-hostile`, `b62470c93-85b8b88-staff`, `d34afa26b-hostile`, 53 files) at
   `5eaf0629`: the build 1 minute, the replays 4 (3 here: so few files do not pay for each pass's shipping), the differential tests 1, the unit and live tests 3 (28 here), the
   reports and the sort 1. The first differential run on a stage stamp a week old or none also stages
   `authentic-replays` (2.2 GB, `-Preplays.root`), which took 53 minutes. The same run here, `BUILD_POOL=off`:

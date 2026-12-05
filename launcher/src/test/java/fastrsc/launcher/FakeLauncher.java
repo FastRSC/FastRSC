@@ -1,6 +1,7 @@
 package fastrsc.launcher;
 
 import fastrsc.server.login.RsaKeys;
+import fastrsc.server.net.ChannelFrames;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -67,7 +68,7 @@ final class FakeLauncher implements GameSession.Backend, HttpApi.Backend {
 
     @Override
     public byte[] configs(String realm) {
-        return Tunnel.withKey(FakeLink.CONFIGS, rsa.exponent(), rsa.modulus());
+        return ChannelFrames.withKey(FakeLink.CONFIGS, rsa.exponent(), rsa.modulus());
     }
 
     @Override

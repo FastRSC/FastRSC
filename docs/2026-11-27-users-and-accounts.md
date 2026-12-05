@@ -158,8 +158,9 @@ Nothing caps how many accounts a user owns: the bucket bounds it at 144 a day, a
 **Login tokens** (`V15__login_tokens.sql`, the browser kind of `docs/bot-transport.md` §4's tokens): the website logs
 its signed-in user's browser client in as one of their characters without the game password ever reaching the browser.
 The Play now frame, given `character=<account name>` (the world's realm the character's), asks `POST /api/play/token` for a token and hands the client the character's
-account name and the token as its login; the client sends the token in the password field, and the world takes it in
-the password's place (D-login-token).
+account name and the token as its login; the client signs the world's bot link in with the token, once, in its HELLO,
+and logs in over it with no password (`docs/bot-transport.md` §12.9, D-browser-link). A socket's login still takes such
+a token in the password's place (D-login-token).
 
 - A token is 20 characters of `[A-Za-z0-9]` from `SecureRandom` (119 bits): the clients send the password as one block
   of 20 characters, every other character as `_` (LoginPacketHandler.java:486-494). A row keeps its SHA-256 alone, its

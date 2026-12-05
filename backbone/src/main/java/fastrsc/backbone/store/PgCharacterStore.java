@@ -7,6 +7,7 @@ import fastrsc.backbone.bus.Message;
 import fastrsc.backbone.social.Wire;
 import fastrsc.server.CheckResult;
 import fastrsc.server.login.Logins;
+import fastrsc.server.login.SessionTokens;
 import fastrsc.server.market.AuctionStore;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.persist.CharacterRow;
@@ -683,8 +684,8 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     @Override
-    public CompletableFuture<Boolean> tokenLive(byte[] token) {
-        return login("token", () -> loginLine.autoCommit(c -> SessionTokenRows.live(c, token)));
+    public CompletableFuture<SessionTokens.Kind> tokenKind(byte[] token) {
+        return login("token", () -> loginLine.autoCommit(c -> SessionTokenRows.kind(c, token)));
     }
 
     /**

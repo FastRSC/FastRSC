@@ -49,7 +49,7 @@ class BotLinkCrossingTest {
 
     private BotTransport transport() {
         if (transport == null) {
-            BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1);
+            BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false);
             transport = new BotTransport(s, "test");
             world = transport.attach(new TestHooks(x -> {}) {
                 public int world() {

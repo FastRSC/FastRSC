@@ -2,6 +2,7 @@ package orsc;
 
 import java.util.Properties;
 import orsc.multiclient.BrowserClientPort;
+import orsc.net.BrowserLink;
 import orsc.net.WebSocketConn;
 import org.teavm.jso.JSBody;
 
@@ -13,6 +14,9 @@ import org.teavm.jso.JSBody;
  *   <li>{@code server} — the game-server WebSocket ({@code host:port} or a full {@code ws(s)://…}
  *       URL). Empty → the address baked into the cache ({@code ip.txt}/{@code port.txt}).</li>
  *   <li>{@code user} / {@code pass} — optional auto-login; empty → the normal login screen.</li>
+ *   <li>{@code token} / {@code world} — a login token the website minted for {@code user}, and the world's number: the
+ *       client logs in as {@code user} over the page's link ({@link BrowserLink}), the token sent once, in its HELLO,
+ *       and never in a login packet; {@code pass} is then unused.</li>
  *   <li>{@code assets} — optional base URL for the baked {@code cache/}+{@code pack/} assets
  *       (relative to the page by default).</li>
  * </ul>
@@ -40,6 +44,7 @@ public final class BrowserMain {
     String server = cfg("server");
     String user = cfg("user");
     String pass = cfg("pass");
+    String token = cfg("token");
 
     // Resolve the server address for display/config. openSocket() connects to BrowserRuntime.serverUrl
     // when set; otherwise it builds ws(s)://host:port/ from these (ultimately the cache's ip/port).
@@ -82,13 +87,19 @@ public final class BrowserMain {
     Config.SERVER_PORT = port;
     Config.MEMBER_WORLD = true;
 
+    if (token != null && !token.isEmpty() && BrowserRuntime.serverUrl != null) {
+      String world = cfg("world");
+      BrowserLink.start(BrowserRuntime.serverUrl, token, world != null ? Integer.parseInt(world) : 0);
+      pass = "";
+    }
+
     BrowserClientPort clientPort = new BrowserClientPort();
     mudclient client = new mudclient(clientPort);
     // The launcher (ORSCApplet.init) wires the packet handler before starting the loop; getServerConfig
     // uses it immediately, so it must exist before startMainThread().
     client.packetHandler = new PacketHandler(client);
     clientPort.attach(client);
-    if (user != null && !user.isEmpty()) {
+    if (user != null && !user.isEmpty() && (BrowserLink.active() || pass != null && !pass.isEmpty())) {
       client.pendingAutoLoginUser = user;
       client.pendingAutoLoginPass = pass != null ? pass : "";
     }

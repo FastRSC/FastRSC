@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.server.net.ChannelFrames;
 import fastrsc.server.net.FrameReader;
 import fastrsc.server.protocol.Isaac;
 import java.math.BigInteger;
@@ -76,7 +77,7 @@ class TunnelPartsTest {
     @Test
     void the_worlds_frames_are_handed_on_whole_and_an_isaac_familys_opcode_ciphered() {
         List<byte[]> got = new ArrayList<>();
-        Frames.Outbound custom = new Frames.Outbound(FrameReader.Framing.CUSTOM, null);
+        ChannelFrames.Outbound custom = new ChannelFrames.Outbound(FrameReader.Framing.CUSTOM, null);
         byte[] two = {0, 4, 1, 2, 0, 3, 5};
         for (byte b : two) {
             custom.feed(new byte[] {b}, 0, 1, got::add);
@@ -85,12 +86,12 @@ class TunnelPartsTest {
         assertArrayEquals(new byte[] {0, 4, 1, 2}, got.get(0));
         assertArrayEquals(new byte[] {0, 3, 5}, got.get(1));
         got.clear();
-        Frames.Outbound u16 = new Frames.Outbound(FrameReader.Framing.U16, null);
+        ChannelFrames.Outbound u16 = new ChannelFrames.Outbound(FrameReader.Framing.U16, null);
         u16.feed(new byte[] {0, 2, 9, 1, 0}, 0, 5, got::add);
         assertArrayEquals(new byte[] {0, 2, 9, 1}, got.get(0));
         got.clear();
         int[] keys = {1, 2, 3, 4};
-        Frames.Outbound isaac = new Frames.Outbound(FrameReader.Framing.ISAAC, new Isaac(keys));
+        ChannelFrames.Outbound isaac = new ChannelFrames.Outbound(FrameReader.Framing.ISAAC, new Isaac(keys));
         byte[] big = new byte[2 + 200];
         big[0] = (byte) 160;
         big[1] = (byte) 200;
@@ -111,34 +112,34 @@ class TunnelPartsTest {
 
     @Test
     void the_clients_frames_are_encoded_as_they_came() {
-        assertArrayEquals(new byte[] {1, 7}, Frames.encode(7, new byte[0], FrameReader.Head.ONE));
-        assertArrayEquals(new byte[] {3, 2, 7, 1}, Frames.encode(7, new byte[] {1, 2}, FrameReader.Head.ONE));
-        byte[] f = Frames.encode(7, new byte[300], FrameReader.Head.TWO);
+        assertArrayEquals(new byte[] {1, 7}, ChannelFrames.encode(7, new byte[0], FrameReader.Head.ONE));
+        assertArrayEquals(new byte[] {3, 2, 7, 1}, ChannelFrames.encode(7, new byte[] {1, 2}, FrameReader.Head.ONE));
+        byte[] f = ChannelFrames.encode(7, new byte[300], FrameReader.Head.TWO);
         assertEquals(160 + 301 / 256, f[0] & 0xFF);
         assertEquals(301 % 256, f[1] & 0xFF);
-        assertArrayEquals(new byte[] {0, 2, 7, 9}, Frames.encode(7, new byte[] {9}, FrameReader.Head.U16));
+        assertArrayEquals(new byte[] {0, 2, 7, 9}, ChannelFrames.encode(7, new byte[] {9}, FrameReader.Head.U16));
     }
 
     @Test
     void the_configs_carry_the_launchers_key_their_length_made_again() {
         byte[] f = FakeLauncher.FakeLink.CONFIGS;
-        byte[] mine = Tunnel.withKey(f, BigInteger.valueOf(3), new BigInteger("123456789012345678901234567890"));
+        byte[] mine = ChannelFrames.withKey(f, BigInteger.valueOf(3), new BigInteger("123456789012345678901234567890"));
         assertEquals(mine.length, (mine[0] & 0xFF) << 8 | mine[1] & 0xFF);
         String s = new String(mine, StandardCharsets.ISO_8859_1);
         assertEquals(true, s.contains("\u00013\n123456789012345678901234567890\n\u0007\u0008"), s);
         assertEquals("\u0013Kimchi\n\u00013\n", s.substring(2, s.indexOf("123")), "the settings before the key kept");
-        assertThrows(IllegalArgumentException.class, () -> Tunnel.withKey(new byte[] {0, 5, 19, 1, 2}, BigInteger.ONE, BigInteger.TWO));
+        assertThrows(IllegalArgumentException.class, () -> ChannelFrames.withKey(new byte[] {0, 5, 19, 1, 2}, BigInteger.ONE, BigInteger.TWO));
     }
 
     @Test
     void the_configs_a_world_sends_at_a_join_carry_the_launchers_key_so_the_next_login_is_read() {
         var k = Tunnel.launcherKeys();
         List<byte[]> got = new ArrayList<>();
-        new Frames.Outbound(FrameReader.Framing.CUSTOM, null, k).feed(FakeLauncher.FakeLink.CONFIGS, 0,
+        new ChannelFrames.Outbound(FrameReader.Framing.CUSTOM, null, k.exponent(), k.modulus()).feed(FakeLauncher.FakeLink.CONFIGS, 0,
                 FakeLauncher.FakeLink.CONFIGS.length, got::add);
-        assertArrayEquals(Tunnel.withKey(FakeLauncher.FakeLink.CONFIGS, k.exponent(), k.modulus()), got.get(0));
+        assertArrayEquals(ChannelFrames.withKey(FakeLauncher.FakeLink.CONFIGS, k.exponent(), k.modulus()), got.get(0));
         got.clear();
-        new Frames.Outbound(FrameReader.Framing.CUSTOM, null, k).feed(new byte[] {0, 4, 20, 1}, 0, 4, got::add);
+        new ChannelFrames.Outbound(FrameReader.Framing.CUSTOM, null, k.exponent(), k.modulus()).feed(new byte[] {0, 4, 20, 1}, 0, 4, got::add);
         assertArrayEquals(new byte[] {0, 4, 20, 1}, got.get(0), "any other frame as it came");
     }
 

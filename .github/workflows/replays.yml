@@ -17,9 +17,13 @@
 # age as the shards' logs do, its jar goes to the shards encrypted to the recordings' key, and no cache is written
 # from it. Only the jar and the tests under test are the branch's: every script that runs beside the keys is this
 # run's commit's. A selection of recordings (`files`) is private as their paths are: sel/<id>, encrypted the same way.
+#
+# With `coverage`, each shard replays under JaCoCo's agent in passes (tools/replays/gh-shard.sh), and its .exec files,
+# and the build's classes split by module, its sources and the live confs' settings (tools/fcov/split.sh), go through
+# age into the artifacts as the logs do: tools/fcov reads them once gh-replays fetch has decrypted them.
 name: Replays
 run-name: >-
-  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && ' files' || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && ' files' || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
 
 on:
   schedule:
@@ -59,6 +63,10 @@ on:
         description: "A class loader of its own for each replay (rrec verify --fresh-loaders)"
         type: boolean
         default: false
+      coverage:
+        description: "Each replay under JaCoCo's agent, the .exec files and the build's classes and sources encrypted in the artifacts, for tools/fcov"
+        type: boolean
+        default: false
       tag:
         description: "Set by gh-replays: a word in the run's name that finds it among the runs in flight"
         required: false
@@ -69,6 +77,9 @@ permissions:
 
 env:
   TIER: ${{ inputs.tier || 'full' }}
+  # tools/fcov's report reads the .exec files with the same version's jacococli.
+  JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
+  JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
 
 jobs:
   build:
@@ -112,7 +123,7 @@ jobs:
         if: ${{ !inputs.source }}
         run: echo "TREE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
       - name: age
-        if: ${{ inputs.source }}
+        if: ${{ inputs.source || inputs.coverage }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq age > /dev/null
@@ -164,8 +175,26 @@ jobs:
             tar -czf - "${files[@]}" | age -R "$RUNNER_TEMP/jar-recipient" > "$RUNNER_TEMP/replay-jar.tgz.age"
           fi
           echo "replaying $(cat replayed-commit), tier $TIER" >> "$GITHUB_STEP_SUMMARY"
+      # What tools/fcov's reports read of this build, through age whole: split.sh's output names the classes. A lab
+      # branch's commit is the short sha its src/<id> begins with.
+      - name: Classes for coverage
+        if: ${{ inputs.coverage }}
+        working-directory: ${{ env.TREE }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          commit=$(cat replayed-commit)
+          [ -z "$SOURCE" ] || commit=${SOURCE:4:12}
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/coverage"
+          rc=0
+          "$GITHUB_WORKSPACE/tools/fcov/split.sh" . "$RUNNER_TEMP/coverage" "$commit" > "$RUNNER_TEMP/coverage/split.log" 2>&1 || rc=$?
+          tar -czf - -C "$RUNNER_TEMP/coverage" . | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/coverage-build.tar.age"
+          [ $rc = 0 ] || { echo "split.sh failed: gh-replays fetch decrypts its split.log" >&2; exit 1; }
       - name: Encrypted build log
-        if: ${{ always() && inputs.source }}
+        if: ${{ always() && (inputs.source || inputs.coverage) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: replays-build
@@ -218,6 +247,12 @@ jobs:
         with:
           name: replay-jar
           path: ${{ runner.temp }}
+      - name: JaCoCo
+        if: ${{ inputs.coverage }}
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
+          echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
+          echo "JACOCO=$RUNNER_TEMP/jacocoagent.jar" >> "$GITHUB_ENV"
       # The whole set: a partial clone of all but the reference jar fetches its blobs far slower than one clone does.
       # A lab branch's jar, and a selection, decrypt with the same key.
       - name: Recordings
@@ -249,11 +284,22 @@ jobs:
           AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
           PHASES: ${{ inputs.phases && '1' || '' }}
           FRESH: ${{ inputs.fresh-loaders && '1' || '' }}
+          COVERAGE: ${{ inputs.coverage && '1' || '' }}
         run: |
           set -o pipefail
           [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
           mkdir -p "$RUNNER_TEMP/out"
           tools/replays/gh-shard.sh 2>&1 | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/shard-$SHARD.log.age"
+      # The passes' .exec files, lists and reports: the lists and reports name recordings.
+      - name: Encrypted coverage
+        if: ${{ always() && inputs.coverage }}
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -d "$WORK/runs" ] || { echo "shard $SHARD: no coverage (a step before it failed)"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -czf - -C "$WORK" runs | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/coverage-$SHARD.tar.age"
       - name: Encrypted log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

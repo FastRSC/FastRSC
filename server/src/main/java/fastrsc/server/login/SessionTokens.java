@@ -18,6 +18,17 @@ public final class SessionTokens {
     /** A browser token's length: the whole password block. */
     public static final int LENGTH = 20;
 
+    /**
+     * What a token opens now, as a bot link's HELLO is told (docs/bot-transport.md §12.2): nothing; a sign-in's, every
+     * account of its user (a launcher's or a runner's session, or a token the operator minted); or the website's browser
+     * client's, one account in one realm, minted for a website session.
+     */
+    public enum Kind {
+        NONE,
+        SESSION,
+        BROWSER
+    }
+
     private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
     private SessionTokens() {}

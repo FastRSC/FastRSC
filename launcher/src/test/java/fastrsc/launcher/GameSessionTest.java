@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import fastrsc.server.login.RsaKeys;
+import fastrsc.server.net.ChannelFrames;
 import fastrsc.server.net.FrameReader;
 import fastrsc.server.protocol.Isaac;
 import java.io.ByteArrayOutputStream;
@@ -76,7 +77,7 @@ class GameSessionTest {
         d.write(details);
         d.writeLong(uid);
         d.write(limits);
-        return Frames.encode(0, b.toByteArray(), FrameReader.Head.U16);
+        return ChannelFrames.encode(0, b.toByteArray(), FrameReader.Head.U16);
     }
 
     private static byte[] rsa(byte[] plain, RsaKeys keys) {
@@ -113,7 +114,7 @@ class GameSessionTest {
             launcher.link.channel.data(frame, 0, 2);
             launcher.link.channel.data(frame, 2, 3);
             assertArrayEquals(frame, in.readNBytes(5));
-            out.write(Frames.encode(50, new byte[] {7, 8}, FrameReader.Head.U16));
+            out.write(ChannelFrames.encode(50, new byte[] {7, 8}, FrameReader.Head.U16));
             assertArrayEquals(new byte[] {0, 3, 50, 7, 8}, launcher.link.sent.poll(5, TimeUnit.SECONDS));
         }
         assertEquals("wren", launcher.link.closed.poll(5, TimeUnit.SECONDS), "the client gone, its channel closed");
@@ -214,7 +215,7 @@ class GameSessionTest {
         out.write(xtea.length);
         out.writeBytes(xtea);
         byte[] p = out.toByteArray();
-        return Frames.encode(0, p, p.length + 1 >= 160 ? FrameReader.Head.TWO : FrameReader.Head.ONE);
+        return ChannelFrames.encode(0, p, p.length + 1 >= 160 ? FrameReader.Head.TWO : FrameReader.Head.ONE);
     }
 
     @Test
@@ -521,13 +522,13 @@ class GameSessionTest {
             assertEquals(0, in.read());
             assertNotNull(launcher.link.opens.poll(5, TimeUnit.SECONDS));
             launcher.link.listener.lost();
-            out.write(Frames.encode(50, new byte[] {1}, FrameReader.Head.U16));
-            out.write(Frames.encode(51, new byte[] {2}, FrameReader.Head.U16));
+            out.write(ChannelFrames.encode(50, new byte[] {1}, FrameReader.Head.U16));
+            out.write(ChannelFrames.encode(51, new byte[] {2}, FrameReader.Head.U16));
             assertNull(launcher.link.sent.poll(300, TimeUnit.MILLISECONDS), "nothing sent between links");
             launcher.link.listener.reattached(null);
             assertArrayEquals(new byte[] {0, 2, 50, 1}, launcher.link.sent.poll(5, TimeUnit.SECONDS));
             assertArrayEquals(new byte[] {0, 2, 51, 2}, launcher.link.sent.poll(5, TimeUnit.SECONDS));
-            out.write(Frames.encode(52, new byte[] {3}, FrameReader.Head.U16));
+            out.write(ChannelFrames.encode(52, new byte[] {3}, FrameReader.Head.U16));
             assertArrayEquals(new byte[] {0, 2, 52, 3}, launcher.link.sent.poll(5, TimeUnit.SECONDS), "then as ever");
         }
     }
@@ -560,25 +561,25 @@ class GameSessionTest {
     @Test
     void the_pre_login_requests_are_answered_as_the_world_answers_them() throws Exception {
         try (Socket s = connect()) {
-            s.getOutputStream().write(Frames.encode(4, "wren\n".getBytes(StandardCharsets.ISO_8859_1), FrameReader.Head.U16));
+            s.getOutputStream().write(ChannelFrames.encode(4, "wren\n".getBytes(StandardCharsets.ISO_8859_1), FrameReader.Head.U16));
             assertArrayEquals(new byte[] {0}, s.getInputStream().readAllBytes(), "a custom forgotten password");
         }
         try (Socket s = connect()) {
-            s.getOutputStream().write(Frames.encode(4, new byte[8], FrameReader.Head.ONE));
+            s.getOutputStream().write(ChannelFrames.encode(4, new byte[8], FrameReader.Head.ONE));
             assertArrayEquals(new byte[] {0, 0, 0}, s.getInputStream().readAllBytes(), "an authentic one");
         }
         try (Socket s = connect()) {
             byte[] r = "wren\nold\nnew\n12345678a\nb\nc\nd\ne\n".getBytes(StandardCharsets.ISO_8859_1);
-            s.getOutputStream().write(Frames.encode(8, r, FrameReader.Head.U16));
+            s.getOutputStream().write(ChannelFrames.encode(8, r, FrameReader.Head.U16));
             assertArrayEquals(new byte[] {0}, s.getInputStream().readAllBytes(), "a custom recovery");
         }
         try (Socket s = connect()) {
-            s.getOutputStream().write(Frames.encode(8, "wren\nold\nnew\n123".getBytes(StandardCharsets.ISO_8859_1), FrameReader.Head.U16));
+            s.getOutputStream().write(ChannelFrames.encode(8, "wren\nold\nnew\n123".getBytes(StandardCharsets.ISO_8859_1), FrameReader.Head.U16));
             assertArrayEquals(new byte[0], s.getInputStream().readAllBytes(), "one too short for its uid, closed unanswered");
         }
         try (Socket s = connect()) {
             OutputStream out = s.getOutputStream();
-            out.write(Frames.encode(77, new byte[20], FrameReader.Head.U16));
+            out.write(ChannelFrames.encode(77, new byte[20], FrameReader.Head.U16));
             out.write(customLogin("Wren", FakeLauncher.TOKEN, launcher.rsa, 1, new byte[0]));
             assertEquals(0, s.getInputStream().read(), "an opcode of no request is nothing; the login after it goes in");
         }

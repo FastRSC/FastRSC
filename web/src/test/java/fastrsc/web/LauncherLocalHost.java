@@ -34,13 +34,16 @@ import openrsc.mapbake.BakedTree;
  * the WebSocket port takes the links too and the address is {@code wss://127.0.0.1:<ws>/}, for a launcher that trusts
  * the port's certificate ({@code fastrsc.launcher.TrustingTunnel}). {@code --overrides} adds conf overrides to every
  * world's, as {@code enforce_custom_client_version=false, client_version=10009} for IdleRSC. {@code --link} names another
- * address for the links, a proxy's in front of the port, to drop a link under a launcher. Runs until stopped.
+ * address for the links, a proxy's in front of the port, to drop a link under a launcher. With {@code --play}, the
+ * browser client's built site ({@code :clients:browser:site}), the website plays the worlds in the browser at {@code
+ * /play/web}, each world's address {@code ws://127.0.0.1:<ws>/} ({@code --ws}), or {@code --play-address}. Runs until
+ * stopped.
  *
  * <pre>
  * java --enable-native-access=ALL-UNNAMED -cp "$(cat web/build/e2e/classpath.txt)" fastrsc.web.LauncherLocalHost
  *     --dir &lt;dir&gt; --data-root &lt;a data root&gt; [--realm kimchi] [--conf rsccoleslaw.conf] [--listen 43620] [--game 43591]
  *     [--feed 48399] [--release 43621] [--ws 43592 --cert &lt;cert.pem&gt; --key &lt;key.pem&gt;] [--worlds 1] [--bot 43599] [--link &lt;address&gt;]
- *     [--overrides "k=v, k=v"]
+ *     [--overrides "k=v, k=v"] [--play &lt;the client's site&gt; [--play-address &lt;address&gt;]]
  * </pre>
  */
 final class LauncherLocalHost {
@@ -126,6 +129,16 @@ final class LauncherLocalHost {
         Path bake = dir.resolve("bake");
         WebFixture.bake(bake, realm);
         Files.writeString(dir.resolve("launcher.txt"), addresses.toString());
+        List<String> play = new ArrayList<>();
+        if (o.containsKey("--play")) {
+            StringBuilder web = new StringBuilder();
+            for (int n = 1; n <= count; n++) {
+                web.append(n).append(' ').append(o.getOrDefault("--play-address", "ws://127.0.0.1:" + ws + "/")).append('\n');
+            }
+            Files.writeString(dir.resolve("play.txt"), web.toString());
+            play.add("map.play_client = " + Path.of(o.get("--play")).toAbsolutePath());
+            play.add("map.play_addresses = play.txt");
+        }
         Path webProperties = dir.resolve("web.properties");
         Files.writeString(webProperties, String.join("\n",
                 "database.url = " + db.url(),
@@ -137,6 +150,7 @@ final class LauncherLocalHost {
                 "map.session_cookie = " + WebFixture.COOKIE,
                 "site.launcher = true",
                 "site.launcher_addresses = launcher.txt",
+                String.join("\n", play),
                 String.join("\n", site),
                 ""));
         WebSettings s = WebSettings.load(webProperties);

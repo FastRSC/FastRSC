@@ -41,6 +41,10 @@ final class BotChannel implements Connection {
     final String client;
     /** The account's name as the login sanitizes it, lower case: what a reattach is looked up by. */
     final String name;
+    /** Whether its link is a browser link ({@link BotLink#browser}), as a reattach, by the same token, keeps it. */
+    private final boolean browser;
+    /** Its opening link's WebSocket upgrade, a browser channel's; else null. */
+    private final Wire.Handshake upgrade;
     private final byte[] tokenHash;
     private final FrameDecoder decoder = new FrameDecoder();
     private final AtomicLong handled = new AtomicLong();
@@ -81,6 +85,8 @@ final class BotChannel implements Connection {
         this.client = link.client;
         this.name = name;
         this.tokenHash = tokenHash;
+        this.browser = link.browser;
+        this.upgrade = link.browser ? link.upgrade : null;
         decoder.markCustom();
     }
 
@@ -139,7 +145,7 @@ final class BotChannel implements Connection {
             to.put(toId, this);
             if (state == State.OPEN && link != null) {
                 link.closeChannel(id, this, BotWire.TAKEN_OVER);
-                transport.log.accept("bot link " + link.id + " channel " + id + " (" + player + ") taken over by link " + to.id);
+                transport.log.accept(link.label() + " channel " + id + " (" + player + ") taken over by link " + to.id);
             }
             state = State.REATTACHING;
             link = to;
@@ -159,7 +165,7 @@ final class BotChannel implements Connection {
         if (ok) {
             state = State.OPEN;
             to.opened(world, toId, BotWire.OK, successCode, 0);
-            transport.log.accept("bot link " + to.id + " channel " + toId + " reattached " + player);
+            transport.log.accept(to.label() + " channel " + toId + " reattached " + player);
         } else {
             // The player is leaving or gone: the open is refused as already logged in, which the client retries, and the
             // channel ends as a lost connection.
@@ -369,8 +375,18 @@ final class BotChannel implements Connection {
     }
 
     @Override
+    public boolean browserChannel() {
+        return browser;
+    }
+
+    /**
+     * A browser channel's is its link's WebSocket upgrade's, the browser's own, as its game WebSocket's would be; a bot
+     * channel's names the link's client. A deliberate deviation (design §2, D-browser-link).
+     */
+    @Override
     public Wire.Handshake handshake() {
-        return new Wire.Handshake(tls, "fastrsc-bot " + client, null, null);
+        return upgrade != null ? new Wire.Handshake(upgrade.tls(), upgrade.userAgent(), upgrade.origin(), upgrade.forwardedFor())
+                : new Wire.Handshake(tls, "fastrsc-bot " + client, null, null);
     }
 
     @Override

@@ -369,7 +369,16 @@ difference but these, which each file's header lists:
   - `bot_transport` (false): the bot transport (`docs/bot-transport.md` §12), many characters on one link opened by
     login token, over the WebSocket port's subprotocol `fastrsc-bot.1` and, with `bot_transport_port`, over TCP with
     TLS; its caps and buckets are the `bot_transport_*` keys of §12.7, `bot_transport_exempt_hosts` the hosts held to
-    none (`D-bot-transport`, `D-bot-reattach`, `D-bot-per-ip`). Unset, nothing differs.
+    none (`D-bot-transport`, `D-bot-reattach`, `D-bot-per-ip`). Unset, nothing differs. The website's browser client
+    logs in over it too, a link signed in by the token the website mints for the character, uncompressed from anywhere
+    (`D-browser-link`): `bot_transport_max_browser_links_per_ip` (unset, the world's `max_connections_per_ip`, 20) caps
+    a host's browser links apart from its `bot_transport_max_links_per_ip`, and a browser player is held to
+    `max_players_per_ip` as a socket's is, so a household or several tabs behind one address are not held to a bot's
+    cap. A world whose website plays in browsers needs `bot_transport: true`.
+  - `ws_bot_links_only` (false; needs `bot_transport: true`): the WebSocket port takes the bot transport's links alone,
+    the launcher's and the browser client's among them; any other upgrade, the game's own WebSocket of a browser client
+    of another site or an old client, is answered 403 and closed (`D-ws-bot-links-only`). The game port over TCP is not
+    touched. Unset, every upgrade is upstream's.
   - `auction_max_listings` (0, any number, as upstream): set, the most auction house listings a seller may have at once;
     one more is refused with "You can have at most N items listed at once." (`D-auction-bounds`). Every listing is sent
     whole to each player who opens the house, so a high value such as 1,000 is the backstop should one seller's listings
@@ -992,8 +1001,10 @@ frame filling the rest (`/play/web/frame?world=<n>`), with a fullscreen switch; 
 map service, and `?world=<n>` opens a world at once. It needs the website's sign-in: signed out, the page and the frame
 are a 302 to `/login?return=<the page>`, which comes back after. The frame asks the website for a login token for the
 user's character, `&character=<id>` (the home page's Play links carry it) or else the one seen last in the world's
-realm, and the client logs in as it at once (`docs/2026-11-27-users-and-accounts.md`, Login tokens); with no character
-of the user's there, the client's own login screen. After a logout the client can ask the frame for a new token, and the
+realm, and the client logs in as it at once over the world's bot link, the token sent once, in the link's HELLO
+(`docs/2026-11-27-users-and-accounts.md`, Login tokens; `D-browser-link`): the world needs `bot_transport: true`. With
+no character of the user's there, the client's own login screen, on a plain game WebSocket, which a world with
+`ws_bot_links_only` refuses. After a logout the client can ask the frame for a new token, and the
 sign-in once the website's session is gone. The client's folder goes beside the cache,
 `install -d /opt/fastrsc-map/client` and its files copied in (`teavm/classes.js`, `cache/`, `pack/`:
 `deploy/build-web-client.sh <cache> <dir>`, the `clients/java/browser` build baked from the client cache the map bakes

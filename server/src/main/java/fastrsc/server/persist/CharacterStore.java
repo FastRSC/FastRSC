@@ -200,12 +200,12 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
-     * Whether a login token whose SHA-256 is {@code token} opens a login now, neither revoked nor lapsed: a bot link's
+     * What a login token whose SHA-256 is {@code token} opens now, {@code NONE} once revoked or lapsed: a bot link's
      * session (docs/bot-transport.md §12.2). A store that keeps no tokens finds none.
      */
     @CheckResult
-    default CompletableFuture<Boolean> tokenLive(byte[] token) {
-        return CompletableFuture.completedFuture(false);
+    default CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] token) {
+        return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.NONE);
     }
 
     /** Upstream's {@code InvoluntaryChangeDetails}: the account's name now, and the change's {@code UsernameChangeType} id. */

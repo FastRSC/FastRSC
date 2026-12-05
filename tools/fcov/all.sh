@@ -1,18 +1,13 @@
 #!/bin/bash
-# all.sh <worktree> <label> [corpus list]: the whole measurement, one step after another: build.sh, run.sh over every
-# corpus the list names (default: scratch-lead/ms1-corpora.list, the verify list), tests.sh, report.sh, classify.py.
-# PLAIN=<prefix> names the plain run of the same main that predicts each corpus's CLEAN files (run.sh). FEED (default
-# 1: the replays run the world feed) and ROOTS go to run.sh.
+# all.sh <worktree> <label> [gh-replays run option]...: the whole measurement, one step after another: run.sh (the
+# build and the replays, on GitHub's runners; the options are its own), tests.sh, report.sh, classify.py.
 set -uo pipefail
-W=$1; N=$2
-LIST=${3:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch-lead/ms1-corpora.list}
+W=$1; N=$2; shift 2
 FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
 T=$(cd "$(dirname "$0")" && pwd)
-echo "build $(date +%H:%M)"
-"$T/build.sh" "$W" "$N" || exit $?
-echo "replays $(date +%H:%M)"
-mapfile -t corpora < <(grep -v '^\s*$' "$LIST")
-"$T/run.sh" "$N" "${corpora[@]}"
+echo "build and replays $(date +%H:%M)"
+"$T/run.sh" "$W" "$N" "$@"
+[ -f "$FCOV/$N/commit.txt" ] || { echo "no build at $FCOV/$N"; exit 3; }
 echo "tests $(date +%H:%M)"
 "$T/tests.sh" "$W" "$N" both
 echo "report $(date +%H:%M)"

@@ -1,7 +1,8 @@
 #!/bin/bash
-# report.sh <label>: merges $FCOV/<label>'s .exec files into its tiers and reports each per module, against the
-# build's own classes and sources (build.sh):
-#   proof    runs/*/{clean,late}.exec: files that replayed CLEAN, in passes where every file did (run.sh)
+# report.sh <label | dir>: merges $FCOV/<label>'s .exec files (or those of a directory gh-replays fetched a coverage run
+# into) into its tiers and reports each per module, against the build's own classes and sources (split.sh, in the
+# replay workflow's build):
+#   proof    runs/*/{clean,late}.exec: files that replayed CLEAN, in passes where every file did (gh-shard.sh)
 #   replays  proof with runs/*/rest.exec and every runs/*/<pass>-<k>.exec: what the files that are not CLEAN would add
 #   diff     tests/server-differentialTest.exec (tests.sh)
 #   tests    every other tests/*.exec: a unit or live test runs the line
@@ -11,7 +12,7 @@
 set -uo pipefail
 N=$1
 FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
-O=$FCOV/$N
+case $N in */*) O=$N ;; *) O=$FCOV/$N ;; esac
 R=$O/reports
 T=$(cd "$(dirname "$0")" && pwd)
 CLI=$FCOV/jacoco/jacococli.jar

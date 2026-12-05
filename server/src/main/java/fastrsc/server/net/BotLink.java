@@ -123,6 +123,20 @@ final class BotLink {
     volatile boolean recheckDue;
     /** Whether the transport counted it against its host's links; a link refused at once is not. */
     volatile boolean counted = true;
+    /** Which of its host's counts holds it: pending until HELLO is taken ({@link BotTransport#admit}). */
+    volatile int countedAs = BotTransport.PENDING;
+    /**
+     * Whether HELLO's token is a browser token the website minted (one character's): the browser client's link.
+     * A deliberate deviation (design §2, D-browser-link).
+     */
+    volatile boolean browser;
+    /** What its WebSocket upgrade said of the client; null over TCP. */
+    volatile Wire.Handshake upgrade;
+
+    /** The link as the log names it. */
+    String label() {
+        return (browser ? "browser link " : "bot link ") + id;
+    }
     private final AtomicBoolean lost = new AtomicBoolean();
     private volatile boolean dead;
     /** The most this link has had waiting to be written, for the metrics. */
@@ -317,15 +331,25 @@ final class BotLink {
                     throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "zstd_max_window_log " + window + ", below zstd's least, "
                             + BotWire.MIN_WINDOW_LOG);
                 }
-            } else if (transport.settings.compressionRequired(host)) {
+            }
+            byte[] hash = fastrsc.server.login.SessionTokens.digest(session);
+            fastrsc.server.login.SessionTokens.Kind kind = fastrsc.server.login.SessionTokens.shaped(session)
+                    ? transport.sessionKind(hash) : fastrsc.server.login.SessionTokens.Kind.NONE;
+            // A browser has no zstd: its link, one player's, goes uncompressed from anywhere, as that player's game WebSocket
+            // would, and is held to a cap of its own per host: a deliberate deviation (design §2, D-browser-link).
+            if (!offered && kind != fastrsc.server.login.SessionTokens.Kind.BROWSER && transport.settings.compressionRequired(host)) {
                 // zstd required from any host but loopback: a deliberate deviation (design §2, D-bot-transport).
                 throw new BotWire.ProtocolException(BotWire.COMPRESSION_REQUIRED, "zstd required: offer it in HELLO (capabilities"
                         + " bit 0 and zstd_max_window_log); only a link from loopback may go uncompressed");
             }
-            byte[] hash = fastrsc.server.login.SessionTokens.digest(session);
-            if (!fastrsc.server.login.SessionTokens.shaped(session) || !transport.sessionLive(hash)) {
+            if (kind == fastrsc.server.login.SessionTokens.Kind.NONE) {
                 throw new BotWire.ProtocolException(BotWire.SESSION_REJECTED, "the session token is unknown, lapsed or revoked: sign"
                         + " in again");
+            }
+            browser = kind == fastrsc.server.login.SessionTokens.Kind.BROWSER;
+            if (!transport.admit(this, browser)) {
+                throw new BotWire.ProtocolException(BotWire.TOO_MANY, browser ? "too many browser links from your address"
+                        : "too many links from your address: open your bots as channels of one link per JVM");
             }
             sessionToken = session;
             sessionHash = hash;
@@ -398,9 +422,9 @@ final class BotLink {
                 .uv(fastrsc.server.player.PlayerEvents.CLIENT_TIMEOUT_MS / 1000)
                 .bytes(worlds.isEmpty() ? new byte[0] : worlds.getFirst().hooks.configFrame());
         welcomed = true;
-        transport.welcomed(this);
         this.zstdWindowLog = zstdWindowLog;
-        transport.log.accept("bot link " + id + " from " + host + " up: " + client + (zstdWindowLog > 0 ? ", zstd" : ", plain"));
+        transport.log.accept(label() + " from " + host + " up: " + client
+                + (zstdWindowLog > 0 ? ", zstd" : ", plain"));
         lock.lock();
         try {
             if (dead) {
@@ -504,7 +528,7 @@ final class BotLink {
         transport.linkLost(this);
         long now = System.nanoTime();
         long started = writeStarted;
-        transport.log.accept("bot link " + id + " from " + host + " ended after " + TimeUnit.NANOSECONDS.toSeconds(now - opened) + " s: "
+        transport.log.accept(label() + " from " + host + " ended after " + TimeUnit.NANOSECONDS.toSeconds(now - opened) + " s: "
                 + (endedBy.get() == null ? "lost" : endedBy.get()) + "; " + held.size() + " channels, " + bytesOut / 1024 + " KiB out, "
                 + bytesIn / 1024 + " KiB in, last write " + TimeUnit.NANOSECONDS.toMillis(now - lastWritten) + " ms ago"
                 + (started == 0 ? "" : ", a write under way " + TimeUnit.NANOSECONDS.toMillis(now - started) + " ms"));
@@ -561,7 +585,7 @@ final class BotLink {
             }
             if (drop) {
                 int dropped = p.out.dropData(channel);
-                transport.log.accept("bot link " + id + " from " + host + " channel " + channel + ": " + c.queuedBytes + " bytes queued, past "
+                transport.log.accept(label() + " from " + host + " channel " + channel + ": " + c.queuedBytes + " bytes queued, past "
                         + SocketTransport.MAX_QUEUED + ": dropped as lost, " + dropped + " bytes with it");
                 c.queuedBytes = 0;
                 p.out.frame(BotWire.control(BotWire.CLOSED), new BotWire.Out(8).uv(channel).u8(BotWire.LINK_RULES));

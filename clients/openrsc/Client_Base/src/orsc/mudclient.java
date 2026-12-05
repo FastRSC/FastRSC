@@ -12675,9 +12675,13 @@ public final class mudclient implements Runnable {
 		}
 	}
 
+	/**
+	 * The page's answer: an account to log in as, its password empty where the page's link is signed in already (the
+	 * browser client's token, in the link's HELLO); none for an empty account.
+	 */
 	public void loginAnswered(String user, String pass) {
-		if (user != null && !user.isEmpty() && pass != null && !pass.isEmpty()) {
-			this.pendingAutoLoginPass = pass;
+		if (user != null && !user.isEmpty()) {
+			this.pendingAutoLoginPass = pass != null ? pass : "";
 			this.pendingAutoLoginUser = user;
 		}
 		this.reloginInFlight = false;
@@ -12694,8 +12698,8 @@ public final class mudclient implements Runnable {
 			}
 
 			// The browser client's auto-login, from whichever login screen is up. Fires once. It first opens the
-			// existing-user screen, as its button does, so a refusal's status lines are shown there; the pass is a
-			// one-time token, never put in the password field.
+			// existing-user screen, as its button does, so a refusal's status lines are shown there; the pass, empty when
+			// the page's link is signed in, is never put in the password field.
 			if (this.pendingAutoLoginUser != null) {
 				String u = this.pendingAutoLoginUser;
 				this.pendingAutoLoginUser = null;

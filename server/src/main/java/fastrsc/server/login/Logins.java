@@ -2244,6 +2244,15 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
+     * Whether {@code r}'s player is held to {@code max_players_per_ip} and counted in it: a socket's and a browser
+     * channel's, not a bot channel's (D-bot-per-ip, D-browser-link).
+     */
+    private static boolean countsOnIp(LoginRequest r) {
+        fastrsc.server.net.Connection c = r.session().connection;
+        return !c.botChannel() || c.browserChannel();
+    }
+
+    /**
      * A login no game password opens: a bot channel's, or any under {@code password_logins} off, where only a token opens
      * an account, no password and no former name's password is checked, and no account is made by one; a guess is still
      * counted, as for a wrong password, a deliberate deviation (design §2, D-password-logins).
@@ -2446,10 +2455,11 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             // one is tested. A player out of the world with its final save not yet answered is still logged in, as
             // upstream's stays in the world list until its save succeeds (PlayerSaveRequest.java:43-46, :60-68).
             refusal = ACCOUNT_LOGGEDIN;
-        } else if (!admin && !ip.equals("127.0.0.1") && !r.session().connection.botChannel()
+        } else if (!admin && !ip.equals("127.0.0.1") && countsOnIp(r)
                 && playersOnIp.applyAsInt(ip) >= world.maxPlayersPerIp.getAsInt()) {
             // A bot channel's player is held to the transport's cap of bot players a host, not to max_players_per_ip, and
-            // is not counted in it: a deliberate deviation (design §2, D-bot-per-ip).
+            // is not counted in it: a deliberate deviation (design §2, D-bot-per-ip). A browser channel's is a player's,
+            // as a socket's is: a deliberate deviation (design §2, D-browser-link).
             log.accept(ip + " is using " + playersOnIp.applyAsInt(ip) + " out of " + world.maxPlayersPerIp.getAsInt()
                     + " allowed sessions, rejecting additional connection.");
             refusal = IP_IN_USE;
@@ -2552,7 +2562,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 // The account's name, which the logout takes off (PlayerSaveRequest.java:63). Upstream counts the name typed
                 // (LoginRequest.java:289), so a former name's login stayed the host's for good; a
                 // deliberate deviation (design §2, U29).
-                if (!r.session().connection.botChannel()) {
+                if (countsOnIp(r)) {
                     filter.addLoggedInPlayer(r.session().connection.hostAddress(), usernameToHash(claimed.get().username()));
                 }
                 answer(r, LOGIN_SUCCESSFUL[claimed.get().groupId()], claimed.get(), changeType);
