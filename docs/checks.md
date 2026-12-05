@@ -32,8 +32,10 @@ runs. `-Pfastrsc.public` is refused.
 
 ## 2. The shards
 
-`--shards` runners share a run's work (default 10 for a run of `build`, `check` or `test`, 1 for one with `--tests`,
-else 4). Each runs the same Gradle command with `tools/checks/shard.init.gradle`, which deals the task graph's work out
+`--shards` runners share a run's work (default 16 for a run of `build`, `check` or `test`, 1 for one with `--tests`,
+else 4). The full check takes about 4.5 minutes from start to end on 16 free runners and 6 on 10: past the first minute
+of each (its tree, inputs, JDK and caches, Gradle's start), 2.5 to 4 minutes of Gradle, its compiling nearly all from
+`ci.yml`'s build cache. The longest test classes and each shard's fixed start bound it: more shards gain little. Each runs the same Gradle command with `tools/checks/shard.init.gradle`, which deals the task graph's work out
 the same way on each, largest first, each piece to the least loaded shard:
 
 - a test task as one piece, or, when it weighs over a sixth of a shard's share, each of its test classes (a top-level

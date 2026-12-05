@@ -9,7 +9,7 @@
 #       --no-watch) and fetches it as `fetch` does. Exits 1 when the build or a test failed.
 #       GRADLE ARGS  what ./gradlew would take; default the full check:
 #                    --continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest
-#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 10 for a run of `build`,
+#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 16 for a run of `build`,
 #                    `check` or `test`, 1 for one with --tests, else 4.
 #       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
 #                    checkout at its path.
@@ -46,7 +46,7 @@ WF=checks.yml
 # shellcheck source=../gh/lib.sh
 . "$here/../gh/lib.sh"
 FULL=(--continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest)
-FULL_SHARDS=10
+FULL_SHARDS=16
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
