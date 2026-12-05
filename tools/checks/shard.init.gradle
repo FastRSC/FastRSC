@@ -2,8 +2,8 @@
 // CHECK_SHARDS shards, CHECK_SHARD its number, over the same tree and arguments, so each works out the same deal.
 //
 // The work of the task graph is dealt out whole to the shards, largest first, each to the least loaded: a test task as
-// one, or, when it is large beside a shard's share, each of its test classes (a top-level class with its nested ones)
-// as one; and each project's other tasks that no test task needs, together, as one. A test class's weight is its
+// one, or, when it weighs over a sixth of a shard's share, each of its test classes (a top-level class with its nested
+// ones) as one; and each project's other tasks that no test task needs, together, as one. A test class's weight is its
 // seconds in CHECK_TIMES (tools/checks/test-times.tsv: <task path> <class> <seconds>), else the task's median for a
 // class named like a test, else nothing; a project's other tasks weigh what CHECK_TIMES gives <project path> - , else 5.
 // The test tasks that read the rscplus archives (a -D path under ~/projects/openrsc/authentic-replays) go together to
@@ -14,8 +14,9 @@
 // class goes to the lowest such shard. So each class file of each test task runs on exactly one shard. A split task
 // does not fail for finding no test on one shard (gh-check counts each across the shards).
 //
-// CHECK_PLAN names a directory for plan.txt, the deal, and inputs.txt, the paths under the home directory that this
-// shard's test tasks read (tools/checks/fetch-inputs), and split.txt, the test tasks split by class.
+// CHECK_PLAN names a directory for plan.txt, the deal; inputs.txt, the paths under the home directory that this shard's
+// test tasks read; split.txt, the test tasks split by class; and projects.tsv, each project's directory and path. With
+// CHECK_FETCH, the decrypted enc/inputs, tools/checks/fetch-inputs puts those inputs in place before any task runs.
 import org.gradle.api.tasks.testing.Test
 
 // Each setting is also a project property, -Pchecks.shard and the rest, for a run elsewhere.
@@ -25,6 +26,7 @@ def shards = Integer.parseInt(setting('shards', 'CHECK_SHARDS') ?: '1')
 def timesFile = setting('times', 'CHECK_TIMES')
 def planDir = setting('plan', 'CHECK_PLAN')
 def home = System.getProperty('user.home')
+def scriptDir = buildscript.sourceFile.parentFile
 def archives = home + '/projects/openrsc/authentic-replays'
 
 // Only the build run: init scripts reach buildSrc and the included builds too, whose own graphs build what configuring
@@ -116,7 +118,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     def split = [] as Set
     tests.findAll { !info[it].archives }.each { Test t ->
         def i = info[t]
-        if (shards > 1 && i.classes.size() > 1 && i.weight > share / 2) {
+        if (shards > 1 && i.classes.size() > 1 && i.weight > share / 6) {
             split << t
             i.classes.each { c -> units << [id: t.path + ' ' + c, weight: i.weights[c] as double, task: t, cls: c] }
         } else {
@@ -183,5 +185,17 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         new File(dir, 'split.txt').text = split.collect { it.path }.join('\n') + (split ? '\n' : '')
         def reads = running.collectMany { info[it].reads }.unique().sort()
         new File(dir, 'inputs.txt').text = reads.join('\n') + (reads ? '\n' : '')
+        new File(dir, 'projects.tsv').text = gradle.rootProject.allprojects.collect { p ->
+            gradle.rootProject.projectDir.toPath().relativize(p.projectDir.toPath()).toString() + '\t' + p.path
+        }.join('\n') + '\n'
+        // The inputs, fetched before any task runs (tools/checks/fetch-inputs; CHECK_FETCH the decrypted enc/inputs).
+        def fetch = setting('fetch', 'CHECK_FETCH')
+        if (fetch && !gradle.startParameter.dryRun) {
+            def script = new File(scriptDir, 'fetch-inputs')
+            def p = new ProcessBuilder('python3', '-I', script.path, new File(dir, 'inputs.txt').path, fetch)
+                .redirectErrorStream(true).start()
+            p.inputStream.eachLine { println it }
+            if (p.waitFor() != 0) throw new GradleException('the inputs this shard reads are not all there (fetch-inputs)')
+        }
     }
 }

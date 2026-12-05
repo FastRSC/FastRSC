@@ -20,8 +20,8 @@
 #   gh-check fetch [RUN] [--out DIR] [--no-checkout]
 #       Downloads a run's encrypted results (default: the run `run` last started from this checkout, else the latest
 #       finished one), decrypts them with the age key into DIR (default $FASTRSC_DATA/gh-check/<run>): shard-<n>/, each
-#       shard's test reports (build/test-results, build/reports), gradle.log, plan.txt and plan.log, the deal and its dry
-#       run. Then, unless --no-checkout, it puts the JUnit reports into this checkout's build/test-results directories
+#       shard's test reports (build/test-results, build/reports), gradle.log (the inputs it fetched first), plan.txt, the
+#       deal. Then, unless --no-checkout, it puts the JUnit reports into this checkout's build/test-results directories
 #       (removing the ones there first) and the fetched files at their paths. Prints each test task's counts, each
 #       failed test, and each shard whose Gradle failed; exits 1 on any.
 #   gh-check list [N]

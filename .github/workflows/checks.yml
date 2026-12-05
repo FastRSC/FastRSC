@@ -11,9 +11,9 @@
 # Each shard runs its share of the build's work (tools/checks/shard.init.gradle). Everything it prints goes through age,
 # to the recipient AGE_RECIPIENT, into its artifact with its test reports and any file asked for (a built jar), which
 # only the key's holder reads (gh-check fetch); the public log gets each shard's counts, its Gradle exit status and its
-# peak memory, and the names of the public inputs it fetched. Nothing derived from the branch or the private inputs
-# goes into a cache, which a fork's pull request can restore: the caches restored here are saved by ci.yml from the
-# public tree (its dependencies, compiled build scripts and build cache). Never `set -x` in a step here.
+# peak memory and load. Nothing derived from the branch or the private inputs goes into a cache, which a fork's pull
+# request can restore: the caches restored here are saved by ci.yml from the public tree (its dependencies, compiled
+# build scripts and build cache). Never `set -x` in a step here.
 name: Checks
 run-name: >-
   Checks ${{ inputs.source }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
@@ -148,22 +148,11 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
-      # The deal (shard.init.gradle) in a dry run: the plan and the inputs this shard's tests read.
-      - name: Plan
-        working-directory: ${{ env.TREE }}
-        run: |
-          mapfile -d '' args < "$RUNNER_TEMP/gradle-args"
-          start=$(date +%s)
-          rc=0
-          ./gradlew --dry-run --no-configuration-cache --parallel --max-workers="$WORKERS" \
-            -Dorg.gradle.jvmargs=-Xmx2g --init-script "$GITHUB_WORKSPACE/tools/checks/shard.init.gradle" \
-            "${args[@]}" > "$RESULTS/plan.log" 2>&1 || rc=$?
-          echo "dry run: exit $rc in $(($(date +%s) - start)) s"
-          exit $rc
-      - name: Inputs
-        run: python3 -I tools/checks/fetch-inputs "$RESULTS/inputs.txt" "$RUNNER_TEMP/inputs"
+      # The init script deals the work out and fetches the inputs this shard's tests read before any task runs.
       - name: Gradle
         working-directory: ${{ env.TREE }}
+        env:
+          CHECK_FETCH: ${{ runner.temp }}/inputs
         run: |
           mapfile -d '' args < "$RUNNER_TEMP/gradle-args"
           (
@@ -171,6 +160,8 @@ jobs:
             while :; do
               used=$(awk '/^MemTotal/ { t = $2 } /^MemAvailable/ { a = $2 } END { print int((t - a) / 1024) }' /proc/meminfo)
               if [ "$used" -gt "$peak" ]; then peak=$used; echo "$peak" > "$RUNNER_TEMP/peak-mb"; fi
+              read -r load _ < /proc/loadavg
+              awk -v l="$load" -v f="$RUNNER_TEMP/peak-load" 'BEGIN { p = 0; if ((getline x < f) > 0) p = x; close(f); if (l + 0 > p + 0) print l > f }'
               sleep 2
             done
           ) &
@@ -223,6 +214,7 @@ jobs:
           rc=$(cat "$RESULTS/gradle.rc" 2>/dev/null || echo none)
           line="shard $CHECK_SHARD of $CHECK_SHARDS: Gradle exit $rc in $(cat "$RESULTS/gradle.seconds" 2>/dev/null || echo '?') s"
           line+=", peak memory $(cat "$RUNNER_TEMP/peak-mb" 2>/dev/null || echo '?') MB"
+          line+=", peak load $(cat "$RUNNER_TEMP/peak-load" 2>/dev/null || echo '?')"
           [ -d "$TREE" ] && line+="; $(python3 -I tools/checks/checks.py counts "$TREE")"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$rc" = 0 ]

@@ -81,9 +81,12 @@ def report(directory, tree_for_names=None):
         return 1
     mods = {}
     for d in shard_dirs:
+        t = os.path.join(d, 'projects.tsv')
+        if os.path.isfile(t):
+            mods = dict(line.rstrip('\n').split('\t') for line in open(t, encoding='utf-8') if '\t' in line)
+            break
         if os.path.isfile(os.path.join(d, 'settings.gradle.kts')):
             mods = projects(d)
-            break
     per_task = {}
     failures = []
     split = set()

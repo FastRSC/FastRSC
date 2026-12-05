@@ -36,8 +36,8 @@ runs. `-Pfastrsc.public` is refused.
 else 4). Each runs the same Gradle command with `tools/checks/shard.init.gradle`, which deals the task graph's work out
 the same way on each, largest first, each piece to the least loaded shard:
 
-- a test task as one piece, or, when it is large beside a shard's share, each of its test classes (a top-level class and
-  its nested ones) as one;
+- a test task as one piece, or, when it weighs over a sixth of a shard's share, each of its test classes (a top-level
+  class and its nested ones) as one;
 - the test tasks that read the rscplus archives together, whole, so one runner fetches them;
 - each project's other tasks that no test task needs (its jar, its checks, the website's pages, the clients' builds),
   together.
@@ -62,16 +62,17 @@ A shard runs up to 4 test JVMs a test task and 16 in all (`--max-workers`), on C
 - the public ones (upstream's `server` directory, the archived sleep words, the two rscplus archives) from their own
   repositories, at pinned commits.
 
-A shard's dry run with the init script (`Plan`) writes the paths its test tasks read under the home directory, and
-`tools/checks/fetch-inputs` puts exactly those there, at the defaults, so the build needs no `-P` paths. A path no row
+Once the init script has dealt the work out, before any task runs, `tools/checks/fetch-inputs` puts the inputs the
+shard's test tasks read (the paths they name under the home directory) there, at the defaults, so the build needs no
+`-P` paths. A path no row
 serves fails the shard. `gh-check inputs` fails when `TestInputs` has a default that `inputs.tsv` does not serve.
 
 ## 4. What is public
 
 The run's inputs are the `src/<id>` branch (its id is the commit's or tree's short sha and the branch's name), the
-shard count and the encrypted arguments. Each shard's public log has its Gradle exit status, its time and peak memory,
-its counts of tests, failures, errors and skips, and the public inputs it fetched: no class, test or task name, no
-output. Everything else is in its artifact, encrypted to `AGE_RECIPIENT`.
+shard count and the encrypted arguments. Each shard's public log has its Gradle exit status, its time, peak memory and
+load, and its counts of tests, failures, errors and skips: no class, test or task name, no output. Everything else is in
+its artifact, encrypted to `AGE_RECIPIENT`.
 
 No cache is written from a lab branch. The shards restore what `ci.yml` saves after each published snapshot's build:
 its dependencies, npm packages, compiled build scripts and Gradle build cache, all from the public tree. A compile task
