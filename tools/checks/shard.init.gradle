@@ -27,7 +27,9 @@ def planDir = setting('plan', 'CHECK_PLAN')
 def home = System.getProperty('user.home')
 def archives = home + '/projects/openrsc/authentic-replays'
 
-gradle.taskGraph.whenReady { graph ->
+// Only the build run: init scripts reach buildSrc and the included builds too, whose own graphs build what configuring
+// this one needs.
+if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     def times = [:]
     if (timesFile && new File(timesFile).isFile()) {
         new File(timesFile).eachLine { line ->
