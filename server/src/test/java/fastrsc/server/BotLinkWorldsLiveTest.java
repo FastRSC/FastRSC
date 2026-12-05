@@ -49,7 +49,7 @@ import org.junit.jupiter.api.io.TempDir;
  * frames; another user's character is refused NOT_YOURS; a bad session token and the protocol before are refused on the
  * link; and revoking the session logs out the characters it opened and ends the link. The browser client's link, signed in
  * by the website's token for one character, through a tunnel: see {@link
- * #a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session}. Needs {@code
+ * #a_browser_link_plays_its_character_deflated_and_ends_with_the_website_session}. Needs {@code
  * -Dfastrsc.dataRoot}. A deliberate deviation (design §2, D-bot-transport).
  */
 class BotLinkWorldsLiveTest {
@@ -265,14 +265,15 @@ class BotLinkWorldsLiveTest {
     /**
      * The website's browser client on our deployment's terms: the WebSocket port takes bot links alone, a plain game
      * WebSocket refused (D-ws-bot-links-only); a browser link from a remote host through the trusted proxy, signed in by the
-     * browser token the website minted for one character of its session, goes uncompressed and opens that character
-     * alone; a host's browser links are capped apart from its bot links, and a browser channel's player is held to
+     * browser token the website minted for one character of its session, offering no zstd, is granted permessage-deflate,
+     * as a browser offers it, every message compressed by it, and opens that character alone; a bot link granted zstd sends
+     * nothing deflated; a host's browser links are capped apart from its bot links, and a browser channel's player is held to
      * {@code max_players_per_ip} while a bot channel's from the same host is not; and the website session's end logs the
      * character out, held by its fight as a lost connection is, and ends the link. A deliberate deviation (design §2, D-browser-link).
      * The session's end no way out of the fight: a deliberate deviation (design §2, D-self-service-logout).
      */
     @Test
-    void a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session(@TempDir Path dir) throws Exception {
+    void a_browser_link_plays_its_character_deflated_and_ends_with_the_website_session(@TempDir Path dir) throws Exception {
         Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
         Database.Config database = TestPostgres.scratch("browserlink");
         String launcher = characters(database, dataRoot);
@@ -329,7 +330,8 @@ class BotLinkWorldsLiveTest {
             TestBotLink a = TestBotLink.webSocket(wsPort, "/", home, ann, 0);
             TestBotLink.Welcome w = a.welcome(WAIT);
             assertNotNull(w, "a remote browser link offering no zstd is welcomed");
-            assertEquals(0, w.capabilities(), "and goes uncompressed");
+            assertEquals(0, w.capabilities(), "and is granted no zstd");
+            assertTrue(a.deflate(), "but permessage-deflate");
             a.open(1, 1, 10010, "Cat");
             assertEquals(BotWire.NOT_YOURS, a.opened(1, WAIT).status(), "another character of the user's, not the token's");
             a.open(0, 1, 10010, "Ann");
@@ -338,6 +340,8 @@ class BotLinkWorldsLiveTest {
             assertEquals(0x40, opened.code() & 0x40);
             assertTrue(frames(a, 0) >= 3, "joined");
             waitFor(() -> online(one, "Ann"), "Ann in the world");
+            assertTrue(a.deflatedMessages() >= 3, "the link's messages deflated: " + a.deflatedMessages());
+            assertEquals(0, a.plainMessages(), "every one of them");
 
             TestBotLink b = TestBotLink.webSocket(wsPort, "/", home, ben, 0);
             assertNotNull(b.welcome(WAIT), "a second browser link from the host");
@@ -362,6 +366,10 @@ class BotLinkWorldsLiveTest {
             assertEquals(BotWire.ZSTD, bw.capabilities());
             bots.open(0, 1, 10010, "Cat");
             assertEquals(BotWire.OK, bots.opened(0, WAIT).status(), "a bot player held to the bot cap, not max_players_per_ip");
+            assertTrue(frames(bots, 0) >= 3, "Cat joined");
+            assertTrue(bots.deflate(), "the bot link's upgrade granted permessage-deflate, as it grants it to any");
+            assertEquals(0, bots.deflatedMessages(), "but zstd granted, nothing is deflated over it");
+            assertTrue(bots.plainMessages() > 0);
 
             // In a fight: the session's end is no way out of it. Its logout request is refused, as the logout button's
             // would be, and its connection closed, which waits out the fight as a client going away does

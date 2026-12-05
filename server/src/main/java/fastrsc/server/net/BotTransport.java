@@ -170,6 +170,11 @@ public final class BotTransport implements AutoCloseable {
         }
     };
     final ScheduledThreadPoolExecutor timers;
+    /**
+     * The links of every WebSocket port of the transport that may hold a {@code permessage-deflate} compressor, one
+     * permit each (§12.9). A deliberate deviation (design §2, D-browser-link).
+     */
+    public final java.util.concurrent.Semaphore deflates;
 
     private final Set<BotLink> links = ConcurrentHashMap.newKeySet();
     /** The worlds attached, by number. */
@@ -207,6 +212,7 @@ public final class BotTransport implements AutoCloseable {
         this.timers = new ScheduledThreadPoolExecutor(1, r -> Thread.ofPlatform().name("bot-transport-timers").daemon().unstarted(r));
         this.timers.setRemoveOnCancelPolicy(true);
         this.jvmHandshakes = new Bucket(settings.handshakesPerSecond(), settings.handshakesPerSecond());
+        this.deflates = new java.util.concurrent.Semaphore(settings.maxDeflateLinks());
         timers.scheduleAtFixedRate(this::watch, 1, 1, TimeUnit.SECONDS);
     }
 
@@ -419,6 +425,10 @@ public final class BotTransport implements AutoCloseable {
                 if (!wire.close(status)) {
                     closeQuietly(s);
                 }
+            }
+
+            public void stopDeflating() {
+                wire.stopDeflating();
             }
         };
         if (closing) {

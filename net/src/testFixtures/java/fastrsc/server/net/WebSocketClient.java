@@ -21,14 +21,16 @@ import javax.net.ssl.X509TrustManager;
 /** A WebSocket client for the tests: plain or TLS (trusting any certificate), masked frames out, permessage-deflate. */
 public final class WebSocketClient implements AutoCloseable {
 
-    public record Frame(int opcode, boolean compressed, byte[] payload) {}
+    /** A frame read: its opcode, whether RSV1 marked it compressed, its payload decompressed, its payload's length sent. */
+    public record Frame(int opcode, boolean compressed, byte[] payload, int wireLength) {}
 
     final Socket socket;
     public final InputStream in;
     final OutputStream out;
     /** The response's head as it came. */
     public String response = "";
-    boolean deflate;
+    /** The client compresses what it sends: the upgrade granted permessage-deflate. */
+    public boolean deflate;
     private final Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, true);
     private final Inflater inflater = new Inflater(true);
     private final SecureRandom random = new SecureRandom();
@@ -167,7 +169,7 @@ public final class WebSocketClient implements AutoCloseable {
         byte[] p = new byte[(int) len];
         d.readFully(p);
         boolean compressed = (b0 & 0x40) != 0;
-        return new Frame(b0 & 0x0F, compressed, compressed ? decompress(p) : p);
+        return new Frame(b0 & 0x0F, compressed, compressed ? decompress(p) : p, p.length);
     }
 
     /** {@code b} deflated as one message, the tail taken off, in the connection's context: to split into fragments. */

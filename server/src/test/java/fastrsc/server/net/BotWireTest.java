@@ -166,6 +166,16 @@ class BotWireTest {
                 "bot_transport_max_browser_links_per_ip", "0"))));
     }
 
+    /** A deliberate deviation (design §2, D-browser-link). */
+    @Test
+    void the_deflate_links_are_a_thousand_unless_set() throws Exception {
+        assertEquals(1000, BotSettings.read(ConfSettings.empty()).maxDeflateLinks());
+        assertEquals(0, BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport_max_deflate_links", "0"))).maxDeflateLinks(),
+                "none deflated");
+        assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of(
+                "bot_transport_max_deflate_links", "-1"))));
+    }
+
     /** A deliberate deviation (design §2, D-ws-bot-links-only). */
     @Test
     void ws_bot_links_only_needs_the_bot_transport() throws Exception {

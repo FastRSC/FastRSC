@@ -298,6 +298,11 @@ class HomePageBrowserTest {
         browser.waitFor("document.querySelector('#characters.front') == null");
         assertEquals("/worlds/radium", browser.eval("location.pathname + location.search + location.hash").asString());
         browser.screenshot(SHOTS.resolve("play-in-browser-scrolled.png"));
+        // Without a character in the world's realm, the client's page sends the user to the realm's page, where one is
+        // made.
+        browser.navigate(site + "/play/web?world=1");
+        browser.waitFor("location.pathname === '/worlds/radium' && document.querySelector('a.pl-big.primary') != null");
+        realmBooted();
         browser.navigate(site + "/play/web?world=1");
         browser.waitFor("location.pathname === '/play/web' && document.querySelector('iframe') != null"
                 + " && document.querySelector('iframe').contentDocument?.querySelector('canvas') != null");
@@ -317,14 +322,13 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("client.png"));
         browser.eval("document.querySelector('[data-control=world-button]').click()");
         browser.waitFor("document.querySelector('.cl-worlds .wl-row.on') != null");
-        assertEquals("/play/web?world=1",
+        assertEquals("/play/web?world=1&character=Wren",
                 browser.eval("document.querySelector('.cl-worlds .wl-row').getAttribute('href')").asString());
         browser.screenshot(SHOTS.resolve("client-worlds.png"));
 
         // The character button beside the world button names the character played, the one last played; its panel
         // lists the realm's characters as the characters page orders them, by when last played, a never-played one by
         // when its account was made.
-        realmBooted();
         f.query("UPDATE signup_policy SET accounts_need_login = false RETURNING 1");
         for (String name : new String[] {"Ash Pine", "Birch", "Cedar"}) {
             assertEquals(201, browser.eval("fetch('/api/accounts', {method: 'POST', headers: {'Content-Type':"

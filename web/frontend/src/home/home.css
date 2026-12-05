@@ -12,6 +12,17 @@ body {
     font: var(--ov-fs-body) / 1.45 var(--ov-font);
     -webkit-text-size-adjust: 100%;
 }
+/*
+ * A page that scrolls and one that does not, one width: the scrollbar is always there, but on the browser client's, so
+ * the top bar's line runs to it on either. Only the root's background colour paints a kept gutter (scrollbar-gutter),
+ * which would leave the line 15 px short of the window's edge on a page too short to scroll.
+ */
+html {
+    overflow-y: scroll;
+}
+html:has(.ov.home.client) {
+    overflow-y: auto;
+}
 
 .ov.home {
     --hm-footer-h: 64px;
@@ -982,6 +993,10 @@ body {
     caret-color: var(--ov-accent);
     outline: none;
 }
+/* The box's character is selected so that typing replaces it, which shows no highlight. */
+.lk-box::selection {
+    background: transparent;
+}
 .lk-box:focus-visible,
 .lk-box:focus {
     border-color: var(--ov-accent);
@@ -1595,6 +1610,20 @@ body {
 @media (max-width: 1239px) {
     .pl-cards {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* Three across, the cards' titles, lines, buttons and the launcher's others in rows the three share: the buttons in line. */
+@media (min-width: 1240px) {
+    .pl-cards {
+        grid-template-rows: auto 1fr auto auto;
+    }
+    .ov .pl-big {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+    }
+    .pl-big > .pl-other {
+        justify-self: center;
     }
 }
 /* Stacked off a phone, each card one row: its title and line, its button at the end, the launcher's others under it. */

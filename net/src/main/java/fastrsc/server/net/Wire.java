@@ -57,6 +57,12 @@ public interface Wire {
         void flush() throws IOException;
 
         /**
+         * Sends what is written from now uncompressed by the wire, for a stream compressed already, and lets the wire's
+         * compressor go; nothing for a wire that compresses nothing. Any thread.
+         */
+        default void stopDeflating() {}
+
+        /**
          * Ends the stream as its wire ends one, for a close the server asked for: false for TCP, which has nothing to say
          * and whose socket the caller closes; a WebSocket sends a Close of {@code status} (RFC 6455 §7.4.1), drops what is
          * written after it, and closes its socket itself once the peer's Close is read or {@link

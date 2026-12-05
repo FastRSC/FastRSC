@@ -18,7 +18,8 @@ import openrsc.botlink.Wire;
 
 /**
  * The browser client's link to its world's JVM: one WebSocket of fastrsc's bot transport (docs/bot-transport.md) for the
- * page, signed in once, in HELLO, by the browser token the website minted for its character, and uncompressed. Each
+ * page, signed in once, in HELLO, by the browser token the website minted for its character, with no zstd: the browser's
+ * own permessage-deflate compresses it (§12.9). Each
  * socket the client opens is answered here before its login as the world answers it, the configs from WELCOME's, as
  * the launcher's port answers (docs/launcher-tunnel.md §4); its login opens a channel, whose OPENED code is the login's
  * answer, and its frames go whole on it from then on. The login's password is not read: the link is signed in already.

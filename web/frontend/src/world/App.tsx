@@ -135,6 +135,7 @@ import {type HoldingsOf, holdingsSource, putHoldings, resetHoldings, wantHolding
 import {WORLDS_EVERY_MS, fetchWorlds} from "../home/api";
 import {useSite} from "../home/boot";
 import {FULL} from "../home/content";
+import {PageIcon} from "../home/icons";
 import {usePoll} from "../home/useData";
 import {loginHref, SiteBrand, SiteNav, SiteTabBar, UserLink} from "../home/SiteBar";
 import {Sk} from "../home/Skeleton";
@@ -1257,14 +1258,16 @@ export default function App({
         />
     ) : null;
     const worldButtonRef = useRef<HTMLButtonElement>(null);
-    // Where the world list opens: under the world button, its left edge the button's, in the window.
+    // Where the world list opens: under the top bar, as far below it as the client page's, its left edge the world
+    // button's, in the window.
     const [worldsAt, setWorldsAt] = useState<{left: number; top: number} | null>(null);
     const worldsOpen = start === "worlds" && !narrow;
     useLayoutEffect(() => {
         if (!worldsOpen) return;
         const place = () => {
             const b = worldButtonRef.current?.getBoundingClientRect();
-            setWorldsAt(b ? {left: b.left, top: b.bottom} : null);
+            const bar = worldButtonRef.current?.closest(".topbar")?.getBoundingClientRect();
+            setWorldsAt(b && bar ? {left: b.left, top: bar.bottom} : null);
         };
         place();
         window.addEventListener("resize", place);
@@ -1508,6 +1511,7 @@ export default function App({
                         />
                     ) : site ? (
                         <a className="btn hm-login" href={loginHref(site)} data-control="login">
+                            <PageIcon name="discord" />
                             Log in
                         </a>
                     ) : (

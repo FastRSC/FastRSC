@@ -140,7 +140,7 @@ class BotLinkWorldsTest {
 
     @Test
     void a_link_names_both_worlds_and_flushes_each_at_its_own_flush_point() throws Exception {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false);
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false, 1000);
         transport = new BotTransport(s, "kimchi");
         BotTransport.World one = attach(1);
         BotTransport.World two = attach(2);
@@ -176,7 +176,7 @@ class BotLinkWorldsTest {
 
     @Test
     void two_worlds_writing_at_once_never_share_a_batch() throws Exception {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false);
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false, 1000);
         transport = new BotTransport(s, "kimchi");
         BotTransport.World one = attach(1);
         BotTransport.World two = attach(2);

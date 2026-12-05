@@ -24,7 +24,7 @@ class BotLinkEndTest {
     private BotTransport.World world;
 
     private BotLink link(BotLink.Pipe pipe) {
-        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false);
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false, 1000);
         transport = new BotTransport(s, "test");
         world = transport.attach(new TestHooks(lines::add) {
             public int world() {

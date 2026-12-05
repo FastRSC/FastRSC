@@ -449,6 +449,76 @@ class WebSocketWireTest {
         }
     }
 
+    /**
+     * A bot link is granted {@code permessage-deflate} alone, never {@code deflate-frame}, while a permit is free: its
+     * messages compressed in one context, what its client compresses read; past the permits its upgrade grants none. A
+     * link's permit is given back when it stops deflating, its later messages sent with RSV1 clear, or when it ends; with
+     * no permits a bot link is granted none.
+     * A deliberate deviation (design §2, D-browser-link).
+     */
+    @Test
+    void a_bot_link_is_granted_permessage_deflate_while_a_permit_is_free() throws Exception {
+        BlockingQueue<Wire.Link> links = new LinkedBlockingQueue<>();
+        transport.botLinks((socket, link, host) -> links.add(link));
+        java.util.concurrent.Semaphore permits = new java.util.concurrent.Semaphore(1);
+        int port = transport.listen(0, new WebSocketWire(NetFixtures::tls,
+                new WebSocketWire.Options("/", java.util.Set.of(), java.util.Set.of(), true, false, permits)));
+        String offer = "x-webkit-deflate-frame, permessage-deflate; client_max_window_bits";
+        byte[] reply = "the same bytes, twice, so the second is mostly a back reference".getBytes(StandardCharsets.US_ASCII);
+        try (WebSocketClient a = botClient(port, offer); WebSocketClient b = botClient(port, offer)) {
+            assertTrue(a.response.contains("sec-websocket-extensions: permessage-deflate\r\n"), a.response);
+            assertFalse(b.response.contains("sec-websocket-extensions"), b.response);
+            Wire.Link la = links.poll(10, TimeUnit.SECONDS);
+            assertNotNull(la);
+            assertNotNull(links.poll(10, TimeUnit.SECONDS));
+            int[] sizes = new int[2];
+            for (int i = 0; i < 2; i++) {
+                la.write(reply);
+                la.flush();
+                WebSocketClient.Frame f = a.read();
+                assertTrue(f.compressed());
+                assertArrayEquals(reply, f.payload());
+                sizes[i] = f.wireLength();
+            }
+            assertTrue(sizes[1] < sizes[0] / 2, "the second message refers back to the first: " + sizes[0] + ", " + sizes[1]);
+            a.deflate = true;
+            a.send(2, PACKET);
+            byte[] got = new byte[PACKET.length];
+            assertEquals(PACKET.length, la.read(got));
+            assertArrayEquals(PACKET, got);
+            la.stopDeflating();
+            la.write(reply);
+            la.flush();
+            WebSocketClient.Frame plain = a.read();
+            assertFalse(plain.compressed());
+            assertArrayEquals(reply, plain.payload());
+            a.send(2, PACKET);
+            assertEquals(PACKET.length, la.read(got));
+            assertArrayEquals(PACKET, got);
+        }
+        Wire.Link lc;
+        try (WebSocketClient c = botClient(port, offer)) {
+            assertTrue(c.response.contains("sec-websocket-extensions: permessage-deflate\r\n"), "the stopped link's permit back: " + c.response);
+            lc = links.poll(10, TimeUnit.SECONDS);
+            assertNotNull(lc);
+        }
+        assertEquals(-1, lc.read(new byte[10]));
+        assertEquals(1, permits.availablePermits(), "the ended link's permit back");
+        int none = transport.listen(0, new WebSocketWire(NetFixtures::tls,
+                new WebSocketWire.Options("/", java.util.Set.of(), java.util.Set.of(), true, false, null)));
+        try (WebSocketClient d = botClient(none, offer)) {
+            assertFalse(d.response.contains("sec-websocket-extensions"), d.response);
+        }
+    }
+
+    private static WebSocketClient botClient(int port, String extensions) throws Exception {
+        WebSocketClient c = new WebSocketClient(port, false);
+        assertEquals(101, c.request("GET / HTTP/1.1", "Host: x", "Upgrade: websocket", "Connection: Upgrade",
+                "Sec-WebSocket-Key: " + WebSocketClient.key(), "Sec-WebSocket-Version: 13",
+                "Sec-WebSocket-Protocol: " + WebSocketWire.BOT_SUBPROTOCOL, "Sec-WebSocket-Extensions: " + extensions));
+        return c;
+    }
+
     private static void send(WebSocketClient c, boolean fin, int opcode, byte[] payload, boolean masked) {
         try {
             c.send(fin, opcode, payload, masked, false, false);

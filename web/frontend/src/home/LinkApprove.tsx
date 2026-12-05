@@ -155,7 +155,7 @@ export function LinkApprove() {
                         disabled={busy}
                         onClick={() => {
                             setBusy(true);
-                            linkCode(code, true).then(() => setDone("Signed in. You can close this tab."), failed);
+                            linkCode(code, true).then(() => setDone("You can close this tab."), failed);
                         }}
                     >
                         Approve

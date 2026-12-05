@@ -754,9 +754,11 @@ The tool was a scratch program over `rrec dump --type OUT,TICK_START --full`.
 - **Level** 1, set by `bot_transport_zstd_level` (-7 to 19). Level 3 saves 2 to 7% more bytes for up to a third more CPU on
   small batches (§7.2).
 - **Window:** the client's `zstd_max_window_log`, capped at 20 (1 MiB). The Java library offers 20.
-- **Over WebSocket** a bot link is never granted `permessage-deflate` (`WebSocketWire`): zstd is its compression, and
-  deflate over a zstd stream only costs. A browser tool needs a zstd decoder of its own, as a WebAssembly build of zstd,
-  or a loopback server.
+- **Over WebSocket** a bot link's upgrade is granted the `permessage-deflate` a browser offers, within
+  `bot_transport_max_deflate_links` (§12.9): the browser client's link has no zstd, and that is its compression. A link
+  whose HELLO is then granted zstd sends nothing deflated and lets its compressor go: deflate over a zstd stream only
+  costs. A launcher's or a runner's session still needs zstd from afar: a browser tool needs a zstd decoder of its own,
+  as a WebAssembly build of zstd, or a loopback server.
 - **The client's guard** (`bot-link`'s `ZstdIn`): the decoder holds at most the window it offered, so a frame asking
   for more ends the link; what it decodes is handed to the frame reader 64 KiB at a time, and the reader ends the link
   at any frame head past `max_frame`, so a small piece that decodes to a great deal is never held whole.
@@ -1029,7 +1031,8 @@ D-ws-bot-links-only (`docs/deviations.tsv`); D-bot-logins is not built (§12.5).
   from a trusted proxy (`trusted_proxies`, D-trusted-proxies), over TLS, or from loopback is taken; any other is answered
   ERROR 9. The client's address is the one `ClientAddresses` names (`CF-Connecting-IP`). A client's WebSocket message is
   at most 65,536 bytes (the port's frame limit); the server's batches go as messages of at most 256 KiB, compressed
-  first when zstd is granted. A bot link is never granted `permessage-deflate`. With `bot_transport` on, every WebSocket
+  first when zstd is granted. A bot link is granted `permessage-deflate`, never `deflate-frame`, within
+  `bot_transport_max_deflate_links`, until zstd is granted (§12.9). With `bot_transport` on, every WebSocket
   of the port is opened (its upgrade read) before the world sees it, as a trusted peer's already is.
 - **TCP**, `bot_transport_port` (0, none, unless set), one a JVM: the first world to boot with it listens, every world
   of the JVM is served there, and a world naming another port is warned of in its log. TLS sniffed on the first five bytes, with the WebSocket port's
@@ -1174,6 +1177,7 @@ Realm conf or a world's overrides; a JVM's transport takes the switches of the f
 | `bot_transport_zstd_level` | 1 (-7 to 19) |
 | `bot_transport_max_browser_links_per_ip` | the world's `max_connections_per_ip` (20): a host's browser links (§12.9), counted apart from `bot_transport_max_links_per_ip` |
 | `ws_bot_links_only` | false: true refuses every WebSocket upgrade but a bot link's, 403; needs `bot_transport` |
+| `bot_transport_max_deflate_links` | 1,000 (per JVM): the bot links granted `permessage-deflate` at once, about 300 KB off the heap each; past it a link's upgrade grants none (§12.9); 0 grants it to none |
 
 ### 12.8 Tests
 
@@ -1192,13 +1196,17 @@ TCP and WebSocket links, session opens and refusals (another user's, no such nam
 client's DATA and CLOSE cross with the link's other channel playing on, a lost link's player leaving at the activity
 time-out on the tick a silent direct client does, then a reattach only reopen of it refused, the per-host link and bot
 caps, DATA on an id never opened, a remote client through a trusted proxy refused without zstd and played through it
-with, no bot link granted `permessage-deflate`); `AccountsCliTest#tokens_are_minted_into_a_file_only_its_owner_reads`;
-`BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`); `BotLinkWorldsLiveTest#a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session`
-(§12.9 on a deployment: a plain WebSocket refused under `ws_bot_links_only`, a remote browser link uncompressed opening
-its token's character alone, the host's browser links capped apart from its bot link, `max_players_per_ip` holding a
+with); `AccountsCliTest#tokens_are_minted_into_a_file_only_its_owner_reads`;
+`BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`); `BotLinkWorldsLiveTest#a_browser_link_plays_its_character_deflated_and_ends_with_the_website_session`
+(§12.9 on a deployment: a plain WebSocket refused under `ws_bot_links_only`, a remote browser link with no zstd granted
+`permessage-deflate` and every message deflated, opening its token's character alone, a bot link granted zstd sending
+nothing deflated, the host's browser links capped apart from its bot link, `max_players_per_ip` holding a
 second browser player but not a bot player, the end of the website session logging the character out, held by its fight
 until it is over, and ending the link);
-`WebSocketWireTest#a_plain_upgrade_is_refused_where_bot_links_alone_are_taken`; `PageLinkTest` (the browser client's
+`WebSocketWireTest#a_plain_upgrade_is_refused_where_bot_links_alone_are_taken`;
+`WebSocketWireTest#a_bot_link_is_granted_permessage_deflate_while_a_permit_is_free` (`permessage-deflate` alone, while a
+permit is free, its context kept, what the client deflates read, the permit back when the link stops deflating or
+ends); `BrowserDeflateBench` (§12.9, with `-Pfastrsc.botZstdCorpus`); `PageLinkTest` (the browser client's
 side, `clients/java/browser`: the configs from WELCOME, a login's OPEN and its OPENED code, frames whole both ways, the
 world's CLOSED, a lost link's reattach and its give-up, the probe, a rejected or renewed token, the page's leaving).
 
@@ -1226,7 +1234,34 @@ The website's browser client (`clients/java/browser`) logs in over a bot link as
   answered 3.
 - **A new token** after a logout (`OPENRSC.relogin`) signs the next link in; a link with no channel in use is let go at
   once, else once none is. Leaving the page closes each channel, then the link.
-- **The world** takes a browser token's HELLO uncompressed from any host (`SessionTokens.Kind.BROWSER`: a `browser` row
+- **Compression.** A browser has no zstd, and offers `permessage-deflate` (RFC 7692) on every WebSocket, which the world
+  grants a bot link's upgrade (`WebSocketWire`), never `deflate-frame`; the browser inflates it before the client sees a
+  byte, so the client is unchanged. The world deflates each message, a tick's batch, at level 6, the context kept across
+  messages both ways, its window 2^15 (`java.util.zip` has no other), the client's as it offers; a HELLO granted zstd
+  then lets the compressor go and sends nothing deflated. Measured by `BrowserDeflateBench` (harness,
+  `-Pfastrsc.botZstdCorpus=<dir>`) on §7.1's four recordings, each connection carried alone as a browser link carries
+  its one channel, a tick's OUT bytes one message (DATA and BATCH), the frame's header counted; the dev box's i9-10900K,
+  busy (a load of 30 to 40), so the CPU is an upper bound:
+
+| Recording | Links | Raw a message | Level 6 | First 3 messages (the join) | CPU a message | Level 1 | Level 6, no context |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `AgilityTrainerSwarmIT`, walking laps | 7 | 298 B | 16.9% | 1,195 B, 50.2% | 7.1 µs | 21.0% | 51.5% |
+| `RuniteCyclerIT`, a crowd of 40 | 41 | 254 B | 9.3% | 2,586 B, 36.1% | 5.1 µs | 10.7% | 37.5% |
+| `VampireSlayerSwarmIT`, a quest | 11 | 44 B | 28.4% | 1,306 B, 46.6% | 2.5 µs | 30.2% | 98.0% |
+| `WatchtowerV2SwarmIT`, a quest | 6 | 103 B | 17.7% | 1,119 B, 50.5% | 4.4 µs | 21.8% | 91.3% |
+
+  - **The context** is the gain: a tick's message is small and mostly what the last ones said, so without it a quest's
+    messages barely shrink (91 to 98% of raw) and a crowd's keep 38%; with it, 9 to 28%.
+  - **Level 6** (Netty's, which upstream's WebSocket port grants) saves 10 to 20% more than level 1 for up to 1.7 times
+    its CPU; at 5 µs a message, 1,000 links are 5 ms of the writers' CPU a tick, 0.8% of a core.
+  - **Memory:** the compressor is about 240 KB off the heap (zlib's window, hash chains and pending buffer at memory
+    level 8, which `java.util.zip` fixes), made at the link's first message; the decompressor about 60 KB once the
+    browser's first compressed message is read. Both are ended when the link's reader ends, not left to the collector.
+    About 300 KB a link, four times a player's heap (`docs/performance.md`, Memory per player), so the JVM's links
+    holding a compressor are capped at `bot_transport_max_deflate_links` (1,000, about 300 MB): past it an upgrade
+    grants none, and the link goes plain. A permit is taken at the upgrade and given
+    back when the link stops deflating (zstd granted) or its reader ends.
+- **The world** takes a browser token's HELLO with no zstd from any host (`SessionTokens.Kind.BROWSER`: a `browser` row
   of a website session; the operator's tokens of `AccountsCli tokens` are sign-ins'); counts a host's browser links
   apart from its bot links, at `bot_transport_max_browser_links_per_ip`, the WebSocket port's accept taking either kind
   up to both caps together and HELLO answering ERROR 6 past its kind's; holds a browser channel's player to

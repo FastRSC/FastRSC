@@ -38,7 +38,9 @@ import javax.net.ssl.SSLSocket;
  *   <li>any {@code Origin} upstream's handshaker takes, or with {@code ws_origins} set, a browser's from those alone,
  *       a deliberate deviation (design §2, D-ws-origins);
  *   <li>{@code permessage-deflate} or {@code deflate-frame}, whichever the client offers first
- *       ({@code WebSocketServerCompressionHandler}), but to a bot link, whose own zstd is its compression;
+ *       ({@code WebSocketServerCompressionHandler}); to a bot link {@code permessage-deflate} alone, while the links
+ *       holding a compressor are fewer than {@link Options#botDeflates}'s permits, and only until its own zstd is
+ *       granted ({@link Link#stopDeflating}), a deliberate deviation (design §2, D-browser-link);
  *   <li>a binary frame's payload into the stream, frame and message boundaries carrying nothing; a text message echoed
  *       upper-cased ({@code WebSocketFrameHandler}, net/WebSocketFrameHandler.java:27-39);
  *   <li>pings answered, a close echoed and the connection closed.
@@ -120,9 +122,12 @@ public final class WebSocketWire implements Wire {
      *     (docs/bot-transport.md §3.1), a deliberate deviation (design §2, D-bot-transport)
      * @param botLinksOnly an upgrade that does not ask for {@code fastrsc-bot.1} is refused: the game's own WebSocket wire
      *     is not served ({@code ws_bot_links_only}), a deliberate deviation (design §2, D-ws-bot-links-only)
+     * @param botDeflates a permit for each bot link granted {@code permessage-deflate}, held until its compressor is let go
+     *     ({@code bot_transport_max_deflate_links}, every port of the transport's sharing one); none, or null, grants it to
+     *     no bot link. A deliberate deviation (design §2, D-browser-link).
      */
     public record Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins, boolean botTransport,
-            boolean botLinksOnly) {
+            boolean botLinksOnly, java.util.concurrent.Semaphore botDeflates) {
 
         public static final Options UPSTREAM = new Options("/", java.util.Set.of(), java.util.Set.of());
 
@@ -132,6 +137,11 @@ public final class WebSocketWire implements Wire {
 
         public Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins, boolean botTransport) {
             this(path, keptHeaders, origins, botTransport, false);
+        }
+
+        public Options(String path, java.util.Set<String> keptHeaders, java.util.Set<String> origins, boolean botTransport,
+                boolean botLinksOnly) {
+            this(path, keptHeaders, origins, botTransport, botLinksOnly, null);
         }
 
         public Options {
@@ -287,19 +297,33 @@ public final class WebSocketWire implements Wire {
         }
         Deflate deflate = null;
         String extensions = headers.get("sec-websocket-extensions");
-        // A bot link's compression is its own zstd stream (docs/bot-transport.md §7): deflate over it would only cost.
-        if (extensions != null && !BOT_SUBPROTOCOL.equals(subprotocol)) {
+        // A browser's bot link has no zstd, and a browser offers permessage-deflate on every WebSocket; a bot link granted
+        // zstd lets its compressor go (BotLink's HELLO). A link's compression is about 300 KB off the heap, so the
+        // transport holds the links granted it to a count.
+        java.util.concurrent.Semaphore permits = bot ? options.botDeflates() : null;
+        if (extensions != null && (!bot || permits != null)) {
             for (String offer : extensions.split(",")) {
                 Negotiated n = negotiate(offer.trim());
-                if (n != null) {
+                if (n != null && (!bot || !n.deflate().perFrame)) {
+                    if (bot && !permits.tryAcquire()) {
+                        break;
+                    }
                     response.append("sec-websocket-extensions: ").append(n.header()).append("\r\n");
                     deflate = n.deflate();
+                    deflate.permits = bot ? permits : null;
                     break;
                 }
             }
         }
         response.append("\r\n");
-        respond(out, response.toString());
+        try {
+            respond(out, response.toString());
+        } catch (IOException e) {
+            if (deflate != null) {
+                deflate.release();
+            }
+            throw e;
+        }
         Map<String, String> kept = new LinkedHashMap<>(headers);
         kept.keySet().retainAll(options.keptHeaders());
         return new Upgrade(deflate,
@@ -419,20 +443,65 @@ public final class WebSocketWire implements Wire {
     /**
      * The compression a handshake settled, context kept across messages both ways: {@code permessage-deflate}'s a message
      * at a time, its RSV1 on the first frame alone and the flush's tail put back at the message's end (RFC 7692 §7.2.2);
-     * {@code deflate-frame}'s a frame at a time.
+     * {@code deflate-frame}'s a frame at a time. The compressor, about 240 KB off the heap with its window of 2^15, is
+     * made at the first message sent and ended, as the decompressor is, once the reader ends; the decompressor's 32 KiB
+     * window is made at the first compressed message read.
      */
     private static final class Deflate {
         final boolean perFrame;
-        final Deflater deflater = new Deflater(6, true);
-        final Inflater inflater = new Inflater(true);
-        /** What the message being read has inflated to so far. */
+        /** Null until the first message, and once let go. Under this object's lock. */
+        private Deflater deflater;
+        private final Inflater inflater = new Inflater(true);
+        /** The messages sent from now go uncompressed, the compressor let go. Under this object's lock. */
+        private boolean outOff;
+        private boolean released;
+        /** The bot links' permit this compressor holds, given back as it goes; null for another link's. */
+        java.util.concurrent.Semaphore permits;
+        /** What the message being read has inflated to so far. Reader's. */
         int inflated;
 
         Deflate(boolean perFrame) {
             this.perFrame = perFrame;
         }
 
-        byte[] compress(byte[] b, int off, int len) throws IOException {
+        /**
+         * Sends every message from now uncompressed, which RFC 7692 §6.1 lets a sender do message by message, and lets
+         * the compressor go; what the peer sends is still read either way.
+         */
+        synchronized void stopCompressing() {
+            if (outOff) {
+                return;
+            }
+            outOff = true;
+            if (deflater != null) {
+                deflater.end();
+                deflater = null;
+            }
+            if (permits != null) {
+                permits.release();
+                permits = null;
+            }
+        }
+
+        /** Ends both ways, the native memory freed at once. */
+        void release() {
+            stopCompressing();
+            synchronized (this) {
+                if (!released) {
+                    released = true;
+                    inflater.end();
+                }
+            }
+        }
+
+        /** {@code b}'s message compressed, the flush's tail taken off; null once messages go uncompressed. */
+        synchronized byte[] compress(byte[] b, int off, int len) {
+            if (outOff) {
+                return null;
+            }
+            if (deflater == null) {
+                deflater = new Deflater(6, true);
+            }
             deflater.setInput(b, off, len);
             ByteArrayOutputStream out = new ByteArrayOutputStream(len / 2 + 16);
             byte[] buf = new byte[4096];
@@ -450,7 +519,10 @@ public final class WebSocketWire implements Wire {
         }
 
         /** One frame's bytes of a compressed message, the last with the message's end. */
-        byte[] decompress(byte[] b, boolean last) throws IOException {
+        synchronized byte[] decompress(byte[] b, boolean last) throws IOException {
+            if (released) {
+                throw new IOException("the link has ended");
+            }
             inflater.setInput(last ? concat(b, TAIL) : b);
             ByteArrayOutputStream out = new ByteArrayOutputStream(b.length * 3 + 16);
             byte[] buf = new byte[4096];
@@ -601,8 +673,15 @@ public final class WebSocketWire implements Wire {
         @Override
         public int read(byte[] buf) throws IOException {
             while (pendingAt >= pending.length) {
-                byte[] next = nextBinary();
+                byte[] next;
+                try {
+                    next = nextBinary();
+                } catch (IOException | RuntimeException e) {
+                    released();
+                    throw e;
+                }
                 if (next == null) {
+                    released();
                     return -1;
                 }
                 pending = next;
@@ -759,6 +838,20 @@ public final class WebSocketWire implements Wire {
             return null;
         }
 
+        /** The reader's end, which every link's end comes to once its socket closes: the compression's memory freed. */
+        private void released() {
+            if (deflate != null) {
+                deflate.release();
+            }
+        }
+
+        @Override
+        public void stopDeflating() {
+            if (deflate != null) {
+                deflate.stopCompressing();
+            }
+        }
+
         @Override
         public boolean close(int status) {
             if (closeRead) {
@@ -797,18 +890,21 @@ public final class WebSocketWire implements Wire {
             sendFrame(opcode, p, length);
         }
 
-        /** {@link #sendFrame(int, ByteBuffer)} of {@code b}'s {@code length} bytes from {@link #HEAD}, framed in place. */
+        /**
+         * {@link #sendFrame(int, ByteBuffer)} of {@code b}'s {@code length} bytes from {@link #HEAD}, framed in place. A
+         * message is compressed under the output's lock: the peer inflates messages in the order they were deflated.
+         */
         private void sendFrame(int opcode, byte[] b, int length) throws IOException {
-            int rsv = 0;
-            if (deflate != null && opcode < 8 && length > 0) {
-                byte[] c = deflate.compress(b, HEAD, length);
-                b = new byte[HEAD + c.length];
-                System.arraycopy(c, 0, b, HEAD, c.length);
-                length = c.length;
-                rsv = 0x40;
-            }
-            int start = header(b, HEAD, 0x80 | rsv | opcode, length);
             synchronized (out) {
+                int rsv = 0;
+                byte[] c = deflate != null && opcode < 8 && length > 0 ? deflate.compress(b, HEAD, length) : null;
+                if (c != null) {
+                    b = new byte[HEAD + c.length];
+                    System.arraycopy(c, 0, b, HEAD, c.length);
+                    length = c.length;
+                    rsv = 0x40;
+                }
+                int start = header(b, HEAD, 0x80 | rsv | opcode, length);
                 out.write(b, start, HEAD + length - start);
                 out.flush();
             }

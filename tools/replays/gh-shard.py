@@ -380,6 +380,12 @@ def sorted_for_reference(verdicts, results, stopped):
         print(f'DIVERGED at INIT, the boot differs (re-record every corpus): {len(at_init)}')
         for c, n in sorted(by.items()):
             print(f'  {c}: {n}')
+        findings = {}
+        for p in at_init:
+            f = results[p][0].split(': ', 1)[-1]
+            findings[f] = findings.get(f, 0) + 1
+        for f, n in sorted(findings.items(), key=lambda x: -x[1]):
+            print(f'  {n} x {f}')
     if later:
         print(f'DIVERGED after the boot, each explained by the diff from the recordings\' reference or a bug: {len(later)}')
         for p in later:

@@ -40,6 +40,9 @@ final class BotLink {
         default void close(int status) {
             close();
         }
+
+        /** What is written from now goes uncompressed by the wire: the link's own zstd compresses it (§7.3). */
+        default void stopDeflating() {}
     }
 
     /** The most of a batch written as one WebSocket message: a peer's message limit is never met by a crowded tick. */
@@ -340,8 +343,8 @@ final class BotLink {
             byte[] hash = fastrsc.server.login.SessionTokens.digest(session);
             fastrsc.server.login.SessionTokens.Kind kind = fastrsc.server.login.SessionTokens.shaped(session)
                     ? transport.sessionKind(hash) : fastrsc.server.login.SessionTokens.Kind.NONE;
-            // A browser has no zstd: its link, one player's, goes uncompressed from anywhere, as that player's game WebSocket
-            // would, and is held to a cap of its own per host: a deliberate deviation (design §2, D-browser-link).
+            // A browser has no zstd: its link, one player's, is taken without it from anywhere, compressed by its WebSocket's
+            // permessage-deflate, and is held to a cap of its own per host: a deliberate deviation (design §2, D-browser-link).
             if (!offered && kind != fastrsc.server.login.SessionTokens.Kind.BROWSER && transport.settings.compressionRequired(host)) {
                 // zstd required from any host but loopback: a deliberate deviation (design §2, D-bot-transport).
                 throw new BotWire.ProtocolException(BotWire.COMPRESSION_REQUIRED, "zstd required: offer it in HELLO (capabilities"
@@ -359,7 +362,11 @@ final class BotLink {
             sessionToken = session;
             sessionHash = hash;
             sessionChecked = System.nanoTime();
-            welcome(offered && transport.settings.compression() ? Math.min(window, BotWire.MAX_WINDOW_LOG) : 0);
+            boolean zstd = offered && transport.settings.compression();
+            if (zstd) {
+                pipe.stopDeflating();
+            }
+            welcome(zstd ? Math.min(window, BotWire.MAX_WINDOW_LOG) : 0);
             while (true) {
                 BotWire.Frame f = BotWire.read(in, BotWire.MAX_FRAME);
                 if (f == null) {

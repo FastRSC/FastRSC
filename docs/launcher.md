@@ -160,7 +160,7 @@ Only approve this request if you initiated it.
 ```
 
 The address and the age (`just now`, `N min ago`, `N h ago`) are the server's (`ip`, `ageSeconds`). After Approve
-`Signed in. You can close this tab.`, after Cancel (the sign-in refused on the server) `Cancelled.`, a refusal its
+`You can close this tab.`, after Cancel (the sign-in refused on the server) `Cancelled.`, a refusal its
 message. The page reads no parameter.
 
 **`/account`, Sessions (built, as the user approved it).** A card between Account and History; each row a session,

@@ -110,7 +110,7 @@ class LinkPageBrowserTest {
         assertTrue(card.contains("127.0.0.1 requested access just now"), card);
         browser.screenshot(SHOTS.resolve("link-confirm.png"));
         browser.eval("[...document.querySelectorAll('.lk-card button')].find(b => b.textContent === 'Approve').click()");
-        browser.waitFor("document.querySelector('.lk-card').innerText === 'Signed in. You can close this tab.'");
+        browser.waitFor("document.querySelector('.lk-card').innerText === 'You can close this tab.'");
         f.query("UPDATE launcher_grants SET polled_ms = 0 RETURNING 1");
         assertTrue(browser.eval("fetch('/api/launcher/token', {method: 'POST', headers: {'Content-Type': 'application/json'},"
                 + " body: JSON.stringify({deviceCode: '" + deviceCode + "'})}).then(r => r.json()).then(j => j.token)")

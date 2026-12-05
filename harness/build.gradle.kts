@@ -65,6 +65,7 @@ tasks.test {
     providers.gradleProperty("fastrsc.deployment.keep").orNull?.let { systemProperty("fastrsc.deployment.keep", it) }
     // InboundLogSizingTest reads the recordings under -Pfastrsc.sizingCorpus=<dir>, and runs only with it.
     providers.gradleProperty("fastrsc.sizingCorpus").orNull?.let { systemProperty("fastrsc.sizingCorpus", it) }
-    // BotZstdBench carries the recordings under -Pfastrsc.botZstdCorpus=<dir> as bot links, and runs only with it.
+    // BotZstdBench carries the recordings under -Pfastrsc.botZstdCorpus=<dir> as bot links, BrowserDeflateBench each of
+    // their connections as a browser link; each runs only with it.
     providers.gradleProperty("fastrsc.botZstdCorpus").orNull?.let { systemProperty("fastrsc.botZstdCorpus", it) }
 }

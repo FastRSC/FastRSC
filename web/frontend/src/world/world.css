@@ -124,18 +124,29 @@ body,
     flex: none;
 }
 
-/* Too narrow for all of it: the world by its number (its panel names the realm), the user by their initial. */
+/*
+ * Too narrow for all of it: the world by its number (its panel names the realm and counts its players), the user by
+ * their initial, the links closer together and the search's key unhinted, so the search field keeps room to type in.
+ */
 @media (max-width: 1023px) {
     .ov .r-top .world-btn .realm,
+    .ov .r-top .world-btn .count,
+    .ov .r-top .field.search .kbd,
     .ov .r-top .hm-me {
         display: none;
     }
+    .ov .r-top .hm-nav a {
+        padding: 0 5px;
+    }
 }
 
-/* A phone: the site's tab bar at the foot, the map above it. */
+/* A phone: the site's tab bar at the foot, the map above it; Log in without its icon, so the search field keeps its room. */
 @media (max-width: 719px) {
     .world-app {
         bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+    .ov .r-top .hm-login .ov-i {
+        display: none;
     }
 }
 
@@ -631,7 +642,7 @@ body,
     font-variant-numeric: tabular-nums;
 }
 
-/* The world list: under the world button, over the map and its panels. */
+/* The world list: under the top bar and the world button, over the map and its panels. */
 .ov-grid > .r-worlds {
     position: fixed;
     top: calc(var(--worlds-top) + var(--ov-gap));

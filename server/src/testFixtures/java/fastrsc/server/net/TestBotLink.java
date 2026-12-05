@@ -51,6 +51,11 @@ public final class TestBotLink implements AutoCloseable {
     private final Map<Integer, fastrsc.server.protocol.Codecs.Framing> framings = new ConcurrentHashMap<>();
     private final AtomicInteger batches = new AtomicInteger();
     private final AtomicInteger compressedBytes = new AtomicInteger();
+    /** Over a WebSocket: whether the upgrade granted permessage-deflate. */
+    private volatile boolean deflate;
+    /** Over a WebSocket: the data messages read with RSV1 set, and with it clear. */
+    private final AtomicInteger deflatedMessages;
+    private final AtomicInteger plainMessages;
     private volatile boolean ended;
     private final Thread beats;
 
@@ -59,6 +64,13 @@ public final class TestBotLink implements AutoCloseable {
     }
 
     private TestBotLink(AutoCloseable socket, InputStream in, Writer out) {
+        this(socket, in, out, null);
+    }
+
+    /** @param messageCounts the WebSocket's data messages read compressed, then plain, as its reader counts them */
+    private TestBotLink(AutoCloseable socket, InputStream in, Writer out, AtomicInteger[] messageCounts) {
+        this.deflatedMessages = messageCounts == null ? new AtomicInteger() : messageCounts[0];
+        this.plainMessages = messageCounts == null ? new AtomicInteger() : messageCounts[1];
         this.socket = socket;
         this.in = in;
         this.out = out;
@@ -112,7 +124,7 @@ public final class TestBotLink implements AutoCloseable {
     /**
      * As {@link #webSocket(int, String)}, naming {@code client} in a {@code CF-Connecting-IP} header unless null, as a
      * tunnel does, and offering zstd with the window {@code 2^zstdWindowLog}, or nothing for 0. It offers
-     * {@code permessage-deflate} too, which a bot link is never granted.
+     * {@code permessage-deflate} as a browser does, and compresses what it sends once the upgrade grants it.
      */
     public static TestBotLink webSocket(int port, String path, String client, String session, int zstdWindowLog) throws Exception {
         WebSocketClient ws = new WebSocketClient(port, false);
@@ -122,11 +134,15 @@ public final class TestBotLink implements AutoCloseable {
         if (client != null) {
             head.add("CF-Connecting-IP: " + client);
         }
-        head.add("Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits");
+        head.add("Sec-WebSocket-Extensions: x-webkit-deflate-frame, permessage-deflate; client_max_window_bits");
         int status = ws.request(head.toArray(String[]::new));
-        if (ws.response.toLowerCase(java.util.Locale.ROOT).contains("sec-websocket-extensions")) {
-            throw new IOException("a bot link granted an extension: " + ws.response);
+        String response = ws.response.toLowerCase(java.util.Locale.ROOT);
+        boolean deflate = response.contains("sec-websocket-extensions: permessage-deflate\r\n");
+        if (!deflate && response.contains("sec-websocket-extensions")) {
+            throw new IOException("a bot link granted an extension other than permessage-deflate: " + ws.response);
         }
+        ws.deflate = deflate;
+        AtomicInteger[] counts = new AtomicInteger[] {new AtomicInteger(), new AtomicInteger()};
         if (status != 101 || !ws.response.toLowerCase(java.util.Locale.ROOT).contains("sec-websocket-protocol: " + BotWire.SUBPROTOCOL)) {
             throw new IOException("upgrade answered " + status + ": " + ws.response);
         }
@@ -143,6 +159,7 @@ public final class TestBotLink implements AutoCloseable {
                     if (f.opcode() == 2) {
                         cur = f.payload();
                         at = 0;
+                        counts[f.compressed() ? 0 : 1].incrementAndGet();
                     }
                 }
                 return cur[at++] & 0xFF;
@@ -169,9 +186,25 @@ public final class TestBotLink implements AutoCloseable {
             synchronized (ws) {
                 ws.send(2, b);
             }
-        });
+        }, counts);
+        l.deflate = deflate;
         l.hello(session, zstdWindowLog, BotWire.PROTOCOL);
         return l;
+    }
+
+    /** Over a WebSocket: whether the upgrade granted permessage-deflate. */
+    public boolean deflate() {
+        return deflate;
+    }
+
+    /** Over a WebSocket: the data messages read so far with RSV1 set, compressed by permessage-deflate. */
+    public int deflatedMessages() {
+        return deflatedMessages.get();
+    }
+
+    /** Over a WebSocket: the data messages read so far with RSV1 clear. */
+    public int plainMessages() {
+        return plainMessages.get();
     }
 
     private void hello(String session, int zstdWindowLog, int protocol) throws IOException {

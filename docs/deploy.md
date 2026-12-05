@@ -370,8 +370,10 @@ difference but these, which each file's header lists:
     login token, over the WebSocket port's subprotocol `fastrsc-bot.1` and, with `bot_transport_port`, over TCP with
     TLS; its caps and buckets are the `bot_transport_*` keys of §12.7, `bot_transport_exempt_hosts` the hosts held to
     none (`D-bot-transport`, `D-bot-reattach`, `D-bot-per-ip`). Unset, nothing differs. The website's browser client
-    logs in over it too, a link signed in by the token the website mints for the character, uncompressed from anywhere
-    (`D-browser-link`): `bot_transport_max_browser_links_per_ip` (unset, the world's `max_connections_per_ip`, 20) caps
+    logs in over it too, a link signed in by the token the website mints for the character, with no zstd from anywhere,
+    compressed by the browser's `permessage-deflate` (`D-browser-link`): `bot_transport_max_deflate_links` (1,000) caps
+    the JVM's links compressed so at once, about 300 KB off the heap each, a link past it going plain;
+    `bot_transport_max_browser_links_per_ip` (unset, the world's `max_connections_per_ip`, 20) caps
     a host's browser links apart from its `bot_transport_max_links_per_ip`, and a browser player is held to
     `max_players_per_ip` as a socket's is, so a household or several tabs behind one address are not held to a bot's
     cap. A world whose website plays in browsers needs `bot_transport: true`.

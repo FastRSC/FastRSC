@@ -41,14 +41,18 @@ import java.util.Optional;
  * @param wsBotLinksOnly {@code ws_bot_links_only}: the WebSocket port takes the bot transport's subprotocol alone, every
  *     other upgrade refused; needs {@code bot_transport}.
  *     A deliberate deviation (design §2, D-ws-bot-links-only).
+ * @param maxDeflateLinks {@code bot_transport_max_deflate_links}: the bot links of the JVM's WebSocket ports granted
+ *     {@code permessage-deflate} at once, a browser's link compressed as no other is; past it a link's upgrade grants
+ *     none and the link goes uncompressed. Each costs about 300 KB off the heap; 0 grants it to none.
+ *     A deliberate deviation (design §2, D-browser-link).
  */
 public record BotSettings(boolean enabled, int port, int maxChannels, int opensInFlight, int openBurst, int openRefill,
         int maxPlayersPerIp, int maxLinksPerIp, int maxPendingPerIp, int handshakeBurst, int handshakesPerSecond,
         int heartbeatSeconds, int queueKibPerPlayer, List<String> exemptHosts, boolean compression, int zstdLevel,
-        int maxBrowserLinksPerIp, boolean wsBotLinksOnly) {
+        int maxBrowserLinksPerIp, boolean wsBotLinksOnly, int maxDeflateLinks) {
 
     public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20,
-            false);
+            false, 1000);
 
     public BotSettings {
         exemptHosts = List.copyOf(exemptHosts);
@@ -103,7 +107,8 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
                 integer(raw, "bot_transport_zstd_level", d.zstdLevel, -7, 19),
                 integer(raw, "bot_transport_max_browser_links_per_ip", Math.clamp(integer(raw, "max_connections_per_ip",
                         d.maxBrowserLinksPerIp, Integer.MIN_VALUE, Integer.MAX_VALUE), 1, 1 << 16), 1, 1 << 16),
-                bool(raw, "ws_bot_links_only"));
+                bool(raw, "ws_bot_links_only"),
+                integer(raw, "bot_transport_max_deflate_links", d.maxDeflateLinks, 0, 1 << 20));
         if (!enabled && port != 0) {
             throw new ConfigException("bot_transport_port needs bot_transport: true");
         }

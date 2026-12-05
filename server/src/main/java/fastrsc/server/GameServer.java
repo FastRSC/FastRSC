@@ -653,7 +653,8 @@ public final class GameServer implements AutoCloseable {
             world.tls = tls;
             return sockets.listen(port, new fastrsc.server.net.WebSocketWire(tls, new fastrsc.server.net.WebSocketWire.Options(
                     settings.wsServerPath(), java.util.Set.copyOf(settings.clientAddresses().headers()),
-                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null, settings.botTransport().wsBotLinksOnly())));
+                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null, settings.botTransport().wsBotLinksOnly(),
+                    botTransport != null ? botTransport.transport().deflates : null)));
         } catch (IOException | java.security.GeneralSecurityException e) {
             log.line("ERROR: the WebSocket listener on port " + port + " is not started: " + e);
             return -1;

@@ -143,7 +143,12 @@ review moves to the net diff, the merge is cheaper, and corpus names survive wit
      that root is the same bytes as B's (§5). When the data files changed (§3.6), B's root is needed, and the run
      cannot take one: replay in the local slots, each world's directory apart (`rrec verify --data-root` takes one
      root for all files), with B's root and `--no-data-check`.
-   - The same run into the recordings' own reference jar is step 3's determinism check, every recording CLEAN.
+   - The same run into the recordings' own reference jar is step 3's determinism check, every recording CLEAN. Into
+     `d66c9ff28` (run 47522726610, 82 minutes: fresh loaders and the reference's own speed make shards of 47 to 80
+     minutes, four times a fastrsc run's): 3,457 of the 3,458 CLEAN. `LegendsQuestV2IT#completes_from_scratch` on
+     Uranium (97,000 ticks) diverges at tick 97082 on its own jar, a `252 SEND_OPTIONS_MENU_CLOSE` and the digest's
+     `players.interaction`, the same again in a rerun (47530357620), where fastrsc replays it CLEAN: a lockstep gap of
+     the reference's, not yet explained.
 2. **Sort the files.**
    - **CLEAN:** still valid at B. It stays under its A name: a file is valid at B exactly when it replays clean on B's
      jar.
