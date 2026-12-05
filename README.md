@@ -51,6 +51,9 @@ build ends with the list of what it skipped and for want of what:
 ./gradlew build -Pfastrsc.public
 ```
 
+The lab's branches build and run every test strictly on GitHub's runners, their trees and private inputs encrypted
+(`tools/checks/gh-check`, `docs/checks.md`).
+
 - **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in
   `~/projects/openrsc/fastrsc-data` when that directory exists (`FASTRSC_DATA` for the scripts in `tools/`), else in
   the build.

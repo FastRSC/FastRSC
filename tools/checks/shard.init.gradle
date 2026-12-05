@@ -1,0 +1,185 @@
+// A check's share of a build on GitHub's runners (.github/workflows/checks.yml): run with --init-script by each of
+// CHECK_SHARDS shards, CHECK_SHARD its number, over the same tree and arguments, so each works out the same deal.
+//
+// The work of the task graph is dealt out whole to the shards, largest first, each to the least loaded: a test task as
+// one, or, when it is large beside a shard's share, each of its test classes (a top-level class with its nested ones)
+// as one; and each project's other tasks that no test task needs, together, as one. A test class's weight is its
+// seconds in CHECK_TIMES (tools/checks/test-times.tsv: <task path> <class> <seconds>), else the task's median for a
+// class named like a test, else nothing; a project's other tasks weigh what CHECK_TIMES gives <project path> - , else 5.
+// The test tasks that read the rscplus archives (a -D path under ~/projects/openrsc/authentic-replays) go together to
+// one shard, whole, so one runner fetches them.
+//
+// A shard runs what it was dealt and what that needs; every other task of the graph is disabled. A task split by class
+// runs on each shard dealt a class of it, the class files of the others' classes excluded; a class file of no known
+// class goes to the lowest such shard. So each class file of each test task runs on exactly one shard. A split task
+// does not fail for finding no test on one shard (gh-check counts each across the shards).
+//
+// CHECK_PLAN names a directory for plan.txt, the deal, and inputs.txt, the paths under the home directory that this
+// shard's test tasks read (tools/checks/fetch-inputs), and split.txt, the test tasks split by class.
+import org.gradle.api.tasks.testing.Test
+
+// Each setting is also a project property, -Pchecks.shard and the rest, for a run elsewhere.
+def setting = { String key, String env -> gradle.startParameter.projectProperties['checks.' + key] ?: System.getenv(env) }
+def shard = Integer.parseInt(setting('shard', 'CHECK_SHARD') ?: '0')
+def shards = Integer.parseInt(setting('shards', 'CHECK_SHARDS') ?: '1')
+def timesFile = setting('times', 'CHECK_TIMES')
+def planDir = setting('plan', 'CHECK_PLAN')
+def home = System.getProperty('user.home')
+def archives = home + '/projects/openrsc/authentic-replays'
+
+gradle.taskGraph.whenReady { graph ->
+    def times = [:]
+    if (timesFile && new File(timesFile).isFile()) {
+        new File(timesFile).eachLine { line ->
+            if (line.trim() && !line.startsWith('#')) {
+                def f = line.split('\t')
+                times[f[0] + '\t' + f[1].replace('.', '/')] = Double.parseDouble(f[2])
+            }
+        }
+    }
+    def all = graph.allTasks
+    def inGraph = all as Set
+    def tests = all.findAll { it instanceof Test }
+
+    // A task's dependencies in this build's graph (an included build's tasks are scheduled by that build).
+    def closure
+    closure = { t, Set seen, Set stopAt ->
+        if (!seen.add(t)) return
+        graph.getDependencies(t).each { d -> if (d in inGraph && !(d in stopAt)) closure(d, seen, stopAt) }
+    }
+    def testWork = new HashSet()
+    tests.each { closure(it, testWork, [] as Set) }
+
+    // A test task's classes: the top-level classes of its project's test sources, as class file paths without .class.
+    def classesOf = { Test t ->
+        def sets = t.project.extensions.findByName('sourceSets')
+        def set = sets?.findByName('test')
+        if (set == null) return []
+        def out = new TreeSet()
+        set.java.srcDirs.each { dir ->
+            if (dir.isDirectory()) {
+                dir.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                    if (f.name.endsWith('.java')) {
+                        out << dir.toPath().relativize(f.toPath()).toString().replace(File.separatorChar, '/' as char)[0..-6]
+                    }
+                }
+            }
+        }
+        out as List
+    }
+    def testName = { String c -> c.substring(c.lastIndexOf('/') + 1) ==~ /.*(Test|Tests|IT)/ }
+    def readsUnder = { Test t ->
+        def paths = []
+        t.jvmArgumentProviders.each { p ->
+            try {
+                p.asArguments().each { a ->
+                    if (a.startsWith('-D') && a.contains('=')) paths << a.substring(a.indexOf('=') + 1)
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        t.systemProperties.values().each { v -> if (v != null) paths << v.toString() }
+        paths.findAll { it.startsWith(home + '/projects/') }.unique()
+    }
+
+    def info = [:]
+    tests.each { Test t ->
+        def classes = classesOf(t)
+        def known = classes.collectEntries { c -> [c, times[t.path + '\t' + c]] }.findAll { it.value != null }
+        def elsewhere = times.keySet().findAll { k -> k.startsWith(t.project.path + ':') && !k.startsWith(t.path + '\t') }
+            .collect { it.substring(it.indexOf('\t') + 1) } as Set
+        def sorted = known.values().sort()
+        def median = sorted ? sorted[sorted.size().intdiv(2)] : 5.0d
+        def weights = classes.collectEntries { c ->
+            [c, known.containsKey(c) ? known[c] : (c in elsewhere || !testName(c) ? 0.0d : median)]
+        }
+        def reads = readsUnder(t)
+        info[t] = [classes: classes, weights: weights, weight: (weights.values().sum() ?: 0.0d) as double, reads: reads,
+                   archives: reads.any { it == archives || it.startsWith(archives + '/') }]
+    }
+
+    // Each project's other tasks: those no test task needs.
+    def others = all.findAll { !(it in testWork) && !(it instanceof Test) }.groupBy { it.project.path }
+    def otherWeight = { String p -> times[p + '\t-'] ?: 5.0d }
+
+    double total = (info.values().collect { it.weight }.sum() ?: 0.0d) + (others.keySet().collect { otherWeight(it) }.sum() ?: 0.0d)
+    double share = total / shards
+
+    // The units: [id, weight, kind, payload].
+    def units = []
+    def archiveTasks = tests.findAll { info[it].archives }
+    if (archiveTasks) {
+        units << [id: 'archives', weight: archiveTasks.collect { info[it].weight }.sum() as double, tasks: archiveTasks]
+    }
+    def split = [] as Set
+    tests.findAll { !info[it].archives }.each { Test t ->
+        def i = info[t]
+        if (shards > 1 && i.classes.size() > 1 && i.weight > share / 2) {
+            split << t
+            i.classes.each { c -> units << [id: t.path + ' ' + c, weight: i.weights[c] as double, task: t, cls: c] }
+        } else {
+            units << [id: t.path, weight: i.weight, tasks: [t]]
+        }
+    }
+    others.each { p, ts -> units << [id: p + ' -', weight: otherWeight(p) as double, others: ts] }
+    units.sort { a, b -> b.weight <=> a.weight ?: a.id <=> b.id }
+    double[] load = new double[shards]
+    units.each { u ->
+        int best = 0
+        for (int s = 1; s < shards; s++) if (load[s] < load[best]) best = s
+        u.shard = best
+        load[best] += u.weight
+    }
+
+    def mine = units.findAll { it.shard == shard }
+    def owner = [:]   // split task -> class -> shard
+    def lowest = [:]  // split task -> the lowest shard dealt a class of it
+    units.findAll { it.cls }.each { u ->
+        owner.computeIfAbsent(u.task) { [:] }[u.cls] = u.shard
+        lowest[u.task] = Math.min(lowest.containsKey(u.task) ? lowest[u.task] : u.shard, u.shard)
+    }
+    def running = [] as Set
+    mine.each { u ->
+        if (u.tasks) running.addAll(u.tasks)
+        if (u.task) running << u.task
+    }
+    def roots = [] as Set
+    roots.addAll(running)
+    mine.findAll { it.others }.each { roots.addAll(it.others) }
+    def keep = new HashSet()
+    def notMine = tests.findAll { !(it in running) } as Set
+    roots.each { closure(it, keep, notMine) }
+    all.each { t -> if (!(t in keep)) t.enabled = false }
+
+    split.findAll { it in running }.each { Test t ->
+        def deal = owner[t]
+        int fallback = lowest[t]
+        t.exclude { e ->
+            if (e.directory || !e.name.endsWith('.class')) return false
+            def path = e.relativePath.pathString
+            def top = path.substring(0, path.length() - 6)
+            int dollar = top.indexOf('$', top.lastIndexOf('/') + 1)
+            if (dollar >= 0) top = top.substring(0, dollar)
+            def s = deal.containsKey(top) ? deal[top] : fallback
+            s != shard
+        }
+        t.filter.failOnNoMatchingTests = false
+        if (t.hasProperty('failOnNoDiscoveredTests')) t.failOnNoDiscoveredTests.set(false)
+    }
+
+    if (planDir) {
+        def dir = new File(planDir)
+        dir.mkdirs()
+        def plan = new StringBuilder()
+        plan << "shard ${shard} of ${shards}: ${String.format('%.0f', load[shard])} of ${String.format('%.0f', total)} s by the times, ${String.format('%.0f', share)} a shard\n"
+        (0..<shards).each { s -> plan << "  shard ${s}: ${String.format('%.0f', load[s])} s\n" }
+        split.each { t -> plan << "split\t${t.path}\t${owner[t].values().count { it == shard }} of ${info[t].classes.size()} classes\n" }
+        running.findAll { !(it in split) }.each { t -> plan << "whole\t${t.path}\n" }
+        mine.findAll { it.others }.each { u -> plan << "others\t${u.id}\t${u.others.size()} task(s)\n" }
+        plan << "tasks\t${keep.size()} of ${all.size()} run here\n"
+        new File(dir, 'plan.txt').text = plan.toString()
+        new File(dir, 'split.txt').text = split.collect { it.path }.join('\n') + (split ? '\n' : '')
+        def reads = running.collectMany { info[it].reads }.unique().sort()
+        new File(dir, 'inputs.txt').text = reads.join('\n') + (reads ? '\n' : '')
+    }
+}

@@ -1,0 +1,232 @@
+#!/bin/bash
+# gh-check: a lab branch's Gradle build and tests on GitHub's runners (.github/workflows/checks.yml), from its checkout.
+# Strict: every input the tests read is there (tools/checks/inputs.tsv), so nothing skips.
+#
+#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--no-watch] [--out DIR] [--] [GRADLE ARGS...]
+#       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
+#       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private recordings
+#       repository, and the arguments encrypted in the run's input; starts the run on main, waits for it (unless
+#       --no-watch) and fetches it as `fetch` does. Exits 1 when the build or a test failed.
+#       GRADLE ARGS  what ./gradlew would take; default the full check:
+#                    --continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest
+#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 10 for a run of `build`,
+#                    `check` or `test`, 1 for one with --tests, else 4.
+#       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
+#                    checkout at its path.
+#       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
+#       deletes the src/ and sel/ branches older than 7 days.
+#   gh-check watch [RUN]
+#       Follows a run (default: the one `run` last started from this checkout, else the latest) until it ends.
+#   gh-check fetch [RUN] [--out DIR] [--no-checkout]
+#       Downloads a run's encrypted results (default: the run `run` last started from this checkout, else the latest
+#       finished one), decrypts them with the age key into DIR (default $FASTRSC_DATA/gh-check/<run>): shard-<n>/, each
+#       shard's test reports (build/test-results, build/reports), gradle.log, plan.txt and plan.log, the deal and its dry
+#       run. Then, unless --no-checkout, it puts the JUnit reports into this checkout's build/test-results directories
+#       (removing the ones there first) and the fetched files at their paths. Prints each test task's counts, each
+#       failed test, and each shard whose Gradle failed; exits 1 on any.
+#   gh-check list [N]
+#       The workflow's last runs.
+#   gh-check inputs [--check]
+#       The private inputs (inputs.tsv's `private` rows, at their default paths under the home directory) as
+#       deterministic tars, pushed encrypted to enc/inputs of the private repository when they differ from what is there
+#       (by INDEX's SHA-256). --check only says whether they differ, exiting 1 when they do. Fails when a default path of
+#       buildSrc's TestInputs is not in inputs.tsv.
+#   gh-check times [RUN|DIR]
+#       Rewrites tools/checks/test-times.tsv, the class weights shard.init.gradle deals by, from a fetched full run:
+#       the classes origin/main has.
+#   gh-check clean
+#       Deletes the private repository's src/ and sel/ branches older than 7 days.
+#
+# GH_REPLAYS_REPO, RECORDINGS_URL and FASTRSC_REPLAYS_KEY as for gh-replays (tools/gh/lib.sh). Needs gh, logged in with
+# Actions access, git, age, xz, zstd, tar and python3.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+TOOL=gh-check
+WF=checks.yml
+# shellcheck source=../gh/lib.sh
+. "$here/../gh/lib.sh"
+FULL=(--continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest)
+FULL_SHARDS=10
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+# private_tars <dir>: each private input as <dir>/<name>.tar, the same bytes for the same files.
+private_tars() {
+  local dir=$1 path kind name
+  while IFS=$'\t' read -r path kind name _; do
+    [[ -z $path || $path == \#* || $kind != private ]] && continue
+    [ -e "$HOME/$path" ] || die "no ~/$path here, a private input (tools/checks/inputs.tsv)"
+    tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=go-w --dereference --format=gnu \
+      -cf "$dir/$name.tar" -C "$HOME" "$path"
+  done < "$here/inputs.tsv"
+}
+
+# covered: every default path of buildSrc's TestInputs is an input of inputs.tsv, or under or above one.
+covered() {
+  local src
+  src=$(git rev-parse --show-toplevel)/buildSrc/src/main/java/fastrsc/gradle/TestInputs.java
+  [ -f "$src" ] || return 0
+  python3 -I - "$src" "$here/inputs.tsv" <<'EOF'
+import re, sys
+defaults = set(re.findall(r'd\.put\("[^"]+", "([^"]+)"\)', open(sys.argv[1]).read()))
+rows = [l.split('\t')[0] for l in open(sys.argv[2]) if l.strip() and not l.startswith('#')]
+rel = lambda a, b: a == b or a.startswith(b + '/') or b.startswith(a + '/')
+missing = sorted(d for d in defaults if not any(rel(d, r) for r in rows))
+if missing:
+    sys.exit('gh-check: buildSrc TestInputs reads what tools/checks/inputs.tsv does not serve: ' + ', '.join(missing))
+EOF
+}
+
+inputs() {
+  local check=0
+  [ "${1:-}" = --check ] && check=1
+  covered
+  local tmp want have pairs=() f
+  tmp=$(mktemp -d -p "$SCRATCH")
+  private_tars "$tmp"
+  for f in "$tmp"/*.tar; do
+    printf '%s.age\t%s\t%s\n' "$(basename "$f")" "$(sha256sum < "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")"
+  done | sort > "$tmp/want"
+  have=$(private_index enc/inputs | grep -v '^#' | sort || true)
+  want=$(cat "$tmp/want")
+  if [ "$want" = "$have" ]; then
+    [ "$check" = 1 ] && echo "enc/inputs holds the inputs as they are here"
+    return 0
+  fi
+  if [ "$check" = 1 ]; then
+    echo "enc/inputs differs from the inputs here: gh-check inputs publishes them"
+    return 1
+  fi
+  for f in "$tmp"/*.tar; do pairs+=("$(basename "$f")=$f"); done
+  echo "publishing the private inputs to enc/inputs ($(du -ch "$tmp"/*.tar | tail -1 | cut -f1))" >&2
+  push_private enc/inputs "The private test inputs" "${pairs[@]}"
+}
+
+fetch() {
+  local run='' out='' checkout=1
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) out=$(readlink -m "$2"); shift 2 ;;
+      --no-checkout) checkout=0; shift ;;
+      -*) usage ;;
+      *) run=$1; shift ;;
+    esac
+  done
+  [ -n "$run" ] || run=$(default_run completed)
+  [ -n "$run" ] || die "no finished run of $WF"
+  [ -f "$KEY" ] || die "no age key at $KEY"
+  out=${out:-$(out_dir "$run")}
+  rm -rf -- "$out"
+  mkdir -p "$out"
+  local enc f n
+  enc=$(mktemp -d -p "$SCRATCH")
+  gh run download "$run" -R "$REPO" -p 'checks-shard-*' -D "$enc" || die "run $run has no results to download"
+  while IFS= read -r -d '' f; do
+    n=$(basename "$f" .tar.zst.age)
+    mkdir -p "$out/$n"
+    age -d -i "$KEY" "$f" | zstd -q -d | tar -xf - -C "$out/$n" || die "$(basename "$f") does not decrypt and unpack"
+  done < <(find "$enc" -name 'shard-*.tar.zst.age' -print0)
+  echo "run $run: $(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url \
+    --jq '"\(.displayTitle): \(.conclusion), \(.url)"')"
+  local shards
+  shards=$(gh run view "$run" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | startswith("Shard "))] | length')
+  local got
+  got=$(find "$out" -mindepth 1 -maxdepth 1 -name 'shard-*' | wc -l)
+  local rc=0
+  python3 -I "$here/checks.py" report "$out" || rc=1
+  if [ "$got" != "$shards" ]; then
+    echo "$TOOL: the results of $got of the $shards shards came back"
+    rc=1
+  fi
+  if [ "$checkout" = 1 ] && top=$(git rev-parse --show-toplevel 2>/dev/null); then
+    find "$top" -path "$top/.worktrees" -prune -o -path '*/node_modules' -prune -o -type d -path '*/build/test-results' \
+      -print0 | xargs -0r rm -rf --
+    local d
+    for d in "$out"/shard-*; do
+      (cd "$d" && find . -path ./fetched -prune -o -type d -path '*/build/test-results' -print0 |
+        tar --null -T - -cf - 2>/dev/null) | tar -xf - -C "$top"
+      if [ -d "$d/fetched" ]; then
+        (cd "$d/fetched" && tar -cf - .) | tar -xf - -C "$top"
+        (cd "$d/fetched" && find . -type f -printf "fetched %P\n")
+      fi
+    done
+  fi
+  echo "results: $out (shard-<n>/: reports, gradle.log, plan.txt)"
+  return $rc
+}
+
+run() {
+  local shards='' fetchp=() commit='' watch=1 out=() gradle=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --shards) shards=$2; shift 2 ;;
+      --fetch) fetchp+=("$2"); shift 2 ;;
+      --commit)
+        if [ $# -gt 1 ] && [[ $2 != -* ]]; then commit=$2; shift 2; else commit=HEAD; shift; fi ;;
+      --no-watch) watch=0; shift ;;
+      --out) out=(--out "$2"); shift 2 ;;
+      --) shift; gradle+=("$@"); break ;;
+      *) gradle+=("$1"); shift ;;
+    esac
+  done
+  [ ${#gradle[@]} -gt 0 ] || gradle=("${FULL[@]}")
+  local a
+  if [ -z "$shards" ]; then
+    shards=4
+    for a in "${gradle[@]}"; do
+      case $a in build | check | test) shards=$FULL_SHARDS ;; esac
+    done
+    for a in "${gradle[@]}"; do [ "$a" = --tests ] && shards=1; done
+  fi
+  [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
+  for a in "${gradle[@]}"; do
+    case $a in -Pfastrsc.public | -Pfastrsc.public=*) die "-Pfastrsc.public skips the tests whose inputs are missing: a check runs them all" ;; esac
+  done
+  git rev-parse --show-toplevel > /dev/null 2>&1 || die "not in a checkout"
+  inputs
+  local source args
+  if [ -n "$commit" ]; then source=$(send_branch "$commit"); else source=$(send_worktree); fi
+  args=$(python3 -I -c 'import json, sys; n = int(sys.argv[1]); print(json.dumps({"gradle": sys.argv[2:2 + n], "fetch": sys.argv[2 + n:]}))' \
+    "${#gradle[@]}" "${gradle[@]}" "${fetchp[@]}" | encrypt_text)
+  clean
+  local tag title run
+  tag=$(new_tag)
+  title="Checks $source $tag"
+  run=$(dispatch "$title" -f "source=$source" -f "args=$args" -f "shards=$shards" -f "tag=$tag")
+  echo "run $run ($title, $shards shard(s)): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+  [ "$watch" = 1 ] || return 0
+  gh run watch "$run" -R "$REPO" --interval 20 > /dev/null 2>&1 || true
+  fetch "$run" "${out[@]}"
+}
+
+times() {
+  local arg=${1:-} dir
+  if [ -z "$arg" ]; then
+    dir=$(out_dir "$(default_run completed)")
+  elif [ -d "$arg" ]; then
+    dir=$arg
+  else
+    dir=$(out_dir "$arg")
+  fi
+  [ -d "$dir" ] || die "no fetched run at $dir: gh-check fetch first"
+  local top tmp
+  top=$(git rev-parse --show-toplevel)
+  tmp=$(mktemp -d -p "$SCRATCH")
+  git -C "$top" ls-tree -r --name-only origin/main > "$tmp/paths"
+  python3 -I "$here/checks.py" times "$dir" "$top" "$tmp/paths" > "$tmp/times.tsv"
+  mv "$tmp/times.tsv" "$here/test-times.tsv"
+  echo "$here/test-times.tsv: $(grep -vc '^#' "$here/test-times.tsv") classes"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  run) run "$@" ;;
+  watch) gh run watch "${1:-$(default_run)}" -R "$REPO" --interval 20 --exit-status ;;
+  fetch) fetch "$@" ;;
+  list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  inputs) inputs "$@" ;;
+  times) times "$@" ;;
+  clean) clean ;;
+  *) usage ;;
+esac

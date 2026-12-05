@@ -44,127 +44,13 @@
 # with Actions access, git, age, xz and python3.
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-REPO=${GH_REPLAYS_REPO:-FastRSC/FastRSC}
-URL=${RECORDINGS_URL:-https://github.com/FastRSC/replay-recordings.git}
-KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
-KEYS=$(dirname "$KEY")
-CORPUS=${FASTRSC_CORPUS:-$HOME/projects/openrsc/fastrsc-corpus}
+TOOL=gh-replays
 WF=replays.yml
-KEEP_DAYS=7
-# GitHub refuses a file over 100 MB.
-MAX_FILE=$((100 * 1024 * 1024))
-SCRATCH=$(mktemp -d)
-trap 'rm -rf "$SCRATCH"' EXIT
+# shellcheck source=../gh/lib.sh
+. "$here/../gh/lib.sh"
+CORPUS=${FASTRSC_CORPUS:-$HOME/projects/openrsc/fastrsc-corpus}
 
-die() { echo "gh-replays: $*" >&2; exit 1; }
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
-
-# The run `run` last started from this checkout: kept in its git directory, so each worktree has its own.
-last_file() {
-  local g
-  if g=$(git rev-parse --absolute-git-dir 2>/dev/null); then
-    echo "$g/gh-replays-last-run"
-  else
-    echo "${XDG_STATE_HOME:-$HOME/.local/state}/gh-replays-last-run"
-  fi
-}
-
-latest() {  # latest [status]: the newest run's id, of that status if given
-  local q=(run list -R "$REPO" --workflow "$WF" -L 1 --json databaseId --jq '.[0].databaseId')
-  [ -n "${1:-}" ] && q+=(--status "$1")
-  gh "${q[@]}"
-}
-
-default_run() {  # default_run [status]: the run `run` last started from here, else the latest (of that status)
-  local f
-  f=$(last_file)
-  if [ -s "$f" ]; then cat "$f"; else latest "${1:-}"; fi
-}
-
-out_dir() {
-  local data=${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}
-  [ -d "$data" ] || data=$PWD/build
-  echo "$data/gh-replays/$1"
-}
-
-# push_private <branch> <message> <name>=<file>...: one orphan commit on <branch> of the recordings repository, each
-# file age-encrypted to <name>.age, and INDEX, plaintext, naming each one's plaintext SHA-256 and bytes
-# (tools/replays/open-recordings reads it; a <name> ending .tar is unpacked).
-push_private() {
-  local branch=$1 msg=$2
-  shift 2
-  local r
-  for r in recordings.pub age.pub; do [ -f "$KEYS/$r" ] || die "no recipients file $KEYS/$r"; done
-  local tmp
-  tmp=$(mktemp -d -p "$SCRATCH")
-  git init -q --bare "$tmp/git"
-  printf '# path\tplaintext sha256\tplaintext bytes\n' > "$tmp/INDEX"
-  : > "$tmp/tree"
-  local pair name plain oid
-  for pair in "$@"; do
-    name=${pair%%=*} plain=${pair#*=}
-    age -e -R "$KEYS/recordings.pub" -R "$KEYS/age.pub" -o "$tmp/enc" "$plain"
-    [ "$(stat -c %s "$tmp/enc")" -le "$MAX_FILE" ] || die "$name is over the 100 MB GitHub takes"
-    oid=$(git --git-dir "$tmp/git" hash-object -w "$tmp/enc")
-    printf '%s.age\t%s\t%s\n' "$name" "$(sha256sum < "$plain" | cut -d' ' -f1)" "$(stat -c %s "$plain")" >> "$tmp/INDEX"
-    printf '100644 blob %s\t%s.age\n' "$oid" "$name" >> "$tmp/tree"
-  done
-  oid=$(git --git-dir "$tmp/git" hash-object -w "$tmp/INDEX")
-  printf '100644 blob %s\tINDEX\n' "$oid" >> "$tmp/tree"
-  local tree commit
-  tree=$(git --git-dir "$tmp/git" mktree < "$tmp/tree")
-  commit=$(git --git-dir "$tmp/git" -c user.name='fastrsc replays' -c user.email=replays@fastrsc.invalid \
-    commit-tree "$tree" -m "$msg")
-  git --git-dir "$tmp/git" push -q "$URL" "+$commit:refs/heads/$branch" 2> "$tmp/err" ||
-    die "push to $branch failed: $(cat "$tmp/err")"
-}
-
-# clean: the src/ and sel/ branches whose commit is older than KEEP_DAYS, deleted. The workflow's deploy key is
-# read-only, so only a client that pushes them deletes them.
-clean() {
-  local tmp
-  tmp=$(mktemp -d -p "$SCRATCH")
-  git init -q --bare "$tmp/git"
-  if ! git --git-dir "$tmp/git" fetch -q --depth 1 --filter=tree:0 "$URL" \
-      '+refs/heads/src/*:refs/old/src/*' '+refs/heads/sel/*:refs/old/sel/*' 2>"$tmp/err"; then
-    echo "gh-replays: the old src/ and sel/ branches not cleaned: $(head -1 "$tmp/err")" >&2
-    return 0
-  fi
-  local cutoff old
-  cutoff=$(($(date +%s) - KEEP_DAYS * 86400))
-  mapfile -t old < <(git --git-dir "$tmp/git" for-each-ref --format='%(committerdate:unix) %(refname)' refs/old |
-    awk -v c="$cutoff" '$1 < c { sub("^refs/old/", "", $2); print ":refs/heads/" $2 }')
-  [ ${#old[@]} -gt 0 ] || return 0
-  if git --git-dir "$tmp/git" push -q "$URL" "${old[@]}" 2> "$tmp/err"; then
-    echo "deleted ${#old[@]} branch(es) older than $KEEP_DAYS days"
-  else
-    echo "gh-replays: the old src/ and sel/ branches not deleted: $(head -1 "$tmp/err")" >&2
-  fi
-}
-
-# send_branch <ref>: the commit's tree to src/<id>; prints the branch.
-send_branch() {
-  local ref=$1 commit name id tmp
-  commit=$(git rev-parse --verify -q "$ref^{commit}") || die "no commit $ref here"
-  if [ "$ref" = HEAD ]; then
-    name=$(git symbolic-ref --short -q HEAD || echo detached)
-    [ -z "$(git status --porcelain --untracked-files=no)" ] ||
-      echo "gh-replays: uncommitted changes are not sent: the run builds $name at ${commit:0:12}" >&2
-  else
-    name=$(git rev-parse --symbolic-full-name "$ref" 2>/dev/null || true)
-    case $name in
-      refs/heads/* | refs/tags/*) name=${name#refs/*/} ;;
-      refs/remotes/*) name=${name#refs/remotes/} ;;
-      *) name=commit ;;
-    esac
-  fi
-  name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//')
-  id=${commit:0:12}-${name:-commit}
-  tmp=$(mktemp -d -p "$SCRATCH")
-  git archive --format=tar --prefix=tree/ "$commit" | xz -T0 -6 > "$tmp/tree.tar"
-  push_private "src/$id" "Lab branch $name at $commit" "tree.tar=$tmp/tree.tar" >&2
-  echo "src/$id"
-}
 
 # selected <arg>: the arg's recordings as paths from fastrsc-corpus/ on, one a line.
 selected() {
@@ -201,20 +87,6 @@ send_selection() {
   id=$(sha256sum < "$tmp/files.txt" | cut -c1-16)
   push_private "sel/$id" "Selection of $(wc -l < "$tmp/files.txt") line(s)" "files.txt=$tmp/files.txt" >&2
   echo "sel/$id"
-}
-
-# find_run <title> <since>: the id of the dispatched run of that name created at or after <since> (epoch seconds).
-find_run() {
-  gh run list -R "$REPO" --workflow "$WF" --event workflow_dispatch -L 50 --json databaseId,displayTitle,createdAt |
-    python3 -c '
-import datetime, json, sys
-title, since = sys.argv[1], int(sys.argv[2])
-for r in sorted(json.load(sys.stdin), key=lambda r: r["createdAt"]):
-    t = datetime.datetime.fromisoformat(r["createdAt"].replace("Z", "+00:00")).timestamp()
-    if r["displayTitle"] == title and t >= since:
-        print(r["databaseId"])
-        break
-' "$1" "$2"
 }
 
 fetch() {
