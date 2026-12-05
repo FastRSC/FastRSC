@@ -76,8 +76,7 @@ public final class GameWorld {
     public long savePass;
     /**
      * An item passed between the two players: their next saves commit together, at the next pass, so a world's death
-     * leaves the hand-over done for both or for neither. A deliberate deviation (design §2, D-handovers-saved-together):
-     * upstream saves neither (GroundItemTake.java:59-101, InterfaceShopHandler.java:122-326).
+     * leaves the hand-over done for both or for neither. A deliberate deviation (design §2, D-handovers-saved-together).
      */
     public java.util.function.BiConsumer<fastrsc.server.model.player.Player, fastrsc.server.model.player.Player> link = (a, b) -> {};
 
@@ -121,8 +120,7 @@ public final class GameWorld {
     /**
      * {@code taker} holds what the character {@code giver} gave: the store keeps a row of it with {@code taker}'s next
      * save, in that save's transaction, so the row is stored exactly when the gain is.
-     * A deliberate deviation (design §2, D-handover-rows): upstream keeps a row of a trade alone, written apart from
-     * either save (TradeLog.java:21-51).
+     * A deliberate deviation (design §2, D-handover-rows).
      */
     public void handedOver(long giver, fastrsc.server.model.player.Player taker, int item, boolean noted, long amount, String cause,
             long pair) {
@@ -200,12 +198,9 @@ public final class GameWorld {
     public java.util.function.ToIntFunction<fastrsc.server.model.player.Player> ownedScripts = p -> 0;
 
     /**
-     * The player freed, as upstream's {@code setBusy(false)}, unless it owns more scripts than {@code callers}, the
-     * scripts the freeing belongs to: two scripts can start in one tick, both past the busy test before either sets it
-     * (ItemActionHandler.java:78, NpcTalkTo.java:28, :44, ScriptContext.java:397-409), and upstream's free of one, a
-     * menu's cancel (Player.java:2671-2677), a script's own or a timed refusal's, leaves the other open to a talk, walk
-     * or logout that cuts it short, a reward given and not yet recorded (LegendsQuestSirRadimusErkle.java:217-234). It
-     * stays busy until that script ends, which frees it. A deliberate deviation (design §2, D-menu-cancel-keeps-busy).
+     * The player freed, unless it owns more scripts than {@code callers}, the scripts the freeing belongs to: two scripts
+     * can start in one tick, both past the busy test before either sets it, and the player stays busy until the other
+     * ends, which frees it. A deliberate deviation (design §2, D-menu-cancel-keeps-busy).
      */
     public void free(fastrsc.server.model.player.Player p, int callers) {
         if (ownedScripts.applyAsInt(p) <= callers) {

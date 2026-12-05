@@ -27,13 +27,12 @@ import java.util.stream.Stream;
  * ({@code innodb_flush_log_at_trx_commit=1}) among them. The buffer pool is set to {@code bufferPool}, which upstream's
  * deployment leaves at the default 128 MB.
  *
- * <p>The binaries are unpacked once under {@code ~/projects/openrsc/fastrsc-data/mariadb}, beside and under the
- * same lock as the backbone tests' copy.
+ * <p>The binaries are unpacked once under {@code $FASTRSC_DATA/mariadb}, beside and under the same lock as the backbone
+ * tests' copy; with no FASTRSC_DATA, in the server's own directory.
  */
 final class MariadbServer implements AutoCloseable {
 
     static final String USER = "root";
-    private static final Path ROOT = Path.of(System.getProperty("user.home"), "projects/openrsc/fastrsc-data/mariadb");
     private static final String VERSION = "11.4.5";
 
     private final DB db;
@@ -49,8 +48,10 @@ final class MariadbServer implements AutoCloseable {
     }
 
     static MariadbServer start(Path dir, int port, String bufferPool) throws IOException, ManagedProcessException {
-        Files.createDirectories(ROOT);
-        Path base = ROOT.resolve("base-" + VERSION);
+        String volume = System.getenv("FASTRSC_DATA");
+        Path root = volume == null || volume.isEmpty() ? dir.resolve("mariadb-binaries") : Path.of(volume, "mariadb");
+        Files.createDirectories(root);
+        Path base = root.resolve("base-" + VERSION);
         Path data = dir.resolve("mariadb-data");
         Path tmp = dir.resolve("mariadb-tmp");
         Files.createDirectories(tmp);
@@ -73,7 +74,7 @@ final class MariadbServer implements AutoCloseable {
                 .addArg("--innodb-buffer-pool-size=" + bufferPool)
                 .addArg("--max-connections=64");
         DB db;
-        try (FileChannel lock = FileChannel.open(ROOT.resolve("unpack.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+        try (FileChannel lock = FileChannel.open(root.resolve("unpack.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
             FileLock held = lock.lock();
             try {
                 b.setUnpackingFromClasspath(!Files.isExecutable(base.resolve("bin/mariadbd")));

@@ -469,9 +469,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             // The players whose logout this pass takes, in the batch's order. Each leaves the world at this pass, as the
             // reference removes each at its save in the pass (LoginExecutor.java:111-128 at the reference,
             // PlayerSaveRequest.java:43-46, :60-68), its final row taken as it leaves, whatever then becomes of the save:
-            // nothing of it runs, is seen or changes after the row (docs/item-integrity.md §15). Upstream's live login
-            // thread removes it only once its save succeeds, keeping it in the world while the save fails
-            // (PlayerSaveRequest.java:51-57), a deliberate deviation (design §2, D-logout-leaves-at-its-pass).
+            // nothing of it runs, is seen or changes after the row (docs/item-integrity.md §15),
+            // a deliberate deviation (design §2, D-logout-leaves-at-its-pass).
             List<Player> leave = new ArrayList<>();
             java.util.Set<Player> finalIn = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (Save sv : batch) {
@@ -485,8 +484,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             holdUnready(batch);
             List<CharacterRow> built = buildRows(batch);
             // Saves asked for together (a trade's, a duel's) commit in one
-            // transaction, a deliberate deviation (design §2, D-joint-saves): upstream writes each player's in a
-            // transaction of its own (PlayerService.java:82-108), so a crash between two leaves a trade half saved.
+            // transaction, a deliberate deviation (design §2, D-joint-saves).
             // Every joint of the pass goes as one group: one transaction, each lane asked of once; past
             // MOST_CHARACTERS_A_GROUP characters the pass splits by joint (docs/item-integrity.md §14.3). Each save names
             // its joint within the group, so an outage leaves each joint's members to be written together, not the pass's.
@@ -1149,10 +1147,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             return;
         }
         if (e != null) {
-            // Asked again after a pause for as long as it fails, a deliberate deviation (design §2, D-failed-save-retried):
-            // upstream's catch clears the flags and writes nothing more until the next autosave
-            // (PlayerSaveRequest.java:51-57), and after three failures lets a logout through unsaved
-            // (PlayerService.java:86, :115). Saving stays set meanwhile, so no other save is queued for the player.
+            // Asked again after a pause for as long as it fails, a deliberate deviation (design §2, D-failed-save-retried).
+            // Saving stays set meanwhile, so no other save is queued for the player.
             failed(sv, cause(e));
             return;
         }
@@ -1584,11 +1580,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      *   <li>Online is the account's session held by a world that is up, or its player on this world, where upstream asks
      *       the world list for the slot numbered as the account's database id (:112, World.java:263-265): a
      *       deliberate deviation (design §2, U153).</li>
-     *   <li>The guess is counted under the connection's host, not "/host:port", and a host past
+     *   <li>The guess is counted under the connection's host, and a host past
      *       {@code max_password_guesses_per_five_minutes} is answered 0 and closed before anything is read, as its
-     *       logins are refused (LoginRequest.java:208-210): a deliberate deviation (design §2, U252).</li>
-     *   <li>The server log holds no password hash, where upstream's success line holds both: a
-     *       deliberate deviation (design §2, U113).</li>
+     *       logins are refused: a deliberate deviation (design §2, U252).</li>
+     *   <li>The server log holds no password hash: a deliberate deviation (design §2, U113).</li>
      * </ul>
      * The client shows 0 as "Sorry, recovery failed. You may try again in 1 hour" and 1 as "Your pass has been reset"
      * (Client_Base mudclient.java:12756-12785). With {@code account_recovery} off password recovery is off, a
@@ -2021,8 +2016,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * on ({@code bcrypt-salt}, the player's hash; reference LoginExecutorProcess.java:37-42) off the game thread live,
      * and written, the old one kept as the previous of the recovery questions, the previous as the earlier (:95-103), and
      * its security change row written. A failure in the store sends nothing, as upstream's catch logs it. Both the check
-     * and the hash take the account's legacy salt (PasswordChangeRequest.java:75, :92). The row holds no hash, where
-     * upstream's holds both, "From: <old hash>, To: <new hash>" (:105-106): a deliberate deviation (design §2, U113).
+     * and the hash take the account's legacy salt (PasswordChangeRequest.java:75, :92). The row holds no hash,
+     * a deliberate deviation (design §2, U113).
      * With {@code account_recovery} off no questions are kept, so neither are the passwords before, and no row is
      * written: a deliberate deviation (design §2, D-security-details-unkept).
      */
@@ -2368,9 +2363,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
-     * A save asked for. {@code linked}: asked for by a hand-over's link alone, a save upstream does not make, which writes
-     * the row and does nothing else upstream's save does to the player,
-     * a deliberate deviation (design §2, D-handovers-saved-together).
+     * A save asked for. {@code linked}: asked for by a hand-over's link alone, which writes the row and does nothing
+     * else to the player, a deliberate deviation (design §2, D-handovers-saved-together).
      */
     private record Save(Player player, boolean logout, long arrival, boolean periodic, boolean linked) {}
 
@@ -2404,8 +2398,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         return rowOf(p, upstreams, p.inventory, p.bank);
     }
 
-    // The row is built here, on the game thread, a deliberate deviation (design §2, U20): upstream's save reads the
-    // live player on the login thread (PlayerSaveRequest.java:43, PlayerService.java:88-101).
+    // The row is built here, on the game thread, a deliberate deviation (design §2, U20).
     private CharacterRow rowOf(Player p, boolean upstreams, List<fastrsc.server.model.player.Item> inventory,
             List<fastrsc.server.model.player.Item> bankItems) {
         // PlayerService.savePlayerCache (PlayerService.java:431-434): the OpenPK points, then the spell timer, into the cache
@@ -3095,8 +3088,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         if (closes) {
             s.connection.close();
         }
-        // A refusal carries no row, so nothing loads where its translated code counts as a success, a
-        // deliberate deviation (design §2, U3): upstream loads the account and starts its events (LoginRequest.java:138-140).
+        // A refusal carries no row, so nothing loads where its translated code counts as a success,
+        // a deliberate deviation (design §2, U3).
         if (!loads || row == null) {
             refused(r, response, unloadable != null ? read : row);
             if (unloadable instanceof UnsupportedOperationException u) {
@@ -3850,10 +3843,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * host's password guesses, its ban, a client to update, a full world, a name taken, a player of the name in the
      * world, the host's players against the world's limit as {@code ::setmaxplayersperip} leaves it (:264), a name not
      * allowed, the registrations from the host in the last hour, then the account.
-     * The account's own ban (:268-276) is never met, a name with an account being taken already (:255). Upstream tests no
-     * length of name or password here, so a name's hash of 0 makes an account with no name and a blank password one
-     * with none; both are refused UNSUCCESSFUL before any test, a
-     * deliberate deviation (design §2, U163).
+     * The account's own ban (:268-276) is never met, a name with an account being taken already (:255). A name whose
+     * hash is 0 and a blank password are refused UNSUCCESSFUL before any test,
+     * a deliberate deviation (design §2, U163).
      */
     private void registerAuthentic(AuthenticRegisterRequest r, Runnable done) {
         if (!config.custom().wantPacketRegister()) {

@@ -46,8 +46,8 @@ class StackLimitTest {
     }
 
     /**
-     * Upstream drops the rest and leaves the first stack as it was (Inventory.java:201-211), so the 100 that would
-     * have filled it are lost: a deliberate deviation (design §2, U164) fills it.
+     * With no slot for a second stack the first is filled and the rest drops at the player's feet:
+     * a deliberate deviation (design §2, U164).
      */
     @Test
     void withNoSlotForASecondStackTheFirstIsFilledAndTheRestDrops() throws Exception {
@@ -70,8 +70,7 @@ class StackLimitTest {
     }
 
     /**
-     * Upstream makes the second stack without the note (Inventory.java:199), an unstackable item with an amount:
-     * a deliberate deviation (design §2, U164) keeps it noted, in a slot and on the ground.
+     * The rest of a noted stack stays noted, in a slot and on the ground: a deliberate deviation (design §2, U164).
      */
     @Test
     void theRestOfANotedStackStaysNoted() throws Exception {

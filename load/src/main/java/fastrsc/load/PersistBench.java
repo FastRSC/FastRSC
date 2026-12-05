@@ -174,7 +174,7 @@ final class PersistBench {
                 throw new IllegalStateException("port " + p + " is held by pid " + holder);
             }
         }
-        Path scratch = Path.of(opts.getOrDefault("scratch", System.getProperty("user.home") + "/projects/openrsc/fastrsc-data/scratch/load-persist/db"))
+        Path scratch = Dirs.of(opts, "scratch", "FASTRSC_DATA", "scratch/load-persist/db")
                 .resolve(out.getFileName().toString());
         Files.createDirectories(scratch);
         if (kind.equals("reference")) {

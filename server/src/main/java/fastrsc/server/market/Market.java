@@ -20,18 +20,15 @@ import java.util.function.Supplier;
  * Upstream's auction house ({@code content/market/Market.java} and its tasks), on a world with
  * {@code spawn_auction_npcs}, sharing its realm's house with every other world of the realm (docs/auction-house.md).
  * Packets and plugins queue tasks; the pass runs them between ticks on the game thread, before the pre-login pass and
- * the login executor (reference Server.java:940-947). Upstream's live thread runs the same pass every 50 ms of wall
- * clock; between ticks is one schedule of it. The pass draws nothing; its dispatch context would be
- * ({@code tick:market}, world). Upstream's thread tests and takes a buyer's coins off the game thread
- * (BuyMarketItemTask.java:55-77), so the coins can go between the two; here nothing comes between, a
- * deliberate deviation (design §2, U10).
+ * the login executor (reference Server.java:940-947). The pass draws nothing; its dispatch context would be
+ * ({@code tick:market}, world). A buyer's coins are tested and taken on the game thread with nothing between,
+ * a deliberate deviation (design §2, U10).
  *
  * <p>Each task that moves items asks the store for one transaction of the rows and the player's character as it stands
- * after the task, a deliberate deviation (design §2, D-auction-operations): upstream writes each row as a statement of
- * its own and saves the player apart. The player changes only once it has committed; what it pays is held aside
- * ({@link Escrow}) until then. Where the game thread waits for the store (lockstep, test mode) the answer is there before
- * the task goes on, so its bytes are upstream's; live, it comes at a later drain, a
- * deliberate deviation (design §2, D-auction-live).
+ * after the task, a deliberate deviation (design §2, D-auction-operations). The player changes only once it has
+ * committed; what it pays is held aside ({@link Escrow}) until then. Where the game thread waits for the store
+ * (lockstep, test mode) the answer is there before the task goes on, so its bytes are upstream's; live, it comes at a
+ * later drain, a deliberate deviation (design §2, D-auction-live).
  *
  * <p>Other worlds' operations reach this one's tables over the bus at its tick boundaries, and an operation decided on
  * rows another world has since changed is refused and decided once more on them, a
@@ -160,8 +157,7 @@ public final class Market {
 
     /**
      * {@code ActionSender.sendOpenAuctionHouse} (ActionSender.java:2295-2297) queues this. A player already waiting for
-     * one in this pass gets the one: upstream sends the whole house once for each queued (Market.java:124-129), a purchase's,
-     * a sale's and a cancel's besides the window's own refresh. A deliberate deviation (design §2, D-auction-bounds).
+     * one in this pass gets the one, a deliberate deviation (design §2, D-auction-bounds).
      */
     public void addRequestOpenAuctionHouseTask(Player p) {
         if (!refreshRequests.contains(p)) {
@@ -666,8 +662,7 @@ public final class Market {
     private void checkAndRemoveExpiredItems() {
         for (Listing l : List.copyOf(auctionItems)) {
             if (l.hasExpired(world.wallTime())) {
-                // The claim is what is left, a deliberate deviation (design §2, U168): upstream's is the amount first
-                // listed (Market.java:82-83), more than is left once any was sold.
+                // The claim is what is left, a deliberate deviation (design §2, U168).
                 AuctionStore.Op op = new AuctionStore.Remove(nextKey(), l.auctionId, "Expired", world.wallTime() / 1000);
                 handoff.then(store.auction(op, List.of()).answer(), (answer, failure) -> {
                     if (answer == null) {
@@ -692,9 +687,8 @@ public final class Market {
     // ---- the tasks ----
 
     /**
-     * Whether the player is in a trade or a duel, whose offer an auction house action could take from under it, so
-     * the trade's end removes the other side's whole offer and gives nothing back (PlayerTradeHandler.java:375-415):
-     * refused, a deliberate deviation (design §2, U170). Upstream takes the action (InterfaceOptionHandler.java:259-354).
+     * Whether the player is in a trade or a duel, in which an auction house action is refused,
+     * a deliberate deviation (design §2, U170).
      */
     public static boolean trading(Player p) {
         return p.trade.active || p.duel.active;
@@ -873,7 +867,7 @@ public final class Market {
         }
         if (owner.databaseId != item.seller) {
             // An admin's cancel of another's listing is a moderator's delete: the items to the seller's claims, behind
-            // staff_auction_delete. Upstream gives them to the admin (CancelMarketItemTask.java:38, :44-56). A deliberate deviation (design §2, D-auction-staff-cancel).
+            // staff_auction_delete, a deliberate deviation (design §2, D-auction-staff-cancel).
             moderatorDelete(owner, auctionId);
             return;
         }
@@ -955,9 +949,8 @@ public final class Market {
         if (countAny(owner, newItem.catalogId) < newItem.amount) {
             return;
         }
-        // With auction_max_listings set, a seller's listings at once are bounded: every one is in each open of the house,
-        // sent whole to whoever opens it (OpenMarketTask.java:19-42), and upstream takes any number
-        // (NewMarketItemTask.java:35-131). A deliberate deviation (design §2, D-auction-bounds).
+        // With auction_max_listings set, a seller's listings at once are bounded,
+        // a deliberate deviation (design §2, D-auction-bounds).
         if (maxListings > 0 && tables.listedBy((int) owner.databaseId) >= maxListings) {
             box(owner, "@red@[Auction House - Error] % @whi@ You can have at most " + maxListings + " items listed at once.");
             return;
@@ -972,8 +965,7 @@ public final class Market {
             return;
         }
         // The inventory's items of the id, noted or not, in order, until the amount is met; the last may be
-        // part of a stack (NewMarketItemTask.java:83-103). The sum is a long, a deliberate deviation (design §2, U172):
-        // upstream's int wraps past two stacks' worth and takes more than it lists.
+        // part of a stack (NewMarketItemTask.java:83-103). The sum is a long, a deliberate deviation (design §2, U172).
         List<Item> toAuction = new ArrayList<>();
         List<Integer> amounts = new ArrayList<>();
         long total = 0;
@@ -1024,8 +1016,7 @@ public final class Market {
             save.accept(owner);
             addRequestOpenAuctionHouseTask(owner);
         };
-        // Each item back as it was taken, a deliberate deviation (design §2, U169): upstream adds new ones, a stackable
-        // one at a time, the rest as one unnoted item of the whole amount (NewMarketItemTask.java:118-127).
+        // Each item back as it was taken, a deliberate deviation (design §2, U169).
         e.failed = () -> {
             giveBack(owner, e);
             box(owner, "@red@[Auction House - Error] % @whi@ Failed to add item to Auction. % Item(s) have been returned to your inventory.");
@@ -1057,8 +1048,7 @@ public final class Market {
 
     /**
      * {@code PlayerCollectItemsTask.doTask} (PlayerCollectItemsTask.java:27-58). The bank is saved with the claims marked
-     * claimed, a deliberate deviation (design §2, D-auction-operations): upstream marks the rows and leaves the bank to
-     * the autosave (:46-53), so a crash between loses the items.
+     * claimed, a deliberate deviation (design §2, D-auction-operations).
      */
     private void collect(Player p, boolean again) {
         List<AuctionStore.Claim> list = tables.collectibleItems((int) p.databaseId);

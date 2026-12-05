@@ -102,8 +102,7 @@ public final class Inventory {
     /**
      * A change to this pack by a script, or an event a script made, that acts for another player is a hand-over between
      * the two: their saves commit together (docs/item-integrity.md §14),
-     * a deliberate deviation (design §2, D-handovers-saved-together). Upstream saves neither (GnomeBall.java:52-75,
-     * ChristmasCracker.java:55-99).
+     * a deliberate deviation (design §2, D-handovers-saved-together).
      */
     private void handOver() {
         fastrsc.server.model.player.Player acting = fastrsc.content.runtime.Script.acting();

@@ -460,7 +460,7 @@ public final class WorldDatabase extends GameDatabase {
      * <p>Each address as the worlds write it ({@code ClientAddresses.canonical}); one that relates no one
      * ({@code ClientAddresses.relatable}: 0.0.0.0, none, one that does not read, and under {@code public_clients_only} any
      * not public) is answered as 127.0.0.1, so the commands' own tests (SuperModerator.java:287-309, :355-376) take the
-     * other address for it, and call a character with neither webclient-only, in upstream's words:
+     * other address for it, and call a character with neither webclient-only:
      * a deliberate deviation (design §2, D-related-addresses).
      */
     @Override
@@ -500,9 +500,8 @@ public final class WorldDatabase extends GameDatabase {
 
     /**
      * MySqlGameDatabase.java:2394-2435, MySqlQueries.java:176-178: every character whose login or creation IP is one of the
-     * two, by id; each mute's end where one is stored, else 0. The SQL pool's work reads the store. Upstream's
-     * {@code LIKE '%ip%'} also takes every address holding the text (1.2.3.4 takes 11.2.3.45); here the address alone, as
-     * the worlds write it, an IPv6 one by its /64, and an address that relates no one
+     * two, by id; each mute's end where one is stored, else 0. The SQL pool's work reads the store. An address matches
+     * itself alone, as the worlds write it, an IPv6 one by its /64, and an address that relates no one
      * ({@code ClientAddresses.relatable}) is matched against nothing: a deliberate deviation (design §2, D-related-addresses).
      */
     @Override

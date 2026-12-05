@@ -144,7 +144,7 @@ class StoreTest {
     /**
      * The security changes: each row loads back with its event, wall seconds, IP and message, oldest first, under its
      * account and the world that wrote it; and no column of the table holds a password, a hash or an answer, a
-     * deliberate deviation (design §2, U113): upstream's message is the old and new hashes (PasswordChangeRequest.java:105-106).
+     * deliberate deviation (design §2, U113).
      */
     @Test
     void the_security_changes_hold_no_hash_or_answer() throws Exception {

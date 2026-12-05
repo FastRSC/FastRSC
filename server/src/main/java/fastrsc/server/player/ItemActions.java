@@ -202,9 +202,7 @@ final class ItemActions {
             walkToAction.finishExecution();
             p.walkToAction = null;
         }
-        // A note's option is refused as a use of a note is (ItemUseOnItem.java:42-45), where upstream hands it to the
-        // plugins (ItemActionHandler.java:93), a deliberate deviation (design §2, D-noted-inventory-option). The slot's
-        // own item is read: an amount above 1 makes the item handed on un-noted (ItemActionHandler.java:61).
+        // A note's option is refused as a use of a note is, a deliberate deviation (design §2, D-noted-inventory-option).
         if (tempitem.noted) {
             Items.message(p, "Nothing interesting happens");
             return;

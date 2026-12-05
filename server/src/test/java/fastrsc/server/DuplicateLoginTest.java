@@ -30,9 +30,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Two logins of one account sent together, on a live world over real sockets: both reach one login pass, the first
  * answered and its join held for the next tick while the second is validated. The second is refused already logged in
- * (4) and its connection closed, nothing loaded for it (a deliberate deviation (design §2, U1): upstream answers both and drops
- * the second at its join, World.java:672-673); the first plays. Once it has logged out, the next pair does the same.
- * Needs {@code -Dfastrsc.dataRoot=<a data root>}.
+ * (4) and its connection closed, nothing loaded for it (a deliberate deviation (design §2, U1)); the first plays. Once
+ * it has logged out, the next pair does the same. Needs {@code -Dfastrsc.dataRoot=<a data root>}.
  */
 class DuplicateLoginTest {
 

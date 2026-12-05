@@ -14,10 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A member of a party whose leader shares loot is shared an item only while its owner is online and in the party, as
- * upstream's own fix {@code dc246fad1} has it: a deliberate deviation (design §2, U160). At {@code 273e630b6} such a
- * member is given every ground item (GroundItem.java:107-117), so another player's drop shows from its first tick and
- * is taken in its owner's private minute. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * A member of a party whose leader shares loot is shared an item only while its owner is online and in the party:
+ * a deliberate deviation (design §2, U160). On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LootShareLiveTest {
 

@@ -498,8 +498,8 @@ class SocketTransportTest {
     /**
      * A peer that reads only once a backlog has built: what the kernel would not take waits in order behind the frame the
      * writer has in hand, so every byte arrives whole and in the order handed over, plain and lent alike, each lent
-     * buffer given back once written, and the close after it: a logout's confirm reaches a client that was behind, where
-     * upstream's hold never writes it, a deliberate deviation (design §2, U7).
+     * buffer given back once written, and the close after it: a logout's confirm reaches a client that was behind,
+     * a deliberate deviation (design §2, U7).
      */
     @Test
     void a_peer_that_reads_late_gets_every_byte_in_the_order_handed_over() throws Exception {

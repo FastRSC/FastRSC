@@ -232,7 +232,7 @@ class ImporterTest {
     }
 
     /**
-     * With the realm mapped, the user's rules hold: a ban and a mute are ignored, a staff account comes over as a
+     * With the realm mapped, the design's rules (§9) hold: a ban and a mute are ignored, a staff account comes over as a
      * player, auction rows go to the realm's auction house, and an old name that is held, or reserved ("Old Admin": "admin" set apart),
      * with no other chosen refuses at "name".
      */
@@ -342,7 +342,7 @@ class ImporterTest {
     }
 
     /**
-     * The user's rule (2026-11-15): a Coleslaw character's auction house comes over into its realm's. The listing still on
+     * Design §9: a Coleslaw character's auction house comes over into its realm's. The listing still on
      * sale is the new character's, with its amount, what is left of it, its price, buyers and time; the uncollected sale's
      * coins and a cancelled listing's items are its claims to collect. What was sold out, cancelled or collected stays with
      * the source's rows, kept aside, and nothing reaches the bank. The realm's worlds load them as their own, and an import
@@ -678,7 +678,7 @@ class ImporterTest {
                 shown.toString(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    /** The realm map is the deployment config's: the example file is the user's deployment. */
+    /** The realm map is the deployment config's: the example file is this project's deployment. */
     @Test
     void the_realm_map_is_configuration() throws Exception {
         fastrsc.backbone.DeploymentConfig config = fastrsc.backbone.DeploymentConfig.read(Path.of("deployment.example.properties"));

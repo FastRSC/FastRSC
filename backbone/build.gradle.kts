@@ -1,3 +1,4 @@
+import fastrsc.gradle.LabPaths
 import fastrsc.gradle.TestInputs
 
 plugins {
@@ -47,10 +48,10 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing"))
 }
 
-// On the data volume beside the checkouts where there is one (~/projects/openrsc/fastrsc-data), else in the build.
-val dataVolume = file(System.getProperty("user.home") + "/projects/openrsc/fastrsc-data")
+// In the data directory FASTRSC_DATA names (buildSrc's LabPaths) where there is one, else in the build.
+val dataVolume = LabPaths.get(project, "FASTRSC_DATA")?.let { file(it) }
 val mariadbDir = providers.gradleProperty("backbone.mariadbDir")
-    .orElse((if (dataVolume.isDirectory) dataVolume.resolve("mariadb") else layout.buildDirectory.dir("mariadb").get().asFile).path)
+    .orElse((if (dataVolume?.isDirectory == true) dataVolume.resolve("mariadb") else layout.buildDirectory.dir("mariadb").get().asFile).path)
 
 // The load generator's class path, for the soak's crowd (fastrsc.load.Crowd).
 val crowd: Configuration by configurations.creating {

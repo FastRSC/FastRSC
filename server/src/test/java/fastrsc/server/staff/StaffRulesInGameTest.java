@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The staff commands that ask the website's capability in place of their plugin's rank test: with no {@code staff_rules}
- * row each runs for exactly the groups its plugin's test lets through upstream, and a row moves it,
+ * row each runs for exactly the groups its plugin's own test lets through, and a row moves it,
  * a deliberate deviation (design §2, D-staff-rules-in-game).
  */
 class StaffRulesInGameTest {

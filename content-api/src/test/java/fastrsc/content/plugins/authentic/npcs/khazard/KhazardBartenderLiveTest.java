@@ -11,10 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The Khazard bartender's beer costs a coin, which upstream takes after giving the beer and without looking
- * (KhazardBartender.java:26-28): a player with no coins drinks for nothing, as often as asked. Here no beer comes
- * without the coin, a deliberate deviation (design §2, U179). On a live Uranium world over sockets; needs
- * {@code -Dfastrsc.dataRoot}.
+ * The Khazard bartender's beer costs a coin: no beer comes without the coin, a deliberate deviation (design §2, U179).
+ * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class KhazardBartenderLiveTest {
 

@@ -25,7 +25,7 @@ public final class Dump {
     private Dump() {}
 
     public static void main(String[] args) throws IOException {
-        Path upstream = Path.of(args.length > 2 ? args[2] : System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream");
+        Path upstream = Path.of(Dirs.of(args.length > 2 ? args[2] : null, "OPENRSC_UPSTREAM", "upstream's checkout as the third argument"));
         Defs defs = Defs.read(upstream);
         Layouts.stackable(defs::isStackable);
         Path dir = Recordings.ID.matcher(args[0]).matches()

@@ -12,7 +12,8 @@
 # gh-replays run --branch, then compare-verdicts.py on the two report.txt.
 set -uo pipefail
 W=$1; N=$2; shift 2
-FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
+. "$(dirname "$(readlink -f "$0")")/../lab-env.sh"
+[ -n "${FCOV:-}" ] || { need_var FASTRSC_DATA; FCOV=$(readlink -f "$FASTRSC_DATA")/scratch/fcov; }
 T=$(cd "$(dirname "$0")" && pwd)
 cd "$W" || exit 2
 [ -z "$(git status --porcelain --untracked-files=no -- server net prelogin world content-api content backbone)" ] ||

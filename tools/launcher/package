@@ -8,7 +8,7 @@
 #
 #   $JAR    the launcher's jar (launcher/build/libs/fastrsc-launcher.jar, from `./gradlew :launcher:jar`)
 #   $OUT    where the packages go (launcher/build/dist)
-#   $CACHE  where the downloads are kept ($FASTRSC_DATA/launcher-jdks; $FASTRSC_DATA is ~/projects/openrsc/fastrsc-data)
+#   $CACHE  where the downloads are kept ($FASTRSC_DATA/launcher-jdks, else launcher/build/jdks)
 #
 # Each target gets, in $OUT:
 #   runtime-<target>.zip                  the runtime the release ships for the clients: its java at bin/java
@@ -26,8 +26,8 @@ set -euo pipefail
 export JAVA_TOOL_OPTIONS=
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-FASTRSC_DATA=${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}
-CACHE=${CACHE:-$FASTRSC_DATA/launcher-jdks}
+. "$ROOT/tools/lab-env.sh"
+if [ -n "${FASTRSC_DATA:-}" ]; then CACHE=${CACHE:-$FASTRSC_DATA/launcher-jdks}; else CACHE=${CACHE:-$ROOT/launcher/build/jdks}; fi
 OUT=${OUT:-$ROOT/launcher/build/dist}
 JAR=${JAR:-$ROOT/launcher/build/libs/fastrsc-launcher.jar}
 NAME=FastRSC

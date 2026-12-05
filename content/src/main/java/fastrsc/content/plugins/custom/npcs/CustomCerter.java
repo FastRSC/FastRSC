@@ -226,7 +226,7 @@ public class CustomCerter implements TalkNpcTrigger {
 
 			int uncertItemAmount = certsHeld * 5;
 
-			// Certificates whose items the bank cannot take stay in the pack, with the authentic certers' line (Certer.java:244), a deliberate deviation (design §2, U173): upstream takes them, then its bank's add refuses the items (CustomCerter.java:228-229, Bank.java:76-78).
+			// Certificates whose items the bank cannot take stay in the pack, with the authentic certers' line (Certer.java:244), a deliberate deviation (design §2, U173).
 			if (!player.getBank().canHold(new Item(uncertItem, uncertItemAmount))) {
 				mes(script, "Your bank seems to be too full to exchange certificates into it at this time.");
 				return;

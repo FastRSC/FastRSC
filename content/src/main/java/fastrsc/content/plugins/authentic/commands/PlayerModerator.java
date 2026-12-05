@@ -662,7 +662,7 @@ public final class PlayerModerator implements CommandTrigger {
 						continue;
 					}
 					// Never action a staff account of the issuer's rank or above (a lower group_id is a higher rank).
-					// Upstream skips only a higher rank (PlayerModerator.java:560); equal is skipped as ::mute refuses it (PlayerModerator.java:409-412): a deliberate deviation (design §2, D-staff-rank-checks).
+					// Equal rank is skipped as ::mute refuses it: a deliberate deviation (design §2, D-staff-rank-checks).
 					if (fastrsc.server.staff.SanctionReach.protects(player.getGroupID(), lp.group_id)) {
 						skippedStaffUsernames.add(lp.username);
 						continue;
@@ -723,7 +723,7 @@ public final class PlayerModerator implements CommandTrigger {
 							if (minutes == 0 ? existing == null : existing != null && isRestrictionRedundant(existing, muteExpireTimestamp, now, false)) {
 								skippedUsernames.add(username);
 							} else {
-								// No rank test but the loop's, as upstream's mute of a linked account has none (:560-563).
+								// No rank test but the loop's.
 								muteElsewhere(player, username, minutes, shadowMute, reason, muteType, null);
 								affectedUsernames.add(username);
 							}

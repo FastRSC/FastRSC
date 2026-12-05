@@ -1,7 +1,9 @@
 # A summary line per stream run: python3 parse.py [runs-*.txt ...], by default the scratch directory's (run.sh's SCRATCH).
 import glob, os, re, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import lab_env  # noqa: E402
 runs = {}
-scratch = os.environ.get('SCRATCH', os.environ.get('FASTRSC_DATA', os.path.expanduser('~/projects/openrsc/fastrsc-data')) + '/scratch/schema')
+scratch = os.environ.get('SCRATCH') or (sys.argv[1:] and '.') or lab_env.need('FASTRSC_DATA') + '/scratch/schema'
 for f in sys.argv[1:] or sorted(glob.glob(scratch + '/runs-*.txt')):
     cur = None
     for line in open(f):

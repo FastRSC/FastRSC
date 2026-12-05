@@ -26,8 +26,7 @@ import java.util.Optional;
  * @param cacheFiles {@code sleepword_cache_files}: the most files the cache holds, 1 or more, 100,000 unless set
  * @param intervalTicks {@code sleepword_interval_ticks}: the fewest ticks between two words a sleeping player is sent for
  *     "-null-" or a wrong answer, {@value #INTERVAL_TICKS} unless set, 0 for none; and never a second such word waiting.
- *     Upstream sends one for every such answer, at once on a world without fatigue (SleepHandler.java:25-36, :102-109). A
- *     deliberate deviation (design §2, D-sleepword-rate), so not upstream's when unset
+ *     A deliberate deviation (design §2, D-sleepword-rate), unset too
  */
 public record SleepwordSettings(Optional<String> customStrategy, Optional<String> authenticStrategy, Optional<String> words,
         boolean checkGenerated, Optional<String> cache, int cacheVariants, int cacheFiles, int intervalTicks) {

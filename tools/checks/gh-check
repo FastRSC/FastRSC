@@ -1,9 +1,9 @@
 #!/bin/bash
 # gh-check: a lab branch's Gradle build and tests on GitHub's runners (.github/workflows/checks.yml), from its checkout.
-# Strict: every input the tests read is there (tools/checks/inputs.tsv), so nothing skips.
+# Strict: every input the tests read is there (the inputs table, ops/inputs.tsv), so nothing skips.
 #
-#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--no-watch] [--out DIR] [--no-checkout]
-#                [--] [GRADLE ARGS...]
+#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--conclusion tests] [--snapshot]
+#                [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
 #       and the arguments encrypted in the run's input; starts the run on main, waits for it (unless --no-watch) and
@@ -16,6 +16,11 @@
 #                    checkout at its path.
 #       --coverage   every test task under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts): each shard's
 #                    .exec files come back in shard-<n>/fcov/, <project>-<task>.exec (tools/fcov/tests.sh merges them).
+#       --conclusion tests  the run fails when a shard's Gradle failed (a failed build or test), not only when its
+#                    machinery did, so it shows red on GitHub; its name has `tests` among its options.
+#       --snapshot   the check of a published snapshot's lab commit (publish-fastrsc ship, with --commit): named
+#                    `Checks · snapshot · <sha7> · <tag>`, concluding on the tests, in the workflow's one concurrency
+#                    group for snapshots, where a newer one replaces one still waiting.
 #       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
 #       cleans as `clean` does.
@@ -32,10 +37,10 @@
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
-#       The private inputs (inputs.tsv's `private` rows, at their default paths under the home directory) as
+#       The private inputs (the inputs table's `private` rows, at their default paths under the home directory) as
 #       deterministic tars, pushed encrypted to enc/inputs of the private repository when they differ from what is there
 #       (by INDEX's SHA-256). --check only says whether they differ, exiting 1 when they do. Fails when a default path of
-#       buildSrc's TestInputs is not in inputs.tsv.
+#       ops/test-inputs.properties (buildSrc's TestInputs' defaults) is not in the inputs table.
 #   gh-check times [RUN|DIR]
 #       Rewrites tools/checks/test-times.tsv, the class weights shard.init.gradle deals by, from a fetched full run:
 #       the classes origin/main has.
@@ -56,30 +61,40 @@ FULL_SHARDS=16
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
+# The inputs table, ops/inputs.tsv, which the checkout's tree carries to the runners (shard.init.gradle reads it there).
+table() {
+  local t
+  t=$(git rev-parse --show-toplevel)/ops/inputs.tsv
+  [ -f "$t" ] || t=$here/inputs.tsv
+  [ -f "$t" ] || die "no inputs table: ops/inputs.tsv"
+  echo "$t"
+}
+
 # private_tars <dir>: each private input as <dir>/<name>.tar, the same bytes for the same files.
 private_tars() {
   local dir=$1 path kind name
   while IFS=$'\t' read -r path kind name _; do
     [[ -z $path || $path == \#* || $kind != private ]] && continue
-    [ -e "$HOME/$path" ] || die "no ~/$path here, a private input (tools/checks/inputs.tsv)"
+    [ -e "$HOME/$path" ] || die "no ~/$path here, a private input (the inputs table)"
     tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=go-w --dereference --format=gnu \
       -cf "$dir/$name.tar" -C "$HOME" "$path"
-  done < "$here/inputs.tsv"
+  done < "$(table)"
 }
 
-# covered: every default path of buildSrc's TestInputs is an input of inputs.tsv, or under or above one.
+# covered: every default path of buildSrc's TestInputs (ops/test-inputs.properties) is an input of the table, or under or
+# above one.
 covered() {
   local src
-  src=$(git rev-parse --show-toplevel)/buildSrc/src/main/java/fastrsc/gradle/TestInputs.java
+  src=$(git rev-parse --show-toplevel)/ops/test-inputs.properties
   [ -f "$src" ] || return 0
-  python3 -I - "$src" "$here/inputs.tsv" <<'EOF'
-import re, sys
-defaults = set(re.findall(r'd\.put\("[^"]+", "([^"]+)"\)', open(sys.argv[1]).read()))
+  python3 -I - "$src" "$(table)" <<'EOF'
+import sys
+defaults = set(l.split('=', 1)[1].strip() for l in open(sys.argv[1]) if '=' in l and not l.lstrip().startswith('#'))
 rows = [l.split('\t')[0] for l in open(sys.argv[2]) if l.strip() and not l.startswith('#')]
 rel = lambda a, b: a == b or a.startswith(b + '/') or b.startswith(a + '/')
 missing = sorted(d for d in defaults if not any(rel(d, r) for r in rows))
 if missing:
-    sys.exit('gh-check: buildSrc TestInputs reads what tools/checks/inputs.tsv does not serve: ' + ', '.join(missing))
+    sys.exit('gh-check: buildSrc TestInputs reads what the inputs table does not serve: ' + ', '.join(missing))
 EOF
 }
 
@@ -145,9 +160,14 @@ fetch() {
     echo "$TOOL: the results of $got of the $shards shards came back"
     rc=1
   fi
-  # The run fails only when its machinery did (checks.yml): failed tests and builds are the results' to tell.
+  # The run fails when its machinery did (checks.yml), and with `conclusion: tests` (its name's `snapshot` or `tests`)
+  # when a shard's Gradle failed too: failed tests and builds are the results' to tell.
   if [ "$conclusion" != success ]; then
-    echo "$TOOL: run $run $conclusion: a step outside the build and its tests failed (GitHub's log names it)"
+    case $line in
+      "Checks · snapshot · "* | *" · tests · "*)
+        echo "$TOOL: run $run $conclusion: it concludes on the tests, so a failed build or test fails it too" ;;
+      *) echo "$TOOL: run $run $conclusion: a step outside the build and its tests failed (GitHub's log names it)" ;;
+    esac
     rc=1
   fi
   if [ "$checkout" = 1 ] && top=$(git rev-parse --show-toplevel 2>/dev/null); then
@@ -168,7 +188,7 @@ fetch() {
 }
 
 run() {
-  local shards='' fetchp=() commit='' watch=1 out=() coverage='' gradle=()
+  local shards='' fetchp=() commit='' watch=1 out=() coverage='' conclusion=machinery snapshot='' gradle=()
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
@@ -176,6 +196,8 @@ run() {
       --commit)
         if [ $# -gt 1 ] && [[ $2 != -* ]]; then commit=$2; shift 2; else commit=HEAD; shift; fi ;;
       --coverage) coverage=1; shift ;;
+      --conclusion) conclusion=$2; shift 2 ;;
+      --snapshot) snapshot=1; conclusion=tests; shift ;;
       --no-watch) watch=0; shift ;;
       --out) out+=(--out "$2"); shift 2 ;;
       --no-checkout) out+=(--no-checkout); shift ;;
@@ -193,6 +215,8 @@ run() {
     for a in "${gradle[@]}"; do [ "$a" = --tests ] && shards=1; done
   fi
   [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
+  [[ $conclusion == machinery || $conclusion == tests ]] || die "--conclusion: machinery or tests"
+  [ -z "$snapshot" ] || [ -n "$commit" ] || die "--snapshot checks a commit: give --commit REF"
   for a in "${gradle[@]}"; do
     case $a in -Pfastrsc.public | -Pfastrsc.public=*) die "-Pfastrsc.public skips the tests whose inputs are missing: a check runs them all" ;; esac
   done
@@ -207,9 +231,15 @@ run() {
   tag=$(new_tag)
   local name sha
   name=$(src_name "$source") sha=$(src_commit "$source")
-  title="Checks · $name · $sha${coverage:+ · coverage} · $tag"
+  [ -z "$snapshot" ] || name=snapshot
+  local options=${coverage:+ · coverage} extra=()
+  [ -z "$coverage" ] || extra+=(-f coverage=true)
+  # The workflow's default, machinery, is not sent.
+  [ "$conclusion" = machinery ] || extra+=(-f "conclusion=$conclusion")
+  [ "$conclusion" = machinery ] || [ -n "$snapshot" ] || options+=" · tests"
+  title="Checks · $name · $sha$options · $tag"
   run=$(dispatch "$title" -f "source=$source" -f "branch=$name" -f "commit=$sha" -f "args=$args" -f "shards=$shards" \
-    -f "tag=$tag" ${coverage:+-f coverage=true})
+    -f "tag=$tag" "${extra[@]}")
   echo "run $run ($title, $shards shard(s)): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
   gh run watch "$run" -R "$REPO" --interval 20 > /dev/null 2>&1 || true

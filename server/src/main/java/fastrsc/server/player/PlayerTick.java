@@ -56,14 +56,11 @@ public final class PlayerTick {
     }
 
     /**
-     * {@code Server.guardPlayer} (Server.java:673-685): {@code work}, and what it throws counted against the player as a
+     * {@code work}, and what it throws counted against the player as a
      * failed tick, the rest of the tick going on with the next player.
      *
-     * <p>Only the tick's own processing clears the count. Upstream's guard clears it after any stage that runs through
-     * (Server.java:675-676), and the logout stage runs for every player after the tick's (:731-733), so its three-tick kick
-     * never comes: a client that sends a packet the parser throws on every tick skips its own events (prayer drain, poison,
-     * stat restoration, the wait to log out) for as long as it likes. Here the third such tick in a row also drops the
-     * connection, so the events run again and the player leaves as a disconnected one does, a
+     * <p>Only the tick's own processing clears the count, and the third failed tick in a row also drops the connection,
+     * so the player's events run again and it leaves as a disconnected one does, a
      * deliberate deviation (design §2, U8).
      */
     public void guard(Player p, String stage, Runnable work, boolean clears) {

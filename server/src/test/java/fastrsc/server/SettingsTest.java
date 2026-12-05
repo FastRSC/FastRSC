@@ -172,7 +172,7 @@ class SettingsTest {
         }
     }
 
-    /** {@code ws_origins}: any origin, upstream's, unless set. A deliberate deviation (design §2, D-ws-origins). */
+    /** {@code ws_origins}: any origin unless set. A deliberate deviation (design §2, D-ws-origins). */
     @Test
     void the_websocket_origins_are_any_unless_set() {
         Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");

@@ -23,10 +23,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The example deployment in {@code deploy/} (docs/deploy.md): each realm's JVM file boots its five worlds on the realm's
- * conf, the user's world numbers (1 to 5 and 1001 to 1005), each world named and {@code world_number}ed by its number, both
+ * conf, the deployment's world numbers (1 to 5 and 1001 to 1005), each world named and {@code world_number}ed by its number, both
  * ports unique across the deployment, none turning the auction house off (every world of a realm serves its conf's), a
  * metrics port each; each realm's conf upstream's for it (Uranium's, Coleslaw's); and the importer's file mapping
- * the user's four source servers onto the two realms with a world of each to shape them, with the tools' keys.
+ * the four source servers onto the two realms with a world of each to shape them, with the tools' keys.
  */
 class DeployExamplesTest {
 
@@ -247,7 +247,7 @@ class DeployExamplesTest {
     }
 
     /**
-     * The tools' keys in the same file: the import policy the user decided (staff as players, the auction house carried
+     * The tools' keys in the same file: the import policy (design §9: staff as players, the auction house carried
      * over), and the admin API on the loopback address behind a secret it will not start without.
      */
     @Test

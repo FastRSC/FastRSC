@@ -364,8 +364,8 @@ class AuctionStoreTest {
     }
 
     /**
-     * A listing removed after some of it sold leaves a claim of what is left, as a moderator's delete does; upstream's
-     * expiry claims the amount first listed, a deliberate deviation (design §2, U168).
+     * A listing removed after some of it sold leaves a claim of what is left, as a moderator's delete does, an expiry's
+     * too, a deliberate deviation (design §2, U168).
      */
     @Test
     void a_removed_listings_claim_is_what_is_left_of_it() {

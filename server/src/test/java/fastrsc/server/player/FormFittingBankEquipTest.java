@@ -18,10 +18,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * With form-fitting chainmail (Coleslaw, Cabbage) a woman equipping a chain body from the bank has it swapped for its
- * top first: one body taken from the bank, one top added, the top then equipped (Equipment.java:300-322). The add's
- * answer is dropped (:316-317), so with a full bank whose stack of bodies holds more than one, the add of the top finds
- * no slot, the body taken is lost and the equip finds no top to wear (:468-473). Refused before the swap here, nothing
- * taken: a deliberate deviation (design §2, U176). Needs {@code -Dfastrsc.dataRoot}.
+ * top first: one body taken from the bank, one top added, the top then equipped. With a full bank whose stack of bodies
+ * holds more than one, the top has no slot: the equip is refused before the swap, nothing taken,
+ * a deliberate deviation (design §2, U176). Needs {@code -Dfastrsc.dataRoot}.
  */
 class FormFittingBankEquipTest {
 

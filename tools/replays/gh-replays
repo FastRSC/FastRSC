@@ -61,7 +61,7 @@
 # https://github.com/FastRSC/replay-recordings.git) and SCRATCH_URL the scratch repository (default
 # https://github.com/FastRSC/replay-scratch.git), pushed to with git's own credentials; FASTRSC_REPLAYS_KEY the
 # logs' age key (default ~/.config/fastrsc-replays/age.key), beside which recordings.pub and age.pub are the
-# recipients; FASTRSC_CORPUS the corpus directory (default ~/projects/openrsc/fastrsc-corpus). Needs gh, logged in
+# recipients; FASTRSC_CORPUS the corpus directory (tools/gh/lib.sh). Needs gh, logged in
 # with Actions access, git, age, xz and python3.
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
@@ -75,6 +75,7 @@ usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; ex
 # selected <arg>: the arg's recordings as paths from fastrsc-corpus/ on, one a line.
 selected() {
   local a=$1 root real line
+  need_corpus
   root=$(readlink -f "$CORPUS")
   if [[ $a == *.list ]]; then
     [ -f "$a" ] || die "no list $a"
@@ -295,8 +296,8 @@ run() {
   fetch "$run" "${out[@]}"
 }
 
-# replayed <run>: the source a run replayed, as run's options: for a lab branch (its name, `Replays · <tier> · <branch>
-# · <sha7> · ...`), --source and its commit sent again under the same name; else --ref and the commit its shards
+# replayed <run>: the source a run replayed, as run's options: for a lab branch (`Replays · <tier> · lab · <sha7> ·
+# ...`), --source and its commit sent again; else --ref and the commit its shards
 # printed (the step Jar: `replaying <sha>`); and --reference ref/<id> for a run into a reference jar.
 replayed() {
   local run=$1 title job sha against words

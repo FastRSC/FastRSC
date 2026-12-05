@@ -72,16 +72,15 @@ public final class IpBans {
      * address its most recent character last logged in from, or was made from as {@code resolveIpFromUsername} chooses
      * (:287-309): none for no such account or character, nor a webclient-only one. A staff member of a rank at or above the
      * staff member's is refused, online or not (:555-558, :657-660); a ban kicks the account named where it plays, as the
-     * command kicks its target online (:561-575). 127.0.0.1 is never held, as the packet filter refuses it
-     * (RSCPacketFilter.java:198-205); nor, as on the worlds, an address that names no host (0.0.0.0) or, under
-     * {@code public_clients_only}, one not public ({@link ClientAddresses#relatable}),
+     * command kicks its target online (:561-575). 127.0.0.1 is never held, nor, as on the worlds, an address that names
+     * no host (0.0.0.0) or, under {@code public_clients_only}, one not public ({@link ClientAddresses#relatable}),
      * a deliberate deviation (design §2, D-related-addresses).
      * A host is held by its key ({@link ClientAddresses#sanctionKey}), an IPv6 one by its /56,
      * a deliberate deviation (design §2, D-ipv6-sanction-prefix).
-     * Below Admin a host held past what they may give is neither lifted nor shortened ({@link SanctionReach}), and a ban for good needs a fresh sign-in, as a user's does; an address found by an
-     * account's name is answered only to those who see addresses. A lifted mute
-     * lifts every mute of the accounts last logged in from the host ({@code unmutePlayersByLoginIp}, :669), and each world
-     * lifts its players online from it (U109).
+     * Below Admin a host held past what they may give is neither lifted nor shortened ({@link SanctionReach}), and a
+     * ban for good needs a fresh sign-in, as a user's does; an address found by an account's name is answered only to
+     * those who see addresses. A lifted mute lifts every mute of the accounts last logged in from the host
+     * ({@code unmutePlayersByLoginIp}, :669), and each world lifts its players online from it (U109).
      */
     public Sanctioned set(StaffActor staff, boolean mute, String target, long asked, String reason) {
         String noun = mute ? "mute" : "ban";
@@ -240,8 +239,8 @@ public final class IpBans {
     }
 
     /**
-     * The accounts one of whose characters, in any realm, last logged in from {@code host} (MySqlQueries.java:170-173), or
-     * from any address its hold held ({@link ClientAddresses#held}), an IPv6 one's /56,
+     * The accounts one of whose characters, in any realm, last logged in from {@code host}, or from any address its
+     * hold held ({@link ClientAddresses#held}), an IPv6 one's /56,
      * a deliberate deviation (design §2, D-ipv6-sanction-prefix).
      */
     private static List<String> lastLoggedInFrom(Connection c, String host) throws SQLException {

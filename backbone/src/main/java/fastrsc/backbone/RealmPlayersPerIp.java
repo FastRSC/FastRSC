@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The players logged in from each host across one realm's worlds in this JVM, which each world's
- * {@code max_players_per_ip} is checked against (the user's rule: the limit is the realm's, not each world's).
+ * {@code max_players_per_ip} is checked against (the limit is the realm's, not each world's: docs/backbone.md).
  * Upstream's count is its server's (RSCPacketFilter.java's {@code getPlayersCount}, LoginRequest.java:248-252): here
  * every world adds its own changes, and its login check reads the sum, a
  * deliberate deviation (design §2, D-per-ip-realm). The realm's worlds share one limit, the first world's; a world booting with another is refused.

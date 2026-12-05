@@ -460,8 +460,9 @@ public final class StaffCommands {
     /**
      * The commands that ask the staff capability the website asks for the same action ({@link StaffRules}), in place of
      * their plugin's rank test, by key; each default is that test's least group, so with no {@code staff_rules} row every
-     * command runs for the groups it runs for upstream. A {@code staff_rules} row moves the command with the website's
-     * button, a deliberate deviation (design §2, D-staff-rules-in-game). Every other branch keeps its plugin's test.
+     * command runs for the groups its plugin's test lets through. A {@code staff_rules} row moves the command with the
+     * website's button, a deliberate deviation (design §2, D-staff-rules-in-game). Every other branch keeps its
+     * plugin's test.
      */
     public static final Map<String, StaffRules.Capability> CAPABILITIES = Map.ofEntries(
             Map.entry("ban", StaffRules.Capability.BAN),

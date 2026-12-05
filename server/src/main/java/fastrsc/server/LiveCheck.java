@@ -59,8 +59,7 @@ public final class LiveCheck {
         if (!unsupported.isEmpty()) {
             throw new Refused(world + ": " + String.join("; ", unsupported));
         }
-        // A published or short login pair is refused, a deliberate deviation (design §2, D-public-rsa-key): upstream
-        // boots on the one it ships.
+        // A published or short login pair is refused, a deliberate deviation (design §2, D-public-rsa-key).
         fastrsc.server.login.RsaKeys keys = fastrsc.server.login.RsaKeys.load(dataRoot);
         String known = fastrsc.server.login.RsaKeys.knownPublic(keys.modulus());
         if (known != null) {

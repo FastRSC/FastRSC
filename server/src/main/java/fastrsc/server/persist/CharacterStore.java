@@ -457,10 +457,9 @@ public interface CharacterStore extends AutoCloseable {
     record LinkedPlayer(long id, String username, long banned, int groupId, Long globalMute, Long muteExpires) {}
 
     /**
-     * {@code queryLinkedPlayers} (MySqlGameDatabase.java:2394-2435, {@code fetchLinkedPlayers} at MySqlQueries.java:176-178):
-     * every account whose login or creation IP is one of {@code ips}, as the worlds write addresses. Upstream's
-     * {@code LIKE '%ip%'} takes every IP holding one too; the caller decides which addresses relate
-     * ({@code ClientAddresses.relatable}): a deliberate deviation (design §2, D-related-addresses).
+     * Every account whose login or creation IP is one of {@code ips}, as the worlds write addresses, each matched whole;
+     * the caller decides which addresses relate ({@code ClientAddresses.relatable}),
+     * a deliberate deviation (design §2, D-related-addresses).
      */
     @CheckResult
     default CompletableFuture<java.util.List<LinkedPlayer>> linkedPlayers(java.util.List<String> ips) {
@@ -527,9 +526,8 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
-     * {@code unmutePlayersByLoginIp} (MySqlQueries.java:170-173): each mute stored for the users of the realm's characters
-     * last logged in from the IP set to 0; from any address its mute held ({@code ClientAddresses.held}), an IPv6 one's /56,
-     * a deliberate deviation (design §2, D-ipv6-sanction-prefix).
+     * Each mute stored for the users of the realm's characters last logged in from the IP set to 0; from any address its
+     * mute held ({@code ClientAddresses.held}), an IPv6 one's /56, a deliberate deviation (design §2, D-ipv6-sanction-prefix).
      */
     @CheckResult
     default CompletableFuture<Void> clearMutesByLoginIp(String ip) {

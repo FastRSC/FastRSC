@@ -125,8 +125,8 @@ public final class FrameReader {
                 unattributed = 0;
                 out.frame(f.opcode(), f.payload(), f.length(), wire, f.head());
             } else if (start == before) {
-                // A deliberate deviation (design §2, U5): upstream's decoders wait for a length above zero and keep every
-                // byte after it (RSCProtocolDecoder.java:50).
+                // A zero-length head with more than MAX_FRAME bytes behind it stalls the reader and frees what it
+                // holds, a deliberate deviation (design §2, U5).
                 if (readable() > MAX_FRAME && zeroLengthHead()) {
                     stalled = true;
                     buf = new byte[0];

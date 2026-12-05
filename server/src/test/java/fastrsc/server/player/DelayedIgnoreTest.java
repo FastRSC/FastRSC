@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The delayed ignore (194): the name is ignored at once and taken off once, 150 s later; a second 194 of the name while
- * one waits replaces it, so one waits per name: a deliberate deviation (design §2, D-delayed-ignore-once). Upstream's
- * event never stops (FriendHandler.java:203-216). Once the player has logged out the event stops without its run,
+ * one waits replaces it, so one waits per name: a deliberate deviation (design §2, D-delayed-ignore-once). Once the
+ * player has logged out the event stops without its run,
  * a deliberate deviation (design §2, U251). A delayed ignore still waiting at a logout is kept in the logout's row with its
  * time, the player's cache untouched while online, and the next login takes it off once that time has passed:
  * a deliberate deviation (design §2, D-delayed-ignore-expires).

@@ -170,8 +170,8 @@ public final class AuctionOps {
     }
 
     /**
-     * ModeratorDeleteAuctionTask.java:38-39, and an expiry (Market.java:79-91): sold out, what is left a claim of its
-     * seller's. An expiry's claim is what is left, a deliberate deviation (design §2, U168).
+     * A listing taken off by a moderator's delete or an expiry: sold out, what is left a claim of its seller's. An
+     * expiry's claim is what is left, a deliberate deviation (design §2, U168).
      */
     private AuctionStore.Answer remove(Connection c, AuctionStore.Remove r) throws SQLException {
         AuctionStore.Auction a = locked(c, r.auction());

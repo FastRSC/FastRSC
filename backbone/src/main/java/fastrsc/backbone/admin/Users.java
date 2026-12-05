@@ -1740,8 +1740,7 @@ public final class Users {
 
     /**
      * A related user passed over as staff: the staff member's own user, and a staff rank at or above theirs, as the game's
-     * {@code ::banall} and {@code ::muteall} pass them over (D-staff-rank-checks), where upstream's pass over only a rank
-     * above (SuperModerator.java:396-399, PlayerModerator.java:560-563).
+     * {@code ::banall} and {@code ::muteall} pass them over (D-staff-rank-checks).
      */
     private static void passOver(StaffActor staff, long user, AccountRows.UserState found) {
         if (user == staff.userId() || SanctionReach.protects(staff.group(), found.rank())) {
@@ -1806,7 +1805,7 @@ public final class Users {
      * one, after the staff member's capability is tested. Each of the user's characters, in every realm, gives its
      * addresses ({@link #addresses}); a user whose characters give none is webclient-only. The related users are those
      * one of whose characters, in any realm, has one of them for its login or creation IP, as the worlds' commands find
-     * them. Upstream's {@code LIKE '%ip%'} (MySqlGameDatabase.java:2394-2435) also takes every IP holding one:
+     * them. An address matches only itself, never one that holds it as text:
      * a deliberate deviation (design §2, D-related-addresses).
      */
     private RelatedFound related(StaffActor staff, long user, StaffRules.Capability capability) {
@@ -1850,11 +1849,11 @@ public final class Users {
     }
 
     /**
-     * A character's addresses as {@code ::banall} takes them (SuperModerator.java:355-376): its login and creation IPs,
-     * each as the worlds write it ({@link ClientAddresses#canonical}, which takes the port off as :256-269 does); none
-     * where neither relates anyone; else one that relates no one stands for the other. One relates no one where
-     * {@link ClientAddresses#relatable} says so: upstream's 127.0.0.1 and a login IP never set, and here also an address
-     * that names no host or does not read, and under {@code public_clients_only} any not public, as on the worlds:
+     * A character's addresses as {@code ::banall} takes them: its login and creation IPs, each as the worlds write it
+     * ({@link ClientAddresses#canonical}, which takes the port off); none where neither relates anyone; else one that
+     * relates no one stands for the other. One relates no one where {@link ClientAddresses#relatable} says so:
+     * 127.0.0.1, a login IP never set, an address that names no host or does not read, and under
+     * {@code public_clients_only} any not public, as on the worlds:
      * a deliberate deviation (design §2, D-related-addresses).
      */
     static List<String> addresses(String loginIp, String creationIp, boolean publicOnly) {

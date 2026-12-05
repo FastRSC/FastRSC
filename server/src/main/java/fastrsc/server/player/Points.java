@@ -28,10 +28,8 @@ final class Points {
     static final int POINTS_TO_GP = 12;
 
     /**
-     * The least amount whose experience, four times it, wraps an {@code int}. Upstream tests the amount only for being
-     * negative (InterfaceOptionHandler.java:740), so a reduce of this much or more passes every check on the wrapped
-     * experience (:748-760, :965-991) and grants the amount as points: a coin mint. fastrsc refuses it as a negative
-     * amount is refused, a deliberate deviation (design §2, U4).
+     * The least amount whose experience, four times it, wraps an {@code int}. fastrsc refuses it as a negative amount is
+     * refused, a deliberate deviation (design §2, U4).
      */
     static final int WRAPPING_AMOUNT = 1 << 29;
 

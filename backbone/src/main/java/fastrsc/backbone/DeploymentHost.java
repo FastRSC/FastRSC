@@ -158,7 +158,7 @@ public final class DeploymentHost implements WorldHost {
         }
     }
 
-    /** The realm's count across its worlds in this JVM (the user's rule: {@code max_players_per_ip} is per realm). */
+    /** The realm's count across its worlds in this JVM ({@code max_players_per_ip} is per realm, docs/backbone.md). */
     @Override
     public PlayersPerIp playersPerIp(int limit, java.util.function.ToIntFunction<String> own) {
         return node.deployment().playersPerIp(node.realm()).join(limit);

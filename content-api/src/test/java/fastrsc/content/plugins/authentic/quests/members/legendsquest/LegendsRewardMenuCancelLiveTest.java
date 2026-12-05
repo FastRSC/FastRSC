@@ -16,11 +16,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Legend's Quest's reward is not cut short by a second script's cancelled menu:
- * a deliberate deviation (design §2, D-menu-cancel-keeps-busy). A charged dragonstone amulet rubbed in the tick Sir Radimus Erkle is talked to starts both
- * scripts; upstream's cancel of the amulet's menu by any other packet frees the player though Radimus's script runs on
- * (Player.java:2671-2677), so a talk during his closing lines interrupts it after the last training's experience and
- * before the quest completes (LegendsQuestSirRadimusErkle.java:217-234), and the trainings never run out. Here the player
- * stays busy, the talk is refused and the quest completes. On a live Uranium world with its content, over a socket as the
+ * a deliberate deviation (design §2, D-menu-cancel-keeps-busy). A charged dragonstone amulet rubbed in the tick Sir
+ * Radimus Erkle is talked to starts both scripts; the player stays busy while his script runs, a talk during his
+ * closing lines is refused and the quest completes. On a live Uranium world with its content, over a socket as the
  * custom client. Needs {@code -Dfastrsc.dataRoot}.
  */
 class LegendsRewardMenuCancelLiveTest {
@@ -65,7 +63,7 @@ class LegendsRewardMenuCancelLiveTest {
             ContentLiveWorld.waitFor(() -> firstOption(live).equals("* Attack *"), "the skills");
             client.send(116, (byte) 0);
             ContentLiveWorld.waitFor(() -> client.text().contains("You receive some training"), "the training");
-            // During his closing lines: a talk, which upstream takes, interrupting him.
+            // During his closing lines: a talk.
             client.send(153, talk);
             // The quest's completion clears its keys (LegendsQuestSirRadimusErkle.java:51-56): no training to claim again.
             ContentLiveWorld.waitFor(() -> live.of("legend", p -> p.quests.getOrDefault(LEGENDS_QUEST, 0) == -1

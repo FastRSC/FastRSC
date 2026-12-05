@@ -13,8 +13,11 @@ URL=${RECORDINGS_URL:-https://github.com/FastRSC/replay-recordings.git}
 SCRATCH_URL=${SCRATCH_URL:-https://github.com/FastRSC/replay-scratch.git}
 KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
 KEYS=$(dirname "$KEY")
-# FASTRSC_CORPUS: the corpus directory.
-CORPUS=${FASTRSC_CORPUS:-$HOME/projects/openrsc/fastrsc-corpus}
+# FASTRSC_CORPUS: the corpus directory, and FASTRSC_DATA the data directory: from the environment, else the checkout's
+# ops/paths.env (tools/lab-env.sh).
+# shellcheck source=../lab-env.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lab-env.sh"
+CORPUS=${FASTRSC_CORPUS:-}
 # The ref/ branches are deleted this many days after they were pushed, a src/ or sel/ branch once the run that read it
 # is fetched, else this many hours after.
 KEEP_DAYS=7
@@ -36,6 +39,9 @@ on_exit() {
 trap on_exit EXIT
 
 die() { echo "$TOOL: $*" >&2; exit 1; }
+
+# need_corpus: the tool fails unless FASTRSC_CORPUS names the corpus directory.
+need_corpus() { [ -n "$CORPUS" ] || die "set FASTRSC_CORPUS (the corpus directory; the maintainers' is in ops/paths.env)"; }
 
 # The run `run` last started from this checkout: kept in its git directory, so each worktree has its own.
 last_file() {
@@ -60,8 +66,8 @@ default_run() {  # default_run [status]: the run `run` last started from here, e
 }
 
 out_dir() {  # out_dir <run>: where a fetched run's files go
-  local data=${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}
-  [ -d "$data" ] || data=$PWD/build
+  local data=${FASTRSC_DATA:-}
+  [ -n "$data" ] && [ -d "$data" ] || data=$PWD/build
   echo "$data/$TOOL/$1"
 }
 
@@ -203,16 +209,15 @@ drop_run() {
     awk -v t="$tag" '{ sub("^refs/heads/", "", $2) } substr($2, length($2) - 7) == t { print $2 }')
 }
 
-# branch_id <name> <sha>: a src/ branch's id, the sha's first 12 digits, the name made safe and, after a dot, RUN_TAG.
+# branch_id <sha>: a src/ branch's id, the sha's first 12 digits and, after a dot, RUN_TAG. The id is in the public run's
+# name and log, so it names no lab branch: the branch's name goes only into the private commit's message.
 branch_id() {
-  local name
-  name=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//')
-  echo "${2:0:12}-${name:-commit}.$RUN_TAG"
+  echo "${1:0:12}.$RUN_TAG"
 }
 
-# src_name <src/id> and src_commit <src/id>: the lab branch's name and the first 7 digits of its commit (or, for a
-# checkout sent as it is, its tree) in a src/ branch's id, for a run's name.
-src_name() { local id=${1#src/}; id=${id:13}; echo "${id%.*}"; }
+# src_name <src/id> and src_commit <src/id>: what a run's name says of a src/ branch: `lab`, never the lab branch's
+# name (a run's name is public), and the first 7 digits of its commit (or, for a checkout sent as it is, its tree).
+src_name() { echo lab; }
 src_commit() { local id=${1#src/}; echo "${id:0:7}"; }
 
 # send_tree <tree> <id> <message>: the tree (git archive, no history) to src/<id>; prints the branch.
@@ -224,7 +229,8 @@ send_tree() {
   echo "src/$2"
 }
 
-# send_branch <ref> [<name>]: the commit's tree to src/<id>, named <name> (default the ref's); prints the branch.
+# send_branch <ref> [<name>]: the commit's tree to src/<id>, its private commit naming <name> (default the ref's); prints
+# the branch.
 send_branch() {
   local ref=$1 commit name=${2:-}
   commit=$(git rev-parse --verify -q "$ref^{commit}") || die "no commit $ref here"
@@ -242,11 +248,11 @@ send_branch() {
       *) name=commit ;;
     esac
   fi
-  send_tree "$commit" "$(branch_id "$name" "$commit")" "Lab branch $name at $commit"
+  send_tree "$commit" "$(branch_id "$commit")" "Lab branch $name at $commit"
 }
 
 # send_worktree: the checkout as it is, uncommitted changes and untracked files that are not ignored included, to
-# src/<id>, id the tree's sha and the branch's name; prints the branch. Neither the index nor any ref changes.
+# src/<id>, id the tree's sha; prints the branch. Neither the index nor any ref changes.
 send_worktree() {
   local name idx tree top
   name=$(git symbolic-ref --short -q HEAD || echo detached)
@@ -256,7 +262,7 @@ send_worktree() {
   cp "$(git -C "$top" rev-parse --path-format=absolute --git-path index)" "$idx" 2>/dev/null || true
   GIT_INDEX_FILE=$idx git -C "$top" add -A -- . >/dev/null
   tree=$(GIT_INDEX_FILE=$idx git -C "$top" write-tree)
-  send_tree "$tree" "$(branch_id "$name" "$tree")" "Lab checkout $name, tree $tree"
+  send_tree "$tree" "$(branch_id "$tree")" "Lab checkout $name, tree $tree"
 }
 
 # send_reference <commit | jar | ref/ID>: a reference server's jar to ref/<id>, id the first 12 digits of the commit its
@@ -274,6 +280,7 @@ send_reference() {
     jar=$a
   else
     [[ $a =~ ^[0-9a-f]{4,40}$ ]] || die "--reference: a commit, a jar or ref/<id>, not $a"
+    need_corpus
     local found=("$CORPUS"/jars/"$a"*.jar)
     [ -f "${found[0]}" ] || die "no jar $CORPUS/jars/$a*.jar"
     [ ${#found[@]} -eq 1 ] || die "$a names ${#found[@]} jars in $CORPUS/jars"
@@ -329,6 +336,5 @@ dispatch() {
 }
 
 # new_tag: a word that finds a run among those in flight, the last of its name: RUN_TAG. A run's name is its words
-# joined by ` · `: the workflow, what ran, the lab branch and its commit's first 7 digits where it is one, the options,
-# the tag.
+# joined by ` · `: the workflow, what ran, `lab` and its commit's first 7 digits for a lab branch, the options, the tag.
 new_tag() { echo "$RUN_TAG"; }

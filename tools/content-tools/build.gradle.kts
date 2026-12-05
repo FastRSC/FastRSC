@@ -1,3 +1,5 @@
+import fastrsc.gradle.LabPaths
+
 plugins {
     application
 }
@@ -24,9 +26,14 @@ application {
 }
 
 // The reference checkout whose plugins are the content to port (its main, upstream 273e630b6 plus
-// determinism patches and the test commands).
+// determinism patches and the test commands): -Pcontent.reference, else FASTRSC_REFERENCE (buildSrc's LabPaths).
 val reference = providers.gradleProperty("content.reference")
-    .orElse(System.getProperty("user.home") + "/projects/openrsc/fastrsc-reference")
+    .orElse(LabPaths.provider(project, "FASTRSC_REFERENCE", "content.reference"))
+
+// The arguments, read when the task runs: an IDE sync configures every task, with no reference checkout.
+fun JavaExec.argsAtRun(args: () -> List<String>) {
+    argumentProviders.add(CommandLineArgumentProvider { args() })
+}
 
 // Symbol resolution over the whole server holds every parsed file: one heap, within the shared box's
 // limit.
@@ -41,11 +48,9 @@ tasks.register<JavaExec>("inventory") {
     group = "content port"
     mainClass = "fastrsc.tools.content.Inventory"
     resolvesServer()
-    args(
-        reference.get() + "/server",
-        rootProject.layout.projectDirectory.file("docs/content-api-inventory.md").asFile.absolutePath,
-        rootProject.layout.projectDirectory.file("docs/content-api-inventory.csv").asFile.absolutePath,
-    )
+    val md = rootProject.layout.projectDirectory.file("docs/content-api-inventory.md").asFile.absolutePath
+    val csv = rootProject.layout.projectDirectory.file("docs/content-api-inventory.csv").asFile.absolutePath
+    argsAtRun { listOf(reference.get() + "/server", md, csv) }
 }
 
 // -Pcodemod.files=<plugin source paths relative to the plugin root, comma separated>
@@ -58,7 +63,7 @@ tasks.register<JavaExec>("codemod") {
     val files = providers.gradleProperty("codemod.files").orElse("")
     val out = providers.gradleProperty("codemod.out")
         .orElse(rootProject.layout.projectDirectory.dir("content/src/main/java").asFile.absolutePath)
-    args(reference.get() + "/server", out.get(), files.get())
+    argsAtRun { listOf(reference.get() + "/server", out.get(), files.get()) }
 }
 
 // -Pport.files=<plugin files relative to the plugin root, comma separated>: ported with every file
@@ -69,13 +74,10 @@ tasks.register<JavaExec>("port") {
     mainClass = "fastrsc.tools.content.Port"
     resolvesServer()
     val root = rootProject.layout.projectDirectory
-    args(
-        reference.get() + "/server",
-        root.dir("content/src/main/java").asFile.absolutePath,
-        root.dir("content-api/src/main/java").asFile.absolutePath,
-        root.dir("content-api/src/generated/java").asFile.absolutePath,
-        providers.gradleProperty("port.files").getOrElse(""),
-    )
+    val dirs = listOf("content/src/main/java", "content-api/src/main/java", "content-api/src/generated/java")
+        .map { root.dir(it).asFile.absolutePath }
+    val portFiles = providers.gradleProperty("port.files").getOrElse("")
+    argsAtRun { listOf(reference.get() + "/server") + dirs + portFiles }
     systemProperty("port.explain", providers.gradleProperty("port.explain").getOrElse(""))
 }
 

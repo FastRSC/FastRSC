@@ -8,12 +8,12 @@ import java.util.Optional;
 /**
  * What an import does where the hosting policy chooses (design §9): each hook answers for one account.
  *
- * <p>The user's decisions are fixed rules of the {@link Importer}, not hooks: one import per (source server, upstream
+ * <p>The design's decisions are fixed rules of the {@link Importer}, not hooks: one import per (source server, upstream
  * account), ever; the source's bans, mutes and offences ignored; the name the one the importer is handed, free across
  * the deployment and outside upstream's reserved names; clans left behind. What stays a hook is where each source's
  * characters go ({@link #realmFor}, configuration: {@code import.<source> = <realm>} in the deployment config), the
- * group a source group becomes ({@link #group}: by default a player, the user's decision that upstream staff are not
- * fastrsc staff), and the auction house ({@link #market}: by default carried into the realm's, the user's decision).
+ * group a source group becomes ({@link #group}: by default a player, as upstream staff are not fastrsc staff), and the
+ * auction house ({@link #market}: by default carried into the realm's).
  *
  * <p>Every hook sees the {@link Candidate}: the source server, the upstream account and its username, and when the
  * export was taken.

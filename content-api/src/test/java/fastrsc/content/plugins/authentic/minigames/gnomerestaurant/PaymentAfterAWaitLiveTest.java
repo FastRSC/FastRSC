@@ -12,10 +12,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A plugin that waits between its start and the removal of what it takes leaves the player another plugin's turn
- * meanwhile: one dispatched in the same tick, before the first had made its owner busy (ScriptContext.java:397-409),
- * runs beside it. Pulling a swamp toad's legs waits three ticks, then takes the toad without looking and gives the legs
- * (SwampToads.java:25-31); a drop of the toad sent in the same tick drops it during the wait, and upstream gives the legs
- * for nothing. Here a removal after a wait that finds nothing ends the plugin, a deliberate deviation (design §2, U179).
+ * meanwhile: one dispatched in the same tick, before the first had made its owner busy, runs beside it. Pulling a
+ * swamp toad's legs waits three ticks, then takes the toad and gives the legs. Here a removal after a wait that finds
+ * nothing ends the plugin, a deliberate deviation (design §2, U179).
  * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class PaymentAfterAWaitLiveTest {

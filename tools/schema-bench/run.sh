@@ -13,7 +13,9 @@
 #   run.sh ceiling          10,000 saves a second offered for 45 s
 #   run.sh stop             the cluster stopped
 set -eo pipefail
-S=${SCRATCH:-${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}/scratch/schema}
+. "$(dirname "$0")/../lab-env.sh"
+[ -n "${SCRATCH:-}" ] || need_var FASTRSC_DATA
+S=${SCRATCH:-$FASTRSC_DATA/scratch/schema}
 PGB=${PGB:-/tmp/embedded-pg/PG-d8867147feeced6de6632541d19bf4c4/bin}
 JH=${JAVA_HOME:-$HOME/.asdf/installs/java/temurin-27.0.1+100000004}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)

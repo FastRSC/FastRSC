@@ -63,6 +63,7 @@ fetch() {
   [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
   [ -f "$KEY" ] || die "no age key at $KEY"
+  [ -n "$outroot" ] || need_corpus
   mkdir -p "$outroot"
   outroot=$(readlink -f "$outroot")
   drop_run "$run"
@@ -127,6 +128,7 @@ run() {
   done
   [ -f "$planf" ] || die "no plan $planf"
   [ -z "$branch" ] || [ -z "$source" ] || die "--branch or --source, not both"
+  need_corpus
   mkdir -p "$outroot"
   outroot=$(readlink -f "$outroot")
   local work manifest

@@ -38,8 +38,8 @@ class StackOverflowLiveTest {
     }
 
     /**
-     * {@code ::noteditem 156 100} (Admins.java:1005) to a stack of notes five short of the limit: upstream makes the
-     * second stack without the note (Inventory.java:203); a deliberate deviation (design §2, U164) keeps it noted.
+     * {@code ::noteditem 156 100} (Admins.java:1005) to a stack of notes five short of the limit: the second stack
+     * stays noted, a deliberate deviation (design §2, U164).
      */
     @Test
     void theRestOfAGiveOfNotesStaysNoted(@TempDir Path dir) throws Exception {
@@ -59,9 +59,8 @@ class StackOverflowLiveTest {
     }
 
     /**
-     * {@code ::item 10 100} to a stack five short of the limit in a full inventory: upstream drops the other 95 and
-     * leaves the stack unfilled, losing five (Inventory.java:206-215); a deliberate deviation (design §2, U164) fills
-     * it. The add answers false, as upstream's (Admins.java:1023-1025).
+     * {@code ::item 10 100} to a stack five short of the limit in a full inventory fills the stack and drops the other
+     * 95, a deliberate deviation (design §2, U164). The add answers false, as upstream's (Admins.java:1023-1025).
      */
     @Test
     void aGiveThatOverflowsInAFullInventoryFillsTheStackAndDropsTheRest(@TempDir Path dir) throws Exception {

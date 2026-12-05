@@ -185,8 +185,8 @@ class AccountCommandsElsewhereLiveTest {
      * group, the rank kept through world Three's final save; {@code ::mute} of a player on world Two, told and in its
      * cache; {@code ::teleport} of a player on world Two refused, by the view and, the view a boundary behind, by the
      * store's session lock; {@code ::muteall} of an offline account whose linked accounts are on world Two, each muted
-     * there as one online but the one of the issuer's rank, skipped as a greater one is (upstream's loop tests only a
-     * higher rank: a deliberate deviation (design §2, D-staff-rank-checks)); {@code ::kick} of
+     * there as one online but the one of the issuer's rank, skipped as a greater one is,
+     * a deliberate deviation (design §2, D-staff-rank-checks); {@code ::kick} of
      * the other realm's player, logged out there with upstream's later unregister scheduled, and of an account no world
      * holds, "not online", by the view and, the view a boundary behind, by the store; {@code ::setgroup} and
      * {@code ::kick} of a two-word name typed with an underscore; {@code ::copypassword} to a player on world Two,

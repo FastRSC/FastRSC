@@ -185,8 +185,7 @@ public final class Sleep {
         p.send(new Outbound.Built(SLEEPWORD_INCORRECT, new byte[0]));
         incrementSleepTries(p);
         // The moderators' warning and its log row for a wrong answer while no new word waits, not for each answer more
-        // while one does, after a wrong answer or a "-null-": upstream's come one a packet (SleepHandler.java:95-100), as fast as a client sends them.
-        // A deliberate deviation (design §2, D-sleepword-warnings).
+        // while one does, after a wrong answer or a "-null-". A deliberate deviation (design §2, D-sleepword-warnings).
         boolean waiting = p.attributes.get(WORD_WAITING) instanceof GameEvent e && e.running();
         if (p.incorrectSleepTries > 5 && !waiting) {
             if (world.config.game().warnExcessiveCaptchaFailure()) {
@@ -231,14 +230,12 @@ public final class Sleep {
     }
 
     /**
-     * The "Guess Sleep Word" event (SleepHandler.java:28-36, :102-109): a new word a second per wrong
-     * answer on, a {@code SingleEvent}'s milliseconds as ticks rounded up.
+     * The "Guess Sleep Word" event: a new word a second per wrong answer on, a {@code SingleEvent}'s milliseconds as ticks
+     * rounded up.
      * <p>
-     * One waits at a time, and none comes sooner than {@code sleepword_interval_ticks} after the last word sent. Upstream
-     * queues one per answer, as many as come ({@code DelayedEvent}'s duplicates allowed, DelayedEvent.java:11-12), each
-     * drawn and encoded as it runs, at once on a world without fatigue, where the tries never count: a word per packet.
-     * Answers are still read, each as upstream's, while a word waits: the client takes another before its word comes
-     * (mudclient.java:12344-12356). A deliberate deviation (design §2, D-sleepword-rate).
+     * One waits at a time, and none comes sooner than {@code sleepword_interval_ticks} after the last word sent. Answers
+     * are still read while a word waits: the client takes another before its word comes (mudclient.java:12344-12356).
+     * A deliberate deviation (design §2, D-sleepword-rate).
      */
     private void guessAgain(Player p) {
         long ticks = (int) Math.ceil((double) (p.incorrectSleepTries * 1000) / (double) world.gameTick);

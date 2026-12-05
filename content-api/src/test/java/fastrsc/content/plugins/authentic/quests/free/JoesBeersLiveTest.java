@@ -14,9 +14,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Joe, Lady Keli's door guard in Prince Ali Rescue, is made drunk with three beers, counted before the talk and taken in
- * parts: one after the first wait, two after the second (PrinceAliRescue.java:297-330). Upstream makes him drunk whatever
- * the removals took. Here beers gone by the end of the talk leave Joe sober, and the beer taken first comes back,
- * a deliberate deviation (design §2, U182).
+ * parts: one after the first wait, two after the second. Here beers gone by the end of the talk leave Joe sober, and
+ * the beer taken first comes back, a deliberate deviation (design §2, U182).
  * With three beers the player says "it must be tough", as in both recorded scenes (R-bc27fbb6, R-ff7b5ec7), where
  * upstream's line says "might" (PrinceAliRescue.java:300), a deliberate deviation (design §2, U223).
  * A beer is taken from the pack on the game thread during the talk between the hand-overs, as a death or another plugin

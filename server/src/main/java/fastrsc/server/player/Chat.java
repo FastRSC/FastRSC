@@ -25,10 +25,7 @@ public final class Chat {
     private final GameWorld world;
 
     /**
-     * A chat line, public, private or global, cut to {@link #MAX_LINE}. Upstream reads up to 32,767 characters and
-     * enciphers each line into fixed buffers of 5,096 characters and 4,997 bytes for every reader (StringEncryption.java:63,
-     * :144-189, CipheredMessage.java:28), which a longer one overruns: a public line throws as each viewer's update is
-     * built, and a global line ends the game tick in which it is sent, on every world. A client never sends a longer one.
+     * A chat line, public, private or global, cut to {@link #MAX_LINE}. A client never sends a longer one.
      * A deliberate deviation (design §2, D-chat-line-length).
      */
     public static String clientLine(String line) {

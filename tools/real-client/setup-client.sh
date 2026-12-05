@@ -12,8 +12,10 @@ set -euo pipefail
 run=$1
 port=$2
 name=$3
-root=${4:-${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}/data-roots/ecd3a7f13cdd2e84}
-jar=${RSCPLUS_JAR:-${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}/real-client/rscplus-Latest-20250202/rscplus.jar}
+. "$(dirname "$0")/../lab-env.sh"
+{ [ -n "${4:-}" ] && [ -n "${RSCPLUS_JAR:-}" ]; } || need_var FASTRSC_DATA
+root=${4:-${FASTRSC_DATA:-}/data-roots/ecd3a7f13cdd2e84}
+jar=${RSCPLUS_JAR:-${FASTRSC_DATA:-}/real-client/rscplus-Latest-20250202/rscplus.jar}
 
 mkdir -p "$run/worlds"
 cp "$jar" "$run/rscplus.jar"

@@ -44,13 +44,11 @@ final class Equip {
     }
 
     /**
-     * The bank's own tests for 172 and 173, after {@code passCheck} and before anything else: upstream makes none
-     * (ItemEquip.java:41-56, ItemUnequip.java:63-78), so the bank is reached from anywhere, past its PIN, by an Ultimate
-     * Ironman, mid-fight, and the {@code resetAllExceptBank} that follows ends a duel for both sides mid-fight
-     * (Player.java:2603-2607). A deliberate deviation (design §2, D-equipment-bank-checks).
+     * The bank's own tests ({@code BankPackets.passBankCheck}) for 172 and 173, after {@code passCheck} and before
+     * anything else. A deliberate deviation (design §2, D-equipment-bank-checks).
      */
     private boolean passBankCheck(Player p) {
-        // With no bank open there is none to close: nothing is sent, as upstream's reset sends nothing for it.
+        // With no bank open there is none to close: nothing is sent.
         if (p.accessingBank && BankPackets.passBankCheck(p, actions)) {
             return true;
         }

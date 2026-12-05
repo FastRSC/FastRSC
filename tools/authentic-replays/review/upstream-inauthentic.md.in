@@ -3,7 +3,7 @@
 Every place found where OpenRSC upstream (`273e630b6`) differs from what Jagex's own RuneScape
 Classic servers did, as recordings of those servers prove: protocol bytes, game text, message
 types, and the gameplay the recordings pin down. It is a report for upstream. fastrsc keeps
-upstream's behaviour and text (design §2, user decision), except the system-update timer (P7)
+upstream's behaviour and text (design §2), except the system-update timer (P7)
 and the Temple of Ikov guardians (G8), which follow Jagex.
 
 This file is generated: `:authentic-replays:report` builds it from the verdicts reviewed by hand
@@ -23,7 +23,7 @@ this file.
   login response is packet 0). `:authentic-replays:dump -Preplay=<dir>` prints a recording with
   both, e.g. `S1206` for server packet 1206.
 - **Full outputs.** The tasks' complete outputs, too big for this file, are in
-  `~/projects/openrsc/fastrsc-data/authentic-report/`: `dialogue.tsv` (every text with
+  `$FASTRSC_DATA/authentic-report/` (`-Plisting`): `dialogue.tsv` (every text with
   its class and proof), `dialogue-review.tsv` (each text not matched verbatim, with upstream's call
   sites and the context), `dialogue-types.tsv` and `message-types.tsv` (§6), `protocol.md`,
   `shops.md` and `experience.md` with their TSVs.
@@ -114,7 +114,7 @@ Every server message whose exact upstream literal sits in a call with a known ty
 one type every time, every upstream literal of the text routes to one other type, and no literal of
 it sits where its route is unknown. *Probable*: the types differ, but Jagex varied, a literal's
 route is unknown, or upstream builds the text by concatenation. *Can't tell*: the types overlap.
-The full listing, `~/projects/openrsc/fastrsc-data/authentic-report/message-types.tsv`,
+The full listing, `$FASTRSC_DATA/authentic-report/message-types.tsv`,
 has every difference with its upstream sites and proof, the clear ones numbered R1, R2, ... by
 frequency, and the agreement counts at its head. The 25 most frequent clear ones are below and in
 the TSV beside this file.

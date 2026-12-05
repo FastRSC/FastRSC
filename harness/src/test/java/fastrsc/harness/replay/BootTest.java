@@ -208,10 +208,10 @@ class BootTest {
     /** A conf META names under a home that is not here is booted from the same path under this JVM's home. */
     @Test
     void a_conf_under_another_home_is_found_under_this_one(@TempDir Path home) throws IOException {
-        Path conf = home.resolve("projects/openrsc/server/rsccoleslaw.conf");
+        Path conf = home.resolve("games/server/rsccoleslaw.conf");
         Files.createDirectories(conf.getParent());
         Files.writeString(conf, "x");
-        String recorded = "/home/nobody-recorded-here/projects/openrsc/server/rsccoleslaw.conf";
+        String recorded = "/home/nobody-recorded-here/games/server/rsccoleslaw.conf";
         String was = System.getProperty("user.home");
         System.setProperty("user.home", home.toString());
         try {

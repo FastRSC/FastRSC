@@ -14,9 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A permessage-deflate message is inflated against 65,536 bytes, the most a frame's payload may be, and one that
- * inflates past them closes the connection, a deliberate deviation (design §2, U6):
- * upstream's handler inflates with no bound on Netty 4.1.33 (RSCMultiPortDecoder.java:59), so a small frame of
- * compressed zeros costs it the whole inflation.
+ * inflates past them closes the connection, a deliberate deviation (design §2, U6).
  */
 class WebSocketInflateBoundTest {
 

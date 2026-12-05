@@ -49,11 +49,9 @@ public class Bank {
     }
 
     /**
-     * Bank.java:148-182: none for a player not in the world; else from the last stack of the id, the engine's
-     * ({@code Items.bankRemove}). Upstream takes at most what that stack holds and answers true, and its callers, which
-     * count every stack (Bankers.java:366-368, Certer.java:295-296), give the whole amount; a bank holds a second stack
-     * once the first is full at 2^31-1. Here the rest is taken from the stacks before it,
-     * a deliberate deviation (design §2, U181).
+     * Bank.java:148-182: none for a player not in the world; else the whole amount, from the last stack of the id and
+     * then the stacks before it (a bank holds a second stack once the first is full at 2^31-1), the engine's
+     * ({@code Items.bankRemove}), a deliberate deviation (design §2, U181).
      */
     @CheckResult
     public boolean remove(int catalogID, int amount, boolean updateClient) {

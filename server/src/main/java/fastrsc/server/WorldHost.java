@@ -56,7 +56,7 @@ public interface WorldHost {
     /**
      * The players logged in from each host, as {@code max_players_per_ip} counts them against its limit
      * (LoginRequest.java:248-252, IP_IN_USE, 6): upstream counts one server's, which a world on its own keeps; a
-     * deployment's host counts its realm's worlds (the user's rule).
+     * deployment's host counts its realm's worlds (docs/backbone.md).
      */
     interface PlayersPerIp {
         /** This world's players from {@code host} changed by {@code delta}. Its game thread. */

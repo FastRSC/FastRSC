@@ -410,7 +410,7 @@ public final class SuperModerator implements CommandTrigger {
 					continue;
 				}
 				// Never action a staff account of the issuer's rank or above (a lower group_id is a higher rank).
-				// Upstream skips only a higher rank (SuperModerator.java:396); equal is skipped as ::ban refuses it (Moderator.java:1242-1245): a deliberate deviation (design §2, D-staff-rank-checks).
+				// Equal rank is skipped as ::ban refuses it: a deliberate deviation (design §2, D-staff-rank-checks).
 				if (fastrsc.server.staff.SanctionReach.protects(player.getGroupID(), lp.group_id)) {
 					skippedStaffUsernames.add(lp.username);
 					continue;

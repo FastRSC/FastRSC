@@ -3,7 +3,8 @@
 # build and the replays, on GitHub's runners; the options are its own), tests.sh, report.sh, classify.py.
 set -uo pipefail
 W=$1; N=$2; shift 2
-FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
+. "$(dirname "$(readlink -f "$0")")/../lab-env.sh"
+[ -n "${FCOV:-}" ] || { need_var FASTRSC_DATA; FCOV=$(readlink -f "$FASTRSC_DATA")/scratch/fcov; }
 T=$(cd "$(dirname "$0")" && pwd)
 echo "build and replays $(date +%H:%M)"
 "$T/run.sh" "$W" "$N" "$@"

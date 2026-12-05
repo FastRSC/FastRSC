@@ -54,8 +54,8 @@ import java.util.TreeSet;
  * one ruleset (design §8): its worlds take its conf, and {@code max_players_per_ip} counts across them, so a world's
  * own overrides may not set it. The {@code import.*} keys are the importer's realm map (design §9): a source server
  * named there (metadata.txt's Server, or the name an operator gives a database) imports into that realm, one not named
- * is refused. {@code deployment.example.properties} beside the module is the user's deployment; {@code deploy/} holds
- * the user's two realms.
+ * is refused. {@code deployment.example.properties} beside the module is this project's deployment; {@code deploy/} holds
+ * its two realms.
  */
 public record DeploymentConfig(Database.Config database, boolean memoryBus, Duration expiry, Duration heartbeat,
         Duration busRetention, OptionalInt gameLogRetentionDays, OptionalInt loginHistoryRetentionDays, List<String> realms,

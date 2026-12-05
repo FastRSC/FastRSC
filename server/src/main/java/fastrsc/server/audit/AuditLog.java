@@ -26,7 +26,7 @@ import java.util.zip.GZIPOutputStream;
  * A world's audit log (docs/item-integrity.md §14.6): what passed between characters, what each save covered and how
  * the store answered it, and, where the world asks for it, every change of an inventory, a bank or what is worn. A file
  * per world and hour, {@code <dir>/<world's name>-<yyyyMMdd>-<HH>.audit} (UTC), appended to and gzipped once its hour
- * is over. Upstream keeps no such record, a deliberate deviation (design §2, D-audit-log).
+ * is over: a deliberate deviation (design §2, D-audit-log).
  *
  * <p>The game thread appends records to arrays, and {@link #flush} formats them and hands the bytes to a writer thread of
  * the log's own, which writes each flush in order, so the game thread never waits on the disk. The save pass flushes

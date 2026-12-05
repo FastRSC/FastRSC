@@ -377,7 +377,7 @@ public class Bankers implements TalkNpcTrigger, OpNpcTrigger, UseNpcTrigger {
 	private void deposit(Script script, Player player, Npc npc, int amount) {
 		if (amount > 0) {
 			if (ifheld(player, ItemId.COINS.id(), amount)) {
-				// Coins the bank cannot take stay in the pack, with the bank interface's line (Bank.java:569-571), a deliberate deviation (design §2, U173): upstream takes them, then its bank's add refuses them (Bankers.java:379-381, Bank.java:76-78).
+				// Coins the bank cannot take stay in the pack, with the bank interface's line (Bank.java:569-571), a deliberate deviation (design §2, U173).
 				if (!player.getBank().canHold(new Item(ItemId.COINS.id(), amount))) {
 					player.message("You don't have room for that in your bank");
 				} else if (player.getCarriedItems().remove(new Item(ItemId.COINS.id(), amount)) != -1) {

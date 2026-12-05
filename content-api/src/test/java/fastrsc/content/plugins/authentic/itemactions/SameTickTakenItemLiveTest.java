@@ -13,13 +13,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A plugin an item started first runs after the rest of the tick's packets and after the plugins queued before it
- * (PlayerTick.java:106-137, upstream Player.java:2413-2423), and the player is busy only from that run
- * (ScriptContext.java:397-409). An item taken in between, by a spell cast on it or by a drop sent first, is gone when
- * the plugin runs, and a plugin that takes its trigger's item without looking makes its product from nothing: the cape
- * dye takes the cape, ignores the answer and gives the dyed cape (InvUseOnItem.java:297-305). Here the plugin does not
- * start when its trigger's item is no longer held, a deliberate deviation (design §2, U178). On a live Uranium world over
- * sockets; needs {@code -Dfastrsc.dataRoot}.
+ * A plugin an item started first runs after the rest of the tick's packets and after the plugins queued before it, and
+ * the player is busy only from that run. An item taken in between, by a spell cast on it or by a drop sent first, is
+ * gone when the plugin runs. Here the plugin does not start when its trigger's item is no longer held,
+ * a deliberate deviation (design §2, U178). On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class SameTickTakenItemLiveTest {
 

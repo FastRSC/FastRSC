@@ -61,9 +61,9 @@ class IpSanctionsTest {
             store.change(ban("10.0.0.9", -1, StaffOrder.Listed.ADDED));
             store.change(ban("10.0.0.9", 0, StaffOrder.Listed.REMOVED));
             store.change(ban("10.0.0.3", NOW + 60_000, StaffOrder.Listed.UNTOUCHED));
-            // A ban for good of a host banned for a while is held for good and listed, where upstream leaves it off the file
-            // (RSCPacketFilter.java:212), even where the world's copy of the list said it was listed already, and the order
-            // sent says so: a deliberate deviation (design §2, D-sanction-reach).
+            // A ban for good of a host banned for a while is held for good and listed, even where the world's copy of
+            // the list said it was listed already, and the order sent says so:
+            // a deliberate deviation (design §2, D-sanction-reach).
             store.change(ban("10.0.0.4", NOW + 60_000, StaffOrder.Listed.UNTOUCHED));
             store.change(ban("10.0.0.4", -1, StaffOrder.Listed.UNTOUCHED)).join();
             IpSanctionList.Held bans = store.held(false, NOW);

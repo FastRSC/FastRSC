@@ -17,8 +17,8 @@ import java.util.TreeMap;
  * A count that disagrees is a list the client and the server no longer share: the 255 cap's wrap at 256 shows here.
  *
  * <p>Usage: {@code RealClient <replay dir>...}; upstream's checkout, whose item definitions say which inventory entries
- * carry an amount, is {@code -Dupstream=<dir>}, by default {@code ~/projects/openrsc/openrsc-upstream}. With
- * {@code --jagex [archive root]} it reads every recording of Jagex's servers instead (section 1 of
+ * carry an amount, is {@code -Dupstream=<dir>}, else OPENRSC_UPSTREAM. With {@code --jagex [archive root]} (else
+ * REPLAYS_ROOT) it reads every recording of Jagex's servers instead (section 1 of
  * docs/authentic-replays.md) for the same shapes in aggregate: how large a player update and how many players added in
  * one tick a real 235 client was ever sent.
  */
@@ -39,10 +39,10 @@ public final class RealClient {
     }
 
     public static void main(String[] args) throws IOException {
-        Defs defs = Defs.read(Path.of(System.getProperty("upstream", System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream")));
+        Defs defs = Defs.read(Path.of(Dirs.of(System.getProperty("upstream"), "OPENRSC_UPSTREAM", "-Dupstream=<dir>")));
         Layouts.stackable(defs::isStackable);
         if (args.length > 0 && args[0].equals("--jagex")) {
-            jagex(Archive.root(args.length > 1 ? args[1] : System.getProperty("user.home") + "/projects/openrsc/authentic-replays"));
+            jagex(Archive.root(Dirs.of(args.length > 1 ? args[1] : null, "REPLAYS_ROOT", "the archive root after --jagex")));
             return;
         }
         for (String a : args) {

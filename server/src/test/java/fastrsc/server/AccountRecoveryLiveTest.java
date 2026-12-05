@@ -48,8 +48,7 @@ class AccountRecoveryLiveTest {
      * In game: questions set, a second set submitted as a pending change, a third refused while it is pending, the change
      * cancelled and the screen open again; contact details set, refused within 24 hours, and a day on updated with the
      * fields left short taken from the row; a password change keeping the password before with the questions; and a
-     * security change row for each, with no hash or answer in any, where upstream's password change row holds both hashes
-     * (PasswordChangeRequest.java:105-106): a deliberate deviation (design §2, U113).
+     * security change row for each, with no hash or answer in any: a deliberate deviation (design §2, U113).
      */
     @Test
     void questions_a_pending_change_its_cancel_contact_details_and_a_password_change(@TempDir Path dir) throws Exception {
@@ -145,7 +144,7 @@ class AccountRecoveryLiveTest {
      * An authentic client (the branch every connection not marked custom takes, LoginPacketHandler.java:746-951): its
      * forgotten password answered with the short 0, the 1 and the questions; a recovery attempt of RSA blocks with three
      * right answered 0 then 0, one with four right 0 then 1. One with an answer longer than a client sends is closed
-     * unanswered, where upstream decrypts its every block: a deliberate deviation (design §2, D-login-read-rate).
+     * unanswered: a deliberate deviation (design §2, D-login-read-rate).
      */
     @Test
     void an_authentic_client_recovers_a_password(@TempDir Path dir) throws Exception {
@@ -190,8 +189,7 @@ class AccountRecoveryLiveTest {
      * A recovery attempt for a name no account has is answered as one without questions and the world goes on, where
      * upstream's read of its login data throws (RecoveryAttemptRequest.java:102-103): a
      * deliberate deviation (design §2, U151). And a host's attempts count as its password guesses: past
-     * {@code max_password_guesses_per_five_minutes} the right answers are refused, and so are its logins, where upstream
-     * counts each under the connection's "/host:port" and never holds an attempt to them: a
+     * {@code max_password_guesses_per_five_minutes} the right answers are refused, and so are its logins: a
      * deliberate deviation (design §2, U252).
      */
     @Test

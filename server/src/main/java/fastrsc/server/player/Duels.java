@@ -328,9 +328,8 @@ final class Duels {
 
     /**
      * Every stake of an id together against what the player holds of it: the inventory's stacks of that notedness, and
-     * on a tab world the worn item for an un-noted one, which {@link #dropOnDeath} pays from. {@code checkDuelItems} tests
-     * each entry alone against the inventory's last stack (Duel.java:158-167), so one item held covers as many entries of
-     * it as were offered, eight at most, and the winner is paid one. A deliberate deviation (design §2, D-duel-stakes).
+     * on a tab world the worn item for an un-noted one, which {@link #dropOnDeath} pays from.
+     * A deliberate deviation (design §2, D-duel-stakes).
      */
     private boolean stakeHeld(Player p) {
         java.util.Map<Long, Long> staked = new java.util.HashMap<>();
@@ -430,8 +429,7 @@ final class Duels {
             int invCount = Items.countId(p, id, noted[i]);
             int duelCount = d.countOffered(id);
             if (amount > invCount - duelCount) {
-                // The worn copy stands in for one entry, once every copy carried is offered; upstream lets it stand in
-                // for every further entry of 1 (PlayerDuelHandler.java:386-395). A deliberate deviation (design §2, D-duel-stakes).
+                // The worn copy stands in for one entry, once every copy carried is offered. A deliberate deviation (design §2, D-duel-stakes).
                 if (!(world.config.custom().wantEquipmentTab() && amount == 1 && duelCount == invCount && items.hasEquipped(p, id))) {
                     d.resetAll();
                     return;
@@ -539,13 +537,11 @@ final class Duels {
     }
 
     /**
-     * {@code Duel.dropOnDeath} (Duel.java:169-203): each staked item from the inventory's last stack of it onto
-     * the tile, the opponent's. A stake no longer carried is missing. The death log's row lists what dropped
-     * (Duel.java:170, :187, :195-196). Both saved.
+     * Each staked item from the inventory's last stack of it onto the tile, the opponent's. A stake no longer carried is
+     * missing. The death log's row lists what dropped. Both saved.
      * <p>
-     * On a tab world a stake worn since it was offered is taken from the worn item and dropped, whole stacks too. Upstream
-     * clears a single worn one's shown slot and then fails to remove it, as {@code Equipment.remove} looks for an item id
-     * the stake never had (Equipment.java:118-125), so the loser keeps a stake it wielded mid-fight. A deliberate deviation (design §2, D-duel-stakes).
+     * On a tab world a stake worn since it was offered is taken from the worn item and dropped, whole stacks too.
+     * A deliberate deviation (design §2, D-duel-stakes).
      */
     void dropOnDeath(Player p) {
         Player opponent = p.duel.recipient;

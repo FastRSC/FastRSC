@@ -1,3 +1,4 @@
+import fastrsc.gradle.LabPaths
 import fastrsc.gradle.TestInputs
 
 plugins {
@@ -28,11 +29,15 @@ application {
 
 // The two archives, each cloned into its own directory under this root. Their contents are untrusted
 // data: these tools only read them.
+// -Preplays.root, else REPLAYS_ROOT (buildSrc's LabPaths).
 val archives = providers.gradleProperty("replays.root")
-    .orElse(System.getProperty("user.home") + "/projects/openrsc/authentic-replays")
+    .orElse(LabPaths.provider(project, "REPLAYS_ROOT", "replays.root"))
 // Upstream's checkout, read for its plugin strings and timings.
 val upstream = providers.gradleProperty("upstream")
-    .orElse(System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream")
+    .orElse(LabPaths.provider(project, "OPENRSC_UPSTREAM", "upstream"))
+// The full listings' directory: -Plisting, else FASTRSC_DATA's authentic-report.
+val listing = providers.gradleProperty("listing")
+    .orElse(LabPaths.provider(project, "FASTRSC_DATA", "listing").map { "$it/authentic-report" })
 
 fun JavaExec.reads(main: String, heap: String) {
     group = "authentic replays"
@@ -53,7 +58,7 @@ tasks.register<JavaExec>("dump") {
     reads("fastrsc.tools.authentic.Dump", "512m")
     // The archives (-Preplays.root, buildSrc's TestInputs), all of them the input.
     TestInputs.declare(this, "replays.root") { withPathSensitivity(PathSensitivity.RELATIVE) }
-    argsAtRun { listOf(providers.gradleProperty("replay").get(), providers.gradleProperty("dump.out").getOrElse("-")) }
+    argsAtRun { listOf(providers.gradleProperty("replay").get(), providers.gradleProperty("dump.out").getOrElse("-"), upstream.get()) }
 }
 
 // -Pid=<ID>[,<ID>...]: local only, it prints archive paths to the terminal.
@@ -94,7 +99,7 @@ tasks.register<JavaExec>("inventory") {
 tasks.register<JavaExec>("shapes") {
     description = "Every server and client packet checked against upstream's protocol-235 layouts."
     reads("fastrsc.tools.authentic.Shapes", "1536m")
-    argsAtRun { listOf(archives.get(), providers.gradleProperty("out").get()) }
+    argsAtRun { listOf(archives.get(), providers.gradleProperty("out").get(), upstream.get()) }
 }
 
 // -Pout=<directory for the report>
@@ -155,7 +160,7 @@ tasks.register<JavaExec>("report") {
         layout.projectDirectory.file("review/upstream-inauthentic.md.in").asFile.path,
         rootProject.layout.projectDirectory.file("docs/upstream-inauthentic.md").asFile.path,
         rootProject.layout.projectDirectory.file("docs/upstream-inauthentic.tsv").asFile.path,
-        providers.gradleProperty("listing").getOrElse(System.getProperty("user.home") + "/projects/openrsc/fastrsc-data/authentic-report")) }
+        listing.get()) }
 }
 
 tasks.test {

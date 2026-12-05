@@ -155,8 +155,7 @@ class AuthenticRegistrationTest {
     }
 
     /**
-     * A name's hash of 0 or a blank password, which upstream makes an account of (CharacterCreateRequest.java:222-297 tests
-     * no length), is refused UNSUCCESSFUL in every layout, a
+     * A name's hash of 0 or a blank password is refused UNSUCCESSFUL in every layout, and no account is made, a
      * deliberate deviation (design §2, U163).
      */
     @Test

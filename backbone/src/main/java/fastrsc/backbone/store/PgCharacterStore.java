@@ -310,11 +310,11 @@ public final class PgCharacterStore implements WorldStore {
     private sealed interface Task permits Call, Write, Group {}
 
     /**
-     * Writes that commit in one transaction of their own: a group's saves, where upstream writes each player apart, a
-     * deliberate deviation (design §2, D-joint-saves), or an auction house operation with its character. It runs on the
-     * lowest of its characters' lanes once every other lane of theirs has reached the
-     * {@link #marker} queued with it, so each character's earlier writes are done; a later write of one of its
-     * characters waits for the group's commit ({@link Held#pending}), and no other character's does. A group and its
+     * Writes that commit in one transaction of their own: a group's saves,
+     * a deliberate deviation (design §2, D-joint-saves), or an auction house operation with its character. It runs on
+     * the lowest of its characters' lanes once every other lane of theirs has reached the {@link #marker} queued with
+     * it, so each character's earlier writes are done; a later write of one of its characters waits for the group's
+     * commit ({@link Held#pending}), and no other character's does. A group and its
      * markers are queued by one thread at once, and whatever waits, waits for something queued before it, so no two lanes
      * wait on each other.
      */
@@ -1662,8 +1662,8 @@ public final class PgCharacterStore implements WorldStore {
 
     /**
      * The addresses matched exactly against each character's login and creation IP; {@code banned}, the group and the
-     * mutes are the account's, as they stand. In character order: upstream's has no {@code ORDER BY}. Upstream matches
-     * {@code LIKE '%ip%'}: a deliberate deviation (design §2, D-related-addresses).
+     * mutes are the account's, as they stand. In character order. An address matches only itself:
+     * a deliberate deviation (design §2, D-related-addresses).
      */
     @Override
     public CompletableFuture<java.util.List<LinkedPlayer>> linkedPlayers(java.util.List<String> ips) {
@@ -2498,8 +2498,7 @@ public final class PgCharacterStore implements WorldStore {
 
     /**
      * The hand-overs the saves carry, each a row in the transaction that writes its taker: stored exactly when the
-     * taker's gain is. A deliberate deviation (design §2, D-handover-rows): upstream keeps a row of a trade alone,
-     * written apart from either save (TradeLog.java:21-51).
+     * taker's gain is, a deliberate deviation (design §2, D-handover-rows).
      */
     private void writeHandovers(Connection c, List<Change> changes, Outcome o) throws SQLException {
         PreparedStatement p = null;
@@ -2742,7 +2741,7 @@ public final class PgCharacterStore implements WorldStore {
      * are released ({@link #releaseSessions}). While the database is out of reach nothing is written and every write
      * fails as such, to be asked again together. Any other failure has the transaction written again one character at a
      * time, so it fails only what it is about: a group's save that cannot be written does not keep the others' from being
-     * (the user's decision, {@code docs/item-integrity.md}).
+     * ({@code docs/item-integrity.md}).
      */
     private void commit(Lane lane, List<Change> changes, AuctionStore.Op op, CompletableFuture<AuctionStore.Answer> answer,
             boolean grouped) {

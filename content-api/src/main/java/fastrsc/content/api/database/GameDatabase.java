@@ -58,8 +58,8 @@ public abstract class GameDatabase {
     }
 
     /**
-     * GameDatabase.java:464-482: the ban, and its reply line, which upstream returns; here {@code reply} has it once the
-     * ban's reach is read off the game thread, a deliberate deviation (design §2, D-sanction-reach).
+     * GameDatabase.java:464-482: the ban; {@code reply} has its reply line once the ban's reach is read off the game
+     * thread, a deliberate deviation (design §2, D-sanction-reach).
      */
     public abstract void banPlayer(String userNameToBan, Player bannedBy, long bannedForMinutes, java.util.function.Consumer<String> reply);
 

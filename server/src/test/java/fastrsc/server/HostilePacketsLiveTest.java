@@ -146,9 +146,9 @@ class HostilePacketsLiveTest {
             try (Socket garbler = logIn(server.port(), "garbler", keys)) {
                 Drain out = drain(garbler.getInputStream());
                 waitFor(() -> online(server, "garbler") == 1, "in");
-                // Opcode 1 is not in the custom map, so isPossiblyValid's switch throws (PayloadCustomParser.java:347-348).
-                // Each tick's parse stops at the first and leaves the rest for the next, so six in one write fail three
-                // ticks in a row; a tick with nothing queued would run through and clear the count.
+                // Opcode 1 is no custom opcode, so its parse throws. Each tick's parse stops at the first and leaves
+                // the rest for the next, so six in one write fail three ticks in a row; a tick with nothing queued
+                // would run through and clear the count.
                 ByteArrayOutputStream burst = new ByteArrayOutputStream();
                 for (int i = 0; i < 6; i++) {
                     burst.writeBytes(LiveLoadTest.frame(1));

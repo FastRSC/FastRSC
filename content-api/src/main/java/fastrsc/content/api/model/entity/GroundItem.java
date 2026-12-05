@@ -123,8 +123,7 @@ public class GroundItem extends Entity {
      * GroundItem.java:132-145, the engine's ({@code GameWorld.unregisterItem}). Taken away by a script, or an event a
      * script made, that acts for a player, it is that player's take (docs/item-integrity.md §14), whether the script
      * then gives it, or what it makes of it, to the player or uses it up where it lies: linked to the player it left as
-     * the engine's take is, a deliberate deviation (design §2, D-handovers-saved-together). Upstream saves neither
-     * (PotFlour.java:76-77, GnomeBall.java:249-250).
+     * the engine's take is, a deliberate deviation (design §2, D-handovers-saved-together).
      */
     public void remove() {
         fastrsc.server.model.GameWorld world = getWorld().engine();

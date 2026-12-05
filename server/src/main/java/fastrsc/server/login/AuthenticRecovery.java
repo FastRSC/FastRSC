@@ -28,10 +28,8 @@ record AuthenticRecovery(String username, String oldPassword, String newPassword
      * length and its blocks, each block a length byte and its bytes. What the handler reads past the end throws, as does
      * an empty block (Crypto.java:91) or one that decrypts to fewer than four bytes (:883, :920).
      * <p>
-     * Null for an answer longer than {@link #ANSWER_MAX}, read no further: upstream decrypts as many blocks as the length
-     * byte asks, up to 37 an answer, 191 a packet, each a private-key operation, and its login rate is counted only after
-     * them (:879-938, :942). Such a packet is closed unanswered, as one whose read throws: a
-     * deliberate deviation (design §2, D-login-read-rate).
+     * Null for an answer longer than {@link #ANSWER_MAX}, read no further: such a packet is closed unanswered, as one
+     * whose read throws, a deliberate deviation (design §2, D-login-read-rate).
      */
     static AuthenticRecovery read(byte[] payload, UnaryOperator<byte[]> decryptRsa, int serverSessionId) {
         ByteBuffer in = ByteBuffer.wrap(payload);

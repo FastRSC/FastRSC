@@ -19,7 +19,7 @@ public class DiskOfReturning implements OpInvTrigger {
 		if(item.getCatalogId() == ItemId.DISK_OF_RETURNING.id()) {
 			if (player.getLocation().onBlackHole()) {
 				player.message("You spin your disk of returning");
-				// A noted disk, which the option does not refuse (ItemActionHandler.java:61), is no disk to take, a deliberate deviation (design §2, U182).
+				// A noted disk is no disk to take, a deliberate deviation (design §2, U182).
 				if (!player.getCarriedItems().hasCatalogID(ItemId.DISK_OF_RETURNING.id(), Optional.of(false))) return;
 				player.teleport(311, 3348, true);
 				var _ = player.getCarriedItems().remove(new Item(ItemId.DISK_OF_RETURNING.id()));

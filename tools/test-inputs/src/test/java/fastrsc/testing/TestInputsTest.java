@@ -20,6 +20,7 @@ class TestInputsTest {
     @AfterEach
     void restore() {
         System.clearProperty(KEY);
+        System.clearProperty(KEY + ".inCheckout");
         if (mode == null) {
             System.clearProperty("fastrsc.public");
         } else {
@@ -54,6 +55,32 @@ class TestInputsTest {
         System.setProperty("fastrsc.public", "false");
         AssertionFailedError e = assertThrows(AssertionFailedError.class, () -> TestInputs.dir(KEY));
         assertTrue(e.getMessage().contains("run them through Gradle"), e.getMessage());
+    }
+
+    @Test
+    void anInputWithNoPathGivenFailsAskingForOne() {
+        System.setProperty("fastrsc.public", "false");
+        System.setProperty(KEY, "");
+        AssertionFailedError e = assertThrows(AssertionFailedError.class, () -> TestInputs.dir(KEY));
+        assertTrue(e.getMessage().startsWith("missing input " + KEY + ": no path given: give -P" + KEY + "=<path>"),
+                e.getMessage());
+    }
+
+    @Test
+    void anInputWithinTheCheckoutIsJudgedByTheFilesReadInIt(@TempDir Path dir) throws Exception {
+        System.setProperty(KEY, dir.toString());
+        System.setProperty(KEY + ".inCheckout", "true");
+        Files.writeString(dir.resolve("README.md"), "a stand-in");
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> TestInputs.dir(KEY));
+        assertTrue(refused.getMessage().contains("TestInputs.file(key, within)"), refused.getMessage());
+        System.setProperty("fastrsc.public", "true");
+        MissingInput skipped = assertThrows(MissingInput.class, () -> TestInputs.file(KEY, "register.tsv"));
+        assertEquals(KEY, skipped.input());
+        System.setProperty("fastrsc.public", "false");
+        AssertionFailedError failed = assertThrows(AssertionFailedError.class, () -> TestInputs.file(KEY, "register.tsv"));
+        assertTrue(failed.getMessage().contains("no register.tsv in " + dir), failed.getMessage());
+        Files.writeString(dir.resolve("register.tsv"), "a");
+        assertEquals(dir.resolve("register.tsv"), TestInputs.file(KEY, "register.tsv"));
     }
 
     @Test

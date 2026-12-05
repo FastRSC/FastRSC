@@ -60,7 +60,7 @@ on:
         required: false
         default: ""
       branch:
-        description: "Set by gh-replays: the lab branch's name, for the run's name"
+        description: "Set by gh-replays: `lab` for a lab branch (never its name: the run's name is public), for the run's name"
         required: false
         default: ""
       commit:

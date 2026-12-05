@@ -13,7 +13,8 @@
 # run exits 1.
 set -uo pipefail
 W=$1; N=$2; WHAT=${3:-both}
-FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
+. "$(dirname "$(readlink -f "$0")")/../lab-env.sh"
+[ -n "${FCOV:-}" ] || { need_var FASTRSC_DATA; FCOV=$(readlink -f "$FASTRSC_DATA")/scratch/fcov; }
 CLI=$FCOV/jacoco/jacococli.jar
 JAVA=$HOME/.asdf/installs/java/temurin-27.0.1+0/bin/java
 SHARDS=${FCOV_SHARDS:-8}

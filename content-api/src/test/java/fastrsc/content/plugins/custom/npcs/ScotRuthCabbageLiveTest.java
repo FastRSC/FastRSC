@@ -14,9 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Scot Ruth opens his tunnel to the Chaos altar for good for 200,000 coins, checked before his line and taken after it;
- * upstream opens it whether the removal took the coins or not (ScotRuth.java:29-34). Here coins gone by the end of the
- * line open no tunnel, a deliberate deviation (design §2, U182).
+ * Scot Ruth opens his tunnel to the Chaos altar for good for 200,000 coins, checked before his line and taken after it.
+ * Here coins gone by the end of the line open no tunnel, a deliberate deviation (design §2, U182).
  * The coins are taken from the pack on the game thread during his line, as a death or another plugin would. On a live
  * Cabbage world, whose custom content he is, over sockets; needs {@code -Dfastrsc.dataRoot}.
  */

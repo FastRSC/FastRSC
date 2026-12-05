@@ -7,7 +7,7 @@ to clone and tools/replays/open-recordings to decrypt.
                                      [--data-root DIR]... [--zone ZONE] [--locale TAG] [--reference-jar JAR]
                                      [--times REPORT] [--recipient FILE]... [--dry-run]
         The whole set: every recording of the corpora FILE names (default tools/replays/full-set.corpora) under the
-        corpus directory (default ~/projects/openrsc/fastrsc-corpus), the data roots (default every directory under
+        corpus directory (default $FASTRSC_CORPUS), the data roots (default every directory under
         /tmp/openrsc-server-embedded-user, links followed), the quick tier (default tools/replays/quick-tier.list),
         and the expected verdicts: REPORT, an `rrec verify` report over at least the whole set.
 
@@ -22,7 +22,7 @@ The MANIFEST's per-file times, by which the workflow deals the recordings out to
 shards better than a builder's.
 
 Both put in the reference server's jar, which the authentic job's differential test reads (default
-~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar, the build's default -Pserver.referenceJar). Everything is encrypted
+$FASTRSC_CORPUS/jars/b62470c93.jar, the maintainers' -Pserver.referenceJar). Everything is encrypted
 to each recipient file's keys (default recordings.pub and age.pub in ~/.config/fastrsc-replays: the workflow's
 RECORDINGS_AGE_KEY and the logs' key).
 
@@ -59,6 +59,8 @@ import tarfile
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+import lab_env  # noqa: E402  FASTRSC_CORPUS and FASTRSC_DATA, else the checkout's ops/paths.env
 URL = os.environ.get('RECORDINGS_URL', 'https://github.com/FastRSC/replay-recordings.git')
 KEYS = os.path.expanduser('~/.config/fastrsc-replays')
 # GitHub refuses a file over 100 MB and warns of one over 50 MB; a corpus goes in parts below that.
@@ -90,8 +92,7 @@ def git(*args, input=None, env=None, cwd=None):
 
 
 def mirror():
-    data = os.environ.get('FASTRSC_DATA', os.path.expanduser('~/projects/openrsc/fastrsc-data'))
-    path = os.environ.get('REPLAY_RECORDINGS_GIT') or os.path.join(data, 'replay-recordings.git')
+    path = os.environ.get('REPLAY_RECORDINGS_GIT') or os.path.join(lab_env.need('FASTRSC_DATA'), 'replay-recordings.git')
     if not os.path.isdir(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         git('init', '-q', '--bare', path)
@@ -247,13 +248,13 @@ def main():
     ap.add_argument('--baseline', required=True)
     ap.add_argument('--set', default='full')
     ap.add_argument('--expected-only', action='store_true')
-    ap.add_argument('--corpus', default=os.path.expanduser('~/projects/openrsc/fastrsc-corpus'))
+    ap.add_argument('--corpus', default=lab_env.get('FASTRSC_CORPUS'))
     ap.add_argument('--corpora', default=os.path.join(HERE, 'full-set.corpora'))
     ap.add_argument('--quick', default=os.path.join(HERE, 'quick-tier.list'))
     ap.add_argument('--data-root', action='append')
     ap.add_argument('--zone', default='Europe/Amsterdam')
     ap.add_argument('--locale', default='en-US')
-    ap.add_argument('--reference-jar', default=os.path.expanduser('~/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar'))
+    ap.add_argument('--reference-jar')
     ap.add_argument('--times', help='the report whose per-file times the MANIFEST takes (default the baseline)')
     ap.add_argument('--recipient', action='append', help='an age recipients file (default recordings.pub and age.pub)')
     ap.add_argument('--identity', help='the age identity that reads the branch, for --expected-only')
@@ -310,6 +311,8 @@ def main():
                 if path.startswith(('corpora/', 'roots/')):
                     arch.keep(path)
         else:
+            if not a.corpus:
+                die('give --corpus DIR, or set FASTRSC_CORPUS')
             corpus = os.path.realpath(a.corpus)
             corpora = [c.strip() for c in open(a.corpora) if c.strip() and not c.startswith('#')]
             quick = set()
@@ -349,6 +352,10 @@ def main():
                              [(f'data-roots/{name}/{os.path.relpath(p, r)}', p) for p in walk_files(r)])
                 head.append(f'# data-root data-roots/{name} {root_digest(r)}')
 
+        if not a.reference_jar:
+            if not a.corpus:
+                die('give --reference-jar JAR, or set FASTRSC_CORPUS')
+            a.reference_jar = os.path.join(a.corpus, 'jars', 'b62470c93.jar')
         jar = os.path.realpath(a.reference_jar)
         if not os.path.isfile(jar):
             die(f'no reference jar {a.reference_jar}')

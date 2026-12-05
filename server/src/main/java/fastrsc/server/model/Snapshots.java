@@ -4,11 +4,9 @@ import java.util.ArrayDeque;
 import java.util.Iterator;
 
 /**
- * {@code World.getSnapshots} (World.java:120, :157-168): who said what, newest first, each stamped on the wall clock as it
- * is added (reference World.java:168-171). Its readers are the abuse report's test of who has spoken in the last minute
- * (ReportHandler.java:36-60) and its row's chat log (GameReport.java:39-50), neither of which reads a line past that
- * minute, so such lines are dropped, a deliberate deviation (design §2, U27): upstream keeps every line until the world
- * unloads (World.java:166-167, :471).
+ * Who said what, newest first, each stamped on the wall clock as it is added. Its readers are the abuse report's test of
+ * who has spoken in the last minute and its row's chat log, neither of which reads a line past that minute, so such lines
+ * are dropped, a deliberate deviation (design §2, U27).
  */
 public final class Snapshots {
 

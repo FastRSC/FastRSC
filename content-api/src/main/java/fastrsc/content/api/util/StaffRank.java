@@ -293,7 +293,7 @@ public final class StaffRank {
      * with its value on the game thread, or a store that fails {@code refuse}d with {@link #UNREAD}, the command failing
      * closed. Waited for where the game thread waits for its work (lockstep, test mode), each run there and then; live,
      * each runs as an event at the next tick, as the SQL pool's work hands its answers back (PlayerModerator.java:119-273).
-     * A deliberate deviation (design §2, D-sanction-reach): upstream reads no reach.
+     * A deliberate deviation (design §2, D-sanction-reach).
      */
     private static <T> void read(Player staff, java.util.function.Supplier<java.util.concurrent.CompletableFuture<T>> asked, String what,
             java.util.function.Consumer<String> refuse, java.util.function.Consumer<T> then) {
@@ -341,7 +341,7 @@ public final class StaffRank {
      * The rank test of the staff plugin {@code plugin}'s branch for {@code command} ({@code upstream}, the plugin's own):
      * the deployment's staff rules' capability for the same action on the website where the branch has one
      * ({@link fastrsc.server.staff.StaffCommands#reaches(fastrsc.server.staff.StaffRules, String, String, int, int, boolean)}),
-     * whose defaults are upstream's split, a deliberate deviation (design §2, D-staff-rules-in-game).
+     * whose defaults are the staff plugins' own split, a deliberate deviation (design §2, D-staff-rules-in-game).
      *
      * @param plugin the plugin's simple name
      */

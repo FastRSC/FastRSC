@@ -58,11 +58,8 @@ public final class GroundItem {
     }
 
     /**
-     * {@code GroundItem.belongsTo} (GroundItem.java:107-130): to a member of a party of more than one whose leader shares
-     * loot, an item whose owner is online ({@code World.getPlayer}, World.java:276-278) and in the same party; an iron
-     * man's own death pile only, if it is one; else the owner's or nobody's. Upstream's party clause asks every world
-     * player in the same party (:108-116), of which the player itself is one, so it gives such a member every item. The
-     * owner test is upstream's own fix of it, {@code dc246fad1} on {@code perf/ground-item-crowds}, not on {@code develop}:
+     * To a member of a party of more than one whose leader shares loot, an item whose owner is online and in the same
+     * party; an iron man's own death pile only, if it is one; else the owner's or nobody's. The owner's test is
      * a deliberate deviation (design §2, U160).
      */
     public boolean belongsTo(GameWorld world, fastrsc.server.model.player.Player p) {

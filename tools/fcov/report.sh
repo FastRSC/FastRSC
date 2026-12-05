@@ -11,7 +11,8 @@
 # reports/<tier>/<module>.log.
 set -uo pipefail
 N=$1
-FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
+. "$(dirname "$(readlink -f "$0")")/../lab-env.sh"
+[ -n "${FCOV:-}" ] || { need_var FASTRSC_DATA; FCOV=$(readlink -f "$FASTRSC_DATA")/scratch/fcov; }
 case $N in */*) O=$N ;; *) O=$FCOV/$N ;; esac
 R=$O/reports
 T=$(cd "$(dirname "$0")" && pwd)

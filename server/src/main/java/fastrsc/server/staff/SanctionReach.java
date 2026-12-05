@@ -2,10 +2,7 @@ package fastrsc.server.staff;
 
 /**
  * The reach of a staff member below a sanction's limits, shared by the commands and the website: a ban, mute, IP ban or IP
- * mute they could not give themselves (for good, or longer than their limit) is neither lifted nor shortened by them.
- * Upstream's limits bound what is given (Moderator.java:1226-1238, PlayerModerator.java:442-452,
- * SuperModerator.java:540-553, :644-655) but not what is overwritten, so a Player Moderator's {@code ::unmute}, or a
- * Super Moderator's {@code ::ipmute} of a minute, undoes an Admin's sanction for good; here it is refused,
+ * mute they could not give themselves (for good, or longer than their limit) is neither lifted nor shortened by them,
  * a deliberate deviation (design §2, D-sanction-reach).
  */
 public final class SanctionReach {

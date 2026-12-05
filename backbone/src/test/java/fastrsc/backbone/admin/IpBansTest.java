@@ -151,8 +151,8 @@ class IpBansTest {
                 "ipban Owl 10.2.2.2 null s-Owl"), query("SELECT action, issuer, detail ->> 'ip', detail ->> 'reason', detail ->> 'session'"
                         + " FROM staff_actions WHERE action IN ('ipban', 'ipmute') ORDER BY id"));
 
-        // A host banned for a while and then for good is listed, so a reload holds it still, where upstream leaves it off
-        // the file (RSCPacketFilter.java:212): a deliberate deviation (design §2, D-sanction-reach).
+        // A host banned for a while and then for good is listed, so a reload holds it still:
+        // a deliberate deviation (design §2, D-sanction-reach).
         ips.set(admin, false, "10.1.1.1", -1, "");
         assertEquals(List.of("10.1.1.1"), query("SELECT host FROM ip_sanction_list"));
         assertEquals("ban 10.1.1.1 -1 ADDED v4 w0", orders().getLast());

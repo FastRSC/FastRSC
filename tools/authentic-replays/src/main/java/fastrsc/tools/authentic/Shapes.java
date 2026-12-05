@@ -49,7 +49,7 @@ public final class Shapes {
     public static void main(String[] args) throws IOException {
         Path root = Archive.root(args[0]);
         Path out = Path.of(args[1]);
-        Path upstream = Path.of(args.length > 2 ? args[2] : System.getProperty("user.home") + "/projects/openrsc/openrsc-upstream");
+        Path upstream = Path.of(Dirs.of(args.length > 2 ? args[2] : null, "OPENRSC_UPSTREAM", "upstream's checkout as the third argument"));
         int limit = args.length > 3 ? Integer.parseInt(args[3]) : Integer.MAX_VALUE;
         Defs defs = Defs.read(upstream);
         Layouts.stackable(defs::isStackable);

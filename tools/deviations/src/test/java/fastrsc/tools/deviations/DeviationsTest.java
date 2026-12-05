@@ -36,22 +36,32 @@ class DeviationsTest {
     private static final Pattern RECORDING = Pattern.compile("R-[0-9a-f]+");
 
     private static Path repo;
-    private static Path docs;
     private static List<Register.Row> rows;
     private static Markers.Scan scan;
 
     @BeforeAll
     static void read() throws IOException {
         repo = Path.of(System.getProperty("repo.root"));
-        docs = TestInputs.dir("fastrsc.docs");
-        rows = Register.read(docs.resolve("deviations.tsv"));
         scan = Markers.scan(repo);
     }
 
+    /** {@code name} of the design notes, the input {@code fastrsc.docs}: a test that reads one needs it. */
+    private static Path doc(String name) {
+        return TestInputs.file("fastrsc.docs", name);
+    }
+
+    /** The register's rows, {@code deviations.tsv} of the design notes. */
+    private static synchronized List<Register.Row> rows() throws IOException {
+        if (rows == null) {
+            rows = Register.read(doc("deviations.tsv"));
+        }
+        return rows;
+    }
+
     @Test
-    void everyRowIsWellFormed() {
+    void everyRowIsWellFormed() throws IOException {
         Set<String> ids = new HashSet<>();
-        for (Register.Row r : rows) {
+        for (Register.Row r : rows()) {
             assertTrue(Register.ID.matcher(r.id()).matches(), "an id: " + r.id());
             assertTrue(ids.add(r.id()), "a second row " + r.id());
             assertTrue(Register.REASONS.containsKey(r.reason()), r.id() + ": a reason of " + Register.REASONS.keySet() + ", not " + r.reason());
@@ -84,8 +94,8 @@ class DeviationsTest {
     }
 
     @Test
-    void theCodesMarkersAreTheRowsSites() {
-        Set<String> ids = new HashSet<>(rows.stream().map(Register.Row::id).toList());
+    void theCodesMarkersAreTheRowsSites() throws IOException {
+        Set<String> ids = new HashSet<>(rows().stream().map(Register.Row::id).toList());
         Set<String> marked = new TreeSet<>();
         for (Markers.Marker m : scan.markers()) {
             assertTrue(ids.contains(m.id()), m.file() + ":" + m.line() + " marks " + m.id() + ", which has no row");
@@ -94,7 +104,7 @@ class DeviationsTest {
             }
         }
         Set<String> listed = new TreeSet<>();
-        for (Register.Row r : rows) {
+        for (Register.Row r : rows()) {
             for (String site : r.siteList()) {
                 assertTrue(Files.isRegularFile(repo.resolve(site)), r.id() + ": no file " + site);
                 listed.add(r.id() + " " + site);
@@ -112,8 +122,8 @@ class DeviationsTest {
                 .toList();
         }
         Map<String, Register.Row> byId = new TreeMap<>();
-        rows.forEach(r -> byId.put(r.id(), r));
-        for (Register.Row r : rows) {
+        rows().forEach(r -> byId.put(r.id(), r));
+        for (Register.Row r : rows()) {
             for (String t : r.testList()) {
                 String cls = t.contains("#") ? t.substring(0, t.indexOf('#')) : t;
                 String suffix = "/" + cls.replace('.', '/') + ".java";
@@ -146,8 +156,8 @@ class DeviationsTest {
     @Test
     void theMarkdownIsTheRegisterRendered() throws IOException {
         String template = Files.readString(repo.resolve("tools/deviations/deviations.md.in"), StandardCharsets.UTF_8);
-        String committed = Files.readString(docs.resolve("deviations.md"), StandardCharsets.UTF_8);
-        assertEquals(Render.render(rows, template), committed, "docs/deviations.md is stale: run ./gradlew :deviations:render");
+        String committed = Files.readString(doc("deviations.md"), StandardCharsets.UTF_8);
+        assertEquals(Render.render(rows(), template), committed, "docs/deviations.md is stale: run ./gradlew :deviations:render");
     }
 
     /**
@@ -157,11 +167,11 @@ class DeviationsTest {
      */
     @Test
     void contentPortsHandEditsAreTheRegistersPluginSites() throws IOException {
-        Path doc = docs.resolve("content-port.md");
+        Path port = doc("content-port.md");
         Set<String> listed = new TreeSet<>();
         boolean in = false;
         boolean found = false;
-        for (String line : Files.readAllLines(doc, StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(port, StandardCharsets.UTF_8)) {
             if (line.startsWith("#")) {
                 in = line.startsWith("### 5.6 ");
                 found |= in;
@@ -173,7 +183,7 @@ class DeviationsTest {
             }
         }
         Set<String> plugins = new TreeSet<>();
-        for (Register.Row r : rows) {
+        for (Register.Row r : rows()) {
             for (String site : r.siteList()) {
                 if (site.startsWith(PLUGINS)) {
                     plugins.add(r.id() + " " + site);
@@ -194,13 +204,13 @@ class DeviationsTest {
     @Test
     void upstreamBugsSummaryAgreesWithTheRegister() throws IOException {
         Set<String> ids = new HashSet<>();
-        for (Register.Row r : rows) {
+        for (Register.Row r : rows()) {
             ids.add(r.id());
         }
         List<String> wrong = new ArrayList<>();
         boolean in = false;
         int seen = 0;
-        for (String line : Files.readAllLines(docs.resolve("upstream-bugs.md"), StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(doc("upstream-bugs.md"), StandardCharsets.UTF_8)) {
             if (line.startsWith("## ")) {
                 in = line.equals("## Summary");
                 continue;

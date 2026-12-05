@@ -163,9 +163,8 @@ class WorldDeathPathsTest {
         private static final int POT_OF_FLOUR = 136;
 
         /**
-         * Row 17: flour another player has just dropped, still its own, taken by a plugin: a pot used on it, which finds a
-         * ground item whether the player sees it or not (Region.java:241-248), takes it away and gives a pot of flour
-         * (PotFlour.java:25-32, :76-77). The taker leaves; the kill finds the flour stored once, as the pot of flour.
+         * Row 17: flour another player has just dropped, still its own, taken by a plugin: a pot used on it takes it
+         * away and gives a pot of flour. The taker leaves; the kill finds the flour stored once, as the pot of flour.
          * The plugin's take is linked as the engine's is, a deliberate deviation (design §2, D-handovers-saved-together).
          */
         @Test

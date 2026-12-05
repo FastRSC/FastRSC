@@ -101,9 +101,8 @@ class PacketFilterSharedTest {
                 "a ban for a while ends on the other world when it ends on the world that made it");
         assertEquals(Map.of("10.0.0.9", -1L, "10.0.0.4", -1L), two.filter.ipMutes());
 
-        // Upstream writes a ban for good only for a host not banned (RSCPacketFilter.java:212), so its reload lifts one
-        // banned for a while first; here it is listed too, and held for good once the list is read again, on every world:
-        // a deliberate deviation (design §2, D-sanction-reach).
+        // A ban for good of a host banned for a while first is listed too, and held for good once the list is read
+        // again, on every world: a deliberate deviation (design §2, D-sanction-reach).
         two.filter.ipBanHost("10.0.0.3", -1, "by ipban command");
         assertEquals(List.of(new StaffOrder.IpSanctioned(false, "10.0.0.3", -1, StaffOrder.Listed.ADDED, 0, 0)), two.sent);
         two.deliver(one);

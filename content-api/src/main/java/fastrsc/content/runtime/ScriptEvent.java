@@ -64,13 +64,10 @@ public final class ScriptEvent implements PluginEvent.Task {
     }
 
     /**
-     * A plugin first runs in its owner's event pass, after the rest of the tick's packets and the plugins queued before it
-     * (Player.java:2413-2423), and its owner is busy only from that run (ScriptContext.java:397-409). An item of the
-     * trigger's may be gone by then: alched or enchanted by a packet behind the trigger's, dropped by a drop queued
-     * before it, used up by another plugin. Upstream runs the plugin anyway, and one that takes the item without looking
-     * gives its product for nothing (InvUseOnItem.java:297-305). Here a plugin whose trigger's item is no longer carried
-     * never starts, as one whose walk-to action was replaced never does (PluginTickEvent.java:27-35),
-     * a deliberate deviation (design §2, U178).
+     * A plugin first runs in its owner's event pass, after the rest of the tick's packets and the plugins queued before
+     * it, and its owner is busy only from that run, so an item of the trigger's may be gone by then. Here a plugin
+     * whose trigger's item is no longer carried never starts, as one whose walk-to action was replaced never does
+     * (PluginTickEvent.java:27-35), a deliberate deviation (design §2, U178).
      */
     @Override
     public boolean tick() {

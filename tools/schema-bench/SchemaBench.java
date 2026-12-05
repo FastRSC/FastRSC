@@ -60,7 +60,14 @@ public final class SchemaBench {
 
     static String host = System.getProperty("pg.host", "127.0.0.1");
     static int port = Integer.getInteger("pg.port", 43391);
-    static Path pgData = Path.of(System.getProperty("pg.data", System.getProperty("user.home") + "/projects/openrsc/fastrsc-data/scratch/schema/pgdata"));
+    /** The cluster's data directory: -Dpg.data (run.sh passes it), read when the bench first needs it. */
+    static Path pgData() {
+        String d = System.getProperty("pg.data");
+        if (d == null) {
+            throw new IllegalArgumentException("give -Dpg.data=<the cluster's data directory> (run.sh does)");
+        }
+        return Path.of(d);
+    }
     static final int SKILLS = 18;
     static final String REALM = "radium";
     static final int WORLD = 1;
@@ -778,7 +785,7 @@ public final class SchemaBench {
 
     /** Every Postgres process's CPU, in clock ticks: the postmaster's own and its reaped children's, and each live child's. */
     static long pgCpuTicks() throws IOException {
-        long pm = Long.parseLong(Files.readAllLines(pgData.resolve("postmaster.pid")).getFirst().trim());
+        long pm = Long.parseLong(Files.readAllLines(pgData().resolve("postmaster.pid")).getFirst().trim());
         long total = 0;
         try (var dirs = Files.list(Path.of("/proc"))) {
             for (Path p : (Iterable<Path>) dirs::iterator) {

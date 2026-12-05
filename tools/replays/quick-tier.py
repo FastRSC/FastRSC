@@ -80,7 +80,13 @@ def read_exec(path):
     return units, names
 
 
-LIST_ROOT = '~/projects/openrsc/'
+def list_root():
+    """The corpus directory's parent as the list names it, under ~ (FASTRSC_CORPUS, tools/lab_env.py)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+    import lab_env
+    parent = os.path.dirname(os.path.abspath(os.path.expanduser(lab_env.need('FASTRSC_CORPUS'))))
+    home = os.path.expanduser('~')
+    return ('~/' + os.path.relpath(parent, home) if parent.startswith(home + '/') else parent) + '/'
 
 
 def corpus_key(path):
@@ -196,8 +202,9 @@ def main():
         with open(a.out, 'w') as f:
             # Longest first: rrec verify starts them in this order, so the long ones do not end the run alone. Each as
             # this machine's corpus directory holds it, wherever it was replayed.
+            root = list_root()
             for p in sorted(picks, key=lambda p: (-t[p][0], p)):
-                f.write(LIST_ROOT + corpus_key(p) + '\n')
+                f.write(root + corpus_key(p) + '\n')
 
 
 if __name__ == '__main__':

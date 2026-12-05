@@ -444,7 +444,7 @@ public final class Event implements CommandTrigger {
 				player.message(messagePrefix + "Invalid name or player is not online");
 				return;
 			}
-			// Upstream's offline path has no rank test (Event.java:436-454); the online path's (:456-459), on the stored group: a deliberate deviation (design §2, D-staff-rank-checks).
+			// The online path's rank test, on the stored group: a deliberate deviation (design §2, D-staff-rank-checks).
 			if (fastrsc.content.api.util.StaffRank.protects(player, targetUsername)) {
 				player.message(messagePrefix + "You can not teleport a staff member of equal or greater rank.");
 				return;

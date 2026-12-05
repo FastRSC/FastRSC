@@ -520,10 +520,7 @@ public final class Packets {
     /**
      * Whether the player may ask for a security change of the kind, a password's ({@code CHANGE_PASS}) or recovery
      * questions' ({@code SET_RECOVERY}): none of that kind of its own still waiting, and {@code security_change_interval_seconds}
-     * since its last of the kind asked for, whatever came of it. Upstream queues one per packet
-     * (SecuritySettingsHandler.java:28-41, :86-99), each a store read and one bcrypt, or five, on the login thread that
-     * every login waits behind (PasswordChangeRequest.java:69-113, RecoveryChangeRequest.java:69-158,
-     * LoginExecutor.java:46-84): one player's flood holds every login for minutes. A deliberate deviation (design §2, D-change-password-rate).
+     * since its last of the kind asked for, whatever came of it. A deliberate deviation (design §2, D-change-password-rate).
      */
     private boolean securityChangeAllowed(Player p, Inbound.Op kind) {
         if (p.attributes.get(kind.name()) instanceof fastrsc.server.login.GenericRequest r && !r.processed()) {
@@ -556,8 +553,7 @@ public final class Packets {
     /**
      * Whether a screen's test of the kind (CHANGE_RECOVERY_REQUEST, CANCEL_RECOVERY_REQUEST, CHANGE_DETAILS_REQUEST) runs:
      * none of the kind within {@code security_change_interval_seconds}; refused, nothing is sent, as nothing is for a screen
-     * asked for too soon after the login. Upstream reads the store for each one (SecuritySettingsHandler.java:43-84), as
-     * often as they come. A deliberate deviation (design §2, D-security-screen-rate).
+     * asked for too soon after the login. A deliberate deviation (design §2, D-security-screen-rate).
      */
     private boolean screenAsked(Player p, Inbound.Op kind) {
         if (p.attributes.get(kind.name() + "_at") instanceof Long at && world.gameTime() - at < securityChangeMillis) {

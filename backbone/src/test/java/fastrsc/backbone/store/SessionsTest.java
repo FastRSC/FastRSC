@@ -240,8 +240,7 @@ class SessionsTest {
     /**
      * A claim whose commit landed while its answer was lost leaves the session this instance's with nothing loaded for
      * it, the login answered 0. The login asked again on the same world takes it back, the epoch moved on, and goes on
-     * with the character as stored (a deliberate deviation (design §2, U1)): upstream's online test sees only the world
-     * list (LoginRequest.java:244), which holds no such player, so it admits the retry too.
+     * with the character as stored (a deliberate deviation (design §2, U1)).
      */
     @Test
     void a_claim_whose_answer_was_lost_is_taken_back_on_its_own_world() throws Exception {

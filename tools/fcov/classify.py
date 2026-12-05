@@ -50,13 +50,16 @@ import gates  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, "..", "upstream"))
 import citations  # noqa: E402
 
+sys.path.insert(0, os.path.join(HERE, ".."))
+import lab_env  # noqa: E402
+
 HOME = os.path.expanduser("~")
-UPSTREAM = os.path.join(HOME, "projects/openrsc/openrsc-upstream")
+UPSTREAM = lab_env.need("OPENRSC_UPSTREAM")
 PIN = "273e630b6"
-REFERENCE = os.path.join(HOME, "projects/openrsc/fastrsc-reference")
+REFERENCE = lab_env.need("FASTRSC_REFERENCE")
 REF_REV = "11159a03b"
-DATA = os.environ.get("FASTRSC_DATA", os.path.expanduser("~/projects/openrsc/fastrsc-data"))
-UNION = os.path.join(HOME, "projects/openrsc/fastrsc-corpus/11159a03b-5e5c7a8b1-explorer8/coverage")
+DATA = lab_env.need("FASTRSC_DATA")
+UNION = os.path.join(lab_env.need("FASTRSC_CORPUS"), "11159a03b-5e5c7a8b1-explorer8/coverage")
 LEGACY = os.path.join(DATA, "scratch/explorer235/cov/out/after-ref/core.xml")
 JAVAP = os.path.join(HOME, ".asdf/installs/java/temurin-27.0.1+0/bin/javap")
 MODULES = ["content-api", "server", "net", "prelogin", "content", "world", "backbone"]

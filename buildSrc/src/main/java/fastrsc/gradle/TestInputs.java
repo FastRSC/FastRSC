@@ -1,11 +1,17 @@
 package fastrsc.gradle;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.tasks.TaskInputFilePropertyBuilder;
 import org.gradle.process.CommandLineArgumentProvider;
@@ -13,74 +19,100 @@ import org.gradle.process.JavaForkOptions;
 
 /**
  * What the tests read from outside the checkout (README.md, "Building"): each a file or directory a Gradle property names
- * ({@code -P<key>=<path>}), else its default under the home directory, the lab's own place for it, which a check's runner
- * gets as tools/checks/inputs.tsv says (docs/checks.md). The JVM gets it as {@code -D<key>=<absolute path>}, and the test reads it through the
+ * ({@code -P<key>=<path>}), else the path {@value #DEFAULTS_FILE} gives it under the home directory, which only the
+ * maintainers' repository has, and a check's runner gets as its inputs table says. With neither, the input is missing.
+ * The JVM gets it as {@code -D<key>=<absolute path>} ({@code -D<key>=} for none), and the test reads it through the
  * test-inputs module's {@code TestInputs}, which fails the test when there is nothing there, or with {@code -Pfastrsc.public}
  * skips it and has the build list it at its end ({@link TestInputsPlugin}).
  *
  * <p>Its contents are the task's input and its path is not, so a different file is a build cache miss and a copy
  * elsewhere with the same contents a hit.
+ *
+ * <p>An input within the checkout (the design notes, {@code docs/}) may be there in part: a published snapshot leaves the
+ * directory's files out and puts a stand-in in their place. The JVM gets {@code -D<key>.inCheckout=true} for it, and the
+ * test-inputs module's {@code TestInputs} then judges it only by the files the test reads in it, never by the directory.
  */
 public final class TestInputs implements CommandLineArgumentProvider {
 
-    /** Each input's default, relative to the home directory. */
-    public static final Map<String, String> DEFAULTS = defaults();
+    /** The maintainers' paths, by key, relative to the home directory: {@code key=path} lines. */
+    public static final String DEFAULTS_FILE = "ops/test-inputs.properties";
 
-    private static Map<String, String> defaults() {
-        Map<String, String> d = new LinkedHashMap<>();
-        // The data root the world-booting suites of server, content-api, harness and backbone boot (the root build).
-        d.put("fastrsc.dataRoot", "projects/openrsc/fastrsc-data/scratch/dataroot/root");
-        // Upstream 273e630b6 with the harness's patches, all off live: the corpora's embedded jar.
-        d.put("server.referenceJar", "projects/openrsc/fastrsc-corpus/jars/b62470c93.jar");
-        d.put("world.referenceJar", "projects/openrsc/fastrsc-corpus/jars/b62470c93.jar");
-        // The reference jar whose data root the content's command-order table was made on (PluginOrderTest).
-        d.put("content.referenceJar", "projects/openrsc/fastrsc-corpus/jars/6698c15ee.jar");
-        // Upstream's server directory (its conf/server: fonts, word lists, the world confs), at 273e630b6.
-        d.put("server.upstreamServer", "projects/openrsc/openrsc-upstream/server");
-        d.put("world.upstreamServer", "projects/openrsc/openrsc-upstream/server");
-        d.put("sleepwords.upstreamServer", "projects/openrsc/openrsc-upstream/server");
-        // The reference's database schema, as it creates it at boot.
-        d.put("backbone.upstreamDatabase", "projects/openrsc/fastrsc-reference/server/database");
-        // The rscplus archives, the authentic-behaviour oracle (docs/authentic-replays.md).
-        d.put("replays.root", "projects/openrsc/authentic-replays");
-        // The archived sleep words of the original servers (rsc-captcha-archives).
-        d.put("server.sleepwords", "projects/openrsc/rsc-captcha-archives/rscplus-replay-sleepwords");
-        d.put("sleepwords.archive", "projects/openrsc/rsc-captcha-archives/rscplus-replay-sleepwords");
-        // The bot's bundled dictionary of the archive's sleep words (headless-bot-java).
-        d.put("sleepwords.botDictionary", "projects/openrsc/headless-bot-java/core/src/main/resources/sleep/words.json");
-        return Map.copyOf(d);
+    /** Each input the build declares. */
+    public static final Set<String> KEYS = Set.of(
+            // The data root the world-booting suites of server, content-api, harness and backbone boot (the root build).
+            "fastrsc.dataRoot",
+            // Upstream 273e630b6 with the harness's patches, all off live: the corpora's embedded jar.
+            "server.referenceJar", "world.referenceJar",
+            // The reference jar whose data root the content's command-order table was made on (PluginOrderTest).
+            "content.referenceJar",
+            // Upstream's server directory (its conf/server: fonts, word lists, the world confs), at 273e630b6.
+            "server.upstreamServer", "world.upstreamServer", "sleepwords.upstreamServer",
+            // The reference's database schema, as it creates it at boot.
+            "backbone.upstreamDatabase",
+            // The rscplus archives, the authentic-behaviour oracle.
+            "replays.root",
+            // The archived sleep words of the original servers (rsc-captcha-archives).
+            "server.sleepwords", "sleepwords.archive",
+            // The bot's bundled dictionary of the archive's sleep words (headless-bot-java).
+            "sleepwords.botDictionary");
+
+    /** {@value #DEFAULTS_FILE} of {@code project}'s checkout: none where it has no such file. */
+    public static Map<String, String> defaults(Project project) {
+        String text = project.getProviders()
+                .fileContents(project.getRootProject().getLayout().getProjectDirectory().file(DEFAULTS_FILE))
+                .getAsText().getOrNull();
+        if (text == null) {
+            return Map.of();
+        }
+        Properties p = new Properties();
+        try {
+            p.load(new StringReader(text));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String k : p.stringPropertyNames()) {
+            if (!KEYS.contains(k)) {
+                throw new InvalidUserDataException(DEFAULTS_FILE + " names " + k + ", no test input of buildSrc's TestInputs");
+            }
+            out.put(k, p.getProperty(k));
+        }
+        return out;
     }
 
     private final String key;
     private final File path;
+    private final boolean inCheckout;
 
-    private TestInputs(String key, File path) {
+    private TestInputs(String key, File path, boolean inCheckout) {
         this.key = key;
         this.path = path;
+        this.inCheckout = inCheckout;
     }
 
-    /** Declares on {@code task} the input {@code key}, at the path its property names, else its default (DEFAULTS). */
+    /** Declares on {@code task} the input {@code key}, at the path its property names, else its default ({@link #defaults}). */
     public static <T extends Task & JavaForkOptions> void declare(T task, String key, Action<TaskInputFilePropertyBuilder> normalize) {
-        String home = System.getProperty("user.home");
-        String fallback = DEFAULTS.get(key);
-        if (fallback == null) {
-            throw new InvalidUserDataException("no default for the test input " + key + " (buildSrc's TestInputs)");
+        if (!KEYS.contains(key)) {
+            throw new InvalidUserDataException("no test input " + key + " (buildSrc's TestInputs)");
         }
-        declare(task, key, new File(home, fallback), normalize);
+        String fallback = defaults(task.getProject()).get(key);
+        declare(task, key, fallback == null ? null : new File(System.getProperty("user.home"), fallback), normalize);
     }
 
     /**
      * Declares on {@code task}, under {@code key}, the path the property names, else {@code fallback}, normalized by
      * {@code normalize}. A named path where there is nothing fails the task as it starts, so after the tasks it depends on
-     * or runs after, which may make it: in both modes, since whoever named it meant it. A fallback that is missing fails
-     * (or, in the public mode, skips) only the tests that read it.
+     * or runs after, which may make it: in both modes, since whoever named it meant it. A fallback that is missing, or
+     * none ({@code null}), fails (or, in the public mode, skips) only the tests that read it.
      */
     public static <T extends Task & JavaForkOptions> void declare(T task, String key, File fallback,
             Action<TaskInputFilePropertyBuilder> normalize) {
         String named = task.getProject().getProviders().gradleProperty(key).getOrNull();
         File path = named != null ? task.getProject().file(named) : fallback;
-        normalize.execute(task.getInputs().files(path).withPropertyName(key));
-        task.getJvmArgumentProviders().add(new TestInputs(key, path));
+        normalize.execute(task.getInputs().files(path == null ? List.of() : List.of(path)).withPropertyName(key));
+        boolean inCheckout = path != null
+                && path.toPath().toAbsolutePath().normalize().startsWith(task.getProject().getRootDir().toPath().toAbsolutePath());
+        task.getJvmArgumentProviders().add(new TestInputs(key, path, inCheckout));
         if (named != null) {
             task.doFirst(new MustExist(key, path));
         }
@@ -88,7 +120,8 @@ public final class TestInputs implements CommandLineArgumentProvider {
 
     @Override
     public Iterable<String> asArguments() {
-        return List.of("-D" + key + "=" + path.getAbsolutePath());
+        String at = "-D" + key + "=" + (path == null ? "" : path.getAbsolutePath());
+        return inCheckout ? List.of(at, "-D" + key + ".inCheckout=true") : List.of(at);
     }
 
     private static final class MustExist implements Action<Task> {
@@ -105,7 +138,7 @@ public final class TestInputs implements CommandLineArgumentProvider {
         public void execute(Task task) {
             if (!path.exists()) {
                 throw new InvalidUserDataException("-P" + key + " names " + path.getAbsolutePath() + ", where there is nothing"
-                        + " (a check's runner has a path outside the checkout only at an input's default, tools/checks/inputs.tsv)");
+                        + " (a check's runner has a path outside the checkout only at an input's default)");
             }
         }
     }

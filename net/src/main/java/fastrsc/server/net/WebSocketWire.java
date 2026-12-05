@@ -35,7 +35,7 @@ import javax.net.ssl.SSLSocket;
  *   <li>the HTTP upgrade on {@code /}, any case ({@code HttpRequestHandler}, {@code WebSocketServerProtocolHandler("/",
  *       "binary", true)}), or on the path {@code ws_server_path} names, for a proxy that routes by path and cannot rewrite
  *       it, a deliberate deviation (design §2, D-ws-server-path);
- *   <li>any {@code Origin} upstream's handshaker takes, or with {@code ws_origins} set, a browser's from those alone,
+ *   <li>any {@code Origin}, or with {@code ws_origins} set, a browser's from those alone,
  *       a deliberate deviation (design §2, D-ws-origins);
  *   <li>{@code permessage-deflate} or {@code deflate-frame}, whichever the client offers first
  *       ({@code WebSocketServerCompressionHandler}); to a bot link {@code permessage-deflate} alone, while the links
@@ -54,7 +54,7 @@ import javax.net.ssl.SSLSocket;
  * a message as it likes (RFC 6455 §5.4); and {@code server_max_window_bits} under 15 is declined, which Netty grants and
  * then fails at the first frame without JZlib.
  *
- * <p>A bot link ({@link #BOT_SUBPROTOCOL}) is fastrsc's own wire, and keeps to the RFCs with none of upstream's leniency:
+ * <p>A bot link ({@link #BOT_SUBPROTOCOL}) is fastrsc's own wire, and keeps to the RFCs strictly:
  * version 13 alone, {@code Upgrade} and {@code Connection} checked, a key of 16 bytes; a text frame closes it with 1003,
  * a frame past the limit with 1009 (docs/bot-transport.md §3.1). With {@code upstream_websocket: false} it is the port's one
  * wire: any other upgrade is refused, a deliberate deviation (design §2, D-ws-bot-links-only).
@@ -117,7 +117,7 @@ public final class WebSocketWire implements Wire {
      * @param path the request path it is served on, any case; upstream's is {@code /}
      * @param keptHeaders the headers, by lower-case name, each connection keeps for {@link TrustedPeers}; the rest
      *     are let go after the upgrade
-     * @param origins the {@code Origin}s, lower case, a browser's upgrade is taken from; none for any, upstream's
+     * @param origins the {@code Origin}s, lower case, a browser's upgrade is taken from; none for any
      * @param botTransport the subprotocol {@code fastrsc-bot.1} is offered, its links the bot transport's
      *     (docs/bot-transport.md §3.1), a deliberate deviation (design §2, D-bot-transport)
      * @param botLinksOnly an upgrade that does not ask for {@code fastrsc-bot.1} is refused: the game's own WebSocket wire
@@ -532,8 +532,7 @@ public final class WebSocketWire implements Wire {
                     if (n > 0) {
                         out.write(buf, 0, n);
                         inflated += n;
-                        // A deliberate deviation (design §2, U6): upstream's handler inflates with no bound on Netty
-                        // 4.1.33 (RSCMultiPortDecoder.java:59).
+                        // A message inflated past MAX_LENGTH is refused, a deliberate deviation (design §2, U6).
                         if (inflated > MAX_LENGTH) {
                             throw new IOException("a message past " + MAX_LENGTH + " bytes");
                         }

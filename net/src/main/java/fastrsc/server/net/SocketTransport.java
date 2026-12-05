@@ -740,13 +740,9 @@ public final class SocketTransport implements Transport {
                 if (aborted.get()) {
                     return;
                 }
-                // A peer that stops reading holds every tick's bytes here, each tick's going out as the kernel takes it.
-                // Upstream holds them in the player's outgoingPackets instead, without a bound: while the channel is past
-                // Netty's 64 KiB high-water mark, processOutgoingPackets writes none and keeps them for the first tick
-                // that finds it under the 32 KiB low-water mark (Player.java:2547-2549, :2565), so they leave later than
-                // here, in a burst, and those held at a logout never leave (PlayerSaveRequest.java:60-68); here a logout's
-                // last ticks and confirm follow the backlog until the close. Past MAX_QUEUED the connection goes, as a
-                // dropped one does, a deliberate deviation (design §2, U7).
+                // A peer that stops reading holds every tick's bytes here, each tick's going out as the kernel takes
+                // it; a logout's last ticks and confirm follow the backlog until the close. Past MAX_QUEUED the
+                // connection goes, as a dropped one does, a deliberate deviation (design §2, U7).
                 if (queued.addAndGet(bytes.length) > MAX_QUEUED) {
                     overflowed();
                     return;

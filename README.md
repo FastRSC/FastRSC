@@ -26,20 +26,21 @@ installed JDKs. Then:
 ```
 
 builds every module but the website and runs the unit tests. Some tests read files that are not in this repository.
-Each is named by a Gradle property, and has a default under the home directory (buildSrc's `TestInputs`):
+Each is named by a Gradle property, `-P<property>=<path>` (buildSrc's `TestInputs`); the maintainers keep their own
+paths in their repository. `fastrsc.deploymentJar` and `fastrsc.docs` have a default inside the checkout:
 
-| Property | Default (under `~/projects/openrsc/`) | Read by |
-|---|---|---|
-| `fastrsc.dataRoot` | `fastrsc-data/scratch/dataroot/root` | the suites that boot a world, in `server`, `content-api`, `harness` and `backbone`: a data root that `DataRootTool` assembled (`docs/deploy.md`, "The data root") |
-| `server.referenceJar`, `world.referenceJar` | `fastrsc-corpus/jars/b62470c93.jar` | `DataRootToolTest` and the differential tests (`:server:differentialTest`, `:world:differentialTest`): the reference server's jar, upstream `273e630b6` with the harness's patches, all off live |
-| `content.referenceJar` | `fastrsc-corpus/jars/6698c15ee.jar` | `PluginOrderTest`: the reference jar whose plugins the content's command order was recorded on |
-| `server.upstreamServer`, `world.upstreamServer`, `sleepwords.upstreamServer` | `openrsc-upstream/server` | the sleep word tests (its fonts and word lists), the jag words and the world differential tests: OpenRSC's own checkout (`git clone https://gitlab.com/openrsc/openrsc.git`, at `273e630b6`) |
-| `backbone.upstreamDatabase` | `fastrsc-reference/server/database` | the importer's tests: the reference server's database schema |
-| `replays.root` | `authentic-replays` | the rscplus archives, the authentic-behaviour oracle (`docs/authentic-replays.md`) |
-| `server.sleepwords`, `sleepwords.archive` | `rsc-captcha-archives/rscplus-replay-sleepwords` | the archived sleep words of the original servers |
-| `sleepwords.botDictionary` | `headless-bot-java/core/src/main/resources/sleep/words.json` | the bot's dictionary of those sleep words |
-| `fastrsc.deploymentJar` | `:backbone:fatJar`'s jar, built first | the harness's deployment replays |
-| `fastrsc.docs` | this checkout's `docs/` | the tests of the deviation register and the plugins' hand edits: the design notes, which are kept in the maintainers' repository |
+| Property | Read by |
+|---|---|
+| `fastrsc.dataRoot` | the suites that boot a world, in `server`, `content-api`, `harness` and `backbone`: a data root that `DataRootTool` assembled (`docs/deploy.md`, "The data root") |
+| `server.referenceJar`, `world.referenceJar` | `DataRootToolTest` and the differential tests (`:server:differentialTest`, `:world:differentialTest`): the reference server's jar, upstream `273e630b6` with the harness's patches, all off live |
+| `content.referenceJar` | `PluginOrderTest`: the reference jar whose plugins the content's command order was recorded on |
+| `server.upstreamServer`, `world.upstreamServer`, `sleepwords.upstreamServer` | the sleep word tests (its fonts and word lists), the jag words and the world differential tests: the `server` directory of OpenRSC's own checkout (`git clone https://gitlab.com/openrsc/openrsc.git`, at `273e630b6`) |
+| `backbone.upstreamDatabase` | the importer's tests: the reference server's database schema (`server/database`) |
+| `replays.root` | the rscplus archives, the authentic-behaviour oracle (`docs/authentic-replays.md`): a directory holding `rscplus-replays` and `rscplus-supplemental-replays` |
+| `server.sleepwords`, `sleepwords.archive` | the archived sleep words of the original servers (rsc-captcha-archives' `rscplus-replay-sleepwords`) |
+| `sleepwords.botDictionary` | the bot's dictionary of those sleep words (headless-bot-java's `sleep/words.json`) |
+| `fastrsc.deploymentJar` | the harness's deployment replays; by default `:backbone:fatJar`'s jar, built first |
+| `fastrsc.docs` | the tests of the deviation register and the plugins' hand edits; by default this checkout's `docs/`, the design notes, which are kept in the maintainers' repository: a test needs the files it reads there, not the directory, which a clone has with only a stand-in |
 
 A test whose input is missing fails, naming the input, so a build that passes has run everything. A path named on the
 command line that is missing fails its task as it starts. The importer's MariaDB tests also need MariaDB4j's linux-amd64
@@ -55,9 +56,8 @@ build ends with the list of what it skipped and for want of what:
 The lab's branches build and run every test strictly on GitHub's runners, their trees and private inputs encrypted
 (`tools/checks/gh-check`, `docs/checks.md`).
 
-- **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in
-  `~/projects/openrsc/fastrsc-data` when that directory exists (`FASTRSC_DATA` for the scripts in `tools/`), else in
-  the build.
+- **Large data** (benches, scratch, the embedded MariaDB's binaries for the importer tests) goes in the directory
+  `FASTRSC_DATA` names when it exists, else in the build.
 - **Test JVMs:** one per test task by default; `-Pfastrsc.testForks=<n>` runs more side by side.
 
 **The website** (`:web`, `:web:frontend`) uses the live map and viewer of

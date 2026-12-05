@@ -30,7 +30,7 @@ import java.util.function.IntUnaryOperator;
  * former names, what the policy carries over, and the provenance row. Every account handed over leaves an
  * {@code imports} row, imported or refused, with the source server, the upstream account and the export's timestamp.
  *
- * <p>The user's rules (design §9), fixed here rather than asked:
+ * <p>The design's rules (§9), fixed here rather than asked:
  * <ul>
  *   <li><b>Once per source character, ever.</b> A second import of the same (source server, upstream account) is
  *       refused at "repeat"; {@code imports_once} holds it against two imports at once.

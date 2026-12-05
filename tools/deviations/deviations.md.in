@@ -22,13 +22,12 @@ from it and `tools/deviations/deviations.md.in`. Never edit this file by hand.
 - *Persistence:* saves, records, outages.
 - *Upstream's code throws:* a plugin, command or packet handler's exception, with whatever it costs the player.
 - *Other implementation errors:* a wrong index, unit, comparison or argument, with no throw.
-- *Launch decisions:* the user's choices for accounts, imports and worlds that share a backbone.
+- *Launch decisions:* the choices for accounts, imports and worlds that share a backbone.
 
-**The rule for content bugs** (the user, 2026-11-16): upstream's code should not throw; where Jagex's recordings show
+**The rule for content bugs** (design §2): upstream's code should not throw; where Jagex's recordings show
 it working better than upstream's, the recordings decide, even past upstream's intended code; where there is no throw
 and no evidence, upstream's stays, as its jank may be authentic. Fixes of player handling, sessions, persistence, item
-integrity, client crashes and hardening rest on the user's policy of 2026-11-14 (design §2, "What carries over and what
-doesn't").
+integrity, client crashes and hardening rest on design §2, "What carries over and what doesn't".
 
 **Recordings.** Each deviation was looked for in the 10,034 recordings of `docs/authentic-replays.md`, all client
 revision 235, 2018-05-26 to 2018-08-06. A recording is cited by its ID, never its path (`docs/authentic-replays.md` §1):
@@ -36,7 +35,7 @@ revision 235, 2018-05-26 to 2018-08-06. A recording is cited by its ID, never it
 server stream; `:authentic-replays:dump -Preplay=<ID>` prints it on a machine with the archives. The verdicts:
 
 - *supports:* Jagex's recordings show what fastrsc does;
-- *contradicts:* they show something else, for the user to decide;
+- *contradicts:* they show something else, for the maintainers to decide;
 - *no evidence:* a player could meet it in Jagex's game, but no recording reaches it, or none can tell;
 - *no counterpart:* nothing authentic to compare: the custom client or custom worlds (clans, parties, OpenPK, Discord,
   the auction house), staff commands, client revisions the archives lack, states only a fixture or staff makes, or

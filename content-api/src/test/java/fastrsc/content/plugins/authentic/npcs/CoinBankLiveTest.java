@@ -13,9 +13,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A banker's coin deposit into a full bank that holds no coins keeps the coins in the pack, with the bank interface's
- * line (Bank.java:569-571), a deliberate deviation (design §2, U173): upstream takes them from the pack, then its bank's
- * add refuses a new stack (Bankers.java:376-387, Bank.java:76-78), and the coins are gone. On a live Uranium world with
- * the coin bank on, over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * line (Bank.java:569-571), a deliberate deviation (design §2, U173). On a live Uranium world with the coin bank on,
+ * over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class CoinBankLiveTest {
 
@@ -71,8 +70,7 @@ class CoinBankLiveTest {
 
     /**
      * A withdrawal from a bank that holds a full stack of coins and a short one beside it takes all it gives, from both
-     * stacks, a deliberate deviation (design §2, U181): upstream's bank removal takes at most the last stack and says it
-     * took all (Bank.java:148-182), and the banker, who counted both, gives the whole amount (Bankers.java:366-368).
+     * stacks, a deliberate deviation (design §2, U181).
      */
     @Test
     void aWithdrawalFromTwoStacksTakesAllItGives(@TempDir Path dir) throws Exception {

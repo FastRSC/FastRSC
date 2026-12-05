@@ -50,8 +50,8 @@ class PacketFilterFilesTest {
         PacketFilter f = filter(root);
         f.ipBanHost("10.0.0.3", now + 60_000, "packets per second limit");
         assertTrue(f.isHostIpBanned("10.0.0.3"));
-        // Upstream writes a ban for good only for a host not banned or banned with 0 (RSCPacketFilter.java:212), so its
-        // reload lifts this one; here it is appended unless the file has it: a deliberate deviation (design §2, D-sanction-reach).
+        // A ban for good of a host banned for a while is appended unless the file has it:
+        // a deliberate deviation (design §2, D-sanction-reach).
         f.ipBanHost("10.0.0.3", -1, "by ipban command");
         assertEquals("10.0.0.3\n", Files.readString(root.resolve("ipbans.txt")));
         f.ipBanHost("10.0.0.3", now + 60_000, "by ipban command");
@@ -61,8 +61,7 @@ class PacketFilterFilesTest {
         f.ipBanHost("10.0.0.7", now + 60_000, "by ipban command");
         f.reloadIpBans();
         assertTrue(f.isHostIpBanned("10.0.0.3"), "held for good once the file is read again");
-        // Upstream's reload forgets the timed ban too (RSCPacketFilter.java:142-147); here it holds to its end:
-        // a deliberate deviation (design §2, D-sanction-reach).
+        // A timed ban holds through the reload to its end: a deliberate deviation (design §2, D-sanction-reach).
         assertTrue(f.isHostIpBanned("10.0.0.7"));
         f.ipMuteHost("10.0.0.7", now + 60_000, "by ipmute command");
         f.reloadIpMutes();

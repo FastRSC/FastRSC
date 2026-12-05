@@ -3624,7 +3624,7 @@ public final class Admins implements CommandTrigger {
 			}
 			return;
 		}
-		// Upstream copies onto any account (Admins.java:3473-3521); one of the issuer's rank or above is refused, as a staff member's stats are (:3263-3266): a deliberate deviation (design §2, D-staff-rank-checks).
+		// An account of the issuer's rank or above is refused, as a staff member's stats are: a deliberate deviation (design §2, D-staff-rank-checks).
 		if (fastrsc.content.api.util.StaffRank.protects(player, toName)) {
 			player.message(messagePrefix + "You can not modify the password of a staff member of equal or greater rank.");
 			return;

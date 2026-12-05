@@ -494,8 +494,7 @@ class SharedAuctionTest {
 
     /**
      * A sale the database refuses with room in the inventory: each item back in the slot it was taken from, as taken: the
-     * note as a note, the unstackables each in its own slot. Upstream adds new ones, the note unnoted, the unstackables as
-     * one slot, a deliberate deviation (design §2, U169).
+     * note as a note, the unstackables each in its own slot, a deliberate deviation (design §2, U169).
      */
     @Test
     void a_refused_sale_puts_each_item_back_in_its_slot_as_it_was_taken(@TempDir Path logs) throws Exception {

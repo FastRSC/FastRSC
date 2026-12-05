@@ -263,9 +263,7 @@ public final class Death {
             int amount = item.amount;
             boolean noted = item.noted;
             if (worn(p, item)) {
-                // A worn entry comes off the equipment itself. Upstream removes by id, the inventory first while it holds
-                // enough (CarriedItems.java:98-124, Inventory.java:495-499), so a worn stack listed before a bigger carried
-                // stack of its id is paid from the carried one, which pays twice, and the worn one is kept. A deliberate deviation (design §2, D-death-drops-worn-ammo).
+                // A worn entry comes off the equipment itself, never from a carried stack of its id. A deliberate deviation (design §2, D-death-drops-worn-ammo).
                 if (items.equipmentRemove(p, item, amount, true) == -1) {
                     continue;
                 }

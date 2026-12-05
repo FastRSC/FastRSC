@@ -294,7 +294,7 @@ public class RomeoAndJuliet implements QuestInterface, TalkNpcTrigger {
 				// upstream takes it and answers at once (RomeoAndJuliet.java:288-290).
 				player.message("You pass the potion to Juliet");
 				delay(script, 5);
-				// The potion is never checked, a deliberate deviation (design §2, U182).
+				// The potion may be gone by the end of the wait, a deliberate deviation (design §2, U182).
 				if (player.getCarriedItems().remove(new Item(ItemId.CADAVA.id())) == -1) return;
 				npcsay(script, player, n,
 					"Wonderful. I just hope Romeo can remember to get me from the Crypt",

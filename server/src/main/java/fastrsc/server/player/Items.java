@@ -84,9 +84,7 @@ public final class Items {
             throw new fastrsc.server.Unreachable("form_fitting_chainmail without want_equipment_tab is refused at a live boot (UnsupportedSettings)");
         }
         if (from == Source.BANK) {
-            // Upstream adds the swapped piece without reading the answer (Equipment.java:316-317): a full bank with no
-            // stack of it, whose stack of the piece taken holds more than one, refuses it and the piece taken is lost.
-            // Refused before anything is taken, with equipItemFromBank's line for a bank too full (Equipment.java:464),
+            // A swap the bank has no room for is refused before anything is taken, with the line for a bank too full,
             // a deliberate deviation (design §2, U176).
             if (!bankTakesSwap(p, item.id, swapped)) {
                 message(p, "You need more bank space to equip that.");
@@ -216,12 +214,10 @@ public final class Items {
     }
 
     /**
-     * {@code Inventory.add}'s overflow (Inventory.java:194-224): the stack at {@code index} cannot take all of
-     * {@code amount}, so it is filled and a second stack opened with the rest, both slots sent whether or not the add
-     * sends (:221-223). With no slot for the second stack the rest drops at the player's feet, theirs for 150 ticks,
-     * and the add answers false (:201-211). Upstream leaves the first stack unfilled when it drops the rest, losing
-     * what would have filled it, and makes the rest of a noted stack un-noted (:199): the stack is filled and the rest
-     * stays noted, a deliberate deviation (design §2, U164).
+     * The stack at {@code index} cannot take all of {@code amount}, so it is filled and a second stack opened with the
+     * rest, both slots sent whether or not the add sends. With no slot for the second stack the rest drops at the
+     * player's feet, theirs for 150 ticks, noted as the stack is, and the add answers false; the stack is filled either
+     * way, a deliberate deviation (design §2, U164).
      */
     @CheckResult
     public boolean inventoryAddOverflow(Player p, int index, int amount) {

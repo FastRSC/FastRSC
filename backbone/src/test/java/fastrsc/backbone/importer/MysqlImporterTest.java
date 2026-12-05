@@ -308,7 +308,7 @@ class MysqlImporterTest {
         ImportReport none = importAll(d, my, ImportPolicy.UNMAPPED, NameChooser.OLD_NAME, "Uranium");
         assertEquals(6, none.refused().size());
         assertTrue(none.entries().stream().allMatch(e -> "realm".equals(e.hook())), none.toString());
-        // The realm map of the user's deployment config: Uranium to radium; OpenPK, unmapped, refused.
+        // The realm map of this project's deployment config: Uranium to radium; OpenPK, unmapped, refused.
         fastrsc.backbone.DeploymentConfig config = fastrsc.backbone.DeploymentConfig.read(Path.of("deployment.example.properties"));
         ImportPolicy mapped = ImportPolicy.builder().realms(config.imports()).build();
         assertTrue(importAll(d, my, mapped, NameChooser.OLD_NAME, "OpenPK").entries().stream().allMatch(e -> "realm".equals(e.hook())));

@@ -329,8 +329,7 @@ public final class Player extends fastrsc.server.model.Mob {
     public boolean durableSave;
     /**
      * A save other than the periodic autosave was asked for while one was being written: another is taken once that
-     * one is, a deliberate deviation (design §2, D-forced-save-retaken). Upstream drops the request
-     * (Player.java:2702-2716), which leaves a trade's end unsaved until the next autosave.
+     * one is, so the save asked for is never left to the next autosave, a deliberate deviation (design §2, D-forced-save-retaken).
      */
     public boolean saveAgain;
     /** Its place in the world, which only the world's lifecycle moves (docs/item-integrity.md §15.4). */
@@ -527,7 +526,7 @@ public final class Player extends fastrsc.server.model.Mob {
     }
 
     /**
-     * {@code Player.canLogout} (reference Player.java:828-846): always with a menu open; never for a staff member who
+     * Whether the player may log out: always with a menu open; never for a staff member who
      * denies logouts ({@code ::stayin}) and whose client was active in the last 30 s; else for a player not fighting, in
      * no duel. A menu open lets a player out only while it owns no script but the menu's: a dropped connection would
      * otherwise end another script mid-way (GameWorld.free), a deliberate deviation (design §2, D-menu-cancel-keeps-busy).

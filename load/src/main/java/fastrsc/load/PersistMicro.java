@@ -36,7 +36,7 @@ final class PersistMicro {
         Files.createDirectories(out);
         int bank = Integer.parseInt(opts.getOrDefault("bank", "1200"));
         int reps = Integer.parseInt(opts.getOrDefault("reps", "200"));
-        Path scratch = Path.of(opts.getOrDefault("scratch", System.getProperty("user.home") + "/projects/openrsc/fastrsc-data/scratch/load-persist/db"))
+        Path scratch = Dirs.of(opts, "scratch", "FASTRSC_DATA", "scratch/load-persist/db")
                 .resolve(out.getFileName().toString());
         Files.createDirectories(scratch);
         StringBuilder b = new StringBuilder("# One save on fastrsc's store, bank of " + bank + " slots, " + reps + " saves each\n\n");

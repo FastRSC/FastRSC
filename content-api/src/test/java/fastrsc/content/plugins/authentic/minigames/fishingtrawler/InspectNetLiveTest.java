@@ -15,10 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The trawler's torn net is mended with a rope, checked before the attempt's wait and taken after it; upstream mends the
- * net whether the removal took the rope or not (InspectNet.java:28-40), and a mended net lets the catch grow
- * (FishingTrawler.java:276-277). Here a rope gone by the end of the attempt mends nothing,
- * a deliberate deviation (design §2, U182).
+ * The trawler's torn net is mended with a rope, checked before the attempt's wait and taken after it. Here a rope gone
+ * by the end of the attempt mends nothing, a deliberate deviation (design §2, U182).
  * The rope is taken from the pack on the game thread during the attempt's wait, as a death or another plugin would. On a
  * live Uranium world over sockets, on the east boat; needs {@code -Dfastrsc.dataRoot}.
  */

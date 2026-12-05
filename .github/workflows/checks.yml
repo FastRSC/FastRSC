@@ -6,7 +6,7 @@
 # in the `args` input, and both are decrypted in the `replays` environment, which deploys from main only, with its
 # RECORDINGS_AGE_KEY. The private test inputs come from enc/inputs of the private recordings repository (gh-check
 # inputs), cloned with RECORDINGS_DEPLOY_KEY, the public ones from their own repositories at pinned commits
-# (tools/checks/inputs.tsv).
+# (the inputs table the lab's tree carries, tools/checks/shard.init.gradle).
 # Each key is written to a file of the runner's temp directory, mode 0600, for the one step that needs it, and removed
 # at its end. Only first-party actions run beside the keys, and every script that does is this run's commit's.
 #
@@ -20,13 +20,18 @@
 # A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
 # so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
-# results), or a shard that never ends, fails the run.
+# results), or a shard that never ends, fails the run. With `conclusion: tests` (gh-check run --conclusion tests, and
+# the check publish-fastrsc ship starts of each published snapshot's lab commit, `--snapshot`), a shard whose Gradle
+# failed fails too, so a failed build or test shows as a failed run; its public log still has only the counts.
+#
+# The snapshots' checks (`branch: snapshot`) share one concurrency group: one runs, and a newer one waits, replacing any
+# that was waiting (GitHub cancels it), as snapshots land every few minutes. Every other run is in a group of its own.
 #
 # With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
 # its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
 name: Checks
 run-name: >-
-  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
+  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.conclusion == 'tests' && inputs.branch != 'snapshot' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -35,7 +40,7 @@ on:
         description: "A lab branch's tree, src/<id> of the scratch repository (gh-check run). It runs beside the inputs: a branch you trust"
         required: true
       branch:
-        description: "Set by gh-check: the lab branch's name, for the run's name"
+        description: "Set by gh-check: `lab` for a lab branch (never its name: the run's name is public), `snapshot` for a published snapshot's lab commit (gh-check run --snapshot), for the run's name"
         required: false
         default: ""
       commit:
@@ -53,6 +58,13 @@ on:
         description: "Every test task under JaCoCo's agent, its .exec in the encrypted results, for tools/fcov (gh-check run --coverage)"
         type: boolean
         default: false
+      conclusion:
+        description: "What fails the run: `machinery` (a step outside the build and its tests), or `tests`, a failed build or test too (gh-check run --conclusion tests, --snapshot)"
+        type: choice
+        options:
+          - machinery
+          - tests
+        default: machinery
       tag:
         description: "Set by gh-check: a word in the run's name that finds it among the runs in flight"
         required: false
@@ -60,6 +72,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ inputs.branch == 'snapshot' && 'checks-snapshot' || format('checks-{0}', github.run_id) }}
+  cancel-in-progress: false
 
 env:
   # tools/fcov's report reads the .exec files with the same version's jacococli (replays.yml pins the same jar).
@@ -254,6 +270,8 @@ jobs:
           compression-level: 0
       - name: Counts
         if: always()
+        env:
+          CONCLUSION: ${{ inputs.conclusion }}
         run: |
           rc=$(cat "$RESULTS/gradle.rc" 2>/dev/null || echo none)
           line="shard $CHECK_SHARD of $CHECK_SHARDS: Gradle exit $rc in $(cat "$RESULTS/gradle.seconds" 2>/dev/null || echo '?') s"
@@ -262,5 +280,7 @@ jobs:
           [ -d "$TREE" ] && line+="; $(python3 -I tools/checks/checks.py counts "$TREE")"
           [ -d "$RESULTS/fcov" ] && line+="; $(find "$RESULTS/fcov" -name '*.exec' | wc -l) .exec"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
-          # Gradle's own exit status is the results' to tell: only a Gradle that never ran fails the shard.
+          # Gradle's own exit status is the results' to tell: only a Gradle that never ran fails the shard, unless the run
+          # concludes on the tests.
           [ "$rc" != none ]
+          [ "$CONCLUSION" != tests ] || [ "$rc" = 0 ]

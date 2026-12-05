@@ -101,10 +101,9 @@ public final class IpSanctions implements IpSanctionList, AutoCloseable {
      * The host held until {@code until} (wall ms, -1 for good, 0 lifted) as a world's {@code ipBanHost} or
      * {@code ipMuteHost} holds it ({@code PacketFilter}), made outside a world: the kind's version bumped, the list kept
      * for good changed under the world's two tests (a ban for good of a host not held, or held with 0, adds it; a lift of a
-     * host held with anything but 0 takes it off; RSCPacketFilter.java:198-323) and one more: a ban for good of a host held
-     * for a while adds it unless it is listed, so a reload holds it still, where upstream leaves it off the file (:212)
-     * and its reload lifts it, a deliberate deviation (design §2, D-sanction-reach). Then the order every world applies,
-     * {@code world} its maker's (0 for none), which the caller sends.
+     * host held with anything but 0 takes it off) and one more: a ban for good of a host held for a while adds it
+     * unless it is listed, so a reload holds it still, a deliberate deviation (design §2, D-sanction-reach). Then the
+     * order every world applies, {@code world} its maker's (0 for none), which the caller sends.
      */
     public static StaffOrder.IpSanctioned set(Connection c, boolean mute, String host, long until, int world) throws SQLException {
         long version = bump(c, mute);

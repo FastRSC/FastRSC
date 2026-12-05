@@ -12,10 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The disk of returning, spun in Thordur's black hole, takes the player out and is used up (DiskOfReturning.java:17-21).
- * The inventory option is not refused on a noted disk (ItemActionHandler.java:61), whose removal of an un-noted one then
- * takes nothing, and upstream teleports anyway: a free escape, as often as asked. Here the option on a note is refused
- * at the packet (D-noted-inventory-option), and behind it the plugin teleports only with a disk to take,
+ * The disk of returning, spun in Thordur's black hole, takes the player out and is used up. Its option on a note is
+ * refused at the packet (D-noted-inventory-option), and behind it the plugin teleports only with a disk to take,
  * a deliberate deviation (design §2, U182).
  * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */

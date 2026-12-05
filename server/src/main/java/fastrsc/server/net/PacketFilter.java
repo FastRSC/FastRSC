@@ -157,10 +157,8 @@ public final class PacketFilter {
 
     /**
      * {@code reloadIpBans} (RSCPacketFilter.java:142-147): the file's bans for good read again, in a deployment the
-     * list's, on every world and in the store. Upstream's reload is there to take the file as it was edited outside the
-     * world; it forgets every ban, and so the timed ones, which only its memory held ({@code ipBanHost}, :197-259), as a
-     * side effect. Here only the bans for good are forgotten before the read, and a timed ban stays, so that a reload is
-     * no lift of one the staff member could not lift themselves (SanctionReach),
+     * list's, on every world and in the store. Only the bans for good are forgotten before the read, and a timed ban
+     * stays, so that a reload is no lift of one the staff member could not lift themselves (SanctionReach),
      * a deliberate deviation (design §2, D-sanction-reach).
      */
     public void reloadIpBans() {
@@ -291,10 +289,8 @@ public final class PacketFilter {
     }
 
     /**
-     * {@code removeConnection} (RSCPacketFilter.java:500-517), as the connection unregisters. Its packet times go too:
-     * upstream drops them only when a player leaves (World.java:907), so a connection that asked for the configs and
-     * closed stays in its map for good (RSCPacketFilter.java:449-458); a closed connection sends nothing more, so no count
-     * changes. A deliberate deviation (design §2, U9).
+     * {@code removeConnection} (RSCPacketFilter.java:500-517), as the connection unregisters. Its packet times go
+     * too: a closed connection sends nothing more, so no count changes. A deliberate deviation (design §2, U9).
      */
     public void removeConnection(Connection c, String host) {
         List<Connection> held = connections.get(host);
@@ -319,9 +315,8 @@ public final class PacketFilter {
     }
 
     /**
-     * Forgets the hosts whose attempts have all aged out of their windows. Upstream keeps a host's list once it has one,
-     * empty or not (RSCPacketFilter.java:438-447, :474-485, :562-571), so every address that ever connected stays; an
-     * empty list counts as none. A deliberate deviation (design §2, U9).
+     * Forgets the hosts whose attempts have all aged out of their windows; an empty list counts as none,
+     * a deliberate deviation (design §2, U9).
      */
     public void sweep() {
         long t = gameTime.getAsLong();
@@ -388,9 +383,8 @@ public final class PacketFilter {
     /**
      * Whether a login or registration packet from the host is read, its RSA blocks decrypted: not past
      * {@code login_reads_per_second}, or twice {@code max_logins_per_second} if that is more, in the last second, an IPv6
-     * host's /64 counted as one; never for 127.0.0.1 or a host an admin logged in from. Upstream decrypts every one it is
-     * sent before any rate is looked at (LoginPacketHandler.java:149, :240, :334, :486, :496, :637, :690), the login rate
-     * counted only once it is read (LoginRequest.java:172-174). A deliberate deviation (design §2, D-login-read-rate).
+     * host's /64 counted as one; never for 127.0.0.1 or a host an admin logged in from,
+     * a deliberate deviation (design §2, D-login-read-rate).
      */
     public boolean loginReadAllowed(String host) {
         if (loginReadsPerSecond <= 0 || host.equals(LOCALHOST) || isHostAdmin(host)) {
@@ -450,9 +444,9 @@ public final class PacketFilter {
      * {@code ipBanHost} (RSCPacketFilter.java:198-259): never 127.0.0.1 nor an admin's host. A ban for good ({@code until}
      * -1) of a host not banned, or banned with 0, appends it to {@code ipbans.txt}; a lift (0) of a host banned with
      * anything but 0 writes the file again without it; each through {@code ipbans.temp} moved over the file, a failure
-     * logged. Then the host is banned until {@code until} (wall ms), or its ban forgotten. Upstream's test leaves a ban for
-     * good of a host already banned for a while off the file, so its reload lifts it; here such a host is appended too,
-     * unless the file has it, a deliberate deviation (design §2, D-sanction-reach).
+     * logged. Then the host is banned until {@code until} (wall ms), or its ban forgotten. A ban for good of a host
+     * already banned for a while is appended too, unless the file has it, so a reload keeps it,
+     * a deliberate deviation (design §2, D-sanction-reach).
      *
      * <p>In a deployment the store's list stands for the file, under the same two tests, the store holds the host as this
      * world does, and every other world takes the change: a deliberate deviation (design §2, D-ip-sanctions-shared).
@@ -514,8 +508,8 @@ public final class PacketFilter {
 
     /**
      * Why {@code host} is never banned or muted ({@link ClientAddresses#relatable}): it names no host, or, under
-     * {@link #publicOnly}, it is not public, which only an operator-local account's session has. Upstream bans and mutes
-     * any text: a deliberate deviation (design §2, D-related-addresses).
+     * {@link #publicOnly}, it is not public, which only an operator-local account's session has:
+     * a deliberate deviation (design §2, D-related-addresses).
      */
     private String unsanctionable(String host) {
         return ClientAddresses.relatable(host, false) ? "not a public address (public_clients_only)" : "an address that names no host";
@@ -611,8 +605,8 @@ public final class PacketFilter {
     }
 
     /**
-     * The file's rewrite for a ban or mute for good or a lift, on the calling thread as upstream's is, and what it did to
-     * the list; in a deployment this world's copy of the store's list changes in the file's place.
+     * The file's rewrite for a ban or mute for good or a lift, on the calling thread, and what it did to the list; in a
+     * deployment this world's copy of the store's list changes in the file's place.
      */
     private StaffOrder.Listed rewrite(String name, String tempName, Map<String, Long> list, Set<String> listed, String host, long until) {
         Long held = list.get(host);
@@ -731,8 +725,8 @@ public final class PacketFilter {
 
     /**
      * The key a host's ban or mute is held by: {@link ClientAddresses#sanctionKey}, an IPv6 address by its /56, so every
-     * form of one address, and every /64 of one site, is one hold; text that does not read, trimmed, as upstream holds
-     * any line. A deliberate deviation (design §2, D-ipv6-sanction-prefix).
+     * form of one address, and every /64 of one site, is one hold; text that does not read, trimmed.
+     * A deliberate deviation (design §2, D-ipv6-sanction-prefix).
      */
     static String key(String host) {
         String k = ClientAddresses.sanctionKey(host);

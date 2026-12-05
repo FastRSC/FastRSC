@@ -377,9 +377,8 @@ public final class Friends implements Notice.Receiver {
     }
 
     /**
-     * A name no longer listed: its waiting delayed ignore stops, with nothing to take off. Upstream's runs on and sends the
-     * list 150 s after the add, every 150 s (FriendHandler.java:210-215), so one name after another, each ignored and
-     * taken off, would leave as many waiting. A deliberate deviation (design §2, D-delayed-ignore-once).
+     * A name no longer listed: its waiting delayed ignore stops, with nothing to take off.
+     * A deliberate deviation (design §2, D-delayed-ignore-once).
      */
     private static void dropDelayedIgnore(Player p, long hash) {
         DelayedIgnore d = waiting(p).remove(hash);
@@ -390,14 +389,11 @@ public final class Friends implements Notice.Receiver {
 
     /**
      * 194: ignored at once, and a "Delayed ignore" with no owner 150 s later that takes the name off and sends the list
-     * again. Upstream's never stops (FriendHandler.java:203-216: a {@code DelayedEvent} runs every delay until stopped,
-     * GameTickEvent.java:43-52, and one with no owner is not among the player's events a logout stops,
-     * PlayerSaveRequest.java:61): from then on it takes the name off and sends the whole list every 150 s, a second ignore of
-     * the name included, for as long as the server runs, and each 194 leaves one more. Here it runs once and stops, and a
-     * second 194 of the name while one waits replaces it, the new one taking off every add of the name it stands for, and
-     * a 241 that leaves the name unlisted stops it: one waiting per name listed, at most the ignore list's size.
-     * A deliberate deviation (design §2, D-delayed-ignore-once). Once its player has logged out it stops without a run, a
-     * deliberate deviation (design §2, U251): its run would reach only that session's dropped lists.
+     * again. It runs once and stops, a second 194 of the name while one waits replaces it, the new one taking off every
+     * add of the name it stands for, and a 241 that leaves the name unlisted stops it: one waiting per name listed, at
+     * most the ignore list's size. A deliberate deviation (design §2, D-delayed-ignore-once). Once its player has logged
+     * out it stops without a run, a deliberate deviation (design §2, U251): its run would reach only that session's
+     * dropped lists.
      */
     private void addDelayedIgnore(Player p, long hash) {
         if (p.ignores.size() >= p.profile.maxIgnore()) {
@@ -746,11 +742,9 @@ public final class Friends implements Notice.Receiver {
     private static final String BLOCK_PENDING = "private_block_pending";
 
     /**
-     * {@code setPrivacySetting(PRIVACY_BLOCK_PRIVATE_MESSAGES)}'s friend updates; {@code index} the player's as it stands.
-     * The first change in a tick is told at once, as upstream's; one more in the same tick waits for the player's message
-     * pass, which tells the setting it then has if it is not the one told. Upstream tells every one, each a notice to
-     * every world and a friend update to everyone who has the player as a friend (WorldEntry's
-     * {@code setPrivacySetting}, PlayerSettings.java:46-68), one a packet however fast they come. A deliberate deviation (design §2, D-privacy-notices).
+     * A private-block change's friend updates; {@code index} the player's as it stands. The first change in a tick is told
+     * at once; one more in the same tick waits for the player's message pass, which tells the setting it then has if it is
+     * not the one told. A deliberate deviation (design §2, D-privacy-notices).
      */
     public void privateBlockChanged(Player p, int index) {
         long tick = world.tick();

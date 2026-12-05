@@ -55,10 +55,13 @@ final class Bench {
         Files.createDirectories(out);
     }
 
-    /** The corpora's embedded jar, which the bench's data roots are assembled from: {@code --reference-jar}, else the corpus's. */
+    /**
+     * The corpora's embedded jar, which the bench's data roots are assembled from: {@code --reference-jar}, else the
+     * corpus's (FASTRSC_CORPUS).
+     */
     static Path referenceJar(Map<String, String> opts) {
-        return Path.of(opts.getOrDefault("reference-jar", System.getProperty("user.home") + "/projects/openrsc/fastrsc-corpus/jars/"
-                + fastrsc.server.DataRootManifest.SOURCE.substring(0, 9) + ".jar"));
+        return Dirs.of(opts, "reference-jar", "FASTRSC_CORPUS",
+                "jars/" + fastrsc.server.DataRootManifest.SOURCE.substring(0, 9) + ".jar");
     }
 
     /**
@@ -132,7 +135,7 @@ final class Bench {
             specs.add(kv);
         }
         Path root = linkedRoot(opts, Path.of(opts.get("data-root")).toAbsolutePath(), out.resolve("root"),
-                Path.of(opts.getOrDefault("conf-dir", System.getProperty("user.home") + "/projects/openrsc/fastrsc-reference/server")),
+                Dirs.of(opts, "conf-dir", "FASTRSC_REFERENCE", "server"),
                 specs.stream().map(s -> s[1]).toList());
         String hash = BCrypt.hashpw(PASSWORD, BCrypt.gensalt(10, fastrsc.server.rng.Streams.seeded(1).stream("bcrypt-salt", 0)));
         List<Realm> realms = new ArrayList<>();

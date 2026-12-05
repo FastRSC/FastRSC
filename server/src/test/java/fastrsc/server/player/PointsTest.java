@@ -21,45 +21,13 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * OpenPK's points and the coin mint fastrsc refuses (deliberate deviations (design §2, U4)): upstream's own arithmetic for a
- * reduce of 2^29 points, as InterfaceOptionHandler.java:738-1026 has it, then fastrsc's handler on the same amount.
+ * OpenPK's points: fastrsc's handler refuses a reduce whose experience would not fit
+ * (deliberate deviations (design §2, U4)).
  */
 class PointsTest {
 
     private static final int DEFENSE = 1;
     private static final int RATIO = 3;
-
-    /**
-     * InterfaceOptionHandler.java:740-762, :930-961, :965-991 and Skills.java:132-151, :295-297, step by step as upstream
-     * computes them, for a player at 40 Defense and 40 Hits on a level limit of 99.
-     */
-    @Test
-    void upstream_mints_coins_from_a_reduce_whose_experience_wraps() {
-        int defenseXp = SkillTable.experienceForLevel(40);
-        int hitsXp = SkillTable.experienceForLevel(40);
-        int cap = SkillTable.curve(99 - 2);
-        long points = 0;
-        int amount = 1 << 29;
-
-        assertFalse(amount < 0, ":740 tests the amount only for being negative");
-        int amountx = amount * 4;
-        assertEquals(Integer.MIN_VALUE, amountx, ":748 wraps");
-        assertFalse(defenseXp < amountx, ":982, the experience held");
-        assertFalse(amountx > cap, ":986, the cap");
-
-        defenseXp = defenseXp - amountx;
-        hitsXp = hitsXp - amountx / 3;
-        points += amount;
-        assertTrue(defenseXp < 0, "the Defense experience wraps negative");
-        assertEquals(SkillTable.experienceForLevel(40) + 715_827_882, hitsXp, "715,827,882 Hits experience added");
-        assertEquals(536_870_912, points, "the amount granted as points");
-
-        int coins = 134_217_728;
-        assertFalse((long) coins * RATIO > Integer.MAX_VALUE, ":940, no adjustment");
-        assertFalse(points < (long) coins * RATIO, ":945, enough points");
-        points -= (long) coins * RATIO;
-        assertTrue(points >= 0, "134,217,728 coins paid for out of points made from nothing");
-    }
 
     private static Player player(GameWorld world) {
         Player p = new Player("pointer", 4242, world.skills.count(), 0);

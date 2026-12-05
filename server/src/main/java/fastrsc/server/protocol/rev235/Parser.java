@@ -244,8 +244,8 @@ public final class Parser implements Decoder {
 
     /**
      * A CHANGE_PASS whose {@code n} blocks are read past undeciphered, its passwords none: the player may not change its
-     * password now, so the handler refuses it. Upstream deciphers every one, each an RSA decryption on the game thread
-     * however fast they come; a SET_RECOVERY's are up to 185. A deliberate deviation (design §2, D-change-password-rate).
+     * password now, so the handler refuses it without deciphering them,
+     * a deliberate deviation (design §2, D-change-password-rate).
      */
     public static Inbound skipBlocks(Op op, PacketReader in, int n) {
         skip(in, n);

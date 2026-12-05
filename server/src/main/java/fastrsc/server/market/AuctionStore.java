@@ -42,9 +42,8 @@ public interface AuctionStore {
     int BUYERS_KEPT = 2000;
 
     /**
-     * {@code buyers} with the purchase's entry appended (BuyMarketItemTask.java:96-98), its oldest entries dropped past
-     * {@link #BUYERS_KEPT} characters. Upstream's grows by one entry a purchase without bound, and the whole row goes to
-     * every world with each one. A deliberate deviation (design §2, D-auction-bounds).
+     * {@code buyers} with the purchase's entry appended, its oldest entries dropped past {@link #BUYERS_KEPT}
+     * characters, a deliberate deviation (design §2, D-auction-bounds).
      */
     static String appendBuyer(String buyers, String entry) {
         String all = buyers.isEmpty() ? entry : buyers + ", \n" + entry;
@@ -57,10 +56,8 @@ public interface AuctionStore {
 
     /**
      * What {@code amount} of a listing of {@code amountLeft} at {@code price} costs: its share of the price, rounded up,
-     * which the listing's price then loses. A whole listing costs its price, an item never nothing, and parts bought in
-     * any order add up to the price. Upstream charges the amount times the price over what is left, rounded down, and
-     * prices what is left at that (BuyMarketItemTask.java:52-53, :100-101): a listing priced below its amount sells for
-     * nothing, and a first buy of one fixes the rounded-down price for the rest. A deliberate deviation (design §2, D-auction-price-share).
+     * which the listing's price then loses. A whole listing costs its price, and parts bought in any order add up to
+     * it, a deliberate deviation (design §2, D-auction-price-share).
      */
     static int share(int price, int amount, int amountLeft) {
         return (int) (((long) price * amount + amountLeft - 1) / amountLeft);

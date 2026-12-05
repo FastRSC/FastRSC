@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""fetch-inputs NEEDED PRIVATE: puts under the home directory every input a check's shard reads (inputs.tsv).
+"""fetch-inputs NEEDED PRIVATE [TABLE]: puts under the home directory every input a check's shard reads.
+
+TABLE is the inputs table (shard.init.gradle passes the tree's: ops/inputs.tsv, or an older tree's
+tools/checks/inputs.tsv); without it, inputs.tsv beside this script.
 
 NEEDED lists the paths the shard's test tasks name under the home directory, one a line (shard.init.gradle writes it).
 PRIVATE is the decrypted clone of enc/inputs (tools/replays/open-recordings), whose files sit at their paths under the
@@ -7,7 +10,7 @@ home directory. Each input the shard reads, an input a NEEDED path is, is under 
 fetched from its public source at its pinned commit. A NEEDED path that no input serves, or that is still missing
 afterwards, fails it: a check runs every test it is asked for, or none.
 
-Prints what it fetched and how long it took: the paths are the defaults buildSrc's TestInputs names, public already.
+Prints what it fetched and how long it took: the paths the table names, which the run's log shows encrypted.
 """
 import os
 import shutil
@@ -24,9 +27,9 @@ def die(msg):
     sys.exit(f'fetch-inputs: {msg}')
 
 
-def entries():
+def entries(table):
     out = []
-    with open(os.path.join(HERE, 'inputs.tsv'), encoding='utf-8') as f:
+    with open(table, encoding='utf-8') as f:
         for line in f:
             if line.strip() and not line.startswith('#'):
                 out.append(line.rstrip('\n').split('\t'))
@@ -69,8 +72,8 @@ def github(dest, repository, commit):
 
 
 def main():
-    if len(sys.argv) != 3:
-        die('usage: fetch-inputs NEEDED PRIVATE')
+    if len(sys.argv) not in (3, 4):
+        die('usage: fetch-inputs NEEDED PRIVATE [TABLE]')
     needed = []
     with open(sys.argv[1], encoding='utf-8') as f:
         for line in f:
@@ -80,10 +83,10 @@ def main():
                     die(f'{p} is not under the home directory')
                 needed.append(os.path.relpath(p, HOME))
     private = sys.argv[2]
-    table = entries()
+    table = entries(sys.argv[3] if len(sys.argv) == 4 else os.path.join(HERE, 'inputs.tsv'))
     for p in needed:
         if not any(related(p, e[0]) for e in table):
-            die(f'~/{p} is read by the tests and is not in tools/checks/inputs.tsv')
+            die(f'~/{p} is read by the tests and is not in the inputs table')
     for e in table:
         path, kind = e[0], e[1]
         if not any(related(p, path) for p in needed):
@@ -106,7 +109,7 @@ def main():
         elif kind == 'github':
             github(dest, *e[2:4])
         else:
-            die(f'inputs.tsv: no source {kind}')
+            die(f'the inputs table: no source {kind}')
         print(f'~/{path}: {kind}, {time.monotonic() - t:.0f} s')
     missing = [p for p in needed if not os.path.exists(os.path.join(HOME, p))]
     if missing:

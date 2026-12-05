@@ -187,8 +187,8 @@ class AuctionPacketsLiveTest {
             assertEquals(3, held(world, "buyer", PICKAXE), "a listing gone sells nothing more");
             AuctionLedger.same(before, ledger(world), "bought what was left, then again");
 
-            // Both of a listing priced near int's limit: its share, worked in a long, is the whole odd price, where upstream's
-            // price for each rounds a coin off, a deliberate deviation (design §2, D-auction-price-share).
+            // Both of a listing priced near int's limit: its share, worked in a long, is the whole odd price,
+            // a deliberate deviation (design §2, D-auction-price-share).
             act(world, b, "buyer", BUY, 3, 2);
             assertEquals(5, held(world, "buyer", PICKAXE));
             assertEquals(Integer.MAX_VALUE - 300L - EDGE, held(world, "buyer", COINS));
@@ -256,8 +256,7 @@ class AuctionPacketsLiveTest {
 
     /**
      * A buy, a sale and a cancel are refused in a trade or a duel, at the packet and when the task runs, so nothing
-     * leaves an offer from under it; upstream takes them, and the trade's end then removes the other side's whole offer
-     * and gives nothing back, a deliberate deviation (design §2, U170).
+     * leaves an offer from under it, a deliberate deviation (design §2, U170).
      */
     @Test
     void an_auction_action_in_a_trade_or_a_duel_moves_nothing(@TempDir Path dir) throws Exception {
@@ -325,8 +324,8 @@ class AuctionPacketsLiveTest {
     }
 
     /**
-     * A purchase and a cancel for a client that cannot show the item (its highest item id below it) go to the bank: upstream
-     * adds it to the inventory, which drops it to the ground, a deliberate deviation (design §2, U171).
+     * A purchase and a cancel for a client that cannot show the item (its highest item id below it) go to the bank,
+     * a deliberate deviation (design §2, U171).
      */
     @Test
     void an_item_the_client_cannot_show_goes_to_the_bank(@TempDir Path dir) throws Exception {
@@ -361,7 +360,7 @@ class AuctionPacketsLiveTest {
 
     /**
      * A sale of all but one of a pickaxe and a note of 2^31-1 more: the note is taken in part and the listing holds what
-     * was taken. Upstream's sum wraps past 2^31-1 and takes the note whole, a deliberate deviation (design §2, U172).
+     * was taken, a deliberate deviation (design §2, U172).
      */
     @Test
     void a_sale_past_two_stacks_worth_takes_what_it_lists(@TempDir Path dir) throws Exception {

@@ -17,8 +17,11 @@ players=$2
 out=$3
 port=${4:-29320}
 java=${JAVA27:-$HOME/.asdf/installs/java/temurin-27.0.1+0/bin/java}
-root=${DATA_ROOT:-${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}/data-roots/ecd3a7f13cdd2e84}
-ref=${REF_JAR:-$HOME/projects/openrsc/fastrsc-corpus/jars/b62470c93.jar}
+. "$here/../lab-env.sh"
+[ -n "${DATA_ROOT:-}" ] || need_var FASTRSC_DATA
+[ -n "${REF_JAR:-}" ] || need_var FASTRSC_CORPUS
+root=${DATA_ROOT:-$FASTRSC_DATA/data-roots/ecd3a7f13cdd2e84}
+ref=${REF_JAR:-$FASTRSC_CORPUS/jars/b62470c93.jar}
 
 if ss -ltn | grep -q ":$port "; then
     echo "port $port is taken: the bench would give the world another and the clients would miss it" >&2

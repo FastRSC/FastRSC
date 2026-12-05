@@ -416,10 +416,10 @@ class UserSanctionsTest {
 
     /**
      * {@code ::banall}'s and {@code ::muteall}'s on the website: the users one of whose characters shares an address with
-     * one of the user's, exactly (D-related-addresses: upstream's {@code LIKE '%ip%'} would find Rex's 10.0.0.55 too; Rex is
-     * related by its creation IP), the user named among
-     * them, a local creation IP standing for the login's; staff above the staff member passed over, as is a ban or mute
-     * already as long; a lift; a user online kicked or told; a webclient-only user banned with no one, and muted alone.
+     * one of the user's, exactly (D-related-addresses: never Rex's 10.0.0.55; Rex is related by its creation IP), the
+     * user named among them, a local creation IP standing for the login's; staff above the staff member passed over, as
+     * is a ban or mute already as long; a lift; a user online kicked or told; a webclient-only user banned with no one,
+     * and muted alone.
      */
     @Test
     void related_users_are_banned_and_muted_as_banall_and_muteall() throws Exception {
@@ -635,7 +635,7 @@ class UserSanctionsTest {
     }
 
     /**
-     * Below Moderator a ban they could not give is never shortened (lifts being refused already, Moderator.java:1226-1229):
+     * Below Moderator a ban they could not give is never shortened (lifts being refused already):
      * a Player Moderator given the capability does not turn a Moderator's ban for good, or one past a week, into one of a
      * minute, a deliberate deviation (design §2, D-sanction-reach); one within a week they shorten as {@code ::ban} lets them.
      */
@@ -719,9 +719,8 @@ class UserSanctionsTest {
 
     /**
      * An address that names no host (0.0.0.0, the tools' creation IP, and a login's before the first) relates no one, on
-     * the website and for {@code ::banall} and {@code ::muteall} alike, where upstream's {@code %0.0.0.0%} matches every
-     * player made there and 10.0.0.0; and an address relates the characters with that address alone, where upstream's
-     * {@code %10.1.1.1%} also takes 110.1.1.10: a deliberate deviation (design §2, D-related-addresses).
+     * the website and for {@code ::banall} and {@code ::muteall} alike; and an address relates the characters with that
+     * address alone, 10.1.1.1 never 110.1.1.10: a deliberate deviation (design §2, D-related-addresses).
      */
     @Test
     void a_placeholder_address_relates_no_one() throws Exception {
