@@ -444,42 +444,6 @@ class PublicScopeTest {
     }
 
     /**
-     * A page carries its selected player across logging in and out, and only staff map one key to the other: a public
-     * id to the key staff hold the player by, whether the public is shown the player or not (staff see everyone), and
-     * back only while the public is shown the player, so leaving staff names no one the public could not see. The
-     * public is never answered ({@link AuthEndpoints} refuses a viewer not logged in).
-     */
-    @Test
-    void staffMapAPublicIdToTheirKeyAndBackOnlyWhileThePublicSeesThePlayer() throws Exception {
-        FeedWorld w = new FeedWorld(1);
-        WorldHub hub = new WorldHub(List.of(w), ViewScope.PUBLIC, MAPPER);
-        AnonymousViewer anon = new AnonymousViewer(hub, List.of("Walker"));
-        anon.nextWorld();
-        publish(hub, w, hello(1));
-        publish(
-                hub,
-                w,
-                "{\"e\":\"tick\",\"d\":{\"tick\":1,\"full\":true,\"players\":{\"u\":["
-                        + player(7, 200, 650, "Walker", "walker", 0) + "]}}}");
-        anon.nextWorld();
-        long id = anon.keyOf("walker");
-        assertEquals(7, hub.staffKeyOf(1, id, ViewScope.EVERYTHING), "logging in: the public id to staff's key");
-        assertEquals(id, hub.publicIdOf(1, 7, ViewScope.EVERYTHING), "logging out: staff's key to the public id");
-        assertEquals(-1, hub.staffKeyOf(1, id ^ 1, ViewScope.EVERYTHING), "an id no login has");
-        assertEquals(-1, hub.staffKeyOf(2, id, ViewScope.EVERYTHING), "another world's");
-
-        publish(hub, w, "{\"e\":\"tick\",\"d\":{\"tick\":2,\"players\":{\"p\":[[7,3,300,18,1]]}}}");
-        anon.nextWorld();
-        assertNull(anon.keyOf("walker"), "in the wilderness, hidden from the public");
-        assertEquals(7, hub.staffKeyOf(1, id, ViewScope.EVERYTHING), "staff still find the player the public knew");
-        assertEquals(-1, hub.publicIdOf(1, 7, ViewScope.EVERYTHING), "and leaving staff learns no id the public is not shown");
-
-        publish(hub, w, "{\"e\":\"tick\",\"d\":{\"tick\":3,\"players\":{\"r\":[7]}}}");
-        assertEquals(-1, hub.staffKeyOf(1, id, ViewScope.EVERYTHING), "logged out");
-        assertEquals(-1, hub.publicIdOf(1, 7, ViewScope.EVERYTHING));
-    }
-
-    /**
      * A player's public id is its login's: kept through a walk, a jump, a floor's change, the wilderness and back, an
      * opt-out and back, invisibility and back, and any time, each hidden stretch a removal and a return under the same
      * id; a logout and login, or another login at the index between two samples, give a new id never given before.

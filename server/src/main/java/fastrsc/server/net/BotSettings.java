@@ -8,11 +8,11 @@ import java.util.Optional;
 
 /**
  * The bot transport's switches (docs/bot-transport.md §10.2), from the realm's conf or a world's overrides. Off unless
- * {@code bot_transport} is true: then the world's WebSocket port takes the subprotocol {@code fastrsc-bot.1} beside its
- * game wire, and {@code bot_transport_port}, when set, listens for links over TCP, TLS required but from loopback. A
- * deliberate deviation (design §2, D-bot-transport).
+ * {@code fastrsc_websocket} is true: then the world's WebSocket port takes the fastrsc link's subprotocol {@code
+ * fastrsc-bot.1} beside upstream's game wire, and {@code bot_transport_port}, when set, listens for links over TCP, TLS
+ * required but from loopback. A deliberate deviation (design §2, D-bot-transport).
  *
- * @param enabled {@code bot_transport}
+ * @param enabled {@code fastrsc_websocket}
  * @param port {@code bot_transport_port}: the TCP port, 0 for none
  * @param maxChannels {@code bot_transport_max_channels}: channels open on one link
  * @param opensInFlight {@code bot_transport_opens_in_flight}: opens of one link not yet answered
@@ -38,9 +38,9 @@ import java.util.Optional;
  *     browser token the website minted (one character's), counted apart from {@code maxLinksPerIp}; unset, the world's
  *     {@code max_connections_per_ip} (20), which caps a host's game WebSockets.
  *     A deliberate deviation (design §2, D-browser-link).
- * @param wsBotLinksOnly {@code ws_bot_links_only}: the WebSocket port takes the bot transport's subprotocol alone, every
- *     other upgrade refused; needs {@code bot_transport}.
- *     A deliberate deviation (design §2, D-ws-bot-links-only).
+ * @param upstreamWebSocket {@code upstream_websocket}: the WebSocket port takes upstream's game wire, true unless set;
+ *     false, it takes the fastrsc link's subprotocol alone, every other upgrade refused, and needs {@code
+ *     fastrsc_websocket}. A deliberate deviation (design §2, D-ws-bot-links-only).
  * @param maxDeflateLinks {@code bot_transport_max_deflate_links}: the bot links of the JVM's WebSocket ports granted
  *     {@code permessage-deflate} at once, a browser's link compressed as no other is; past it a link's upgrade grants
  *     none and the link goes uncompressed. Each costs about 300 KB off the heap; 0 grants it to none.
@@ -49,10 +49,10 @@ import java.util.Optional;
 public record BotSettings(boolean enabled, int port, int maxChannels, int opensInFlight, int openBurst, int openRefill,
         int maxPlayersPerIp, int maxLinksPerIp, int maxPendingPerIp, int handshakeBurst, int handshakesPerSecond,
         int heartbeatSeconds, int queueKibPerPlayer, List<String> exemptHosts, boolean compression, int zstdLevel,
-        int maxBrowserLinksPerIp, boolean wsBotLinksOnly, int maxDeflateLinks) {
+        int maxBrowserLinksPerIp, boolean upstreamWebSocket, int maxDeflateLinks) {
 
     public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20,
-            false, 1000);
+            true, 1000);
 
     public BotSettings {
         exemptHosts = List.copyOf(exemptHosts);
@@ -87,7 +87,13 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
             throw new ConfigException("bot_transport_hold_seconds is gone: a lost link's player stays as a silent connection's"
                     + " does, until the 30 s activity time-out or a logout, and a reattach takes it up until then");
         }
-        boolean enabled = bool(raw, "bot_transport");
+        if (raw.get("bot_transport").isPresent()) {
+            throw new ConfigException("bot_transport is gone: fastrsc_websocket: true serves the fastrsc link");
+        }
+        if (raw.get("ws_bot_links_only").isPresent()) {
+            throw new ConfigException("ws_bot_links_only is gone: upstream_websocket: false refuses upstream's game WebSocket");
+        }
+        boolean enabled = bool(raw, "fastrsc_websocket");
         int port = integer(raw, "bot_transport_port", 0, 0, 65535);
         BotSettings d = OFF;
         BotSettings s = new BotSettings(enabled, port,
@@ -107,13 +113,13 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
                 integer(raw, "bot_transport_zstd_level", d.zstdLevel, -7, 19),
                 integer(raw, "bot_transport_max_browser_links_per_ip", Math.clamp(integer(raw, "max_connections_per_ip",
                         d.maxBrowserLinksPerIp, Integer.MIN_VALUE, Integer.MAX_VALUE), 1, 1 << 16), 1, 1 << 16),
-                bool(raw, "ws_bot_links_only"),
+                bool(raw, "upstream_websocket", true),
                 integer(raw, "bot_transport_max_deflate_links", d.maxDeflateLinks, 0, 1 << 20));
         if (!enabled && port != 0) {
-            throw new ConfigException("bot_transport_port needs bot_transport: true");
+            throw new ConfigException("bot_transport_port needs fastrsc_websocket: true");
         }
-        if (!enabled && s.wsBotLinksOnly) {
-            throw new ConfigException("ws_bot_links_only needs bot_transport: true, or the WebSocket port takes nothing");
+        if (!enabled && !s.upstreamWebSocket) {
+            throw new ConfigException("upstream_websocket: false needs fastrsc_websocket: true, or the WebSocket port takes nothing");
         }
         return s;
     }
@@ -147,7 +153,12 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
     }
 
     private static boolean bool(ConfSettings raw, String key) {
-        String v = raw.get(key).map(String::trim).filter(x -> !x.isEmpty()).orElse("false").toLowerCase(java.util.Locale.ROOT);
+        return bool(raw, key, false);
+    }
+
+    private static boolean bool(ConfSettings raw, String key, boolean otherwise) {
+        String v = raw.get(key).map(String::trim).filter(x -> !x.isEmpty()).orElse(String.valueOf(otherwise))
+                .toLowerCase(java.util.Locale.ROOT);
         if (!v.equals("true") && !v.equals("false")) {
             throw new ConfigException(key + " is true or false, not " + v);
         }

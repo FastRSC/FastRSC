@@ -436,9 +436,5 @@ class MapLoginsTest {
         assertFalse(
                 status("Cookie", cookie("A".repeat(43))).path("authed").asBoolean(),
                 "a token the API never handed out");
-        assertEquals(
-                401,
-                send("GET", "/api/auth/player?world=1&public=1", null, "Cookie", cookie("A".repeat(43)))
-                        .statusCode());
     }
 }

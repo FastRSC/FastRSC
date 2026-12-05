@@ -3,7 +3,6 @@ package fastrsc.backbone.admin;
 import fastrsc.backbone.Database;
 import fastrsc.backbone.bus.Message;
 import fastrsc.backbone.store.AccountRows;
-import fastrsc.backbone.store.CacheKeys;
 import fastrsc.backbone.store.IpSanctions;
 import fastrsc.server.net.ClientAddresses;
 import fastrsc.server.persist.CharacterStore;
@@ -53,13 +52,11 @@ public final class IpBans {
 
     private final Accounts accounts;
     private final Database db;
-    private final CacheKeys keys;
     private final LongSupplier clock;
 
-    IpBans(Accounts accounts, Database db, CacheKeys keys, LongSupplier clock) {
+    IpBans(Accounts accounts, Database db, LongSupplier clock) {
         this.accounts = accounts;
         this.db = db;
-        this.keys = keys;
         this.clock = clock;
     }
 
@@ -165,14 +162,14 @@ public final class IpBans {
                     found == null ? null : found.user(), mute ? "ipmute" : "ipban", Json.write(d));
             if (!mute && minutes != 0 && found != null && found.online()) {
                 AccountRows.change(c, new CharacterStore.AccountChange(found.name(), null, null, List.of(), true, staff.name(), "kick", null, null),
-                        0, keys, m -> accounts.within(c, after, m), null);
+                        0, m -> accounts.within(c, after, m), null);
             }
             if (mute && minutes == 0) {
                 for (String name : lastLoggedInFrom(c, host)) {
                     AccountRows.change(c, new CharacterStore.AccountChange(name, null, null, List.of(
                             new CharacterStore.FlagChange(CharacterStore.Flag.MUTE_EXPIRES, 0L, CharacterStore.FlagMode.UPDATE),
                             new CharacterStore.FlagChange(CharacterStore.Flag.GLOBAL_MUTE, 0L, CharacterStore.FlagMode.UPDATE)), false,
-                            staff.name(), "unmute by IP", null, null), 0, keys, m -> accounts.within(c, after, m), null);
+                            staff.name(), "unmute by IP", null, null), 0, m -> accounts.within(c, after, m), null);
                 }
             }
             return new Sanctioned(host, until, found == null ? null : found.name(), shown);

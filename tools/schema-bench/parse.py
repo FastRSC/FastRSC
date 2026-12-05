@@ -1,7 +1,8 @@
-# A summary line per stream run: python3 parse.py [runs-*.txt ...], by default the scratch directory's.
+# A summary line per stream run: python3 parse.py [runs-*.txt ...], by default the scratch directory's (run.sh's SCRATCH).
 import glob, os, re, sys
 runs = {}
-for f in sys.argv[1:] or sorted(glob.glob(os.environ.get('FASTRSC_DATA', os.path.expanduser('~/projects/openrsc/fastrsc-data')) + '/scratch/schema/runs-*.txt')):
+scratch = os.environ.get('SCRATCH', os.environ.get('FASTRSC_DATA', os.path.expanduser('~/projects/openrsc/fastrsc-data')) + '/scratch/schema')
+for f in sys.argv[1:] or sorted(glob.glob(scratch + '/runs-*.txt')):
     cur = None
     for line in open(f):
         line = line.rstrip('\n')

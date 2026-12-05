@@ -594,48 +594,6 @@ public final class WorldHub {
         return new KeptIds(savedMs, ids.state(), java.util.HexFormat.of().formatHex(salt), byWorld);
     }
 
-    /**
-     * For a staff session sent {@code staff} ({@link ViewScope#EVERYTHING} or a {@link StaffScope}): the key staff hold
-     * the player under whom the anonymous audience of world {@code number} knows by {@code publicId}, whether the public
-     * is shown that player now or not, while {@code staff} shows the player; -1 for none. This tells the session nothing
-     * it is not shown; the public is never told it.
-     */
-    public long staffKeyOf(int number, long publicId, ViewScope staff) {
-        FeedWorld world = worlds.get(number);
-        if (world == null) {
-            return -1;
-        }
-        synchronized (world) {
-            long key = audiences.get(world).get(anonymous).pool().feedKey("players", publicId);
-            key = key < 0 ? -1 : audiences.get(world).get(ViewScope.EVERYTHING).pool().key("players", key);
-            return key >= 0 && shows(world, key, staff) ? key : -1;
-        }
-    }
-
-    /** Whether {@code staff} is sent the player the feed holds at {@code key}. */
-    private static boolean shows(FeedWorld world, long key, ViewScope staff) {
-        List<@Nullable Object> row = world.row("players", key);
-        return row != null && staff.row("players", row) != null;
-    }
-
-    /**
-     * For a staff session sent {@code staff} leaving it: the id the anonymous audience of world {@code number} holds the
-     * player staff hold under {@code staffKey} by, only while the public is shown that player and {@code staff} shows it; -1 otherwise, as the public would
-     * find it. Never asked by the public: a public viewer cannot name a player but by its public id.
-     */
-    public long publicIdOf(int number, long staffKey, ViewScope staff) {
-        FeedWorld world = worlds.get(number);
-        if (world == null) {
-            return -1;
-        }
-        synchronized (world) {
-            long key = audiences.get(world).get(ViewScope.EVERYTHING).pool().feedKey("players", staffKey);
-            return key < 0 || !shows(world, key, staff)
-                    ? -1
-                    : audiences.get(world).get(anonymous).pool().key("players", key);
-        }
-    }
-
     /** The ids given so far, for a service started after this one to go on from. */
     PublicIds.State idsState() {
         return ids.state();

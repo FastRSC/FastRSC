@@ -293,7 +293,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     /**
      * A bot channel's login: the transport's own frame, the custom login's plain layout whatever the family, its version
      * the channel's and its password the link's session token (docs/bot-transport.md §12.3). A version of no family is
-     * refused as a client to update. A deliberate deviation (design §2, D-bot-transport).
+     * refused as a client to update. Any other frame closes the channel, so a link registers no account and asks for no
+     * recovery whatever {@code want_packet_register} says. A deliberate deviation (design §2, D-bot-transport).
      */
     private void submitBot(Session s, fastrsc.server.net.Frame f, long arrival) {
         LoginRequest r = f.opcode() == LOGIN ? LoginRequest.parse(s, f.payload(), null, arrival) : null;

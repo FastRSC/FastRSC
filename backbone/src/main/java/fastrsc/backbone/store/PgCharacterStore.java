@@ -767,7 +767,7 @@ public final class PgCharacterStore implements WorldStore {
             if (!rs.next()) {
                 return null;
             }
-            CharacterRows.Account account = CharacterRows.Account.read(c, rs, 1, keys);
+            CharacterRows.Account account = CharacterRows.Account.read(c, rs, 1);
             long epoch = rs.getObject(READ_SESSION) == null ? -1 : rs.getLong(READ_SESSION);
             boolean free = rs.getBoolean(READ_SESSION + 1);
             List<CharacterRow.Friend> friends = CharacterRows.friends(rs, READ_FRIENDS);
@@ -921,7 +921,7 @@ public final class PgCharacterStore implements WorldStore {
                     fastrsc.server.persist.CharacterStore.ChangeOutcome out = accountLane.line.tx(c -> {
                         after.clear();
                         Long tried = attempted[0];
-                        fastrsc.server.persist.CharacterStore.ChangeOutcome o = AccountRows.change(c, change, node.number(), keys,
+                        fastrsc.server.persist.CharacterStore.ChangeOutcome o = AccountRows.change(c, change, node.number(),
                                 m -> post(c, after, m), tried);
                         if (o.changed() == fastrsc.server.persist.CharacterStore.Changed.MADE
                                 && (tried == null || !AccountRows.landed(c, o.state().id(), node.number(), tried))) {
@@ -1092,7 +1092,7 @@ public final class PgCharacterStore implements WorldStore {
                 }
             }
         }
-        AccountRows.rename(c, account, r, node.number(), keys, post);
+        AccountRows.rename(c, account, r, node.number(), post);
         try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL WHERE account_id = ? AND world IS NULL")) {
             p.setLong(1, account);
             p.executeUpdate();
@@ -1432,7 +1432,7 @@ public final class PgCharacterStore implements WorldStore {
                         user = rs.getLong(1);
                     }
                 }
-                AccountRows.logOutTokenLogins(c, user, username, username, node.number(), keys, m -> post(c, after, m));
+                AccountRows.logOutTokenLogins(c, user, username, username, node.number(), m -> post(c, after, m));
                 // The game password is the user's, every account of theirs: a deliberate deviation (design §2, D-user-state).
                 try (PreparedStatement p = c.prepareStatement("UPDATE users SET password = ? WHERE id = (SELECT user_id FROM accounts WHERE id = ?)")) {
                     p.setString(1, hash);
@@ -2099,7 +2099,7 @@ public final class PgCharacterStore implements WorldStore {
                     p.setLong(1, got.account());
                     try (ResultSet rs = p.executeQuery()) {
                         rs.next();
-                        return CharacterRows.Account.read(c, rs, 1, keys);
+                        return CharacterRows.Account.read(c, rs, 1);
                     }
                 }
             });

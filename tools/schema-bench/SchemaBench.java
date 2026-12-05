@@ -1,5 +1,7 @@
 package fastrsc.backbone.store;
 
+import fastrsc.backbone.Database;
+import fastrsc.backbone.Partitions;
 import fastrsc.server.login.Logins;
 import fastrsc.server.persist.CharacterRow;
 import fastrsc.server.persist.CharacterRow.Appearance;
@@ -8,11 +10,12 @@ import fastrsc.server.persist.CharacterRow.Friend;
 import fastrsc.server.persist.CharacterRow.Ignore;
 import fastrsc.server.persist.CharacterRow.Settings;
 import fastrsc.server.persist.CharacterRow.Slot;
+import fastrsc.server.persist.GameLogRow;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Array;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -22,11 +25,14 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.Properties;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -37,15 +43,17 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * The schema redesign's bench (docs/schema.md): the same characters and the same save stream against main's schema (V1
- * to V13, written by main's own {@link Writes} and session check, as {@link PgCharacterStore#commit} runs them) and
- * against the prototype (new.sql), on one scratch Postgres, with Postgres's own counters before and after.
+ * The schema's bench (docs/schema.md §6): the schema the deployment's migrations make, seeded with the persistence
+ * bench's characters by the store's own inserts, then a stream of saves, one save at a time, the login's read and the
+ * game logs, each written and read by the store's own code as {@link PgCharacterStore} runs it, on one scratch Postgres,
+ * with Postgres's own counters before and after.
  *
  * <pre>
- * seed   db old|arr|rows n bigBankEvery
- * stream db old|arr|rows n intervalSec seconds lanes intensity lazy
- * micro  db old|arr|rows
- * login  db old|arr|rows samples
+ * seed   db n big
+ * stream db n intervalSec seconds lanes intensity lazy
+ * micro  db
+ * login  db samples
+ * logs   db worlds seconds drainMs scale prefill
  * </pre>
  */
 public final class SchemaBench {
@@ -54,38 +62,63 @@ public final class SchemaBench {
     static int port = Integer.getInteger("pg.port", 43391);
     static Path pgData = Path.of(System.getProperty("pg.data", System.getProperty("user.home") + "/projects/openrsc/fastrsc-data/scratch/schema/pgdata"));
     static final int SKILLS = 18;
+    static final String REALM = "radium";
     static final int WORLD = 1;
     static final long INSTANCE = 1;
+    /** The session epoch every seeded character is held at by {@link #WORLD}, and its holder. */
     static final long EPOCH = 1;
+    /** The characters with banks of 1,200 a seed makes after the others, the last ids. */
+    static final int BIG = 200;
+    /** The wall second the game logs start at. */
+    static final long WALL = 1_790_000_000L;
 
     public static void main(String[] a) throws Exception {
         String db = a[1];
-        String schema = a[2];
         switch (a[0]) {
-            case "seed" -> seed(db, schema, Integer.parseInt(a[3]), Integer.parseInt(a[4]));
-            case "stream" -> stream(db, schema, Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]),
-                    Integer.parseInt(a[6]), Double.parseDouble(a[7]), Boolean.parseBoolean(a[8]));
-            case "micro" -> micro(db, schema);
-            case "login" -> login(db, schema, Integer.parseInt(a[3]));
-            case "logs" -> logs(db, schema, Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]), Double.parseDouble(a[6]),
-                    a.length > 7 ? Boolean.parseBoolean(a[7]) : !schema.equals("old"));
+            case "seed" -> seed(db, Integer.parseInt(a[2]), Integer.parseInt(a[3]));
+            case "stream" -> stream(db, Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]),
+                    Double.parseDouble(a[6]), Boolean.parseBoolean(a[7]));
+            case "micro" -> micro(db);
+            case "login" -> login(db, Integer.parseInt(a[2]));
+            case "logs" -> logs(db, Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), Double.parseDouble(a[5]),
+                    Boolean.parseBoolean(a[6]));
             default -> throw new IllegalArgumentException(a[0]);
         }
     }
 
-    static Connection connect(String db, boolean lazyDefault) throws SQLException {
+    static String url(String db) {
+        return "jdbc:postgresql://" + host + ":" + port + "/" + db;
+    }
+
+    /**
+     * A connection with the store's driver settings ({@code Database}'s), auto-commit off; {@code lazy}, its transactions
+     * commit without waiting for the flush unless they say otherwise, as a save lane's and the game logs' do.
+     */
+    static Connection connect(String db, boolean lazy) throws SQLException {
         Properties p = new Properties();
         p.setProperty("user", "postgres");
         p.setProperty("prepareThreshold", "3");
         p.setProperty("preparedStatementCacheQueries", "512");
         p.setProperty("reWriteBatchedInserts", "true");
         p.setProperty("ApplicationName", "schemabench");
-        if (lazyDefault) {
+        if (lazy) {
             p.setProperty("options", "-c synchronous_commit=off");
         }
-        Connection c = DriverManager.getConnection("jdbc:postgresql://" + host + ":" + port + "/" + db, p);
+        Connection c = DriverManager.getConnection(url(db), p);
         c.setAutoCommit(false);
         return c;
+    }
+
+    /** The store's pool on {@code db}, migrating nothing: for {@link CacheKeys} and {@link Partitions}. */
+    static Database pool(String db) {
+        return Database.reader(Database.Config.of(url(db), "postgres", null, "schemabench").withPool(2));
+    }
+
+    /** The cache key dictionary with every key the characters name known, as a world's is once it has saved them. */
+    static CacheKeys keys(Database pool) {
+        CacheKeys keys = new CacheKeys(pool);
+        keys.add(List.of(CACHE_KEYS));
+        return keys;
     }
 
     // ---- the characters ----
@@ -102,20 +135,6 @@ public final class SchemaBench {
             out = (int) Math.floor(points / 4);
         }
         return out;
-    }
-
-    static final Map<String, Short> KEY_IDS = new ConcurrentHashMap<>();
-
-    /** A cache key's id in cache_keys, which the store keeps in memory: seeded in the order of CACHE_KEYS, from 1. */
-    static short keyId(String key) {
-        return KEY_IDS.computeIfAbsent(key, k -> {
-            for (int i = 0; i < CACHE_KEYS.length; i++) {
-                if (CACHE_KEYS[i].equals(k)) {
-                    return (short) (i + 1);
-                }
-            }
-            throw new IllegalArgumentException(k);
-        });
     }
 
     static final String[] CACHE_KEYS = {"tutorial", "bank_pin", "bankpin_optin", "last_spell_cast", "pair_token", "return_x",
@@ -207,7 +226,7 @@ public final class SchemaBench {
     static final int COINS = 10;
 
     /**
-     * What a character's play changes between two saves, the same on every schema: {@code (id, seq)} seeds it. An
+     * What a character's play changes between two saves, the same in every run: {@code (id, seq)} seeds it. An
      * archetype per character (by id): 35% walk and chat, 30% gather and bank, 20% fight and eat, 10% thieve, 5% quest
      * and trade; {@code intensity} scales every event's chance.
      */
@@ -411,54 +430,42 @@ public final class SchemaBench {
         }
     }
 
-    static void seed(String db, String schema, int n, int bigBankEvery) throws Exception {
-        try (Connection c = connect(db, false)) {
-            if (schema.equals("old")) {
-                exec(c, "INSERT INTO realms (name) VALUES ('radium')");
-                exec(c, "INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at) VALUES (1, 'W1', 'radium', 1, true, now(), now())");
-            } else {
-                exec(c, "INSERT INTO realms (id, name) VALUES (1, 'radium')");
-                exec(c, "INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) VALUES (1, 1, 'W1', 1, true, now(), now())");
-                for (String k : CACHE_KEYS) {
-                    exec(c, "INSERT INTO cache_keys (name) VALUES ('" + k + "')");
+    /**
+     * The realm, its world, and {@code n} characters with banks of 40 to 160 then {@code big} with banks of 1,200, each
+     * an account of a user of its own, made by the store's inserts ({@link PgCharacterStore#insertAccount},
+     * {@link CharacterRows#insert}, the socials by {@link CharacterRows.Batch}); then every session held by the world at
+     * {@link #EPOCH}, each character's holder that epoch. One connection, in order, so a character's id, its account's
+     * and its user's are its number.
+     */
+    static void seed(String db, int n, int big) throws Exception {
+        long t0 = System.nanoTime();
+        try (Database pool = pool(db); Connection c = connect(db, true)) {
+            CacheKeys keys = keys(pool);
+            exec(c, "INSERT INTO realms (name) VALUES ('" + REALM + "')");
+            exec(c, "INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) SELECT " + WORLD + ", id, 'W1', "
+                    + INSTANCE + ", true, now(), now() FROM realms WHERE name = '" + REALM + "'");
+            c.commit();
+            short realm = PgCharacterStore.realmId(c, REALM);
+            CharacterRows.Batch socials = new CharacterRows.Batch(keys);
+            for (long id = 1; id <= n + big; id++) {
+                CharacterRow r = gen(id, id > n);
+                long account = PgCharacterStore.insertAccount(c, r.username(), Logins.usernameToHash(r.username()), r.password(),
+                        r.groupId(), r.createdAt(), r.lastIp());
+                long character = CharacterRows.insert(c, account, realm, r, EPOCH, keys);
+                if (account != id || character != id) {
+                    throw new IllegalStateException("character " + id + " made as account " + account + ", character " + character);
+                }
+                socials.socials(id, account, List.of(), r.friends(), List.of(), r.ignores());
+                if (id % 200 == 0 || id == n + big) {
+                    socials.flushDependents(c, Set.of());
+                    socials = new CharacterRows.Batch(keys);
+                    c.commit();
                 }
             }
+            exec(c, "UPDATE game_sessions SET epoch = " + EPOCH + ", world = " + WORLD + ", instance = " + INSTANCE + ", claimed_at = now()");
             c.commit();
         }
-        int threads = 8;
-        CountDownLatch done = new CountDownLatch(threads);
-        AtomicLong next = new AtomicLong(1);
-        long t0 = System.nanoTime();
-        for (int t = 0; t < threads; t++) {
-            Thread.ofPlatform().start(() -> {
-                try (Connection c = connect(db, true)) {
-                    while (true) {
-                        long from = next.getAndAdd(200);
-                        if (from > n) {
-                            break;
-                        }
-                        long to = Math.min(n, from + 199);
-                        List<CharacterRow> rows = new ArrayList<>();
-                        for (long id = from; id <= to; id++) {
-                            rows.add(gen(id, bigBankEvery > 0 ? id % bigBankEvery == 0 : bigBankEvery < 0 && id > -bigBankEvery));
-                        }
-                        if (schema.equals("old")) {
-                            seedOld(c, rows);
-                        } else {
-                            seedNew(c, rows, schema.equals("rows"));
-                        }
-                        c.commit();
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    System.exit(1);
-                } finally {
-                    done.countDown();
-                }
-            });
-        }
-        done.await();
-        System.out.printf("seeded %d characters in %.1f s%n", n, (System.nanoTime() - t0) / 1e9);
+        System.out.printf("seeded %d characters in %.1f s%n", n + big, (System.nanoTime() - t0) / 1e9);
         try (Connection c = connect(db, false)) {
             c.setAutoCommit(true);
             exec(c, "VACUUM (ANALYZE)");
@@ -466,612 +473,52 @@ public final class SchemaBench {
         }
     }
 
-    static void seedOld(Connection c, List<CharacterRow> rows) throws SQLException {
-        try (PreparedStatement i = c.prepareStatement("INSERT INTO identities (id, username, username_hash, password, created_at, creation_ip)"
-                + " OVERRIDING SYSTEM VALUE VALUES (?, ?, ?, ?, ?, '127.0.0.1')");
-                PreparedStatement s = c.prepareStatement("INSERT INTO sessions (identity_id, epoch, world, instance) VALUES (?, 1, 1, 1)");
-                PreparedStatement ch = c.prepareStatement("INSERT INTO characters (id, identity_id, realm, group_id, x, y, created_at, creation_ip,"
-                        + " last_login, last_ip, fatigue, combat_style, quest_points, npc_kills) OVERRIDING SYSTEM VALUE"
-                        + " VALUES (?, ?, 'radium', 10, ?, ?, ?, '127.0.0.1', ?, ?, ?, ?, ?, ?)")) {
-            for (CharacterRow r : rows) {
-                i.setLong(1, r.id());
-                i.setString(2, r.username());
-                i.setLong(3, Logins.usernameToHash(r.username()));
-                i.setString(4, r.password());
-                i.setLong(5, r.createdAt());
-                i.addBatch();
-                s.setLong(1, r.id());
-                s.addBatch();
-                ch.setLong(1, r.id());
-                ch.setLong(2, r.id());
-                ch.setInt(3, r.x());
-                ch.setInt(4, r.y());
-                ch.setLong(5, r.createdAt());
-                ch.setLong(6, r.lastLogin());
-                ch.setString(7, r.lastIp());
-                ch.setInt(8, r.fatigue());
-                ch.setInt(9, r.combatStyle());
-                ch.setInt(10, r.questPoints());
-                ch.setInt(11, r.counts().npcKills());
-                ch.addBatch();
-            }
-            i.executeBatch();
-            s.executeBatch();
-            ch.executeBatch();
-        }
-        Writes w = new Writes(false);
-        for (CharacterRow r : rows) {
-            w.add(r.id(), blank(r), r);
-        }
-        w.flush(c);
-    }
-
-    /** {@code r}'s head with nothing else, its settings unlike any so the settings row is written. */
-    static CharacterRow blank(CharacterRow r) {
-        return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
-                r.fatigue(), r.combatStyle(), r.questPoints(), new int[0], new int[0], new long[0], List.of(), List.of(), List.of(),
-                new TreeMap<>(), new LinkedHashMap<>(), new TreeMap<>(), r.appearance(), r.counts(),
-                new Settings(9, 9, 9, 9, false, false, false), null, List.of(), List.of(), null);
-    }
-
-    static void seedNew(Connection c, List<CharacterRow> rows, boolean bankRows) throws SQLException {
-        try (PreparedStatement a = c.prepareStatement("INSERT INTO accounts (id, username, username_hash, password, created_ws, creation_ip)"
-                + " OVERRIDING SYSTEM VALUE VALUES (?, ?, ?, ?, ?, '127.0.0.1')");
-                PreparedStatement s = c.prepareStatement("INSERT INTO sessions (account_id, epoch, world, instance) VALUES (?, 1, 1, 1)");
-                PreparedStatement ch = c.prepareStatement(INSERT_CHARACTER)) {
-            for (CharacterRow r : rows) {
-                a.setLong(1, r.id());
-                a.setString(2, r.username());
-                a.setLong(3, Logins.usernameToHash(r.username()));
-                a.setString(4, r.password());
-                a.setLong(5, r.createdAt());
-                a.addBatch();
-                s.setLong(1, r.id());
-                s.addBatch();
-                bindInsert(ch, r);
-                ch.addBatch();
-            }
-            a.executeBatch();
-            s.executeBatch();
-            ch.executeBatch();
-        }
-        if (bankRows) {
-            try (PreparedStatement b = c.prepareStatement("INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES (?, ?, ?, ?, ?)")) {
-                for (CharacterRow r : rows) {
-                    for (Slot x : r.bank()) {
-                        b.setLong(1, r.id());
-                        b.setInt(2, x.slot());
-                        b.setInt(3, x.id());
-                        b.setInt(4, x.amount());
-                        b.setBoolean(5, x.noted());
-                        b.addBatch();
-                    }
-                }
-                b.executeBatch();
-            }
-        } else {
-            try (PreparedStatement b = c.prepareStatement("INSERT INTO character_banks (character_id, item, amount, noted) VALUES (?, ?, ?, ?)")) {
-                for (CharacterRow r : rows) {
-                    b.setLong(1, r.id());
-                    b.setObject(2, ids(r.bank()));
-                    b.setObject(3, amounts(r.bank()));
-                    b.setObject(4, noted(r.bank()));
-                    b.addBatch();
-                }
-                b.executeBatch();
-            }
-        }
-        NewWrites w = new NewWrites(bankRows);
-        for (CharacterRow r : rows) {
-            w.socials(r.id(), List.of(), r.friends(), List.of(), r.ignores());
-        }
-        w.flushDependents(c);
-    }
-
-    static final String INSERT_CHARACTER = "INSERT INTO characters (id, account_id, realm, holder, created_ws, creation_ip, last_login_ws,"
-            + " last_ip, hair_colour, top_colour, trouser_colour, skin_colour, head_sprite, body_sprite, male, block_chat, block_private,"
-            + " block_trade, block_duel, camera_auto, one_mouse, sound_off, cache_key, cache_type, cache_value, quest_id, quest_stage,"
-            + " kill_npc, kill_count, eq_slot, eq_item, eq_amount, eq_noted, inv_item, inv_amount, inv_noted, inv_worn, skill_cur,"
-            + " skill_max, skill_xp, quest_points, pk_kills, pk_deaths, npc_kills, combat_style, fatigue, x, y)"
-            + " OVERRIDING SYSTEM VALUE VALUES (?, ?, 1, 1, ?, '127.0.0.1', ?, ?" + ", ?".repeat(40) + ")";
-
-    static void bindInsert(PreparedStatement p, CharacterRow r) throws SQLException {
-        int i = 1;
-        p.setLong(i++, r.id());
-        p.setLong(i++, r.id());
-        p.setLong(i++, r.createdAt());
-        p.setLong(i++, r.lastLogin());
-        p.setString(i++, r.lastIp());
-        Appearance ap = r.appearance();
-        p.setInt(i++, ap.hairColour());
-        p.setInt(i++, ap.topColour());
-        p.setInt(i++, ap.trouserColour());
-        p.setInt(i++, ap.skinColour());
-        p.setInt(i++, ap.headSprite());
-        p.setInt(i++, ap.bodySprite());
-        p.setBoolean(i++, ap.male());
-        Settings st = r.settings();
-        p.setInt(i++, st.blockChat());
-        p.setInt(i++, st.blockPrivate());
-        p.setInt(i++, st.blockTrade());
-        p.setInt(i++, st.blockDuel());
-        p.setBoolean(i++, st.cameraAuto());
-        p.setBoolean(i++, st.oneMouse());
-        p.setBoolean(i++, st.soundOff());
-        Cache cc = cache(r.cache());
-        p.setObject(i++, cc.keys);
-        p.setObject(i++, cc.types);
-        p.setObject(i++, cc.values);
-        p.setObject(i++, keys(r.quests()));
-        p.setObject(i++, values(r.quests()));
-        p.setObject(i++, keys(r.kills()));
-        p.setObject(i++, values(r.kills()));
-        p.setObject(i++, slots(r.equipment()));
-        p.setObject(i++, ids(r.equipment()));
-        p.setObject(i++, amounts(r.equipment()));
-        p.setObject(i++, noted(r.equipment()));
-        p.setObject(i++, ids(r.inventory()));
-        p.setObject(i++, amounts(r.inventory()));
-        p.setObject(i++, noted(r.inventory()));
-        p.setObject(i++, worn(r.inventory()));
-        p.setObject(i++, r.level());
-        p.setObject(i++, r.maxLevel());
-        p.setObject(i++, r.xp());
-        p.setInt(i++, r.questPoints());
-        p.setInt(i++, r.counts().pkKills());
-        p.setInt(i++, r.counts().pkDeaths());
-        p.setInt(i++, r.counts().npcKills());
-        p.setInt(i++, r.combatStyle());
-        p.setInt(i++, r.fatigue());
-        p.setInt(i++, r.x());
-        p.setInt(i++, r.y());
-    }
-
-    static int[] ids(List<Slot> s) {
-        int[] out = new int[s.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = s.get(i).id();
-        }
-        return out;
-    }
-
-    static int[] slots(List<Slot> s) {
-        int[] out = new int[s.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = s.get(i).slot();
-        }
-        return out;
-    }
-
-    static int[] amounts(List<Slot> s) {
-        int[] out = new int[s.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = s.get(i).amount();
-        }
-        return out;
-    }
-
-    static boolean[] noted(List<Slot> s) {
-        boolean[] out = new boolean[s.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = s.get(i).noted();
-        }
-        return out;
-    }
-
-    static boolean[] worn(List<Slot> s) {
-        boolean[] out = new boolean[s.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = s.get(i).wielded();
-        }
-        return out;
-    }
-
-    static int[] keys(Map<Integer, Integer> m) {
-        int[] out = new int[m.size()];
-        int i = 0;
-        for (int k : m.keySet()) {
-            out[i++] = k;
-        }
-        return out;
-    }
-
-    static int[] values(Map<Integer, Integer> m) {
-        int[] out = new int[m.size()];
-        int i = 0;
-        for (int v : m.values()) {
-            out[i++] = v;
-        }
-        return out;
-    }
-
-    record Cache(short[] keys, short[] types, String[] values) {}
-
-    static Cache cache(Map<String, Object> m) {
-        short[] k = new short[m.size()];
-        short[] t = new short[m.size()];
-        String[] v = new String[m.size()];
-        int i = 0;
-        for (Map.Entry<String, Object> e : m.entrySet()) {
-            k[i] = keyId(e.getKey());
-            t[i] = (short) PgCharacterStore.cacheType(e.getValue());
-            v[i] = String.valueOf(e.getValue());
-            i++;
-        }
-        return new Cache(k, t, v);
-    }
-
-    // ---- the new schema's writes ----
+    // ---- a save ----
 
     /**
-     * A transaction's writes on the prototype: every character's row in one batch of one statement shape, which checks
-     * the holder and takes the row's lock; then, for the characters it wrote, the bank, the friends and the ignores that
-     * differ, one batch a kind.
+     * One transaction of saves of characters held at {@link #EPOCH}, as {@code PgCharacterStore.commit} runs a lane's
+     * pass of them with no hand-over and no final save: the keys they name added, the wait for the flush asked unless
+     * they are autosaves alone ({@code lazy}), the characters' rows in one batch, their dependent rows, the commit. Each
+     * character's account is its id ({@link #seed}); {@code seq} holds each one's save sequence, moved on by the commit.
      */
-    static final class NewWrites {
-        static final String UPDATE = "UPDATE characters SET holder = CASE WHEN ? THEN 0 ELSE holder END, last_login_ws = ?, last_ip = ?,"
-                + " hair_colour = ?, top_colour = ?, trouser_colour = ?, skin_colour = ?, head_sprite = ?, body_sprite = ?, male = ?,"
-                + " block_chat = ?, block_private = ?, block_trade = ?, block_duel = ?, camera_auto = ?, one_mouse = ?, sound_off = ?,"
-                + " iron_mode = coalesce(?, iron_mode), iron_restriction = coalesce(?, iron_restriction),"
-                + " iron_hc_death = coalesce(?, iron_hc_death),"
-                + " cache_key = coalesce(?::int2[], cache_key), cache_type = coalesce(?::int2[], cache_type),"
-                + " cache_value = coalesce(?::text[], cache_value),"
-                + " quest_id = coalesce(?::int4[], quest_id), quest_stage = coalesce(?::int4[], quest_stage),"
-                + " kill_npc = coalesce(?::int4[], kill_npc), kill_count = coalesce(?::int4[], kill_count),"
-                + " eq_slot = coalesce(?::int4[], eq_slot), eq_item = coalesce(?::int4[], eq_item),"
-                + " eq_amount = coalesce(?::int4[], eq_amount), eq_noted = coalesce(?::bool[], eq_noted),"
-                + " inv_item = coalesce(?::int4[], inv_item), inv_amount = coalesce(?::int4[], inv_amount),"
-                + " inv_noted = coalesce(?::bool[], inv_noted), inv_worn = coalesce(?::bool[], inv_worn),"
-                + " skill_cur = coalesce(?::int4[], skill_cur), skill_max = coalesce(?::int4[], skill_max),"
-                + " skill_xp = coalesce(?::int8[], skill_xp),"
-                + " quest_points = ?, pk_kills = ?, pk_deaths = ?, npc_kills = ?, combat_style = ?, fatigue = ?, x = ?, y = ?,"
-                + " saved_at = now() WHERE id = ? AND holder = ?";
-
-        static final int PARAMS = (int) UPDATE.chars().filter(ch -> ch == '?').count();
-
-        final boolean bankRows;
-        final List<Object[]> heads = new ArrayList<>();
-        final List<Long> ids = new ArrayList<>();
-        final List<Object[]> banks = new ArrayList<>();
-        final List<Object[]> slotsGone = new ArrayList<>();
-        final List<Object[]> slotsPut = new ArrayList<>();
-        final List<Object[]> friendsGone = new ArrayList<>();
-        final List<Object[]> friendsPut = new ArrayList<>();
-        final List<Object[]> ignoresGone = new ArrayList<>();
-        final List<Object[]> ignoresPut = new ArrayList<>();
-        /** Which character each dependent row is about, so a character whose holder check failed writes none of them. */
-        final List<Long> bankOf = new ArrayList<>();
-        final List<Long> goneOf = new ArrayList<>();
-        final List<Long> putOf = new ArrayList<>();
-        final List<Long> fgOf = new ArrayList<>();
-        final List<Long> fpOf = new ArrayList<>();
-        final List<Long> igOf = new ArrayList<>();
-        final List<Long> ipOf = new ArrayList<>();
-
-        NewWrites(boolean bankRows) {
-            this.bankRows = bankRows;
+    static void transaction(Connection c, CacheKeys keys, List<CharacterRow> before, List<CharacterRow> next, long[] seq, boolean lazy)
+            throws SQLException {
+        Set<String> named = new HashSet<>();
+        for (CharacterRow r : next) {
+            named.addAll(CharacterRows.Batch.keysOf(r));
         }
-
-        void add(long epoch, boolean release, CharacterRow b, CharacterRow n) {
-            Object[] p = new Object[PARAMS];
-            int i = 0;
-            p[i++] = release;
-            p[i++] = n.lastLogin();
-            p[i++] = n.lastIp();
-            Appearance ap = n.appearance();
-            p[i++] = ap.hairColour();
-            p[i++] = ap.topColour();
-            p[i++] = ap.trouserColour();
-            p[i++] = ap.skinColour();
-            p[i++] = ap.headSprite();
-            p[i++] = ap.bodySprite();
-            p[i++] = ap.male();
-            Settings st = n.settings();
-            p[i++] = st.blockChat();
-            p[i++] = st.blockPrivate();
-            p[i++] = st.blockTrade();
-            p[i++] = st.blockDuel();
-            p[i++] = st.cameraAuto();
-            p[i++] = st.oneMouse();
-            p[i++] = st.soundOff();
-            p[i++] = n.ironMan() == null ? null : n.ironMan().mode();
-            p[i++] = n.ironMan() == null ? null : n.ironMan().restriction();
-            p[i++] = n.ironMan() == null ? null : n.ironMan().hcDeath();
-            if (!sameCache(b.cache(), n.cache())) {
-                Cache c = cache(n.cache());
-                p[i++] = c.keys;
-                p[i++] = c.types;
-                p[i++] = c.values;
-            } else {
-                i += 3;
-            }
-            if (!b.quests().equals(n.quests()) || !sameOrder(b.quests(), n.quests())) {
-                p[i++] = keys(n.quests());
-                p[i++] = values(n.quests());
-            } else {
-                i += 2;
-            }
-            if (!b.kills().equals(n.kills())) {
-                p[i++] = keys(n.kills());
-                p[i++] = values(n.kills());
-            } else {
-                i += 2;
-            }
-            if (!b.equipment().equals(n.equipment())) {
-                p[i++] = slots(n.equipment());
-                p[i++] = ids(n.equipment());
-                p[i++] = amounts(n.equipment());
-                p[i++] = noted(n.equipment());
-            } else {
-                i += 4;
-            }
-            if (!b.inventory().equals(n.inventory())) {
-                p[i++] = ids(n.inventory());
-                p[i++] = amounts(n.inventory());
-                p[i++] = noted(n.inventory());
-                p[i++] = worn(n.inventory());
-            } else {
-                i += 4;
-            }
-            if (!Arrays.equals(b.level(), n.level()) || !Arrays.equals(b.maxLevel(), n.maxLevel()) || !Arrays.equals(b.xp(), n.xp())) {
-                p[i++] = n.level();
-                p[i++] = n.maxLevel();
-                p[i++] = n.xp();
-            } else {
-                i += 3;
-            }
-            p[i++] = n.questPoints();
-            p[i++] = n.counts().pkKills();
-            p[i++] = n.counts().pkDeaths();
-            p[i++] = n.counts().npcKills();
-            p[i++] = n.combatStyle();
-            p[i++] = n.fatigue();
-            p[i++] = n.x();
-            p[i++] = n.y();
-            p[i++] = n.id();
-            p[i++] = epoch;
-            heads.add(p);
-            ids.add(n.id());
-            if (!b.bank().equals(n.bank())) {
-                if (bankRows) {
-                    Map<Integer, Slot> had = new HashMap<>();
-                    for (Slot s : b.bank()) {
-                        had.put(s.slot(), s);
-                    }
-                    for (Slot s : n.bank()) {
-                        if (!s.equals(had.remove(s.slot()))) {
-                            slotsPut.add(new Object[] {n.id(), s.slot(), s.id(), s.amount(), s.noted()});
-                            putOf.add(n.id());
-                        }
-                    }
-                    for (int slot : had.keySet()) {
-                        slotsGone.add(new Object[] {n.id(), slot});
-                        goneOf.add(n.id());
-                    }
-                } else {
-                    banks.add(new Object[] {ids(n.bank()), amounts(n.bank()), noted(n.bank()), n.id()});
-                    bankOf.add(n.id());
-                }
-            }
-            socials(n.id(), b.friends(), n.friends(), b.ignores(), n.ignores());
+        keys.add(named);
+        if (!lazy) {
+            exec(c, "SET LOCAL synchronous_commit = on");
         }
-
-        /** Friends and ignores entry by entry, keyed by the other's hash (docs/account-changes.md §4.5). */
-        void socials(long id, List<Friend> fb, List<Friend> fn, List<Ignore> ib, List<Ignore> in) {
-            if (!fb.equals(fn)) {
-                Map<Long, Integer> at = new HashMap<>();
-                for (int k = 0; k < fb.size(); k++) {
-                    at.put(fb.get(k).hash(), k);
-                }
-                for (int k = 0; k < fn.size(); k++) {
-                    Friend f = fn.get(k);
-                    Integer was = at.remove(f.hash());
-                    if (was == null || was != k || !fb.get(was).equals(f)) {
-                        friendsPut.add(new Object[] {id, f.hash(), k, f.name(), f.formerName() == null ? "" : f.formerName()});
-                        fpOf.add(id);
-                    }
-                }
-                for (long h : at.keySet()) {
-                    friendsGone.add(new Object[] {id, h});
-                    fgOf.add(id);
-                }
-            }
-            if (!ib.equals(in)) {
-                Map<Long, Integer> at = new HashMap<>();
-                for (int k = 0; k < ib.size(); k++) {
-                    at.put(ib.get(k).hash(), k);
-                }
-                for (int k = 0; k < in.size(); k++) {
-                    Ignore g = in.get(k);
-                    Integer was = at.remove(g.hash());
-                    if (was == null || was != k || !ib.get(was).equals(g)) {
-                        ignoresPut.add(new Object[] {id, g.hash(), k, g.formerHash()});
-                        ipOf.add(id);
-                    }
-                }
-                for (long h : at.keySet()) {
-                    ignoresGone.add(new Object[] {id, h});
-                    igOf.add(id);
-                }
-            }
+        CharacterRows.Batch rows = new CharacterRows.Batch(keys);
+        for (int i = 0; i < next.size(); i++) {
+            long id = next.get(i).id();
+            rows.add(id, EPOCH, seq[(int) id], false, before.get(i), next.get(i));
         }
-
-        /** The characters' rows; the ids whose holder check failed. */
-        java.util.Set<Long> flushHeads(Connection c) throws SQLException {
-            java.util.Set<Long> lost = new java.util.HashSet<>();
-            if (heads.isEmpty()) {
-                return lost;
-            }
-            try (PreparedStatement p = c.prepareStatement(UPDATE)) {
-                for (Object[] row : heads) {
-                    bind(p, row);
-                    if (heads.size() == 1) {
-                        if (p.executeUpdate() == 0) {
-                            lost.add(ids.getFirst());
-                        }
-                        return lost;
-                    }
-                    p.addBatch();
-                }
-                int[] n = p.executeBatch();
-                for (int k = 0; k < n.length; k++) {
-                    if (n[k] == 0) {
-                        lost.add(ids.get(k));
-                    }
-                }
-            }
-            return lost;
+        Set<Long> missed = rows.flushCharacters(c);
+        if (!missed.isEmpty()) {
+            // The bench is the only writer, so a save the batch did not write is the bench's bug.
+            throw new IllegalStateException("saves not written, their holder or save sequence moved: " + missed);
         }
-
-        void flushDependents(Connection c) throws SQLException {
-            flushDependents(c, java.util.Set.of());
-        }
-
-        void flushDependents(Connection c, java.util.Set<Long> lost) throws SQLException {
-            run(c, "UPDATE character_banks SET item = ?, amount = ?, noted = ? WHERE character_id = ?", banks, bankOf, lost);
-            run(c, "DELETE FROM bank_slots WHERE character_id = ? AND slot = ?", slotsGone, goneOf, lost);
-            run(c, "INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES (?, ?, ?, ?, ?) ON CONFLICT (character_id, slot)"
-                    + " DO UPDATE SET item = EXCLUDED.item, amount = EXCLUDED.amount, noted = EXCLUDED.noted", slotsPut, putOf, lost);
-            run(c, "DELETE FROM account_friends WHERE account_id = ? AND hash = ?", friendsGone, fgOf, lost);
-            run(c, "INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES (?, ?, ?, ?, ?) ON CONFLICT (account_id, hash)"
-                    + " DO UPDATE SET ord = EXCLUDED.ord, name = EXCLUDED.name, former_name = EXCLUDED.former_name", friendsPut, fpOf, lost);
-            run(c, "DELETE FROM account_ignores WHERE account_id = ? AND hash = ?", ignoresGone, igOf, lost);
-            run(c, "INSERT INTO account_ignores (account_id, hash, ord, former_hash) VALUES (?, ?, ?, ?) ON CONFLICT (account_id, hash)"
-                    + " DO UPDATE SET ord = EXCLUDED.ord, former_hash = EXCLUDED.former_hash", ignoresPut, ipOf, lost);
-        }
-
-        static void run(Connection c, String sql, List<Object[]> rows, List<Long> of, java.util.Set<Long> lost) throws SQLException {
-            if (rows.isEmpty()) {
-                return;
-            }
-            try (PreparedStatement p = c.prepareStatement(sql)) {
-                int n = 0;
-                for (int k = 0; k < rows.size(); k++) {
-                    if (lost.contains(of.get(k))) {
-                        continue;
-                    }
-                    bind(p, rows.get(k));
-                    p.addBatch();
-                    n++;
-                }
-                if (n > 0) {
-                    p.executeBatch();
-                }
-            }
-        }
-
-        static void bind(PreparedStatement p, Object[] row) throws SQLException {
-            for (int k = 0; k < row.length; k++) {
-                if (row[k] == null) {
-                    p.setNull(k + 1, java.sql.Types.OTHER);
-                } else {
-                    p.setObject(k + 1, row[k]);
-                }
-            }
-        }
-    }
-
-    static boolean sameCache(Map<String, Object> a, Map<String, Object> b) {
-        if (a.size() != b.size()) {
-            return false;
-        }
-        for (Map.Entry<String, Object> e : b.entrySet()) {
-            Object was = a.get(e.getKey());
-            if (was == null || PgCharacterStore.cacheType(was) != PgCharacterStore.cacheType(e.getValue())
-                    || !String.valueOf(was).equals(String.valueOf(e.getValue()))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    static boolean sameOrder(Map<Integer, Integer> a, Map<Integer, Integer> b) {
-        return new ArrayList<>(a.keySet()).equals(new ArrayList<>(b.keySet()));
-    }
-
-    // ---- the old schema's writes: main's own, as PgCharacterStore.commit runs them ----
-
-    static final String CHECK = "WITH h AS (SELECT * FROM unnest(?::bigint[], ?::bigint[], ?::boolean[]) AS h (identity_id, epoch, release)),"
-            + " kept AS (SELECT s.identity_id FROM sessions s JOIN h ON h.identity_id = s.identity_id AND h.epoch = s.epoch"
-            + " WHERE s.world = ? AND s.instance = ? AND NOT h.release FOR SHARE OF s),"
-            + " freed AS (UPDATE sessions s SET world = NULL, instance = NULL FROM h WHERE h.identity_id = s.identity_id"
-            + " AND h.epoch = s.epoch AND s.world = ? AND s.instance = ? AND h.release RETURNING s.identity_id)"
-            + " SELECT identity_id FROM kept UNION ALL SELECT identity_id FROM freed";
-
-    record Save(long id, int seq, long due) {}
-
-    record Done(long id, CharacterRow next) {}
-
-    /** One transaction of saves on {@code c}: main's store on the old schema, the prototype's on the new. */
-    static void transaction(Connection c, String schema, List<CharacterRow> before, List<CharacterRow> next, boolean lazy,
-            boolean release) throws SQLException {
-        if (schema.equals("old")) {
-            if (lazy) {
-                exec(c, "SET LOCAL synchronous_commit = off");
-            }
-            Long[] identities = new Long[next.size()];
-            Long[] held = new Long[next.size()];
-            Boolean[] rel = new Boolean[next.size()];
-            for (int i = 0; i < next.size(); i++) {
-                identities[i] = next.get(i).id();
-                held[i] = EPOCH;
-                rel[i] = release;
-            }
-            try (PreparedStatement p = c.prepareStatement(CHECK)) {
-                p.setArray(1, c.createArrayOf("bigint", identities));
-                p.setArray(2, c.createArrayOf("bigint", held));
-                p.setArray(3, c.createArrayOf("boolean", rel));
-                p.setInt(4, WORLD);
-                p.setLong(5, INSTANCE);
-                p.setInt(6, WORLD);
-                p.setLong(7, INSTANCE);
-                try (ResultSet rs = p.executeQuery()) {
-                    while (rs.next()) {
-                        rs.getLong(1);
-                    }
-                }
-            }
-            Writes w = new Writes(true);
-            for (int i = 0; i < next.size(); i++) {
-                w.add(next.get(i).id(), before.get(i), next.get(i));
-            }
-            w.flush(c);
-        } else {
-            if (!lazy) {
-                exec(c, "SET LOCAL synchronous_commit = on");
-            }
-            NewWrites w = new NewWrites(schema.equals("rows"));
-            for (int i = 0; i < next.size(); i++) {
-                w.add(EPOCH, release, before.get(i), next.get(i));
-            }
-            java.util.Set<Long> lost = w.flushHeads(c);
-            w.flushDependents(c, lost);
-            if (release) {
-                try (PreparedStatement p = c.prepareStatement("UPDATE sessions SET world = NULL, instance = NULL"
-                        + " WHERE account_id = ? AND epoch = ? AND world = ? AND instance = ?")) {
-                    for (CharacterRow r : next) {
-                        p.setLong(1, r.id());
-                        p.setLong(2, EPOCH);
-                        p.setInt(3, WORLD);
-                        p.setLong(4, INSTANCE);
-                        p.addBatch();
-                    }
-                    p.executeBatch();
-                }
-            }
-        }
+        rows.flushDependents(c, Set.of());
         c.commit();
+        for (CharacterRow r : next) {
+            seq[(int) r.id()]++;
+        }
     }
 
     // ---- the stream ----
 
-    static void stream(String db, String schema, int n, int intervalSec, int seconds, int lanes, double intensity, boolean lazy)
-            throws Exception {
+    record Save(long id, int seq, long due) {}
+
+    static void stream(String db, int n, int intervalSec, int seconds, int lanes, double intensity, boolean lazy) throws Exception {
         Map<Long, CharacterRow> image = new ConcurrentHashMap<>();
         for (long id = 1; id <= n; id++) {
             image.put(id, gen(id, false));
         }
-        long[] seqOf = new long[n + 1];
+        long[] saveSeq = new long[n + 1];
+        long[] played = new long[n + 1];
         List<BlockingQueue<Save>> queues = new ArrayList<>();
         List<long[]> latencies = new ArrayList<>();
         List<long[]> txLatencies = new ArrayList<>();
@@ -1089,6 +536,8 @@ public final class SchemaBench {
             exec(m, "SELECT pg_stat_statements_reset()");
             s0 = Snapshot.take(m);
         }
+        Database pool = pool(db);
+        CacheKeys keys = keys(pool);
         long start = System.nanoTime();
         long end = start + seconds * 1_000_000_000L;
         for (int l = 0; l < lanes; l++) {
@@ -1100,7 +549,7 @@ public final class SchemaBench {
             txLatencies.add(tlat);
             int lane = l;
             Thread.ofPlatform().name("lane " + l).start(() -> {
-                try (Connection c = connect(db, lazy && !schema.equals("old"))) {
+                try (Connection c = connect(db, true)) {
                     List<Save> batch = new ArrayList<>();
                     while (true) {
                         Save first = q.poll(200, TimeUnit.MILLISECONDS);
@@ -1123,7 +572,7 @@ public final class SchemaBench {
                         long a0 = threads.getCurrentThreadAllocatedBytes();
                         long c0 = threads.getCurrentThreadCpuTime();
                         long t0 = System.nanoTime();
-                        transaction(c, schema, before, next, lazy, false);
+                        transaction(c, keys, before, next, saveSeq, lazy);
                         long t1 = System.nanoTime();
                         allocated[lane] += threads.getCurrentThreadAllocatedBytes() - a0;
                         cpu[lane] += threads.getCurrentThreadCpuTime() - c0;
@@ -1161,11 +610,12 @@ public final class SchemaBench {
                 if (wait > 200_000) {
                     Thread.sleep(wait / 1_000_000, (int) (wait % 1_000_000));
                 }
-                queues.get((int) (id % lanes)).put(new Save(id, (int) seqOf[(int) id]++, due));
+                queues.get((int) (id % lanes)).put(new Save(id, (int) played[(int) id]++, due));
                 submitted++;
             }
         }
         finished.await();
+        pool.close();
         double secs = (System.nanoTime() - start) / 1e9;
         Snapshot s1;
         try (Connection m = connect(db, false)) {
@@ -1177,8 +627,8 @@ public final class SchemaBench {
                 saves += counts[l];
                 txs += txCounts[l];
             }
-            System.out.printf("schema %s: %d characters, a save each %d s, %d s, %d lanes, intensity %.2f, lazy %s%n", schema, n, intervalSec,
-                    seconds, lanes, intensity, lazy);
+            System.out.printf("stream: %d characters, a save each %d s, %d s, %d lanes, intensity %.2f, lazy %s%n", n, intervalSec, seconds,
+                    lanes, intensity, lazy);
             System.out.printf("saves %d (%.1f/s, %d submitted), transactions %d (%.2f saves each)%n", saves, saves / secs, submitted, txs,
                     (double) saves / txs);
             System.out.printf("save latency p50 %.2f ms, p99 %.2f ms, max %.2f ms%n", pct(latencies, counts, 50), pct(latencies, counts, 99),
@@ -1358,7 +808,7 @@ public final class SchemaBench {
 
     record Kind(String name, java.util.function.UnaryOperator<CharacterRow> change, boolean big) {}
 
-    static void micro(String db, String schema) throws Exception {
+    static void micro(String db) throws Exception {
         List<Kind> kinds = List.of(
                 new Kind("nothing changed (the stamp)", r -> r, false),
                 new Kind("the tile only", r -> with(r, r.x() + 1, r.y(), r.fatigue(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.bank(),
@@ -1391,25 +841,35 @@ public final class SchemaBench {
                 new Kind("a withdrawal emptying bank slot 5, bank of 1,200", r -> with(r, r.x() + 1, r.y(), r.fatigue(), r.level(),
                         r.maxLevel(), r.xp(), r.inventory(), remove(r.bank(), 5), r.cache(), r.quests(), r.kills(), r.counts(),
                         r.friends()), true));
-        // On a copy of the stream's database: every 100th of characters 1-20,000 (banks of 40 to 160), each on pages of its
-        // own, and characters 20,001-20,200 (banks of 1,200).
+        int total;
+        try (Connection c = connect(db, false); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT count(*) FROM characters")) {
+            rs.next();
+            total = rs.getInt(1);
+        }
+        // On a copy of the stream's database: 200 characters spread evenly over those with banks of 40 to 160, each on
+        // pages of its own, and the 200 with banks of 1,200.
+        int n = total - BIG;
         Map<Long, CharacterRow> image = new HashMap<>();
         List<Long> small = new ArrayList<>();
         List<Long> big = new ArrayList<>();
-        for (long id = 100; id <= 20_000; id += 100) {
+        long step = Math.max(1, n / 200);
+        for (long id = step; id <= n; id += step) {
             small.add(id);
             image.put(id, gen(id, false));
         }
-        for (long id = 20_001; id <= 20_200; id++) {
+        for (long id = n + 1; id <= total; id++) {
             big.add(id);
             image.put(id, gen(id, true));
         }
+        long[] seq = new long[total + 1];
         Map<String, String> pages = new LinkedHashMap<>();
         System.out.println("kind\tWAL after a checkpoint (bytes a save)\tFPIs a save\tWAL again, pages already dirty\tstatements a save\tdead tuples a save\tms a save (durable)");
-        try (Connection c = connect(db, false); Connection m = connect(db, false)) {
+        try (Database pool = pool(db); Connection c = connect(db, true); Connection m = connect(db, false)) {
+            CacheKeys keys = keys(pool);
             m.setAutoCommit(true);
             for (Kind k : kinds) {
                 List<Long> who = k.big() ? big : small;
+                double saves = who.size();
                 long[] cold = null;
                 long[] warm = null;
                 for (int pass = 0; pass < 2; pass++) {
@@ -1425,7 +885,7 @@ public final class SchemaBench {
                     for (long id : who) {
                         CharacterRow b = image.get(id);
                         CharacterRow nx = k.change().apply(b);
-                        transaction(c, schema, List.of(b), List.of(nx), false, false);
+                        transaction(c, keys, List.of(b), List.of(nx), seq, false);
                         image.put(id, nx);
                     }
                     long ms = (System.nanoTime() - t0) / 1_000_000;
@@ -1450,7 +910,7 @@ public final class SchemaBench {
                                 + " || CASE b.relforknumber WHEN 0 THEN '' WHEN 2 THEN '.vm' ELSE '.' || b.relforknumber END, count(DISTINCT"
                                 + " b.relblocknumber), count(*) FILTER (WHERE b.block_fpi_length > 0) FROM pg_get_wal_block_info('" + s0.lsn
                                 + "', '" + s1.lsn + "', false) b LEFT JOIN pg_class c ON c.relfilenode = b.relfilenode GROUP BY 1 ORDER BY 3 DESC")) {
-                            StringBuilder sb = new StringBuilder("  pages (distinct / FPIs, 200 saves):");
+                            StringBuilder sb = new StringBuilder("  pages (distinct / FPIs, " + who.size() + " saves):");
                             while (rs.next()) {
                                 sb.append(' ').append(rs.getString(1)).append(' ').append(rs.getLong(2)).append('/').append(rs.getLong(3));
                             }
@@ -1460,8 +920,8 @@ public final class SchemaBench {
                         warm = got;
                     }
                 }
-                System.out.printf("%s\t%.0f\t%.2f\t%.0f\t%.2f\t%.2f\t%.2f%n", k.name(), cold[0] / 200.0, cold[1] / 200.0, warm[0] / 200.0,
-                        cold[2] / 200.0, cold[3] / 200.0, (cold[4] + warm[4]) / 400.0);
+                System.out.printf("%s\t%.0f\t%.2f\t%.0f\t%.2f\t%.2f\t%.2f%n", k.name(), cold[0] / saves, cold[1] / saves, warm[0] / saves,
+                        cold[2] / saves, cold[3] / saves, (cold[4] + warm[4]) / (2 * saves));
                 System.out.println(pages.get(k.name()));
             }
         }
@@ -1539,12 +999,19 @@ public final class SchemaBench {
 
     /**
      * {@code worlds} worlds' game log writers for {@code seconds}, each draining every {@code drainMs}: rows at main's
-     * persist bench rates a world (chat 26 a second, private messages 1, generic lines 1.3, trades 0.6). On the old schema
-     * as {@link PgCharacterStore#gameLogs} writes them, a durable transaction a drain into upstream's tables; on the new one
-     * into the one partitioned game_log, a transaction a drain that does not wait for the flush.
+     * persist bench rates a world (chat 26 a second, private messages 1, generic lines 1.3, trades 0.6), each drain's
+     * written by {@link GameLogs#write} in a transaction that does not wait for the flush, as the store's game log line
+     * runs it. The day's partition and its GINs are made first by the partitions' upkeep ({@link Partitions#upkeep});
+     * with {@code prefill}, the day then holds four hours of lines at those rates, as a live day's does by its afternoon.
      */
-    static void logs(String db, String schema, int worlds, int seconds, int drainMs, double scale, boolean lazy) throws Exception {
-        boolean old = schema.equals("old");
+    static void logs(String db, int worlds, int seconds, int drainMs, double scale, boolean prefill) throws Exception {
+        try (Database pool = pool(db)) {
+            Partitions.Pass pass = Partitions.upkeep(pool, WALL, OptionalInt.empty(), System.out::println);
+            System.out.println("partitions made " + pass.made() + ", indexed " + pass.indexed());
+        }
+        if (prefill) {
+            prefill(db);
+        }
         double[] rate = {26 * scale, 1 * scale, 1.3 * scale, 0.6 * scale};
         Snapshot s0;
         try (Connection m = connect(db, false)) {
@@ -1563,7 +1030,7 @@ public final class SchemaBench {
             Thread.ofPlatform().start(() -> {
                 SplittableRandom g = new SplittableRandom(world);
                 double[] owed = new double[4];
-                try (Connection c = connect(db, lazy)) {
+                try (Connection c = connect(db, true)) {
                     long next = System.nanoTime();
                     while (System.nanoTime() < end) {
                         next += drainMs * 1_000_000L;
@@ -1582,12 +1049,8 @@ public final class SchemaBench {
                         if (total == 0) {
                             continue;
                         }
-                        long at = 1_790_000_000L + (System.nanoTime() - start) / 1_000_000_000L;
-                        if (old) {
-                            oldLogs(c, world, at, n, g);
-                        } else {
-                            newLogs(c, world, at, n, g);
-                        }
+                        long at = WALL + (System.nanoTime() - start) / 1_000_000_000L;
+                        GameLogs.write(c, world, logRows(at, n, g));
                         c.commit();
                         rows.addAndGet(total);
                         txs.incrementAndGet();
@@ -1606,9 +1069,63 @@ public final class SchemaBench {
         try (Connection m = connect(db, false)) {
             m.setAutoCommit(true);
             Snapshot s1 = Snapshot.take(m);
-            System.out.printf("logs %s: %d worlds, a drain each %d ms, lazy %s, %d s: %d rows (%.0f/s), %d transactions (%.1f/s)%n", schema,
-                    worlds, drainMs, lazy, seconds, rows.get(), rows.get() / secs, txs.get(), txs.get() / secs);
+            System.out.printf("logs: %d worlds, a drain each %d ms, %d s: %d rows (%.0f/s), %d transactions (%.1f/s)%n", worlds, drainMs,
+                    seconds, rows.get(), rows.get() / secs, txs.get(), txs.get() / secs);
             s1.report(s0, rows.get(), secs, m);
+        }
+    }
+
+    /** A drain's rows of one world: {@code n} chat lines, private messages, generic lines and trades, by characters seeded. */
+    static List<GameLogRow> logRows(long at, int[] n, SplittableRandom g) {
+        List<GameLogRow> out = new ArrayList<>();
+        for (int i = 0; i < n[0]; i++) {
+            long actor = 1 + g.nextInt(20_000);
+            out.add(GameLogRow.of(GameLogRow.Table.CHAT_LOGS, at, actor, 0, name(actor), line(g)));
+        }
+        for (int i = 0; i < n[1]; i++) {
+            long actor = 1 + g.nextInt(20_000);
+            long target = 1 + g.nextInt(20_000);
+            out.add(GameLogRow.of(GameLogRow.Table.PRIVATE_MESSAGE_LOGS, at, actor, target, name(actor), line(g), name(target)));
+        }
+        for (int i = 0; i < n[2]; i++) {
+            long actor = 1 + g.nextInt(20_000);
+            out.add(GameLogRow.of(GameLogRow.Table.GENERIC_LOGS, at, actor, 0, name(actor) + " picked up 1 x Bones at 120, 650"));
+        }
+        for (int i = 0; i < n[3]; i++) {
+            long actor = 1 + g.nextInt(20_000);
+            long target = 1 + g.nextInt(20_000);
+            out.add(GameLogRow.of(GameLogRow.Table.TRADE_LOGS, at, actor, target, name(actor), name(target), "373:5,10:1000", "150:20",
+                    "10.0.0." + g.nextInt(250), "10.0.0." + g.nextInt(250)));
+        }
+        return out;
+    }
+
+    /**
+     * Four hours of ten worlds' lines before {@link #WALL}, at {@link #logs}' rates, a chunk a world, kind and second as
+     * the writers' drains of a second write them; then the database vacuumed and analysed.
+     */
+    static void prefill(String db) throws SQLException {
+        long from = WALL - 4 * 3600;
+        try (Connection c = connect(db, false)) {
+            c.setAutoCommit(true);
+            exec(c, "INSERT INTO game_log_chunks (from_ws, to_ws, world, kind, at_ws, actor, target, message, detail)"
+                    + " SELECT t, t, w, k.kind::log_kind, array_fill(t, ARRAY[k.n]),"
+                    + " ARRAY(SELECT 1 + abs(hashint4((((t - " + from + ")::int * 10 + w) * 64 + k.o + i))) % 20000 FROM generate_series(1, k.n) i)::bigint[],"
+                    + " CASE WHEN k.kind IN ('private', 'trade') THEN ARRAY(SELECT 1 + abs(hashint4((((t - " + from + ")::int * 10 + w) * 64 + 32 + k.o + i)))"
+                    + " % 20000 FROM generate_series(1, k.n) i)::bigint[] END,"
+                    + " CASE WHEN k.kind <> 'trade' THEN array_fill(k.msg, ARRAY[k.n]) END,"
+                    + " CASE WHEN k.kind = 'trade' THEN array_fill('{\"player1_items\": \"373:5,10:1000\", \"player2_items\": \"150:20\","
+                    + " \"player1_ip\": \"10.0.0.1\", \"player2_ip\": \"10.0.0.2\"}'::jsonb, ARRAY[k.n]) END"
+                    + " FROM generate_series(" + from + "::bigint, " + (WALL - 1) + ") t, generate_series(1, 10) w,"
+                    + " LATERAL (VALUES ('chat', 26, 0, 'selling lobs noted gf'::text), ('private', 1, 26, 'where is the bank'),"
+                    + " ('generic', 1 + (t % 10 < 3)::int, 27, 'picked up 1 x Bones at 120, 650'), ('trade', (t % 10 < 6)::int, 29, NULL))"
+                    + " k (kind, n, o, msg) WHERE k.n > 0");
+            exec(c, "VACUUM ANALYZE");
+            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT pg_size_pretty(pg_database_size(current_database())),"
+                    + " (SELECT count(*) FROM game_log_chunks), (SELECT sum(cardinality(at_ws)) FROM game_log_chunks)")) {
+                rs.next();
+                System.out.println("prefilled: " + rs.getLong(2) + " chunks, " + rs.getLong(3) + " lines; database " + rs.getString(1));
+            }
         }
     }
 
@@ -1627,139 +1144,43 @@ public final class SchemaBench {
         return b.toString();
     }
 
-    static void oldLogs(Connection c, int world, long at, int[] n, SplittableRandom g) throws SQLException {
-        try (PreparedStatement chat = c.prepareStatement("INSERT INTO chat_logs (world, time, sender, message) VALUES (?, ?, ?, ?)");
-                PreparedStatement pm = c.prepareStatement("INSERT INTO private_message_logs (world, time, sender, message, reciever) VALUES (?, ?, ?, ?, ?)");
-                PreparedStatement gen = c.prepareStatement("INSERT INTO generic_logs (world, time, message) VALUES (?, ?, ?)");
-                PreparedStatement tr = c.prepareStatement("INSERT INTO trade_logs (world, time, player1, player2, player1_items, player2_items,"
-                        + " player1_ip, player2_ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-            for (int i = 0; i < n[0]; i++) {
-                chat.setInt(1, world);
-                chat.setLong(2, at);
-                chat.setString(3, name(1 + g.nextInt(20_000)));
-                chat.setString(4, line(g));
-                chat.addBatch();
-            }
-            for (int i = 0; i < n[1]; i++) {
-                pm.setInt(1, world);
-                pm.setLong(2, at);
-                pm.setString(3, name(1 + g.nextInt(20_000)));
-                pm.setString(4, line(g));
-                pm.setString(5, name(1 + g.nextInt(20_000)));
-                pm.addBatch();
-            }
-            for (int i = 0; i < n[2]; i++) {
-                gen.setInt(1, world);
-                gen.setLong(2, at);
-                gen.setString(3, name(1 + g.nextInt(20_000)) + " picked up 1 x Bones at 120, 650");
-                gen.addBatch();
-            }
-            for (int i = 0; i < n[3]; i++) {
-                tr.setInt(1, world);
-                tr.setLong(2, at);
-                tr.setString(3, name(1 + g.nextInt(20_000)));
-                tr.setString(4, name(1 + g.nextInt(20_000)));
-                tr.setString(5, "373:5,10:1000");
-                tr.setString(6, "150:20");
-                tr.setString(7, "10.0.0." + g.nextInt(250));
-                tr.setString(8, "10.0.0." + g.nextInt(250));
-                tr.addBatch();
-            }
-            if (n[0] > 0) {
-                chat.executeBatch();
-            }
-            if (n[1] > 0) {
-                pm.executeBatch();
-            }
-            if (n[2] > 0) {
-                gen.executeBatch();
-            }
-            if (n[3] > 0) {
-                tr.executeBatch();
-            }
-        }
-    }
-
-    static void newLogs(Connection c, int world, long at, int[] n, SplittableRandom g) throws SQLException {
-        int total = n[0] + n[1] + n[2] + n[3];
-        long[] ats = new long[total];
-        short[] worlds = new short[total];
-        String[] kinds = new String[total];
-        Long[] actors = new Long[total];
-        Long[] targets = new Long[total];
-        String[] messages = new String[total];
-        String[] details = new String[total];
-        int i = 0;
-        for (int k = 0; k < 4; k++) {
-            for (int j = 0; j < n[k]; j++, i++) {
-                ats[i] = at;
-                worlds[i] = (short) world;
-                actors[i] = (long) (1 + g.nextInt(20_000));
-                switch (k) {
-                    case 0 -> {
-                        kinds[i] = "chat";
-                        messages[i] = line(g);
-                    }
-                    case 1 -> {
-                        kinds[i] = "private";
-                        messages[i] = line(g);
-                        targets[i] = (long) (1 + g.nextInt(20_000));
-                    }
-                    case 2 -> {
-                        kinds[i] = "generic";
-                        messages[i] = "picked up 1 x Bones at 120, 650";
-                    }
-                    default -> {
-                        kinds[i] = "trade";
-                        targets[i] = (long) (1 + g.nextInt(20_000));
-                        details[i] = "{\"gave\": [[373, 5], [10, 1000]], \"got\": [[150, 20]], \"ips\": [\"10.0.0." + g.nextInt(250)
-                                + "\", \"10.0.0." + g.nextInt(250) + "\"]}";
-                    }
-                }
-            }
-        }
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_log (at_ws, world, kind, actor, target, message, detail)"
-                + " SELECT * FROM unnest(?::int8[], ?::int2[], ?::log_kind[], ?::int8[], ?::int8[], ?::text[], ?::jsonb[])")) {
-            p.setObject(1, ats);
-            p.setObject(2, worlds);
-            p.setArray(3, c.createArrayOf("text", kinds));
-            p.setArray(4, c.createArrayOf("int8", actors));
-            p.setArray(5, c.createArrayOf("int8", targets));
-            p.setObject(6, messages);
-            p.setArray(7, c.createArrayOf("text", details));
-            p.executeUpdate();
-        }
-    }
-
     // ---- the login's read ----
 
-    static final String NEW_READ = "SELECT a.id, a.username, a.password, a.password_salt, a.rank, a.version, a.banned_until_ms,"
-            + " a.muted_until_ms, a.global_muted_until_ms, a.shadow_muted_until_ms, a.former_name, s.epoch, s.world IS NULL,"
-            + " c.id, c.last_login_ws, c.last_ip, c.x, c.y, c.fatigue, c.combat_style, c.quest_points, c.skill_cur, c.skill_max, c.skill_xp,"
-            + " c.inv_item, c.inv_amount, c.inv_noted, c.inv_worn, c.eq_slot, c.eq_item, c.eq_amount, c.eq_noted, c.cache_key,"
-            + " c.cache_type, c.cache_value, c.quest_id, c.quest_stage, c.kill_npc, c.kill_count, c.hair_colour, c.top_colour,"
-            + " c.trouser_colour, c.skin_colour, c.head_sprite, c.body_sprite, c.male, c.block_chat, c.block_private, c.block_trade,"
-            + " c.block_duel, c.camera_auto, c.one_mouse, c.sound_off, c.iron_mode, c.iron_restriction, c.iron_hc_death, c.pk_kills,"
-            + " c.pk_deaths, c.npc_kills, c.created_ws, b.item, b.amount, b.noted,"
-            + " (SELECT array_agg(f.hash ORDER BY f.ord) FROM account_friends f WHERE f.account_id = a.id),"
-            + " (SELECT array_agg(f.name ORDER BY f.ord) FROM account_friends f WHERE f.account_id = a.id),"
-            + " (SELECT array_agg(f.former_name ORDER BY f.ord) FROM account_friends f WHERE f.account_id = a.id),"
-            + " (SELECT array_agg(g.hash ORDER BY g.ord) FROM account_ignores g WHERE g.account_id = a.id),"
-            + " (SELECT array_agg(g.former_hash ORDER BY g.ord) FROM account_ignores g WHERE g.account_id = a.id)"
-            + " FROM accounts a LEFT JOIN sessions s ON s.account_id = a.id"
-            + " LEFT JOIN characters c ON c.account_id = a.id AND c.realm = ? LEFT JOIN character_banks b ON b.character_id = c.id"
-            + " WHERE lower(a.username) = lower(?)";
+    /** The store's read of an account for a login, its one statement: {@code PgCharacterStore.readAccount}. */
+    static final Method READ_ACCOUNT;
+    /** That statement, {@code PgCharacterStore.READ}, for its plan. */
+    static final String READ;
 
-    static void login(String db, String schema, int samples) throws Exception {
+    static {
+        try {
+            READ_ACCOUNT = PgCharacterStore.class.getDeclaredMethod("readAccount", Connection.class, short.class, String.class, byte[].class,
+                    CacheKeys.class);
+            READ_ACCOUNT.setAccessible(true);
+            var f = PgCharacterStore.class.getDeclaredField("READ");
+            f.setAccessible(true);
+            READ = (String) f.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** {@code samples} reads of random characters as a login reads them, after a warm pass; then two plans. */
+    static void login(String db, int samples) throws Exception {
         var threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         int n;
-        try (Connection c = connect(db, false)) {
+        try (Database pool = pool(db); Connection c = connect(db, false)) {
+            CacheKeys keys = keys(pool);
             try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT count(*) FROM characters")) {
                 rs.next();
                 n = rs.getInt(1);
             }
+            short realm = PgCharacterStore.realmId(c, REALM);
             c.commit();
             c.setAutoCommit(true);
+            CharacterRow seven = PgCharacterStore.readCharacter(c, REALM, name(7), keys);
+            if (seven == null || seven.id() != 7 || !seven.bank().equals(gen(7, false).bank())) {
+                throw new IllegalStateException("character 7 read back as " + seven);
+            }
             SplittableRandom r = new SplittableRandom(5);
             long[] t = new long[samples];
             long alloc = 0;
@@ -1770,7 +1191,7 @@ public final class SchemaBench {
                     long a0 = threads.getCurrentThreadAllocatedBytes();
                     long c0 = threads.getCurrentThreadCpuTime();
                     long t0 = System.nanoTime();
-                    Object got = schema.equals("old") ? PgCharacterStore.readCharacter(c, "radium", name(id)) : readNew(c, name(id));
+                    Object got = READ_ACCOUNT.invoke(null, c, realm, name(id), null, keys);
                     t[i] = System.nanoTime() - t0;
                     if (warm == 1) {
                         alloc += threads.getCurrentThreadAllocatedBytes() - a0;
@@ -1780,19 +1201,13 @@ public final class SchemaBench {
                 }
             }
             Arrays.sort(t);
-            System.out.printf("schema %s: login read of %d random characters of %d: p50 %.3f ms, p99 %.3f ms; JVM %.0f bytes allocated, %.1f us CPU a read%n",
-                    schema, samples, n, t[samples / 2] / 1e6, t[samples * 99 / 100] / 1e6, (double) alloc / samples, cpu / 1e3 / samples);
+            System.out.printf("login read of %d random characters of %d: p50 %.3f ms, p99 %.3f ms; JVM %.0f bytes allocated, %.1f us CPU a read%n",
+                    samples, n, t[samples / 2] / 1e6, t[samples * 99 / 100] / 1e6, (double) alloc / samples, cpu / 1e3 / samples);
             for (long id : new long[] {7, 10_000}) {
-                String sql = schema.equals("old") ? oldReadSql() : NEW_READ;
-                try (PreparedStatement p = c.prepareStatement("EXPLAIN (ANALYZE, BUFFERS, SUMMARY ON) " + sql)) {
-                    if (schema.equals("old")) {
-                        p.setString(1, "radium");
-                        p.setString(2, "radium");
-                        p.setString(3, name(id));
-                    } else {
-                        p.setInt(1, 1);
-                        p.setString(2, name(id));
-                    }
+                try (PreparedStatement p = c.prepareStatement("EXPLAIN (ANALYZE, BUFFERS, SUMMARY ON) " + READ)) {
+                    p.setBytes(1, null);
+                    p.setShort(2, realm);
+                    p.setString(3, name(id));
                     try (ResultSet rs = p.executeQuery()) {
                         List<String> plan = new ArrayList<>();
                         while (rs.next()) {
@@ -1806,36 +1221,6 @@ public final class SchemaBench {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    static String oldReadSql() throws Exception {
-        var f = PgCharacterStore.class.getDeclaredField("READ");
-        f.setAccessible(true);
-        return (String) f.get(null);
-    }
-
-    static Object readNew(Connection c, String username) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement(NEW_READ)) {
-            p.setInt(1, 1);
-            p.setString(2, username);
-            try (ResultSet rs = p.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
-                List<Object> out = new ArrayList<>();
-                int cols = rs.getMetaData().getColumnCount();
-                for (int i = 1; i <= cols; i++) {
-                    Object o = rs.getObject(i);
-                    if (o instanceof Array arr) {
-                        out.add(arr.getArray());
-                        arr.free();
-                    } else {
-                        out.add(o);
-                    }
-                }
-                return out;
             }
         }
     }

@@ -42,7 +42,10 @@ A "Staff" link in the top bar, for a session whose group holds any capability (`
 ## 3. The API
 
 Every route is a GET under `/api/staff`, `no-store`, one `staff_read` row per call. Errors `{"error", "message"}`: 400
-`rules`, 401 `unauthorized`, 403 `forbidden`, 404 `not_found`, 503 `database_unavailable`.
+`rules`, 401 `unauthorized`, 403 `forbidden`, 404 `not_found`, 503 `database_unavailable`. A route that names a user
+or an account tests the session, then the capability, and only then looks the name up: a caller below the capability is
+answered 403 alike whether or not the name exists, and a caller holding it who names none has a staff row of that too
+(the user routes' `user_lookup`, the reads' `staff_read` with `error` `not_found`), the handle asked kept as `by_handle`.
 
 | Route | Capability (default least group) | Answer |
 | --- | --- | --- |

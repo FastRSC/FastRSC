@@ -141,6 +141,12 @@ public final class Player extends fastrsc.server.model.Mob {
      */
     public boolean operatorLocal;
 
+    /**
+     * Whether this session plays over a fastrsc link (a bot channel, the launcher's or the browser client's), whose login a
+     * session or browser token opened, never a game password (D-bot-transport, D-browser-link).
+     */
+    public boolean linked;
+
     /** The address this session writes on the account: the login's; the stored one before the join, and when operator-local. */
     public String recordedIp() {
         return loginIp != null && !operatorLocal ? loginIp : lastIp;

@@ -252,16 +252,6 @@ class MapRealmsTest {
     }
 
     @Test
-    void onlyAStaffSessionMapsAPlayerBetweenThePublicsIdAndStaffsKey() throws Exception {
-        for (String path : List.of("/api/auth/player?world=1&public=12345", "/api/auth/public-id?world=1&key=7")) {
-            assertKept(CachePolicy.NEVER, 401, get(path), "anyone: " + path);
-        }
-        String cookie = StaffAuth.COOKIE + "=" + ONE_STAFF.start("Kestrel", "").token();
-        assertKept(CachePolicy.NEVER, 404, get("/api/auth/player?world=1&public=12345", "Cookie", cookie), "no one");
-        assertKept(CachePolicy.NEVER, 404, get("/api/auth/public-id?world=1&key=7", "Cookie", cookie), "no one");
-    }
-
-    @Test
     void whatIsLiveOrPersonalIsNeverKept() throws Exception {
         assertKept(CachePolicy.NEVER, 200, get("/api/auth/status"), "the login's status");
         assertKept(CachePolicy.NEVER, 400, get("/api/ws"), "the stream, asked without an upgrade");

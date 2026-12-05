@@ -14,6 +14,7 @@ import fastrsc.world.config.ConfigException;
 import java.io.ByteArrayInputStream;
 import java.io.EOFException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -113,7 +114,7 @@ class BotWireTest {
     void the_switches_are_off_unless_set_and_refuse_values_out_of_range() {
         BotSettings off = BotSettings.read(ConfSettings.empty());
         assertEquals(BotSettings.OFF, off);
-        BotSettings on = BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport", "true", "bot_transport_port", "43700",
+        BotSettings on = BotSettings.read(ConfSettings.empty().override(Map.of("fastrsc_websocket", "true", "bot_transport_port", "43700",
                 "bot_transport_exempt_hosts", "203.0.113.7, 198.51.100.1")));
         assertTrue(on.enabled());
         assertEquals(43700, on.port());
@@ -121,7 +122,7 @@ class BotWireTest {
         assertTrue(on.exempt("127.0.0.1"));
         assertTrue(!on.exempt("203.0.113.8"));
         assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport_port", "43700"))));
-        assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport", "yes"))));
+        assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("fastrsc_websocket", "yes"))));
         assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport_max_channels",
                 "0"))));
         assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport_exempt_hosts",
@@ -178,12 +179,18 @@ class BotWireTest {
 
     /** A deliberate deviation (design §2, D-ws-bot-links-only). */
     @Test
-    void ws_bot_links_only_needs_the_bot_transport() throws Exception {
-        assertTrue(!BotSettings.read(ConfSettings.empty()).wsBotLinksOnly(), "upstream's: every upgrade taken");
-        assertTrue(BotSettings.read(ConfSettings.empty().override(Map.of("bot_transport", "true", "ws_bot_links_only", "true")))
-                .wsBotLinksOnly());
+    void upstream_websocket_off_needs_the_fastrsc_websocket() throws Exception {
+        assertTrue(BotSettings.read(ConfSettings.empty()).upstreamWebSocket(), "upstream's: every upgrade taken");
+        assertTrue(!BotSettings.read(ConfSettings.empty().override(Map.of("fastrsc_websocket", "true", "upstream_websocket", "false")))
+                .upstreamWebSocket());
         ConfigException alone = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of(
-                "ws_bot_links_only", "true"))));
-        assertTrue(alone.getMessage().contains("bot_transport"), alone.getMessage());
+                "upstream_websocket", "false"))));
+        assertTrue(alone.getMessage().contains("fastrsc_websocket"), alone.getMessage());
+        assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of("upstream_websocket", "no"))));
+        for (String gone : List.of("bot_transport", "ws_bot_links_only")) {
+            ConfigException e = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(Map.of(gone,
+                    "true"))), gone + " refuses the boot, so a conf still naming it is not taken as unset");
+            assertTrue(e.getMessage().startsWith(gone + " is gone"), e.getMessage());
+        }
     }
 }

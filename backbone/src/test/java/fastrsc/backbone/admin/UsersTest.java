@@ -12,6 +12,7 @@ import fastrsc.backbone.Fixtures;
 import fastrsc.backbone.Pg;
 import fastrsc.backbone.bus.Endpoint;
 import fastrsc.server.login.Passwords;
+import fastrsc.server.staff.StaffRules;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -314,6 +315,12 @@ class UsersTest {
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.find(mod, Users.By.SUBJECT, "8001")).kind());
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.look(mod, u)).kind());
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class, () -> users.unlink(mod, u, "discord")).kind());
+        String known = users.user(u).handle();
+        for (String h : List.of(known, "zzzzzzzz")) {
+            Accounts.Refused r = assertThrows(Accounts.Refused.class, () -> users.userOf(mod, StaffRules.Capability.USERS, "user", h));
+            assertEquals(Accounts.Refusal.FORBIDDEN + " " + "Kestrel's group (3) may not users", r.kind() + " " + r.getMessage(),
+                    "refused before the handle is looked up, alike for one that names a user and one that does not");
+        }
         assertEquals(List.of("0"), query("SELECT count(*) FROM staff_actions WHERE issuer = 'Kestrel' AND action LIKE 'user%'"));
 
         assertEquals(List.of(u), users.find(admin, Users.By.SUBJECT, "8001").stream().map(Users.Found::id).toList());
@@ -322,7 +329,12 @@ class UsersTest {
         String handle = users.user(u).handle();
         assertTrue(handle.matches("[0-9a-hjkmnp-tv-z]{8}"), handle);
         assertEquals(List.of(handle), users.find(admin, Users.By.HANDLE, handle).stream().map(Users.Found::handle).toList());
-        assertEquals(u, users.userOf(handle));
+        assertEquals(u, users.userOf(admin, StaffRules.Capability.USERS, "user", handle));
+        assertEquals(Accounts.Refusal.NOT_FOUND,
+                assertThrows(Accounts.Refused.class, () -> users.userOf(admin, StaffRules.Capability.USERS, "user", "zzzzzzzz")).kind());
+        assertEquals(List.of("{\"read\": \"user\", \"error\": \"not_found\", \"by_handle\": \"zzzzzzzz\"}"),
+                query("SELECT detail - 'session' - 'peer' FROM staff_actions WHERE issuer = 'Boss' AND detail ->> 'by_handle' IS NOT NULL"),
+                "an unknown handle asked by staff who may ask is a staff row");
         assertEquals("lost Display", users.look(admin, u).label());
         StaffActor stale = new StaffActor(admin.userId(), admin.name(), admin.group(), admin.session(), admin.peer(), "discord",
                 admin.signedInMs() - Users.STEP_UP_MS - 1);
@@ -338,7 +350,7 @@ class UsersTest {
         assertEquals(u, users.signIn(new Users.Proved("discord", "8002", "found", "Found", "")).user(), "the new login signs in as them");
         long adminUser = admin.userId();
         assertEquals(List.of("user_lookup " + adminUser, "user_lookup " + adminUser, "user_lookup " + adminUser, "user_lookup " + adminUser,
-                "user_lookup " + adminUser,
+                "user_lookup " + adminUser, "user_lookup " + adminUser,
                 "user_login_unlinked " + adminUser, "user_login_linked " + adminUser, "user_online_limit " + adminUser),
                 query("SELECT action, issuer_user_id FROM staff_actions WHERE issuer = 'Boss' AND action LIKE 'user%' ORDER BY id"));
     }
@@ -455,5 +467,67 @@ class UsersTest {
         users.give("Keeper", other);
         assertEquals(other, accounts.lookup("Keeper").userId(), "one left: the other may go");
         assertTrue(users.hasAccount(keeper));
+    }
+
+    /**
+     * The operator moves a signed-in user's last account to another user with {@code --last}, then deletes the user it
+     * left: refused while they own an account, and for the last Owner; their login, website session and session token go
+     * with them, and the staff rows naming them stay, the staff pages showing them as deleted.
+     */
+    @Test
+    void the_operator_moves_a_last_account_and_deletes_the_user_it_left() throws Exception {
+        accounts.create("Beep Bop", PASSWORD, "0.0.0.0");
+        Users.SignedIn old = discord("sub-old", "old");
+        users.give("Beep Bop", old.user());
+        long me = discord("sub-me", "me").user();
+        assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> users.give("Beep Bop", me)).kind(),
+                "without --last a user who signs in keeps their last account");
+        Accounts.Refused owns = assertThrows(Accounts.Refused.class, () -> users.delete(old.user()));
+        assertEquals(Accounts.Refusal.RULES, owns.kind());
+        assertTrue(owns.getMessage().contains("owns 1 account"), owns.getMessage());
+
+        users.give("Beep Bop", me, true);
+        assertEquals(me, accounts.lookup("Beep Bop").userId());
+        assertFalse(users.hasAccount(old.user()));
+        accounts.userLogin(old.user(), old.login(), "10.0.0.1", "", Accounts.MapPolicy.of(true));
+        query("INSERT INTO session_tokens (token_hash, kind, user_id, created_ms, expires_ms, idle_ms) VALUES (decode(repeat('01', 32), 'hex'),"
+                + " 'launcher', " + old.user() + ", 0, 9000000000000, 600000) RETURNING user_id");
+        String handle = query("SELECT handle FROM users WHERE id = " + old.user()).getFirst();
+
+        users.delete(old.user());
+        for (String table : List.of("users WHERE id", "user_logins WHERE user_id", "website_sessions WHERE user_id",
+                "session_tokens WHERE user_id")) {
+            assertEquals(List.of("0"), query("SELECT count(*) FROM " + table + " = " + old.user()), table);
+        }
+        assertEquals(List.of("user_deleted", "user_made"), query("SELECT DISTINCT action FROM staff_actions WHERE user_id = "
+                + old.user() + " AND action IN ('user_made', 'user_deleted') ORDER BY action"), "the rows naming them stay");
+        assertNull(users.resolve("handle:" + handle));
+
+        accounts.create("Boss", PASSWORD, "0.0.0.0");
+        accounts.setGroup("Boss", "Admin", false);
+        StaffActor admin = accounts.staffActor(SignIns.of(accounts, "Boss", "10.0.0.2", "", Accounts.MapPolicy.of(true)).token(),
+                "10.0.0.2", Accounts.MapPolicy.of(true));
+        StaffReads.StaffRow deleted = accounts.staffReads().actions(admin, null, null, "user_deleted", null, null, null, 10).rows()
+                .getFirst();
+        assertEquals(StaffReads.DELETED, deleted.user());
+        assertEquals("operator", deleted.issuer());
+        assertEquals(handle, deleted.detail().get("handle"));
+        assertEquals(StaffReads.DELETED, accounts.staffReads().actions(admin, null, null, "user_made", null, null, null, 50).rows()
+                .stream().filter(r -> Long.valueOf(old.user()).equals(r.userId())).findFirst().orElseThrow().user());
+    }
+
+    @Test
+    void the_last_owner_is_never_deleted() throws Exception {
+        long first = discord("sub-o1", "first").user();
+        users.setRank(first, "Owner", true);
+        Accounts.Refused last = assertThrows(Accounts.Refused.class, () -> users.delete(first));
+        assertEquals(Accounts.Refusal.RULES, last.kind());
+        assertTrue(last.getMessage().contains("last Owner"), last.getMessage());
+        long second = discord("sub-o2", "second").user();
+        users.setRank(second, "Owner", true);
+        users.delete(first);
+        assertNull(users.resolve("#" + first));
+        assertThrows(Accounts.Refused.class, () -> users.delete(second), "the Owner left");
+        assertEquals(Accounts.Refusal.NOT_FOUND, assertThrows(Accounts.Refused.class, () -> users.delete(first)).kind());
     }
 }

@@ -85,7 +85,7 @@ public final class CharacterRows {
             String formerName, fastrsc.server.persist.CharacterStore.UserFlags flags) {
 
         /** {@link #ACCOUNT_COLUMNS} from {@code at}. */
-        static Account read(Connection c, ResultSet rs, int at, CacheKeys keys) throws SQLException {
+        static Account read(Connection c, ResultSet rs, int at) throws SQLException {
             return new Account(rs.getLong(at), rs.getString(at + 1), rs.getString(at + 2), rs.getString(at + 3), rs.getLong(at + 4),
                     rs.getInt(at + 5), rs.getLong(at + 6), rs.getString(at + 7), CharacterRows.flags(rs, at + 8));
         }

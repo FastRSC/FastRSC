@@ -4,6 +4,7 @@ import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.StaffActor;
 import fastrsc.backbone.admin.Users;
 import fastrsc.backbone.importer.ImportPolicy;
+import fastrsc.server.staff.StaffRules.Capability;
 import fastrsc.web.map.MapSettings;
 import fastrsc.web.map.StaffAuth;
 import jakarta.servlet.http.HttpServletRequest;
@@ -76,7 +77,7 @@ class UserAdminEndpoints {
     @GetMapping("/api/staff/users/{user}")
     ResponseEntity<Map<String, Object>> user(@PathVariable String user, HttpServletRequest request) {
         StaffActor a = actor(request);
-        return ok(SiteEndpoints.ownUser(backend.call(op -> op.accounts().users().look(a, op.accounts().users().userOf(user))), true));
+        return ok(SiteEndpoints.ownUser(backend.call(op -> op.accounts().users().look(a, op.accounts().users().userOf(a, Capability.USERS, "user", user))), true));
     }
 
     public record LinkBody(@Nullable String provider, @Nullable String subject, @Nullable Boolean move) {}
@@ -88,7 +89,7 @@ class UserAdminEndpoints {
         StaffActor a = actor(request);
         LinkBody b = body == null ? new LinkBody(null, null, null) : body;
         return ok(SiteEndpoints.ownUser(backend.call(op -> {
-            long id = op.accounts().users().userOf(user);
+            long id = op.accounts().users().userOf(a, Capability.USERS, "link", user);
             op.accounts().users().link(a, id, b.provider(), b.subject(), Boolean.TRUE.equals(b.move()));
             return op.accounts().users().user(id);
         }), true));
@@ -99,7 +100,7 @@ class UserAdminEndpoints {
     ResponseEntity<Map<String, Object>> unlink(@PathVariable String user, @PathVariable String provider, HttpServletRequest request) {
         StaffActor a = actor(request);
         return ok(SiteEndpoints.ownUser(backend.call(op -> {
-            long id = op.accounts().users().userOf(user);
+            long id = op.accounts().users().userOf(a, Capability.USERS, "unlink", user);
             op.accounts().users().unlink(a, id, provider);
             return op.accounts().users().user(id);
         }), true));
@@ -116,7 +117,7 @@ class UserAdminEndpoints {
         if (body == null || body.rank() == null) {
             throw new Accounts.Refused(Accounts.Refusal.RULES, "rank is a group's id");
         }
-        Users.RankChange r = backend.call(op -> op.accounts().users().setRank(a, op.accounts().users().userOf(user), body.rank()));
+        Users.RankChange r = backend.call(op -> op.accounts().users().setRank(a, op.accounts().users().userOf(a, Capability.MANAGE_RANKS, "rank", user), body.rank()));
         String before = ImportPolicy.GROUPS.get(r.before());
         String after = ImportPolicy.GROUPS.get(r.after());
         // Upstream's staff log line of ::setgroup (Event.java:1054-1056).
@@ -142,7 +143,7 @@ class UserAdminEndpoints {
         }
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         String reason = body.reason() == null ? "" : body.reason().strip();
-        Users.Sanctioned s = backend.call(op -> op.accounts().users().ban(a, op.accounts().users().userOf(user), minutes, reason));
+        Users.Sanctioned s = backend.call(op -> op.accounts().users().ban(a, op.accounts().users().userOf(a, Capability.BAN, "ban", user), minutes, reason));
         // Upstream's staff log line of ::ban and ::unban (GameDatabase.java:471-475), the player named once (U112), its
         // doubled space gone and the reason added.
         posts.changed(a, minutes == 0 ? s.label() + " was unbanned by " + a.name()
@@ -169,7 +170,7 @@ class UserAdminEndpoints {
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         boolean global = Boolean.TRUE.equals(body.global());
         String reason = body.reason() == null ? "" : body.reason().strip();
-        Users.Sanctioned s = backend.call(op -> op.accounts().users().mute(a, op.accounts().users().userOf(user), minutes, global,
+        Users.Sanctioned s = backend.call(op -> op.accounts().users().mute(a, op.accounts().users().userOf(a, Capability.MUTE, "mute", user), minutes, global,
                 Boolean.TRUE.equals(body.shadow()),
                 reason, Boolean.TRUE.equals(body.force())));
         // Upstream's staff log line of the mutes (PlayerModerator.java:349-360), its doubled spaces gone and a space before
@@ -205,7 +206,7 @@ class UserAdminEndpoints {
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         String reason = body.reason() == null ? "" : body.reason().strip();
         boolean preview = Boolean.TRUE.equals(body.preview());
-        Users.Related r = backend.call(op -> op.accounts().users().banRelated(a, op.accounts().users().userOf(user), minutes, reason, preview,
+        Users.Related r = backend.call(op -> op.accounts().users().banRelated(a, op.accounts().users().userOf(a, Capability.BAN_RELATED, "ban_related", user), minutes, reason, preview,
                 body.previewed()));
         String action = minutes == 0 ? "unbanned" : "banned";
         String duration = duration(minutes);
@@ -227,7 +228,7 @@ class UserAdminEndpoints {
         long minutes = body.minutes() > Users.FOR_GOOD_PAST ? -1 : body.minutes();
         String reason = body.reason() == null ? "" : body.reason().strip();
         boolean preview = Boolean.TRUE.equals(body.preview());
-        Users.Related r = backend.call(op -> op.accounts().users().muteRelated(a, op.accounts().users().userOf(user), minutes,
+        Users.Related r = backend.call(op -> op.accounts().users().muteRelated(a, op.accounts().users().userOf(a, Capability.MUTE, "mute_related", user), minutes,
                 Boolean.TRUE.equals(body.shadow()), reason,
                 Boolean.TRUE.equals(body.force()), preview, body.previewed()));
         String action = minutes == 0 ? "unmuted" : "muted";
@@ -285,7 +286,7 @@ class UserAdminEndpoints {
     @PostMapping("/api/staff/users/{user}/kick")
     ResponseEntity<Map<String, Object>> kick(@PathVariable String user, HttpServletRequest request) {
         StaffActor a = actor(request);
-        Users.Sanctioned s = backend.call(op -> op.accounts().users().kick(a, op.accounts().users().userOf(user)));
+        Users.Sanctioned s = backend.call(op -> op.accounts().users().kick(a, op.accounts().users().userOf(a, Capability.KICK, "kick", user)));
         // Upstream's staff log line of ::kick (Moderator.java:1052-1054).
         posts.changed(a, s.label() + " has been kicked by " + a.name());
         return ok(Map.of("user", user, "online", s.online()));
@@ -311,7 +312,7 @@ class UserAdminEndpoints {
             HttpServletRequest request) {
         StaffActor a = actor(request);
         return ok(SiteEndpoints.ownUser(backend.call(op -> {
-            long id = op.accounts().users().userOf(user);
+            long id = op.accounts().users().userOf(a, Capability.USERS, "online_limit", user);
             op.accounts().users().setOnlineLimit(a, id, body == null ? null : body.limit());
             return op.accounts().users().user(id);
         }), true));

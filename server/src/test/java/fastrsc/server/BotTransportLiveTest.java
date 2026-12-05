@@ -12,6 +12,7 @@ import fastrsc.server.login.BCrypt;
 import fastrsc.server.login.RsaKeys;
 import fastrsc.server.login.SessionTokens;
 import fastrsc.server.login.SkillTable;
+import fastrsc.server.model.player.Player;
 import fastrsc.server.net.BotWire;
 import fastrsc.server.net.TestBotLink;
 import fastrsc.server.persist.NewCharacter;
@@ -25,6 +26,7 @@ import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -34,6 +36,7 @@ import java.sql.PreparedStatement;
 import java.time.Duration;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -482,6 +485,112 @@ class BotTransportLiveTest {
         }
     }
 
+    /**
+     * Password changes in game: never on a fastrsc link, even with every switch on, and on no connection under {@code
+     * password_changes} off, each refused as upstream refuses a change it does not queue, nothing changed and nothing sent
+     * (SecuritySettingsHandler.java:29-37). A deliberate deviation (design §2, D-password-changes).
+     */
+    static class PasswordChanges {
+
+        @Test
+        void a_link_changes_no_password_and_is_sent_no_screen_with_every_switch_on(@TempDir Path dir) throws Exception {
+            Path dataRoot = TestInputs.dataRoot();
+            Database.Config database = TestPostgres.scratch("linkchanges");
+            String session = accounts(dataRoot, database);
+            int botPort = freePort();
+            GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("password_logins", "true",
+                    "password_changes", "true", "want_packet_register", "true", "upstream_websocket", "true",
+                    "security_change_interval_seconds", "0"));
+            RsaKeys keys = RsaKeys.load(dataRoot);
+            try {
+                server.startLiveTicks();
+                TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", session);
+                TestBotLink.Welcome w = l.welcome(WAIT);
+                assertNotNull(w);
+                l.open(0, w.worlds().getFirst(), CUSTOM, "Bob");
+                assertEquals(BotWire.OK, l.opened(0, WAIT).status());
+                Player bob = until(server, () -> server.online("Bob"));
+                assertTrue(server.call(() -> bob.linked, 10_000));
+                l.packet(0, 25, "password1\nnewpass1\n".getBytes(StandardCharsets.ISO_8859_1));
+                until(server, () -> server.world().gameTime() - bob.currentLogin > 2000 ? Boolean.TRUE : null);
+                l.packet(0, 197);
+                l.packet(0, 247);
+                boolean flipped = !server.call(() -> bob.gameSettings[0], 10_000);
+                l.packet(0, 111, (byte) 0, (byte) (flipped ? 1 : 0));
+
+                // The same change by a socket's player of another user is made: the switches are on.
+                try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), server.port())) {
+                    s.setSoTimeout(15_000);
+                    assertEquals(0x40, login(s, STRANGER, "password1", keys) & 0x40);
+                    until(server, () -> server.online(STRANGER));
+                    s.getOutputStream().write(LoginLimitsTest.frame(25, "password1\nnewpass1\n".getBytes(StandardCharsets.ISO_8859_1)));
+                    s.getOutputStream().flush();
+                    untilTrue(() -> BCrypt.checkpw("newpass1", server.storeForTest().loginData(STRANGER).join().orElseThrow().password()));
+                }
+                // A game setting sent after them, so each was handled once it has changed.
+                until(server, () -> bob.gameSettings[0] == flipped ? Boolean.TRUE : null);
+                assertTrue(!server.call(() -> bob.attributes.containsKey("CHANGE_PASS_at"), 10_000), "refused before the change is asked");
+                assertTrue(BCrypt.checkpw("password1", server.storeForTest().loginData("Bob").join().orElseThrow().password()),
+                        "the link's player's password is unchanged");
+                assertTrue(!server.call(() -> bob.changingRecovery || bob.changingDetails, 10_000), "no screen was sent");
+                assertTrue(server.call(() -> server.online("Bob") == bob, 10_000), "the link's player plays on");
+            } finally {
+                server.close();
+            }
+        }
+
+        @Test
+        void with_password_changes_off_a_socket_changes_no_password(@TempDir Path dir) throws Exception {
+            Path dataRoot = TestInputs.dataRoot();
+            Database.Config database = TestPostgres.scratch("nochanges");
+            accounts(dataRoot, database);
+            GameServer server = boot(dir, dataRoot, database, freePort(), freePort(), Map.of("password_changes", "false",
+                    "security_change_interval_seconds", "0"));
+            RsaKeys keys = RsaKeys.load(dataRoot);
+            try {
+                server.startLiveTicks();
+                try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), server.port())) {
+                    s.setSoTimeout(15_000);
+                    assertEquals(0x40, login(s, STRANGER, "password1", keys) & 0x40);
+                    Player p = until(server, () -> server.online(STRANGER));
+                    s.getOutputStream().write(LoginLimitsTest.frame(25, "password1\nnewpass1\n".getBytes(StandardCharsets.ISO_8859_1)));
+                    boolean flipped = !server.call(() -> p.gameSettings[0], 10_000);
+                    s.getOutputStream().write(LoginLimitsTest.frame(111, (byte) 0, (byte) (flipped ? 1 : 0)));
+                    s.getOutputStream().flush();
+                    until(server, () -> p.gameSettings[0] == flipped ? Boolean.TRUE : null);
+                    assertTrue(!server.call(() -> p.attributes.containsKey("CHANGE_PASS_at"), 10_000), "refused before the change is asked");
+                    assertTrue(BCrypt.checkpw("password1", server.storeForTest().loginData(STRANGER).join().orElseThrow().password()));
+                    assertTrue(server.call(() -> server.online(STRANGER) != null, 10_000), "the player plays on");
+                }
+            } finally {
+                server.close();
+            }
+        }
+    }
+
+    private static <T> T until(GameServer server, Callable<T> probe) throws Exception {
+        long deadline = System.nanoTime() + 15_000_000_000L;
+        while (System.nanoTime() < deadline) {
+            T t = server.call(probe, 10_000);
+            if (t != null) {
+                return t;
+            }
+            Thread.sleep(20);
+        }
+        throw new AssertionError("never happened");
+    }
+
+    private static void untilTrue(Callable<Boolean> probe) throws Exception {
+        long deadline = System.nanoTime() + 15_000_000_000L;
+        while (System.nanoTime() < deadline) {
+            if (probe.call()) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("never happened");
+    }
+
     /** A custom client's login on the game port from 127.0.0.1, its connection closed after the answer. */
     private static int gameLogin(GameServer server, String name, String password, RsaKeys keys) throws IOException {
         try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), server.port())) {
@@ -518,7 +627,7 @@ class BotTransportLiveTest {
         overrides.put("max_connections_per_second", "1000");
         overrides.put("ssl_server_cert_path", cert.toString());
         overrides.put("ssl_server_key_path", key.toString());
-        overrides.put("bot_transport", "true");
+        overrides.put("fastrsc_websocket", "true");
         overrides.put("bot_transport_port", Integer.toString(botPort));
         overrides.put("bot_transport_max_links_per_ip", "2");
         overrides.put("bot_transport_max_players_per_ip", "2");

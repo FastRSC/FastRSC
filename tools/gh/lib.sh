@@ -165,12 +165,13 @@ sweep() {
   fi
 }
 
-# clean: the scratch repository's src/ and sel/ branches older than KEEP_HOURS, and the recordings repository's ref/
-# (and any src/ or sel/ left there) older than KEEP_DAYS, deleted. The workflows' deploy keys are read-only, so only a
-# client that pushes them deletes them.
+# clean: the scratch repository's src/ and sel/ branches older than KEEP_HOURS (and any left in the recordings
+# repository, where no run reads them), and the recordings repository's ref/ older than KEEP_DAYS, deleted. The
+# workflows' deploy keys are read-only, so only a client that pushes them deletes them.
 clean() {
   sweep "$SCRATCH_URL" $((KEEP_HOURS * 3600)) src sel
-  sweep "$URL" $((KEEP_DAYS * 86400)) src sel ref
+  sweep "$URL" $((KEEP_HOURS * 3600)) src sel
+  sweep "$URL" $((KEEP_DAYS * 86400)) ref
 }
 
 # drop <branch>...: those src/ and sel/ branches of the scratch repository deleted, now.

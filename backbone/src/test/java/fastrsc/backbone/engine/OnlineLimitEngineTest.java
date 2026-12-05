@@ -97,7 +97,7 @@ class OnlineLimitEngineTest {
         try (ServerSocket free = new ServerSocket(0)) {
             botPort = free.getLocalPort();
         }
-        try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, Map.of("bot_transport", "true", "bot_transport_port",
+        try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, Map.of("fastrsc_websocket", "true", "bot_transport_port",
                 Integer.toString(botPort)), 1));
                 Operator op = Operator.open(config, dir)) {
             int port = worlds.worlds().getFirst().server().port();

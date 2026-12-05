@@ -13,7 +13,8 @@ and §7's rule that the store be much faster than upstream's, while every player
 - `integrity` (`docs/item-integrity.md`): joint saves, link saves, hand-over rows (V13);
 - `build1`: shared IP sanctions (V12), staff orders on the bus.
 
-The prototype is `tools/schema-bench/new.sql`; the bench is `tools/schema-bench/SchemaBench.java` with `run.sh` (§6).
+§1 to §3 measure the prototype, `new.sql`, which `V1__schema.sql` was made from (§4 step 1). The bench,
+`tools/schema-bench/` (§6), builds and measures the schema the migrations make.
 
 **In short.**
 - **What is wrong.** A save's WAL is full-page images (85% on main's schema): after each checkpoint the first change
@@ -313,7 +314,7 @@ player, rewritten at each change. The heartbeat is a durable commit a second a w
 
 ### 2.2 Tables
 
-The full DDL is `tools/schema-bench/new.sql`. By layer: who writes each table, how often, in which transaction, and
+The full DDL is `backbone/src/main/resources/fastrsc/backbone/db/V1__schema.sql`, made from the prototype. By layer: who writes each table, how often, in which transaction, and
 what Postgres does for it. Rates are the target's with the deployment's confs: 10,000 authentic players saving every
 300 s and 10,000 cabbage players every 60 s, 200 saves a second, and a login or a logout a second or two a world.
 
@@ -747,7 +748,7 @@ none of it.
 
 | # | Step | Code | Size |
 |---|---|---|---|
-| 1 | One baseline, `V1__schema.sql`, from `tools/schema-bench/new.sql`: V1 to V13 deleted (no data is kept; `schema_migrations` starts again). The scratch template (`Database.scratch`) is unchanged | `backbone/src/main/resources/fastrsc/backbone/db/`, `Database` | S |
+| 1 | One baseline, `V1__schema.sql`, from the prototype: V1 to V13 deleted (no data is kept; `schema_migrations` starts again). The scratch template (`Database.scratch`) is unchanged | `backbone/src/main/resources/fastrsc/backbone/db/`, `Database` | S |
 | 2 | The store's writes: `Writes` replaced by a writer of the character's row (arrays, the cache key dictionary, `holder`, `save_seq`), the bank row, friend and ignore entries, presets; the session check gone from `commit`; the lazy connection and its durable `SET LOCAL`; integrity's hand-over and auction rows and joint groups kept as they are, its F4 re-read replaced by `save_seq` | `PgCharacterStore`, `Writes` | M |
 | 3 | The store's reads and sessions: `loadForLogin`'s one statement, the claim's holder and account snapshot, `fullClaim`'s first login, release, `Deployment`'s reap and stop zeroing holders, `staffIndex` and `accounts` over the account table (account-changes §4.8), `linkedPlayers`, the offline staff writes under the session lock (integrity's F7) | `PgCharacterStore`, `Deployment`, `WorldNode` | M |
 | 4 | The account: `AccountRows` becomes account-changes' account change (rank, the ban's and mutes' ends, rename with `account_friends` by hash, version, `staff_actions`), the tools and the admin API on it. `sanctions` becomes the account row's four ends, its history `staff_actions` | `AccountRows`, `admin/Accounts`, `AdminApi`, `openapi.yaml` | M (account-changes' step 2) |
@@ -811,15 +812,34 @@ The build lands after integrity is on `main`, as one branch with account-changes
 
 ## 6. The bench
 
-`tools/schema-bench/`: `new.sql` (the prototype), `SchemaBench.java` (seeding, the save stream, one save at a time, the
-login's read, the game logs), `SnapshotBench.java` (the game thread's snapshot of a save), `run.sh` (`setup`, `micro`,
-`stream <name> <old|arr|rows> <intensity> <seconds> [setting=value …]`, `series` for every run of this document,
-`login`, `logs [full]`, `ceiling`) and `parse.py` (a line a stream run). `SchemaBench` is compiled against main's
-deployment jar and sits in `fastrsc.backbone.store`, so the old schema is written by main's own `Writes` and session
-check and read by `PgCharacterStore.readCharacter`; the new schema's writer and reader are the bench's prototypes of the
-store's. The outputs this document quotes are in `tools/schema-bench/results/` (`micro-3.txt`, `runs-2121.txt`,
-`runs-2147.txt`, `login-1.txt`, `logs-1.txt`, `logs-2.txt`, `ceiling-1.txt`); the scratch cluster is under
-`~/projects/openrsc/fastrsc-data/scratch/schema/`.
+`tools/schema-bench/` builds the schema the migrations make and measures it with the store's own code, on one scratch
+Postgres 19 cluster with §1.1's settings. `run.sh setup` makes the cluster and one database, running
+`backbone/src/main/resources/fastrsc/backbone/db/`'s migrations in order, each in one transaction, and seeds it with
+§1.1's characters: 20,000 with banks of 40 to 160 (`N` sets how many) and 200 with banks of 1,200, each an account of a
+user of its own made by `PgCharacterStore.insertAccount` and `CharacterRows.insert`, its friends and ignores written by
+`CharacterRows.Batch`, every session held by one world. Each other subcommand runs on a fresh copy of that database:
+- `micro`: each save kind of §1.2 on 200 characters, after a checkpoint and again;
+- `stream <name> <intensity> <seconds> [setting=value …]`: every character saving each 30 s on 80 lanes, autosaves (§3.2);
+- `series`: the stream at the bench's mix twice, busy, and under §3.3's settings, then `login`, `logs`, `logs full` and
+  `ceiling`;
+- `login`: the login's read of 2,000 random characters after a warm pass, and its plan (§3.4);
+- `logs [full]`: ten worlds' game log writers draining once a second for 120 s (§3.5), on a database of its own made by
+  the migrations, its day's partition and GINs made by `Partitions.upkeep`; `full` first fills the day with four hours
+  of lines;
+- `ceiling`: 10,000 saves a second offered for 45 s (§3.6);
+- `stop`: the cluster stopped.
+
+`SchemaBench.java` sits in `fastrsc.backbone.store` and is compiled against a deployment jar of the checkout
+(`:backbone:fatJar`; `JAR` names another). A save is a transaction as `PgCharacterStore.commit` runs a lane's saves:
+`CharacterRows.Batch`'s update of the characters' rows, then their dependent rows, the wait for the flush asked unless
+the saves are autosaves alone. The login's read is the store's own statement and reader (`PgCharacterStore.readAccount`);
+a game log drain is `GameLogs.write` on a connection that does not wait for the flush. `SnapshotBench.java` measures the
+game thread's snapshot of a save; `parse.py` prints a line a stream run. `SCRATCH` names the scratch directory (by default
+`~/projects/openrsc/fastrsc-data/scratch/schema/`) and `PORT` the cluster's port.
+
+The outputs this document quotes were measured on the prototype and the schemas it was compared with (§1.1), and are
+kept in `tools/schema-bench/results/` (`micro-3.txt`, `runs-2121.txt`, `runs-2147.txt`, `login-1.txt`, `logs-1.txt`,
+`logs-2.txt`, `ceiling-1.txt`). The bench builds only the current schema, so those comparisons are not run again.
 
 What it does not measure: the engine (the save's pace is the bench's, not a world's), the store's lanes' queueing in
 front of a busy engine, the bus, logins under a ramp, and the i5 (§3.7).

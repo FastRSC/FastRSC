@@ -53,7 +53,7 @@ class SessionTokensEngineTest {
 
     /** The deployment's world {@code 1}, its bot links on {@code botPort}. */
     private static fastrsc.backbone.DeploymentConfig deployment(String url, Path root, Path dir, int botPort) {
-        return Deployed.config(url, root, dir, Map.of("bot_transport", "true", "bot_transport_port", Integer.toString(botPort)), 1);
+        return Deployed.config(url, root, dir, Map.of("fastrsc_websocket", "true", "bot_transport_port", Integer.toString(botPort)), 1);
     }
 
     /** A custom client's login on the game port with {@code password}: its answer, logged out again when it joined. */

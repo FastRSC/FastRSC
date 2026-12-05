@@ -70,6 +70,7 @@ public final class Packets {
     /** The party options, set by the server once its player list exists. */
     public Parties parties;
     private final long securityChangeMillis;
+    private final boolean passwordChanges;
 
     public Packets(GameWorld world, Settings settings, WorldEntry entry, Walking walking, fastrsc.server.action.Actions actions,
             java.util.function.IntFunction<Player> byIndex, java.util.function.Predicate<Player> online,
@@ -79,6 +80,7 @@ public final class Packets {
         this.walking = walking;
         this.actions = actions;
         this.securityChangeMillis = settings.securityChangeSeconds() * 1000L;
+        this.passwordChanges = settings.passwordChanges();
         Items items = new Items(world, entry);
         this.items = items;
         this.bank = new BankPackets(world, entry, items, actions, save);
@@ -241,7 +243,7 @@ public final class Packets {
 
         public boolean securityChangeAllowed(Inbound.Op op) {
             return switch (op) {
-                case CHANGE_PASS -> Packets.this.securityChangeAllowed(p, op);
+                case CHANGE_PASS -> passwordChangeOpen(p) && Packets.this.securityChangeAllowed(p, op);
                 case SET_RECOVERY -> p.changingRecovery && Packets.this.securityChangeAllowed(p, op);
                 default -> true;
             };
@@ -530,6 +532,17 @@ public final class Packets {
         return !(p.attributes.get(kind.name() + "_at") instanceof Long at) || world.gameTime() - at >= securityChangeMillis;
     }
 
+    /**
+     * Whether the player may change its game password in game: never on a fastrsc link, whose login a token opened and
+     * no game password, and on no connection under {@code password_changes} off. Upstream has no such switch; a change
+     * refused is answered as upstream answers a change it does not queue, an authentic client's whose blocks failed: the
+     * request logged and the IP's login attempt counted, then nothing queued and nothing sent
+     * (SecuritySettingsHandler.java:29-37). A deliberate deviation (design §2, D-password-changes).
+     */
+    private boolean passwordChangeOpen(Player p) {
+        return passwordChanges && !p.linked;
+    }
+
     /** A security change of the kind asked for, refused when {@link #securityChangeAllowed} says so; whether it was not. */
     private boolean securityChangeAsked(Player p, Inbound.Op kind) {
         if (!securityChangeAllowed(p, kind)) {
@@ -562,6 +575,11 @@ public final class Packets {
                 // the request, which an authentic client's blocks may have failed (a custom client's never do).
                 world.log("Change password request from: " + p.loginIp);
                 world.security.loginAttempt(p.loginIp);
+                if (!passwordChangeOpen(p)) {
+                    world.log(p.loginIp + " - Pass change refused: " + (p.linked ? "a fastrsc link changes no game password"
+                            : "password_changes is off"));
+                    return;
+                }
                 if (!securityChangeAsked(p, Inbound.Op.CHANGE_PASS)) {
                     return;
                 }
@@ -1066,10 +1084,11 @@ public final class Packets {
     /**
      * {@code SecuritySettingsHandler}'s CHANGE_RECOVERY_REQUEST (SecuritySettingsHandler.java:61-74): nothing within two seconds
      * of the login, else the recovery screen (224) unless a change of recovery questions younger than fourteen days is
-     * pending.
+     * pending. A fastrsc link is sent no screen, as nothing is sent within those two seconds (:63-65), so its player sets
+     * no recovery questions: a deliberate deviation (design §2, D-password-changes).
      */
     private void changeRecoveryRequest(Player p) {
-        if (world.gameTime() - p.currentLogin <= 2000 || !screenAsked(p, Inbound.Op.CHANGE_RECOVERY_REQUEST)) {
+        if (p.linked || world.gameTime() - p.currentLogin <= 2000 || !screenAsked(p, Inbound.Op.CHANGE_RECOVERY_REQUEST)) {
             return;
         }
         world.security.recoveryScreen(p, () -> {
@@ -1116,10 +1135,12 @@ public final class Packets {
 
     /**
      * {@code SecuritySettingsHandler}'s CHANGE_DETAILS_REQUEST (SecuritySettingsHandler.java:75-84): the contact details
-     * screen (232), unless details were set within a day.
+     * screen (232), unless details were set within a day. A fastrsc link is sent no screen, as the recovery screen is
+     * not within two seconds of the login (:63-65), so its player sets no contact
+     * details: a deliberate deviation (design §2, D-password-changes).
      */
     private void changeDetailsRequest(Player p) {
-        if (!screenAsked(p, Inbound.Op.CHANGE_DETAILS_REQUEST)) {
+        if (p.linked || !screenAsked(p, Inbound.Op.CHANGE_DETAILS_REQUEST)) {
             return;
         }
         world.security.detailsScreen(p, () -> {

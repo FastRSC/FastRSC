@@ -357,18 +357,19 @@ difference but these, which each file's header lists:
     true count. Unset or false, upstream's int, its limit and its wrap, as every recording has them.
   - `security_change_interval_seconds` (1, 0 for none): the fewest seconds of game time between two password changes a
     player asks for, and between two recovery questions changes; one of the kind still waiting refuses another whatever
-    this is (`D-change-password-rate`). Each change is one bcrypt or five on the login lane that every login waits behind.
-    The recovery and contact details screens and a recovery change's cancel are answered at most once each in it
-    (`D-security-screen-rate`).
+    this is (`D-change-password-rate`). A password change is a read of the account and up to two bcrypts on the login
+    lane that every login waits behind; a recovery questions change keeps nothing and runs no bcrypt
+    (`D-security-details-unkept`). The recovery and contact details screens and a recovery change's cancel, which read
+    and write nothing, are answered at most once each in it (`D-security-screen-rate`).
   - `login_reads_per_second` (100, 0 for none): the login and registration packets a host may have read in a second,
     each an RSA decryption or more, or twice `max_logins_per_second` if that is more; past it the connection closes
     unanswered (`D-login-read-rate`). An IPv6 /64 counts as one host; 127.0.0.1 and an admin's host are not held to it.
   - `public_clients_only: true`, both realms: a player's session has a public address or is not made (Real client
     addresses, below; `D-public-clients`). Set it false, or leave it unset, for a world on a developer's machine or under test,
     whose clients are on loopback.
-  - `bot_transport` (false): the bot transport (`docs/bot-transport.md` §12), many characters on one link opened by
-    login token, over the WebSocket port's subprotocol `fastrsc-bot.1` and, with `bot_transport_port`, over TCP with
-    TLS; its caps and buckets are the `bot_transport_*` keys of §12.7, `bot_transport_exempt_hosts` the hosts held to
+  - `fastrsc_websocket` (false): the fastrsc link, the bot transport (`docs/bot-transport.md` §12), many characters on
+    one link opened by session token, over the WebSocket port's subprotocol `fastrsc-bot.1` and, with
+    `bot_transport_port`, over TCP with TLS; its caps and buckets are the `bot_transport_*` keys of §12.7, `bot_transport_exempt_hosts` the hosts held to
     none (`D-bot-transport`, `D-bot-reattach`, `D-bot-per-ip`). Unset, nothing differs. The website's browser client
     logs in over it too, a link signed in by the token the website mints for the character, with no zstd from anywhere,
     compressed by the browser's `permessage-deflate` (`D-browser-link`): `bot_transport_max_deflate_links` (1,000) caps
@@ -376,11 +377,20 @@ difference but these, which each file's header lists:
     `bot_transport_max_browser_links_per_ip` (unset, the world's `max_connections_per_ip`, 20) caps
     a host's browser links apart from its `bot_transport_max_links_per_ip`, and a browser player is held to
     `max_players_per_ip` as a socket's is, so a household or several tabs behind one address are not held to a bot's
-    cap. A world whose website plays in browsers needs `bot_transport: true`.
-  - `ws_bot_links_only` (false; needs `bot_transport: true`): the WebSocket port takes the bot transport's links alone,
-    the launcher's and the browser client's among them; any other upgrade, the game's own WebSocket of a browser client
-    of another site or an old client, is answered 403 and closed (`D-ws-bot-links-only`). The game port over TCP is not
-    touched. Unset, every upgrade is upstream's.
+    cap. A world whose website plays in browsers needs `fastrsc_websocket: true`. A link's login takes its token alone,
+    whatever `password_logins` says, and a link's player registers no account, changes no game password and is sent
+    no recovery or contact details screen, whatever `want_packet_register` and `password_changes` say
+    (`D-password-changes`). `bot_transport` is gone: a conf naming it refuses the boot.
+  - `upstream_websocket` (true): the WebSocket port takes upstream's game wire, a client's login on it as on the game
+    port. False (needs `fastrsc_websocket: true`), the port takes fastrsc links alone, the launcher's and the browser
+    client's among them; any other upgrade, the game's own WebSocket of a browser client of another site or an old
+    client, is answered 403 and closed (`D-ws-bot-links-only`). The game port over TCP is not touched. Upstream's
+    `want_feature_websockets` opens the port at all: off, neither is served there. `ws_bot_links_only` is gone: a conf
+    naming it refuses the boot.
+  - `password_changes` (true, upstream's): a player may change its game password in game. False, a change is
+    refused: its request logged and the host's login attempt counted, as upstream does first, then nothing changed and
+    nothing sent (`D-password-changes`). For a deployment whose players never log in by their game passwords. In-game
+    registration is upstream's `want_packet_register`.
   - `auction_max_listings` (0, any number, as upstream): set, the most auction house listings a seller may have at once;
     one more is refused with "You can have at most N items listed at once." (`D-auction-bounds`). Every listing is sent
     whole to each player who opens the house, so a high value such as 1,000 is the backstop should one seller's listings
@@ -1026,9 +1036,9 @@ map service, and `?world=<n>` opens a world at once. It needs the website's sign
 are a 302 to `/login?return=<the page>`, which comes back after. The frame asks the website for a login token for the
 user's character, `&character=<id>` (the home page's Play links carry it) or else the one seen last in the world's
 realm, and the client logs in as it at once over the world's bot link, the token sent once, in the link's HELLO
-(`docs/2026-11-27-users-and-accounts.md`, Login tokens; `D-browser-link`): the world needs `bot_transport: true`. With
-no character of the user's there, the client's own login screen, on a plain game WebSocket, which a world with
-`ws_bot_links_only` refuses. After a logout the client can ask the frame for a new token, and the
+(`docs/2026-11-27-users-and-accounts.md`, Login tokens; `D-browser-link`): the world needs `fastrsc_websocket: true`.
+With no character of the user's there, the client's own login screen, on a plain game WebSocket, which a world with
+`upstream_websocket: false` refuses. After a logout the client can ask the frame for a new token, and the
 sign-in once the website's session is gone. The client's folder goes beside the cache,
 `install -d /opt/fastrsc-map/client` and its files copied in (`teavm/classes.js`, `cache/`, `pack/`:
 `deploy/build-web-client.sh <cache> <dir>`, the `clients/java/browser` build baked from the client cache the map bakes
@@ -1468,11 +1478,14 @@ $J -cp $CP $TOOLS /etc/fastrsc/import.properties rename <name> <new name> [--ina
   kept (`D-security-details-unkept`), and every client's forgotten password and recovery attempt are answered as for an
   account without questions. A lost game password is reset with `password`.
 - **Password logins** can be turned off: `password_logins: false` in a realm's conf (or a world's overrides) logs a
-  character in only by a token, the website's login token, a launcher's or runner's session token in the password's
-  place, or a bot link's channel (`D-password-logins`). Any other password, the right one too, is answered as a wrong
-  password and counted as a guess. Every client the operator runs must then carry a session token, the operator's own
-  bots and probes among them. Unset, it is `true`, upstream's: a deployment without the website logs players in by
-  their game passwords.
+  character in only over a fastrsc link, by its session or browser token (`D-password-logins`). Any other password,
+  the right one too, is answered as a wrong password and counted as a guess. Every client the operator runs must then
+  open a link, the operator's own bots and probes among them. Unset, it is `true`, upstream's: a deployment without
+  the website logs players in by their game passwords, on the game port and upstream's WebSocket. A link never takes
+  a game password, whatever it is.
+- **Password changes and registration in game** follow `password_changes` and upstream's `want_packet_register`, each
+  true unless set; a deployment whose players log in only over fastrsc links sets both false. On a link neither is
+  ever taken (`D-password-changes`).
 - **The password, the group, a ban and a mute are the account's user's** (Users and Discord, below): every account the
   user owns shares them. `create <name>` alone makes the account a user of its own with the password asked, as a
   registration does; `create <name> --user <user>` gives it to a user, whose game password it takes (none asked).
@@ -1560,8 +1573,9 @@ account. Leave the bots as they are: each keeps its own password and group.
 Sign in at the site with Discord once to check it. The website signs in with a provider alone: until your Discord is
 linked to your user, `UsersCli` is the only way to the staff pages' powers.
 
-**Every user tool** (a user is `#<id>`, `discord:<subject>`, `account:<name>`, `label:<label>` only one user has, or a
-bare name, refused when it is one user's account and another's label):
+**Every user tool** (a user is `#<id>`, `handle:<handle>` (the staff pages' name for them), `discord:<subject>`,
+`account:<name>`, `label:<label>` only one user has, or a bare name, refused when it is one user's account and another's
+label):
 
 ```sh
 $J -cp $CP $U <config> show <user>
@@ -1570,7 +1584,8 @@ $J -cp $CP $U <config> link <user> discord <subject> [--move]       # --move: fr
 $J -cp $CP $U <config> unlink <user> discord                        # ends the sessions it started
 $J -cp $CP $U <config> group <user> <group id or name> [--owner]
 $J -cp $CP $U <config> online-limit <user> <characters, or default>
-$J -cp $CP $U <config> give <account> <user>                        # the account takes that user's password and group
+$J -cp $CP $U <config> give <account> <user> [--last]               # the account takes that user's password and group
+$J -cp $CP $U <config> delete-user <user>                           # a user with no account who is not the last Owner
 $J -cp $CP $U <config> policy [--default-online-limit <n>] [--accounts-need-login true|false] \
     [--create-burst <n>] [--create-refill-seconds <n>]
 C=$($J -cp $CP $U <config> session <user> [--hours <1 to 24>] | tail -n 1)   # a website session's cookie value, for checks and bots
@@ -1578,6 +1593,13 @@ C=$($J -cp $CP $U <config> session <user> [--hours <1 to 24>] | tail -n 1)   # a
 
 `session` prints the cookie's value once, the last line of standard output; keep it out of shell history and logs. How to turn
 it into a play token or a launcher session: docs/2026-11-27-users-and-accounts.md, Operator sessions.
+
+`give` refuses a signed-in user's last account, which they keep; `--last` gives it anyway, the account then logging in
+by its new user's game password, and leaves its old user with none. `delete-user` deletes such a user: refused while
+they own an account (so while a character of theirs is online) and for the last Owner. Their logins, website sessions,
+session tokens and launcher approvals go with them; the staff rows naming them, their sanctions' among them, stay, the
+staff pages showing them as `deleted`, and a staff row by "operator" (`user_deleted`) keeps their handle and label. To
+move an account to your user and drop the user it leaves: `give <account> <you> --last`, then `delete-user <old user>`.
 
 **The sign-up policy** (`signup_policy`, one row in the database, `UsersCli policy` to show or change it, read at each
 use, no restart): `default_online_limit` (100), the characters a user without an admin's own limit may have logged in

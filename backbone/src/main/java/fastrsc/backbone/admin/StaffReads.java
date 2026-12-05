@@ -198,14 +198,14 @@ public final class StaffReads {
     // ---- the reads ----
 
     /**
-     * A player: the user named by its id, or the user of the account named {@code account}, with its logins and its
-     * accounts and their characters.
+     * A player: the user whose handle is {@code user}, or the user of the account named {@code account}, with its logins
+     * and its accounts and their characters.
      */
-    public Player player(StaffActor a, String account, Long user) {
-        return read(a, "player", Capability.ACCOUNT, args("account", account, "user", user), (c, v, audit) -> {
+    public Player player(StaffActor a, String account, String user) {
+        return read(a, "player", Capability.ACCOUNT, args("account", account, "by_handle", user), (c, v, audit) -> {
             long id;
             if (user != null) {
-                id = user;
+                id = userByHandle(c, user);
             } else {
                 long acc = accountId(c, arg("account", account));
                 audit.account(acc);
@@ -278,10 +278,10 @@ public final class StaffReads {
      * The staff rows about the user or any of its accounts, newest first: its sanctions, account changes and staff
      * commands; staff lookups ({@link #ACTION}, {@code user_lookup}) left out.
      */
-    public Page<StaffRow> activity(StaffActor a, long user, String cursor, int limit) {
+    public Page<StaffRow> activity(StaffActor a, String handle, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        return read(a, "player_activity", Capability.HISTORY, args("user", user, "cursor", cursor, "limit", n), (c, v, audit) -> {
-            userExists(c, user);
+        return read(a, "player_activity", Capability.HISTORY, args("by_handle", handle, "cursor", cursor, "limit", n), (c, v, audit) -> {
+            long user = userByHandle(c, handle);
             audit.user(user);
             Page<StaffRow> page = staffRows(c, v, "(s.user_id = ? OR s.account_id IN (SELECT id FROM accounts WHERE user_id = ?))"
                     + " AND s.action NOT IN ('" + ACTION + "', 'user_lookup')", List.of(user, user), cursor, n);
@@ -291,25 +291,27 @@ public final class StaffReads {
     }
 
     /** The user's game sessions, every account's, newest first: the player page's tab. */
-    public LoginHistoryReads.Page userSessions(StaffActor a, long user, String before, int limit) {
-        return call(a, "player_sessions", args("user", user, "before", before, "limit", limit), (v, audit) -> {
-            db.snapshot(c -> {
-                userExists(c, user);
-                return null;
-            });
+    public LoginHistoryReads.Page userSessions(StaffActor a, String handle, String before, int limit) {
+        return call(a, "player_sessions", args("by_handle", handle, "before", before, "limit", limit), (v, audit) -> {
+            long user = db.snapshot(c -> userByHandle(c, handle));
             audit.user(user);
             return page(audit, v, accounts.loginHistory().sessions(new LoginHistoryReads.Filter(null, null, null, null, null, null, user),
                     before, limit, v.ips()));
         }, Capability.SESSIONS);
     }
 
-    private static void userExists(Connection c, long user) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT 1 FROM users WHERE id = ?")) {
-            p.setLong(1, user);
+    /**
+     * The user whose handle is {@code handle}: looked up only inside a read, after its capability is tested, so that a
+     * caller below it is answered alike whether or not the handle names a user.
+     */
+    private static long userByHandle(Connection c, String handle) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT id FROM users WHERE handle = ?")) {
+            p.setString(1, arg("user", handle));
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
                     throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
                 }
+                return rs.getLong(1);
             }
         }
     }
@@ -1052,9 +1054,11 @@ public final class StaffReads {
                 while (rs.next()) {
                     long micros = rs.getLong(2);
                     details.add(v.detail(map(rs.getString(10))));
+                    Long user = (Long) rs.getObject(11);
+                    Long issuerUser = (Long) rs.getObject(12);
                     rows.add(new StaffRow(rs.getLong(1), Math.floorDiv(micros, 1000), rs.getInt(3), (Long) rs.getObject(4), rs.getString(5),
                             (Long) rs.getObject(6), rs.getString(7), (Long) rs.getObject(8), rs.getString(9), null,
-                            micros + ":" + rs.getLong(1), (Long) rs.getObject(11), (Long) rs.getObject(12), rs.getString(13), rs.getString(14)));
+                            micros + ":" + rs.getLong(1), user, issuerUser, handle(user, rs.getString(13)), handle(issuerUser, rs.getString(14))));
                 }
             }
         }
@@ -1078,6 +1082,17 @@ public final class StaffReads {
         }
         return new Page<>(List.copyOf(rows), next);
     }
+
+    /**
+     * A user a staff row names: by handle, {@link #DELETED} for one deleted since ({@link Users#delete}), a handle being
+     * eight characters.
+     */
+    private static String handle(Long user, String handle) {
+        return user == null ? null : handle == null ? DELETED : handle;
+    }
+
+    /** How a staff row names a user deleted since it was written. */
+    public static final String DELETED = "deleted";
 
     /** A staff row's detail keys that hold a user's id, or a list of them: a number, or its digits as text. */
     private static final Set<String> USER_KEYS = Set.of("user", "from_user", "to_user", "found");
@@ -1129,8 +1144,9 @@ public final class StaffReads {
     }
 
     /**
-     * {@code detail} with each user's id under {@link #USER_KEYS} given as that user's handle and each account's under
-     * {@link #ACCOUNT_KEYS} as its name now ({@code handles}, {@code names}; one gone since, null), and the keys of
+     * {@code detail} with each user's id under {@link #USER_KEYS} given as that user's handle ({@link #DELETED} for one
+     * deleted since) and each account's under {@link #ACCOUNT_KEYS} as its name now ({@code handles}, {@code names}; one
+     * gone since, null), and the keys of
      * {@link #ROW_KEYS} left out.
      */
     @SuppressWarnings("unchecked")
@@ -1151,11 +1167,11 @@ public final class StaffReads {
                 List<Object> h = new ArrayList<>(l.size());
                 for (Object x : l) {
                     Long id = id(x);
-                    h.add(id == null ? x : handles.get(id));
+                    h.add(id == null ? x : handle(id, handles.get(id)));
                 }
                 out.put(k, h);
             } else if ((USER_KEYS.contains(k) || byId(detail, k)) && id(v) != null) {
-                out.put(k, handles.get(id(v)));
+                out.put(k, handle(id(v), handles.get(id(v))));
             } else if (k.equals("by") && "id".equals(v)) {
                 out.put(k, "handle");
             } else if (ACCOUNT_KEYS.contains(k) && v instanceof Number n) {

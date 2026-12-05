@@ -85,7 +85,7 @@ public final class AccountRows {
      * after any session's, as creating an account under the user and moving one between users lock the user's row
      * first.
      */
-    private static List<CharacterRows.Account> lockUser(Connection c, long user, CacheKeys keys) throws SQLException {
+    private static List<CharacterRows.Account> lockUser(Connection c, long user) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("SELECT 1 FROM users WHERE id = ? FOR UPDATE")) {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
@@ -100,7 +100,7 @@ public final class AccountRows {
             p.setLong(1, user);
             try (ResultSet rs = p.executeQuery()) {
                 while (rs.next()) {
-                    out.add(CharacterRows.Account.read(c, rs, 1, keys));
+                    out.add(CharacterRows.Account.read(c, rs, 1));
                 }
             }
         }
@@ -133,7 +133,7 @@ public final class AccountRows {
      * (null for none): when the account's staff rows hold that version from this world, the attempt landed, and nothing
      * is written again; the state is the account's as it stands, told again.
      */
-    public static CharacterStore.ChangeOutcome change(Connection c, CharacterStore.AccountChange change, int world, CacheKeys keys,
+    public static CharacterStore.ChangeOutcome change(Connection c, CharacterStore.AccountChange change, int world,
             Consumer<Message> post, Long attempted) throws SQLException {
         CharacterStore.Command command = change.command();
         boolean banKicks = change.kick() && change.banned() != null;
@@ -144,7 +144,7 @@ public final class AccountRows {
                 p.setString(1, change.username());
                 try (ResultSet rs = p.executeQuery()) {
                     if (rs.next()) {
-                        logOutTokenLogins(c, rs.getLong(1), null, change.issuer(), world, keys, post);
+                        logOutTokenLogins(c, rs.getLong(1), null, change.issuer(), world, post);
                     }
                 }
             }
@@ -159,7 +159,7 @@ public final class AccountRows {
             List<Long> siblings = banKicks ? accountsOf(c, user) : List.of(target);
             Map<Long, Held> held = change.kick() || command != null ? sessions(c, siblings.contains(target) ? siblings
                     : concat(siblings, target)) : Map.of();
-            List<CharacterRows.Account> all = lockUser(c, user, keys);
+            List<CharacterRows.Account> all = lockUser(c, user);
             CharacterRows.Account a = all == null ? null
                     : all.stream().filter(x -> x.id() == target && x.username().equalsIgnoreCase(change.username())).findFirst().orElse(null);
             if (a == null) {
@@ -169,7 +169,7 @@ public final class AccountRows {
                 }
                 return new CharacterStore.ChangeOutcome(CharacterStore.Changed.NO_ACCOUNT, null, null, 0, 0);
             }
-            return made(c, change, world, keys, post, attempted, a, user, all, held, banKicks);
+            return made(c, change, world, post, attempted, a, user, all, held, banKicks);
         }
     }
 
@@ -179,7 +179,7 @@ public final class AccountRows {
         return out;
     }
 
-    private static CharacterStore.ChangeOutcome made(Connection c, CharacterStore.AccountChange change, int world, CacheKeys keys,
+    private static CharacterStore.ChangeOutcome made(Connection c, CharacterStore.AccountChange change, int world,
             Consumer<Message> post, Long attempted, CharacterRows.Account a, long user, List<CharacterRows.Account> all,
             Map<Long, Held> sessions, boolean banKicks) throws SQLException {
         CharacterStore.Command command = change.command();
@@ -245,10 +245,10 @@ public final class AccountRows {
      * moving to it ({@link #moveAccount}), both users locked: written, with every account of {@code to}'s changed and told,
      * only where that changes {@code to}'s.
      */
-    private static void stricter(Connection c, long from, long to, long moving, String issuer, Long issuerUser, long nowMs, CacheKeys keys,
+    private static void stricter(Connection c, long from, long to, long moving, String issuer, Long issuerUser, long nowMs,
             Map<Long, Held> held, Consumer<Message> post) throws SQLException {
-        UserState f = userState(c, from, keys);
-        UserState t = userState(c, to, keys);
+        UserState f = userState(c, from);
+        UserState t = userState(c, to);
         long banned = stricterEnd(t.banned(), f.banned(), nowMs) ? f.banned() : t.banned();
         CharacterStore.UserFlags flags = t.flags();
         for (CharacterStore.Flag k : ENDS) {
@@ -271,7 +271,7 @@ public final class AccountRows {
         if (versions.isEmpty()) {
             userRow(c, null, to, issuer, issuerUser, "user_sanctions_merged", detail);
         }
-        for (CharacterRows.Account x : lockUser(c, to, keys)) {
+        for (CharacterRows.Account x : lockUser(c, to)) {
             long version = versions.get(x.id());
             userRow(c, x.id(), to, issuer, issuerUser, "user_sanctions_merged", detail, version);
             Held h = kicks ? held.getOrDefault(x.id(), Held.NONE) : Held.NONE;
@@ -281,7 +281,7 @@ public final class AccountRows {
     }
 
     /** The user's label, rank, ban and flags as stored, not held; null for no such user. */
-    public static UserState userState(Connection c, long user, CacheKeys keys) throws SQLException {
+    public static UserState userState(Connection c, long user) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("SELECT u.rank, u.banned_until_ms, " + CharacterRows.USER_FLAGS + ", u.label"
                 + " FROM users u WHERE u.id = ?")) {
             p.setLong(1, user);
@@ -351,11 +351,11 @@ public final class AccountRows {
      * online character kicked or told, a deliberate deviation (design §2, D-user-state). Null for no user.
      */
     public static Sanctioned sanctionUser(Connection c, long user, String issuer, Long issuerUser, String action, Sanctioning sanctioning,
-            CacheKeys keys, Consumer<Message> post) throws SQLException {
+            Consumer<Message> post) throws SQLException {
         for (int attempt = 0; ; attempt++) {
             List<Long> ids = accountsOf(c, user);
             Map<Long, Held> held = sessions(c, ids);
-            List<CharacterRows.Account> all = lockUser(c, user, keys);
+            List<CharacterRows.Account> all = lockUser(c, user);
             if (all == null) {
                 return null;
             }
@@ -412,11 +412,11 @@ public final class AccountRows {
      * Sessions card logs them out ({@code Launchers.revoke}), each by {@code issuer} on world {@code world}'s behalf (0 for
      * none); the account named {@code except} kept, null for none.
      */
-    public static void logOutTokenLogins(Connection c, long user, String except, String issuer, int world, CacheKeys keys,
+    public static void logOutTokenLogins(Connection c, long user, String except, String issuer, int world,
             Consumer<Message> post) throws SQLException {
         for (String name : SessionTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user))) {
             if (!name.equalsIgnoreCase(except == null ? "" : except)) {
-                change(c, new CharacterStore.AccountChange(name, null, null, List.of(), true, issuer, LOG_OUT, null, null), world, keys,
+                change(c, new CharacterStore.AccountChange(name, null, null, List.of(), true, issuer, LOG_OUT, null, null), world,
                         post, null);
             }
         }
@@ -434,13 +434,13 @@ public final class AccountRows {
      * own. False for no user.
      */
     public static boolean changeUser(Connection c, long user, String password, String salt, Integer rank, String issuer, Long issuerUser,
-            String action, String detail, CacheKeys keys, Consumer<Message> post) throws SQLException {
-        List<CharacterRows.Account> all = lockUser(c, user, keys);
+            String action, String detail, Consumer<Message> post) throws SQLException {
+        List<CharacterRows.Account> all = lockUser(c, user);
         if (all == null) {
             return false;
         }
         if (password != null) {
-            logOutTokenLogins(c, user, null, issuer, 0, keys, post);
+            logOutTokenLogins(c, user, null, issuer, 0, post);
             try (PreparedStatement p = c.prepareStatement("UPDATE users SET password = ?, password_salt = ? WHERE id = ?")) {
                 p.setString(1, password);
                 p.setString(2, salt == null ? "" : salt);
@@ -484,7 +484,7 @@ public final class AccountRows {
      * changes the user's, every account of theirs is changed with it, a staff row each, and the ones held kicked where
      * the ban holds anew. False for no such account or user.
      */
-    public static boolean moveAccount(Connection c, long account, long to, String issuer, Long issuerUser, long nowMs, CacheKeys keys,
+    public static boolean moveAccount(Connection c, long account, long to, String issuer, Long issuerUser, long nowMs,
             Consumer<Message> post) throws SQLException {
         long from;
         try (PreparedStatement p = c.prepareStatement("SELECT user_id FROM accounts WHERE id = ?")) {
@@ -511,7 +511,7 @@ public final class AccountRows {
             }
         }
         if (from != to) {
-            stricter(c, from, to, account, issuer, issuerUser, nowMs, keys, held, post);
+            stricter(c, from, to, account, issuer, issuerUser, nowMs, held, post);
         }
         try (PreparedStatement p = c.prepareStatement("UPDATE accounts SET user_id = ?, version = version + 1 WHERE id = ? AND user_id = ?")) {
             p.setLong(1, to);
@@ -527,7 +527,7 @@ public final class AccountRows {
             p.setLong(1, account);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();
-                a = CharacterRows.Account.read(c, rs, 1, keys);
+                a = CharacterRows.Account.read(c, rs, 1);
             }
         }
         userRow(c, account, to, issuer, issuerUser, "user_account_moved", "{\"from_user\": " + from + ", \"to_user\": " + to + "}",
@@ -734,7 +734,7 @@ public final class AccountRows {
      * notification. {@code r}'s character id is not read. A friend entry a lister already has of the new name gives way to
      * the moved one, as a friend is keyed by its hash; an ignore list that names both keeps both, as upstream's does.
      */
-    public static void rename(Connection c, long account, CharacterStore.Rename r, int world, CacheKeys keys, Consumer<Message> post)
+    public static void rename(Connection c, long account, CharacterStore.Rename r, int world, Consumer<Message> post)
             throws SQLException {
         long newHash = Logins.usernameToHash(r.newName());
         long oldHash = Logins.usernameToHash(r.oldName());
@@ -810,7 +810,7 @@ public final class AccountRows {
             p.setLong(1, account);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();
-                a = CharacterRows.Account.read(c, rs, 1, keys);
+                a = CharacterRows.Account.read(c, rs, 1);
             }
         }
         staffRow(c, world, account, a.version(), r.whoChanged(), "rename", "{\"from\": " + json(r.oldName()) + ", \"to\": "

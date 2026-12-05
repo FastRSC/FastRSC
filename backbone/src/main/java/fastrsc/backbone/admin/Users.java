@@ -243,9 +243,30 @@ public final class Users {
         return db.snapshot(c -> user(c, id));
     }
 
-    /** The user whose handle is {@code handle}; refused ({@link Accounts.Refusal#NOT_FOUND}) for none. */
-    public long userOf(String handle) {
-        Long id = handle == null ? null : db.snapshot(c -> one(c, "SELECT id FROM users WHERE handle = ?", handle));
+    /**
+     * The user whose handle is {@code handle}, for a staff route ({@code op}) that needs {@code capability}: refused
+     * ({@link Accounts.Refusal#FORBIDDEN}) below it before the handle is looked up, so that a caller below it is answered
+     * alike whether or not the handle names a user. A handle that names none is a staff row ({@code user_lookup}) and
+     * refused ({@link Accounts.Refusal#NOT_FOUND}).
+     */
+    public long userOf(StaffActor staff, StaffRules.Capability capability, String op, String handle) {
+        Long id = db.tx(c -> {
+            if (!StaffRuleRows.read(c).allows(staff.group(), capability)) {
+                throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, staff.name() + "'s group (" + staff.group() + ") may not "
+                        + capability.key());
+            }
+            Long found = handle == null ? null : one(c, "SELECT id FROM users WHERE handle = ?", handle);
+            if (found == null) {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("read", op);
+                d.put("by_handle", handle);
+                d.put("error", "not_found");
+                d.put("session", staff.session());
+                d.put("peer", staff.peer());
+                AccountRows.staffRow(c, 0, null, staff.name(), null, staff.userId(), null, "user_lookup", Json.write(d));
+            }
+            return found;
+        });
         if (id == null) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
         }
@@ -1200,7 +1221,7 @@ public final class Users {
                 throw new Accounts.Refused(Accounts.Refusal.RULES, to <= 0 ? "no one is made an Owner without --owner"
                         : "user #" + user + " is an Owner: their group changes only with --owner");
             }
-            AccountRows.changeUser(c, user, null, null, to, "operator", null, "setgroup", "{\"rank\": " + to + "}", keys,
+            AccountRows.changeUser(c, user, null, null, to, "operator", null, "setgroup", "{\"rank\": " + to + "}",
                     m -> accounts.within(c, after, m));
             return was;
         });
@@ -1249,7 +1270,7 @@ public final class Users {
             d.put("from", was);
             d.put("session", staff.session());
             d.put("peer", staff.peer());
-            AccountRows.changeUser(c, user, null, null, to, staff.name(), staff.userId(), "setgroup", Json.write(d), keys,
+            AccountRows.changeUser(c, user, null, null, to, staff.name(), staff.userId(), "setgroup", Json.write(d),
                     m -> accounts.within(c, after, m));
             return new RankChange(user, label, was, to);
         });
@@ -1584,7 +1605,7 @@ public final class Users {
     /** The user's label, or its handle {@code handle} for no such user. */
     private String labelOf(long user, String handle) {
         return db.snapshot(c -> {
-            AccountRows.UserState u = AccountRows.userState(c, user, keys);
+            AccountRows.UserState u = AccountRows.userState(c, user);
             return u == null ? handle : u.label();
         });
     }
@@ -1773,7 +1794,7 @@ public final class Users {
 
     /** The user as stored, not held; refused for no such user. */
     private AccountRows.UserState userState(Connection c, long user) throws SQLException {
-        AccountRows.UserState u = AccountRows.userState(c, user, keys);
+        AccountRows.UserState u = AccountRows.userState(c, user);
         if (u == null) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
         }
@@ -1910,7 +1931,7 @@ public final class Users {
                 throw new Accounts.Refused(Accounts.Refusal.FORBIDDEN, staff.name() + "'s group (" + staff.group() + ") may not "
                         + capability.key());
             }
-            AccountRows.Sanctioned made = AccountRows.sanctionUser(c, user, staff.name(), staff.userId(), action, sanctioning, keys,
+            AccountRows.Sanctioned made = AccountRows.sanctionUser(c, user, staff.name(), staff.userId(), action, sanctioning,
                     m -> accounts.within(c, after, m));
             if (made == null) {
                 throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
@@ -1929,6 +1950,14 @@ public final class Users {
      * users is, may give its last away, as gathering such accounts under their owner does.
      */
     public void give(String account, long user) {
+        give(account, user, false);
+    }
+
+    /**
+     * {@link #give(String, long)}, and with {@code last} a user who signs in may give their last account away too: the
+     * operator's, to empty a user before {@link #delete}.
+     */
+    public void give(String account, long user, boolean last) {
         List<Message> after = new ArrayList<>();
         db.tx(c -> {
             after.clear();
@@ -1950,17 +1979,17 @@ public final class Users {
                     from = rs.getLong(1);
                 }
             }
-            if (!AccountRows.moveAccount(c, id, user, "operator", null, clock.getAsLong(), keys, m -> accounts.within(c, after, m))) {
+            if (!AccountRows.moveAccount(c, id, user, "operator", null, clock.getAsLong(), m -> accounts.within(c, after, m))) {
                 throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such user");
             }
-            if (from != user && !logins(c, from).isEmpty()) {
+            if (!last && from != user && !logins(c, from).isEmpty()) {
                 try (PreparedStatement p = c.prepareStatement("SELECT EXISTS (SELECT 1 FROM accounts WHERE user_id = ?)")) {
                     p.setLong(1, from);
                     try (ResultSet rs = p.executeQuery()) {
                         rs.next();
                         if (!rs.getBoolean(1)) {
                             throw new Accounts.Refused(Accounts.Refusal.RULES, account + " is user #" + from
-                                    + "'s last account, and a user who signs in always keeps one");
+                                    + "'s last account, and a user who signs in always keeps one unless given with --last");
                         }
                     }
                 }
@@ -1968,6 +1997,45 @@ public final class Users {
             return null;
         });
         accounts.flush(after);
+    }
+
+    /**
+     * The user {@code user} deleted, the operator's: refused while they own an account, so while a character of theirs
+     * is online (give each away first, the last with {@code last}), and for the deployment's last Owner. Their logins,
+     * website sessions, session tokens and launcher approvals go with them (each table's {@code ON DELETE CASCADE}); the
+     * staff rows and game sessions that name them stay, the staff pages showing them as deleted ({@link StaffReads}).
+     * A staff row by "operator", {@code user_deleted}, keeps their handle and label.
+     */
+    public void delete(long user) {
+        db.tx(c -> {
+            lockUser(c, user);
+            Long owned = one(c, "SELECT count(*) FROM accounts WHERE user_id = ?", user);
+            if (owned != null && owned > 0) {
+                throw new Accounts.Refused(Accounts.Refusal.RULES, "user #" + user + " owns " + owned + " account" + (owned == 1 ? "" : "s")
+                        + ": give each away first, the last with give --last");
+            }
+            if (rank(c, user) <= StaffRules.OWNER) {
+                Long owners = one(c, "SELECT count(*) FROM users WHERE rank <= " + StaffRules.OWNER + " AND id <> ?", user);
+                if (owners == null || owners == 0) {
+                    throw new Accounts.Refused(Accounts.Refusal.RULES, "user #" + user + " is the last Owner: make another first");
+                }
+            }
+            Map<String, Object> d = new LinkedHashMap<>();
+            try (PreparedStatement p = c.prepareStatement("SELECT handle, label FROM users WHERE id = ?")) {
+                p.setLong(1, user);
+                try (ResultSet rs = p.executeQuery()) {
+                    rs.next();
+                    d.put("handle", rs.getString(1));
+                    d.put("label", rs.getString(2));
+                }
+            }
+            AccountRows.staffRow(c, 0, null, "operator", null, null, user, "user_deleted", Json.write(d));
+            try (PreparedStatement p = c.prepareStatement("DELETE FROM users WHERE id = ?")) {
+                p.setLong(1, user);
+                p.executeUpdate();
+            }
+            return null;
+        });
     }
 
     /** Whether the user owns an account: none until their first is made, and never none again once it is. */
@@ -2026,8 +2094,9 @@ public final class Users {
     }
 
     /**
-     * The user a reference names, for the tools: {@code #<id>}, {@code account:<name>}, {@code label:<label>} (a label
-     * only one user has), {@code <provider>:<subject>}, or a bare name, which is an account's name
+     * The user a reference names, for the tools: {@code #<id>}, {@code handle:<handle>} (the staff pages' name for the
+     * user), {@code account:<name>}, {@code label:<label>} (a label only one user has), {@code <provider>:<subject>}, or a
+     * bare name, which is an account's name
      * or a label only one user has and is refused (null, with {@link Accounts.Refused}) when it is both, of two users;
      * null for none.
      */
@@ -2040,6 +2109,9 @@ public final class Users {
                 } catch (NumberFormatException e) {
                     return null;
                 }
+            }
+            if (r.startsWith("handle:")) {
+                return one(c, "SELECT id FROM users WHERE handle = ?", r.substring(7));
             }
             if (r.startsWith("account:")) {
                 return one(c, "SELECT user_id FROM accounts WHERE lower(username) = lower(?)", r.substring(8));

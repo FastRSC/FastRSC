@@ -98,27 +98,6 @@ export async function fetchStaffStatusRetrying(
 }
 
 /**
- * For a viewer just logged in: the key staff hold the player by whom the public knows in `world` by `publicId`; null
- * for no such player.
- */
-export async function staffPlayerKey(world: number, publicId: number): Promise<number | null> {
-    const r = await fetch(`/api/auth/player?${new URLSearchParams({world: String(world), public: String(publicId)})}`);
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error(`/api/auth/player → ${r.status}`);
-    return ((await r.json()) as {key: number}).key;
-}
-
-export async function staffLogout(): Promise<StaffStatus> {
-    const r = await fetch("/api/auth/logout", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: "{}",
-    });
-    if (!r.ok) throw new Error(`/api/auth/logout → ${r.status}`);
-    return status(r);
-}
-
-/**
  * The `details` event's data: what the player a viewer inspects holds, under the key the viewer holds it by. `none`:
  * the viewer may not see this player's holdings, or the world's feed sends none.
  */

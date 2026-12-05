@@ -121,8 +121,8 @@ rank other than a player's), as a staff command refuses its target: an Admin can
 user; the operator's tools can. A login linked or unlinked, as a rank change and a ban for good, need the staff member's provider sign-in within 10 minutes (docs/staff-pages.md,
 Step-up).
 
-**The operator's tools**: `UsersCli` (`show`, `new`, `link`, `unlink`, `group`, `online-limit`, `give`, `policy`,
-`session`) and `AccountsCli` (`create --user`, and `password` for a test account's game password).
+**The operator's tools**: `UsersCli` (`show`, `new`, `link`, `unlink`, `group`, `online-limit`, `give` (`--last` for a
+signed-in user's last account), `delete-user`, `policy`, `session`) and `AccountsCli` (`create --user`, and `password` for a test account's game password).
 
 **Operator sessions** (`UsersCli session <user> [--hours <n>]`, `V24__operator_sessions.sql`): an ordinary website session
 of the user, minted on the box with no sign-in, for checks and bots. Its cookie's value is printed once, the last line

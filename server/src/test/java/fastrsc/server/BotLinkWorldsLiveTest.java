@@ -118,7 +118,7 @@ class BotLinkWorldsLiveTest {
     private static DeploymentConfig.World world(int number, Path dataRoot, Path logs, int botPort, Map<String, String> more) {
         Map<String, String> o = new TreeMap<>(Map.of("server_name", "W" + number, "server_port", "0", "session_id_sender_timer", "0",
                 "enforce_custom_client_version", "false", "max_logins_per_second", "1000", "max_connections_per_second", "1000",
-                "bot_transport", "true", "bot_transport_port", Integer.toString(botPort)));
+                "fastrsc_websocket", "true", "bot_transport_port", Integer.toString(botPort)));
         o.putAll(more);
         return new DeploymentConfig.World(number, "W" + number, REALM, dataRoot, CONF, o, false, 4, logs.resolve("w" + number), true);
     }
@@ -359,7 +359,7 @@ class BotLinkWorldsLiveTest {
         int wsPort = freePort();
         Map<String, String> more = new TreeMap<>(Map.of("want_feature_websockets", "true", "ws_server_port", Integer.toString(wsPort),
                 "ssl_server_cert_path", cert.toString(), "ssl_server_key_path", key.toString(), "trusted_proxies", "127.0.0.1",
-                "client_address_headers", "CF-Connecting-IP", "ws_bot_links_only", "true", "max_players_per_ip", "1",
+                "client_address_headers", "CF-Connecting-IP", "upstream_websocket", "false", "max_players_per_ip", "1",
                 "bot_transport_max_links_per_ip", "1", "bot_transport_max_browser_links_per_ip", "2"));
         DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
                 Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort, more)),

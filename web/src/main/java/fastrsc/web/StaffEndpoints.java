@@ -52,7 +52,7 @@ class StaffEndpoints {
         if ((user == null) == (account == null)) {
             throw new Accounts.Refused(Accounts.Refusal.RULES, "name the player by account or by user");
         }
-        return ok(backend.call(op -> op.accounts().staffReads().player(a, account, user == null ? null : op.accounts().users().userOf(user))));
+        return ok(backend.call(op -> op.accounts().staffReads().player(a, account, user)));
     }
 
     @GetMapping("/api/staff/players/activity")
@@ -63,7 +63,7 @@ class StaffEndpoints {
         String handle = required("user", user);
         String after = Cursors.open(cursor);
         int n = number("limit", limit, PAGE);
-        return ok(actions(backend.call(op -> op.accounts().staffReads().activity(a, op.accounts().users().userOf(handle), after, n))));
+        return ok(actions(backend.call(op -> op.accounts().staffReads().activity(a, handle, after, n))));
     }
 
     @GetMapping("/api/staff/players/sessions")
@@ -76,7 +76,7 @@ class StaffEndpoints {
         int n = Math.clamp(number("limit", limit, LoginHistoryReads.DEFAULT_LIMIT), 1, LoginHistoryReads.MAX_LIMIT);
         LoginHistoryReads.Page p;
         try {
-            p = backend.call(op -> op.accounts().staffReads().userSessions(a, op.accounts().users().userOf(handle), before, n));
+            p = backend.call(op -> op.accounts().staffReads().userSessions(a, handle, before, n));
         } catch (LoginHistoryReads.BadCursor e) {
             throw new Accounts.Refused(Accounts.Refusal.RULES, "not a cursor");
         }

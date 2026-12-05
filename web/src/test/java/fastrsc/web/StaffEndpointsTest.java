@@ -211,7 +211,7 @@ class StaffEndpointsTest {
         String kestrel = handle("Kestrel");
         assertTrue(java.util.stream.StreamSupport.stream(reads.path("actions").spliterator(), false).anyMatch(r -> user.equals(
                 r.path("user").asString()) && kestrel.equals(r.path("issuerUser").asString())
-                && r.path("detail").toString().contains("\"user\":\"" + user + "\"")), "the read by handle, in the row and its detail: " + reads);
+                && r.path("detail").toString().contains("\"by_handle\":\"" + user + "\"")), "the read by handle, in the row and its detail: " + reads);
         assertEquals("10.4.4.4", read("/api/staff/players?user=" + user, admin, 200).path("accounts").path(0).path("creationIp").asString());
 
         JsonNode found = read("/api/staff/characters?realm=radium&q=" + URLEncoder.encode("10.4.4.4", StandardCharsets.UTF_8), admin, 200);
@@ -230,6 +230,67 @@ class StaffEndpointsTest {
         assertEquals("rules", read("/api/staff/players", mod, 400).path("error").asString());
         assertEquals("not_found", read("/api/staff/players?user=zzzzzzzz", mod, 404).path("error").asString());
         assertEquals(404, f.get("/api/staff/search?q=Sp", "Cookie", mod).statusCode(), "no search of its own");
+    }
+
+    /**
+     * Every route that names a user by its handle tests the capability before it looks the handle up: a caller below it
+     * (a player, and a Moderator on the Admin's routes) is answered alike for a handle that names a user and one that
+     * names none; an Admin naming none is answered 404, a staff row of it written.
+     */
+    @Test
+    void anUnknownHandleIsAnsweredAsAKnownOneBelowTheCapability() throws Exception {
+        // Every caller's calls from one address, more writes than the sign-up routes' limit takes in a minute.
+        f = new WebFixture(dir, "site.rate_limit_writes = 1000", "site.rate_limit_reads = 1000");
+        f.operator.accounts().create("Heron", WebFixture.PASSWORD, "10.3.3.3");
+        f.operator.accounts().setGroup("Heron", "Admin", false);
+        f.operator.accounts().create("Sparrow", WebFixture.PASSWORD, "10.4.4.4");
+        f.start();
+        String player = cookie("Wren");
+        String mod = cookie("Kestrel");
+        String admin = cookie("Heron");
+        String known = handle("Sparrow");
+        String unknown = known.equals("zzzzzzzz") ? "yyyyyyyy" : "zzzzzzzz";
+        // method, path with {h} for the handle, body; the Admin's alone (users, manage_ranks) last.
+        List<String[]> routes = List.of(
+                new String[] {"GET", "/api/staff/players?user={h}", null},
+                new String[] {"GET", "/api/staff/players/activity?user={h}", null},
+                new String[] {"GET", "/api/staff/players/sessions?user={h}", null},
+                new String[] {"PUT", "/api/staff/users/{h}/ban", "{\"minutes\":60}"},
+                new String[] {"PUT", "/api/staff/users/{h}/mute", "{\"minutes\":60}"},
+                new String[] {"PUT", "/api/staff/users/{h}/ban-related", "{\"minutes\":60,\"preview\":true}"},
+                new String[] {"PUT", "/api/staff/users/{h}/mute-related", "{\"minutes\":60,\"preview\":true}"},
+                new String[] {"POST", "/api/staff/users/{h}/kick", "{}"},
+                new String[] {"GET", "/api/staff/users/{h}", null},
+                new String[] {"POST", "/api/staff/users/{h}/logins", "{\"provider\":\"discord\",\"subject\":\"9001\"}"},
+                new String[] {"POST", "/api/staff/users/{h}/logins/discord/unlink", "{}"},
+                new String[] {"PUT", "/api/staff/users/{h}/rank", "{\"rank\":3}"},
+                new String[] {"PUT", "/api/staff/users/{h}/online-limit", "{\"limit\":2}"});
+        java.util.Set<String> adminOnly = java.util.Set.of("/api/staff/users/{h}", "/api/staff/users/{h}/logins",
+                "/api/staff/users/{h}/logins/discord/unlink", "/api/staff/users/{h}/rank", "/api/staff/users/{h}/online-limit");
+        for (String[] r : routes) {
+            List<String> below = adminOnly.contains(r[1]) ? List.of(player, mod) : List.of(player);
+            for (String caller : below) {
+                HttpResponse<String> a = call(r, known, caller);
+                HttpResponse<String> b = call(r, unknown, caller);
+                assertEquals(403, a.statusCode(), r[1] + ": " + a.body());
+                assertEquals(a.statusCode() + " " + a.body(), b.statusCode() + " " + b.body(), r[1] + ": alike for a known and an unknown handle");
+            }
+            long before = Long.parseLong(f.query("SELECT count(*) FROM staff_actions WHERE issuer = 'Heron'").getFirst());
+            HttpResponse<String> missing = call(r, unknown, admin);
+            assertEquals(404, missing.statusCode(), r[1] + ": " + missing.body());
+            assertEquals("not_found", WebFixture.MAPPER.readTree(missing.body()).path("error").asString(), r[1]);
+            assertEquals(before + 1, Long.parseLong(f.query("SELECT count(*) FROM staff_actions WHERE issuer = 'Heron'").getFirst()),
+                    r[1] + ": a staff row of the lookup");
+        }
+        assertEquals(List.of(), f.query("SELECT detail::text FROM staff_actions WHERE detail::text LIKE '%" + known + "%'"
+                + " AND issuer = 'Heron'"), "the Admin never named the known handle");
+        assertEquals(List.of(String.valueOf(routes.size())), f.query("SELECT count(*) FROM staff_actions WHERE issuer = 'Heron'"
+                + " AND detail::text LIKE '%" + unknown + "%' AND detail::text LIKE '%not_found%'"), "each row names the handle asked");
+    }
+
+    private HttpResponse<String> call(String[] route, String handle, String cookie) throws Exception {
+        String path = route[1].replace("{h}", handle);
+        return route[0].equals("GET") ? f.get(path, "Cookie", cookie) : f.send(route[0], path, route[2], "Cookie", cookie);
     }
 
     /**

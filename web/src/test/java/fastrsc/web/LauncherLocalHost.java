@@ -89,7 +89,7 @@ final class LauncherLocalHost {
         StringBuilder feeds = new StringBuilder();
         StringBuilder addresses = new StringBuilder();
         for (int n = 1; n <= count; n++) {
-            String transport = bot == null ? "" : ", bot_transport=true, bot_transport_port=" + Integer.parseInt(bot);
+            String transport = bot == null ? "" : ", fastrsc_websocket=true, bot_transport_port=" + Integer.parseInt(bot);
             lines.add("world." + n + ".name = " + n);
             lines.add("world." + n + ".realm = " + realm);
             lines.add("world." + n + ".data_root = " + root);

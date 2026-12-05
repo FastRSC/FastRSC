@@ -84,6 +84,16 @@ class SettingsTest {
         assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_logins", "no")));
     }
 
+    /** A deliberate deviation (design §2, D-password-changes): on unless set, and a value other than true or false refused. */
+    @Test
+    void a_password_changes_in_game_unless_password_changes_is_off() {
+        Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");
+        assertEquals(true, read(live).passwordChanges());
+        assertEquals(false, read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_changes", "false")).passwordChanges());
+        assertEquals(true, read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_changes", "true")).passwordChanges());
+        assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_changes", "no")));
+    }
+
     @Test
     void a_taken_spawn_stays_gone_its_whole_time_unless_item_respawn_percent_says_otherwise() {
         Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");

@@ -73,13 +73,17 @@ import java.util.Optional;
  *     a seller may have at once, 0 for any number, as upstream, unless set (D-auction-bounds)
  * @param loginReadsPerSecond {@code login_reads_per_second}: the login and registration packets a host may have read, their
  *     RSA block decrypted, in a second, {@value #LOGIN_READS_PER_SECOND} unless set, 0 for any number (D-login-read-rate)
- * @param botTransport the {@code bot_transport} keys ({@link fastrsc.server.net.BotSettings}), off unless set
+ * @param botTransport the {@code fastrsc_websocket} and {@code bot_transport_*} keys ({@link fastrsc.server.net.BotSettings}), off unless set
  * @param bindAddress {@code bind_address}: the one address, a literal, the world's game, WebSocket and bot transport ports
  *     listen on, {@code 127.0.0.1} for a world reached only through a proxy on the box; every interface, upstream's,
  *     unless set
  * @param passwordLogins {@code password_logins}: whether a login may open an account by its game password; false for a
  *     deployment whose players log in only by the website's login tokens, a launcher's session token or the bot
- *     transport, a login by anything else answered as a wrong password (D-password-logins). True, upstream's, unless set
+ *     transport, a login by anything else answered as a wrong password (D-password-logins). True, upstream's, unless set.
+ *     A fastrsc link's login takes its session or browser token alone, whatever this is (D-bot-transport)
+ * @param passwordChanges {@code password_changes}: whether a player may change its game password in game; false for a
+ *     deployment whose players never log in by it. A player on a fastrsc link changes none whatever this is
+ *     (D-password-changes). True, upstream's, unless set
  */
 public record Settings(boolean testCapability, boolean lockstep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
         boolean autoCreate, int autoCreateGroup, int autoCreateX, int autoCreateY, Optional<Store> store, NotBuilt.Mode notBuilt,
@@ -89,7 +93,8 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
         fastrsc.server.player.SleepwordSettings sleepwords, boolean uncappedExperience, Crash crash, Inbound inbound,
         int securityChangeSeconds, fastrsc.server.net.ClientAddresses clientAddresses, String wsServerPath,
         java.util.List<String> wsOrigins, int auctionMaxListings, int auctionMaxListingsPerItem, int loginReadsPerSecond,
-        fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress, boolean passwordLogins) {
+        fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress, boolean passwordLogins,
+        boolean passwordChanges) {
 
     /**
      * Where a live world keeps its crash reports ({@link fastrsc.server.ops.CrashReports}).
@@ -227,7 +232,7 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
                 strictBool(raw, "uncapped_experience"), crash(raw), inbound(raw), securityChangeSeconds,
                 fastrsc.server.net.ClientAddresses.read(raw), wsServerPath(raw), wsOrigins(raw), auctionMaxListings,
                 auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw),
-                strictBool(raw, "password_logins", true));
+                strictBool(raw, "password_logins", true), strictBool(raw, "password_changes", true));
     }
 
     private static Optional<java.net.InetAddress> bindAddress(ConfSettings raw) {

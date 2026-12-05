@@ -56,7 +56,7 @@ import javax.net.ssl.SSLSocket;
  *
  * <p>A bot link ({@link #BOT_SUBPROTOCOL}) is fastrsc's own wire, and keeps to the RFCs with none of upstream's leniency:
  * version 13 alone, {@code Upgrade} and {@code Connection} checked, a key of 16 bytes; a text frame closes it with 1003,
- * a frame past the limit with 1009 (docs/bot-transport.md §3.1). With {@code ws_bot_links_only} it is the port's one
+ * a frame past the limit with 1009 (docs/bot-transport.md §3.1). With {@code upstream_websocket: false} it is the port's one
  * wire: any other upgrade is refused, a deliberate deviation (design §2, D-ws-bot-links-only).
  *
  * <p>Outbound, one binary frame per flush: upstream sends one per packet (net/RSCProtocolWebEncoder.java:16-20), and both
@@ -121,7 +121,7 @@ public final class WebSocketWire implements Wire {
      * @param botTransport the subprotocol {@code fastrsc-bot.1} is offered, its links the bot transport's
      *     (docs/bot-transport.md §3.1), a deliberate deviation (design §2, D-bot-transport)
      * @param botLinksOnly an upgrade that does not ask for {@code fastrsc-bot.1} is refused: the game's own WebSocket wire
-     *     is not served ({@code ws_bot_links_only}), a deliberate deviation (design §2, D-ws-bot-links-only)
+     *     is not served ({@code upstream_websocket: false}), a deliberate deviation (design §2, D-ws-bot-links-only)
      * @param botDeflates a permit for each bot link granted {@code permessage-deflate}, held until its compressor is let go
      *     ({@code bot_transport_max_deflate_links}, every port of the transport's sharing one); none, or null, grants it to
      *     no bot link. A deliberate deviation (design §2, D-browser-link).

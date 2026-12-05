@@ -98,6 +98,10 @@ class StaffReadsTest {
         return Pg.one(url, "SELECT user_id FROM accounts WHERE username = '" + account + "'");
     }
 
+    private String handleOf(String account) {
+        return Pg.text(url, "SELECT u.handle FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = '" + account + "'");
+    }
+
     @AfterEach
     void down() {
         world.close();
@@ -120,9 +124,9 @@ class StaffReadsTest {
             needs.put("player", Capability.ACCOUNT);
             calls.put("player", () -> reads.player(a, "Victim", null));
             needs.put("player activity", Capability.HISTORY);
-            calls.put("player activity", () -> reads.activity(a, userOf("Victim"), null, 10));
+            calls.put("player activity", () -> reads.activity(a, handleOf("Victim"), null, 10));
             needs.put("player sessions", Capability.SESSIONS);
-            calls.put("player sessions", () -> reads.userSessions(a, userOf("Victim"), null, 10));
+            calls.put("player sessions", () -> reads.userSessions(a, handleOf("Victim"), null, 10));
             needs.put("character", Capability.CHARACTER);
             calls.put("character", () -> reads.character(a, "Victim", Fixtures.RADIUM));
             needs.put("history", Capability.HISTORY);
@@ -287,7 +291,7 @@ class StaffReadsTest {
     }
 
     /**
-     * A player by an account's name or the user's id: the user's rank and ban, its accounts and their characters, the
+     * A player by an account's name or the user's handle: the user's rank and ban, its accounts and their characters, the
      * accounts' former names; its activity the staff rows about the user or any of its accounts but lookups; its
      * sessions every account's; each read's row naming the user looked at.
      */
@@ -295,22 +299,24 @@ class StaffReadsTest {
     void a_player_its_activity_and_its_sessions() {
         StaffActor mod = actor(3);
         long user = userOf("Victim");
+        String handle = handleOf("Victim");
         Pg.exec(url, "INSERT INTO account_former_names (account_id, ord, former_name, change_type, changed_ws, changed_by, reason)"
                 + " SELECT id, 0, 'Vic', 1, 1000, 'Grp1', '' FROM accounts WHERE username = 'Victim'");
         StaffReads.Player p = reads.player(mod, "victim", null);
-        assertEquals(Pg.text(url, "SELECT handle FROM users WHERE id = " + user), p.handle());
+        assertEquals(handle, p.handle());
         assertTrue(p.bannedUntil() > 0, "the ban is the user's: " + p);
         assertEquals(List.of("Victim"), p.accounts().stream().map(StaffReads.PlayerAccount::name).toList());
         StaffReads.PlayerAccount account = p.accounts().getFirst();
         assertEquals(List.of(new StaffReads.Former("Vic", 1_000_000, "Grp1", "")), account.formerNames());
         assertEquals(List.of(Fixtures.KIMCHI, Fixtures.RADIUM), account.characters().stream().map(StaffReads.PlayerCharacter::realm).toList());
-        assertEquals(p, reads.player(mod, null, user), "by the user's id alike");
+        assertEquals(p, reads.player(mod, null, handle), "by the user's handle alike");
         Map<String, Object> row = lastRead();
         assertEquals(user, row.get("user_id"));
-        assertEquals(Accounts.Refusal.NOT_FOUND, assertThrows(Accounts.Refused.class, () -> reads.player(mod, null, 999_999L)).kind());
+        assertEquals(Accounts.Refusal.NOT_FOUND, assertThrows(Accounts.Refused.class, () -> reads.player(mod, null, "zzzzzzzz")).kind());
+        assertEquals("not_found", ((Map<?, ?>) lastRead().get("detail")).get("error"), "an unknown handle is a staff row too");
 
         reads.history(mod, "Victim", null, 10);
-        List<String> actions = reads.activity(mod, user, null, 50).rows().stream().map(StaffReads.StaffRow::action).toList();
+        List<String> actions = reads.activity(mod, handle, null, 50).rows().stream().map(StaffReads.StaffRow::action).toList();
         assertTrue(actions.contains("staff_log ipmute") && actions.contains("ban"), actions.toString());
         assertFalse(actions.contains(StaffReads.ACTION), "no lookups: " + actions);
         assertEquals(user, lastRead().get("user_id"));
@@ -319,10 +325,10 @@ class StaffReadsTest {
                 + " websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, user_id) SELECT " + T * 1000
                 + ", 7, 1, 3, 1, a.id, " + victim + ", 'Victim', '10.9.9.9', '10.9.9.9', 50001, false, 'custom', 10010, false, 99, false, 64,"
                 + " 120, a.user_id FROM accounts a WHERE a.username = 'Victim'");
-        List<Map<String, Object>> sessions = reads.userSessions(mod, user, null, 10).items();
+        List<Map<String, Object>> sessions = reads.userSessions(mod, handle, null, 10).items();
         assertEquals(1, sessions.size());
         assertFalse(sessions.getFirst().containsKey("ip"), "a Moderator's: " + sessions);
-        assertEquals("10.9.9.9", reads.userSessions(actor(1), user, null, 10).items().getFirst().get("ip"));
+        assertEquals("10.9.9.9", reads.userSessions(actor(1), handle, null, 10).items().getFirst().get("ip"));
     }
 
     /** Addresses and private messages are absent on every read path below Admin, present for Admins and Owners. */
@@ -372,7 +378,7 @@ class StaffReadsTest {
             assertEquals(ips, c.lastIp() != null, who + " " + c.realm());
             assertEquals(rules.allows(a.group(), Capability.CHARACTER), c.x() != null, who + ": the tile is the stored character's");
         }
-        String activity = reads.activity(a, userOf("Victim"), null, 50).rows().toString();
+        String activity = reads.activity(a, handleOf("Victim"), null, 50).rows().toString();
         assertEquals(ips, activity.contains("10.9.9.9"), who + ": the address in a staff row's text: " + activity);
 
         String history = reads.history(a, "Victim", null, 50).rows().toString();

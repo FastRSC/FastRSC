@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -28,12 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>Each answer is {@code {"authed", "authEnabled", "username", "staff", "characters", "unchecked"}}, live-map's own
  * shape with the name added, whether the session is staff's, the names of the characters it owns, and, false here,
  * whether a login could not be checked ({@link MapStream}'s first event sets it).
- *
- * <p>A page carries its selected player across logging in and out: {@code GET /api/auth/player?world=&public=} gives
- * a staff member the key staff hold the player under whom the public knows by that id, and {@code GET
- * /api/auth/public-id?world=&key=}, asked while still logged in as part of logging out, the public id of the player
- * staff hold under that key, only while the public is shown that player. Each answers {@code {"key"}} or {@code
- * {"id"}}, 404 for none, and 401 to a viewer not logged in as staff: nobody else learns which id is whose.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -41,12 +34,10 @@ public class AuthEndpoints {
 
     private final StaffAuth auth;
     private final MapSettings settings;
-    private final WorldHub hub;
 
-    public AuthEndpoints(StaffAuth auth, MapSettings settings, WorldHub hub) {
+    public AuthEndpoints(StaffAuth auth, MapSettings settings) {
         this.auth = auth;
         this.settings = settings;
-        this.hub = hub;
     }
 
     @PostMapping("/logout")
@@ -55,28 +46,6 @@ public class AuthEndpoints {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookies(request, null))
                 .body(answer(null));
-    }
-
-    @GetMapping("/player")
-    public ResponseEntity<Map<String, Object>> player(
-            @RequestParam int world, @RequestParam("public") long publicId, HttpServletRequest request) {
-        StaffAuth.Session s = auth.session(request);
-        if (!staff(s)) {
-            return ResponseEntity.status(401).build();
-        }
-        long key = hub.staffKeyOf(world, publicId, ViewScope.staff(s.login()).rows());
-        return key < 0 ? ResponseEntity.notFound().build() : ResponseEntity.ok(Map.of("key", key));
-    }
-
-    @GetMapping("/public-id")
-    public ResponseEntity<Map<String, Object>> publicId(
-            @RequestParam int world, @RequestParam long key, HttpServletRequest request) {
-        StaffAuth.Session s = auth.session(request);
-        if (!staff(s)) {
-            return ResponseEntity.status(401).build();
-        }
-        long id = hub.publicIdOf(world, key, ViewScope.staff(s.login()).rows());
-        return id < 0 ? ResponseEntity.notFound().build() : ResponseEntity.ok(Map.of("id", id));
     }
 
     @GetMapping("/status")
@@ -130,10 +99,6 @@ public class AuthEndpoints {
             case NEVER -> false;
             case AUTO -> request.isSecure() || settings.clientAddress().forwardedHttps(request);
         };
-    }
-
-    private static boolean staff(StaffAuth.@Nullable Session s) {
-        return s != null && s.login().staff();
     }
 
     private static Map<String, Object> answer(StaffAuth.@Nullable Session s) {

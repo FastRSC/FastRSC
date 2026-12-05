@@ -431,7 +431,8 @@ class SignUpTest {
                 "{\"provider\":\"discord\",\"subject\":\"6001\",\"move\":true}", "Cookie", c);
         assertEquals(409, takeover.statusCode(), takeover.body());
         assertEquals(200, f.get("/api/me", "Cookie", WebFixture.cookie(theirs)).statusCode(), "their session stands");
-        assertEquals(List.of("user_lookup", "user_lookup", "user_lookup", "user_login_unlinked", "user_login_linked",
+        // The fourth lookup is the read by its id, which names no handle: a capable caller's lookup of none is a row too.
+        assertEquals(List.of("user_lookup", "user_lookup", "user_lookup", "user_lookup", "user_login_unlinked", "user_login_linked",
                 "user_online_limit", "user_login_unlinked"), f.query("SELECT action FROM staff_actions WHERE issuer = 'Boss' AND action <> 'map_session'"
                 + " ORDER BY id"));
         assertEquals(List.of("0"), f.query("SELECT count(*) FROM staff_actions WHERE issuer = 'Kestrel' AND action <> 'map_session'"));

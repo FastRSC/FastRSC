@@ -859,7 +859,7 @@ the fastrsc bot transport besides.
 
 | Id | Title | Upstream | fastrsc |
 |---|---|---|---|
-| D-bot-transport | A realm can serve a bot transport: many characters on one connection, logged in by game password or a session token | One connection per character on the game or WebSocket port, its login one of five paths (protocol-layer §6), credentials on every login; no token | With `bot_transport: on`, §3 and §4. Every channel is played as a socket's connection; off, as upstream |
+| D-bot-transport | A realm can serve a bot transport: many characters on one connection, logged in by game password or a session token | One connection per character on the game or WebSocket port, its login one of five paths (protocol-layer §6), credentials on every login; no token | With `fastrsc_websocket: true`, §3 and §4. Every channel is played as a socket's connection; off, as upstream |
 | D-bot-logins | Token opens are admitted in a lane of their own, past `max_logins_per_server_per_tick` | At most the cap's logins a pass, the rest dropped (`LoginExecutor.java:64-69`, `:131-137`) | §5.1: token opens rated by per-host and per-user buckets, up to `bot_transport_joins_per_tick` admitted a pass beside the cap's logins; `bot_transport_token_lane: off` sends them through the one lane |
 | D-bot-per-ip | A bot channel's player counts against a per-host bot cap, not `max_players_per_ip` | `max_players_per_ip` counts every player of a host (`LoginRequest.java:248-252`) | §5.3 |
 | D-bot-reattach | A bot channel's lost player is held, and a bot open for a player still in the world reattaches to it | A lost connection's player is asked to leave at once, or once it can (`RSCConnectionHandler.java:137-151`, `UnregisterRequest.java:44-71`); a login of an account in the world is refused (`LoginRequest.java:244`, U1) | §3.10: held as a silently cut connection's player, to the activity time-out; an authenticated bot open for it, or for a stalled bot channel's player, takes it over and is sent the full login state with its views emptied; a logout never held; normal clients as upstream |
@@ -875,9 +875,9 @@ Realm conf, `fastrsc:` section; the port in the realm's `.properties` per world.
 
 | Key | Default | Our deployment |
 |---|---|---|
-| `bot_transport` | off (upstream) | on, Radium and Kimchi |
+| `fastrsc_websocket` | off (upstream) | on, Radium and Kimchi |
 | `bot_transport_port` | none | per world |
-| `bot_transport_websocket` | on when `bot_transport` | on |
+| `bot_transport_websocket` | on when `fastrsc_websocket` | on |
 | `ssl_server_cert_path`, `ssl_server_key_path` | upstream's keys, which the WebSocket port reads; without both the bot port does not start, as the WebSocket listener does not (protocol-layer §9, Decided by the lead), unless it listens on loopback alone | the bot port's hostname's certificate (§3.12) |
 | `bot_transport_versions` | 10009, 10010, 233 to 235, those the realm's login takes | Radium: 10009, 233 to 235; Kimchi: 10009, 10010 (Coleslaw's conf takes any custom version) |
 | `bot_transport_compression`, `bot_transport_zstd_level` | `required` (`off` for none, §7.3), 1 | the same |
@@ -1015,7 +1015,7 @@ Left open:
 
 ## 12. As built
 
-The server side runs behind `bot_transport` (off unless set), so a world without it is as before. Classes:
+The server side runs behind `fastrsc_websocket` (off unless set), so a world without it is as before. Classes:
 `net/BotTransport` (one a JVM, shared by its worlds through `WorldHost.botTransports`: accepting, the session checks,
 per-host caps and buckets, opens, the reattach lookup; `BotTransport.World` a world's handle on it), `net/BotLink` (one
 link's reader, writer and a batch per world), `net/BotChannel` (a channel as the world's `Connection`), `net/BotWire` (the codec), `net/BotSettings`
@@ -1025,14 +1025,14 @@ D-ws-bot-links-only (`docs/deviations.tsv`); D-bot-logins is not built (§12.5).
 ### 12.1 Wires
 
 - **WebSocket**, the public one: the world's WebSocket port and its `ws_server_path`, with the subprotocol
-  `fastrsc-bot.1`; a client offering `binary` gets the game wire as ever, unless `ws_bot_links_only` refuses it, 403
+  `fastrsc-bot.1`; a client offering `binary` gets the game wire as ever, unless `upstream_websocket: false` refuses it, 403
   (D-ws-bot-links-only). Through the website's tunnel a world's link is
   `wss://<site>/ws/<world>`; any world of the JVM serves the JVM's link. Cloudflare terminates TLS: a link
   from a trusted proxy (`trusted_proxies`, D-trusted-proxies), over TLS, or from loopback is taken; any other is answered
   ERROR 9. The client's address is the one `ClientAddresses` names (`CF-Connecting-IP`). A client's WebSocket message is
   at most 65,536 bytes (the port's frame limit); the server's batches go as messages of at most 256 KiB, compressed
   first when zstd is granted. A bot link is granted `permessage-deflate`, never `deflate-frame`, within
-  `bot_transport_max_deflate_links`, until zstd is granted (§12.9). With `bot_transport` on, every WebSocket
+  `bot_transport_max_deflate_links`, until zstd is granted (§12.9). With `fastrsc_websocket` on, every WebSocket
   of the port is opened (its upgrade read) before the world sees it, as a trusted peer's already is.
 - **TCP**, `bot_transport_port` (0, none, unless set), one a JVM: the first world to boot with it listens, every world
   of the JVM is served there, and a world naming another port is warned of in its log. TLS sniffed on the first five bytes, with the WebSocket port's
@@ -1163,7 +1163,7 @@ Realm conf or a world's overrides; a JVM's transport takes the switches of the f
 
 | Key | Default |
 |---|---|
-| `bot_transport` | false |
+| `fastrsc_websocket` | false (`bot_transport`, its former name, refuses the boot) |
 | `bot_transport_port` | 0 (none) |
 | `bot_transport_max_channels` | 256 |
 | `bot_transport_opens_in_flight` | 32 |
@@ -1179,7 +1179,7 @@ Realm conf or a world's overrides; a JVM's transport takes the switches of the f
 | `bot_transport_compression` | `required`: zstd required of every link but loopback's, granted to every link offering it; `off`: granted to none, every link uncompressed (§7.3) |
 | `bot_transport_zstd_level` | 1 (-7 to 19) |
 | `bot_transport_max_browser_links_per_ip` | the world's `max_connections_per_ip` (20): a host's browser links (§12.9), counted apart from `bot_transport_max_links_per_ip` |
-| `ws_bot_links_only` | false: true refuses every WebSocket upgrade but a bot link's, 403; needs `bot_transport` |
+| `upstream_websocket` | true: false refuses every WebSocket upgrade but a bot link's, 403; needs `fastrsc_websocket` (`ws_bot_links_only`, its former inverse, refuses the boot) |
 | `bot_transport_max_deflate_links` | 1,000 (per JVM): the bot links granted `permessage-deflate` at once, about 300 KB off the heap each; past it a link's upgrade grants none (§12.9); 0 grants it to none |
 
 ### 12.8 Tests
@@ -1201,7 +1201,7 @@ time-out on the tick a silent direct client does, then a reattach only reopen of
 caps, DATA on an id never opened, a remote client through a trusted proxy refused without zstd and played through it
 with); `AccountsCliTest#tokens_are_minted_into_a_file_only_its_owner_reads`;
 `BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`); `BotLinkWorldsLiveTest#a_browser_link_plays_its_character_deflated_and_ends_with_the_website_session`
-(§12.9 on a deployment: a plain WebSocket refused under `ws_bot_links_only`, a remote browser link with no zstd granted
+(§12.9 on a deployment: a plain WebSocket refused under `upstream_websocket: false`, a remote browser link with no zstd granted
 `permessage-deflate` and every message deflated, opening its token's character alone, a bot link granted zstd sending
 nothing deflated, the host's browser links capped apart from its bot link, `max_players_per_ip` holding a
 second browser player but not a bot player, the end of the website session logging the character out, held by its fight

@@ -63,7 +63,7 @@ public final class GameServer implements AutoCloseable {
     private final Digest digest = new Digest();
     private final PreLogin preLogin;
     private final Transport transport;
-    /** The bot transport this world is served by, with {@code bot_transport}; else null. */
+    /** The bot transport this world is served by, with {@code fastrsc_websocket}; else null. */
     private final fastrsc.server.net.BotTransport.World botTransport;
     /** The transport, when this world made it for itself alone and closes it: a world whose host shares none. */
     private fastrsc.server.net.BotTransport ownBotTransport;
@@ -566,8 +566,8 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null && !settings.botTransport().compression()) {
             log.line("bot_transport_compression: off: no bot link is compressed, and links from every host are taken uncompressed");
         }
-        if (settings.botTransport().wsBotLinksOnly() && webSocketPort > 0) {
-            log.line("ws_bot_links_only: the WebSocket port takes bot links alone, every game WebSocket refused");
+        if (!settings.botTransport().upstreamWebSocket() && webSocketPort > 0) {
+            log.line("upstream_websocket: false: the WebSocket port takes fastrsc links alone, every game WebSocket refused");
         }
         this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
         countdown.register();
@@ -653,7 +653,7 @@ public final class GameServer implements AutoCloseable {
             world.tls = tls;
             return sockets.listen(port, new fastrsc.server.net.WebSocketWire(tls, new fastrsc.server.net.WebSocketWire.Options(
                     settings.wsServerPath(), java.util.Set.copyOf(settings.clientAddresses().headers()),
-                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null, settings.botTransport().wsBotLinksOnly(),
+                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null, !settings.botTransport().upstreamWebSocket(),
                     botTransport != null ? botTransport.transport().deflates : null)));
         } catch (IOException | java.security.GeneralSecurityException e) {
             log.line("ERROR: the WebSocket listener on port " + port + " is not started: " + e);
@@ -1525,6 +1525,7 @@ public final class GameServer implements AutoCloseable {
         // is written on the account nowhere, so no match, sanction or webclient-only test sees it, a
         // deliberate deviation (design §2, D-public-clients).
         p.operatorLocal = settings.clientAddresses().publicOnly() && !fastrsc.server.net.ClientAddresses.isPublic(p.loginIp);
+        p.linked = s.connection.botChannel();
         logins.stampLogin(p);
         indexed(p);
         lifecycleFault.accept("admit:region");

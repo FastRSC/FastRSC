@@ -98,7 +98,8 @@ class UpstreamLoadLiveTest {
     }
 
     /**
-     * The recovery and details screens' store reads, at most one of each every {@code security_change_interval_seconds}:
+     * The recovery and details screens and a recovery change's cancel, each answered at most once every {@code
+     * security_change_interval_seconds}, none of them reading the store:
      * a deliberate deviation (design §2, D-security-screen-rate). Upstream reads the store per packet
      * (SecuritySettingsHandler.java:43-84). Uranium.
      */

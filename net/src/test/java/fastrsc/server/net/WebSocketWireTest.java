@@ -182,7 +182,7 @@ class WebSocketWireTest {
     }
 
     /**
-     * {@code ws_bot_links_only}: an upgrade that does not ask for the bot transport's subprotocol refused, 403 with a line
+     * {@code upstream_websocket: false}: an upgrade that does not ask for the bot transport's subprotocol refused, 403 with a line
      * saying why and a close, whatever else it offers; a bot link's taken.
      * A deliberate deviation (design §2, D-ws-bot-links-only).
      */

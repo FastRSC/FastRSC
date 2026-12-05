@@ -194,7 +194,7 @@ public final class Accounts {
         this.clock = clock;
         this.loginHistory = new LoginHistoryReads(this.db);
         this.users = new Users(this, this.db, this.keys, clock);
-        this.ipBans = new IpBans(this, this.db, this.keys, clock);
+        this.ipBans = new IpBans(this, this.db, clock);
         this.launchers = new Launchers(this, this.db, clock);
         this.staffReads = new StaffReads(deployment, this, this.db, StaffReads.LOG_TIMEOUT, clock);
     }
@@ -521,7 +521,7 @@ public final class Accounts {
                 throw new Refused(Refusal.RULES, name + " changed while its password was being set: try again");
             }
             AccountRows.changeUser(c, i.user, hash, i.salt, null, "operator", null, "password", "{\"account\": "
-                    + Json.write(i.username) + "}", keys, m -> within(c, after, m));
+                    + Json.write(i.username) + "}", m -> within(c, after, m));
             return null;
         });
         flush(after);
@@ -603,7 +603,7 @@ public final class Accounts {
         T t = db.tx(c -> {
             after.clear();
             Locked before = check.run(c);
-            CharacterStore.AccountState s = AccountRows.change(c, change, 0, keys, m -> within(c, after, m), null).made()
+            CharacterStore.AccountState s = AccountRows.change(c, change, 0, m -> within(c, after, m), null).made()
                     .orElseThrow(() -> notFound(change.username()));
             return result.apply(before, s);
         });
@@ -741,7 +741,7 @@ public final class Accounts {
                 within(c, after, AccountRows.parked(new fastrsc.server.social.StaffOrder.RenameParked(named, h.world, h.epoch, lines, "")));
                 return new Rename(i.username, newName, type, former, true);
             }
-            AccountRows.rename(c, i.id, spec, 0, keys, m -> within(c, after, m));
+            AccountRows.rename(c, i.id, spec, 0, m -> within(c, after, m));
             // A lister's login that read its list before reads it again at its claim; one online follows in memory.
             for (long other : listing) {
                 lockSession(c, other);

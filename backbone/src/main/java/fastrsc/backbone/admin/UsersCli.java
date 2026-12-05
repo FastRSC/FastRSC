@@ -16,7 +16,8 @@ import java.util.List;
  * UsersCli &lt;config.properties&gt; unlink &lt;user&gt; &lt;provider&gt;
  * UsersCli &lt;config.properties&gt; group &lt;user&gt; &lt;group id or name&gt; [--owner]
  * UsersCli &lt;config.properties&gt; online-limit &lt;user&gt; &lt;characters, or default&gt;
- * UsersCli &lt;config.properties&gt; give &lt;account&gt; &lt;user&gt;
+ * UsersCli &lt;config.properties&gt; give &lt;account&gt; &lt;user&gt; [--last]
+ * UsersCli &lt;config.properties&gt; delete-user &lt;user&gt;
  * UsersCli &lt;config.properties&gt; policy [--default-online-limit &lt;n&gt;] [--accounts-need-login true|false]
  *     [--create-burst &lt;n&gt;] [--create-refill-seconds &lt;n&gt;]
  * UsersCli &lt;config.properties&gt; session &lt;user&gt; [--hours &lt;1 to 24&gt;]
@@ -28,8 +29,12 @@ import java.util.List;
  * as the operator's, is revoked there as any other, and is a staff row by "operator". There is no other way to mint one:
  * no route and no setting (docs/2026-11-27-users-and-accounts.md, Operator sessions).
  *
- * A user is named {@code #<id>}, {@code <provider>:<subject>} (a Discord user id: {@code discord:80351110224678912}),
- * {@code account:<name>}, {@code label:<label>}, or a bare name ({@link Users#resolve}). The bootstrap: {@code show
+ * {@code give --last} gives away a user's last account, which a user who signs in otherwise keeps, and {@code
+ * delete-user} deletes a user who owns no account and is not the last Owner ({@link Users#delete}): to move an account
+ * to another user and drop the one it leaves.
+ *
+ * A user is named {@code #<id>}, {@code handle:<handle>}, {@code <provider>:<subject>} (a Discord user id: {@code
+ * discord:80351110224678912}), {@code account:<name>}, {@code label:<label>}, or a bare name ({@link Users#resolve}). The bootstrap: {@code show
  * account:<your staff account>} gives its user's id (each account made before users is a user of its own), {@code link
  * #<id> discord <your Discord user id>} gives it your Discord login, {@code group discord:<id> Owner --owner} makes you
  * the Owner if you are not, and {@code give <account> discord:<id>} gathers another account of yours under you. A refusal prints why and exits 1;
@@ -57,7 +62,7 @@ public final class UsersCli {
         for (int i = 2; i < args.length; i++) {
             String s = args[i];
             switch (s) {
-                case "--move", "--owner" -> opts.put(s, "");
+                case "--move", "--owner", "--last" -> opts.put(s, "");
                 case "--default-online-limit", "--accounts-need-login", "--create-burst", "--create-refill-seconds", "--hours" -> {
                     if (i + 1 >= args.length) {
                         err.println(s + " needs a value");
@@ -122,8 +127,15 @@ public final class UsersCli {
                     case "give" -> {
                         need(pos, 2);
                         long u = user(users, pos.get(1));
-                        users.give(pos.get(0), u);
+                        users.give(pos.get(0), u, opts.containsKey("--last"));
                         out.println("gave " + pos.get(0) + " to user #" + u + ": it logs in with their game password from now on");
+                    }
+                    case "delete-user" -> {
+                        need(pos, 1);
+                        long u = user(users, pos.get(0));
+                        users.delete(u);
+                        out.println("deleted user #" + u + " with their logins, website sessions and session tokens; staff rows show"
+                                + " them as deleted");
                     }
                     case "policy" -> {
                         need(pos, 0);
@@ -178,7 +190,8 @@ public final class UsersCli {
     private static long user(Users users, String ref) {
         Long u = users.resolve(ref);
         if (u == null) {
-            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user " + ref + " (#<id>, <provider>:<subject>, account:<name>, label:<label>)");
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no user " + ref
+                    + " (#<id>, handle:<handle>, <provider>:<subject>, account:<name>, label:<label>)");
         }
         return u;
     }
@@ -234,10 +247,12 @@ public final class UsersCli {
         err.println("UsersCli <config.properties> unlink <user> <provider>");
         err.println("UsersCli <config.properties> group <user> <group id or name> [--owner]");
         err.println("UsersCli <config.properties> online-limit <user> <characters, or default>");
-        err.println("UsersCli <config.properties> give <account> <user>");
+        err.println("UsersCli <config.properties> give <account> <user> [--last]");
+        err.println("UsersCli <config.properties> delete-user <user>");
         err.println("UsersCli <config.properties> policy [--default-online-limit <n>] [--accounts-need-login true|false]"
                 + " [--create-burst <n>] [--create-refill-seconds <n>]");
         err.println("UsersCli <config.properties> session <user> [--hours <1 to 24>]");
-        err.println("  a user: #<id>, <provider>:<subject> (discord:<Discord user id>), account:<name>, label:<label> or a bare name");
+        err.println("  a user: #<id>, handle:<handle>, <provider>:<subject> (discord:<Discord user id>), account:<name>, label:<label>"
+                + " or a bare name");
     }
 }

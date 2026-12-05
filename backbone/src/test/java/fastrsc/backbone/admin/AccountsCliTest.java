@@ -195,6 +195,40 @@ class AccountsCliTest {
         assertEquals(86_400_000L, Pg.one(url, "SELECT max(operator_until_ms - created_ms) FROM website_sessions"));
     }
 
+    /**
+     * {@code UsersCli give --last} and {@code delete-user}: an account moved from a signed-in user to another, the user it
+     * left deleted, each user named by handle, account or id.
+     */
+    @Test
+    void the_operator_moves_a_last_account_and_deletes_the_user_it_left() throws Exception {
+        String pw = dir.resolve("pw").toString();
+        assertEquals(0, run("create", "Beep", "--password-file", pw).code());
+        assertEquals(0, run("create", "Mine", "--password-file", pw).code());
+        long old = Pg.one(url, "SELECT user_id FROM accounts WHERE username = 'Beep'");
+        assertEquals(0, users("link", "account:Beep", "discord", "1001").code());
+        String mine = "handle:" + Pg.text(url, "SELECT u.handle FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = 'Mine'");
+        assertEquals(1, users("give", "Beep", mine).code(), "a signed-in user keeps their last account");
+        assertEquals(1, users("delete-user", "#" + old).code(), "a user owning an account is refused");
+        Ran gave = users("give", "Beep", mine, "--last");
+        assertEquals(0, gave.code(), gave.err());
+        Ran deleted = users("delete-user", "#" + old);
+        assertEquals(0, deleted.code(), deleted.err());
+        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM users WHERE id = " + old));
+        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM user_logins WHERE user_id = " + old));
+        assertEquals(1L, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE action = 'user_deleted' AND issuer = 'operator' AND user_id = " + old));
+        assertEquals(1, users("delete-user", "#" + old).code(), "no such user");
+    }
+
+    private Ran users(String... args) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        String[] all = new String[args.length + 1];
+        all[0] = config.toString();
+        System.arraycopy(args, 0, all, 1, args.length);
+        int code = UsersCli.run(all, new PrintStream(out, true, StandardCharsets.UTF_8), new PrintStream(err, true, StandardCharsets.UTF_8));
+        return new Ran(code, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
+    }
+
     @Test
     void a_name_only_an_admin_gives_takes_admin_only() throws Exception {
         String pw = dir.resolve("pw").toString();

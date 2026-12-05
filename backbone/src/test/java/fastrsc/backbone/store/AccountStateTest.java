@@ -150,18 +150,17 @@ class AccountStateTest {
     @Test
     void a_change_asked_again_after_its_commit_landed_writes_nothing_again() {
         a.create(Fixtures.registration("Dana", "pw")).join();
-        CacheKeys dictionary = new CacheKeys(deployment.db());
-        CharacterStore.AccountState first = deployment.db().tx(c -> AccountRows.change(c, rank("Dana", 3), 1, dictionary, m -> {}, null))
+        CharacterStore.AccountState first = deployment.db().tx(c -> AccountRows.change(c, rank("Dana", 3), 1, m -> {}, null))
                 .made().orElseThrow();
         b.changeAccount(rank("Dana", 5), null).join();
-        CharacterStore.AccountState again = deployment.db().tx(c -> AccountRows.change(c, rank("Dana", 3), 1, dictionary, m -> {},
+        CharacterStore.AccountState again = deployment.db().tx(c -> AccountRows.change(c, rank("Dana", 3), 1, m -> {},
                 first.version())).made().orElseThrow();
         assertEquals(5, again.rank(), "the later change stands");
         assertEquals(first.version() + 1, again.version(), "and nothing was written");
         assertEquals(5L, Pg.one(url, "SELECT u.rank FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Dana'"));
         assertEquals(2L, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE account_id = " + again.id()));
         // An attempt whose commit did not land: the version it would have written is not this world's.
-        CharacterStore.AccountState written = deployment.db().tx(c -> AccountRows.change(c, rank("Dana", 2), 1, dictionary, m -> {},
+        CharacterStore.AccountState written = deployment.db().tx(c -> AccountRows.change(c, rank("Dana", 2), 1, m -> {},
                 again.version() + 1)).made().orElseThrow();
         assertEquals(2, written.rank());
         assertEquals(again.version() + 1, written.version());
