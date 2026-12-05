@@ -17,7 +17,7 @@ R=$O/reports
 T=$(cd "$(dirname "$0")" && pwd)
 CLI=$FCOV/jacoco/jacococli.jar
 JAVA=$HOME/.asdf/installs/java/temurin-27.0.1+0/bin/java
-MODULES=(server world content-api content backbone)
+MODULES=(server net prelogin world content-api content backbone)
 mkdir -p "$R"
 cli() { nice -n 10 "$JAVA" -Xmx1g -jar "$CLI" "$@"; }
 shopt -s nullglob

@@ -59,7 +59,7 @@ DATA = os.environ.get("FASTRSC_DATA", os.path.expanduser("~/projects/openrsc/fas
 UNION = os.path.join(HOME, "projects/openrsc/fastrsc-corpus/11159a03b-5e5c7a8b1-explorer8/coverage")
 LEGACY = os.path.join(DATA, "scratch/explorer235/cov/out/after-ref/core.xml")
 JAVAP = os.path.join(HOME, ".asdf/installs/java/temurin-27.0.1+0/bin/javap")
-MODULES = ["content-api", "server", "content", "world", "backbone"]
+MODULES = ["content-api", "server", "net", "prelogin", "content", "world", "backbone"]
 TIERS = ["proof", "replays", "diff", "tests"]
 CONTENT = "fastrsc/content/plugins/"
 FACADE = ("fastrsc/content/api/", "fastrsc/content/runtime/", "fastrsc/server/", "fastrsc/world/")
@@ -540,7 +540,7 @@ def main():
             f, ms = read_report(os.path.join(run, "reports", t, m + ".xml"))
             if f is not None:
                 reps[t][m] = f
-            if t == "proof":
+            if t == "proof" and ms is not None:
                 methods.update(ms)
     proof = reps["proof"]
 

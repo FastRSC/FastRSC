@@ -3,8 +3,9 @@
 
 Sets two rrec verify reports side by side, recording by recording: each result line without its time, and each
 divergence report's text, with the paths under /home/builder read as this machine's, a recording's path from its
-`fastrsc-corpus/` on (a builder's, this machine's and a gh-replays clone's are one recording), and the server log directories
-and the target jar's sha256 (two trees' jars differ by design) left out. Prints every recording whose line or report
+`fastrsc-corpus/` on (a builder's, this machine's and a gh-replays clone's are one recording), and the server log directories,
+the target jar's sha256 (two trees' jars differ by design) and the note that the world feed was on (a coverage run's
+option, not the recording's) left out. Prints every recording whose line or report
 differs, and a summary. With --all, a recording in one report and not the other is a difference; without it, only the
 recordings both hold are compared (a quick-tier run against a full one). Exits 0 when nothing differs.
 """
@@ -12,6 +13,7 @@ import os
 import re
 import sys
 
+FEED_NOTE = re.compile(r'^\s*note\s+the world feed on\b')
 RESULT = re.compile(r'^(CLEAN|DIVERGED|FAILED|REFUSED|ERROR|STOPPED)\s+(/\S.*?\.rrec(?:\.zst)?)\s+(.*?)\s*\(\d+ ms\)\s*$')
 
 
@@ -30,6 +32,8 @@ def read(path):
     current = None
     for line in open(path, errors='replace'):
         line = norm(line.rstrip('\n'))
+        if FEED_NOTE.match(line):
+            continue
         m = RESULT.match(line)
         if m:
             current = m.group(2)

@@ -25,7 +25,7 @@ export JAVA_HOME=$HOME/.asdf/installs/java/temurin-27.0.1+0
 gate() { until [ "$(cat /sys/fs/cgroup/memory.current)" -lt 21474836480 ]; do sleep 30; done; }
 [ -f "$O/commit.txt" ] || { echo "no build at $O: run run.sh"; exit 2; }
 cd "$W" || exit 2
-git diff --quiet "$(head -1 "$O/commit.txt")" -- server world content-api content backbone \
+git diff --quiet "$(head -1 "$O/commit.txt")" -- server net prelogin world content-api content backbone \
   || { echo "$W's modules differ from the commit $O was built at"; exit 2; }
 mkdir -p "$O/tests"
 E=$W/build/reports/fcov

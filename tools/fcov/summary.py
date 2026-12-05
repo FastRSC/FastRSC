@@ -6,7 +6,7 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-MODULES = ["content-api", "server", "content", "world", "backbone"]
+MODULES = ["content-api", "server", "net", "prelogin", "content", "world", "backbone"]
 TIERS = ["proof", "replays", "diff", "tests"]
 
 

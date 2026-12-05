@@ -15,7 +15,7 @@ W=$1; N=$2; shift 2
 FCOV=${FCOV:-$(readlink -f "${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}")/scratch/fcov}
 T=$(cd "$(dirname "$0")" && pwd)
 cd "$W" || exit 2
-[ -z "$(git status --porcelain --untracked-files=no -- server world content-api content backbone)" ] ||
+[ -z "$(git status --porcelain --untracked-files=no -- server net prelogin world content-api content backbone)" ] ||
   { echo "$W's modules have uncommitted changes: only HEAD is replayed"; exit 2; }
 mkdir -p "$FCOV/$N"
 "$T/../replays/gh-replays" run --branch HEAD --coverage --no-authentic --out "$FCOV/$N" "$@"

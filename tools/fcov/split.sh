@@ -11,7 +11,7 @@ W=$(cd "$1" && pwd) || exit 2
 O=$(mkdir -p "$2" && cd "$2" && pwd) || exit 2
 COMMIT=$3
 T=$(cd "$(dirname "$0")" && pwd)
-MODULES=(server world content-api content backbone)
+MODULES=(server net prelogin world content-api content backbone)
 : "${JAVA_HOME:?}"
 JAR=$W/server/build/libs/fastrsc-server.jar
 [ -f "$JAR" ] || { echo "no jar at $JAR"; exit 2; }
