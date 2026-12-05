@@ -16,6 +16,11 @@
 # peak memory and load. Nothing derived from the branch or the private inputs goes into a cache, which a fork's pull
 # request can restore: the caches restored here are saved by ci.yml from the public tree (its dependencies, compiled
 # build scripts and build cache). Never `set -x` in a step here.
+#
+# A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
+# failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
+# so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
+# results), or a shard that never ends, fails the run.
 name: Checks
 run-name: >-
   Checks ${{ inputs.source }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
@@ -222,4 +227,5 @@ jobs:
           line+=", peak load $(cat "$RUNNER_TEMP/peak-load" 2>/dev/null || echo '?')"
           [ -d "$TREE" ] && line+="; $(python3 -I tools/checks/checks.py counts "$TREE")"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$rc" = 0 ]
+          # Gradle's own exit status is the results' to tell: only a Gradle that never ran fails the shard.
+          [ "$rc" != none ]

@@ -43,8 +43,9 @@
 #       report as one (compare-verdicts.py reads it); corpora.tsv, each corpus's counts; moved.list and not-clean.list
 #       (rerun's); phases.tsv with --phases; a lab branch's build.log and authentic.log; and a coverage run's runs/,
 #       classes/, src/, commit.txt, confs.json and split.log. Prints the run's verdicts: the counts, then what moved
-#       from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved. A
-#       run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
+#       from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved,
+#       when the authentic tests failed (authentic.rc), or when the run failed, which a dispatched run does only when its
+#       machinery did (replays.yml), never for a verdict. A run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
 #       it: the CLEAN recordings, valid at the jar; those diverging at INIT, by corpus; those diverging later, each with
 #       its first finding; the rest.
 #   gh-replays list [N]
@@ -161,9 +162,13 @@ fetch() {
     age -d -i "$KEY" -o "$out/$(basename "${f%.age}")" "$f"
     [[ $f == */shard-*.log.age ]] && shards=$((shards + 1))
   done < <(find "$enc" -name '*.log.age' -print0)
-  title=$(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle)
-  echo "run $run: $(gh run view "$run" -R "$REPO" --json conclusion,headSha,event,displayTitle \
-    --jq '"\(.displayTitle): \(.event), \(.conclusion), at \(.headSha[0:12])"')"
+  local said conclusion event jobs authentic line
+  said=$(gh run view "$run" -R "$REPO" --json conclusion,headSha,event,displayTitle,jobs --jq '[.conclusion, .event,
+    ([.jobs[] | select(.name | startswith("Replays "))] | length | tostring),
+    ([.jobs[] | select((.name | startswith("Authentic")) and .conclusion != "skipped")] | length | tostring),
+    .displayTitle, "\(.displayTitle): \(.event), \(.conclusion), at \(.headSha[0:12])"] | join("\t")')
+  IFS=$'\t' read -r conclusion event jobs authentic title line <<< "$said"
+  echo "run $run: $line"
   [ -f "$out/authentic.log" ] && echo "the lab branch's authentic tests: $out/authentic.log"
   if [ "$shards" = 0 ]; then
     if [ -f "$out/build.log" ]; then
@@ -181,6 +186,26 @@ fetch() {
   python3 "$here/gh-shard.py" combine "$out" "$out" "${reference[@]}" || rc=$?
   if [[ " $title " == *" coverage "* ]]; then
     coverage "$enc" "$out" "$shards" || rc=1
+  fi
+  if [ "$shards" != "$jobs" ]; then
+    echo "gh-replays: the logs of $shards of the $jobs shards came back"
+    rc=1
+  fi
+  # A dispatched run fails only when its machinery did (replays.yml): moved verdicts and failed authentic tests are
+  # the artifacts' to tell.
+  if [ "$authentic" != 0 ]; then
+    local arc
+    arc=$(cat "$enc/replays-authentic/authentic.rc" 2>/dev/null || echo none)
+    case $arc in
+      0) echo "the authentic tests passed" ;;
+      none) echo "gh-replays: the authentic tests wrote no exit status"; rc=1 ;;
+      *) echo "gh-replays: the authentic tests failed, Gradle exit $arc (${out}/authentic.log, else the run's log)"
+         rc=1 ;;
+    esac
+  fi
+  if [ "$conclusion" != success ] && [ "$event" != schedule ]; then
+    echo "gh-replays: run $run $conclusion: a step outside the verdicts and tests failed (GitHub's log names it)"
+    rc=1
   fi
   return $rc
 }

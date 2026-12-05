@@ -27,6 +27,12 @@
 # With `coverage`, each shard replays under JaCoCo's agent in passes (tools/replays/gh-shard.sh), and its .exec files,
 # and the build's classes split by module, its sources and the live confs' settings (tools/fcov/split.sh), go through
 # age into the artifacts as the logs do: tools/fcov reads them once gh-replays fetch has decrypted them.
+#
+# A dispatched run succeeds when its machinery did: verdicts that moved from the expected ones, and failed authentic
+# tests, are in its artifacts (authentic.rc, the tests' Gradle exit status), which gh-replays fetch reads and exits 1
+# on, so that GitHub mails no one for them. A step that fails otherwise (a clone, a decryption, the build, a shard that
+# wrote no verdicts) fails the run. The nightly fails on moved verdicts and failed authentic tests too: its mail is
+# the point.
 name: Replays
 run-name: >-
   Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && format(' {0}', inputs.files) || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
@@ -343,7 +349,7 @@ jobs:
             exit 1
           fi
           { echo "### Shard $SHARD (of $SHARDS)"; echo; cat "$WORK/summary.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$(cat "$WORK/status")" = same ]
+          [ "$(cat "$WORK/status")" = same ] || [ "$GITHUB_EVENT_NAME" != schedule ]
 
   authentic:
     name: Authentic behaviour (rscplus archives)
@@ -433,19 +439,22 @@ jobs:
               -Pserver.referenceJar="${REFERENCE_JAR:?}" -Preplays.root="${ARCHIVES:?}" 2>&1 \
               | python3 -I "$RUNNER_TEMP/redact-names.py" "$ARCHIVES"
           }
-          if [ -z "$SOURCE" ]; then
-            tests
-            exit
-          fi
-          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
           mkdir -p "$RUNNER_TEMP/out"
           rc=0
-          tests | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/authentic.log.age" || rc=$?
-          python3 -I "$RUNNER_TEMP/replays/gh-shard.py" junit tools/authentic-replays/build/test-results/test \
-            server/build/test-results/differentialTest | tee -a "$GITHUB_STEP_SUMMARY"
-          exit $rc
+          if [ -z "$SOURCE" ]; then
+            tests || rc=$?
+          else
+            [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+            tests | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/authentic.log.age" || rc=$?
+            python3 -I "$RUNNER_TEMP/replays/gh-shard.py" junit tools/authentic-replays/build/test-results/test \
+              server/build/test-results/differentialTest | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "$rc" > "$RUNNER_TEMP/out/authentic.rc"
+          [ "$rc" = 0 ] || echo "the authentic tests: Gradle exit $rc"
+          [ "$rc" = 0 ] || [ "$GITHUB_EVENT_NAME" != schedule ]
+      # The tests' exit status (authentic.rc) and a lab branch's encrypted log.
       - name: Encrypted log
-        if: ${{ always() && inputs.source }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: replays-authentic

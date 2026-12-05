@@ -24,7 +24,10 @@ waits for the run, and then:
   file asked for with `--fetch` at its path;
 - prints each test task's counts across the shards, each failed test with the first line of its failure, and each shard
   whose Gradle failed;
-- exits 1 on any of them.
+- exits 1 on any of them, and when the run itself failed.
+
+The run on GitHub fails only when its machinery did (the tree, the inputs, the JDK, a shard that wrote no results), so
+that GitHub mails no one for a failed test: a failed build or test is in the encrypted results, which `gh-check` reads.
 
 Each shard's whole Gradle log, HTML reports, `--profile` report and deal (`plan.txt`) are in
 `$FASTRSC_DATA/gh-check/<run>/shard-<n>/`. `gh-check fetch [RUN]` fetches a run again, `gh-check list` lists the last

@@ -24,7 +24,7 @@
 #       gradle.log (the inputs it fetched first), plan.txt, the deal. Then, unless --no-checkout, it puts the JUnit
 #       reports into this checkout's build/test-results directories (removing the ones there first) and the fetched
 #       files at their paths. Prints each test task's counts, each failed test, and each shard whose Gradle failed;
-#       exits 1 on any.
+#       exits 1 on any, and when the run failed: it fails only when its machinery did (checks.yml), never for a test.
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
@@ -129,16 +129,21 @@ fetch() {
     mkdir -p "$out/$n"
     age -d -i "$KEY" "$f" | zstd -q -d | tar -xf - -C "$out/$n" || die "$(basename "$f") does not decrypt and unpack"
   done < <(find "$enc" -name 'shard-*.tar.zst.age' -print0)
-  echo "run $run: $(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url \
-    --jq '"\(.displayTitle): \(.conclusion), \(.url)"')"
-  local shards
-  shards=$(gh run view "$run" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | startswith("Shard "))] | length')
-  local got
+  local said conclusion shards line got rc=0
+  said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url,jobs --jq '[.conclusion,
+    ([.jobs[] | select(.name | startswith("Shard "))] | length | tostring),
+    "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
+  IFS=$'\t' read -r conclusion shards line <<< "$said"
+  echo "run $run: $line"
   got=$(find "$out" -mindepth 1 -maxdepth 1 -name 'shard-*' | wc -l)
-  local rc=0
   python3 -I "$here/checks.py" report "$out" || rc=1
   if [ "$got" != "$shards" ]; then
     echo "$TOOL: the results of $got of the $shards shards came back"
+    rc=1
+  fi
+  # The run fails only when its machinery did (checks.yml): failed tests and builds are the results' to tell.
+  if [ "$conclusion" != success ]; then
+    echo "$TOOL: run $run $conclusion: a step outside the build and its tests failed (GitHub's log names it)"
     rc=1
   fi
   if [ "$checkout" = 1 ] && top=$(git rev-parse --show-toplevel 2>/dev/null); then
