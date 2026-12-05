@@ -45,7 +45,7 @@ public class MagicInstructor implements TalkNpcTrigger {
 		} else if(player.getCache().hasKey("tutorial")
 			&& (player.getCache().getInt("tutorial") == 76 || player.getCache().getInt("tutorial") == 77)) {
 			// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 8 tiles, as the
-			// recordings show; upstream's takes the last in view order within 9 (`MagicInstructor.java:46`).
+			// recordings show.
 			Npc chicken = lowestnearvisnpc(script, player, NpcId.CHICKEN.id(), 8);
 			if (chicken == null) {
 				// if no chicken around invokes one, see: https://youtu.be/EIOVbx6usE0?t=1095
@@ -80,8 +80,7 @@ public class MagicInstructor implements TalkNpcTrigger {
 					"As you get a higher magic level",
 					"You will be able to cast all sorts of interesting spells",
 					"Now go through the next door");
-			// A deliberate deviation (design §2, U76): no stage, which only a fixture leaves, is not advanced; upstream's
-			// read throws (MagicInstructor.java:80).
+			// A deliberate deviation (design §2, U76): no stage, which only a fixture leaves, is not advanced.
 			if (player.getCache().hasKey("tutorial") && player.getCache().getInt("tutorial") < 80)
 				player.getCache().set("tutorial", 80);
 		}

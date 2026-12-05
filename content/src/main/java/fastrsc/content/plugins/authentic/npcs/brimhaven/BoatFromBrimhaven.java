@@ -77,7 +77,7 @@ public class BoatFromBrimhaven implements TalkNpcTrigger, OpLocTrigger {
 					return;
 				}
 				// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 8 tiles, as the
-				// recordings show; upstream's takes the last in view order within 4 (`BoatFromBrimhaven.java:78`).
+				// recordings show.
 				Npc official = lowestnearvisnpc(script, player, NpcId.CUSTOMS_OFFICIAL.id(), 8);
 				if (official != null) {
 					talkToCustoms(script, player, official);

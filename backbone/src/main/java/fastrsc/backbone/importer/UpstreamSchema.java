@@ -268,7 +268,50 @@ public final class UpstreamSchema implements AutoCloseable {
                 string(p, "login_ip", "0.0.0.0"), string(p, "banned", "0"), string(p, "muted", "0"), integer(p, "offences", 0),
                 integer(p, "kills", 0), integer(p, "deaths", 0), integer(p, "npc_kills", 0), integer(p, "quest_points", 0), skills,
                 inventory, equipped, bank, cache, quests, kills, friends, ignores, ironMan, former, auctions, expired, bankPresets,
-                leftovers);
+                leftovers, security(id));
+    }
+
+    /**
+     * The account's recovery questions, their pending change, contact details, recovery attempts and security change
+     * rows, as upstream's server reads them (MySqlGameDatabase.java:1050-1085, :1145-1169): every column as stored, the
+     * answers and the passwords before still hashed. {@code players.lastRecoveryTryId}, which nothing reads, is not.
+     */
+    private UpstreamAccount.Security security(long id) throws SQLException {
+        UpstreamAccount.Recovery recovery = null;
+        UpstreamAccount.Recovery pending = null;
+        for (String t : List.of("player_recovery", "player_change_recovery")) {
+            for (Map<String, Object> r : rows(t, "`playerID` = ?", "`playerID`", id)) {
+                List<String> q = new ArrayList<>();
+                List<String> a = new ArrayList<>();
+                for (int k = 1; k <= 5; k++) {
+                    q.add(string(r, "question" + k, ""));
+                    a.add(string(r, "answer" + k, ""));
+                }
+                boolean change = t.equals("player_change_recovery");
+                UpstreamAccount.Recovery made = new UpstreamAccount.Recovery(q, a, number(r, "date_set"), string(r, "ip_set", "0.0.0.0"),
+                        change ? null : (String) r.get("previous_pass"), change ? null : (String) r.get("earlier_pass"));
+                if (change) {
+                    pending = made;
+                } else {
+                    recovery = made;
+                }
+            }
+        }
+        UpstreamAccount.ContactDetails contact = null;
+        for (Map<String, Object> r : rows("player_contact_details", "`playerID` = ?", "`playerID`", id)) {
+            contact = new UpstreamAccount.ContactDetails(string(r, "fullname", ""), string(r, "zipcode", ""), string(r, "country", ""),
+                    (String) r.get("email"), number(r, "date_modified"), string(r, "ip", "0.0.0.0"));
+        }
+        List<UpstreamAccount.RecoveryAttempt> attempts = new ArrayList<>();
+        for (Map<String, Object> r : rows("recovery_attempts", "`playerID` = ?", "`dbid`", id)) {
+            attempts.add(new UpstreamAccount.RecoveryAttempt(string(r, "username", ""), number(r, "time"), string(r, "ip", "0.0.0.0")));
+        }
+        List<UpstreamAccount.SecurityChange> changes = new ArrayList<>();
+        for (Map<String, Object> r : rows("player_security_changes", "`playerID` = ?", "`id`", id)) {
+            changes.add(new UpstreamAccount.SecurityChange(string(r, "eventalias", ""), number(r, "date"), string(r, "ip", "0.0.0.0"),
+                    string(r, "message", "")));
+        }
+        return new UpstreamAccount.Security(recovery, pending, contact, attempts, changes);
     }
 
     /** A skill a table has no row for. */

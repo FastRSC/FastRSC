@@ -260,9 +260,8 @@ public final class ViewUpdater {
                             || ((f & TELEPORTING) != 0 && (f & IN_COMBAT) == 0)) {
                         continue;
                     }
-                    // A deliberate deviation (design §2, U45): upstream adds and only then tests 255
-                    // (GameStateUpdater.java:445-447), so a full view takes a 256th player and its 8-bit count wraps. Here
-                    // the view holds at most the client's own count, 251 for an authentic client as Jagex's server held it.
+                    // A deliberate deviation (design §2, U45): the view holds at most the client's own count, 251 for an
+                    // authentic client as Jagex's server held it.
                     if (v.players.size() >= p.profile.maxPlayersInView()) {
                         break adding;
                     }
@@ -430,8 +429,8 @@ public final class ViewUpdater {
      * (:335-339, :363-367) never comes: the view never holds its own player.
      *
      * <p>One dropped but not cleared and shown anew in the same pass keeps its known appearance, a
-     * deliberate deviation (design §2, U81): upstream forgets it with the drop (:328), so the appearance of a player who moves is sent again
-     * every tick. The 38 client keeps such a player by its index (mudclient38-deob mudclient.java:2042-2064).
+     * deliberate deviation (design §2, U81), so the appearance of a player who moves is not sent again every tick. The 38
+     * client keeps such a player by its index (mudclient38-deob mudclient.java:2042-2064).
      */
     private void updatePlayersRetro(Player p, ViewGenerator g) {
         Outbox o = p.out;
@@ -467,8 +466,7 @@ public final class ViewUpdater {
                             || invisibleTo(other, p) || (other.teleporting && !other.inCombat())) {
                         continue;
                     }
-                    // The cap tested before the add, as in updatePlayers, a deliberate deviation (design §2, U45); upstream
-                    // adds and then tests 255 (:374-376).
+                    // The cap tested before the add, as in updatePlayers, a deliberate deviation (design §2, U45).
                     if (v.players.size() >= p.profile.maxPlayersInView()) {
                         break adding;
                     }
@@ -557,8 +555,8 @@ public final class ViewUpdater {
     private long[] appearanceWas = new long[16];
 
     /**
-     * {@code updatePlayerAppearances} (GameStateUpdater.java:580-670), and the appearances the client's buffer had no
-     * room for, a deliberate deviation (design §2, U101): upstream sends every one at once. Each one left out stays not
+     * {@code updatePlayerAppearances} (GameStateUpdater.java:580-670), but for the appearances the client's buffer has no
+     * room for, a deliberate deviation (design §2, U101). Each one left out stays not
      * sent, its entry knowing the appearance it knew before, and goes first in the next update, after the viewer's own,
      * in its order; one that has left the view meanwhile is forgotten. The viewer's own, and the first of a player with
      * a chat line or a bubble this tick, are never left out ({@code PlayerUpdates.pinned}).
@@ -830,8 +828,7 @@ public final class ViewUpdater {
             // A fighting NPC is sent anew every tick: its sprite past 7 fits no movement update (GameStateUpdater.java:218-223).
             if (!withinAuthenticRange(n, p) || !mobInRange(p.x, p.y, n.x, n.y) || n.removed || n.teleporting || n.inCombat()
                     || n.respawning) {
-                // Upstream removes an invisible one a second time here, which throws and logs the viewer out
-                // (GameStateUpdater.java:224, :88-91); it is removed once, a deliberate deviation (design §2, U19).
+                // An invisible one is removed once, a deliberate deviation (design §2, U19).
                 if (!invisible) {
                     local.remove(i);
                     g.removed(o);
@@ -936,10 +933,9 @@ public final class ViewUpdater {
      * fights the viewer (:156-161), in a packet before the positions (:283-285); a fighting one is shown anew by the
      * adding loop, which passes over a teleporting NPC that is not fighting (:176-178).
      *
-     * <p>Two deliberate deviations (design §2, U53, U82). An NPC is named by its index modulo the client's, as its chat and its
-     * damage are (:513, :527; U53): upstream packs the index as it is into the position's ten bits and clears by it (:159, :167,
-     * :187), so past 1,023 the client is told of another NPC. And an NPC invisible to the viewer leaves the view and is
-     * not shown, as in the modern loop (:211, U82); upstream's retro loops never ask.
+     * <p>Two deliberate deviations (design §2, U53, U82). An NPC is named by its index modulo the client's, as its chat and
+     * its damage are (:513, :527; U53). And an NPC invisible to the viewer leaves the view and is not shown, as in the
+     * modern loop (:211, U82).
      */
     private void updateNpcsRetro(Player p, ViewGenerator g) {
         PlayerView v = p.view;

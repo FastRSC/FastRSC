@@ -44,12 +44,12 @@ class SignInGateTest {
     private void start() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
-        Files.writeString(dir.resolve("web.txt"), "1 ws://127.0.0.1:9/\n");
         List<String> settings = new ArrayList<>();
-        settings.addAll(List.of("map.play_client = client", "map.play_addresses = web.txt"));
+        settings.addAll(List.of("map.play_client = client", "map.link_origin = ws://127.0.0.1:9"));
         f = new WebFixture(dir, settings.toArray(String[]::new));
         provider = f.provider;
         f.start();
+        f.linked(1, "radium", "radium-1");
     }
 
     private static String location(HttpResponse<?> r) {

@@ -319,6 +319,16 @@ final class WebFixture implements AutoCloseable {
         }
     }
 
+    /**
+     * World {@code number} of {@code realm} served by the JVM endpoint {@code name}, as its boot publishes it ({@code
+     * fastrsc_websocket_name}): its row made down if it has none.
+     */
+    void linked(int number, String realm, String name) throws Exception {
+        query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT " + number + ", id, '"
+                + number + "', 0, false, now(), now(), '" + name + "' FROM realms WHERE name = '" + realm + "'"
+                + " ON CONFLICT (number) DO UPDATE SET link = excluded.link RETURNING number");
+    }
+
     /** The rows of {@code sql}, each its columns joined by spaces, read straight from the database. */
     List<String> query(String sql) throws Exception {
         List<String> out = new ArrayList<>();

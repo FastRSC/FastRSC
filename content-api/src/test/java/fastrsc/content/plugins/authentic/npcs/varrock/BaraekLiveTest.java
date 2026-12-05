@@ -13,11 +13,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Baraek's options are counted as shown, so each reaches the dialogue its text names, as every state the recordings
- * show does. Upstream counts the options skipped from the first shown (Baraek.java:38-41), so with the Phoenix Gang
- * question shown and only a grey wolf fur held, the quest option and the wolf fur option both reach the fur purchase.
- * The quest option has no full stop whenever a fur option is shown, as Jagex's; upstream drops it only for the grey
- * wolf fur (Baraek.java:43-44). A deliberate deviation (design §2, U185). On a live Uranium world, a members world,
- * over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * show does, with the Phoenix Gang question shown and only a grey wolf fur held too. The quest option has no full stop
+ * whenever a fur option is shown, as Jagex's. A deliberate deviation (design §2, U185). On a live Uranium world, a
+ * members world, over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class BaraekLiveTest {
 

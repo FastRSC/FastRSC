@@ -193,9 +193,8 @@ class StaffAcrossWorldsLiveTest {
 
     /**
      * A super moderator on world One and three administrators, one beside it, one on world Two, one offline: each ban,
-     * mute, IP ban and IP mute naming one of them is refused before anything is written, where upstream refuses only the
-     * one its world holds (Moderator.java:1241-1245, PlayerModerator.java:408-411, SuperModerator.java:555-558,
-     * :657-660), a deliberate deviation (design §2, U165). A player's ban and mute after them go through.
+     * mute, IP ban and IP mute naming one of them is refused before anything is written,
+     * a deliberate deviation (design §2, U165). A player's ban and mute after them go through.
      */
     @Test
     void aStaffMemberOfEqualOrGreaterRankIsRefusedOnlineHereElsewhereOrOffline(@TempDir Path dir) throws Exception {

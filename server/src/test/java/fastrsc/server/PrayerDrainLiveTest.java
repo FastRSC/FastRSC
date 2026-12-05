@@ -12,8 +12,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A prayer put on after login drains from the tick its packet is handled, on a count that starts at 0, a
  * deliberate deviation (design §2, U200): at rate 60 and bonus 1 the first point goes five ticks after that tick
- * (six ticks of 60 pass 310), as in Jagex's recordings, where upstream's 24 120ths a tick take it four ticks after
- * (PrayerDrainEvent.java:41). On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * (six ticks of 60 pass 310), as in Jagex's recordings. On a live Uranium world over sockets; needs
+ * {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class PrayerDrainLiveTest {

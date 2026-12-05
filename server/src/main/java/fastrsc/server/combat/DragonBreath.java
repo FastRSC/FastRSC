@@ -32,9 +32,7 @@ final class DragonBreath {
 
     /**
      * {@code executeScript} (DragonFireBreath.java:18-102). Its tests of a victim that is Elvarg or the King Black Dragon
-     * read only an NPC victim's id; a player victim is neither, a deliberate deviation (design §2, U174): upstream reads
-     * {@code victim.getID()} (:30, :73-76), a player's database id (Player.java:3610-3612), so the account of id 477,
-     * behind the shield, takes a share of its hits by the dragon's id in place of the draw, from any dragon.
+     * read only an NPC victim's id; a player victim is neither, a deliberate deviation (design §2, U174).
      */
     static void breathe(Combat c, Mob attacker, Mob victim, Npc dragon) {
         Player player = attacker instanceof Player a ? a : (Player) victim;

@@ -111,8 +111,7 @@ final class Points {
         }
         experience.setExperience(p, stat, p.xp[stat] - points);
         experience.setExperience(p, SkillTable.HITS, p.xp[SkillTable.HITS] - points / 3);
-        // A deliberate deviation (design §2, U100): upstream's setSkill(HITS, 10, 4616) sets the current level and the
-        // experience, the maximum left below 10 (InterfaceOptionHandler.java:754-756, Skills.java:100-104).
+        // A deliberate deviation (design §2, U100): a hits maximum below 10 is set back to 10 by its experience, 4616.
         if (p.maxLevel[SkillTable.HITS] < 10) {
             experience.setExperience(p, SkillTable.HITS, 4616);
         }

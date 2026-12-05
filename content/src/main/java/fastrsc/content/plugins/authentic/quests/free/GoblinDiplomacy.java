@@ -61,7 +61,7 @@ public class GoblinDiplomacy implements QuestInterface, TalkNpcTrigger {
 			326, 449);
 		if (n.getID() == NpcId.GENERAL_WARTFACE.id() || n.getID() == NpcId.GENERAL_BENTNOZE.id()) {
 			// a deliberate deviation (design §2, U221): Wartface leads whichever general is clicked, as the recordings
-			// show; upstream lets the clicked general lead (GoblinDiplomacy.java:61-165, :205-211).
+			// show.
 			final Npc wartface = n.getID() == NpcId.GENERAL_WARTFACE.id() ? n : otherGoblin;
 			final Npc bentnoze = n.getID() == NpcId.GENERAL_WARTFACE.id() ? otherGoblin : n;
 			if (player.getQuestStage(this) == 0) {

@@ -122,31 +122,6 @@ class BootTest {
         assertTrue(b.notes().stream().anyMatch(n -> n.contains("not covered")), b.notes().toString());
     }
 
-    /**
-     * A recording of a reference commit boots fastrsc with {@code account_recovery} as that reference recovers: false
-     * for one carrying the lockstep no-recovery patch, true for any other; set whatever the default, unhashed, and not
-     * over an override META recorded. A recording of no reference commit gets none.
-     */
-    @Test
-    void aReplayStartsWithAccountRecoveryAsItsReferenceRecovers() throws IOException {
-        Path root = dataRoot(CONNECTIONS);
-        ObjectNode patched = meta(BASE).json().deepCopy();
-        patched.putObject("reference").put("git", "d66c9ff28cde77183a515ad7b2adaa3fedd9056c");
-        Boot off = Boot.plan(Meta.parse(patched.toString()), root, dir.resolve("off"), true, AMSTERDAM);
-        assertEquals("false", off.started().get("account_recovery"));
-        assertFalse(off.overrides().containsKey("account_recovery"), "not hashed");
-        assertTrue(off.covered());
-        ObjectNode upstream = meta(BASE).json().deepCopy();
-        upstream.putObject("reference").put("git", "b62470c935c6b81cbc29c6248a42463ac88f528a");
-        assertEquals("true", Boot.plan(Meta.parse(upstream.toString()), root, dir.resolve("on"), true, AMSTERDAM).started()
-                .get("account_recovery"));
-        ObjectNode deployment = meta(BASE).json().deepCopy();
-        deployment.putObject("reference").put("git", "fastrsc-deployment");
-        assertNull(Boot.plan(Meta.parse(deployment.toString()), root, dir.resolve("own"), true, AMSTERDAM).started()
-                .get("account_recovery"));
-        assertNull(Boot.plan(meta(BASE), root, dir.resolve("none"), true, AMSTERDAM).started().get("account_recovery"));
-    }
-
     @Test
     void aReplayStartsWithTheOnlineMonitorOffAndItsConfStillCovered() throws IOException {
         Boot b = Boot.plan(meta(BASE), dataRoot(CONNECTIONS), dir.resolve("confs"), true, AMSTERDAM);

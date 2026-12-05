@@ -240,7 +240,7 @@ public final class NpcAi {
             case COMBAT -> handleCombat(n);
             case TACKLE -> handleTackle(n);
             case RETREAT, TACKLE_RETREAT -> {
-                // A retreat waiting on a mob ends as a finished one would (NpcBehavior.java:78): the recordings' retreaters
+                // A retreat waiting on a mob ends as a finished one would: the recordings' retreaters
                 // held behind an NPC walk again from about the time a finished retreat ends,
                 // a deliberate deviation (design §2, U230).
                 if ((n.finishedPath() || n.held) && timerDone(n.combatTimer, 15 * tickFactor)) {
@@ -272,9 +272,9 @@ public final class NpcAi {
                     if (!p.withinRange(n, aggroRadius(n))) {
                         continue;
                     }
-                    // Upstream's scan takes a player in range on every turn (NpcBehavior.java:105-131); Jagex's UndeadOnes
-                    // and Rowdy Guards hunt one only on the turn it becomes one they may hunt within their range, by coming
-                    // near or by its fight's end, as the recordings show, a deliberate deviation (design §2, U231).
+                    // Jagex's UndeadOnes and Rowdy Guards hunt a player only on the turn it becomes one they may hunt
+                    // within their range, by coming near or by its fight's end, as the recordings show,
+                    // a deliberate deviation (design §2, U231).
                     if (huntsOnEntry(n) && inHuntRangeBefore(n, p)) {
                         continue;
                     }
@@ -291,8 +291,7 @@ public final class NpcAi {
                         setChasing(n, p);
                         n.huntTarget = huntsOnEntry(n) ? p : null;
                         handleAggro(n);
-                        // Upstream sends a Rowdy Guard's line at the hunt's start (Rowdy.java:12-35), one with its catch at
-                        // aggro_range 1; Jagex's guard sent it at the catch, 1 to 2 tiles out, as the recordings show,
+                        // Jagex's Rowdy Guard sent its line at the catch, 1 to 2 tiles out, as the recordings show,
                         // a deliberate deviation (design §2, U231).
                         if (n.id != ROWDY_GUARD) {
                             // new AggroEvent(...): its constructor runs the aggro scripts; it is never added (AggroEvent.java:13-19).
@@ -319,12 +318,12 @@ public final class NpcAi {
                 return;
             }
         }
-        // Upstream rolls a coin each time its own five-tick timer comes due (NpcBehavior.java:158-163); Jagex's NPCs start a
-        // walk on any idle tick, at a chance of 1 in 8 per 640 ms, as the recordings show, a deliberate deviation (design §2, U193).
+        // Jagex's NPCs start a walk on any idle tick, at a chance of 1 in 8 per 640 ms, as the recordings show,
+        // a deliberate deviation (design §2, U193).
         // The roll no longer re-arms lastMovement, so only a chase (handleAggro) holds the next walk off for five ticks, and
         // not an UndeadOne's or a Rowdy Guard's own hunt (U231).
-        // Upstream rolls only once the path is done (NpcBehavior.java:158); Jagex's NPCs roll on through an idle walk, a
-        // walk the roll starts replacing the one under way, as the recordings show, a deliberate deviation (design §2, U193).
+        // Jagex's NPCs roll on through an idle walk, a walk the roll starts replacing the one under way, as the
+        // recordings show, a deliberate deviation (design §2, U193).
         // A walk that does not hold (a chase's, a plugin's, or any walk of an NPC a plugin spawned) still ends first.
         // Jagex's NPCs waiting on a mob roll too, a walk they start replacing the one held unless it would wait on a mob
         // too, a deliberate deviation (design §2, U230).
@@ -332,10 +331,9 @@ public final class NpcAi {
             boolean start = startStream(n).nextInt(WANDER_ODDS * tickFactor) == 0;
             if (!n.busy && start && !n.removed && !n.respawning) {
                 Stream roam = roamStream(n);
-                // Npc.walkablePoint (Npc.java:1122-1133) draws within 8 of where the NPC stands; Jagex's NPCs on their 2001
-                // square, or their type's fitted one, drew over the whole of it, a walk from rest running past 8 as often
-                // as to 8 where upstream's never does, as the recordings show,
-                // a deliberate deviation (design §2, U241, U247, U250).
+                // Jagex's NPCs on their 2001 square, or their type's fitted one, drew over the whole of it, a walk from
+                // rest running past 8 as often as to 8, as the recordings show, the others within 8 of where they stand
+                // ({@code Npc.walkablePoint}), a deliberate deviation (design §2, U241, U247, U250).
                 int radius = n.wander2001 ? Integer.MAX_VALUE / 2 : ROAM_RADIUS;
                 int newX = random(roam, Math.max(n.loc.minX(), n.x - radius), Math.min(n.loc.maxX(), n.x + radius));
                 int newY = random(roam, Math.max(n.loc.minY(), n.y - radius), Math.min(n.loc.maxY(), n.y + radius));
@@ -389,8 +387,8 @@ public final class NpcAi {
             setFighting(n, n.opponent);
             return;
         }
-        // Each tick of a chase holds the next walk off for five ticks (NpcBehavior.java:211, :158); Jagex's UndeadOnes and
-        // Rowdy Guards wander again at once, as the recordings show, a deliberate deviation (design §2, U231).
+        // Each tick of a chase holds the next walk off for five ticks; Jagex's UndeadOnes and Rowdy Guards wander again at
+        // once, as the recordings show, a deliberate deviation (design §2, U231).
         if (!hunting(n)) {
             n.lastMovement = world.gameTime();
         }
@@ -415,11 +413,9 @@ public final class NpcAi {
                     pathing.walk(n, x, y, false);
                     crowns.useMimicryCharge(tp);
                 } else if (n.id == ROWDY_GUARD && hunting(n) && !n.huntCaught && target instanceof Player rp) {
-                    // Upstream starts the fight on the turn the chase's next step comes within a tile (NpcBehavior.java:221-233),
-                    // its line at the hunt's start (Rowdy.java:12-35); Jagex's Rowdy Guard, on a hunt of its own, takes that
-                    // step with the line alone, and starts the fight on the next turn the test passes, where the fight's
-                    // start sends the line and the yell (Rowdy.java:14-28), as the recordings show,
-                    // a deliberate deviation (design §2, U231).
+                    // Jagex's Rowdy Guard, on a hunt of its own, takes the chase's step that comes within a tile with the
+                    // line alone, and starts the fight on the next turn the test passes, where the fight's start sends the
+                    // line and the yell, as the recordings show, a deliberate deviation (design §2, U231).
                     n.huntCaught = true;
                     combat.rowdySpotted(rp);
                 } else {
@@ -528,10 +524,8 @@ public final class NpcAi {
     }
 
     /**
-     * {@code NpcBehavior.aggroRadius}: {@code aggro_range} for every NPC. The constructor switches on the
-     * NPC's id for the bandit's 2, the black knight's 10 and the undead one's 3 (NpcBehavior.java:51-66), but
-     * the NPC builds its behaviour before it sets its id (Npc.java:127-128), so the switch sees id 0 (U35). Jagex's
-     * UndeadOnes and Rowdy Guards hunt from 4 tiles, as the recordings show, a deliberate deviation (design §2, U231).
+     * {@code NpcBehavior.aggroRadius}: {@code aggro_range} for every NPC (U35). Jagex's UndeadOnes and Rowdy Guards hunt
+     * from 4 tiles, as the recordings show, a deliberate deviation (design §2, U231).
      */
     private int aggroRadius(Npc n) {
         return huntsOnEntry(n) ? HUNT_RANGE : world.config.game().aggroRange();
@@ -680,9 +674,7 @@ public final class NpcAi {
      */
     private void handleTackle(Npc n) {
         Mob target = n.target;
-        // A tackle called off returns, so the gnome takes its step this tick, a deliberate deviation (design §2, U150):
-        // upstream's setRoaming forgets the target (:457-461) and the test after it (:293) throws, which skips the
-        // step (Npc.java:975-977, GameStateUpdater.java:1318-1320).
+        // A tackle called off returns, so the gnome takes its step this tick, a deliberate deviation (design §2, U150).
         if (target == null || n.respawning || n.removed || target.removed || target.inCombat() || target.busy) {
             setRoaming(n);
             return;

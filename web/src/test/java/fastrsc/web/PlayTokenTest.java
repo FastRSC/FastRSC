@@ -38,13 +38,12 @@ class PlayTokenTest {
     private void start(String... settings) throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "");
-        Files.writeString(dir.resolve("web.txt"), "1 ws://127.0.0.1:9/\n");
-        List<String> all = new java.util.ArrayList<>(List.of("map.play_client = client", "map.play_addresses = web.txt"));
+        List<String> all = new java.util.ArrayList<>(List.of("map.play_client = client", "map.link_origin = ws://127.0.0.1:9"));
         all.addAll(List.of(settings));
         f = new WebFixture(dir, all.toArray(String[]::new));
         f.start();
-        f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) SELECT 1, id, 'Authentic 1', 0,"
-                + " false, now(), now() FROM realms WHERE name = 'radium' RETURNING number");
+        f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT 1, id, 'Authentic 1', 0,"
+                + " false, now(), now(), 'radium-1' FROM realms WHERE name = 'radium' RETURNING number");
     }
 
     /** A character of {@code account} in {@code realm}, made for the test as the realm's registration makes one. */

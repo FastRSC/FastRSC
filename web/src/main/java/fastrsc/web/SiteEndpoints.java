@@ -46,10 +46,13 @@ class SiteEndpoints {
     private final AuthEndpoints cookies;
     private final MapSettings map;
     private final Accounts.MapPolicy policy;
+    private final fastrsc.web.map.WorldsEndpoint worlds;
     /** The login tokens minted, counted by user. */
     private final RateLimit tokens;
 
-    SiteEndpoints(SiteSettings site, Backend backend, StaffAuth auth, AuthEndpoints cookies, MapSettings map, Accounts.MapPolicy policy) {
+    SiteEndpoints(SiteSettings site, Backend backend, StaffAuth auth, AuthEndpoints cookies, MapSettings map, Accounts.MapPolicy policy,
+            fastrsc.web.map.WorldsEndpoint worlds) {
+        this.worlds = worlds;
         this.site = site;
         this.backend = backend;
         this.auth = auth;
@@ -252,7 +255,7 @@ class SiteEndpoints {
         int world = body.world();
         String character = body.character();
         MapSettings.Play play = map.play();
-        if (play == null || !play.servers().containsKey(world)) {
+        if (play == null || worlds.link(world) == null) {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no browser client plays world " + world);
         }
         long wait = tokens.admit(String.valueOf(s.userId()), true);

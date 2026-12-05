@@ -7,14 +7,13 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The wait after a line said, by {@code say} or {@code npcsay}: 4 ticks for a line whose 235 chat-cipher encoding is 39
- * bytes or more, 3 below, a deliberate deviation (design §2, U215). Upstream waits 4 for 65 characters or more
- * (Functions.java:1148-1150).
+ * bytes or more, 3 below, a deliberate deviation (design §2, U215).
  */
 class CalcDelayTest {
 
-    /** 67 characters, 303 bits: 3 ticks in 9 of 9 recorded (R-2b433617, R-06abbc6b); upstream waits 4. */
+    /** 67 characters, 303 bits: 3 ticks in 9 of 9 recorded (R-2b433617, R-06abbc6b). */
     private static final String DELRITH = "and thrusting Silverlight into Delrith, while he was newly summoned";
-    /** 58 characters, 305 bits: 4 ticks in 6 of 6 recorded (R-fd0253fd, R-5dc6b15f); upstream waits 3. */
+    /** 58 characters, 305 bits: 4 ticks in 6 of 6 recorded (R-fd0253fd, R-5dc6b15f). */
     private static final String KELI = "EVERYONE knows of Lady Keli and her prowess with the sword";
 
     @Test

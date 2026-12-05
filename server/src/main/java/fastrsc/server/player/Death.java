@@ -166,8 +166,8 @@ public final class Death {
             Parties.update(world, p);
         }
         Poison.cure(p);
-        // Skills.normalize: every level to its maximum, then the whole table. Upstream sets prayer's points with it
-        // (Skills.java:352); the drain's count is kept, a deliberate deviation (design §2, U200).
+        // Skills.normalize: every level to its maximum, then the whole table; the prayer drain's count is kept,
+        // a deliberate deviation (design §2, U200).
         System.arraycopy(p.maxLevel, 0, p.level, 0, p.level.length);
         p.send(entry.stats(p));
         if (party) {

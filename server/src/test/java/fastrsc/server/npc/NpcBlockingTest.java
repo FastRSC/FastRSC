@@ -18,11 +18,9 @@ import fastrsc.world.spawn.NpcLoc;
 import org.junit.jupiter.api.Test;
 
 /**
- * NPCs blocking NPCs. Upstream lets {@code npc_blocking} decide for an NPC walker, so at 2 only an aggressive NPC blocks
- * one (PathValidation.java:671-686), and any failed step drops the walk (WalkingQueue.java:93-96). Jagex's NPCs never step
- * onto a tile another NPC holds or past a mob beside a diagonal; an idle walk or a retreat that a mob blocks waits and steps
- * on once the tile frees, or steps along the axis with the more of the walk left, or else the other, and keeps its wait
- * when a roll's walk would only wait too, as the recordings show,
+ * NPCs blocking NPCs. Jagex's NPCs never step onto a tile another NPC holds or past a mob beside a diagonal; an idle
+ * walk or a retreat that a mob blocks waits and steps on once the tile frees, or steps along the axis with the more of
+ * the walk left, or else the other, and keeps its wait when a roll's walk would only wait too, as the recordings show,
  * a deliberate deviation (design §2, U230). Cows on an open field north of Lumbridge. Needs
  * {@code -Dfastrsc.dataRoot}.
  */

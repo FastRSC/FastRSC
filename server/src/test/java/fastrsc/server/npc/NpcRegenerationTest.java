@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * An NPC's hits come back one point a cycle, a tick into each cycle from its (re)spawn (StatRestorationEvent.java:79-83). The
- * cycle is 100 ticks for every NPC upstream (StatRestorationEvent.java:60); as the recordings show, the demons, the dragons
+ * cycle is 100 ticks, but as the recordings show, the demons, the dragons
  * and the quests' demon bosses regain a point every 20 ticks, the unicorns, the imp, the wolves, the hellhound, the guard dog,
  * the bouncer, the rowdy guard and the mercenary captain every 50, and the chicken every 150,
  * a deliberate deviation (design §2, U194).

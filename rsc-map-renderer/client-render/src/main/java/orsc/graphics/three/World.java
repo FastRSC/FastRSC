@@ -179,6 +179,51 @@ public final class World {
         this.scene.removeModel(m);
     }
 
+    /** Puts back a model {@link #removeModel} took out. */
+    public void addModel(RSModel m) {
+        this.scene.addModel(m);
+    }
+
+    /**
+     * Places boundary {@code id} on the edge of local tile {@code localX, localZ} its {@code direction} names, as the
+     * client builds one it is sent (mudclient.java:2578 at 273e630b6): one face between the tile's corners, the
+     * boundary's height tall, standing on the land. Null for an id with no definition.
+     */
+    public RSModel placeBoundaryClient(int id, int localX, int localZ, int direction) {
+        var def = this.defs.getDoorDef(id);
+        if (def == null) {
+            return null;
+        }
+        int x1 = localX;
+        int x2 = localX;
+        int z2 = localZ;
+        if (direction == 0) {
+            x2 = localX + 1;
+        } else if (direction == 1) {
+            z2 = localZ + 1;
+        } else if (direction == 2) {
+            x1 = localX + 1;
+            z2 = localZ + 1;
+        } else if (direction == 3) {
+            x2 = localX + 1;
+            z2 = localZ + 1;
+        }
+        x1 *= 128;
+        int z1 = localZ * 128;
+        x2 *= 128;
+        z2 *= 128;
+        int height = def.getWallObjectHeight();
+        RSModel m = new RSModel(4, 1);
+        int v1 = m.insertVertex(x1, -this.getElevation(x1, z1), z1);
+        int v2 = m.insertVertex(x1, -this.getElevation(x1, z1) - height, z1);
+        int v3 = m.insertVertex(x2, -height - this.getElevation(x2, z2), z2);
+        int v4 = m.insertVertex(x2, -this.getElevation(x2, z2), z2);
+        m.insertFace(4, new int[] {v1, v2, v3, v4}, def.getModelVar2(), def.getModelVar3(), false);
+        m.setDiffuseLightAndColor(-50, -10, -50, 60, 24, false, -95);
+        this.scene.addModel(m);
+        return m;
+    }
+
     /**
      * Collect the region's wall segments as tile-corner endpoints
      * {@code [x1, z1, x2, z2]} (corner coords, ×128 = world units), mirroring the

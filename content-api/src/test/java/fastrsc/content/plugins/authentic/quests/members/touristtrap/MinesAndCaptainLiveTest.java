@@ -23,14 +23,13 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Two of Tourist Trap's guard scenes as Jagex's ran them. A mining slave talked to in the cave by a player out of slave
  * robes has the guards search it and take it to the cave's cell at Jagex's pacing, two, six and nine ticks from their
- * help; upstream waits three ticks a line (TouristTrap.java:1080-1084).
+ * help.
  * A deliberate deviation (design §2, U188).
- * From stage 9 that cell is 75,3625; upstream's is a tile off, at 74,3626 (:1086).
+ * From stage 9 that cell is 75,3625.
  * A deliberate deviation (design §2, U192).
  * The captain's guards punish a player in turn, by its count of their punishments: three warnings, then the way to the
  * desert in its three shapes, the first, the second and the rest, then two ticks a line from the cart, the water taken
- * there and the cart's line with the player in the desert; upstream draws the punishment, the shape's prefix and branch
- * and the damage, waits three ticks a line, says the cart's line before the teleport and takes no water (:3092-3145).
+ * there and the cart's line with the player in the desert.
  * A deliberate deviation (design §2, U190).
  * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */

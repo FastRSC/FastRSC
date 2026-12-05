@@ -6,22 +6,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import openrsc.maprender.bake.RealmScene;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A crowd to draw cards of, as a file: its floor, the players, NPCs and ground items ({@code z} absolute), the camera
+ * A crowd to draw cards of, as a file: its floor, the players, NPCs and ground items ({@code z} absolute), the places
+ * whose scenery or boundary is not the locs' ({@link RealmScene.Change}: {@code id} -1 for the locs' one gone), the camera
  * (else one fitted to the players; its {@code y} else the ground's under it), and the cards to draw of it, each a
  * {@link CardAngle}, a size and a zoom (else the camera's):
  *
  * <pre>
  * {"floor": 0, "camera": {"x": 0, "z": 0, "y": 0, "zoom": 0},
  *  "mobs": [{"kind": "PLAYER", "id": 0, "x": 0, "z": 0, "dir": 0, "look": "1,2,…|2,8,14,0"}, …],
+ *  "scenery": [{"boundary": true, "id": 2, "x": 0, "z": 0, "dir": 0}, …],
  *  "cards": [{"angle": "y0p45", "w": 480, "h": 252, "zoom": 9.5}, …]}
  * </pre>
  */
-public record CardScene(int floor, @Nullable Camera camera, List<CardRender.Mob> mobs, List<Card> cards) {
+public record CardScene(
+        int floor, @Nullable Camera camera, List<CardRender.Mob> mobs, List<RealmScene.Change> scenery, List<Card> cards) {
 
     /** The file's camera: {@code y} null for the ground's under it. */
     public record Camera(double x, double z, @Nullable Double y, double zoom) {}
@@ -45,11 +49,16 @@ public record CardScene(int floor, @Nullable Camera camera, List<CardRender.Mob>
                     m.get("x").asInt(), m.get("z").asInt(), m.path("dir").asInt(-1),
                     m.path("look").isString() ? m.get("look").asString() : null));
         }
+        List<RealmScene.Change> scenery = new ArrayList<>();
+        for (JsonNode o : s.path("scenery")) {
+            scenery.add(new RealmScene.Change(o.path("boundary").asBoolean(false), o.get("id").asInt(), o.get("x").asInt(),
+                    o.get("z").asInt(), o.path("dir").asInt(0)));
+        }
         List<Card> cards = new ArrayList<>();
         for (JsonNode k : s.path("cards")) {
             cards.add(new Card(k.get("angle").asString(), k.get("w").asInt(), k.get("h").asInt(), k.path("zoom").asDouble(0)));
         }
-        return new CardScene(floor, camera, List.copyOf(mobs), List.copyOf(cards));
+        return new CardScene(floor, camera, List.copyOf(mobs), List.copyOf(scenery), List.copyOf(cards));
     }
 
     /** The players' tiles, {@code x, z} pairs floor-local. */

@@ -549,12 +549,9 @@ public final class Player extends fastrsc.server.model.Mob {
     }
 
     /**
-     * {@code Player.setClientVersion} (Player.java:3948-3950). Upstream picks each packet's parser and generator by the
-     * version as it handles it (Player.java:2485-2513, ActionSender.java:56-86), so the player is served as a client of the
-     * new version from its next packet: its profile and its generator change with it, on the same u16 frames. A version of
-     * no family is refused, and the player keeps its own: upstream would serve it the custom client's payloads, which its
-     * client cannot read and on which every packet it sends throws, a logout's too; a
-     * deliberate deviation (design §2, U116).
+     * {@code Player.setClientVersion} (Player.java:3948-3950). The player is served as a client of the new version from
+     * its next packet: its profile and its generator change with it, on the same u16 frames. A version of no family is
+     * refused, and the player keeps its own: a deliberate deviation (design §2, U116).
      *
      * @return whether the version was set
      */
@@ -651,8 +648,7 @@ public final class Player extends fastrsc.server.model.Mob {
 
     /**
      * {@code PlayerAppearance.getSkinColour(limit)} (PlayerAppearance.java:77-81) with the viewer's client's
-     * {@code maxSkinColor}. Upstream passes the described player's own client's (GameStateUpdater.java:997, :1005), so an
-     * authentic client could be sent a colour past its own; a deliberate deviation (design §2, U56).
+     * {@code maxSkinColor}, a deliberate deviation (design §2, U56).
      */
     public int shownSkinColour(int viewerLimit) {
         return impersonation.npc == null ? skinColour : impersonation.npc.shownSkin(viewerLimit);

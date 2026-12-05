@@ -13,7 +13,8 @@
 #       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 16 for a run of `build`,
 #                    `check` or `test`, 1 for one with --tests, else 4.
 #       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
-#                    checkout at its path.
+#                    checkout at its path: of the shards' copies the newest, so a shard that skipped the task, which
+#                    sends the tree's old copy, never overwrites the built one.
 #       --coverage   every test task under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts): each shard's
 #                    .exec files come back in shard-<n>/fcov/, <project>-<task>.exec (tools/fcov/tests.sh merges them).
 #       --conclusion tests  the run fails when a shard's Gradle failed (a failed build or test), not only when its
@@ -177,11 +178,9 @@ fetch() {
     for d in "$out"/shard-*; do
       (cd "$d" && find . -path ./fetched -prune -o -type d -path '*/build/test-results' -print0 |
         tar --null -T - -cf - 2>/dev/null) | tar -xf - -C "$top"
-      if [ -d "$d/fetched" ]; then
-        (cd "$d/fetched" && tar -cf - .) | tar -xf - -C "$top"
-        (cd "$d/fetched" && find . -type f -printf "fetched %P\n")
-      fi
     done
+    # Every shard sends each path asked for that its tree has, built there or not: the newest copy wins.
+    python3 -I "$here/checks.py" place "$out" "$top"
   fi
   echo "results: $out (shard-<n>/: reports, gradle.log, plan.txt)"
   return $rc

@@ -23,10 +23,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * The hourly NPC loot event's NPCs live their lifetime in minutes, a deliberate deviation (design §2, U44): upstream hands the
- * loot event milliseconds (HourlyNpcLootEvent.java:46), which it multiplies again as minutes in {@code int}
- * (NpcLootEvent.java:156, :170), so a lifetime of two minutes wraps negative and its NPCs go at once. On a world image of
- * the data root's Uranium, with no server around it. Needs {@code -Dfastrsc.dataRoot}.
+ * The hourly NPC loot event's NPCs live their lifetime in minutes, a deliberate deviation (design §2, U44): a lifetime
+ * of two minutes keeps its NPCs two minutes. On a world image of the data root's Uranium, with no server around it.
+ * Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcLootLifetimeTest {
 

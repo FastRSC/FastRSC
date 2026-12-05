@@ -546,7 +546,7 @@ final class Duels {
     void dropOnDeath(Player p) {
         Player opponent = p.duel.recipient;
         if (opponent == null && !p.duel.offer.isEmpty()) {
-            throw new IllegalStateException("a duel with a stake has no opponent: both are cleared together (Duel.java:169-203 would throw a NullPointerException)");
+            throw new IllegalStateException("a duel with a stake has no opponent: both are cleared together");
         }
         Death.DeathLog deathLog = new Death.DeathLog(p, opponent, true);
         for (Item item : p.duel.offer) {

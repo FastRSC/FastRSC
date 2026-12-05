@@ -14,10 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A ground item just over a region's west edge, beside the player, is found in its own region, a
- * deliberate deviation (design §2, U33): taken, where upstream looks in the taker's region (GroundItemTake.java:65),
- * and used on, where upstream looks in the user's (ItemUseOnGroundItem.java:48, :67). On a live world over sockets;
- * needs {@code -Dfastrsc.dataRoot}.
+ * A ground item just over a region's west edge, beside the player, is found in its own region, taken and used on, a
+ * deliberate deviation (design §2, U33). On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GroundItemTakeLiveTest {
 
@@ -65,8 +63,7 @@ class GroundItemTakeLiveTest {
 
     /**
      * An item used on a ground item just over a region's west edge, from the tile beside it, reaches the use, a
-     * deliberate deviation (design §2, U33): both lookups look in the item's own region, where upstream looks in the
-     * player's (ItemUseOnGroundItem.java:48, :67) and gives up as for an item that is not there. Coins on bones reach
+     * deliberate deviation (design §2, U33): both lookups look in the item's own region. Coins on bones reach
      * {@code Default}'s "Nothing interesting happens".
      */
     @Test

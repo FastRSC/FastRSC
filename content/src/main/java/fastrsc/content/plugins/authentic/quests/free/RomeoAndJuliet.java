@@ -114,9 +114,8 @@ public class RomeoAndJuliet implements QuestInterface, TalkNpcTrigger {
 					npcsay(script, player, n, "Ah, it seems that you can deliver a message after all",
 						"My faith in you is restored!");
 				}
-				// 5 ticks to the message's removal and Romeo's answer, a deliberate deviation (design §2, U216);
-				// upstream takes it and answers at once (RomeoAndJuliet.java:116-118). A message gone by then gives
-				// nothing; the stage comes with the message.
+				// 5 ticks to the message's removal and Romeo's answer, a deliberate deviation (design §2, U216). A message gone
+				// by then gives nothing; the stage comes with the message.
 				player.message("You pass Juliet's message to Romeo");
 				delay(script, 5);
 				if (player.getCarriedItems().remove(new Item(ItemId.MESSAGE.id())) == -1) return;
@@ -290,8 +289,7 @@ public class RomeoAndJuliet implements QuestInterface, TalkNpcTrigger {
 			case 6:
 				say(script, player, n, "I have a potion from Father Lawrence",
 					"it should make you seem dead, and get you away from this place");
-				// 5 ticks to the potion's removal and Juliet's answer, a deliberate deviation (design §2, U216);
-				// upstream takes it and answers at once (RomeoAndJuliet.java:288-290).
+				// 5 ticks to the potion's removal and Juliet's answer, a deliberate deviation (design §2, U216).
 				player.message("You pass the potion to Juliet");
 				delay(script, 5);
 				// The potion may be gone by the end of the wait, a deliberate deviation (design §2, U182).

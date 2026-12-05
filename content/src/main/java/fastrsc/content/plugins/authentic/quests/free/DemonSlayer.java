@@ -211,8 +211,7 @@ public class DemonSlayer implements QuestInterface,
 						}
 					}
 				} else if (choice != -1 && choices.get(choice).equalsIgnoreCase("Yes I know but this important")) {
-					// A deliberate deviation (design §2, U12): upstream looks an unanswered menu's -1 up and throws
-					// (DemonSlayer.java:211); the dialogue ends there as the throw ended it.
+					// An unanswered menu ends the dialogue, a deliberate deviation (design §2, U12).
 					if (questStage > 1) {
 						say(script, player, n, "Yes, I know, but this is important");
 						captainRovinDialogue(script, player, n, CaptainRovin.IMPORTANT);
@@ -274,8 +273,7 @@ public class DemonSlayer implements QuestInterface,
 					"Well I am going to use the powerful sword silverlight",
 					"Which I believe you have one of the keys for");
 				npcsay(script, player, n, "Yes you're right", "Here you go");
-				// The key with the line, a deliberate deviation (design §2, U216); upstream waits 3
-				// (DemonSlayer.java:274).
+				// The key with the line, a deliberate deviation (design §2, U216).
 				mes(script, "Captain Rovin hands you a key");
 				give(player, ItemId.SILVERLIGHT_KEY_2.id(), 1);
 				break;
@@ -369,8 +367,7 @@ public class DemonSlayer implements QuestInterface,
 						else
 							boneCount = player.getCache().getInt("traiborn_bones");
 
-						// Each bone's line, then 4 ticks, then the bone, a deliberate deviation (design §2, U216);
-						// upstream takes the bone first and waits a tick (DemonSlayer.java:367-370). A bone gone by the
+						// Each bone's line, then 4 ticks, then the bone, a deliberate deviation (design §2, U216). A bone gone by the
 						// end of the wait ends the hand-in uncounted; each bone taken is counted in its tick.
 						while (player.getCarriedItems().getInventory().countId(ItemId.BONES.id()) > 0) {
 							player.message("You give Traiborn a set of bones");
@@ -397,8 +394,7 @@ public class DemonSlayer implements QuestInterface,
 								"Return it now unto me");
 							mes(script, "Traiborn smiles");
 							delay(script, 3);
-							// The key with the line and the wait after it, a deliberate deviation (design §2, U216);
-							// upstream waits before the key (DemonSlayer.java:391-392).
+							// The key with the line and the wait after it, a deliberate deviation (design §2, U216).
 							mes(script, "Traiborn hands you a key");
 							var _ = player.getCarriedItems().getInventory().add(new Item(ItemId.SILVERLIGHT_KEY_1.id(), 1));
 							player.getCache().store("done_bone_task", true);
@@ -471,8 +467,7 @@ public class DemonSlayer implements QuestInterface,
 								"Yes Please",
 								"Just tell me if you have the key");
 							if (choice8 == 0) {
-								// Both lines and the roll in one tick, a deliberate deviation (design §2, U216);
-								// upstream waits 3 after each (DemonSlayer.java:463, :465).
+								// Both lines and the roll in one tick, a deliberate deviation (design §2, U216).
 								mes(script, "Traiborn digs around in the pockets of his robes");
 								mes(script, "Traiborn hands you a spinach roll");
 								give(player, ItemId.SPINACH_ROLL.id(), 1);
@@ -716,8 +711,7 @@ public class DemonSlayer implements QuestInterface,
 			case SirPrysin.GOT_THEM:
 				npcsay(script, player, n, "Excellent. Now I can give you Silverlight");
 				// 5 ticks after each line, then Silverlight given and the keys taken in one tick,
-				// a deliberate deviation (design §2, U216); upstream waits 3 after each, the keys taken after the first
-				// (DemonSlayer.java:707-715).
+				// a deliberate deviation (design §2, U216).
 				mes(script, "You give all three keys to Sir Prysin");
 				delay(script, 5);
 				mes(script, "Sir Prysin unlocks a long thin box");
@@ -1129,8 +1123,7 @@ public class DemonSlayer implements QuestInterface,
 			case GypsyConversation.INCANTATION:
 				npcsay(script, player, n, "Oh yes let me think a second");
 				mes(script, "The gypsy is thinking");
-				// 15 ticks of thought, a deliberate deviation (design §2, U216); upstream waits 3
-				// (DemonSlayer.java:1114).
+				// 15 ticks of thought, a deliberate deviation (design §2, U216).
 				delay(script, 15);
 				npcsay(script, player, n, "Alright I've got it now I think", "It goes",
 					"Carlem", "Aber", "Camerinthum", "Purchai", "Gabindo",
@@ -1153,8 +1146,7 @@ public class DemonSlayer implements QuestInterface,
 				if (choice == 0) {
 					npcsay(script, player, n, "Oh yes let me think a second");
 					mes(script, "The gypsy is thinking");
-					// 15 ticks of thought, a deliberate deviation (design §2, U216); upstream waits 3
-					// (DemonSlayer.java:1136).
+					// 15 ticks of thought, a deliberate deviation (design §2, U216).
 					delay(script, 15);
 					npcsay(script, player, n, "Alright I've got it now I think", "It goes",
 						"Carlem", "Aber", "Camerinthum", "Purchai", "Gabindo",
@@ -1310,8 +1302,7 @@ public class DemonSlayer implements QuestInterface,
 				}
 				return;
 			} else {
-				// 3 ticks after each line, a deliberate deviation (design §2, U216); upstream waits 2, 2 and none
-				// (DemonSlayer.java:1291-1296).
+				// 3 ticks after each line, a deliberate deviation (design §2, U216).
 				mes(script, "As you chant, Delrith is sucked towards the vortex");
 				delay(script, 3);
 				mes(script, "Suddenly the vortex closes");

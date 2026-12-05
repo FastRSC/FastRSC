@@ -72,10 +72,8 @@ class LoginGearCheckCabbageLiveTest {
 
     /**
      * The same staff with the inventory and the bank both full: the player is told of the level, then that neither has
-     * room (Equipment.java:210-213, :236-239), and the check's last branch runs the drop trigger with no inventory slot
-     * (Player.java:1105-1111). Upstream's default drop unboxes that null slot and throws (Default.java:148-154), so the
-     * staff stays worn; here it is dropped as a worn item's drop goes (DropObject.java:60-77), under the player and
-     * its own, a deliberate deviation (design §2, U167).
+     * room, and the check's last branch runs the drop trigger with no inventory slot: the staff is dropped as a worn
+     * item's drop goes, under the player and its own, a deliberate deviation (design §2, U167).
      */
     @Test
     void aBattlestaffThatFitsNowhereIsDroppedUnderThePlayer(@TempDir Path dir) throws Exception {

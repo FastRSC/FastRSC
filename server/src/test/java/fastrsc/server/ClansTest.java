@@ -495,9 +495,8 @@ class ClansTest {
 
     /**
      * An invitation whose inviter logged out, came back and left its clan as its last member, so the clan is gone, joins
-     * nobody when it is accepted, nor the clan the inviter has made since, a deliberate deviation (design §2, U186):
-     * upstream's accept adds the invited to the deleted clan the inviter's logged-out {@code Player} still points to
-     * (ClanInvite.java:99-108), which no list or row holds. Needs {@code -Dfastrsc.dataRoot}.
+     * nobody when it is accepted, nor the clan the inviter has made since, a deliberate deviation (design §2, U186).
+     * Needs {@code -Dfastrsc.dataRoot}.
      */
     @Test
     void an_invitation_whose_clan_is_gone_joins_nobody(@TempDir Path dir) throws Exception {

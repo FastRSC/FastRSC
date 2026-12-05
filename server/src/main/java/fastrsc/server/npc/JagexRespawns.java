@@ -4,8 +4,8 @@ package fastrsc.server.npc;
  * Jagex's ticks a killed NPC stays away, by type, for the types the recordings give them,
  * a deliberate deviation (design §2, U242). Each base is Jagex's 2001 respawn value over 5 where the recordings fit it (the config of build 110), else the
  * base the recordings fit, and is cut by the world's players: base × (N − players) / N rounded down, N the world's
- * {@code respawn_population}. Upstream keeps each type's NpcDefs.json seconds (Npc.java:840). A row holds the type,
- * the upstream seconds it replaces, and the base; a world whose own data gives the type other seconds keeps them.
+ * {@code respawn_population}. A row holds the type, the NPC definitions' seconds it replaces, and the base; a world
+ * whose own data gives the type other seconds keeps them.
  */
 public final class JagexRespawns {
 

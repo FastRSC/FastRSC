@@ -250,8 +250,7 @@ public final class World {
     public void delayedSpawnObject(GameObjectLoc loc, int respawnTime, boolean forceFullBlock) {
         // One pending respawn of a scenery to its tile, a deliberate deviation (design §2, U237): a later one of the same
         // scenery replaces it, so a rock emptied twice comes back once, the second emptying's time after it, never early,
-        // and is not sent again while up. Upstream's events allow many (DelayedEvent.java:12), each registering it again
-        // (World.java:189-198). A boundary's, or another scenery's for the tile, is upstream's.
+        // and is not sent again while up. A boundary's, or another scenery's for the tile, keeps every pending respawn.
         long tile = loc.type == 0 ? ((long) loc.getX() << 32) | (loc.getY() & 0xffffffffL) : -1;
         fastrsc.server.event.WorldEvent[] self = new fastrsc.server.event.WorldEvent[1];
         self[0] = new fastrsc.server.event.WorldEvent("Delayed Spawn Object", delayedEventTicks(respawnTime), () -> {

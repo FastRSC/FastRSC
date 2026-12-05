@@ -4,11 +4,10 @@ import java.util.List;
 
 /**
  * Each authentic shop's restock periods on Jagex's shop cycle, a deliberate deviation (design §2, U243): per base item,
- * in cycles of {@code fastrsc.server.model.Shop.CYCLE_TICKS}, where upstream steps every item of a shop at once on the
- * shop's own rate (Shop.java:72-100, ShopRestockEvent.java:11-14). The recordings show a world-wide 10-tick cycle and a
+ * in cycles of {@code fastrsc.server.model.Shop.CYCLE_TICKS}. The recordings show a world-wide 10-tick cycle and a
  * period per item: 10 ticks for the rune shops, Lowe's arrows and bolts, Gerrant's bait and feathers and the Entrana
  * eye of newt, 20 for the general stores and Zambo's beer and rum, 80 for a steel axe over Bob's stock. Each row is
- * one upstream shop definition, by its header and its base stock (id and amount) in order, each item's period after
+ * one shop definition, by its header and its base stock (id and amount) in order, each item's period after
  * its amount, taken in this order: the period the recordings measured; the 2001 config's raw count for the item as
  * raw / 50 cycles, at least one (the config's raw / 5 ticks on the cycle), which every measured item of a 2001 shop
  * fits; for a shop the config lacks, the one period the recordings measured for its other items; in a general store,

@@ -471,10 +471,8 @@ public final class Player extends Mob implements fastrsc.server.player.Captcha.Q
 
     /**
      * Player.java:1047-1115: each worn slot's item whose requirements the max levels miss is told of and taken off, to the
-     * bank when the inventory has no room; one still worn is dropped by the drop trigger. Upstream passes the trigger a
-     * null inventory slot (Player.java:1107-1111), which the default drop unboxes and throws on (Default.java:148-154),
-     * so nothing is dropped and the item stays worn; here the slot is -1, which the drop of a worn item never reads
-     * (DropObject.java:37-41, :60-77), a deliberate deviation (design §2, U167).
+     * bank when the inventory has no room; one still worn is dropped by the drop trigger, given the slot -1, which the
+     * drop of a worn item never reads, a deliberate deviation (design §2, U167).
      */
     public void checkEquipment2() {
         for (int slot = 0; slot < fastrsc.content.api.model.container.Equipment.SLOT_COUNT; slot++) {
@@ -1216,9 +1214,8 @@ public final class Player extends Mob implements fastrsc.server.player.Captcha.Q
 
     /**
      * Player.java:3948-3950: the version, and with it the protocol the player is served in, the engine's. A version of no
-     * protocol family is refused, a deliberate deviation (design §2, U116): the player is told as upstream tells one out of
-     * range (RegularPlayer.java:1298), and the plugin ends there, so {@code ::setversion} neither claims the switch nor
-     * stores the version for the next login (RegularPlayer.java:1293-1296).
+     * protocol family is refused, a deliberate deviation (design §2, U116): the player is told it is out of range, and the
+     * plugin ends there, so {@code ::setversion} neither claims the switch nor stores the version for the next login.
      */
     public void setClientVersion(int cv) {
         if (!p.setClientVersion(getWorld().engine(), cv)) {

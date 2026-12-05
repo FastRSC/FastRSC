@@ -6,17 +6,23 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
+import openrsc.gamedata.defs.BoundaryLocs;
 import openrsc.gamedata.defs.SceneryLocs;
 import openrsc.gamedata.landscape.LandscapeSource;
 import orsc.graphics.three.Buildings;
+import orsc.graphics.three.RSModel;
 
 /**
  * A realm as the client draws it, {@value #SPAN} by {@value #SPAN} sectors at a time: the land, walls and roofs of its
- * landscape, the scenery of its locs, and the players, NPCs and ground items a caller adds. Positions are the server's
+ * landscape, the scenery and boundaries of its locs as a caller says they stand now ({@link #change}), and the
+ * players, NPCs and ground items a caller adds. Positions are the server's
  * tiles, {@code z} within its floor ({@code 0} to {@code 943}); world units are 128 a tile, {@code y} up.
  *
  * <p>A building with a player or NPC indoors is drawn open, as the client draws it for a player inside
@@ -36,6 +42,17 @@ public final class RealmScene implements AutoCloseable {
     private final WorldRenderer renderer;
     private final LandscapeSource landscape;
     private final List<SceneryLocs.Loc> scenery = new ArrayList<>();
+    private final List<BoundaryLocs.Loc> boundaries = new ArrayList<>();
+    /** The locs' scenery placed, by tile, and their boundaries, by edge ({@link #key}). */
+    private final Map<Long, Placed> booted = new HashMap<>();
+    /** What {@link #change} placed, and the locs' models it took out. */
+    private final List<RSModel> added = new ArrayList<>();
+
+    private final List<RSModel> hidden = new ArrayList<>();
+    /** The tiles whose items' lift the changes set, each with the lift it had before, in the order set. */
+    private final List<Lift> lifted = new ArrayList<>();
+
+    private List<Change> changes = List.of();
     /** The buildings the players and NPCs added stand in, by {@link Buildings}' ids. */
     private final BitSet occupied = new BitSet();
 
@@ -53,6 +70,9 @@ public final class RealmScene implements AutoCloseable {
         for (Path p : world.sceneryLocs(conf)) {
             scenery.addAll(SceneryLocs.load(p));
         }
+        for (Path p : world.boundaryLocs(conf)) {
+            boundaries.addAll(BoundaryLocs.load(p));
+        }
         this.landscape = world.openLandscape(conf);
         try {
             this.renderer = new WorldRenderer(defs, width, height, SPAN);
@@ -67,8 +87,15 @@ public final class RealmScene implements AutoCloseable {
     }
 
     /**
-     * Holds the sectors round the one with tile {@code x, z} of {@code floor}, its scenery placed, and none of the
-     * entities added before; nothing is loaded again while they are the ones held.
+     * A place whose scenery, or boundary, is not the one the realm's locs put there: {@code id} what stands there now,
+     * facing {@code direction}, or -1 for the locs' one gone. {@code y} is the server's, its floor in it, as the locs'.
+     */
+    public record Change(boolean boundary, int id, int x, int y, int direction) {}
+
+    /**
+     * Holds the sectors round the one with tile {@code x, z} of {@code floor}, its locs' scenery and boundaries placed,
+     * and none of the entities added before; nothing is loaded again while they are the ones held, and the {@link
+     * #change}s made hold until another region is loaded.
      */
     public void show(int floor, int x, int z) {
         int ox = (Math.floorDiv(x, SECTOR) - 1) * SECTOR;
@@ -81,6 +108,11 @@ public final class RealmScene implements AutoCloseable {
         // Held only once whole: a show that throws leaves none held, and the next loads again.
         this.floor = -1;
         buildings = null;
+        booted.clear();
+        added.clear();
+        hidden.clear();
+        lifted.clear();
+        changes = List.of();
         // The client numbers the sector at the server's tile 0, 0 as 48 across and 37 down, and loads from the sector
         // before the one nearest the tile it is given.
         renderer.loadRegion((ox / SECTOR + 49) * SECTOR + 23, (oz / SECTOR + 38) * SECTOR + 23, floor);
@@ -94,13 +126,124 @@ public final class RealmScene implements AutoCloseable {
             if (inWindow(lx, lz)) {
                 renderer.world().registerObjectDir(lx, lz, loc.direction());
                 renderer.world().addGameObject_UpdateCollisionMap(lx, lz, loc.id(), false);
-                renderer.placeObjectClient(loc.id(), lx, lz, loc.direction());
+                put(
+                        key(false, lx, lz, 0),
+                        loc.id(),
+                        loc.direction(),
+                        renderer.placeObjectClient(loc.id(), lx, lz, loc.direction()));
+            }
+        }
+        for (BoundaryLocs.Loc loc : boundaries) {
+            int y = loc.pos().y();
+            if (Math.floorDiv(y, FLOOR_HEIGHT) != floor) {
+                continue;
+            }
+            int lx = loc.pos().x() - ox;
+            int lz = Math.floorMod(y, FLOOR_HEIGHT) - oz;
+            if (inWindow(lx, lz)) {
+                put(
+                        key(true, lx, lz, loc.direction()),
+                        loc.id(),
+                        loc.direction(),
+                        renderer.placeBoundaryClient(loc.id(), lx, lz, loc.direction()));
             }
         }
         buildings = new Buildings(renderer.world(), floor);
         this.floor = floor;
         this.originX = ox;
         this.originZ = oz;
+    }
+
+    /**
+     * Makes {@code now} the places that differ from the locs, read as the 3D map reads the live scenery
+     * (viewer/src/sceneryOverlay.ts): any change on a tile takes the locs' object there away, and a boundary change the
+     * locs' boundary on its edge; an object beats a removal, the first listed winning; one that names the locs' own
+     * object, facing its way, changes nothing. What stands there now is put in as the client puts in an object it is
+     * sent (PacketHandler.java:1741-1795 at 273e630b6). The changes made before are undone first.
+     */
+    public void change(List<Change> now) {
+        if (now.equals(changes)) {
+            return;
+        }
+        for (RSModel m : added) {
+            renderer.removeModel(m);
+        }
+        added.clear();
+        for (RSModel m : hidden) {
+            renderer.addModel(m);
+        }
+        hidden.clear();
+        for (Lift l : lifted.reversed()) {
+            renderer.itemLift(l.lx(), l.lz(), l.before());
+        }
+        lifted.clear();
+        changes = List.copyOf(now);
+        if (floor < 0) {
+            return;
+        }
+        Map<Long, Change> overrides = new LinkedHashMap<>();
+        for (Change c : changes) {
+            int lx = c.x() - originX;
+            int lz = Math.floorMod(c.y(), FLOOR_HEIGHT) - originZ;
+            if (Math.floorDiv(c.y(), FLOOR_HEIGHT) != floor || !inWindow(lx, lz)) {
+                continue;
+            }
+            long k = key(c.boundary(), lx, lz, c.boundary() ? c.direction() : 0);
+            Change held = overrides.get(k);
+            if (held == null || (held.id() < 0 && c.id() >= 0)) {
+                overrides.put(k, c);
+            }
+        }
+        for (Map.Entry<Long, Change> e : overrides.entrySet()) {
+            Change c = e.getValue();
+            int dir = c.direction() & 7;
+            Placed b = booted.get(e.getKey());
+            if (b != null ? b.id() == c.id() && (c.boundary() || (b.direction() & 7) == dir) : c.id() < 0) {
+                continue;
+            }
+            if (b != null) {
+                renderer.removeModel(b.model());
+                hidden.add(b.model());
+            }
+            if (c.id() >= 0) {
+                int lx = c.x() - originX;
+                int lz = Math.floorMod(c.y(), FLOOR_HEIGHT) - originZ;
+                if (!c.boundary()) {
+                    lifted.add(new Lift(lx, lz, renderer.itemLift(lx, lz)));
+                }
+                RSModel m = c.boundary()
+                        ? renderer.placeBoundaryClient(c.id(), lx, lz, dir)
+                        : renderer.placeObjectClient(c.id(), lx, lz, dir);
+                if (m != null) {
+                    added.add(m);
+                }
+                if (!c.boundary()) {
+                    var def = renderer.defs().getObjectDef(c.id());
+                    renderer.itemLift(lx, lz, def == null ? null : def.getGroundItemVar());
+                }
+            } else if (!c.boundary()) {
+                int lx = c.x() - originX;
+                int lz = Math.floorMod(c.y(), FLOOR_HEIGHT) - originZ;
+                lifted.add(new Lift(lx, lz, renderer.itemLift(lx, lz)));
+                renderer.itemLift(lx, lz, null);
+            }
+        }
+    }
+
+    /** A tile's items' lift before a change set it. */
+    private record Lift(int lx, int lz, Integer before) {}
+
+    /** A locs' object placed: its id, its direction and its model. */
+    private record Placed(int id, int direction, RSModel model) {}
+
+    private void put(long key, int id, int direction, RSModel model) {
+        if (model != null) {
+            booted.putIfAbsent(key, new Placed(id, direction, model));
+        }
+    }
+
+    private static long key(boolean boundary, int lx, int lz, int direction) {
+        return ((boundary ? 1L : 0L) << 40) | ((long) lx << 24) | ((long) lz << 8) | (direction & 0xFF);
     }
 
     /** Whether tile {@code x, z} is in the sectors held; false before the first {@link #show}. */

@@ -33,10 +33,9 @@ import org.jspecify.annotations.Nullable;
  *       site.play_tokens_per_minute}: the browser client's login tokens ({@link PlayTokens}), {@value
  *       PlayTokens#UNUSED_SECONDS} s, {@value PlayTokens#IDLE_SECONDS} s and {@value PlayTokens#PER_MINUTE} unless set.
  *   <li>{@code site.launcher}: whether the launcher's and runners' sign-in, their API and the {@code /launcher} and
- *       {@code /link} pages are served (docs/launcher.md), false unless set true; then {@code site.launcher_addresses}
- *       names a file of the worlds' addresses their clients connect to, a line each, {@code <world> <address>} ({@code
- *       wss://}, {@code ws://} or {@code tcp://host:port}), {@code #} a comment; {@code site.launcher_idle_days}, how long
- *       a launcher's or runner's session lasts unused ({@value Launcher#IDLE_DAYS} unless set).
+ *       {@code /link} pages are served (docs/launcher.md), false unless set true, its worlds' links those of the world
+ *       list ({@code map.link_origin}, which it needs); {@code site.launcher_idle_days}, how long a launcher's or runner's
+ *       session lasts unused ({@value Launcher#IDLE_DAYS} unless set).
  *   <li>{@code site.invite_codes}: the codes a person's first sign-in must give for it to make their user, comma
  *       separated, each usable any number of times; none by default, when a first sign-in makes the user unasked. A user
  *       made before signs in as ever.
@@ -67,19 +66,14 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
     }
 
     /**
-     * The launcher (docs/launcher.md §4): whether it is served, each world's address for its clients, and how long a
-     * session lasts unused. A device code lasts {@value #DEVICE_SECONDS} s and is polled at most each {@value
+     * The launcher (docs/launcher.md §4): whether it is served, and how long a session lasts unused. A device code lasts {@value #DEVICE_SECONDS} s and is polled at most each {@value
      * #POLL_SECONDS} s.
      */
-    record Launcher(boolean enabled, Map<Integer, URI> addresses, int idleDays) {
+    record Launcher(boolean enabled, int idleDays) {
         static final int IDLE_DAYS = 90;
         static final int DEVICE_SECONDS = 600;
         static final int POLL_SECONDS = 5;
-        static final Launcher OFF = new Launcher(false, Map.of(), IDLE_DAYS);
-
-        Launcher {
-            addresses = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(addresses));
-        }
+        static final Launcher OFF = new Launcher(false, IDLE_DAYS);
 
         long idleMs() {
             return idleDays * 86_400_000L;
@@ -213,7 +207,7 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
                 new PlayTokens(count(all, "play_token_unused_seconds", PlayTokens.UNUSED_SECONDS),
                         count(all, "play_token_idle_seconds", PlayTokens.IDLE_SECONDS), count(all, "play_tokens_per_minute",
                                 PlayTokens.PER_MINUTE)),
-                launcher(all, base), invites(all));
+                launcher(all), invites(all));
     }
 
     private static Invites invites(Properties all) {
@@ -235,60 +229,16 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
         return new Invites(out);
     }
 
-    private static Launcher launcher(Properties all, Path base) {
+    private static Launcher launcher(Properties all) {
         String on = value(all, "launcher");
         if (on != null && !on.equals("true") && !on.equals("false")) {
             throw new IllegalArgumentException(PREFIX + "launcher is true or false, not " + on);
         }
-        int idleDays = count(all, "launcher_idle_days", Launcher.IDLE_DAYS);
-        if (!"true".equals(on)) {
-            return new Launcher(false, Map.of(), idleDays);
+        if (value(all, "launcher_addresses") != null) {
+            throw new IllegalArgumentException(PREFIX + "launcher_addresses is gone: each world's link is its JVM's endpoint,"
+                    + " which the world publishes; set map.link_origin, the origin those endpoints are reached at");
         }
-        String file = value(all, "launcher_addresses");
-        if (file == null) {
-            throw new IllegalArgumentException(PREFIX + "launcher_addresses is needed with " + PREFIX + "launcher");
-        }
-        Path f = base.resolve(file);
-        String text;
-        try {
-            text = Files.readString(f, StandardCharsets.UTF_8);
-        } catch (java.io.IOException e) {
-            throw new IllegalArgumentException(PREFIX + "launcher_addresses " + f + " cannot be read: " + e.getMessage(), e);
-        }
-        return new Launcher(true, addresses(text, f), idleDays);
-    }
-
-    /** A launcher addresses file's worlds: {@code <world> <address>} a line, {@code #} a comment. */
-    static Map<Integer, URI> addresses(String text, Path file) {
-        Map<Integer, URI> out = new LinkedHashMap<>();
-        int n = 0;
-        for (String raw : text.split("\\R")) {
-            n++;
-            String line = raw.strip();
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue;
-            }
-            String[] parts = line.split("\\s+");
-            URI u;
-            int world;
-            try {
-                if (parts.length != 2) {
-                    throw new IllegalArgumentException("two fields");
-                }
-                world = Integer.parseInt(parts[0]);
-                u = URI.create(parts[1]);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException(file + ":" + n + ": a world's number and its address, not " + line);
-            }
-            String scheme = String.valueOf(u.getScheme());
-            if (!List.of("ws", "wss", "tcp").contains(scheme) || u.getHost() == null
-                    || (scheme.equals("tcp") && u.getPort() < 1) || world < 1 || out.containsKey(world)) {
-                throw new IllegalArgumentException(file + ":" + n + ": a world once, its address ws://, wss:// or tcp://host:port, not "
-                        + line);
-            }
-            out.put(world, u);
-        }
-        return out;
+        return new Launcher("true".equals(on), count(all, "launcher_idle_days", Launcher.IDLE_DAYS));
     }
 
     private static int count(Properties all, String key, int otherwise) {

@@ -42,8 +42,7 @@ package fastrsc.server.protocol;
  * @param wholeBankAfterUpdate a bank slot's update is followed by the whole bank on a custom-bank world, which upstream
  *     sends only clients 10009 and 10010 (ActionSender.java:2007)
  * @param shopMaxItemId the highest item a shop lists, the lower of it and {@code restrict_item_id}; -1 for any. A custom
- *     client's is the limit its login sent, -1 when it sent none; upstream takes {@code NOTHING} for every custom client
- *     (ActionSender.java:1945-1947), so its own limit never applied, a deliberate deviation (design §2, U89)
+ *     client's is the limit its login sent, -1 when it sent none, a deliberate deviation (design §2, U89)
  * @param spellChecksFirst a spell's checks run before its kind is looked at, so a cast on a boundary is checked before it
  *     is refused; upstream's other branch refuses it first (SpellHandler.java:261, :369-380, :441-447)
  * @param sceneryGridRange the 8-tile cells within which scenery is added to the view; -1 for the view distance
@@ -58,10 +57,10 @@ package fastrsc.server.protocol;
  *     whole every tick, those dropped cleared by index first, a moving player dropped and shown anew, and appearances in a
  *     packet apart
  * @param maxPacketLength the longest packet, opcode and payload, the client's read buffer holds; a longer one crashes it.
- *     Upstream bounds no packet; a player update is kept within it, a deliberate deviation (design §2, U101)
+ *     A player update is kept within it, a deliberate deviation (design §2, U101)
  * @param maxPlayersInView the most players the view holds: 251 for an authentic client, as Jagex's server held it, 255
- *     for the custom client, the most its 8-bit count can say. Upstream adds a player and then tests 255
- *     (GameStateUpdater.java:374-376, :445-447), so its count wraps; a deliberate deviation (design §2, U45)
+ *     for the custom client, the most its 8-bit count can say, tested before a player is added;
+ *     a deliberate deviation (design §2, U45)
  */
 public record ClientProfile(Family family, int version, boolean webSocket, boolean notedItems, boolean customPrivacyOptions,
         boolean bankPinInterface, boolean customClientDialogue, boolean customSleepCaptcha, boolean dropX, boolean equipmentTab,

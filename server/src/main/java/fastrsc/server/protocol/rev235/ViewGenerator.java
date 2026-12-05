@@ -121,13 +121,11 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * catalogue P4), its username twice, each worn sprite a byte ({@code writeAppearanceByte}, PacketBuilder.java:326-333,
      * which lets every byte through at 235's limit of 229), and no clan, state or icon after the skull. No party hits.
      *
-     * <p>Every appearance goes before every other update, as Jagex's server sent them, a deliberate deviation (design §2, U103):
-     * upstream writes them last (:714-831), so a player who comes into view as it speaks gets a line with no name on a
-     * 235 client, which names a speaker from its appearance (docs/real-client.md §4.2). The other updates keep
-     * upstream's grouping by type after them (catalogue P3). The packet stays within the client's 5,000 bytes, and the
-     * appearances past it wait for a later tick, a deliberate deviation (design §2, U101). Every second name is whole,
-     * a deliberate deviation (design §2, U102): upstream cuts other players' to one letter in a packet of 65 or more
-     * appearances to save bytes (:849-853), and the client keeps the letter.
+     * <p>Every appearance goes before every other update, as Jagex's server sent them, a deliberate deviation (design §2, U103),
+     * so a player who comes into view as it speaks is named on a 235 client, which names a speaker from its appearance
+     * (docs/real-client.md §4.2). The other updates keep their grouping by type after them (catalogue P3). The packet
+     * stays within the client's 5,000 bytes, and the appearances past it wait for a later tick,
+     * a deliberate deviation (design §2, U101). Every second name is whole, a deliberate deviation (design §2, U102).
      */
     @Override
     public void playerUpdates(Outbox o, Player viewer, PlayerUpdates u) {

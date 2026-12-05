@@ -55,8 +55,7 @@ class StatRestoreTest {
     /**
      * The hits cycle comes round every 101 ticks from the event's start whether or not hits are restoring, so a hit after
      * a stretch at full is given its point back at the cycle's next turn, as in Jagex's recordings, a
-     * deliberate deviation (design §2, U201). Upstream's cycle moves only when a point is restored
-     * (StatRestorationEvent.java:68, :113-115), so that hit's point comes back on the next tick.
+     * deliberate deviation (design §2, U201).
      */
     @Test
     void aHitAfterAStretchAtFullIsRestoredOnTheCyclesPhase() throws Exception {

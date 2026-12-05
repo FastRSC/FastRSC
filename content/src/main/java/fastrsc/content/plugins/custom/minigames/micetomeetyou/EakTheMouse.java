@@ -228,8 +228,7 @@ public class EakTheMouse implements UsePlayerTrigger, OpInvTrigger, UseNpcTrigge
 						mes(script, "@yel@Eak the Mouse: I'm so glad they're okay");
 						delay(script, 4);
 						say(script, "Me too, Eak");
-						// Kept as an Integer, a deliberate deviation (design §2, U155): upstream's store keeps a Long, which
-						// every getInt of the side quest throws on (Cache.java:74-76, :87-100).
+						// Kept as an Integer, a deliberate deviation (design §2, U155).
 						player.getCache().set("restore_friends_sidequest", 3);
 						break;
 					case 3:
@@ -311,8 +310,7 @@ public class EakTheMouse implements UsePlayerTrigger, OpInvTrigger, UseNpcTrigge
 							player.getCache().getInt("mice_to_meet_you") == COMPLETED) {
 							npcsay(script, "I bet if you talk to death, he could restore your friends");
 							mes(script, "@yel@Eak the Mouse: I may try that, thankyou");
-							// Kept as an Integer, a deliberate deviation (design §2, U155): upstream's store keeps a Long,
-							// which every getInt of the side quest throws on (Cache.java:74-76, :87-100).
+							// Kept as an Integer, a deliberate deviation (design §2, U155).
 							player.getCache().set("restore_friends_sidequest", 0);
 						}
 					} else {

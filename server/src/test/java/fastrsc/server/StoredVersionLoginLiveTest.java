@@ -14,8 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A stored {@code client_version} of no protocol family, which only an imported character holds, is ignored at a login
  * below 61 and the login's version kept,
- * a deliberate deviation (design §2, U116):
- * upstream would serve such a client the custom payloads (LoginPacketHandler.java:971-1018, Player.java:2511-2513). The
+ * a deliberate deviation (design §2, U116). The
  * player logs in as the custom client and is given a version of 40 on the game thread, where the world's entry is sent
  * again as a login of 40 would have it sent. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */

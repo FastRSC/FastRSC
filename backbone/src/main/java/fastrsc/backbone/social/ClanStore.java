@@ -152,8 +152,7 @@ final class ClanStore {
     /**
      * Checks {@code op} against the record and applies it, in {@code c}'s transaction: the record locked, the clans the op
      * is decided by read, the op checked and applied by the same rules every world applies it by, and the clan it
-     * touched written back. A settings change is written here as every op is, a deliberate deviation (design §2, U22):
-     * upstream writes one only in its shutdown's save of every clan (World.java:439-443).
+     * touched written back. A settings change is written here as every op is, a deliberate deviation (design §2, U22).
      */
     static Verdict apply(Connection c, ClanOp op) throws SQLException {
         int nextId;

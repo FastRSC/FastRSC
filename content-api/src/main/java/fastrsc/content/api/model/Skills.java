@@ -74,8 +74,8 @@ public final class Skills {
 
     /**
      * Skills.java:106-122: floored at 0; a change to any skill but hits and prayer resyncs the mob's stat
-     * restoration ({@code Mob.tryResyncStatEvent}, Mob.java:1063-1065, the engine's). Upstream's prayer sets the
-     * player's prayer points (:118-121); the engine's drain count is kept, a deliberate deviation (design §2, U200).
+     * restoration ({@code Mob.tryResyncStatEvent}, Mob.java:1063-1065, the engine's). Prayer keeps the engine's drain
+     * count, a deliberate deviation (design §2, U200).
      */
     public void setLevel(int skill, int level, boolean sendUpdate, boolean fromRestoreEvent) {
         levels[skill] = level;
@@ -169,8 +169,8 @@ public final class Skills {
     }
 
     /**
-     * Skills.java:343-355: back to the maximum, with no resync. Upstream's prayer sets the player's prayer points
-     * (:351-353); the engine's drain count is kept, a deliberate deviation (design §2, U200).
+     * Skills.java:343-355: back to the maximum, with no resync. Prayer keeps the engine's drain count,
+     * a deliberate deviation (design §2, U200).
      */
     public void normalize(int skill) {
         levels[skill] = getMaxStat(skill);

@@ -96,8 +96,7 @@ public final class PlayerStatRestore extends GameEvent {
         boolean restoredStats = false;
         long hitsDelay = (p.prayers[RAPID_HEAL] ? 50L : 100L) * world.gameTick;
         // The hits cycle comes round whether or not hits are restoring, so it keeps the phase it had from the login, a
-        // deliberate deviation (design §2, U201). Upstream's moves only when a point is restored (:68, :113-115), so
-        // the first hit after a stretch at full is given a point back on the next tick.
+        // deliberate deviation (design §2, U201).
         boolean hitsCycle = now - lastHitRestoration > hitsDelay;
         if (restoringHits && hitsCycle) {
             normalize(p, SkillTable.HITS);

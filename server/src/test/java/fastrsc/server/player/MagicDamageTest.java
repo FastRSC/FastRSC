@@ -9,10 +9,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A combat spell's damage. With a whole-number maximum it is a real U[0, max + 1/2) floored, so the maximum comes up
- * half as often as each lower value, as in Jagex's recordings, a deliberate deviation (design §2, U203); upstream draws
- * U[0, floor(max)] (CombatFormula.java:58-62). A maximum ending in .5 and fire blast keep upstream's draw. 200,000
- * draws a spell on a fixed seed; each frequency is held within 0.01 of its probability, over ten standard deviations at
- * the largest.
+ * half as often as each lower value, as in Jagex's recordings, a deliberate deviation (design §2, U203). A maximum ending
+ * in .5 and fire blast draw U[0, floor(max)]. 200,000 draws a spell on a fixed seed; each frequency is held within 0.01
+ * of its probability, over ten standard deviations at the largest.
  */
 class MagicDamageTest {
 
@@ -65,8 +64,7 @@ class MagicDamageTest {
 
     /**
      * The chaos gauntlets' bolts at Jagex's one and a half more, a deliberate deviation (design §2, U204): wind bolt's 6
-     * and earth bolt's 7, which upstream's one more never reaches, half-weighted; water bolt's 6.5 and fire bolt's 7.5
-     * uniform, as upstream's 6 and 7 are (SpellHandler.java:1795-1800).
+     * and earth bolt's 7 half-weighted; water bolt's 6.5 and fire bolt's 7.5 uniform over 0 to 6 and 0 to 7.
      */
     @Test
     void theGauntletsBoltsHitAsJagexs() {

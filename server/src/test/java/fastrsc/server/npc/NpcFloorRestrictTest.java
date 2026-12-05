@@ -18,7 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * The floor restriction (U246). Upstream's NPCs walk any floor; Jagex's NPCs of a restricted type never stepped onto the
+ * The floor restriction (U246). Jagex's NPCs of a restricted type never stepped onto the
  * floor kind it forbids, outdoors only or indoors only, indoors being a tile whose ground overlay is a floor of type 2,
  * as the recordings show, a deliberate deviation (design §2, U246). An idle walk or a retreat (a walk that holds, U230)
  * ends at such a step; a chase's or a plugin's walk takes it. Needs {@code -Dfastrsc.dataRoot}.

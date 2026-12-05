@@ -13,9 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The Community Instructor's second menu left unanswered ends the dialogue, a deliberate deviation (design §2, U12): upstream
- * looks the answer -1 up in its options and throws (CommunityInstructor.java:55, :79, :132). On a live Uranium world with
- * its content and the test capability over sockets, the throw logged; needs {@code -Dfastrsc.dataRoot}.
+ * The Community Instructor's second menu left unanswered ends the dialogue, a deliberate deviation (design §2, U12).
+ * On a live Uranium world with its content and the test capability over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class CommunityInstructorLiveTest {
 
@@ -46,8 +45,7 @@ class CommunityInstructorLiveTest {
 
     /**
      * The menu after the rules of conduct left unanswered ends the dialogue, and the instructor talks again,
-     * a deliberate deviation (design §2, U12): upstream looks the answer -1 up in its options and throws
-     * (CommunityInstructor.java:79).
+     * a deliberate deviation (design §2, U12).
      */
     @Test
     void walkingAwayFromTheRulesMenuEndsTheDialogue(@TempDir Path dir) throws Exception {
@@ -103,8 +101,7 @@ class CommunityInstructorLiveTest {
     static final class GlobalChat {
         /**
          * The menu after the global chat's rules left unanswered ends the dialogue, and the instructor talks again,
-         * a deliberate deviation (design §2, U12): upstream looks the answer -1 up in its options and throws
-         * (CommunityInstructor.java:132). Uranium has no global chat, so the world is booted with it.
+         * a deliberate deviation (design §2, U12). Uranium has no global chat, so the world is booted with it.
          */
         @Test
         void walkingAwayFromTheGlobalChatMenuEndsTheDialogue(@TempDir Path dir) throws Exception {

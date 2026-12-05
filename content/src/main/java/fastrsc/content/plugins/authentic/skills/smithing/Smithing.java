@@ -771,7 +771,7 @@ public class Smithing implements UseLocTrigger {
 	/**
 	 * What the anvil's line says was made, a deliberate deviation (design §2, U226): Jagex's words, as the recordings show,
 	 * never naming the metal ("a kite shield", "an axe", "10 arrow heads"), with "some throwing knives." and the dart
-	 * tips' full stop; upstream's is "a " or the amount, then the item's whole name lowercased (Smithing.java:325-331).
+	 * tips' full stop.
 	 */
 	static String hammered(String name, boolean stackable, int amount) {
 		String made = name.toLowerCase().replaceFirst("\\b(bronze|iron|steel|mithril|adamantite|rune) ", "");

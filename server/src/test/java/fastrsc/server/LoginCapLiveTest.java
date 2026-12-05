@@ -12,8 +12,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Logins past {@code max_logins_per_server_per_tick} wait for the next pass and are answered, a
- * deliberate deviation (design §2, U28), as the conf's comment on the key says they do (preservation.conf:30). Upstream's pass drops them
- * unanswered (LoginExecutor.java:64-69, :131-137). On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * deliberate deviation (design §2, U28), as the conf's comment on the key says they do (preservation.conf:30). On a live
+ * world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LoginCapLiveTest {
 

@@ -182,9 +182,7 @@ class RockRespawnLiveTest {
 
     /**
      * Copper, iron, clay and coal stay empty Jagex's ticks, 10, 20, 5 and 100 cut by the world's one player
-     * (respawn_population's default), a deliberate deviation (design §2, U235), where upstream's 4, 7, 2 and 25
-     * seconds of ObjectMining.xml are 8, 12, 5 and 41 ticks (Mining.java:293): the ms rounded up to whole ticks, and a tick
-     * more for the spawn's queued event.
+     * (respawn_population's default), a deliberate deviation (design §2, U235).
      */
     @Test
     void aRockStaysEmptyForJagexsTicks(@TempDir Path dir) throws Exception {

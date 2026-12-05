@@ -251,13 +251,11 @@ public final class WorldDatabase extends GameDatabase {
      * does. The ban's {@code offences + 1} has no column here.
      *
      * <p>Two more deliberate deviations (design §2, U43, U112). An unban leaves an online player playing, as
-     * {@link #banPlayersByUsernames} does; upstream kicks it as banned before it tests the time (:467-469, :471).
-     * And the staff row names the banned player, where upstream names the staff member twice (:472, :474).
+     * {@link #banPlayersByUsernames} does; and the staff row names the banned player.
      */
     @Override
     public void banPlayer(String userNameToBan, Player bannedBy, long bannedForMinutes, java.util.function.Consumer<String> reply) {
-        // Upstream tests the rank of a target online on its world alone, on its group in play, before this call
-        // (Moderator.java:1240-1245); a target not online here is tested on its stored group, before anything is written,
+        // A target not online here is tested on its stored group, before anything is written,
         // a deliberate deviation (design §2, U165).
         if (bannedBy.getWorld().getPlayer(DataConversions.usernameToHash(userNameToBan)) == null
                 && fastrsc.content.api.util.StaffRank.protects(bannedBy, userNameToBan)) {

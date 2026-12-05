@@ -84,7 +84,7 @@ public class WatchTowerObstacles implements OpLocTrigger, OpBoundTrigger, UseNpc
 		}
 		else if (obj.getID() == TOWER_FIRST_FLOOR_LADDER) {
 			// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 7 tiles, as the
-			// recordings show; upstream's takes the last in view order within 4 (`WatchTowerObstacles.java:85`).
+			// recordings show.
 			Npc t_guard = lowestnearvisnpc(script, player, NpcId.TOWER_GUARD.id(), 7);
 			switch (player.getQuestStage(Quests.WATCHTOWER)) {
 				case 0:
@@ -345,7 +345,7 @@ public class WatchTowerObstacles implements OpLocTrigger, OpBoundTrigger, UseNpc
 					say(script, player, null, "I'm glad that was easier on the way back!");
 				} else {
 					// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 4 tiles, as the
-					// recordings show; upstream's takes the last in view order within 4 (`WatchTowerObstacles.java:342`).
+					// recordings show.
 					Npc ogre_guard = lowestnearvisnpc(script, player, NpcId.OGRE_GUARD_BRIDGE.id(), 4);
 					if (ogre_guard != null) {
 						npcsay(script, player, ogre_guard, "Oi! Little thing, if you want to cross here",

@@ -231,8 +231,7 @@ public final class Captcha {
     /**
      * A generated word's index, drawn over one more than the list holds as upstream draws it
      * (CaptchaGenerator.java:83, {@code random} being inclusive, DataConversions.java:493-494), and drawn
-     * again while it is past the list. Upstream's runs off the list one sleep in n + 1 and throws, leaving
-     * the player asleep with no sleep screen (ActionSender.java:423); a deliberate deviation (design §2, U13).
+     * again while it is past the list, a deliberate deviation (design §2, U13).
      * Every draw within the list keeps its word.
      */
     static int wordIndex(Stream rng, int size) {
@@ -488,8 +487,8 @@ public final class Captcha {
      * every file of the directory, sorted by name, its word from its name: {@code sleep_<word>_…}, a word holding
      * one of {@code unknownMarkers} unknown ({@code !INCORRECT!} or {@code !SUDDENLY-AWOKE!}, :113-114;
      * {@code !ACCEPTANY!} of a special one, :165); a name without that shape is the word itself, its four-character
-     * extension dropped. Upstream takes the order the file system lists them in (CaptchaGenerator.java:96, :148),
-     * so one data root draws other images on another file system; a deliberate deviation (design §2, U90).
+     * extension dropped. The order is the names', so every file system draws the same images;
+     * a deliberate deviation (design §2, U90).
      */
     public static List<Prerendered> loadPrerendered(Path dir, String... unknownMarkers) {
         File[] files = dir.toFile().listFiles();

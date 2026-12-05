@@ -144,9 +144,7 @@ public final class Sleep {
             knowCorrectWord = current.knowTheCorrectWord();
             correctWord = knowCorrectWord ? current.correctWord() : "-null-";
             if (!knowCorrectWord) {
-                // SleepHandler.java:59 names the file at the player's drawn index, whatever was queued. On a world
-                // with special words only that list is empty and upstream throws there, the player left asleep; the
-                // queued file is named and the answer accepted, a deliberate deviation (design §2, U166).
+                // The file named is the queued one, and the answer accepted, a deliberate deviation (design §2, U166).
                 String file = captcha.usingPrerendered() ? captcha.prerendered(p.prerenderedSleepwordIndex).filename()
                         : current.filename();
                 world.gameLog(fastrsc.server.persist.GameLogRow.Table.GENERIC_LOGS, p, null, p.username + " guessed !_" + sleepWord

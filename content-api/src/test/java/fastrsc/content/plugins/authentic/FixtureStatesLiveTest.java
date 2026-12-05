@@ -15,10 +15,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Plugins that throw on states only a test fixture or staff makes stop where they threw, without the exception, a
- * deliberate deviation (design §2, U76): the magic instructor's stage read unset (MagicInstructor.java:80), {@code arrav_gang} stored as a flag (ShieldOfArrav.java:81,
- * :86), the Mage Arena's {@code kolodion_stage} read unset (MageArena.java:75) and a Kolodion form summoned for no one
- * (:614, :808). On a live Uranium world with its content and the test capability over sockets, each throw logged; runs
- * only with {@code -Dfastrsc.dataRoot}.
+ * deliberate deviation (design §2, U76): the magic instructor's stage read unset, {@code arrav_gang} stored as a flag,
+ * the Mage Arena's {@code kolodion_stage} read unset and a Kolodion form summoned for no one. On a live Uranium world
+ * with its content and the test capability over sockets, each throw logged; runs only with {@code -Dfastrsc.dataRoot}.
  */
 class FixtureStatesLiveTest {
 

@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A client's KNOWN_PLAYERS (KnownPlayersHandler.java:10-16), two deliberate deviations (design §2, U55, U86): the server indices it
- * lists are what the known-player bit tests (GameStateUpdater.java:441-443, Player.java:4096-4103), where upstream stores
- * each entry's appearance id (KnownPlayersHandler.java:13); and a list past the 500 kept is cut there, where upstream's
- * array overruns and the sender is logged out.
+ * lists are what the known-player bit tests; and a list past the 500 kept is cut there.
  */
 class KnownPlayersTest {
 

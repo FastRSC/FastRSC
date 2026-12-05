@@ -6,7 +6,6 @@ import fastrsc.backbone.admin.Users;
 import fastrsc.web.map.MapSettings;
 import fastrsc.web.map.StaffAuth;
 import jakarta.servlet.http.HttpServletRequest;
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -177,8 +176,8 @@ class LauncherEndpoints {
 
     /**
      * Every world the launcher may reach, as the launcher polls them: its number, realm, population ({@code players}, null
-     * while it is down) and whether it is full, as {@code /api/worlds} gives them, and {@code address}, its JVM's link
-     * address from {@code site.launcher_addresses}, which the worlds of one JVM share.
+     * while it is down), whether it is full and {@code link}, the URL of its JVM's link, as {@code /api/worlds} gives them;
+     * the worlds of one JVM share a link. A world with none is left out.
      */
     @GetMapping("/api/launcher/worlds")
     ResponseEntity<List<Map<String, Object>>> worlds(HttpServletRequest request) {
@@ -188,19 +187,17 @@ class LauncherEndpoints {
     }
 
     private List<Map<String, Object>> worlds() {
-        Map<Integer, Map<String, Object>> listed = new LinkedHashMap<>();
-        for (Map<String, Object> w : listing.listing()) {
-            listed.put((Integer) w.get("world"), w);
-        }
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Map.Entry<Integer, URI> e : launcher.addresses().entrySet()) {
-            Map<String, Object> l = listed.getOrDefault(e.getKey(), Map.of());
+        for (Map<String, Object> l : listing.listing()) {
+            if (l.get("link") == null) {
+                continue;
+            }
             Map<String, Object> o = new LinkedHashMap<>();
-            o.put("world", e.getKey());
+            o.put("world", l.get("world"));
             o.put("realm", l.get("realm"));
             o.put("players", l.get("players"));
             o.put("full", Boolean.TRUE.equals(l.get("full")));
-            o.put("address", e.getValue().toString());
+            o.put("link", l.get("link"));
             out.add(o);
         }
         return out;

@@ -42,9 +42,8 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
 
         /**
          * An {@code RSCString} (Payload203Generator.java:616-620): its code's length, then the code. With no code, the text
-         * after its length, as an NPC's chat is (GameStateUpdater.java:516-518): 69's generator has no case for an
-         * {@code RSCString} and writes nothing (Payload69Generator.java:307-325), so upstream sends a 69 client's player
-         * chat without its text; writing it is a deliberate deviation (design §2, U49).
+         * after its length, as an NPC's chat is (GameStateUpdater.java:516-518). A 69 client's player chat is written with its
+         * text, a deliberate deviation (design §2, U49).
          */
         public void writeChat(Outbox o, String message) {
             if (chat == null) {
@@ -163,8 +162,8 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * SEND_UPDATE_PLAYERS ({@code issuePlayerAppearanceUpdatePacket}, GameStateUpdater.java:677-1043). The count is every
      * update in the packet, a muted line a non-staff viewer is never sent included (:799). Each appearance carries the
      * viewer's appearance id, not its player's (:856), then its player's username hash. Every appearance goes before
-     * every other update, as Jagex's server sent them, a deliberate deviation (design §2, U103): upstream writes them
-     * last (:714-831); the others follow in upstream's grouping by type. The packet stays within the client's buffer,
+     * every other update, as Jagex's server sent them, a deliberate deviation (design §2, U103); the others follow, grouped
+     * by type. The packet stays within the client's buffer,
      * and the appearances past it wait for a later tick, a deliberate deviation (design §2, U101).
      */
     @Override

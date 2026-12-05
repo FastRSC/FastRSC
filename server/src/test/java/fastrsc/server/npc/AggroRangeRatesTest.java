@@ -21,9 +21,8 @@ import org.junit.jupiter.api.Test;
 /**
  * How often an NPC at rest steps toward a player, by the player's distance at the NPC's turn and whether it has just
  * come that near, in a seeded world against Jagex's NPCs in the 10,034 recordings (`scratch/aggro/out/hunt6.txt`,
- * `entry.txt`; the turn after the player's move). Upstream's UndeadOnes hunt only from {@code aggro_range} 1
- * (NpcBehavior.java:51-63, :111; U35); Jagex's hunt a player who becomes one they may hunt within 4, by coming near or
- * by the end of the player's fight, none already so, and a hunt a wall stops stands there,
+ * `entry.txt`; the turn after the player's move). Jagex's hunt a player who becomes one they may hunt within 4, by
+ * coming near or by the end of the player's fight, none already so, and a hunt a wall stops stands there,
  * a deliberate deviation (design §2, U231). Jagex's answer: reachable, 0.72 at 3 tiles and 0.82 at 4, 0.09 at 5; a player moving within 4 for two
  * ticks or more 0.003 and 0.002; at the undead camp's safespot, the turn after the player's fight ends, 0.62 at 3 and 0.51
  * at 4, against 0.02 to 0.03 at other lags; a hunt frozen at a fence 0.000; other aggressive types pooled 0.03 at 2 to

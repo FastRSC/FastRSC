@@ -164,8 +164,7 @@ public class VampireSlayer implements QuestInterface, TalkNpcTrigger,
 							npcsay(script, player, npc,
 								"Yesh yesh vampires I was very good at killing em once");
 							player.message("Dr Harlow appears to sober up slightly");
-							// 3 ticks to his next line, a deliberate deviation (design §2, U216); upstream goes on at
-							// once (VampireSlayer.java:164-165).
+							// 3 ticks to his next line, a deliberate deviation (design §2, U216).
 							delay(script, 3);
 							npcsay(script, player,
 								npc,

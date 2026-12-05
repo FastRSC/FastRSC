@@ -13,9 +13,8 @@ import java.util.function.IntPredicate;
  * <ul>
  *   <li>Every inventory is sent after SEND_INVENTORY_SIZE of 35 (ActionSender.java:970-974). The inventory itself is the
  *       player's items, each id in 10 bits, whether it is worn in a bit after a wieldable one and its amount in 16 bits
- *       after a stackable one, by the world's item definitions, bits written with no bit access begun: the loop upstream
- *       has commented out (:239-251). Upstream sends the first 35 item ids whatever the player holds, a 0 bit after a
- *       wieldable one and 100 after a stackable one (:229-238), a deliberate deviation (design §2, U48).
+ *       after a stackable one, by the world's item definitions, bits written with no bit access begun, a
+ *       deliberate deviation (design §2, U48).
  *   <li>The stats are sixteen skills' levels and maxima, no experience, then the quest points; the game settings the PK
  *       mode, the camera, the PK changes left and the mouse; the privacy settings the hidden status first and a 0 for the
  *       duel; a trade's amounts are shorts; a friend's status 2 on this world, 1 on another, else 0 (:392-409).

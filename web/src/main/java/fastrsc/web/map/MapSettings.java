@@ -5,11 +5,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +34,9 @@ import org.jspecify.annotations.Nullable;
  * public_clients_only = true                       (default false: a request naming no public client makes no user and
  *                                                   no character, and its address is recorded as 0.0.0.0)
  * play_client = /opt/fastrsc-map/client             (default none: the browser game client's built folder)
- * play_addresses = /var/lib/fastrsc/clients/web.txt (required with play_client: ClientPointerTool's web.txt)
+ * link_origin = wss://fastrsc.example.org          (default none: where the worlds' JVM endpoints are reached, each
+ *                                                   world's link {@code <origin>/ws/<the JVM's name>}; required with
+ *                                                   play_client and with the website's launcher routes)
  * public_ids_file = /var/lib/fastrsc-map/ids.json  (default none: where a stopping service leaves its public ids)
  * session_cookie = worldmap_session                (default: the session cookie's name)
  * session_cookie_former = old_session              (default none: names it had before, still read, then dropped)
@@ -54,6 +54,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param realms in the order the world picker lists them, at least one, no world in two
  * @param play the game client the service serves at {@code /play/web}; null for none
+ * @param linkOrigin the {@code ws://} or {@code wss://} origin the worlds' JVM endpoints are reached at ({@link
+ *     WorldLinks}); null for none, when no world has a link
  * @param publicIdsFile where a stopping service leaves each login's public id for the next ({@link KeptIds}); null
  *     for none, when a restart gives every login a new one
  */
@@ -63,6 +65,7 @@ public record MapSettings(
         CookieSecure secureCookie,
         ClientAddress clientAddress,
         @Nullable Play play,
+        @Nullable URI linkOrigin,
         @Nullable Path publicIdsFile,
         SessionCookie sessionCookie) {
 
@@ -139,19 +142,11 @@ public record MapSettings(
     }
 
     /**
-     * The browser game client and each world's game socket it may connect to.
+     * The browser game client, which plays each world over the link of the JVM serving it ({@link WorldLinks}).
      *
      * @param client the client's built folder: its {@code teavm/classes.js} and baked {@code cache/} and {@code pack/}
-     * @param servers each world of {@link #worlds} that has a {@code ws://} or {@code wss://} game socket, in their
-     *     order: its URL, or a path alone, on the origin the page is served from (a world behind the website's own
-     *     proxy, which routes the path to it)
      */
-    public record Play(Path client, Map<Integer, URI> servers) {
-
-        public Play {
-            servers = Collections.unmodifiableMap(new LinkedHashMap<>(servers));
-        }
-    }
+    public record Play(Path client) {}
 
     /** The shortest token or secret either file may hold, as fastrsc requires of both. */
     static final int MIN_SECRET = 32;
@@ -176,8 +171,10 @@ public record MapSettings(
      */
     public static MapSettings of(Properties p, Path base) throws IOException {
         List<Realm> realms = realms(p, base);
-        List<FeedAddress> worlds = new ArrayList<>();
-        realms.forEach(r -> worlds.addAll(r.worlds()));
+        if (!p.getProperty("play_addresses", "").isBlank()) {
+            throw new IllegalArgumentException("play_addresses is gone: each world's link is its JVM's endpoint, which the world"
+                    + " publishes; set link_origin, the origin those endpoints are reached at");
+        }
         return new MapSettings(
                 address(p.getProperty("listen", "127.0.0.1:43620").trim(), "listen"),
                 realms,
@@ -186,7 +183,8 @@ public record MapSettings(
                         p.getProperty("client_address_header", "").trim(),
                         p.getProperty("trusted_proxies", "127.0.0.1, ::1"),
                         flag(p.getProperty("public_clients_only", "false").trim(), "public_clients_only")),
-                play(p, base, worlds),
+                play(p, base),
+                linkOrigin(p),
                 optionalPath(p, base, "public_ids_file"),
                 new SessionCookie(
                         p.getProperty("session_cookie", StaffAuth.COOKIE).trim(),
@@ -313,75 +311,39 @@ public record MapSettings(
         return !prefix.isEmpty() && !p.getProperty(prefix + key, "").isBlank() ? prefix + key : key;
     }
 
-    private static @Nullable Play play(Properties p, Path base, List<FeedAddress> worlds) throws IOException {
+    private static @Nullable Play play(Properties p, Path base) {
         String client = p.getProperty("play_client", "").trim();
-        String addresses = p.getProperty("play_addresses", "").trim();
-        if (client.isEmpty() && addresses.isEmpty()) {
+        if (client.isEmpty()) {
             return null;
         }
-        if (client.isEmpty() || addresses.isEmpty()) {
-            throw new IllegalArgumentException("play_client and play_addresses are set together or not at all");
+        if (p.getProperty("link_origin", "").isBlank()) {
+            throw new IllegalArgumentException("play_client needs link_origin, where the worlds' JVM endpoints are reached");
         }
         Path dir = base.resolve(client);
         if (!Files.isRegularFile(dir.resolve("teavm/classes.js"))) {
             throw new IllegalArgumentException("play_client " + dir + " holds no teavm/classes.js");
         }
-        Path file = base.resolve(addresses);
-        if (!Files.isReadable(file)) {
-            throw new IllegalArgumentException("play_addresses " + file + " cannot be read");
-        }
-        Map<Integer, URI> listed = webAddresses(Files.readString(file, StandardCharsets.UTF_8), file);
-        Map<Integer, URI> servers = new LinkedHashMap<>();
-        for (FeedAddress w : worlds) {
-            URI u = listed.get(w.world());
-            if (u != null) {
-                servers.put(w.world(), u);
-            }
-        }
-        if (servers.isEmpty()) {
-            throw new IllegalArgumentException("play_addresses " + file + " lists none of the worlds");
-        }
-        return new Play(dir, servers);
+        return new Play(dir);
     }
 
-    /**
-     * The worlds of a {@code web.txt}: a {@code <world> <ws or wss URL, or a path from />} line each, {@code #} starting
-     * a comment line. Every world it lists is kept, those of other realms too.
-     */
-    static Map<Integer, URI> webAddresses(String text, Path file) {
-        Map<Integer, URI> out = new LinkedHashMap<>();
-        int n = 0;
-        for (String raw : text.lines().toList()) {
-            n++;
-            String line = raw.strip();
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue;
-            }
-            String[] parts = line.split("\\s+");
-            String where = "play_addresses " + file + " line " + n;
-            if (parts.length != 2) {
-                throw new IllegalArgumentException(where + " is not <world> <url>: " + line);
-            }
-            int world;
-            URI uri;
-            try {
-                world = Integer.parseInt(parts[0]);
-                uri = new URI(parts[1]);
-            } catch (NumberFormatException | URISyntaxException e) {
-                throw new IllegalArgumentException(where + " is not <world> <url>: " + line, e);
-            }
-            boolean socket = ("ws".equals(uri.getScheme()) || "wss".equals(uri.getScheme())) && uri.getHost() != null;
-            boolean path = uri.getScheme() == null && uri.getRawAuthority() == null && uri.getRawPath() != null
-                    && uri.getRawPath().startsWith("/") && !uri.getRawPath().startsWith("//") && uri.getRawQuery() == null
-                    && uri.getRawFragment() == null;
-            if (!socket && !path) {
-                throw new IllegalArgumentException(where + " is not a ws:// or wss:// address, or a path from /: " + parts[1]);
-            }
-            if (out.put(world, uri) != null) {
-                throw new IllegalArgumentException(where + " lists world " + world + " again");
-            }
+    /** {@code link_origin}: a {@code ws://} or {@code wss://} origin, a host and maybe a port, no path; null unset. */
+    static @Nullable URI linkOrigin(Properties p) {
+        String v = p.getProperty("link_origin", "").trim();
+        if (v.isEmpty()) {
+            return null;
         }
-        return out;
+        URI u;
+        try {
+            u = new URI(v);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("link_origin is ws://host[:port] or wss://host[:port], not " + v, e);
+        }
+        String path = u.getRawPath();
+        if (!("ws".equals(u.getScheme()) || "wss".equals(u.getScheme())) || u.getHost() == null || u.getRawUserInfo() != null
+                || path != null && !path.isEmpty() && !path.equals("/") || u.getRawQuery() != null || u.getRawFragment() != null) {
+            throw new IllegalArgumentException("link_origin is ws://host[:port] or wss://host[:port], not " + v);
+        }
+        return URI.create(u.getScheme() + "://" + u.getRawAuthority());
     }
 
     private static String required(Properties p, String key) {

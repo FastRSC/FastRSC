@@ -402,11 +402,8 @@ public final class Walking {
 
     /**
      * {@code Player.incrementActivity} (Player.java:1950-1958): 2 a step, 5 a periodic save; every 50 the
-     * cat growth trigger, for a player carrying a kitten, the one plugin that blocks it
-     * (KittenToCat.java:195-197). Upstream fires it kitten or not, and its default plugin, which does
-     * nothing, ends its script like any plugin, which lets the player's NPC go when no other plugin of the
-     * player's runs (ScriptContext.java:411-430): the Sheep Herder stops herding, a pickpocketed workman is
-     * let go. A deliberate deviation (design §2, U38).
+     * cat growth trigger, for a player carrying a kitten only, so the player's NPC is not let go: the Sheep
+     * Herder herds on, a pickpocketed workman is held. A deliberate deviation (design §2, U38).
      */
     static void incrementActivity(GameWorld world, Player p, int amount, Triggers triggers) {
         int restrict = world.config.game().restrictItemId();

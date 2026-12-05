@@ -206,8 +206,7 @@ public class DigsiteDigAreas implements OpLocTrigger, UseLocTrigger, OpInvTrigge
 				int randomize = DataConversions.random(script, 0, (TRAINING_AREA_ITEMS.length - 1));
 				int selectedItem = TRAINING_AREA_ITEMS[randomize];
 				doDigsiteItemMessages(player, selectedItem);
-				// A deliberate deviation (design §2, U11): upstream's || is always true (DigsiteDigAreas.java:208), so
-				// its "nothing" rolls give item -1 or -2 and throw (Functions.java:545-546).
+				// A deliberate deviation (design §2, U11): a "nothing" roll gives nothing.
 				if (selectedItem != -1 && selectedItem != -2) {
 					give(player, selectedItem, 1);
 				}

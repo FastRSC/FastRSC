@@ -1339,9 +1339,8 @@ public final class PgCharacterStore implements WorldStore {
         return on("call", hash(username), () -> db.tx(c -> {
             CharacterRows.Stored s = unheld(c, username, characterId);
             if (s != null) {
-                // Only the item loaded, where a save since may have put another in its slot. Upstream's statement names
-                // the item by its id (MySqlQueries.java:109, :112, :118); its slot holding it as loaded stands for it here:
-                // a deliberate deviation (design §2, U177).
+                // Only the item loaded, where a save since may have put another in its slot: its slot holding it as loaded stands
+                // for it, a deliberate deviation (design §2, U177).
                 writeUnheld(c, s, withSlots(s.row(), container, slots -> slots.remove(loaded)));
             }
             return null;

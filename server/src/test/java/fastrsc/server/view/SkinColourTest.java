@@ -19,9 +19,9 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /**
- * An impersonating player's skin colour is clamped to the viewer's client's limit, a deliberate deviation (design §2, U56):
- * upstream clamps it to the described player's own client's (GameStateUpdater.java:997, :1005), so a 235 client watching
- * a custom-client player in an NPC's shape could be sent a colour past its five. Needs {@code -Dfastrsc.dataRoot}.
+ * An impersonating player's skin colour is clamped to the viewer's client's limit, a deliberate deviation (design §2, U56),
+ * so a 235 client watching a custom-client player in an NPC's shape is never sent a colour past its five. Needs
+ * {@code -Dfastrsc.dataRoot}.
  */
 class SkinColourTest {
 

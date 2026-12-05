@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A deliberate deviation (design §2, U116): {@code ::setversion} takes any version from 15 to 92
- * (RegularPlayer.java:1276-1302), and upstream serves one of no family as the custom client (Player.java:2485-2513).
- * fastrsc refuses it and the client keeps the protocol it logged in with.
+ * (RegularPlayer.java:1276-1302); one of no protocol family is refused and the client keeps the protocol it logged in
+ * with.
  */
 class SetClientVersionTest {
 

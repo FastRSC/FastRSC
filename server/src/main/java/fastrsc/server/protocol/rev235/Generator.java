@@ -181,7 +181,7 @@ public enum Generator implements fastrsc.server.protocol.Generator {
             }
             case Outbound.SleepFatigue f -> o.writeShort(f.serverFatigue() / FATIGUE_UNIT);
             // A deliberate deviation (design §2, U46), catalogue P7: the ticks left, falling by exactly ten a send, as Jagex's
-            // servers sent them. Upstream converts the truncated whole seconds (Payload235Generator.java:161), which drift.
+            // servers sent them.
             case Outbound.SystemUpdate u -> o.writeShort(u.ticksLeft());
             default -> throw new fastrsc.server.Unreachable(p.getClass().getSimpleName() + " for a 235 client: every payload"
                     + " the family has an opcode for is written above, and send drops the rest before write");

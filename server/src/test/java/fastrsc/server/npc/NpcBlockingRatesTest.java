@@ -19,11 +19,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * How NPCs meet one another in a seeded Uranium world with no players, every NPC roaming, against Jagex's idle NPCs in
- * the 10,034 recordings. Upstream's NPCs step onto a standing NPC's tile in 18% of the steps beside one and follow into a
- * tile vacated that tick whichever NPC left it first; Jagex's never step onto one, follow only an NPC of lower index,
- * which moved before them, and wait, or step around a diagonal, at a step an NPC blocks, turning at a blocked
- * straight step only where the walk goes on diagonally, and step into the freed tile as often after a long wait as after
- * a short one, a deliberate deviation (design §2, U230). Bounds are wide: each count here is in the thousands. Needs
+ * the 10,034 recordings. Jagex's never step onto a standing NPC's tile, follow only an NPC of lower index, which moved
+ * before them, and wait, or step around a diagonal, at a step an NPC blocks, turning at a blocked straight step only
+ * where the walk goes on diagonally, and step into the freed tile as often after a long wait as after a short one, a
+ * deliberate deviation (design §2, U230). Bounds are wide: each count here is in the thousands. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class NpcBlockingRatesTest {

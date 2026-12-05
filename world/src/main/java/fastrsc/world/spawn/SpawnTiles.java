@@ -10,12 +10,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Jagex's spawn tiles ({@code npc-spawn-tiles.tsv}: the upstream spawn, the tile Jagex's NPC spawned on, the evidence).
- * Upstream's start ({@code conf/server/defs/locs/NpcLocs.json}) is, at 642 spawns, a tile 1 to 20 from Jagex's in no
- * one direction, inside the NPC's roaming square: a tile its NPC stood on, not its spawn. A world spawn of that type
- * starting on that start starts on Jagex's tile, and respawns there, as the recordings show,
- * a deliberate deviation (design §2, U248).
- * Its box moves with it: the row's box ({@code minX,maxX,minY,maxY}) when it has one, else upstream's box shifted by
+ * Jagex's spawn tiles ({@code npc-spawn-tiles.tsv}: the spawn as the world image has it, the tile Jagex's NPC spawned
+ * on, the evidence). A world spawn of that type starting on that start starts on Jagex's tile, and respawns there, as
+ * the recordings show, a deliberate deviation (design §2, U248).
+ * Its box moves with it: the row's box ({@code minX,maxX,minY,maxY}) when it has one, else the image's box shifted by
  * the move; U241, U245 and U247 then give it Jagex's square or its one tile around the moved start.
  */
 public final class SpawnTiles {

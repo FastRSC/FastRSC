@@ -19,12 +19,11 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * The fitted square at spawns of the types 2001 lacked. Upstream gives each spawn a box of its own
- * (WorldPopulator.java:342-347); a spawn of a type 2001 lacked whose NPCs keep a hard-edged range in the recordings, no
- * long stay spanning past it, roams its start plus or minus the radius that range fits, drawn over the whole square, as
- * the recordings show, a deliberate deviation (design §2, U250); a type whose range has no hard edge keeps upstream's
- * box, as does one whose step share and runs both move away from Jagex's with the square. The world's NPC phase runs
- * on a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
+ * The fitted square at spawns of the types 2001 lacked: a spawn of a type 2001 lacked whose NPCs keep a hard-edged range
+ * in the recordings, no long stay spanning past it, roams its start plus or minus the radius that range fits, drawn over
+ * the whole square, as the recordings show, a deliberate deviation (design §2, U250); a type whose range has no hard edge
+ * keeps its spawn's box, as does one whose step share and runs both move away from Jagex's with the square. The world's
+ * NPC phase runs on a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcFitRadiusTest {
 

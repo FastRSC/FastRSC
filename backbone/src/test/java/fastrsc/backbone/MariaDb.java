@@ -3,10 +3,12 @@ package fastrsc.backbone;
 
 import ch.vorburger.exec.ManagedProcessException;
 import ch.vorburger.mariadb4j.DB;
+import ch.vorburger.mariadb4j.DBConfiguration;
 import ch.vorburger.mariadb4j.DBConfigurationBuilder;
 import fastrsc.testing.TestInputs;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.Files;
@@ -74,7 +76,11 @@ public final class MariaDb {
                     .addArg("--aria-pagecache-buffer-size=8M")
                     .addArg("--max-connections=32")
                     .addArg("--skip-log-bin")
-                    .addArg("--skip-name-resolve");
+                    .addArg("--skip-name-resolve")
+                    // Without a certificate the server makes one at each start, an RSA key on its bundled wolfSSL: 1 to
+                    // 17 s on a runner, a median of 5, and past MariaDB4j's 30 s start limit on a busier one. No
+                    // connection here uses TLS, as upstream's do not (MySQLDatabaseConnection.java:40-41).
+                    .addArg("--skip-ssl");
             try (FileChannel lock = FileChannel.open(root.resolve("unpack.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
                 FileLock held = lock.lock();
                 try {
@@ -163,12 +169,39 @@ public final class MariaDb {
         return new com.mysql.cj.jdbc.Driver().connect(url(database), p);
     }
 
-    /** Runs {@code script} on {@code database} through the server's own client, stopping at the first error. */
+    /**
+     * Runs {@code script} on {@code database} through the server's own client, stopping at the first error. Not through
+     * {@link DB#run}: its client asks for TLS by default, which the server here does not offer.
+     */
     public static void source(String database, String script) {
+        DBConfiguration c = server().getConfiguration();
+        Path in = null;
         try {
-            server().run(script, USER, null, database);
-        } catch (ManagedProcessException e) {
+            in = Files.createTempFile(c.getTmpDir().toPath(), "source-", ".sql");
+            Files.writeString(in, script, StandardCharsets.UTF_8);
+            ProcessBuilder pb = new ProcessBuilder(c.getExecutable(DBConfiguration.Executable.Client).getPath(), "--no-defaults",
+                    "--skip-ssl", "--default-character-set=utf8", "--socket=" + c.getSocket(), "-u", USER, "-D", database)
+                    .redirectInput(in.toFile())
+                    .redirectErrorStream(true);
+            pb.environment().put(c.getOSLibraryEnvironmentVarName(), c.getLibDir().getPath());
+            Process p = pb.start();
+            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            if (p.waitFor() != 0) {
+                throw new IllegalStateException("the client exited " + p.exitValue() + " on " + database + ": " + out);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
+        } finally {
+            if (in != null) {
+                try {
+                    Files.deleteIfExists(in);
+                } catch (IOException ignored) {
+                    // the JVM's tmp directory goes when it exits
+                }
+            }
         }
     }
 }

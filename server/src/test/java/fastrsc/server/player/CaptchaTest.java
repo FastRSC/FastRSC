@@ -24,7 +24,7 @@ class CaptchaTest {
 
     /**
      * A generated word's index is drawn over one more than the list holds (CaptchaGenerator.java:83) and drawn again while
-     * it is past the list, where upstream's throws; a draw within the list keeps its word.
+     * it is past the list; a draw within the list keeps its word.
      */
     @Test
     void aWordIsAlwaysOneOfTheList() {

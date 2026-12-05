@@ -17,13 +17,10 @@ import fastrsc.world.spawn.Wander2001;
 import org.junit.jupiter.api.Test;
 
 /**
- * How far an idle NPC roams. Upstream gives each spawn a box of its own (WorldPopulator.java:342-347), most of them five or
- * ten tiles a side, and draws a walk's target within 8 of where the NPC stands (Npc.java:1122-1133). Jagex's NPCs roam their
- * spawn tile plus or minus their type's one radius of the 2001 data, both axes, drawing over the whole square, as the
- * recordings show, a deliberate deviation (design §2, U241).
- * Upstream's spawns on a 2001 spawn tile of their type take that square; the others keep upstream's box and draw. The
- * world's NPC phase runs on a seeded Uranium world with no players, so every NPC roams. Needs
- * {@code -Dfastrsc.dataRoot}.
+ * How far an idle NPC roams. Jagex's NPCs roam their spawn tile plus or minus their type's one radius of the 2001 data,
+ * both axes, drawing over the whole square, as the recordings show, a deliberate deviation (design §2, U241), on a
+ * spawn on a 2001 spawn tile of its type. The world's NPC phase runs on a seeded Uranium world with no players, so
+ * every NPC roams. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcRoamRangeTest {
 

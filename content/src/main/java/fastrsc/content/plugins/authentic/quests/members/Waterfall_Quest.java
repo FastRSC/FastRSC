@@ -56,7 +56,7 @@ public class Waterfall_Quest implements QuestInterface, TalkNpcTrigger,
 		final QuestReward reward = Quest.WATERFALL_QUEST.reward();
 		incQP(player, reward.getQuestPoints(), !player.isUsingClientBeforeQP());
 		player.message("you have completed the Baxtorian waterfall quest");
-		// Every rune on every stand is cleared, where upstream's loop never runs (Waterfall_Quest.java:58-64), a deliberate deviation (design §2, U184).
+		// Every rune on every stand is cleared, a deliberate deviation (design §2, U184).
 		for (int i = 473; i <= 478; i++) {
 			for (int y = ItemId.WATER_RUNE.id(); y <= ItemId.EARTH_RUNE.id(); y++) {
 				if (player.getCache().hasKey("waterfall_" + i + "_" + y)) {
@@ -798,7 +798,7 @@ public class Waterfall_Quest implements QuestInterface, TalkNpcTrigger,
 			}
 		} else if (obj.getID() == 483 && item.getCatalogId() == ItemId.GLARIALS_AMULET.id()) {
 			boolean flag = false;
-			// An air, a water and an earth rune on each of the six stands, where upstream's loop never runs (Waterfall_Quest.java:798-805), a deliberate deviation (design §2, U184).
+			// An air, a water and an earth rune on each of the six stands, a deliberate deviation (design §2, U184).
 			for (int i = 473; i <= 478; i++) {
 				for (int y = ItemId.WATER_RUNE.id(); y <= ItemId.EARTH_RUNE.id(); y++) {
 					if (!player.getCache().hasKey("waterfall_" + i + "_" + y)) {

@@ -344,8 +344,8 @@ public final class PlayerEvents {
         int timeoutLimit = game.idleTimer();
         // On a world at Jagex's tick and limit (640 ms, 5 minutes) the movement timer is Jagex's, a
         // deliberate deviation (design §2, U202): a count of ticks out of combat since the last move, the warning at 500
-        // and the time-out at 600. Upstream compares game time since the last move, fights and all, with the limit and a
-        // minute more (GameStateUpdater.java:121, :130), 469 and 563 ticks there; every other world keeps upstream's.
+        // and the time-out at 600. Every other world compares game time since the last move, fights and all, with the
+        // limit and a minute more.
         if (p.lastMoved != p.stillSince) {
             p.stillSince = p.lastMoved;
             p.stillTicks = 0;

@@ -10,9 +10,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The spawns whose NPC Jagex's recordings show never stepping ({@code npc-still.tsv}: the upstream spawn and the
- * evidence). Upstream gives each a box to roam ({@code conf/server/defs/locs/NpcLocs.json}); a world spawn of that type
- * starting on that start stands still, its box its start tile alone, as the recordings show,
+ * The spawns whose NPC Jagex's recordings show never stepping ({@code npc-still.tsv}: the spawn and the evidence). A
+ * world spawn of that type starting on that start stands still, its box its start tile alone, as the recordings show,
  * a deliberate deviation (design §2, U245).
  * The tile it stands on is its start, Jagex's where U248 moves it ({@link SpawnTiles}).
  */

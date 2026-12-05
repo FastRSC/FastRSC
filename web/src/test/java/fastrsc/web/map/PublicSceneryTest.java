@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import openrsc.livemap.stream.Viewer;
+import openrsc.maprender.bake.RealmScene;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -22,6 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  * are sent it: a fire lit and burnt out, a tree taken away (id -1), a door opened, in and out of the wilderness, and in
  * the hidden area unflagged. The public is sent a row's key, id, place, name and direction, and nothing the feed flags
  * in the wilderness or that stands in the hidden area, as an NPC's; a row flagged later goes from it. Staff, every row.
+ * The 3D cards draw the public's.
  */
 class PublicSceneryTest {
 
@@ -118,6 +120,9 @@ class PublicSceneryTest {
                 "a removal is sent as one");
         assertEquals(5, staff.rows.get("objects").size(), "staff are sent every row");
         assertEquals(2, staff.rows.get("walls").size());
+        assertEquals(Set.of(new RealmScene.Change(false, 97, 125, 650, 0), new RealmScene.Change(false, -1, 130, 652, 2),
+                new RealmScene.Change(true, 1, 134, 654, 1)), Set.copyOf(RealmCard3d.scenery(world)),
+                "the 3D cards draw what the public is sent");
 
         tick("\"objects\":{\"p\":[[" + key(130, 652, 2) + "," + FLAGS + ",1]],\"r\":[" + key(125, 650, 0) + ","
                 + key(221, 301, 0) + "]},\"walls\":{\"r\":[" + key(134, 654, 1) + "," + key(230, 310, 0) + "]}");
@@ -127,5 +132,6 @@ class PublicSceneryTest {
         assertTrue(anon.rows.get("walls").isEmpty(), "the doors closed again");
         assertEquals(Set.of(key(130, 652, 2), key(222, 302, 4), key(300, 428, 0)), staff.rows.get("objects").keySet());
         assertTrue(staff.rows.get("walls").isEmpty());
+        assertEquals(List.of(), RealmCard3d.scenery(world), "the 3D cards as the world booted");
     }
 }

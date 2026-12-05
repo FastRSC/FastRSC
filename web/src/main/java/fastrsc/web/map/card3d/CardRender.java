@@ -119,10 +119,14 @@ public final class CardRender implements AutoCloseable {
         return scene.groundY(x * 128 + 64, z * 128 + 64);
     }
 
-    /** The card of {@code mobs} that {@code cam} sees from {@code angle}. */
-    public BufferedImage draw(CardCamera cam, CardAngle angle, List<Mob> mobs) {
+    /**
+     * The card of {@code mobs} that {@code cam} sees from {@code angle}, the realm's scenery and boundaries as {@code
+     * scenery} says they stand now ({@link RealmScene#change}).
+     */
+    public BufferedImage draw(CardCamera cam, CardAngle angle, List<Mob> mobs, List<RealmScene.Change> scenery) {
         int floor = cam.floor();
         scene.show(floor, (int) Math.floor(cam.x()), (int) Math.floor(cam.z()));
+        scene.change(scenery);
         long base = (long) floor * CardCamera.FLOOR_HEIGHT;
         for (Mob m : mobs) {
             if (m.z() < base || m.z() >= base + CardCamera.FLOOR_HEIGHT) {

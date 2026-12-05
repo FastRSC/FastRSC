@@ -252,8 +252,7 @@ public final class Admins implements CommandTrigger {
 		} else if (command.equalsIgnoreCase("follow") && SystemUtil.isEmbedded()) {
 			followPlayer(player, args);
 		} else if (command.equalsIgnoreCase("unhash")) {
-			// A hash missing or no number ends the command, a deliberate deviation (design §2, U80): upstream's read
-			// throws (Admins.java:251).
+			// A hash missing or no number ends the command, a deliberate deviation (design §2, U80).
 			long hash;
 			try {
 				hash = Long.parseLong(args[0]);
@@ -1004,8 +1003,7 @@ public final class Admins implements CommandTrigger {
 
 		int amount;
 		if (args.length >= 2) {
-			// An amount that is no number ends the command, a deliberate deviation (design §2, U80): upstream's parse
-			// throws (Admins.java:984).
+			// An amount that is no number ends the command, a deliberate deviation (design §2, U80).
 			try {
 				amount = Integer.parseInt(args[1]);
 			} catch (NumberFormatException e) {
@@ -2604,8 +2602,7 @@ public final class Admins implements CommandTrigger {
 		}
 
 		// A deliberate deviation (design §2, U79): the damage and type are the second and third arguments, and no NPC 11
-		// need stand near; upstream reads the third and fourth and refuses without one, which it never uses
-		// (Admins.java:2529-2554).
+		// need stand near.
 		if (args.length >= 2) {
 			try {
 				damage = Integer.parseInt(args[1]);
@@ -2648,8 +2645,7 @@ public final class Admins implements CommandTrigger {
 		try {
 			id = Integer.parseInt(args[0]);
 			n = player.getWorld().getNpc(id, player.getX() - 5, player.getX() + 5, player.getY() - 10, player.getY() + 10);
-			// A deliberate deviation (design §2, U79): the shooter tested before it is read; upstream reads it first and
-			// throws (Admins.java:2581-2582).
+			// A deliberate deviation (design §2, U79): the shooter tested before it is read.
 			if (n == null) {
 				player.message(messagePrefix + "Unable to find the specified NPC");
 				return;
@@ -2681,8 +2677,7 @@ public final class Admins implements CommandTrigger {
 			id = Integer.parseInt(args[0]);
 			id2 = Integer.parseInt(args[1]);
 			n = player.getWorld().getNpc(id, player.getX() - 5, player.getX() + 5, player.getY() - 10, player.getY() + 10);
-			// A deliberate deviation (design §2, U80): the first NPC tested before it is read; upstream reads it first
-			// and throws (Admins.java:2612-2613).
+			// A deliberate deviation (design §2, U80): the first NPC tested before it is read.
 			if (n == null) {
 				player.message(messagePrefix + "Unable to find the specified NPC");
 				return;
@@ -2729,8 +2724,7 @@ public final class Admins implements CommandTrigger {
 
 		int id;
 		Npc j;
-		// An id that is no number ends the command, a deliberate deviation (design §2, U80): upstream parses it outside the
-		// try meant for it and throws (Admins.java:2658).
+		// An id that is no number ends the command, a deliberate deviation (design §2, U80).
 		try {
 			id = Integer.parseInt(args[0]);
 		} catch (NumberFormatException e) {
@@ -2762,8 +2756,7 @@ public final class Admins implements CommandTrigger {
 
 		int id;
 		Npc j;
-		// An id that is no number ends the command, a deliberate deviation (design §2, U80): upstream parses it outside the
-		// try meant for it and throws (Admins.java:2685).
+		// An id that is no number ends the command, a deliberate deviation (design §2, U80).
 		try {
 			id = Integer.parseInt(args[0]);
 		} catch (NumberFormatException e) {
@@ -2795,8 +2788,7 @@ public final class Admins implements CommandTrigger {
 
 		int id;
 		Npc j;
-		// An id that is no number ends the command, a deliberate deviation (design §2, U80): upstream parses it outside the
-		// try meant for it and throws (Admins.java:2712).
+		// An id that is no number ends the command, a deliberate deviation (design §2, U80).
 		try {
 			id = Integer.parseInt(args[0]);
 		} catch (NumberFormatException e) {
@@ -2832,8 +2824,7 @@ public final class Admins implements CommandTrigger {
 
 		int id, att, def, str, hp;
 		Npc j;
-		// An argument that is no number ends the command, a deliberate deviation (design §2, U80): upstream parses them
-		// outside the try meant for them and throws (Admins.java:2743-2747).
+		// An argument that is no number ends the command, a deliberate deviation (design §2, U80).
 		try {
 			id = Integer.parseInt(args[0]);
 			att = Integer.parseInt(args[1]);
@@ -3386,8 +3377,7 @@ public final class Admins implements CommandTrigger {
 			} else {
 				otherPlayer.getSkills().setExperience(stat, experience);
 			}
-			// Upstream sets the prayer points to the level's here (Admins.java:3276-3278); the drain's count is kept, a
-			// deliberate deviation (design §2, U200).
+			// The drain's count is kept, a deliberate deviation (design §2, U200).
 
 			otherPlayer.checkEquipment();
 			player.message(messagePrefix + "You have set " + otherPlayer.getUsername() + "'s " + statName + " to experience " + experienceSt);
@@ -3405,8 +3395,7 @@ public final class Admins implements CommandTrigger {
 					otherPlayer.getSkills().setExperience(i, experience);
 				}
 			}
-			// Upstream sets the prayer points to the level's here (Admins.java:3292-3294); the drain's count is kept, a
-			// deliberate deviation (design §2, U200).
+			// The drain's count is kept, a deliberate deviation (design §2, U200).
 
 			otherPlayer.checkEquipment();
 			player.message(messagePrefix + "You have set " + otherPlayer.getUsername() + "'s stats to experience " + experienceSt);
@@ -3548,8 +3537,7 @@ public final class Admins implements CommandTrigger {
 
 		if(stat != -1) {
 			otherPlayer.getSkills().setLevelTo(stat, level);
-			// Upstream sets the prayer points to the level's here (Admins.java:3436-3438); the drain's count is kept, a
-			// deliberate deviation (design §2, U200).
+			// The drain's count is kept, a deliberate deviation (design §2, U200).
 
 			otherPlayer.checkEquipment();
 			player.message(messagePrefix + "You have set " + otherPlayer.getUsername() + "'s " + statName + " to level " + level);
@@ -3563,8 +3551,7 @@ public final class Admins implements CommandTrigger {
 			for(int i = 0; i < player.getWorld().getServer().getConstants().getSkills().getSkillsCount(); i++) {
 				otherPlayer.getSkills().setLevelTo(i, level);
 			}
-			// Upstream sets the prayer points to the level's here (Admins.java:3452-3454); the drain's count is kept, a
-			// deliberate deviation (design §2, U200).
+			// The drain's count is kept, a deliberate deviation (design §2, U200).
 
 			otherPlayer.checkEquipment();
 			player.message(messagePrefix + "You have set " + otherPlayer.getUsername() + "'s stats to level " + level);

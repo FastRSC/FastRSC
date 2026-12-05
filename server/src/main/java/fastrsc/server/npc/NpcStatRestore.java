@@ -112,8 +112,8 @@ public final class NpcStatRestore {
     }
 
     /**
-     * The ticks between an NPC's hits points: 100 for every NPC upstream (StatRestorationEvent.java:60); as the recordings
-     * show, 20 for the demons, the dragons, the King Black Dragon, Chronozon, Othainian, Doomion, Holthion, Kolodion's demon
+     * The ticks between an NPC's hits points, as the recordings show: 20 for the demons, the dragons, the King Black
+     * Dragon, Chronozon, Othainian, Doomion, Holthion, Kolodion's demon
      * and Nezikchened, 50 for the unicorns, the imp, the grey, white and Karamja wolves, the hellhound, the guard dog, the
      * bouncer, the rowdy guard and the mercenary captain, and 150 for the chicken,
      * a deliberate deviation (design §2, U194).

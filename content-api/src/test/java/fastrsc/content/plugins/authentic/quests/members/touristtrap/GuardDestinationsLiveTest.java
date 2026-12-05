@@ -18,11 +18,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Where an attacked guard takes the player is decided by where it stands, as on Jagex's: in the cave, the cave's guards'
- * scene, to the cell at 89,801 from the cave's east end and to 75,3625 from the rest; upstream sends a mercenary's
- * attacker to the desert and a cave guard's to 74,3626 (TouristTrap.java:3031, :3082).
+ * scene, to the cell at 89,801 from the cave's east end and to 75,3625 from the rest.
  * A deliberate deviation (design §2, U192).
  * The water taken in the desert is every water skin with water in it, one empty skin given back, a guard at the
- * player's tile saying so, after the teleport; upstream takes a bowl of water only, before it (:543-548).
+ * player's tile saying so, after the teleport.
  * A deliberate deviation (design §2, U190).
  * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */

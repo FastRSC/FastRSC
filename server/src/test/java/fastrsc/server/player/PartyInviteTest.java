@@ -14,11 +14,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A party made by the create option, which has no name (InterfaceOptionHandler.java:522-524), three
- * deliberate deviations (design §2, U15, U72): its invitation goes out with an empty name, where upstream's {@code writeString} of the null
- * throws and logs the inviter out (PartyInvite.java:142, PacketBuilder.java:166-167); the party list sorts it first,
- * where upstream's {@code compareTo} throws (PartyManager.java:19-24); and a player joining is announced in party chat,
- * which upstream's test of a name against itself by reference never lets out (Party.java:41). Needs
- * {@code -Dfastrsc.dataRoot}.
+ * deliberate deviations (design §2, U15, U72): its invitation goes out with an empty name; the party list sorts it
+ * first; and a player joining is announced in party chat. Needs {@code -Dfastrsc.dataRoot}.
  */
 class PartyInviteTest {
 

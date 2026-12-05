@@ -92,12 +92,12 @@ class CompressionTest {
             assertArrayEquals(new byte[] {0, 3, 25, 1}, ch.in().readNBytes(4));
         }
         assertTrue(
-                BotLink.Compression.AUTO.offeredTo(URI.create("wss://example.org/ws/1002")),
+                BotLink.Compression.AUTO.offeredTo(URI.create("wss://example.org/ws/kimchi-1")),
                 "a remote host is offered it");
-        assertFalse(BotLink.Compression.AUTO.offeredTo(URI.create("ws://localhost:43594/ws/1002")));
+        assertFalse(BotLink.Compression.AUTO.offeredTo(URI.create("ws://localhost:43594/ws/kimchi-1")));
         assertFalse(BotLink.Compression.AUTO.offeredTo(URI.create("tcp://[::1]:43594")));
         assertTrue(BotLink.Compression.ON.offeredTo(URI.create("tcp://127.0.0.1:43594")));
-        assertFalse(BotLink.Compression.OFF.offeredTo(URI.create("wss://example.org/ws/1002")));
+        assertFalse(BotLink.Compression.OFF.offeredTo(URI.create("wss://example.org/ws/kimchi-1")));
     }
 
     @Test

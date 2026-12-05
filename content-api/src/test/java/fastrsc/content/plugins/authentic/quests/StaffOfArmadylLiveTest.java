@@ -24,9 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
  * deliberate deviation (design §2, U152): "I shouldn't steal this" at stage 2, "I already have one of those" with one
  * held, else the guardian's "That is not thine to take" and its chase (TempleOfIkov.java:569-583). Away from the
  * guardians a player at stage 2 is refused too, as Jagex's server refused one in Lucien's house, and anyone else takes
- * it. Upstream's take check reads the script context on the game thread and throws (:542-547, Functions.java:630), so
- * the staff is taken as any ground item. On a live Uranium world with its content over sockets; needs {@code
- * -Dfastrsc.dataRoot}.
+ * it. On a live Uranium world with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class StaffOfArmadylLiveTest {
 

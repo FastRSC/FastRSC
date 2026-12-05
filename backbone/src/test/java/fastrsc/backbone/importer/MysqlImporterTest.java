@@ -145,12 +145,12 @@ class MysqlImporterTest {
 
     /**
      * What MySQL alone holds, made before the accounts: a column of the operator's with a zero date, which no column of
-     * upstream's player tables has; and the friends in latin1, the character set core.sql gives npckills and droplogs
-     * (core.sql:67, :247), their text then held in latin1's bytes.
+     * upstream's player tables has; and the friends and the contact details in latin1, the character set core.sql gives
+     * npckills and droplogs (core.sql:67, :247), their text then held in latin1's bytes.
      */
     static void mysqlOnly(UpstreamMysql db) throws SQLException {
         db.exec("ALTER TABLE players ADD `last_vote` DATETIME NOT NULL DEFAULT '0000-00-00 00:00:00'",
-                "ALTER TABLE friends CONVERT TO CHARACTER SET latin1");
+                "ALTER TABLE friends CONVERT TO CHARACTER SET latin1", "ALTER TABLE player_contact_details CONVERT TO CHARACTER SET latin1");
     }
 
     // ---- the rows ----
@@ -262,6 +262,11 @@ class MysqlImporterTest {
                 + " WHERE a.username = 'Null Fields' UNION ALL SELECT 1, k.ord - 1, k.id, k.value FROM characters c JOIN accounts a"
                 + " ON a.id = c.account_id, unnest(c.kill_npc, c.kill_count) WITH ORDINALITY k(id, value, ord) WHERE a.username = 'Null Fields'"
                 + " ORDER BY 1, 2, 3"));
+        assertEquals(List.of("   null 0.0.0.0"), query(fromMy, "SELECT d.full_name, d.zip_code, d.country, d.email, d.ip"
+                + " FROM account_contact_details d JOIN accounts a ON a.id = d.account_id WHERE a.username = 'Null Fields'"));
+        assertEquals(List.of("false 0.0.0.0  ", "true 0.0.0.0  "), query(fromMy, "SELECT r.pending, r.set_ip, r.previous_pass,"
+                + " r.earlier_pass FROM account_recovery r JOIN accounts a ON a.id = r.account_id WHERE a.username = 'Null Fields'"
+                + " ORDER BY r.pending"));
         assertEquals(List.of(), query(fromMy, "SELECT l.source_table FROM import_leftovers l JOIN imports m ON m.id = l.import_id"
                 + " WHERE m.source_username = 'Null Fields'"));
         assertEquals(List.of("0 1 0"), query(fromMy, "SELECT c.iron_mode, c.iron_restriction, c.iron_hc_death FROM characters c"
@@ -283,6 +288,13 @@ class MysqlImporterTest {
         // Text past ASCII, from utf8 and latin1 columns alike.
         assertEquals(List.of("Zoë"), query(fromMy, "SELECT f.former_name FROM account_friends f JOIN accounts a"
                 + " ON a.id = f.account_id WHERE a.username = 'Unicode'"));
+        assertEquals(List.of("Zoë Ångström Österreich zoë@example.com"), query(fromMy, "SELECT d.full_name, d.country, d.email"
+                + " FROM account_contact_details d JOIN accounts a ON a.id = d.account_id WHERE a.username = 'Unicode'"));
+        assertEquals(List.of("¿Dónde naciste? 你在哪里出生 Grüße ☕"), query(fromMy, "SELECT r.questions[1], r.questions[2], r.questions[3]"
+                + " FROM account_recovery r JOIN accounts a ON a.id = r.account_id WHERE a.username = 'Unicode'"));
+        // Zezima's security changes as MySQL holds them, the hashes in them left out (U113).
+        assertEquals(List.of("6 0"), query(fromMy, "SELECT count(*), count(*) FILTER (WHERE s.message LIKE '%$2y$%')"
+                + " FROM account_security_changes s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Zezima'"));
         assertEquals(List.of("renamed: café ☕"), query(fromMy, "SELECT f.reason FROM account_former_names f JOIN accounts a"
                 + " ON a.id = f.account_id WHERE a.username = 'Unicode'"));
         assertEquals(List.of("Grüße ☕ 你好"), query(fromMy, "SELECT k.value FROM characters c JOIN accounts a ON a.id = c.account_id,"

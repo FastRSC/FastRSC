@@ -45,9 +45,7 @@ public abstract class Mob extends Entity {
 
     /**
      * Mob.java:479-527: what is possessed set, and a new possession event of this moderator's every tick from the next.
-     * Upstream never stops the one before (:486, :524), so the events pile up; each reads what is possessed at each run
-     * and steps the moderator to the same tile, and the newest, last in the store's order, decides where the moderator
-     * ends a tick. Here the one before runs out the tick it is superseded in, where it is the newest, and then stops, a
+     * The one before runs out the tick it is superseded in, and then stops, a
      * deliberate deviation (design §2, U117). It follows the possessed mob's next step; a player possessed who leaves is looked for by name each
      * tick, the moderator told once; an NPC possessed that dies ends the possession, the moderator made visible again.
      */
@@ -120,8 +118,7 @@ public abstract class Mob extends Entity {
     /**
      * Mob.java:529-589: a player's alone, made invisible; an automatic possession every {@code interval} ticks from the
      * next, of the next player by index ({@code serial}) or of a random one, up to 30 draws, until there is none but itself.
-     * It stops then and is cleared, so the player is lain no more; upstream's stays set, so its player stays lain
-     * (Mob.java:559, :580, :1016-1018); a deliberate deviation (design §2, U118).
+     * It stops then and is cleared, so the player is lain no more, a deliberate deviation (design §2, U118).
      */
     public void becomeLain(boolean serial, int interval) {
         if (!(this instanceof Player)) {

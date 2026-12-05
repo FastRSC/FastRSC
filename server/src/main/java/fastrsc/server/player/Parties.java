@@ -201,8 +201,7 @@ public final class Parties {
     /**
      * {@code Party.addPlayer} (Party.java:27-53): under five members, the player joins, the first as leader with
      * every setting 1, and a player joining a party with a leader is announced to every member in party chat
-     * ({@code messageChat}, Party.java:157-164). Upstream's announcement tests the member's name against the same string
-     * by reference (Party.java:41), so it is never sent; a deliberate deviation (design §2, U72).
+     * ({@code messageChat}, Party.java:157-164), a deliberate deviation (design §2, U72).
      */
     private Party.Member addPlayer(Party party, Player p) {
         if (party.members.size() >= Party.MAX_SIZE) {
@@ -364,9 +363,8 @@ public final class Parties {
         if (fastrsc.server.npc.NpcAi.inWilderness(invited.x, invited.y) || invited.inCombat()) {
             Items.message(invited, "Type ::partyaccept to accept your invitation");
         } else {
-            // A party made by INIT has no name (InterfaceOptionHandler.java:522-524). Upstream's writeString of it throws
-            // (PartyInvite.java:142, PacketBuilder.java:166-167) and logs the inviter out; an empty name is a
-            // deliberate deviation (design §2, U15).
+            // A party made by INIT has no name (InterfaceOptionHandler.java:522-524): its invitation sends an empty name,
+            // a deliberate deviation (design §2, U15).
             invited.send(new Outbound.PartyInvitation(p.username, p.party.name == null ? "" : p.party.name));
         }
     }
@@ -404,8 +402,7 @@ public final class Parties {
 
     /**
      * {@code ActionSender.sendParties} (ActionSender.java:2387-2408): the world's parties sorted in place, by points then
-     * name, an unnamed party first. Upstream's {@code compareTo} of an unnamed party's name throws
-     * (PartyManager.java:19-24); a deliberate deviation (design §2, U15).
+     * name, an unnamed party first, a deliberate deviation (design §2, U15).
      */
     private void sendParties(Player p) {
         java.util.Comparator<String> names = java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder());

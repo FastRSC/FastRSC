@@ -17,11 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * An NPC set ranging by {@code ::npcrangeevent2} shoots, a deliberate deviation (design §2, U75): upstream's damages
- * through the event's player owner, null for an NPC, and throws before the shot (RangeEventNpc.java:88,
- * RangeUtils.java:233-234). Its lost arrows lie on the target's tile as one stack no one owns, where upstream's would
- * be one arrow for each player online (RangeEventNpc.java:94-103). An admin stands two tiles from a peaceful NPC inside
- * its walk box and sets it ranging at him. On a live Uranium world with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * An NPC set ranging by {@code ::npcrangeevent2} shoots, a deliberate deviation (design §2, U75). Its lost arrows lie
+ * on the target's tile as one stack no one owns. An admin stands two tiles from a peaceful NPC inside its walk box and
+ * sets it ranging at him. On a live Uranium world with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class NpcRangingLiveTest {
 

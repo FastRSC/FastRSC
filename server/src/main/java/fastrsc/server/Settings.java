@@ -237,7 +237,12 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
                 fastrsc.server.net.ClientAddresses.read(raw), wsServerPath(raw), wsOrigins(raw), auctionMaxListings,
                 auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw),
                 strictBool(raw, "password_logins", true), strictBool(raw, "password_changes", true),
-                strictBool(raw, "account_recovery", true));
+                accountRecovery(raw));
+    }
+
+    /** {@code account_recovery} as {@link #read} takes it, for the operator's tools that read a world's conf without booting it. */
+    public static boolean accountRecovery(ConfSettings raw) {
+        return strictBool(raw, "account_recovery", true);
     }
 
     private static Optional<java.net.InetAddress> bindAddress(ConfSettings raw) {

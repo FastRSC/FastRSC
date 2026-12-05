@@ -59,7 +59,7 @@ public class BlackKnightsFortress implements QuestInterface, TalkNpcTrigger,
 	@Override
 	public void handleReward(Script script, Player player) {
 		// The completion 3 ticks after the hand-over and the coins 3 after that,
-		// a deliberate deviation (design §2, U216); upstream gives all in one tick (BlackKnightsFortress.java:60-71).
+		// a deliberate deviation (design §2, U216).
 		player.message("Sir Amik hands you 2500 coins");
 		delay(script, 3);
 		if (player.getConfig().INFLUENCE_INSTEAD_QP) {
@@ -198,8 +198,7 @@ public class BlackKnightsFortress implements QuestInterface, TalkNpcTrigger,
 						mes(script, "You drop a cabbage down the hole.");
 						delay(script, 3);
 						mes(script, "The cabbage lands in the cauldron below.");
-						// 5 ticks to the froth and to the groan, a deliberate deviation (design §2, U216); upstream
-						// waits 3 (BlackKnightsFortress.java:196, :198).
+						// 5 ticks to the froth and to the groan, a deliberate deviation (design §2, U216).
 						delay(script, 5);
 						mes(script, "The mixture in the cauldron starts to froth and bubble.");
 						delay(script, 5);

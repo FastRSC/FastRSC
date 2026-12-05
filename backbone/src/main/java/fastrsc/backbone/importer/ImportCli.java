@@ -36,10 +36,11 @@ import java.util.Map;
  * </pre>
  *
  * The deployment config names the database, the realm map ({@code import.<source> = <realm>}), the answers to the
- * policy's open hooks ({@code import_group.<n>}, {@code import_market}, {@link ImportPolicy#configured}) and, for each
- * realm a source maps to, a world whose data root and conf give the realm's skills, wield positions, name rules and
- * bank size. Each account's name is asked on the console, the old one by default; {@code --old-names} takes every old
- * name without asking. The report goes to standard output.
+ * policy's open hooks ({@code import_group.<n>}, {@code import_market}, {@code import_account_recovery},
+ * {@link ImportPolicy#configured}) and, for each realm a source maps to, a world whose data root and conf give the realm's
+ * skills, wield positions, name rules, bank size and {@code account_recovery}. Each account's name is asked on
+ * the console, the old one by default; {@code --old-names} takes every old name without asking. The report goes to
+ * standard output.
  */
 public final class ImportCli {
 
@@ -127,9 +128,13 @@ public final class ImportCli {
         return out;
     }
 
-    /** A realm as one of its worlds boots it: the skill table, every wearable item's slot, the name rules, the bank, the presets. */
+    /**
+     * A realm as one of its worlds boots it: the skill table, every wearable item's slot, the name rules, the bank, the
+     * presets, the auction house, {@code account_recovery}.
+     */
     static Importer.Realm realm(DeploymentConfig.World w) throws Exception {
-        ServerConfig sc = conf(w);
+        ConfSettings raw = raw(w);
+        ServerConfig sc = ConfigParser.parse(raw, w.dataRoot(), w.conf());
         SkillTable skills = SkillTable.of(sc);
         Definitions defs = DefinitionLoader.load(w.dataRoot().resolve("conf/server"), sc).definitions();
         List<String> columns = skills.shortNames().stream().map(s -> s.toLowerCase(Locale.ROOT)).toList();
@@ -138,7 +143,8 @@ public final class ImportCli {
             // ItemDefinition.getWieldPosition for a wieldable item (PlayerService.java:263-267).
             return d != null && d.isWearable() ? d.wornItemIndex() : -1;
         }, sc.client().charNameCanContainMod(), sc.client().charNameCanEqualGlobal(), maxBankSize(sc), sc.custom().wantBankPresets(),
-                id -> defs.item(id) != null, id -> defs.item(id) != null && defs.item(id).isStackable(), sc.custom().spawnAuctionNpcs());
+                id -> defs.item(id) != null, id -> defs.item(id) != null && defs.item(id).isStackable(), sc.custom().spawnAuctionNpcs(),
+                fastrsc.server.Settings.accountRecovery(raw));
     }
 
     /** {@code World.maxBankSize} (World.java:147, ItemId.java:1661). */

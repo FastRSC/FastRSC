@@ -226,8 +226,7 @@ public final class PreLogin {
     /**
      * RSCConnectionHandler.java:105: a packet of more than 10 bytes, or a forgotten password of more than 8, the authentic
      * client's username hash with its frame's opcode byte. A custom client's forgotten password is its username to a
-     * newline, which the gate lets through only from 8 characters on, so upstream never answers a shorter one; fastrsc
-     * lets it through at any length, a deliberate deviation (design §2, U64).
+     * newline, which fastrsc lets through at any length, a deliberate deviation (design §2, U64).
      */
     private static boolean reachesLoginHandler(Session s, Frame f) {
         return f.length() > 10 || f.opcode() == FORGOT_PASSWORD

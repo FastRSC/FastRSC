@@ -78,24 +78,32 @@ class ImporterTest {
     private Deployment deployment;
 
     static Map<String, Importer.Realm> realms() {
+        return realms(true);
+    }
+
+    /** @param accountRecovery both realms' {@code account_recovery} */
+    static Map<String, Importer.Realm> realms(boolean accountRecovery) {
         List<String> cabbage = new ArrayList<>(AUTHENTIC_SKILLS);
         cabbage.add("runecraft");
         cabbage.add("harvesting");
-        return Map.of(Fixtures.RADIUM, realm(AUTHENTIC_SKILLS, false, false), Fixtures.KIMCHI, realm(cabbage, true, true));
+        return Map.of(Fixtures.RADIUM, realm(AUTHENTIC_SKILLS, false, false, accountRecovery), Fixtures.KIMCHI,
+                realm(cabbage, true, true, accountRecovery));
     }
 
     /**
      * @param presets whether the realm keeps bank presets: Cabbage's conf does, Uranium's does not
      * @param auctionHouse whether it has an auction house: Cabbage's conf does, the Radium realm's does not
+     * @param accountRecovery whether its worlds keep recovery questions and contact details, upstream's unless set
      */
-    private static Importer.Realm realm(List<String> skills, boolean presets, boolean auctionHouse) {
+    private static Importer.Realm realm(List<String> skills, boolean presets, boolean auctionHouse, boolean accountRecovery) {
         int[] level = new int[skills.size()];
         int[] xp = new int[skills.size()];
         for (int i = 0; i < level.length; i++) {
             level[i] = i == 3 ? 10 : 1;
             xp[i] = i == 3 ? 4000 : 0;
         }
-        return new Importer.Realm(skills, level, xp, WIELD, false, false, BANK_SIZE, presets, DEFINED, STACKS, auctionHouse);
+        return new Importer.Realm(skills, level, xp, WIELD, false, false, BANK_SIZE, presets, DEFINED, STACKS, auctionHouse,
+                accountRecovery);
     }
 
     /** Zezima, a well-played account touching every table the importer reads. */
@@ -133,7 +141,14 @@ class ImporterTest {
                         + id + ", 'Zezima', 'Zez Ima', 'AB1', 'Land', 'z@example.com', 1691000000, '1.2.3.6')",
                 "INSERT INTO recovery_attempts (playerID, username, time, ip, dbid) VALUES (" + id + ", 'Zezima', 1692000000,"
                         + " '/1.2.3.7:5', 40), (" + id + ", 'Zezima', 1693000000, '/1.2.3.7:6', 41)",
-                "UPDATE players SET lastRecoveryTryId = 41 WHERE id = " + id);
+                "UPDATE players SET lastRecoveryTryId = 41 WHERE id = " + id,
+                "INSERT INTO player_security_changes (playerID, eventAlias, date, ip, message) VALUES (" + id + ", 'pass_change',"
+                        + " 1689000000, '1.2.3.4', 'From: $2y$10$earlier, To: $2y$10$prev'), (" + id + ", 'recovery_change', 1689500000,"
+                        + " '1.2.3.4', 'Added questions/answers {(q1,$2y$10$h1), (q2,$2y$10$h2), (q3,$2y$10$h3), (q4,$2y$10$h4), (q5,$2y$10$h5), }'),"
+                        + " (" + id + ", 'recovery_change', 1690000000, '1.2.3.4', 'Added questions/answers {Zezima}'), (" + id
+                        + ", 'recovery_change', 1690500000, '1.2.3.4', 'Player canceled pending request'), (" + id + ", 'contact_change',"
+                        + " 1691000000, '1.2.3.6', ''), (" + id + ", 'pass_change', 1693000000, '/1.2.3.7:6',"
+                        + " '(@Recovery) From: $2y$10$prev, To: $2y$10$recovered')");
     }
 
     /**
@@ -704,7 +719,7 @@ class ImporterTest {
         java.nio.file.Files.writeString(props, String.join("\n", "database.url = " + url, "database.user = postgres",
                 "realms = radium, kimchi", "world.1.name = Uranium", "world.1.realm = radium", "world.1.data_root = " + root,
                 "world.1.conf = uranium.conf", "world.4.name = Coleslaw", "world.4.realm = kimchi", "world.4.data_root = " + root,
-                "world.4.conf = uranium.conf", "world.4.overrides = want_runecraft=true, want_harvesting=true", "import.uranium = radium",
+                "world.4.conf = uranium.conf", "world.4.overrides = want_runecraft=true, want_harvesting=true, account_recovery=false", "import.uranium = radium",
                 "import.coleslaw = kimchi", ""));
         fastrsc.backbone.DeploymentConfig config = fastrsc.backbone.DeploymentConfig.read(props);
         Map<String, Importer.Realm> shapes = ImportCli.realms(config);
@@ -714,6 +729,9 @@ class ImporterTest {
         assertEquals(192, shapes.get("radium").maxBankSize());
         assertEquals(4, shapes.get("radium").wieldPosition().applyAsInt(62));
         assertEquals(-1, shapes.get("radium").wieldPosition().applyAsInt(10));
+        // account_recovery as each realm's world reads it, its overrides included: upstream's unless set.
+        assertTrue(shapes.get("radium").accountRecovery());
+        assertTrue(!shapes.get("kimchi").accountRecovery());
         java.io.InputStream in = System.in;
         java.io.PrintStream out = System.out;
         java.io.ByteArrayOutputStream shown = new java.io.ByteArrayOutputStream();
@@ -736,6 +754,10 @@ class ImporterTest {
                 "Zezima kimchi"), query("SELECT a.username, r.name FROM characters c JOIN accounts a ON a.id = c.account_id"
                 + " JOIN realms r ON r.id = c.realm WHERE r.name = 'kimchi' ORDER BY 1"));
         assertEquals(List.of("10"), query("SELECT u.rank FROM accounts a JOIN users u ON u.id = a.user_id WHERE a.username = 'Old Boss'"));
+        // Into a realm with account_recovery off, Zezima's recovery rows stay behind, the report saying so.
+        assertEquals(List.of("0"), query("SELECT (SELECT count(*) FROM account_recovery) + (SELECT count(*) FROM account_contact_details)"
+                + " + (SELECT count(*) FROM account_recovery_attempts) + (SELECT count(*) FROM account_security_changes)"));
+        assertTrue(report.contains("not carried, account_recovery off: recovery questions"), report);
     }
 
     /** Zezima comes over whole: every table into its place, what has none kept aside, the provenance recorded. */
@@ -794,8 +816,9 @@ class ImporterTest {
         List<String> skills = query("SELECT row_data->>'skill', row_data->>'current', row_data->>'xp' FROM import_leftovers"
                 + " WHERE source_table = 'skills' AND import_id = " + z.importId());
         assertEquals(List.of("harvesting 9 1200"), skills);
-        // The source's recovery questions, their pending change, contact details and recovery attempts are not carried:
-        // none is kept (D-security-details-unkept, D-no-recovery), and the leftovers above hold none of them.
+        // The recovery rows come over too (ImportRecoveryTest), none of them kept aside.
+        assertEquals(List.of("2 1 2 6"), query("SELECT (SELECT count(*) FROM account_recovery), (SELECT count(*) FROM"
+                + " account_contact_details), (SELECT count(*) FROM account_recovery_attempts), (SELECT count(*) FROM account_security_changes)"));
     }
 
     /** Each open question, once decided, is a line in the policy: a demotion, the market carried. */
@@ -808,7 +831,7 @@ class ImporterTest {
                 .build();
         // The realm with an auction house to carry into, as Cabbage's conf has one.
         Map<String, Importer.Realm> houses = new java.util.HashMap<>(realms());
-        houses.put(Fixtures.RADIUM, realm(AUTHENTIC_SKILLS, false, true));
+        houses.put(Fixtures.RADIUM, realm(AUTHENTIC_SKILLS, false, true, true));
         ImportReport r;
         try (UpstreamSchema src = db.open()) {
             r = new Importer(deployment, policy, houses).importAll(src, Importer.Source.database("Uranium", EXPORTED),

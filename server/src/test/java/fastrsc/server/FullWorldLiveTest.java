@@ -22,14 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A world whose list is full, its 2,000 slots (World.java:127, EntityList.java:22) all held or promised to joins not yet
- * run. Upstream answers a login there as a success and then strands it: an admin, or any login from a host an admin
- * logged in from, skips the {@code max_players} test (LoginRequest.java:202-205, :240-242), and a second login validated
- * while the first still waits for its "Login Player" event passes it on the list alone (:144, :240). The list's add then
- * throws at its capacity (EntityList.java:45-53) inside {@code sendLogin}'s catch (ActionSender.java:2066-2068,
- * :2166-2168), leaving the player loaded with its events started (LoginRequest.java:139-140, Player.java:2077-2090) and
- * in no world list, so the logout stage never takes it (Server.java:731-732). Here such a login is refused "world is
- * full" (14), a deliberate deviation (design §2, U233).
+ * A world whose list is full, its 2,000 slots all held or promised to joins not yet run: a login there is refused
+ * "world is full" (14), a deliberate deviation (design §2, U233).
  * Needs {@code -Dfastrsc.dataRoot}.
  */
 class FullWorldLiveTest {

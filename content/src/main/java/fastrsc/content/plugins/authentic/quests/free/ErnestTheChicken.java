@@ -80,8 +80,7 @@ public class ErnestTheChicken implements QuestInterface,
 	public void onUseLoc(Script script, Player player, GameObject obj, Item item) {
 		if (obj.getID() == QuestObjects.FOUNTAIN && item.getCatalogId() == ItemId.POISONED_FISH_FOOD.id()) {
 			// The fish food taken with the line, then 7 ticks to the eating and 8 to the deaths,
-			// a deliberate deviation (design §2, U216); upstream waits 3 after each line and takes it last
-			// (ErnestTheChicken.java:81-87).
+			// a deliberate deviation (design §2, U216).
 			mes(script, "You pour the poisoned fish food into the fountain");
 			// A removal that misses poisons nothing, a deliberate deviation (design §2, U182).
 			if (player.getCarriedItems().remove(new Item(ItemId.POISONED_FISH_FOOD.id())) == -1) return;
@@ -96,8 +95,7 @@ public class ErnestTheChicken implements QuestInterface,
 		} else if (obj.getID() == QuestObjects.FOUNTAIN
 			&& item.getCatalogId() == ItemId.FISH_FOOD.id()) {
 			// The fish food taken with the line, then 7 ticks to the eating and 8 to the hunger,
-			// a deliberate deviation (design §2, U216); upstream waits 3 after each line and takes it last
-			// (ErnestTheChicken.java:93-99).
+			// a deliberate deviation (design §2, U216).
 			mes(script, "You pour the fish food into the fountain");
 			var _ = player.getCarriedItems().remove(new Item(ItemId.FISH_FOOD.id()));
 			delay(script, 7);
@@ -116,8 +114,7 @@ public class ErnestTheChicken implements QuestInterface,
 			if (!player.getCarriedItems().hasCatalogID(ItemId.CLOSET_KEY.id(), Optional.empty()) && player.getQuestStage(this) > 0) {
 				mes(script, "You dig through the compost heap");
 				delay(script, 3);
-				// The key with the line, a deliberate deviation (design §2, U216); upstream waits 3
-				// (ErnestTheChicken.java:112).
+				// The key with the line, a deliberate deviation (design §2, U216).
 				mes(script, "You find a small key");
 				give(player, ItemId.CLOSET_KEY.id(), 1);
 			} else {
@@ -221,9 +218,7 @@ public class ErnestTheChicken implements QuestInterface,
 		} else if (objectID == QuestObjects.LEVERF) {
 			leverName = "LeverF";
 		}
-		// A lever never pulled is up, a deliberate deviation (design §2, U131), as the first pull's defaults say
-		// (:220-226): only that pull stores the keys and climbing out removes them (:149-160), and upstream's read of an
-		// unset one throws (:216).
+		// A lever never pulled is up, a deliberate deviation (design §2, U131).
 		player.message("The lever is "
 			+ (player.getCache().hasKey(leverName) && player.getCache().getBoolean(leverName) ? "down" : "up"));
 	}
@@ -348,8 +343,7 @@ public class ErnestTheChicken implements QuestInterface,
 						say(script, player, n, "I have everything");
 						npcsay(script, player, n, "Give em here then");
 						// 5 ticks after each line, the parts taken with the machine's start,
-						// a deliberate deviation (design §2, U216); upstream waits 3 after each and takes them after
-						// the ray (ErnestTheChicken.java:338-351). The chicken is found when the parts are taken.
+						// a deliberate deviation (design §2, U216). The chicken is found when the parts are taken.
 						mes(script, "You give a rubber tube, a pressure gauge and a can of oil to the Professer");
 						delay(script, 5);
 						Npc chicken = ifnearvisnpc(script, player, NpcId.ERNEST_CHICKEN.id(), 20);
@@ -525,8 +519,7 @@ public class ErnestTheChicken implements QuestInterface,
 					say(script, player, n,
 						"No no he's been turned into an actual chicken",
 						"By a mad scientist");
-					// Her line with the shriek, a deliberate deviation (design §2, U216); upstream waits 3
-					// (ErnestTheChicken.java:502).
+					// Her line with the shriek, a deliberate deviation (design §2, U216).
 					mes(script, "Veronica lets out an ear piecing shreek");
 					npcsay(script, player, n, "Eeeeek", "My poor darling",
 						"Why must these things happen to us?");

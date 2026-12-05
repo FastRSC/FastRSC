@@ -7,9 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.openrsc.client.entityhandling.EntityHandler;
 import com.openrsc.client.entityhandling.defs.NPCDef;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
+import openrsc.gamedata.defs.BoundaryLocs;
 import openrsc.gamedata.landscape.LandscapeSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -132,6 +137,104 @@ class RealmSceneTest {
             assertTrue(differ(empty, crowd, W / 2 - 10, H / 2 - 40, 20, 40), "the man stands at the middle");
             assertTrue(differ(empty, crowd, W / 2 + 10, H / 2 - 40, 20, 40), "the player beside him");
         }
+    }
+
+    /** BoundaryId.java:9-10 and SceneryId.java:105 at 273e630b6. */
+    private static final int DOORFRAME = 1;
+
+    private static final int DOOR = 2;
+    private static final int FIRE = 97;
+    private static final int ROCK = 98;
+    private static final int TABLE = 3;
+    private static final int COINS = 10;
+
+    @Test
+    void theLocsStandAsTheChangesSay() throws Exception {
+        ServerConf conf = ServerConf.resolve();
+        List<BoundaryLocs.Loc> doors = new ArrayList<>();
+        for (Path p : WorldProfile.authentic().boundaryLocs(conf)) {
+            for (BoundaryLocs.Loc b : BoundaryLocs.load(p)) {
+                if (b.id() == DOOR && b.pos().y() < 944) {
+                    doors.add(b);
+                }
+            }
+        }
+        doors.sort(Comparator.comparingInt(
+                b -> Math.abs(b.pos().x() - X) + Math.abs(b.pos().y() - Z)));
+        try (RealmScene scene = new RealmScene(defs, conf, WorldProfile.authentic(), W, H)) {
+            // Most doors are under their building's roof: the first one seen from above.
+            for (BoundaryLocs.Loc door : doors) {
+                int dx = door.pos().x();
+                int dz = door.pos().y();
+                scene.show(0, dx, dz);
+                scene.change(List.of());
+                int x = dx * 128 + 64;
+                int z = dz * 128 + 64;
+                int y = scene.groundY(x, z);
+                BufferedImage closed = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+                RealmScene.Change opened = new RealmScene.Change(true, DOORFRAME, dx, dz, door.direction());
+                scene.change(List.of(opened));
+                BufferedImage open = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+                if (!differ(closed, open, W / 2 - 30, H / 2 - 40, 60, 60)) {
+                    continue;
+                }
+
+                RealmScene.Change fire = new RealmScene.Change(false, FIRE, dx + 2, dz + 2, 0);
+                scene.change(List.of(fire));
+                BufferedImage lit = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+                assertTrue(differ(closed, lit, 0, 0, W, H), "a fire lit");
+                scene.change(List.of(
+                        new RealmScene.Change(false, -1, dx + 2, dz + 2, 0),
+                        fire,
+                        new RealmScene.Change(false, ROCK, dx + 2, dz + 2, 0)));
+                assertFalse(
+                        differ(lit, scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL), 0, 0, W, H),
+                        "on a tile, an object over a removal, and the first object listed");
+
+                scene.change(List.of(new RealmScene.Change(true, DOOR, dx, dz, door.direction())));
+                assertFalse(
+                        differ(
+                                closed,
+                                scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL),
+                                0,
+                                0,
+                                W,
+                                H),
+                        "the locs' own door named: as the locs have it");
+
+                scene.change(List.of(opened, fire));
+                scene.change(List.of());
+                BufferedImage back = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+                assertFalse(differ(closed, back, 0, 0, W, H), "as the locs have it again");
+
+                scene.change(List.of(new RealmScene.Change(true, -1, dx, dz, door.direction())));
+                BufferedImage gone = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+                assertTrue(differ(closed, gone, W / 2 - 30, H / 2 - 40, 60, 60), "the door gone");
+                scene.change(List.of());
+                assertFalse(
+                        differ(
+                                closed,
+                                scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL),
+                                0,
+                                0,
+                                W,
+                                H),
+                        "the door back");
+
+                BufferedImage[] coins = new BufferedImage[3];
+                List<List<RealmScene.Change>> under =
+                        List.of(List.of(), List.of(new RealmScene.Change(false, TABLE, dx + 2, dz + 2, 0)), List.of());
+                for (int i = 0; i < 3; i++) {
+                    scene.show(0, dx, dz);
+                    scene.change(under.get(i));
+                    scene.addItem(dx + 2, dz + 2, COINS);
+                    coins[i] = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+                }
+                assertFalse(differ(coins[0], coins[2], 0, 0, W, H), "coins on the ground again once the table is gone");
+                return;
+            }
+        }
+        throw new AssertionError("no door near seen open");
     }
 
     @Test

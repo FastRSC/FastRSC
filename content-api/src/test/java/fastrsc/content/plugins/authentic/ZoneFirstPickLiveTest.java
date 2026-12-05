@@ -19,10 +19,9 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * At Grip's drinks cabinet in the Heroes' Quest, the pirate guard that speaks is the one of the lowest index in the
  * player's own 8×8 zone, else the lowest outside it, within 8 tiles, as in 49 of 49 recorded scenes (R-149c91b4,
- * R-34c71b76, R-c99f6c49), a deliberate deviation (design §2, U227). Upstream's takes the last in view order within 9
- * (HerosQuest.java:655, Functions.java:609-627); the lowest index alone fits 26. Here the guard outside the zone has the
- * lower index, is nearer and is last in view, so every other rule takes it. On a live Uranium world over sockets; runs
- * only with {@code -Dfastrsc.dataRoot}.
+ * R-34c71b76, R-c99f6c49), a deliberate deviation (design §2, U227); the lowest index alone fits 26. Here the guard
+ * outside the zone has the lower index, is nearer and is last in view, so every other rule takes it. On a live Uranium
+ * world over sockets; runs only with {@code -Dfastrsc.dataRoot}.
  */
 class ZoneFirstPickLiveTest {
 

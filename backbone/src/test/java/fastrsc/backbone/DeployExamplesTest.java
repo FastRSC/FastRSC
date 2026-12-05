@@ -60,6 +60,7 @@ class DeployExamplesTest {
             assertEquals(java.util.OptionalInt.of(180), c.gameLogRetentionDays(), realm);
             assertEquals(java.util.OptionalInt.of(365), c.loginHistoryRetentionDays(), realm);
             assertEquals(5, c.worlds().size(), realm);
+            Set<String> endpoints = new HashSet<>();
             for (DeploymentConfig.World w : c.worlds()) {
                 assertEquals(realm, w.realm());
                 assertEquals("/etc/fastrsc/" + realm + ".conf", w.conf());
@@ -71,11 +72,15 @@ class DeployExamplesTest {
                 assertEquals(String.valueOf(w.number()), w.name(), "a world's name is its number");
                 assertEquals(w.name(), o.get("server_name"));
                 assertTrue(ports.add(o.get("server_port")), "port " + o.get("server_port") + " twice");
-                assertTrue(ports.add(o.get("ws_server_port")), "port " + o.get("ws_server_port") + " twice");
+                assertFalse(o.containsKey("ws_server_port"), "no WebSocket port of world " + w.number() + "'s own");
+                assertEquals(realm + "-1", o.get("fastrsc_websocket_name"), "the JVM's endpoint, every world's");
+                endpoints.add(o.get("fastrsc_websocket_port"));
                 assertFalse(o.containsKey("spawn_auction_npcs"), "the realm's house is every world's, not world " + w.number() + "'s");
                 assertEquals(Path.of("/var/log/fastrsc"), w.logDir());
                 assertFalse(w.takeOver());
             }
+            assertEquals(1, endpoints.size(), realm + ": one WebSocket port, the JVM's: " + endpoints);
+            assertTrue(ports.add(endpoints.iterator().next()), "port " + endpoints + " twice");
             assertTrue(ports.add(c.metricsListen()), "metrics " + c.metricsListen() + " twice");
             assertTrue(c.metricsListen().startsWith("127.0.0.1:"), "the metrics endpoint is on the loopback address");
         }

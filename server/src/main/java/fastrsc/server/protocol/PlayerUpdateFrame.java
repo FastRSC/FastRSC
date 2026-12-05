@@ -6,11 +6,10 @@ import java.util.Set;
 
 /**
  * A SEND_UPDATE_PLAYERS, or a retro client's appearances, kept within the client's read buffer
- * ({@code ClientProfile.maxPacketLength}), a deliberate deviation (design §2, U101): upstream writes every update of the
- * tick into one packet with no bound (GameStateUpdater.java:831-833), and a longer one crashes the client. Its count, the
- * short after the opcode, is the entries put in it, a muted line written as nothing included (:799). A generator writes
- * each entry between {@link #mark} and {@link #entry}, its appearances with {@link #appearances}. One per generator, for
- * the game thread.
+ * ({@code ClientProfile.maxPacketLength}), a deliberate deviation (design §2, U101). Its count, the short after the
+ * opcode, is the entries put in it, a muted line written as nothing included (GameStateUpdater.java:799). A generator
+ * writes each entry between {@link #mark} and {@link #entry}, its appearances with {@link #appearances}. One per
+ * generator, for the game thread.
  *
  * <p>An authentic client is sent every appearance before the tick's other updates,
  * a deliberate deviation (design §2, U103). Those others are written first into {@link #events}, so the appearances

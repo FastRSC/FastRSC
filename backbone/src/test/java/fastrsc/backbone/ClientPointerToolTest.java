@@ -51,11 +51,18 @@ class ClientPointerToolTest {
         key = RsaKeys.loadPublic(root);
     }
 
-    /** The example file pointed at the test's data root and the repo's confs; its password file is never read. */
+    /**
+     * The example file pointed at the test's data root and the repo's confs; its password file is never read. With {@code
+     * upstream_websocket=true} in {@code extra}, each world is given a WebSocket port of its own, 100 below its game port.
+     */
     private Path example(String realm, String extra) throws Exception {
         String text = Files.readString(DEPLOY.resolve(realm + ".properties"))
                 .replace("/srv/fastrsc/server", root.toString())
                 .replace("/etc/fastrsc/" + realm + ".conf", DEPLOY.resolve(realm + ".conf").toAbsolutePath().toString());
+        if (extra.contains("upstream_websocket=true")) {
+            text = java.util.regex.Pattern.compile("server_port=(\\d+)").matcher(text)
+                    .replaceAll(m -> m.group() + ", ws_server_port=" + (Integer.parseInt(m.group(1)) - 100));
+        }
         Path copy = dir.resolve(realm + ".properties");
         Files.writeString(copy, text + extra);
         return copy;
@@ -74,8 +81,8 @@ class ClientPointerToolTest {
         Path out = dir.resolve("out");
         List<String> report = ClientPointerTool.write(HOST, examples(""), out);
         assertEquals(10, report.size());
-        assertEquals("world 1: rscplus, custom, old clients; no web client: no WebSocket listener (want_feature_websockets and"
-                + " both TLS files)", report.getFirst());
+        assertEquals("world 1: rscplus, custom, old clients; no web client: no WebSocket listener (want_feature_websockets,"
+                + " upstream_websocket and both TLS files)", report.getFirst());
         assertTrue(report.get(5).startsWith("world 1001: custom; "), report.get(5));
 
         try (Stream<Path> s = Files.list(out.resolve("rscplus/worlds"))) {
@@ -109,11 +116,26 @@ class ClientPointerToolTest {
         assertTrue(launcher.contains("\n1005   43605  -          no                 any version\n"), launcher);
     }
 
+    /**
+     * Under {@code upstream_websocket: false}, the examples', no world opens a WebSocket port of its own however its TLS
+     * files are set, so none has the web clients.
+     */
+    @Test
+    void a_world_of_upstream_websocket_off_has_no_web_client_with_its_tls_files() throws Exception {
+        Path out = dir.resolve("out");
+        String tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
+                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem\n";
+        ClientPointerTool.write(HOST, examples(tls), out);
+        String web = Files.readString(out.resolve("web.txt"));
+        assertFalse(web.contains("wss://"), web);
+        assertTrue(web.contains("# 1: no WebSocket listener\n"), web);
+    }
+
     @Test
     void a_world_with_its_tls_files_has_the_web_clients() throws Exception {
         Path out = dir.resolve("out");
         String tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
-                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem\n";
+                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, upstream_websocket=true\n";
         ClientPointerTool.write(HOST, examples(tls), out);
         String web = Files.readString(out.resolve("web.txt"));
         assertTrue(web.contains("\n1 wss://" + HOST + ":43491/\n"), web);
@@ -128,7 +150,7 @@ class ClientPointerToolTest {
     void a_world_served_on_a_path_of_its_own_is_that_path_on_the_pages_origin() throws Exception {
         Path out = dir.resolve("out");
         String tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem,"
-                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, ws_server_path=/ws/radium\n";
+                + " ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, ws_server_path=/ws/radium, upstream_websocket=true\n";
         ClientPointerTool.write(HOST, examples(tls), out);
         String web = Files.readString(out.resolve("web.txt"));
         assertTrue(web.contains("\n1 /ws/radium\n"), web);

@@ -85,15 +85,13 @@ public class CooksAssistant implements QuestInterface, TalkNpcTrigger {
 							"Milk, flour, and an egg!");
 						npcsay(script, player, n, "I am saved thankyou!");
 						mes(script, "You give some milk, an egg and some flour to the cook");
-						// 5 ticks to the hand-in, a deliberate deviation (design §2, U216); upstream waits 3
-						// (CooksAssistant.java:87).
+						// 5 ticks to the hand-in, a deliberate deviation (design §2, U216).
 						delay(script, 5);
 						// The ingredients may be gone by the end of the talk, a deliberate deviation (design §2, U182).
 						if (!player.getCarriedItems().hasCatalogID(ItemId.EGG.id())
 							|| !player.getCarriedItems().hasCatalogID(ItemId.POT_OF_FLOUR.id())
 							|| !player.getCarriedItems().hasCatalogID(ItemId.MILK.id())) return;
-						// The milk, the flour, then the egg, as the recordings show, where upstream takes the egg first and the
-						// milk last (CooksAssistant.java:88-90), a deliberate deviation (design §2, U222).
+						// The milk, the flour, then the egg, as the recordings show, a deliberate deviation (design §2, U222).
 						var _ = player.getCarriedItems().remove(new Item(ItemId.MILK.id()));
 						var _ = player.getCarriedItems().remove(new Item(ItemId.POT_OF_FLOUR.id()));
 						var _ = player.getCarriedItems().remove(new Item(ItemId.EGG.id()));

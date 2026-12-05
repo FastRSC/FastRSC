@@ -306,7 +306,7 @@ public final class GameWorld {
     public fastrsc.server.persist.LoginHistory loginHistory = fastrsc.server.persist.LoginHistory.none();
     /** How long the last live tick took on the game thread, for {@code ::serverstats}. */
     public long lastTickNanos;
-    /** The WebSocket port's TLS context, set by the server when that port listens; null when it does not. */
+    /** The world's certificate's TLS context, set by the server when its conf names both files; null when it does not. */
     public fastrsc.server.net.Tls tls;
     /** The system update's countdown and the daily shutdown; the server's, else one over no players. */
     public fastrsc.server.Countdown countdown = new fastrsc.server.Countdown(this, List::of, Runnable::run);
@@ -405,21 +405,21 @@ public final class GameWorld {
         for (int i = 0; i < spawns.size(); i++) {
             NpcLoc spawn = spawns.get(i);
             // A spawn whose type is not Jagex's keeps its index as Jagex's type on Jagex's tile; one Jagex's lacked keeps
-            // its index and never enters the world, as a dead NPC whose respawn never comes, not upstream's spawn
-            // (WorldPopulator.java:342-347), a deliberate deviation (design §2, U249).
+            // its index and never enters the world, as a dead NPC whose respawn never comes,
+            // a deliberate deviation (design §2, U249).
             NpcLoc typed = SpawnChanges.retype(spawn);
-            // A spawn whose start is not Jagex's spawn tile starts, and respawns, on Jagex's, its box moved with it, not
-            // on upstream's start (WorldPopulator.java:342-347), a deliberate deviation (design §2, U248).
+            // A spawn whose start is not Jagex's spawn tile starts, and respawns, on Jagex's, its box moved with it,
+            // a deliberate deviation (design §2, U248).
             NpcLoc moved = SpawnTiles.move(typed);
             NpcLoc loc;
             if (StillSpawns.still(spawn)) {
                 // A spawn whose NPC Jagex's recordings show never stepping stands on its start, its box that tile alone,
-                // not upstream's box (WorldPopulator.java:342-347), a deliberate deviation (design §2, U245).
+                // a deliberate deviation (design §2, U245).
                 loc = StillSpawns.pin(moved);
             } else {
-                // A spawn on the tile of a 2001 spawn of its type roams Jagex's square of its type's radius, not
-                // upstream's box (WorldPopulator.java:342-347), as does a spawn of a 2001 type off such a tile, around
-                // its own start, as the recordings show, a deliberate deviation (design §2, U241, U247); a spawn of a
+                // A spawn on the tile of a 2001 spawn of its type roams Jagex's square of its type's radius, as does a
+                // spawn of a 2001 type off such a tile, around its own start, as the recordings show,
+                // a deliberate deviation (design §2, U241, U247); a spawn of a
                 // type 2001 lacked whose NPCs keep a hard-edged range in the recordings roams its start plus or minus
                 // the radius that range fits, a deliberate deviation (design §2, U250).
                 loc = Wander2001.box(moved);
@@ -435,7 +435,7 @@ public final class GameWorld {
             }
             regions.moved(n);
         }
-        // Jagex's spawns upstream lacks, after every one of upstream's so that no index moves,
+        // Jagex's spawns the data lacks, after every one of the data's so that no index moves,
         // a deliberate deviation (design §2, U249).
         List<NpcLoc> added = SpawnChanges.added();
         for (int k = 0; k < added.size(); k++) {
@@ -543,8 +543,8 @@ public final class GameWorld {
             long ticks = (int) Math.ceil((double) ms / (double) gameTick);
             // On a world at Jagex's tick a type the recordings give Jagex's ticks stays away that many, cut by the world's
             // players at the kill, then npc_respawn_multiplier of that rounded down, at least a tick,
-            // a deliberate deviation (design §2, U242), where upstream's NpcDefs.json seconds stand for every type
-            // (Npc.java:840). The event's ticks are the ticks from the removal's update to the return's.
+            // a deliberate deviation (design §2, U242). The event's ticks are the ticks from the removal's update to the
+            // return's.
             int jagex = durationTick == JAGEX_TICK ? fastrsc.server.npc.JagexRespawns.base(n.id, n.def.respawnTime()) : -1;
             if (jagex > 0) {
                 int cut = fastrsc.server.npc.JagexRespawns.byPopulation(jagex, playerCount.getAsInt(), respawnPopulation);
@@ -660,9 +660,9 @@ public final class GameWorld {
      * The ticks a taken world spawn stays gone, from the tick it is gone to the tick it shows again. On a world whose
      * durations are on Jagex's 640 ms tick, a spawn of Jagex's 2001 map stays gone its class in fifths of a tick, cut by
      * the world's players at the take, class × (N − players) / (5 × N) rounded down once, the players counted up to N / 2,
-     * N the world's respawn_population, a deliberate deviation (design §2, U239); upstream's GroundItems.json seconds are
-     * a DelayedEvent's ms, rounded up to whole ticks (GroundItem.java:135-136, DelayedEvent.java:15-17), as every other
-     * spawn and world keeps. Either is then item_respawn_percent of itself, rounded down, the 2001 class's at least a tick.
+     * N the world's respawn_population, a deliberate deviation (design §2, U239). Every other spawn and world keeps the
+     * GroundItems.json seconds as a DelayedEvent's ms, rounded up to whole ticks (GroundItem.java:135-136,
+     * DelayedEvent.java:15-17). Either is then item_respawn_percent of itself, rounded down, the 2001 class's at least a tick.
      */
     long itemRespawnTicks(ItemLoc loc) {
         Integer raw = durationTick == JAGEX_TICK ? JAGEX_ITEM_RESPAWNS.get(spawnKey(loc.x(), loc.y(), loc.id())) : null;
@@ -843,8 +843,7 @@ public final class GameWorld {
     /**
      * {@code ::reloadworld}'s {@code WorldLoader.loadWorld} (Admins.java:263-265), built with its collision kept, a
      * deliberate deviation (design §2, U120): every tile back to {@code mapOnly}, the map's, then every scenery and boundary in the world
-     * writing its collision as its registration does (World.java:498-582). Upstream stops at the map's. No player or NPC
-     * is moved, as upstream moves none.
+     * writing its collision as its registration does (World.java:498-582). No player or NPC is moved.
      */
     public void reloadLandscape(fastrsc.world.map.Landscape mapOnly) {
         collision.rebase(mapOnly);

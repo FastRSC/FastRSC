@@ -15,11 +15,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Jagex's spawn set. Upstream registers NpcLocs.json's spawns in order, each at the lowest free index (World.java:672-682,
- * EntityList.add); Jagex's had spawns upstream lacks (a seventh thug at 175,400, 2,253 re-adds after a death, seven at
- * once where upstream has six), lacked one (no giant spider in 50 recordings at 272,299) and had Ardougne's farmers
- * where upstream has the free one. The added spawns come after every one of upstream's, the giant spider's slot stays a
- * dead NPC that never respawns, and the farmers keep their indices as Jagex's type,
+ * Jagex's spawn set: spawns NpcLocs.json lacks (a seventh thug at 175,400, 2,253 re-adds after a death, seven at once
+ * where it has six), one fewer (no giant spider in 50 recordings at 272,299) and Ardougne's farmers in place of the free
+ * one. The added spawns come after every one of NpcLocs.json's, the giant spider's slot stays a dead NPC that never
+ * respawns, and the farmers keep their indices as Jagex's type,
  * a deliberate deviation (design §2, U249).
  * The world is a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */

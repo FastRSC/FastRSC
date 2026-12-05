@@ -735,7 +735,7 @@ public final class SuperModerator implements CommandTrigger {
 			player.getWorld().getServer().getGameLogger().addQuery(
 				new StaffLog(player, 12, targetPlayer, player.getUsername() + " unmuted IP " + ipToMute));
 			player.getWorld().getServer().getPacketFilter().ipMuteHost(ipToMute, 0, "by ipmute command");
-			// The IP's players alone, a deliberate deviation (design §2, U109): upstream lifts every player's mute.
+			// The IP's players alone, a deliberate deviation (design §2, U109).
 			final String unmutedIp = ipToMute;
 			player.getWorld().getPlayers().forEach(p -> {
 				// Every player the mute held, an IPv6 one's /56, a deliberate deviation (design §2, D-ipv6-sanction-prefix).

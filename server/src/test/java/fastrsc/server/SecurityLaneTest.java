@@ -127,8 +127,7 @@ class SecurityLaneTest {
                 send(s, 4, NAME + "\n");
                 assertArrayEquals(new byte[] {0}, s.getInputStream().readAllBytes(), "no questions are sent");
             }
-            // A name under 8 characters, which upstream's pre-login gate never lets through (RSCConnectionHandler.java:105),
-            // is answered as well: a deliberate deviation (design §2, U64).
+            // A name under 8 characters is answered as well: a deliberate deviation (design §2, U64).
             try (Socket s = new Socket("127.0.0.1", server.port())) {
                 s.setSoTimeout(15_000);
                 new DataInputStream(s.getInputStream()).readFully(new byte[4]);

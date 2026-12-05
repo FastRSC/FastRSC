@@ -90,8 +90,7 @@ class ShopTest {
 
     /**
      * Jagex's cycle, a deliberate deviation (design §2, U243): the general store's 2-cycle items and a 1-cycle item, as
-     * the recordings' 20 and 10 ticks, each one step on every cycle its period divides, up or down, where upstream's
-     * restock steps every item at once.
+     * the recordings' 20 and 10 ticks, each one step on every cycle its period divides, up or down.
      */
     @Test
     void onJagexsCycleEachItemStepsOnTheCyclesItsPeriodDivides() {

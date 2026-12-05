@@ -19,10 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code banPlayer}'s deliberate deviations (design §2, U43, U112). An unban leaves an online player playing, as
- * {@code banPlayersByUsernames} does, where upstream logs it out as banned before it tests the time
- * (GameDatabase.java:467-469, :471; U43). A ban's staff log names the banned player first, where upstream names the staff
- * member twice (:472, :474; U112). On a live Uranium world with its content over sockets; needs
- * {@code -Dfastrsc.dataRoot}.
+ * {@code banPlayersByUsernames} does (U43). A ban's staff log names the banned player first (U112). On a live Uranium
+ * world with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class BanLiveTest {
 

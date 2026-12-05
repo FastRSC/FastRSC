@@ -76,7 +76,7 @@ public class WatchTowerGateObstacles implements OpLocTrigger, UseNpcTrigger {
 		}
 		else if (obj.getID() == NORTH_WEST_GATE) {
 			// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 4 tiles, as the
-			// recordings show; upstream's takes the last in view order within 4 (`WatchTowerGateObstacles.java:77`).
+			// recordings show.
 			Npc ogre_guard = lowestnearvisnpc(script, player, NpcId.OGRE_GUARD_WESTGATE.id(), 4);
 			if (player.getX() >= 666) {
 				player.teleport(665, 773);

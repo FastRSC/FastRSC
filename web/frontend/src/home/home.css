@@ -465,7 +465,7 @@ html:has(.ov.home.client) {
     min-height: 60vh;
 }
 
-/* A realm's live view: two shots of its map, or two frames of its 3D card, one faded in over the other. */
+/* A realm's live view: two shots of its map, one faded in over the other, or its 3D card. */
 .rv {
     position: absolute;
     z-index: 0;
@@ -483,6 +483,21 @@ html:has(.ov.home.client) {
 .rv-shot.on {
     z-index: 1;
     opacity: 1;
+}
+/* A realm's 3D card: the frame shown stays whole under the next while that fades in over it. */
+.rv3-shot {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+.rv3-shot.under {
+    z-index: 1;
+    opacity: 1;
+}
+.rv3-shot.on {
+    z-index: 2;
+    opacity: 1;
+    transition: opacity 1.2s ease-in-out;
 }
 .rv-img {
     display: block;

@@ -24,11 +24,12 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <ul>
  *   <li>{@code GET /api/worlds}: {@code [{"world", "realm", "name", "live", "players", "full", "tickMs", "tick",
- *       "browser"}]} in the realms' order, {@code players} the public's count, {@code full} whether every player the
+ *       "link", "browser"}]} in the realms' order, {@code players} the public's count, {@code full} whether every player the
  *       feed counts, hidden staff too, fills it ({@link WorldCapacity}), {@code tickMs} the game tick's length (null
  *       when the feed does not say), {@code tick} the live ticks timed over the last {@link FeedWorld#TIMES_KEPT_MS} as
- *       {@code {"p50Ms", "p95Ms"}} (null without one), and {@code browser} whether the browser client may play it
- *       ({@link MapSettings.Play}). A world whose feed is not read is {@code live: false} with no players and no tick,
+ *       {@code {"p50Ms", "p95Ms"}} (null without one), {@code link} the URL of the link of the JVM serving it ({@link
+ *       WorldLinks}; null for none), which a client keeps one of for every world sharing it, and {@code browser}
+ *       whether the browser client may play it ({@link MapSettings.Play}, over that link). A world whose feed is not read is {@code live: false} with no players and no tick,
  *       and not full. Kept by no browser ({@code no-store}), and by a shared cache for {@link #SHARED_S} s ({@link
  *       SharedCache});
  *   <li>{@code GET /api/realms/players}: every realm's home card's shot by the realm's key, in the realms' order, one
@@ -81,10 +82,12 @@ public class WorldsEndpoint {
     private final @Nullable RealmAddresses addresses;
     /** The 3D cards, asked for at each answer: they ask this for the worlds. */
     private final ObjectProvider<RealmCard3d> cards3d;
+    private final @Nullable WorldLinks links;
 
     WorldsEndpoint(MapSettings settings, WorldHub hub, ObjectProvider<WorldCapacity> capacity,
-            ObjectProvider<RealmAddresses> addresses, ObjectProvider<RealmCard3d> cards3d) {
+            ObjectProvider<RealmAddresses> addresses, ObjectProvider<RealmCard3d> cards3d, ObjectProvider<WorldLinks> links) {
         this.settings = settings;
+        this.links = links.getIfAvailable();
         this.cards3d = cards3d;
         this.hub = hub;
         this.capacity = capacity.getIfAvailable(() -> WorldCapacity.SLOTS_ONLY);
@@ -135,11 +138,18 @@ public class WorldsEndpoint {
                 o.put("full", live && full(w, capacity.fullAt(r.key())));
                 o.put("tickMs", w != null && w.tickMs() > 0 ? w.tickMs() : null);
                 o.put("tick", live ? tick(w.ticksKept()) : null);
-                o.put("browser", play != null && play.servers().containsKey(a.world()));
+                String link = link(a.world());
+                o.put("link", link);
+                o.put("browser", play != null && link != null);
                 out.add(o);
             }
         }
         return out;
+    }
+
+    /** World {@code number}'s link URL ({@link WorldLinks}); null for none. */
+    public @Nullable String link(int number) {
+        return links == null ? null : links.url(number);
     }
 
     @GetMapping("/api/realms/players")

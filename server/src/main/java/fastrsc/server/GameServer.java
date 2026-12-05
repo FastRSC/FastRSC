@@ -551,8 +551,15 @@ public final class GameServer implements AutoCloseable {
         this.transport = sockets;
         transport.start(config.game().serverPort(), this::received);
         metrics.connections(sockets::openByWire);
+        world.tls = certificate(config);
         this.botTransport = settings.botTransport().enabled() ? botTransport(sockets) : null;
-        this.webSocketPort = config.game().wantFeatureWebsockets() ? listenWebSocket(sockets, config) : -1;
+        // upstream_websocket: false opens no world's own WebSocket port: the JVM's links have their endpoint.
+        // A deliberate deviation (design §2, D-ws-bot-links-only).
+        this.webSocketPort = config.game().wantFeatureWebsockets() && settings.botTransport().upstreamWebSocket()
+                ? listenWebSocket(sockets, config) : -1;
+        if (botTransport != null) {
+            listenEndpoint(botTransport.transport());
+        }
         if (botTransport != null && settings.botTransport().port() != 0) {
             fastrsc.server.net.BotTransport t = botTransport.transport();
             int was = t.port();
@@ -567,8 +574,8 @@ public final class GameServer implements AutoCloseable {
         if (botTransport != null && !settings.botTransport().compression()) {
             log.line("bot_transport_compression: off: no bot link is compressed, and links from every host are taken uncompressed");
         }
-        if (!settings.botTransport().upstreamWebSocket() && webSocketPort > 0) {
-            log.line("upstream_websocket: false: the WebSocket port takes fastrsc links alone, every game WebSocket refused");
+        if (!settings.botTransport().upstreamWebSocket()) {
+            log.line("upstream_websocket: false: no WebSocket port of the world's own; the game's WebSocket is not served");
         }
         this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
         countdown.register();
@@ -584,6 +591,7 @@ public final class GameServer implements AutoCloseable {
         ConfSettings raw = confs(dataRoot, conf, overrides);
         ServerConfig config = ConfigParser.parse(raw, dataRoot, conf + " + " + overrides.size() + " override(s)");
         Settings settings = Settings.read(raw, config.game().gameTick(), host.hostsStore());
+        fastrsc.server.net.BotSettings.checkOverrides(overrides, settings.botTransport());
         String imageId = dataRoot.toAbsolutePath().normalize() + "|" + ImageKey.of(config);
         WorldImage image = IMAGES.get(imageId);
         if (image == null) {
@@ -635,9 +643,7 @@ public final class GameServer implements AutoCloseable {
 
     /**
      * {@code want_feature_websockets}' listener on {@code ws_server_port} (Server.java:477-493, :544-561), whose every
-     * connection is a WebSocket one. Upstream's accepts without a certificate and closes each connection at its first
-     * bytes, which no player can use (RSCMultiPortDecoder.java:55, Server.java:491-493); here it does not start, and says
-     * why, a deliberate deviation (design §2, U57).
+     * connection is a WebSocket one: here it does not start, and says why, a deliberate deviation (design §2, U57).
      */
     private int listenWebSocket(SocketTransport sockets, ServerConfig config) {
         int port = config.game().wsServerPort();
@@ -649,23 +655,76 @@ public final class GameServer implements AutoCloseable {
                             : "ssl_server_key_path"));
             return -1;
         }
+        if (world.tls == null) {
+            log.line("ERROR: the WebSocket listener on port " + port + " is not started: its certificate cannot be read");
+            return -1;
+        }
         try {
-            fastrsc.server.net.Tls tls = fastrsc.server.net.Tls.load(Path.of(cert), Path.of(key));
-            world.tls = tls;
-            return sockets.listen(port, new fastrsc.server.net.WebSocketWire(tls, new fastrsc.server.net.WebSocketWire.Options(
+            return sockets.listen(port, new fastrsc.server.net.WebSocketWire(world.tls, new fastrsc.server.net.WebSocketWire.Options(
                     settings.wsServerPath(), java.util.Set.copyOf(settings.clientAddresses().headers()),
-                    java.util.Set.copyOf(settings.wsOrigins()), botTransport != null, !settings.botTransport().upstreamWebSocket(),
-                    botTransport != null ? botTransport.transport().deflates : null)));
-        } catch (IOException | java.security.GeneralSecurityException e) {
+                    java.util.Set.copyOf(settings.wsOrigins()))));
+        } catch (IOException e) {
             log.line("ERROR: the WebSocket listener on port " + port + " is not started: " + e);
             return -1;
         }
     }
 
     /**
+     * The world's certificate ({@code ssl_server_cert_path}, {@code ssl_server_key_path}), for its WebSocket port, the
+     * JVM's WebSocket endpoint and the bot transport's TCP port; null without both files, or when they cannot be read,
+     * which is logged.
+     */
+    private fastrsc.server.net.Tls certificate(ServerConfig config) {
+        String cert = config.database().sslServerCertPath().trim();
+        String key = config.database().sslServerKeyPath().trim();
+        if (cert.isEmpty() || key.isEmpty()) {
+            return null;
+        }
+        try {
+            return fastrsc.server.net.Tls.load(Path.of(cert), Path.of(key));
+        } catch (IOException | java.security.GeneralSecurityException e) {
+            log.line("ERROR: the certificate " + cert + " cannot be read: " + e);
+            return null;
+        }
+    }
+
+    /**
+     * {@code fastrsc_websocket_port}: the JVM's one WebSocket endpoint for links, which the first world to boot with it
+     * opens and every world of the transport is served on; the world then publishes the endpoint's name for the website's
+     * world list ({@link WorldHost#linkEndpoint}). A world naming another port or name is warned of: it is served on the
+     * JVM's all the same.
+     */
+    private void listenEndpoint(fastrsc.server.net.BotTransport t) {
+        fastrsc.server.net.BotSettings s = settings.botTransport();
+        if (s.endpointPort() != 0) {
+            int was = t.webSocketPort();
+            try {
+                int port = t.listenWebSocket(settings.bindAddress().orElse(null), s.endpointPort(), s.endpointName(),
+                        settings.clientAddresses(), settings.clientAddresses().headers(), settings.wsOrigins());
+                if (was < 0) {
+                    log.line("the JVM's WebSocket endpoint " + fastrsc.server.net.BotSettings.endpointPath(s.endpointName())
+                            + " listens on port " + port + (world.tls == null ? ", in the clear alone" : ""));
+                }
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException("the JVM's WebSocket endpoint on port " + s.endpointPort() + " cannot be opened", e);
+            }
+        }
+        String name = t.endpointName();
+        if (name == null) {
+            return;
+        }
+        if (s.endpointPort() != t.webSocketPort() || !name.equals(s.endpointName())) {
+            log.line("WARNING the JVM's WebSocket endpoint is " + fastrsc.server.net.BotSettings.endpointPath(name) + " on port "
+                    + t.webSocketPort() + ", for every world of the JVM: this world's fastrsc_websocket_port " + s.endpointPort()
+                    + " and fastrsc_websocket_name " + s.endpointName() + " are not opened");
+        }
+        host.linkEndpoint(name);
+    }
+
+    /**
      * The bot transport (docs/bot-transport.md, docs/launcher-tunnel.md §6): the JVM's for the realm when the host shares
-     * one, every world of the realm on the JVM served by one link, else this world's own; its links on the WebSocket
-     * ports' subprotocol and on {@code bot_transport_port}, each channel a connection of its world's own. The first world
+     * one, every world of the realm on the JVM served by one link, else this world's own; its links on the JVM's WebSocket
+     * endpoint ({@link #listenEndpoint}) and on {@code bot_transport_port}, each channel a connection of its world's own. The first world
      * of the realm to boot sets the transport's switches; the first by number attached, its certificate, trusted proxies,
      * session checks and log.
      * A deliberate deviation (design §2, D-bot-transport).
@@ -731,7 +790,6 @@ public final class GameServer implements AutoCloseable {
             }
         }, this::received, sockets::takeOrdinal);
         w.publicClientsOnly(settings.clientAddresses().publicOnly());
-        sockets.botLinks(t::takeWebSocket);
         metrics.botLinks(t::linkTotals);
         return w;
     }
@@ -1009,8 +1067,7 @@ public final class GameServer implements AutoCloseable {
                 }
             }
         }
-        // Phase 5b, Jagex's shop cycle after every player's actions, a deliberate deviation (design §2, U243), where
-        // upstream restocks each shop on its own event in phase 1 (PluginHandler.java:107-114, ShopRestockEvent.java).
+        // Phase 5b, Jagex's shop cycle after every player's actions, a deliberate deviation (design §2, U243).
         try {
             world.shopCycle();
         } catch (RuntimeException e) {
@@ -1129,9 +1186,8 @@ public final class GameServer implements AutoCloseable {
             }
             try {
                 viewUpdater.sendUpdatePackets(p);
-                // The time-outs run for every player, a deliberate deviation (design §2, U122): upstream's 233 to 235
-                // client changing its appearance gets the keepalive alone (GameStateUpdater.java:63-76), so while the
-                // screen is open it is neither saved nor timed out.
+                // The time-outs run for every player, a deliberate deviation (design §2, U122), so one changing its
+                // appearance is saved and timed out as any other.
                 fastrsc.server.player.PlayerEvents.updateTimeouts(world, p, this::periodicSave, playerTick.packets().triggers());
             } catch (RuntimeException e) {
                 if (e instanceof UnsupportedOperationException u) {
@@ -1347,13 +1403,9 @@ public final class GameServer implements AutoCloseable {
 
     /**
      * One held join: the player admitted to the world in one step, or not at all (docs/item-integrity.md §15.4).
-     * Upstream's "Login Player" event (LoginRequest.java:144-158) runs inside the event's catch, which logs what it throws
-     * and stops that event (GameTickEvent.java:57-64), and its {@code sendLogin} registers the player and catches what the
-     * rest of it throws (ActionSender.java:2067, :2166-2168), so upstream leaves a player whose join throws in the world
-     * with the login packets sent before the throw and none after. Here every read of the join that can throw on what
-     * the character holds is made first, on the plain data: one that throws publishes nothing, the claim let go unsaved
-     * and the connection closed; any other throw takes the player out at once with a final save of what it is then.
-     * Both are a deliberate deviation (design §2, U161).
+     * Every read of the join that can throw on what the character holds is made first, on the plain data: one that throws
+     * publishes nothing, the claim let go unsaved and the connection closed; any other throw takes the player out at once
+     * with a final save of what it is then. Both are a deliberate deviation (design §2, U161).
      * A refusal of the port ({@link NotBuilt}) is contained the same way, and stops the tick where refusals stop.
      * A login whose connection closed before its join is an admission not made ({@link #notAdmitted}).
      */

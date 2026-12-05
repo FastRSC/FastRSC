@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import openrsc.gamedata.world.CollisionMap;
 import openrsc.livemap.live.WorldWire;
+import openrsc.maprender.bake.RealmScene;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -218,7 +219,8 @@ public class RealmCard3d {
                 CardAngle angle = angles.get(Math.floorMod(n, ANGLES_PER_CROWD));
                 FeedWorld w = c.world() == null ? null : worlds.feed(c.world());
                 List<CardRender.Mob> mobs = w == null ? List.of() : mobs(w);
-                return CardEncoder.jpeg(r.draw(c.camera(), angle, mobs), QUALITY);
+                List<RealmScene.Change> scenery = w == null ? List.of() : scenery(w);
+                return CardEncoder.jpeg(r.draw(c.camera(), angle, mobs, scenery), QUALITY);
             }
         }
 
@@ -278,6 +280,29 @@ public class RealmCard3d {
                     int dir = at(v, WorldWire.DIR) instanceof Long d ? d.intValue() : -1;
                     String look = at(v, WorldWire.LOOK) instanceof String s ? s : null;
                     out.add(new CardRender.Mob(kind, id, x.intValue(), z.intValue(), dir, look));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The places of {@code w} whose scenery or boundary is not the one the world booted with, as the public map has them
+     * ({@link WorldWire#SCENERY}): its id now, or -1 for the booted one gone.
+     */
+    static List<RealmScene.Change> scenery(FeedWorld w) {
+        List<RealmScene.Change> out = new ArrayList<>();
+        synchronized (w) {
+            for (String cls : WorldWire.SCENERY) {
+                for (long k : w.keys(cls)) {
+                    List<@Nullable Object> row = w.row(cls, k);
+                    List<@Nullable Object> v = row == null ? null : ViewScope.PUBLIC.row(cls, row);
+                    if (v == null || !(at(v, WorldWire.ID) instanceof Long id) || !(at(v, WorldWire.X) instanceof Long x)
+                            || !(at(v, WorldWire.Z) instanceof Long z)) {
+                        continue;
+                    }
+                    int dir = at(v, WorldWire.DIR) instanceof Long d ? d.intValue() : 0;
+                    out.add(new RealmScene.Change(cls.equals("walls"), id.intValue(), x.intValue(), z.intValue(), dir));
                 }
             }
         }

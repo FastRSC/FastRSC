@@ -101,10 +101,8 @@ public final class Experience {
             Items.questMessage(p, "Your crown shines and you become more experienced");
             world.crowns.useArtisanCharge(p);
         }
-        // Tutorial island caps fishing at 200 experience, the catch counted as its multiplier makes it. Upstream adds the
-        // catch's experience on top of the cap and tests the catch before the multiplier (Player.java:1818-1824,
-        // :1924), so at a skilling rate of 2 catches run 0, 80, 160, 240; a deliberate deviation (design §2, U70) holds
-        // 200 at any rate.
+        // Tutorial island caps fishing at 200 experience, the catch counted as its multiplier makes it, so it holds 200
+        // at any skilling rate, a deliberate deviation (design §2, U70).
         if (p.inBounds(190, 720, 240, 770) && Xp.add(world.uncappedExperience, p.xp[skill], (int) (skillXp * multiplier(p, skill))) > 200
                 && skill == fishing) {
             setExperience(p, skill, 200);
@@ -317,8 +315,8 @@ public final class Experience {
 
     /**
      * {@code Skills.setLevel(skill, level)} (Skills.java:106-122): never below 0, then SEND_STAT; a stat
-     * other than prayer and hits resyncs the stat restoration. Upstream's prayer sets the prayer points to the level's
-     * (:118-121); the drain's count is kept here, a deliberate deviation (design §2, U200).
+     * other than prayer and hits resyncs the stat restoration. A prayer's level set keeps the drain's count, a
+     * deliberate deviation (design §2, U200).
      */
     public static void setLevel(GameWorld world, Player p, int skill, int level) {
         setLevel(world, p, skill, level, true);

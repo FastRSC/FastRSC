@@ -47,11 +47,10 @@ public final class Pathing {
     public void walk(Npc n, int x, int y, boolean holds) {
         n.resetPath();
         n.walkHolds = holds;
-        // Upstream's planner sees the mobs its steps do (Path.java:87-89, :112-122), so at npc_blocking 2 it plans around
-        // an aggressive NPC and stops a walk short at one on its diagonal. Jagex's NPCs plan through every NPC: the
-        // recordings' NPCs step around a blocker on a diagonal about as often whether it stood there when the walk
-        // began or came after, aggressive or not. The plan of a walk that holds sees no NPC,
-        // a deliberate deviation (design §2, U230); one that does not, a chase's or a plugin's, is upstream's.
+        // The plan of a walk that holds sees no NPC, as Jagex's NPCs plan through every NPC: the recordings' NPCs step
+        // around a blocker on a diagonal about as often whether it stood there when the walk began or came after,
+        // aggressive or not, a deliberate deviation (design §2, U230). One that does not hold, a chase's or a plugin's,
+        // sees the mobs its steps do.
         Mobs plan = holds ? Mobs.PLAN : Mobs.UPSTREAM;
         int[] steps = n.path;
         int size = 1;
@@ -139,10 +138,8 @@ public final class Pathing {
                 boolean canWalkX2 = adjacent(n, x - (diffX - moveX), y - diffY, x - (diffX - moveX), y - (diffY - moveY), plan);
                 boolean canWalkY2 = adjacent(n, x - diffX, y - (diffY - moveY), x - (diffX - moveX), y - (diffY - moveY), plan);
                 if (plan == Mobs.PLAN) {
-                    // Upstream steps along x when the diagonal's tile can be reached from the x tile, else along y when
-                    // from the y tile, else ends the plan (Path.java:110-123), so an NPC walking at a tree or a wall's end
-                    // stops there. Jagex's idle NPCs step along y only when the diagonal's tile can be reached from the x
-                    // tile, else along x, and walk on, as the recordings show, a deliberate deviation (design §2, U244).
+                    // Jagex's idle NPCs step along y only when the diagonal's tile can be reached from the x tile, else
+                    // along x, and walk on, as the recordings show, a deliberate deviation (design §2, U244).
                     if (canWalkX2) {
                         diffY -= moveY;
                     } else {
@@ -199,19 +196,19 @@ public final class Pathing {
         n.pathLen--;
         int destX = WorldArea.x(next);
         int destY = WorldArea.y(next);
-        // Upstream's NPCs walk any floor. Jagex's restricted types never stepped onto the floor kind theirs forbids, an
-        // idle walk or a retreat ending at such a step, as the recordings show, a deliberate deviation (design §2, U246).
+        // Jagex's restricted types never stepped onto the floor kind theirs forbids, an idle walk or a retreat ending at
+        // such a step, as the recordings show, a deliberate deviation (design §2, U246).
         if (n.walkHolds && forbidden(n, destX, destY)) {
             n.resetPath();
             return;
         }
         if (!checkAdjacent(n, n.x, n.y, destX, destY)) {
-            // Upstream drops the walk at any failed step (WalkingQueue.java:93-96). Jagex's NPCs, on a walk that holds,
-            // wait at a step only a mob blocks and take it once the tile is free, or step instead along the axis with
-            // the more of the walk left, or else along the other, where the walk has some left on it and the step is
-            // free, and walk on from there, as the recordings show, a deliberate deviation (design §2, U230).
-            // A chasing NPC's walk never holds: an idle walk its chase has not replaced yet drops as upstream's, whichever
-            // chase it is, a deliberate deviation (design §2, U230).
+            // Jagex's NPCs, on a walk that holds, wait at a step only a mob blocks and take it once the tile is free, or
+            // step instead along the axis with the more of the walk left, or else along the other, where the walk has
+            // some left on it and the step is free, and walk on from there, as the recordings show, a
+            // deliberate deviation (design §2, U230).
+            // A chasing NPC's walk never holds: an idle walk its chase has not replaced yet drops at a failed step,
+            // whichever chase it is, a deliberate deviation (design §2, U230).
             if (!n.walkHolds || n.state == NpcAi.State.AGGRO || !adjacent(n, n.x, n.y, destX, destY, Mobs.NONE)) {
                 n.resetPath();
                 return;
@@ -319,8 +316,8 @@ public final class Pathing {
 
     /** {@code mob} is the one walking, a player or an NPC. */
     private boolean adjacent(fastrsc.server.model.Mob mob, int startX, int startY, int destX, int destY, Mobs mobs) {
-        // Upstream lets a diagonal step pass a mob on one of the two tiles beside it (PathValidation.java:535-567); Jagex's
-        // NPCs never step past an NPC or a player there, as the recordings show, a deliberate deviation (design §2, U230).
+        // Jagex's NPCs never step diagonally past an NPC or a player on one of the two tiles beside the step, as the
+        // recordings show, a deliberate deviation (design §2, U230).
         if (mobs == Mobs.STEP && mob instanceof Npc n && authentic(n) && startX != destX && startY != destY
                 && (isMobBlocking(mob, destX, startY, mobs) || isMobBlocking(mob, startX, destY, mobs))) {
             return false;
@@ -403,9 +400,8 @@ public final class Pathing {
 
     /**
      * {@code PathValidation.isPlayerBlocking} (PathValidation.java:637-655): the tile kept as the last clicked,
-     * then in modes 1 and 2 the first other player on it the walker can see, faced and blocking. Upstream's
-     * {@code Region.getPlayer(x, y, observer, false)} filters no one out as self (Region.java:228-235), so in mode 2,
-     * which tests the walker's own tile too (:625-635), the walker blocks itself; a deliberate deviation (design §2, U74).
+     * then in modes 1 and 2 the first other player on it the walker can see, faced and blocking. In mode 2, which tests
+     * the walker's own tile too, the walker never blocks itself; a deliberate deviation (design §2, U74).
      */
     public boolean isPlayerBlocking(Player p, int x, int y) {
         p.lastTileClicked = WorldArea.pack(x, y);
@@ -465,9 +461,8 @@ public final class Pathing {
                 : world.regions.npcAt(x, y, n -> !fastrsc.server.view.ViewUpdater.npcInvisibleTo(world, n, walker));
         if (npc != null && !npc.killed && !npc.removed) {
             if (walker == null && mobs != Mobs.UPSTREAM && authentic((Npc) mob) && authentic(npc)) {
-                // Upstream lets npc_blocking decide for an NPC walker too (PathValidation.java:671-686), so at 2 only an
-                // aggressive NPC blocks one (:679-680); Jagex's NPCs never step onto a tile another NPC holds, and an
-                // idle walk's plan passes through every one, as the recordings show, a deliberate deviation (design §2, U230).
+                // Jagex's NPCs never step onto a tile another NPC holds, whatever npc_blocking, and an idle walk's plan
+                // passes through every one, as the recordings show, a deliberate deviation (design §2, U230).
                 return mobs != Mobs.PLAN;
             }
             switch (npcBlocking) {

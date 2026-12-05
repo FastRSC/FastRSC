@@ -22,28 +22,27 @@ import openrsc.mapbake.BakedTree;
 /**
  * A local deployment for a look at the launcher by hand (docs/launcher.md §14): a scratch database, one real world of a
  * realm ({@code kimchi} on {@code rsccoleslaw.conf}, its conf, unless given) on a data root, its game port on TCP and its feed, and
- * the website with the launcher's sign-in on, its addresses pointing at that world, and {@code <dir>/downloads} served
- * at {@code http://127.0.0.1:<release>/}, standing in for the GitHub release (put a release there with {@code ReleaseTool
- * publish}; the launcher's {@code --release}). The player {@code Wren} signs in with a Discord in the host's own process
- * ({@link FakeProvider}), whose authorization page grants as them. With {@code --ws}, the world also takes WebSocket connections on that port, the
- * launcher's address is {@code ws://127.0.0.1:<port>/}, and {@code --cert} and {@code --key} are the port's PEM certificate
- * and PKCS#8 key (the port takes TLS and plain alike). With {@code --worlds n}, worlds 1 to n of the realm on one JVM, their game
- * and feed ports counted up from {@code --game} and {@code --feed}. With {@code --bot}, the worlds take the bot transport's
- * links on that TCP port, which the website names as every world's address, the launcher's tunnel's way in
- * (docs/launcher-tunnel.md §6); {@code Otto}, a second user's character, is made too. With {@code --bot} and {@code --ws},
- * the WebSocket port takes the links too and the address is {@code wss://127.0.0.1:<ws>/}, for a launcher that trusts
- * the port's certificate ({@code fastrsc.launcher.TrustingTunnel}). {@code --overrides} adds conf overrides to every
- * world's, as {@code enforce_custom_client_version=false, client_version=10009} for IdleRSC. {@code --link} names another
- * address for the links, a proxy's in front of the port, to drop a link under a launcher. With {@code --play}, the
- * browser client's built site ({@code :clients:browser:site}), the website plays the worlds in the browser at {@code
- * /play/web}, each world's address {@code ws://127.0.0.1:<ws>/} ({@code --ws}), or {@code --play-address}. Runs until
- * stopped.
+ * the website with the launcher's sign-in on, and {@code <dir>/downloads} served at {@code http://127.0.0.1:<release>/},
+ * standing in for the GitHub release (put a release there with {@code ReleaseTool publish}; the launcher's {@code
+ * --release}). The player {@code Wren} and {@code Otto}, a second user's character, are made; Wren signs in with a Discord
+ * in the host's own process ({@link FakeProvider}), whose authorization page grants as them. {@code --ws} is the JVM's
+ * WebSocket endpoint's port ({@code fastrsc_websocket_port}), named {@code local-1}: the launcher's and the browser
+ * client's links are on {@code /ws/local-1} there, which the website names as every world's link (docs/launcher-tunnel.md
+ * §6); with {@code --cert} and {@code --key}, the port's PEM certificate and PKCS#8 key, the link is {@code wss://}, for a
+ * launcher that trusts the port's certificate ({@code fastrsc.launcher.TrustingTunnel}), and {@code ws://} without. With
+ * {@code --worlds n}, worlds 1 to n of the realm on one JVM, their game and feed ports counted up from {@code --game} and
+ * {@code --feed}, all on the one endpoint. With {@code --bot}, the worlds take links on that TCP port too, for a bot
+ * pointed at it. {@code --overrides} adds conf overrides to every world's, as {@code enforce_custom_client_version=false,
+ * client_version=10009} for IdleRSC. {@code --link} names another origin the website gives for the endpoint, a proxy's in
+ * front of the port ({@code ws://host:port}), to drop a link under a launcher. With {@code --play}, the browser client's
+ * built site ({@code :clients:browser:site}), the website plays the worlds in the browser at {@code /play/web}, over the
+ * same links. Runs until stopped.
  *
  * <pre>
  * java --enable-native-access=ALL-UNNAMED -cp "$(cat web/build/e2e/classpath.txt)" fastrsc.web.LauncherLocalHost
- *     --dir &lt;dir&gt; --data-root &lt;a data root&gt; [--realm kimchi] [--conf rsccoleslaw.conf] [--listen 43620] [--game 43591]
- *     [--feed 48399] [--release 43621] [--ws 43592 --cert &lt;cert.pem&gt; --key &lt;key.pem&gt;] [--worlds 1] [--bot 43599] [--link &lt;address&gt;]
- *     [--overrides "k=v, k=v"] [--play &lt;the client's site&gt; [--play-address &lt;address&gt;]]
+ *     --dir &lt;dir&gt; --data-root &lt;a data root&gt; --ws 43590 [--cert &lt;cert.pem&gt; --key &lt;key.pem&gt;] [--realm kimchi]
+ *     [--conf rsccoleslaw.conf] [--listen 43620] [--game 43591] [--feed 48399] [--release 43621] [--worlds 1] [--bot 43599]
+ *     [--link &lt;origin&gt;] [--overrides "k=v, k=v"] [--play &lt;the client's site&gt;]
  * </pre>
  */
 final class LauncherLocalHost {
@@ -66,16 +65,17 @@ final class LauncherLocalHost {
         int releasePort = Integer.parseInt(o.getOrDefault("--release", "43621"));
         String realm = o.getOrDefault("--realm", "kimchi");
         String conf = o.getOrDefault("--conf", "rsccoleslaw.conf");
-        String ws = o.get("--ws");
+        int ws = Integer.parseInt(java.util.Objects.requireNonNull(o.get("--ws"), "--ws, the JVM's WebSocket endpoint's port"));
         int count = Integer.parseInt(o.getOrDefault("--worlds", "1"));
-        if (ws != null && count > 1) {
-            throw new IllegalArgumentException("--ws takes one world: every world would bind its port");
-        }
         String bot = o.get("--bot");
+        boolean tls = o.containsKey("--cert");
         String extra = o.containsKey("--overrides") ? ", " + o.get("--overrides") : "";
-        String webSocket = ws == null ? "" : ", want_feature_websockets=true, ws_server_port=" + Integer.parseInt(ws)
-                + ", ssl_server_cert_path=" + Path.of(o.get("--cert")).toAbsolutePath()
-                + ", ssl_server_key_path=" + Path.of(o.get("--key")).toAbsolutePath();
+        String links = ", fastrsc_websocket=true, upstream_websocket=false, fastrsc_websocket_port=" + ws
+                + ", fastrsc_websocket_name=local-1"
+                + (tls ? ", ssl_server_cert_path=" + Path.of(o.get("--cert")).toAbsolutePath()
+                        + ", ssl_server_key_path=" + Path.of(o.get("--key")).toAbsolutePath() : "")
+                + (bot == null ? "" : ", bot_transport_port=" + Integer.parseInt(bot));
+        String origin = o.getOrDefault("--link", (tls ? "wss" : "ws") + "://127.0.0.1:" + ws);
 
         Database.Config db = TestPostgres.scratch("launcher local");
         Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
@@ -87,21 +87,15 @@ final class LauncherLocalHost {
                 "bus = postgres",
                 "realms = " + realm));
         StringBuilder feeds = new StringBuilder();
-        StringBuilder addresses = new StringBuilder();
         for (int n = 1; n <= count; n++) {
-            String transport = bot == null ? "" : ", fastrsc_websocket=true, bot_transport_port=" + Integer.parseInt(bot);
             lines.add("world." + n + ".name = " + n);
             lines.add("world." + n + ".realm = " + realm);
             lines.add("world." + n + ".data_root = " + root);
             lines.add("world." + n + ".conf = " + conf);
             lines.add("world." + n + ".overrides = server_port=" + (game + n - 1) + ", world_feed=" + (feed + n - 1)
-                    + ", world_feed_token_file=" + dir.resolve("feed-token") + ", stop_countdown_seconds=0" + webSocket + transport + extra);
+                    + ", world_feed_token_file=" + dir.resolve("feed-token") + ", stop_countdown_seconds=0" + links + extra);
             lines.add("world." + n + ".log_dir = " + Files.createDirectories(dir.resolve("logs").resolve("w" + n)));
             feeds.append(n == 1 ? "" : ", ").append(n).append("=127.0.0.1:").append(feed + n - 1);
-            addresses.append(n).append(' ').append(o.containsKey("--link") ? o.get("--link")
-                    : bot != null && ws != null ? "wss://127.0.0.1:" + ws + "/"
-                    : bot != null ? "tcp://127.0.0.1:" + bot
-                    : ws == null ? "tcp://127.0.0.1:" + (game + n - 1) : "ws://127.0.0.1:" + ws + "/").append('\n');
         }
         lines.add("admin.scratch = scratch");
         lines.add("");
@@ -115,9 +109,7 @@ final class LauncherLocalHost {
         Worlds worlds = Worlds.boot(DeploymentConfig.of(p, dir));
         Operator operator = Operator.open(deploymentFile, Files.createDirectories(dir.resolve("operator-scratch")));
         operator.accounts().create(PLAYER, WebFixture.PASSWORD, "0.0.0.0");
-        if (bot != null) {
-            operator.accounts().create(OTHER, WebFixture.PASSWORD, "0.0.0.0");
-        }
+        operator.accounts().create(OTHER, WebFixture.PASSWORD, "0.0.0.0");
         FakeProvider provider = new FakeProvider();
         Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
         long player = java.util.Objects.requireNonNull(operator.accounts().users().resolve("account:" + PLAYER));
@@ -128,16 +120,9 @@ final class LauncherLocalHost {
 
         Path bake = dir.resolve("bake");
         WebFixture.bake(bake, realm);
-        Files.writeString(dir.resolve("launcher.txt"), addresses.toString());
         List<String> play = new ArrayList<>();
         if (o.containsKey("--play")) {
-            StringBuilder web = new StringBuilder();
-            for (int n = 1; n <= count; n++) {
-                web.append(n).append(' ').append(o.getOrDefault("--play-address", "ws://127.0.0.1:" + ws + "/")).append('\n');
-            }
-            Files.writeString(dir.resolve("play.txt"), web.toString());
             play.add("map.play_client = " + Path.of(o.get("--play")).toAbsolutePath());
-            play.add("map.play_addresses = play.txt");
         }
         Path webProperties = dir.resolve("web.properties");
         Files.writeString(webProperties, String.join("\n",
@@ -149,7 +134,7 @@ final class LauncherLocalHost {
                 "map.worlds = " + feeds,
                 "map.session_cookie = " + WebFixture.COOKIE,
                 "site.launcher = true",
-                "site.launcher_addresses = launcher.txt",
+                "map.link_origin = " + origin,
                 String.join("\n", play),
                 String.join("\n", site),
                 ""));
@@ -174,7 +159,7 @@ final class LauncherLocalHost {
             stopped.countDown();
         }));
         System.out.println("launcher host ready: the website http://127.0.0.1:" + listen + ", worlds 1 to " + count + " from 127.0.0.1:"
-                + game + (ws == null ? "" : " and ws://127.0.0.1:" + ws + "/") + (bot == null ? "" : ", their link tcp://127.0.0.1:" + bot)
+                + game + ", their link " + origin + "/ws/local-1" + (bot == null ? "" : " and tcp://127.0.0.1:" + bot)
                 + "; player " + PLAYER + ", signed in with Discord at " + provider.base() + "; release into " + downloads
                 + ", served at http://127.0.0.1:" + releasePort + "/");
         stopped.await();

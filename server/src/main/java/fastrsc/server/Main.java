@@ -43,7 +43,7 @@ public final class Main {
         Path root = Path.of(args[0]);
         java.util.concurrent.atomic.AtomicReference<GameServer> current = new java.util.concurrent.atomic.AtomicReference<>(
                 boot(root, args[1], overrides));
-        // A SIGTERM saves every player, a deliberate deviation (design §2, U21): upstream registers no shutdown hook.
+        // A SIGTERM saves every player, a deliberate deviation (design §2, U21).
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             GameServer s = current.get();
             // Without a countdown the world closes at once.

@@ -231,9 +231,7 @@ public final class Clans implements ClanBook.Listener {
                         Items.message(p, "You are not the leader of this clan");
                         return;
                     }
-                    // Ignoring case, as updateRankPlayer finds the member, a deliberate deviation (design §2, U14):
-                    // upstream's exact test (InterfaceOptionHandler.java:459-462) lets the leader's name in another case
-                    // through, and the leader is demoted with the lead passed to nobody (Clan.java:82-116).
+                    // Ignoring case, as updateRankPlayer finds the member, a deliberate deviation (design §2, U14).
                     if (c.leader.username.equalsIgnoreCase(o.player())) {
                         Items.message(p, ClanState.ALREADY_THE_LEADER);
                         return;
@@ -582,9 +580,7 @@ public final class Clans implements ClanBook.Listener {
     /**
      * The clan a logged-out inviter held at its logout, while it stands; a clan this world made and the deployment has
      * numbered since is found by the inviter's membership. One gone since, its last member left, is joined by nobody, a
-     * deliberate deviation (design §2, U186): upstream's accept adds the invited to the deleted {@code Clan} the
-     * inviter's logged-out {@code Player} still points to (ClanInvite.java:99-108, Clan.java:27-51, :76-77), a clan no
-     * other player sees, no list holds and no row keeps; and never the clan the inviter is in now.
+     * deliberate deviation (design §2, U186); and never the clan the inviter is in now.
      */
     private ClanState.Clan clanAtLogout(Invite invite) {
         Integer id = invite.inviterClan;

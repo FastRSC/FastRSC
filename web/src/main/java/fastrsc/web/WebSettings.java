@@ -81,6 +81,9 @@ record WebSettings(
             }
         }
         SiteSettings site = SiteSettings.of(all, base, System::getenv);
+        if (site.launcher().enabled() && mapSettings.linkOrigin() == null) {
+            throw new IllegalArgumentException("site.launcher needs map.link_origin, where the worlds' JVM endpoints are reached");
+        }
         return new WebSettings(
                 file.toAbsolutePath(),
                 mapSettings,

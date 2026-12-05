@@ -12,8 +12,9 @@ import java.util.Optional;
  * account), ever; the source's bans, mutes and offences ignored; the name the one the importer is handed, free across
  * the deployment and outside upstream's reserved names; clans left behind. What stays a hook is where each source's
  * characters go ({@link #realmFor}, configuration: {@code import.<source> = <realm>} in the deployment config), the
- * group a source group becomes ({@link #group}: by default a player, as upstream staff are not fastrsc staff), and the
- * auction house ({@link #market}: by default carried into the realm's).
+ * group a source group becomes ({@link #group}: by default a player, as upstream staff are not fastrsc staff), the
+ * auction house ({@link #market}: by default carried into the realm's), and whether the recovery rows come over
+ * ({@link #accountRecovery}: by default as the realm's {@code account_recovery}).
  *
  * <p>Every hook sees the {@link Candidate}: the source server, the upstream account and its username, and when the
  * export was taken.
@@ -37,6 +38,12 @@ public interface ImportPolicy {
 
     /** The account is in a group other than upstream's {@code USER} (10, Group.java:16): staff, a tester, a player mod. */
     GroupDecision group(Candidate c, int sourceGroup);
+
+    /**
+     * Whether the account's recovery questions, their pending change, contact details, recovery attempts and security
+     * change rows are carried: empty follows the realm's {@code account_recovery} ({@link Importer.Realm#accountRecovery}).
+     */
+    Optional<Boolean> accountRecovery();
 
     sealed interface MarketDecision {
         record Refuse(String why) implements MarketDecision {}
@@ -89,6 +96,7 @@ public interface ImportPolicy {
         private MarketDecision market = new MarketDecision.Carry();
         private GroupDecision group = new GroupDecision.Demote();
         private final Map<Integer, GroupDecision> byGroup = new HashMap<>();
+        private Optional<Boolean> accountRecovery = Optional.empty();
 
         /**
          * Source server name to realm, as the deployment config's {@code import.<source>} keys give it; a source is
@@ -118,7 +126,14 @@ public interface ImportPolicy {
             return this;
         }
 
+        /** Carry the recovery rows ({@code true}) or not ({@code false}) whatever the realm's {@code account_recovery}. */
+        public Builder accountRecovery(boolean carry) {
+            this.accountRecovery = Optional.of(carry);
+            return this;
+        }
+
         public ImportPolicy build() {
+            Optional<Boolean> recovery = accountRecovery;
             Map<String, String> r = realms;
             MarketDecision m = market;
             GroupDecision g = group;
@@ -138,6 +153,11 @@ public interface ImportPolicy {
                 public GroupDecision group(Candidate c, int sourceGroup) {
                     return each.getOrDefault(sourceGroup, g);
                 }
+
+                @Override
+                public Optional<Boolean> accountRecovery() {
+                    return recovery;
+                }
             };
         }
     }
@@ -149,6 +169,7 @@ public interface ImportPolicy {
      * <pre>
      * import_group.&lt;source group&gt; = &lt;group&gt; | keep | refuse    (default: every source group to 10, a player)
      * import_market = carry | bank | drop | refuse                      (default: carry)
+     * import_account_recovery = true | false                            (default: the realm's account_recovery)
      * </pre>
      */
     static ImportPolicy configured(Map<String, String> sourceToRealm, java.util.Properties p) {
@@ -179,6 +200,14 @@ public interface ImportPolicy {
             case "refuse" -> new MarketDecision.Refuse("refused by import_market");
             default -> throw new IllegalArgumentException("import_market is bank, drop, carry or refuse, not " + market);
         });
+        String recovery = p.getProperty("import_account_recovery");
+        if (recovery != null) {
+            switch (recovery.trim().toLowerCase(Locale.ROOT)) {
+                case "true" -> b.accountRecovery(true);
+                case "false" -> b.accountRecovery(false);
+                default -> throw new IllegalArgumentException("import_account_recovery is true or false, not " + recovery.trim());
+            }
+        }
         return b.build();
     }
 }

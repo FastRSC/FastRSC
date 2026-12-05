@@ -21,8 +21,7 @@ public class Prayer implements OpLocTrigger {
 			int maxPray = getMaxLevel(player, Skill.PRAYER.id()) + (object.getID() == 200 ? 2 : 0);
 			if (getCurrentLevel(player, Skill.PRAYER.id()) == maxPray) {
 				player.playerServerMessage(MessageType.QUEST, "You already have full prayer points");
-				// Upstream sets the prayer points to the level's here (Prayer.java:23); the drain's count is kept, a
-				// deliberate deviation (design §2, U200).
+				// The drain's count is kept, a deliberate deviation (design §2, U200).
 			} else {
 				player.playerServerMessage(MessageType.QUEST, "You recharge your prayer points");
 				player.playSound("recharge");

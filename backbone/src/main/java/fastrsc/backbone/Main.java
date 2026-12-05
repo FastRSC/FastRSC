@@ -40,7 +40,7 @@ public final class Main {
         }
         // A world that fails fast has written whom it could; the process exits, the others stopping with their saves.
         Worlds worlds = Worlds.boot(config, System::exit);
-        // A SIGTERM saves every player, a deliberate deviation (design §2, U21): upstream registers no shutdown hook.
+        // A SIGTERM saves every player, a deliberate deviation (design §2, U21).
         Runtime.getRuntime().addShutdownHook(new Thread(worlds::close, "shutdown"));
         // Every world stopped by its countdown, none to boot again: the process exits (Server.java:246-248), with the
         // status its unit starts again after the daily shutdown.

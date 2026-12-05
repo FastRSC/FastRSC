@@ -92,9 +92,9 @@ class WebMainTest {
     void theBrowserClientsPageIsTheHomePagesWhileThereIsAClient() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
-        Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n");
-        f = new WebFixture(dir, "map.play_client = client", "map.play_addresses = web.txt");
+        f = new WebFixture(dir, "map.play_client = client", "map.link_origin = wss://game.example.org");
         f.start();
+        f.linked(1, "radium", "radium-1");
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
         for (String path : List.of("/play/web?world=1", "/play/web/", "/play/web")) {
             HttpResponse<String> page = f.get(path, "Cookie", cookie);
@@ -137,6 +137,26 @@ class WebMainTest {
         JsonNode box = at.path("box");
         assertTrue(box.size() == 4 && box.get(0).asLong() < box.get(2).asLong() && box.get(1).asLong() < box.get(3).asLong(),
                 "no one about: the realm's own view, " + box);
+    }
+
+    /**
+     * The launcher's worlds are those of the world list, their links at {@code map.link_origin}, which it needs; the file
+     * of the worlds' addresses it took before refuses to start, naming what took its place.
+     */
+    @Test
+    void theLauncherNeedsTheLinkOriginAndItsAddressesFileIsGone() throws Exception {
+        f = new WebFixture(dir);
+        Path props = f.webProperties;
+        String base = Files.readString(props);
+        Files.writeString(props, base + "site.launcher = true\n");
+        assertEquals("site.launcher needs map.link_origin, where the worlds' JVM endpoints are reached",
+                assertThrows(IllegalArgumentException.class, () -> WebSettings.load(props)).getMessage());
+        Files.writeString(props, base + "site.launcher = true\nmap.link_origin = wss://fastrsc.example\n");
+        assertTrue(WebSettings.load(props).site().launcher().enabled());
+        Files.writeString(props, base + "site.launcher = true\nmap.link_origin = wss://fastrsc.example\n"
+                + "site.launcher_addresses = launcher.txt\n");
+        String gone = assertThrows(IllegalArgumentException.class, () -> WebSettings.load(props)).getMessage();
+        assertTrue(gone.startsWith("site.launcher_addresses is gone") && gone.contains("map.link_origin"), gone);
     }
 
     @Test

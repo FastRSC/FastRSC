@@ -14,6 +14,8 @@ import java.util.Map;
  *     server writes each preset's bytes as a BLOB (MySqlGameDatabase.java:1722-1746), a SQLite one as hex text in
  *     apostrophes (SqliteGameDatabase.java:147-164, bank_presets.xml:7-8, NamedParameterQuery.java:84-85)
  * @param leftovers rows of tables the schema has no place for yet, by table, each row by column
+ * @param security the recovery questions, their pending change, the contact details, the recovery attempts and the
+ *     security change rows
  */
 public record UpstreamAccount(long id, String username, String formerName, String pass, String salt, int groupId, int x, int y,
         int fatigue, int combatStyle, int blockChat, int blockPrivate, int blockTrade, int blockDuel, boolean cameraAuto,
@@ -23,7 +25,7 @@ public record UpstreamAccount(long id, String username, String formerName, Strin
         List<Item> inventory, List<Item> equipped, List<Item> bank, List<Cache> cache, List<int[]> quests,
         Map<Integer, Integer> npcKillCounts, List<Friend> friends, List<Ignore> ignores, IronMan ironMan,
         List<FormerName> formerNames, List<Map<String, Object>> auctions, List<Map<String, Object>> expiredAuctions,
-        List<Map<String, Object>> bankPresets, Map<String, List<Map<String, Object>>> leftovers) {
+        List<Map<String, Object>> bankPresets, Map<String, List<Map<String, Object>>> leftovers, Security security) {
 
     /** An item: its {@code itemstatuses} row, in the container's slot order. */
     public record Item(int catalogId, int amount, boolean noted, boolean wielded, int durability) {}
@@ -38,4 +40,34 @@ public record UpstreamAccount(long id, String username, String formerName, Strin
     public record IronMan(int mode, int restriction, int hcDeath) {}
 
     public record FormerName(String name, int changeType, long time, String whoChanged, String reason) {}
+
+    /**
+     * The account's security rows: {@code player_recovery} and {@code player_change_recovery}, each null when absent
+     * (core.sql:352-372, :316-334, each keyed by {@code playerID}); its {@code player_contact_details}, null when absent
+     * (core.sql:337-349); its {@code recovery_attempts} in {@code dbid} order (core.sql:443-452); and its
+     * {@code player_security_changes} in {@code id} order (core.sql:375-385).
+     */
+    public record Security(Recovery recovery, Recovery pendingRecovery, ContactDetails contactDetails, List<RecoveryAttempt> attempts,
+            List<SecurityChange> changes) {
+        public static final Security NONE = new Security(null, null, null, List.of(), List.of());
+
+        public boolean isEmpty() {
+            return recovery == null && pendingRecovery == null && contactDetails == null && attempts.isEmpty() && changes.isEmpty();
+        }
+    }
+
+    /**
+     * Five questions and their five answers as stored, hashed as passwords with the account's salt
+     * (RecoveryChangeRequest.java:115-119), when (seconds) and where set; the two passwords before the current one as
+     * stored, null when unset or in a pending change.
+     */
+    public record Recovery(List<String> questions, List<String> answers, long dateSet, String ipSet, String previousPass,
+            String earlierPass) {}
+
+    public record ContactDetails(String fullName, String zipCode, String country, String email, long dateModified, String ip) {}
+
+    public record RecoveryAttempt(String username, long time, String ip) {}
+
+    /** {@code eventAlias}, {@code date} in seconds (Query.java:15), {@code ip} and {@code message} as stored. */
+    public record SecurityChange(String event, long date, String ip, String message) {}
 }

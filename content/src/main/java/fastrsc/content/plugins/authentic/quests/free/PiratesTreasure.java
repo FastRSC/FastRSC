@@ -114,8 +114,8 @@ public class PiratesTreasure implements QuestInterface,
 			mes(script, "You take the message from the chest");
 			delay(script, 3);
 			mes(script, "It says dig just behind the south bench in the park");
-			// The key taken with the last line, a deliberate deviation (design §2, U216); upstream takes it with the
-			// first (PiratesTreasure.java:111). A key gone by then gives no stage; the stage comes with the key.
+			// The key taken with the last line, a deliberate deviation (design §2, U216). A key gone by then gives no stage;
+			// the stage comes with the key.
 			if (player.getCarriedItems().remove(new Item(ItemId.CHEST_KEY.id())) == -1) return;
 			player.updateQuestStage(this, 3);
 			delay(script, 3);
@@ -203,8 +203,7 @@ public class PiratesTreasure implements QuestInterface,
 					"but about a year ago we were boarded by the Royal Asgarnian Navy",
 					"Hector was killed along with many of the crew",
 					"I was one of the few to escape", "And I escaped with this");
-				// The key with the line and the wait after, a deliberate deviation (design §2, U216); upstream waits
-				// before it (PiratesTreasure.java:203).
+				// The key with the line and the wait after, a deliberate deviation (design §2, U216).
 				mes(script, "Frank hands you a key");
 				give(player, ItemId.CHEST_KEY.id(), 1);
 				player.updateQuestStage(this, 2);
@@ -374,8 +373,7 @@ public class PiratesTreasure implements QuestInterface,
 					mes(script, "There are a lot of bananas in the crate");
 					delay(script, 3);
 					// The rum with its line and the wait after, and the banana's menu with its line,
-					// a deliberate deviation (design §2, U216); upstream waits 3 before each (PiratesTreasure.java:371,
-					// :376).
+					// a deliberate deviation (design §2, U216).
 					mes(script, "You find your bottle of rum in amoungst the bananas");
 					var _ = player.getCarriedItems().getInventory().add(new Item(ItemId.KARAMJA_RUM.id()));
 					player.getCache().remove("rum_delivered");

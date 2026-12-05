@@ -81,8 +81,7 @@ public final class RegularPlayer implements CommandTrigger {
 		} else if (command.equalsIgnoreCase("uniqueonline")) {
 			queryUniqueOnlinePlayerCount(player);
 		} else if (command.equalsIgnoreCase("leaveparty")) {
-			// No party returns, a deliberate deviation (design §2, U17): upstream reads the null party and throws
-			// (RegularPlayer.java:83).
+			// No party returns, a deliberate deviation (design §2, U17).
 			if (player.getParty() == null) {
 				return;
 			}
@@ -489,7 +488,7 @@ public final class RegularPlayer implements CommandTrigger {
 
 	private void getLanguage(String command, Player player, String[] args) {
 		if (player.isMod() && args.length >= 1) {
-			// args[0], the name the test asks for, a deliberate deviation (design §2, U80): upstream reads args[1].
+			// args[0], the name the test asks for, a deliberate deviation (design §2, U80).
 			Player targetPlayer = player.getWorld().getPlayer(DataConversions.usernameToHash(args[0]));
 
 			if (targetPlayer == null) {
@@ -560,8 +559,7 @@ public final class RegularPlayer implements CommandTrigger {
 
 		long invitePlayer = DataConversions.usernameToHash(args[0]);
 		Player invited = player.getWorld().getPlayer(invitePlayer);
-		// No clan returns, a deliberate deviation (design §2, U17): upstream reads the null clan and throws
-		// (RegularPlayer.java:537).
+		// No clan returns, a deliberate deviation (design §2, U17).
 		if (player.getClan() == null) {
 			return;
 		}
@@ -594,8 +592,7 @@ public final class RegularPlayer implements CommandTrigger {
 		long kickedHash = DataConversions.usernameToHash(args[0]);
 		Player kicked = player.getWorld().getPlayer(kickedHash);
 		// The kick setting, index 0, a deliberate deviation (design §2, U16), as the clan interface's kick tests it
-		// (InterfaceOptionHandler.java:437): upstream reads index 3 of three settings and throws (RegularPlayer.java:565,
-		// Clan.java:18, :219).
+		// (InterfaceOptionHandler.java:437).
 		if (!player.getClan().isAllowed(0, player)) {
 			player.message(messagePrefix + "You are not allowed to kick that player.");
 			return;
@@ -700,8 +697,7 @@ public final class RegularPlayer implements CommandTrigger {
 				player.getWorld().addEntryToSnapshots(new Chatlog(player.getUsername(), "(PKing) " + message));
 			}
 		} else if (config(script).WANT_GLOBAL_FRIEND && command.equalsIgnoreCase("g")) {
-			// No text returns, a deliberate deviation (design §2, U17): upstream reads args[0] and throws
-			// (RegularPlayer.java:669).
+			// No text returns, a deliberate deviation (design §2, U17).
 			if (args.length == 0) {
 				return;
 			}
@@ -813,8 +809,7 @@ public final class RegularPlayer implements CommandTrigger {
 	}
 
 	private void sendClanRequest(Player player, String[] args) {
-		// No name returns, a deliberate deviation (design §2, U17): upstream reads args[0] and throws
-		// (RegularPlayer.java:768).
+		// No name returns, a deliberate deviation (design §2, U17).
 		if (args.length < 1) {
 			return;
 		}
@@ -829,8 +824,7 @@ public final class RegularPlayer implements CommandTrigger {
 	}
 
 	private void toggleLootShare(Player player) {
-		// No party returns, a deliberate deviation (design §2, U17): upstream reads the null party and throws
-		// (RegularPlayer.java:779).
+		// No party returns, a deliberate deviation (design §2, U17).
 		if (player.getParty() == null) {
 			return;
 		}
@@ -851,8 +845,7 @@ public final class RegularPlayer implements CommandTrigger {
 	}
 
 	private void toggleExperienceShare(Player player) {
-		// No party returns, a deliberate deviation (design §2, U17): upstream reads the null party and throws
-		// (RegularPlayer.java:796).
+		// No party returns, a deliberate deviation (design §2, U17).
 		if (player.getParty() == null) {
 			return;
 		}

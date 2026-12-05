@@ -13,14 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Staff commands given missing or wrong arguments end without throwing, a deliberate deviation (design §2, U80): in
- * upstream each throws, and the server logs the exception. {@code ::language} with one name reads {@code args[1]}
- * (RegularPlayer.java:467); {@code ::setrobes} and {@code ::becomenpc} with none read {@code args[0]} after their usage
- * line (PlayerModerator.java:840, :954); {@code ::debugregion} with one argument reads {@code args[3]}
- * (Development.java:765); {@code ::fishingrate} of an unknown spot reads no definition (:834); {@code ::npcfightevent}
- * with no such NPC near reads it (Admins.java:2612); {@code ::quickauction} on a world without the auction house reads
- * its null market (:1199, ActionSender.java:2296). On a live Uranium world, which has no auction house, with its
- * content over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * Staff commands given missing or wrong arguments end without throwing, a deliberate deviation (design §2, U80):
+ * {@code ::language} with one name, {@code ::setrobes} and {@code ::becomenpc} with none, {@code ::debugregion} with one
+ * argument, {@code ::fishingrate} of an unknown spot, {@code ::npcfightevent} with no such NPC near and
+ * {@code ::quickauction} on a world without the auction house. On a live Uranium world, which has no auction house, with
+ * its content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class StaffCommandArgumentsLiveTest {
 

@@ -72,8 +72,7 @@ class ClientProfileTest {
             assertEquals(l.supportsSystemUpdateTimer, p.systemUpdateTimer(), at);
             assertEquals(v >= 10009, p.playerUnlockedAppearances(), at);
             assertEquals(v == 10009 || v == 10010, p.wholeBankAfterUpdate(), at);
-            // The client's own item limit, a deliberate deviation (design §2, U89): upstream's is NOTHING (-1) for every
-            // custom client (ActionSender.java:1945-1947).
+            // The client's own item limit, a deliberate deviation (design §2, U89).
             assertEquals(1500, p.shopMaxItemId(), at);
             assertEquals(false, p.appearanceKeepalive(), at);
             assertEquals(false, p.echoesOwnChat(), at);

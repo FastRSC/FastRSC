@@ -5,9 +5,9 @@ carries many characters of the worlds that JVM runs, each a *channel* whose byte
 after the login answer. MIT-licensed (see [LICENSE](LICENSE)); the rest of this repository is AGPL.
 
 ```java
-LinkPool pool = new LinkPool(URI.create("wss://example.org/ws/1002"), sessionToken,
+LinkPool pool = new LinkPool(URI.create("wss://example.org/ws/kimchi-1"), sessionToken,
         BotLink.Options.defaults("mybot/1.0"), 4);
-Channel ch = pool.open(new BotLink.OpenRequest(1002, 10010, "Alice", uid, limits));
+Channel ch = pool.open(new BotLink.OpenRequest(1002, 10010, "Alice", uid, limits));   // any world of that JVM
 ch.code();            // the login code a socket's login answer would have been
 ch.in(); ch.out();    // the game stream; flush() after each packet
 ch.ended();           // completes with why it ended; LINK_LOST means the player is held for a reattach

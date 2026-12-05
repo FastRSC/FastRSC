@@ -583,8 +583,8 @@ final class Interactions {
                 if (fastrsc.server.view.ViewUpdater.itemInvisibleTo(world, item, player)) {
                     return;
                 }
-                // The item's own region, a deliberate deviation (design §2, U33): upstream looks in the taker's
-                // (GroundItemTake.java:65), so an item over a region edge, beside the taker, could not be taken.
+                // The item's own region, so an item over a region edge, beside the taker, is taken,
+                // a deliberate deviation (design §2, U33).
                 if (player.busy || player.ranging() || item.removed
                         || regionItem(fastrsc.server.model.Regions.regionOf(x, y), itemId, x, y) == null
                         || !actions.movement.reach.canReach(player, item) || item.amount < 1) {
@@ -642,8 +642,8 @@ final class Interactions {
         if (myItem == null) {
             return;
         }
-        // The item's own region here and on arrival, a deliberate deviation (design §2, U33): upstream looks in the
-        // player's (ItemUseOnGroundItem.java:48, :67), so an item over a region edge from the player could not be used on.
+        // The item's own region here and on arrival, so an item over a region edge from the player is used on, a
+        // deliberate deviation (design §2, U33).
         GroundItem item = regionItem(fastrsc.server.model.Regions.regionOf(x, y), groundItemId, x, y);
         if (item == null) {
             world.log("player " + p.username + " suspicious for item use on ground item null item");
@@ -723,9 +723,7 @@ final class Interactions {
         }
         // The scenery on the clicked tile is looked up again at each arrival test and acted on as it is then,
         // a deliberate deviation (design §2, U234): a rock emptied during the walk is an empty rock on arrival, and a
-        // tile whose scenery is gone ends the action and the walk at once. Upstream keeps the object of the click and
-        // runs its command on arrival whatever the tile holds by then (GameObjectAction.java:55, :61-80,
-        // WalkToObjectAction.java:16-18).
+        // tile whose scenery is gone ends the action and the walk at once.
         p.walkToAction = new WalkToAction.ToObject(actions.movement, p, object) {
             @Override
             protected boolean ready() {

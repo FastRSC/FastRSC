@@ -22,8 +22,7 @@ import jdk.internal.vm.ContinuationScope;
  * that and goes on to act (content-port.md, interruption), so the outcome is the same.
  *
  * <p>A continuation has no thread stack, so a dialogue that calls itself goes on as long as it is answered, a
- * deliberate deviation (design §2, U42): upstream's plugin thread overflows its stack after about 4,000 answers to Ungadulu
- * (LegendsQuestUngadulu.java:504, :551, :606), and the conversation ends.
+ * deliberate deviation (design §2, U42).
  */
 public final class Script {
 

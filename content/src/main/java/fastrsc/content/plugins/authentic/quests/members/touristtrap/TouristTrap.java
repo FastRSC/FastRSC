@@ -364,9 +364,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 
 	/**
 	 * The guards' search as Jagex's took the keys (U188): each key held on a draw of its own, the cell door key on 1 in
-	 * 6 and the main gate key on 1 in 4, each with its line, the cell door key's first. Upstream's searches draw once,
-	 * 0 to 3, for one key at most (`TouristTrap.java:512-520`, `:2012-2020`), take the cell door key always
-	 * (`:1076-1079`, `:2265-2269`) or take none (`:1236`, `:2469`, `Tourist_Trap_Mechanism.java:902`).
+	 * 6 and the main gate key on 1 in 4, each with its line, the cell door key's first.
 	 */
 	/** Captain Siad's guards search the player and put it in the cell; with {@code attacks}, the captain attacks a tick after the search. */
 	private void siadPunishes(Script script, Player player, Npc npc, boolean attacks) {
@@ -644,8 +642,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 					}
 					mes(script, "Nearby guards quickly grab you and rough you up a bit.");
 					// a deliberate deviation (design §2, U190)
-					// Jagex's pacing, two ticks where upstream waits three, and the cart's line upstream leaves to the guards
-					// attacked (`TouristTrap.java:3052`), with the player in the desert.
+					// Jagex's pacing, two ticks, and the cart's line, with the player in the desert.
 					delay(script, 2);
 					npcsay(script, player, npc, "Let's see how good you are with desert survival techniques!");
 					mes(script, "You're bundled into the back of a cart and blindfolded...");
@@ -1193,7 +1190,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 								delay(script, 4);
 								npcsay(script, player, npcN, "Into the cell you go! I hope this teaches you a lesson.");
 								// a deliberate deviation (design §2, U192)
-								// The cave's cell at Jagex's tile, where upstream's is a tile off (`TouristTrap.java:1086`).
+								// The cave's cell at Jagex's tile.
 								if (player.getQuestStage(this) >= 9) {
 									player.teleport(75, 3625);
 								} else {
@@ -2212,7 +2209,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 						"I'm going to teach you a lesson!",
 						"Guards! Guards!");
 					// a deliberate deviation (design §2, U191)
-					// On Jagex's the captain attacks here, a tick after the search; upstream's punishment has no attack.
+					// On Jagex's the captain attacks here, a tick after the search.
 					siadPunishes(script, player, npc, true);
 					break;
 				case Siad.SUCCEED:
@@ -2786,7 +2783,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 							} else {
 								// sent to desert
 								// a deliberate deviation (design §2, U188)
-								// The guards' search, which upstream's way to the desert never makes (`TouristTrap.java:2682-2685`).
+								// The guards' search on the way to the desert.
 								guardsSearch(script, player);
 								mercenaryDialogue(script, player, guard, Mercenary.LEAVE_DESERT);
 							}
@@ -3136,13 +3133,12 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 					if (helpermob != null) affectedmob = helpermob;
 				}
 				// a deliberate deviation (design §2, U188)
-				// Jagex's pacing, the attack a tick after "Guards! Guards!", and the guards' search, which upstream's attacked
-				// guards never make (`TouristTrap.java:3024-3055`).
+				// Jagex's pacing, the attack a tick after "Guards! Guards!", and the guards' search.
 				guardsAttacked(script, player, speaker, affectedmob);
 				guardsSearch(script, player);
 				// a deliberate deviation (design §2, U192)
-				// Where the guards take the player is Jagex's, decided by where it stands, not which guard it attacked
-				// (upstream's `TouristTrap.java:3031`): in the cave the cave's guards' scene and cell, the east end's
+				// Where the guards take the player is Jagex's, decided by where it stands, not which guard it attacked:
+				// in the cave the cave's guards' scene and cell, the east end's
 				// (`Point.java:464-466`) at 89,801, the rest at 75,3625; above, the cell at x 91 or less, else the desert.
 				if (player.getLocation().inTouristTrapCave()) {
 					mes(script, "Some guards rush to help their comrade.");
@@ -3166,7 +3162,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 					npcsay(script, player, affectedmob, "Guards, guards!");
 					mes(script, "Nearby guards quickly grab you and rough you up a bit.");
 					// a deliberate deviation (design §2, U190)
-					// Jagex's pacing to the desert, two ticks where upstream waits three, the cart leaving with the player.
+					// Jagex's pacing to the desert, two ticks, the cart leaving with the player.
 					delay(script, 2);
 					npcsay(script, player, affectedmob, "Let's see how good you are with desert survival techniques!");
 					mes(script, "You're bundled into the back of a cart and blindfolded...");
@@ -3193,8 +3189,8 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 			if (menu == 0) {
 				player.message("You decide to attack the guard.");
 				// a deliberate deviation (design §2, U188)
-				// Jagex's pacing, the attack a tick after "Guards! Guards!", and the guards' search, which upstream's attacked
-				// guards never make (`TouristTrap.java:3067-3081`); then two ticks, two and four to the cell's line.
+				// Jagex's pacing, the attack a tick after "Guards! Guards!", and the guards' search; then two ticks,
+				// two and four to the cell's line.
 				guardsAttacked(script, player, affectedmob, affectedmob);
 				if (player.getCarriedItems().hasCatalogID(ItemId.ANA_IN_A_BARREL.id(), Optional.of(false))) {
 					npcsay(script, player, affectedmob, "Hey, what's in this barrel?",
@@ -3210,7 +3206,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 				delay(script, 4);
 				npcsay(script, player, affectedmob, "Into the cell you go! I hope this teaches you a lesson.");
 				// a deliberate deviation (design §2, U192)
-				// The cave's cell at Jagex's tile, where upstream's is a tile off (`TouristTrap.java:3082`).
+				// The cave's cell at Jagex's tile.
 				player.teleport(75, 3625);
 			} else if (menu == 1) {
 				player.message("You decide not to attack the guard.");
@@ -3227,8 +3223,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 			// a deliberate deviation (design §2, U190)
 			// The punishments in turn, by the player's count of them kept in its cache, as Jagex's came: the three warnings,
 			// then the way to the desert, its first "Guard: Ok, that does it!", its second with the guard saying the grab,
-			// the rest the beating; upstream draws the punishment, the prefix and the branch (`TouristTrap.java:3092`,
-			// `:3122`, `:3124`).
+			// the rest the beating.
 			int count = player.getCache().hasKey(CAPTAIN_PUNISHMENTS) ? player.getCache().getInt(CAPTAIN_PUNISHMENTS) : 0;
 			player.getCache().set(CAPTAIN_PUNISHMENTS, count + 1);
 			int punishment = Math.min(count, 3);
@@ -3265,8 +3260,6 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 				// Jagex's three shapes, each two ticks to the guard's first line: the first time "Guard: Ok, that does it!",
 				// the grab two ticks before the cart with 4 damage; the second, the guard saying the grab, the cart with 5
 				// damage after its wait; then the beating, the damage two ticks on, of 5 or 6, the cart two after that.
-				// Upstream draws the prefix and the branch, waits three ticks after the grab and draws 4 to 7
-				// (`TouristTrap.java:3122-3137`).
 				delay(script, 2);
 				npcsay(script, player, n, (count == 3 ? "Guard: " : "") + "Ok, that does it!",
 					"You're in serious trouble now!");
@@ -3293,8 +3286,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 				mes(script, "You're grabed and manhandled onto a cart.");
 				// a deliberate deviation (design §2, U190)
 				// Jagex's way from the cart, as the mercenaries': two ticks a line, the water taken in the desert and the
-				// cart's line with the player there; upstream waits three ticks a line, says the cart's line before the
-				// teleport and takes no water (`TouristTrap.java:3138-3145`).
+				// cart's line with the player there.
 				delay(script, 2);
 				mes(script, "Sometime later you're dumped in the middle of the desert.");
 				delay(script, 2);
@@ -3443,7 +3435,7 @@ public class TouristTrap implements QuestInterface, TalkNpcTrigger, UseNpcTrigge
 			doTentDoor(obj, player);
 		} else if (obj.getID() == CAVE_JAIL_DOOR) {
 			// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 4 tiles, as the
-			// recordings show; upstream's takes the last in view order within 4 (`TouristTrap.java:3283`).
+			// recordings show.
 			Npc n = lowestnearvisnpc(script, player, NpcId.MERCENARY_JAILDOOR.id(), 4);
 			if (n != null) {
 				if (player.getX() >= 72) {

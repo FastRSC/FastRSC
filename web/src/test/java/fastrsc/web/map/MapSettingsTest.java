@@ -58,38 +58,43 @@ class MapSettingsTest {
         assertNull(s.play(), "no game client unless one is named");
     }
 
-    private Properties withPlay(String webTxt) throws Exception {
+    private Properties withPlay() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "");
-        Files.writeString(dir.resolve("web.txt"), webTxt);
         Properties p = minimal();
         p.setProperty("play_client", "client");
-        p.setProperty("play_addresses", "web.txt");
+        p.setProperty("link_origin", "wss://game.example.org");
         return p;
     }
 
     @Test
-    void theGameClientPlaysTheRealmsWorldsThatWebTxtGivesASocket() throws Exception {
-        MapSettings s = MapSettings.of(withPlay("""
-            # The web client (the custom client compiled to JavaScript): a world's server.
-            # 1: no WebSocket listener
-              2   wss://game.example.org:43492/
-            3 ws://127.0.0.1:43493/
-            1001 wss://game.example.org:43501/
-
-            """), dir);
+    void theGameClientsLinksAreReachedAtTheLinkOrigin() throws Exception {
+        MapSettings s = MapSettings.of(withPlay(), dir);
         assertNotNull(s.play());
         assertEquals(dir.resolve("client"), s.play().client());
-        assertEquals(
-                Map.of(2, URI.create("wss://game.example.org:43492/")),
-                s.play().servers(),
-                "world 3 is not the realm's");
+        assertEquals(URI.create("wss://game.example.org"), s.linkOrigin());
+        for (String origin : List.of("ws://127.0.0.1:43490", "wss://game.example.org/")) {
+            Properties p = withPlay();
+            p.setProperty("link_origin", origin);
+            assertEquals(URI.create(origin.replaceAll("/$", "")), MapSettings.of(p, dir).linkOrigin(), origin);
+        }
+        for (String bad : List.of("https://game.example.org", "wss://game.example.org/ws/radium-1", "game.example.org",
+                "wss://game.example.org?x=1", "wss://u@game.example.org")) {
+            Properties p = withPlay();
+            p.setProperty("link_origin", bad);
+            assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir)).getMessage()
+                    .startsWith("link_origin is"), bad);
+        }
+        assertEquals(null, MapSettings.of(minimal(), dir).linkOrigin(), "none unless set");
     }
 
+    /** The file of each world's address the clients took is gone: a settings file naming it refuses to start. */
     @Test
-    void aWorldBehindTheWebsitesProxyIsAPathOnThePagesOrigin() throws Exception {
-        MapSettings s = MapSettings.of(withPlay("1 /ws/1\n2 /ws/2\n"), dir);
-        assertEquals(Map.of(1, URI.create("/ws/1"), 2, URI.create("/ws/2")), s.play().servers());
+    void playAddressesIsRefusedNamingWhatTookItsPlace() throws Exception {
+        Properties p = withPlay();
+        p.setProperty("play_addresses", "web.txt");
+        String e = assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir)).getMessage();
+        assertTrue(e.startsWith("play_addresses is gone") && e.contains("link_origin"), e);
     }
 
     @Test
@@ -97,34 +102,14 @@ class MapSettingsTest {
         Properties alone = minimal();
         alone.setProperty("play_client", "client");
         assertEquals(
-                "play_client and play_addresses are set together or not at all",
+                "play_client needs link_origin, where the worlds' JVM endpoints are reached",
                 assertThrows(IllegalArgumentException.class, () -> MapSettings.of(alone, dir))
                         .getMessage());
-        Properties addressesAlone = minimal();
-        addressesAlone.setProperty("play_addresses", "web.txt");
-        assertThrows(IllegalArgumentException.class, () -> MapSettings.of(addressesAlone, dir));
-        Properties unreadable = withPlay("1 wss://h:1/\n");
-        unreadable.setProperty("play_addresses", "missing.txt");
-        assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(unreadable, dir))
-                .getMessage()
-                .endsWith("cannot be read"));
-        Properties noClient = withPlay("1 wss://h:1/\n");
+        Properties noClient = withPlay();
         noClient.setProperty("play_client", "nowhere");
         assertTrue(assertThrows(IllegalArgumentException.class, () -> MapSettings.of(noClient, dir))
                 .getMessage()
                 .endsWith("holds no teavm/classes.js"));
-        for (String bad : List.of("1 https://h:1/\n", "1\n", "one wss://h:1/\n", "1 wss://h:1/\n1 wss://h:2/\n",
-                "1 ws/1\n", "1 //evil.example/ws\n", "1 /ws/1?x=1\n", "1 /ws/1#x\n")) {
-            assertTrue(
-                    assertThrows(IllegalArgumentException.class, () -> MapSettings.of(withPlay(bad), dir))
-                            .getMessage()
-                            .contains("web.txt line "),
-                    bad);
-        }
-        assertTrue(
-                assertThrows(IllegalArgumentException.class, () -> MapSettings.of(withPlay("1001 wss://h:1/\n"), dir))
-                        .getMessage()
-                        .endsWith("lists none of the worlds"));
     }
 
     @Test
@@ -262,18 +247,5 @@ class MapSettingsTest {
             p.setProperty("realms", bad);
             assertThrows(IllegalArgumentException.class, () -> MapSettings.of(p, dir), bad);
         }
-    }
-
-    @Test
-    void theGameClientPlaysTheWorldsOfEveryRealm() throws Exception {
-        Properties p = twoRealms();
-        Files.createDirectories(dir.resolve("client/teavm"));
-        Files.writeString(dir.resolve("client/teavm/classes.js"), "");
-        Files.writeString(dir.resolve("web.txt"), "2 wss://h:2/\n1001 wss://h:1001/\n");
-        p.setProperty("play_client", "client");
-        p.setProperty("play_addresses", "web.txt");
-        MapSettings s = MapSettings.of(p, dir);
-        assertNotNull(s.play());
-        assertEquals(List.of(2, 1001), List.copyOf(s.play().servers().keySet()));
     }
 }

@@ -17,8 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Leela, handing over the key her father sent to a player holding the whole escape kit, goes on in the key's tick to
  * "Good, you have all the basic equipment" and its menu, as Jagex's did in 2 of 2 recorded (R-bc27fbb6, R-ff7b5ec7),
- * a deliberate deviation (design §2, U217); upstream ends the talk at the key (PrinceAliRescue.java:756). Without the kit
- * the talk still ends there. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * a deliberate deviation (design §2, U217). Without the kit the talk ends at the key. On a live Uranium world over
+ * sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class LeelaKitLiveTest {
 

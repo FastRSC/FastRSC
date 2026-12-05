@@ -61,7 +61,7 @@ public class Panning implements OpLocTrigger, UseLocTrigger, UseNpcTrigger, OpIn
 		if (obj.getID() == PANNING_POINT) {
 			if (item.getCatalogId() == ItemId.PANNING_TRAY.id()) {
 				// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 8 tiles, as the
-				// recordings show; upstream's takes the last in view order within 14 (`Panning.java:61`).
+				// recordings show.
 				Npc guide = lowestnearvisnpc(script, player, NpcId.DIGSITE_GUIDE.id(), 8);
 				if (guide != null) {
 					// NOT SURE? if(p.getQuestStage(Quests.DIGSITE) < 2) {

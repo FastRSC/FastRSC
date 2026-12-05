@@ -104,7 +104,7 @@ class SessionLifecycleLiveTest {
 
     /**
      * A throw at each step of an admission: no trace of the player in the world, and its account free once its final save
-     * is answered, where upstream leaves the joiner half logged in, a deliberate deviation (design §2, U161).
+     * is answered, a deliberate deviation (design §2, U161).
      */
     static final class JoinThrows {
         @Test

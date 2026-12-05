@@ -73,9 +73,8 @@ public class Zamorak implements TalkNpcTrigger, TakeObjTrigger, AttackNpcTrigger
 
 	/**
 	 * a deliberate deviation (design §2, U220): Jagex's curse, as the recordings show it. The message 3 ticks after the
-	 * line, not upstream's 4; attack, strength and defence each lowered by 1 + 6% of the current level, rounded down, in
-	 * that order, then Hits damaged by 1 + 6% of the current Hits, where upstream damages Hits first and lowers attack,
-	 * defence and strength, each by (its maximum + 20) × 5% rounded up (Zamorak.java:73-93).
+	 * line; attack, strength and defence each lowered by 1 + 6% of the current level, rounded down, in that order, then
+	 * Hits damaged by 1 + 6% of the current Hits.
 	 */
 	private void applyCurse(Script script, Player player, Npc zam) {
 		zam.getUpdateFlags().setChatMessage(new ChatMessage(zam, "A curse be upon you", player));

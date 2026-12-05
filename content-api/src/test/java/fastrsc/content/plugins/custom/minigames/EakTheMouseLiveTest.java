@@ -16,9 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Mice to Meet You's side quest keeps its stage as an Integer, a deliberate deviation (design §2, U155): Eak used on a
- * rat with his friends restored writes 3, and the next use reads it. Upstream writes it with {@code store(key, 3)}, a
- * Long (EakTheMouse.java:231, Cache.java:74-76), and every read of it is a getInt, which throws on a Long
- * (EakTheMouse.java:211, Cache.java:87-100). On a live Cabbage world with its content over sockets, in a JVM of its own
+ * rat with his friends restored writes 3, and the next use reads it. On a live Cabbage world with its content over
+ * sockets, in a JVM of its own
  * as Cabbage's skill table is not Uranium's ({@code :content-api:cabbageTest}); needs
  * {@code -Dfastrsc.dataRoot}.
  */

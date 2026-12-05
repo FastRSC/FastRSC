@@ -282,14 +282,13 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             if (e != null) {
                 log.accept("could not read a login: " + cause(e));
             } else if (r == null) {
-                // Upstream's read threw: the channel's exception handler closes the connection, nothing sent
+                // A read that threw: the channel's exception handler closes the connection, nothing sent
                 // (RSCConnectionHandler.java:154-173).
                 log.accept("could not read the login from " + s.connection.hostAddress() + ": closing the connection");
                 s.connection.close();
             } else if (r.profile() == null || !r.profile().customClient()) {
-                // Upstream serves any other version on the custom login's framing with the custom codec, or with the
-                // parser and generator of a family it names (Player.java:2486-2513, ActionSender.java:56-85): pairings no
-                // client speaks. Refused as a client to update, a deliberate deviation (design §2, U63).
+                // Any other version on the custom login's framing has no protocol a client speaks: refused as a client
+                // to update, a deliberate deviation (design §2, U63).
                 log.accept("a custom client's login of version " + r.clientVersion() + " has no protocol: refused");
                 s.connection.write(new byte[] {(byte) CLIENT_UPDATED});
                 s.connection.close();
@@ -361,9 +360,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                     s.connection.write(new byte[] {(byte) REGISTER_UNSUCCESSFUL});
                     s.connection.close();
                 } else if (a.request().profile() == null || a.request().profile().customClient()) {
-                    // Upstream logs any other version in on the authentic framing with the custom client's payloads
-                    // (Player.java:2487-2513, :4004-4010), a pairing no client speaks. Refused as a client to update,
-                    // after what the handler wrote before its answer, a deliberate deviation (design §2, U63).
+                    // Any other version on the authentic framing has no protocol a client speaks: refused as a client to
+                    // update, after what the handler wrote before its answer, a deliberate deviation (design §2, U63).
                     log.accept("an authentic client's login of version " + a.request().clientVersion()
                             + " has no protocol: refused");
                     s.connection.write(new byte[] {(byte) CLIENT_UPDATED});
@@ -381,10 +379,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * the packet is read the handler writes its layout's first bytes; the request joins the executor's queue while the
      * IP's login rate allows and no password block failed. One not queued is answered UNSUCCESSFUL and closed in the RSA
      * layouts (:668-671, :722-725) and left as it is in the packets of 80 and 32 bytes (:600-603, :614-617). A read that
-     * throws closes the connection unanswered (RSCConnectionHandler.java:202-221). Upstream answers a version from 178 to
-     * 203 nothing (:622, :672), whose client waits out its timeout; here it is refused as an RSA layout not queued is,
-     * {@code 00}, UNSUCCESSFUL and the close, under either setting of {@code want_packet_register}, a
-     * deliberate deviation (design §2, U65).
+     * throws closes the connection unanswered (RSCConnectionHandler.java:202-221). A version from 178 to 203 is refused
+     * as an RSA layout not queued is, {@code 00}, UNSUCCESSFUL and the close, under either setting of
+     * {@code want_packet_register}, a deliberate deviation (design §2, U65).
      */
     private void authenticRegistration(Session s, fastrsc.server.net.Frame f, RsaKeys keys, long arrival) {
         String ip = s.connection.hostAddress();
@@ -442,11 +439,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * A pass (LoginExecutor.run, LoginExecutor.java:57-74): the saves, then the logins and registrations, each batch
      * sorted by username then arrival and shuffled on {@code login-order} (no draw for fewer than two). A request past
      * {@code max_logins_per_server_per_tick} in the tick waits for the next pass, ahead of that pass's own, as the conf's
-     * comment on the key says (preservation.conf:30); one whose connection has closed meanwhile is dropped. Upstream drops
-     * every request past the cap unanswered, its pass removing them all (LoginExecutor.java:64-69, :131-137), so its
-     * client waits out its timeout and tries again; a deliberate deviation (design §2, U28). At most the requests the
-     * cap admits in 30 s wait, the clients' socket timeout (Client_Base PacketHandler.java:150, mudclient177-deob
-     * GameShell.java:1008): a request past them could not be reached in time, and is dropped as upstream drops it.
+     * comment on the key says (preservation.conf:30), a deliberate deviation (design §2, U28); one whose connection has
+     * closed meanwhile is dropped. At most the requests the cap admits in 30 s wait, the clients' socket timeout
+     * (Client_Base PacketHandler.java:150, mudclient177-deob GameShell.java:1008): a request past them could not be
+     * reached in time, and is dropped.
      */
     public void runBetweenTicks() {
         commitsDurable();
@@ -587,10 +583,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             }
         }
         commitsDurable();
-        // The lane takes a pass's requests only once it holds nothing of an earlier pass: upstream's login thread runs its
+        // The lane takes a pass's requests only once it holds nothing of an earlier pass, as the login thread runs its
         // passes one after another, each processing what it admits before the next begins (LoginExecutor.java:57-74), so
-        // requests that arrive meanwhile wait for the next pass, which admits up to the cap. Upstream's pass drops the rest
-        // (:64-69, :131-137); here they wait for the next, a deliberate deviation (design §2, U28).
+        // requests that arrive meanwhile wait for the next pass, which admits up to the cap. Those past the cap wait for
+        // the next too, a deliberate deviation (design §2, U28).
         boolean idle = !inFlight && lane.isEmpty();
         // Then the generic requests, all of them: their sort key is "" (reference LoginExecutor.java:206-220), so arrival
         // alone orders them before the shuffle.
@@ -1575,10 +1571,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * written, and answered 1 (:138-158); anything else is answered 0 (:139-143, :160-167). A store failure is answered
      * as the catch answers it, a 0 and the close (:169-173).
      * <ul>
-     *   <li>An attempt for a name with no account is answered as one without questions, where upstream's read of its
-     *       login data throws (:102-103) and the catch answers the same 0: a deliberate deviation (design §2, U151).</li>
-     *   <li>Online is the account's session held by a world that is up, or its player on this world, where upstream asks
-     *       the world list for the slot numbered as the account's database id (:112, World.java:263-265): a
+     *   <li>An attempt for a name with no account is answered as one without questions: a
+     *       deliberate deviation (design §2, U151).</li>
+     *   <li>Online is the account's session held by a world that is up, or its player on this world: a
      *       deliberate deviation (design §2, U153).</li>
      *   <li>The guess is counted under the connection's host, and a host past
      *       {@code max_password_guesses_per_five_minutes} is answered 0 and closed before anything is read, as its
@@ -2922,11 +2917,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      */
     private void claim(LoginRequest r, CharacterRow row, int changeType, Runnable done) {
         if (online.count() + held.size() >= PidOrder.SLOTS) {
-            // Upstream's last test passed, it answers a success (LoginRequest.java:286-290) though max_players skips an
-            // admin and counts only the world list (:240-242), not the logins waiting for their joins (:144); the list's
-            // add past its 2,000 slots then throws inside sendLogin's catch (EntityList.java:45-53, ActionSender.java:2068,
-            // :2166-2168), the player loaded and in no list. Here the list and the joins held for it fill the slots, and
-            // the login is refused as a full world, a deliberate deviation (design §2, U233).
+            // The world list and the joins held for it fill the slots: a login past them is refused as a full world, a
+            // deliberate deviation (design §2, U233).
             answer(r, WORLD_IS_FULL, null, NOT_RENAMED);
             done.run();
             return;
@@ -2963,8 +2955,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 answer(r, RECONNECT_SUCCESSFUL, claimed.get(), changeType);
                 done.run();
             } else {
-                // The account's name, which the logout takes off (PlayerSaveRequest.java:63). Upstream counts the name typed
-                // (LoginRequest.java:289), so a former name's login stayed the host's for good; a
+                // The account's name, which the logout takes off (PlayerSaveRequest.java:63), not the name typed, a
                 // deliberate deviation (design §2, U29).
                 if (countsOnIp(r)) {
                     filter.addLoggedInPlayer(r.session().connection.hostAddress(), usernameToHash(claimed.get().username()));
@@ -3017,8 +3008,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * {@code getVersion} with the player loaded (LoginPacketHandler.java:455, :971-1018): below 61, the version
      * {@code ::setversion} stored, when it is 14 to 60 (RegularPlayer.java:1292-1297). A stored version of no family,
      * which only an imported character holds, is ignored and the login's version kept,
-     * a deliberate deviation (design §2, U116):
-     * upstream would serve the custom client's payloads on the u16 frames (Player.java:2511-2513).
+     * a deliberate deviation (design §2, U116).
      */
     static int playerVersion(int version, Player p) {
         if (version >= 61) {
@@ -3293,9 +3283,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         if (d.wornItemIndex() <= 11) {
             p.wornItems[d.wornItemIndex()] = d.appearanceId();
         } else if (d.wornItemIndex() == 13) {
-            // A ring with no appearance leaves a morph upstream (Player.java:3037-3039), and exitMorph reads the inventory
-            // that is still being made (Player.java:4078, PlayerService.java:226-228), so the load throws and the login
-            // fails. Here the ring loads as wielded and what is shown stands,
+            // A ring with no appearance loads as wielded and what is shown stands,
             // a deliberate deviation (design §2, U162).
             if (fastrsc.server.player.Items.knownAppearance(d.appearanceId())) {
                 java.util.Arrays.fill(p.wornItems, 0);

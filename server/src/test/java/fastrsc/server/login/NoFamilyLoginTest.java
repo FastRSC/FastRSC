@@ -37,10 +37,9 @@ import org.junit.jupiter.api.Test;
  * A login whose version has no protocol family is refused as a client to update,
  * a deliberate deviation (design §2, U63):
  * one byte 5 ({@code LoginResponse.CLIENT_UPDATED}) and the connection closed, on the custom framing and, after what
- * the handler wrote before its answer, on the authentic one. Upstream logs such a version in with a parser and a
- * generator no client of it speaks (Player.java:2485-2513, ActionSender.java:56-85). Each login goes as its wire bytes
- * through the connection's decoder to the login handler, as the pre-login pass hands it over, on a world with no server
- * around it and a store that records every call. Needs {@code -Dfastrsc.dataRoot}.
+ * the handler wrote before its answer, on the authentic one. Each login goes as its wire bytes through the connection's
+ * decoder to the login handler, as the pre-login pass hands it over, on a world with no server around it and a store
+ * that records every call. Needs {@code -Dfastrsc.dataRoot}.
  */
 class NoFamilyLoginTest {
 

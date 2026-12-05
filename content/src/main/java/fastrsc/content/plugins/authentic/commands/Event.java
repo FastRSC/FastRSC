@@ -662,8 +662,7 @@ public final class Event implements CommandTrigger {
 	private void weirdCommand(Player player, String[] args) {
 		if (player.isLain()) {
 			player.resetLain();
-			// Only a player possessed, a deliberate deviation (design §2, U119): upstream casts what is possessed to a
-			// player, which throws on none or an NPC (Event.java:654).
+			// Only a player possessed, a deliberate deviation (design §2, U119).
 			if (player.getPossessing() instanceof Player possessed) {
 				player.message("@whi@Commencing extended observation of @mag@" + possessed.getUsername() + "@whi@...");
 			}
@@ -1428,8 +1427,7 @@ public final class Event implements CommandTrigger {
 
 		// for performance reasons only search within the players region
 		int numTeleported = 0;
-		// A copy, a deliberate deviation (design §2, U99): upstream walks the live list (Region.java:102-104), where a
-		// teleport within the region puts the player at its end, to be moved and told again.
+		// A copy, a deliberate deviation (design §2, U99): a player teleported within the region is moved and told once.
 		for (Player targetPlayer : new java.util.ArrayList<>(player.getRegion().getPlayers())) {
 			// only teleport those near the staff player
 			if (!targetPlayer.withinRange(player.getLocation(), radius)) continue;

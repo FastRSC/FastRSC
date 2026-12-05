@@ -11,10 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A login by a former name counts against the host under the account's name, which the logout takes off
- * (PlayerSaveRequest.java:63): a deliberate deviation (design §2, U29). Upstream counts the name typed (LoginRequest.java:289),
- * which nothing takes off, so each such login holds one of the host's {@code max_players_per_ip} until a restart. On a
- * live world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * A login by a former name counts against the host under the account's name, which the logout takes off:
+ * a deliberate deviation (design §2, U29). On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class FormerNameLoginLiveTest {
 

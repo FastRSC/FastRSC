@@ -108,7 +108,7 @@ public class GnomeAgilityCourse implements OpLocTrigger {
 				return;
 			case SECOND_NET:
 				// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 8 tiles, as the
-				// recordings show; upstream's takes the last in view order within 9 (`GnomeAgilityCourse.java:109`).
+				// recordings show.
 				gnomeTrainer = lowestnearvisnpc(script, player, NpcId.GNOME_TRAINER_ENDINGNET.id(), 8);
 				if (gnomeTrainer != null && !AgilityUtils.hasDoneObstacle(player, SECOND_NET, obstacles)) {
 					npcsay(script, player, gnomeTrainer, "my granny can move faster than you");
@@ -129,7 +129,7 @@ public class GnomeAgilityCourse implements OpLocTrigger {
 				delay(script, 3);
 				teleport(player, 683, 494);
 				// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 8 tiles, as the
-				// recordings show; upstream's takes the last in view order within 9 (`GnomeAgilityCourse.java:128`).
+				// recordings show.
 				gnomeTrainer = lowestnearvisnpc(script, player, NpcId.GNOME_TRAINER_ENTRANCE.id(), 8);
 				if (gnomeTrainer != null && !AgilityUtils.hasDoneObstacle(player, PIPE, obstacles)) {
 					npcsay(script, player, gnomeTrainer, "that's the way, well done");

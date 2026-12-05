@@ -214,6 +214,11 @@ public final class WebMain implements AutoCloseable {
                                 beans.registerSingleton("fastrscSite", settings.site());
                                 beans.registerSingleton("fastrscMapPolicy", settings.mapPolicy());
                                 beans.registerSingleton("fastrscWorldCapacity", settings.capacity());
+                                java.net.URI origin = settings.map().linkOrigin();
+                                if (origin != null) {
+                                    beans.registerSingleton("fastrscWorldLinks", new fastrsc.web.map.WorldLinks(origin,
+                                            () -> backend.call(op -> op.deployment().links()), System::nanoTime));
+                                }
                                 FilterRegistrationBean<SlowRequests> slow = new FilterRegistrationBean<>(
                                         new SlowRequests(SLOW, LoggerFactory.getLogger(SlowRequests.class)::warn));
                                 slow.setOrder(Ordered.HIGHEST_PRECEDENCE);

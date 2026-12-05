@@ -54,10 +54,8 @@ class ChatTest {
     }
 
     /**
-     * Baby mode on a world with no Discord service , a deliberate deviation (design §2, U108): upstream's handler tells the player
-     * its two lines, then calls the absent service (ChatHandler.java:41-43), and the exception logs the player out
-     * (PayloadProcessorManager.java:167-168, Player.java:2522-2524). fastrsc goes on as upstream does with a service: the
-     * player stays, its line muted, shown to staff alone, and the event goes to the world's sink.
+     * Baby mode on a world with no Discord service, a deliberate deviation (design §2, U108): the player stays, its line
+     * muted, shown to staff alone, and the event goes to the world's sink, as on a world with the service.
      */
     @Test
     void a_baby_mode_line_on_a_world_without_discord_keeps_its_player() throws Exception {

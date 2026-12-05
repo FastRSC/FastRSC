@@ -30,10 +30,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code ::reloadworld} built with its collision kept a deliberate deviation (design §2, U120): upstream's reload sets every
- * tile's mask from the map files alone (WorldLoader.java:378, :452-555), so walls, doors and trees stop blocking; this
- * one writes every scenery and boundary in the world onto them again. On a world image of the data root's Uranium, with
- * no server around it. Needs {@code -Pfastrsc.dataRoot}.
+ * {@code ::reloadworld} built with its collision kept a deliberate deviation (design §2, U120): this one writes every
+ * scenery and boundary in the world onto the map files' masks again, so walls, doors and trees go on blocking. On a world
+ * image of the data root's Uranium, with no server around it. Needs {@code -Pfastrsc.dataRoot}.
  */
 class ReloadWorldTest {
 

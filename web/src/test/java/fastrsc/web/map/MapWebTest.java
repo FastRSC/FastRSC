@@ -76,17 +76,14 @@ class MapWebTest {
         Files.writeString(dir.resolve("client/index.html"), "<script>server = location.search</script>\n");
         Files.createDirectories(dir.resolve("client/pack"));
         Files.writeString(dir.resolve("client/pack/a.orsc"), "pack\n");
-        Files.writeString(dir.resolve("web.txt"), """
-            # The web client
-            2 wss://game.example.org:43492/
-            # 3: no WebSocket listener
-            1001 wss://game.example.org:43501/
-            """);
         Properties p = settings();
         p.setProperty("play_client", "client");
-        p.setProperty("play_addresses", "web.txt");
+        p.setProperty("link_origin", "wss://game.example.org");
         return p;
     }
+
+    /** The JVM endpoint each world published, by number: world 1 none. */
+    private Map<Integer, String> published = Map.of(2, "radium-1", 1001, "kimchi-1");
 
     /** Serves a hub of worlds 1 and 2 as the service does; the port it listens on. */
     private int start(Properties p) throws Exception {
@@ -108,6 +105,9 @@ class MapWebTest {
             beans.registerSingleton("mapSettings", settings);
             beans.registerSingleton("worldHub", hub);
             beans.registerSingleton("mapStream", stream);
+            if (settings.linkOrigin() != null) {
+                beans.registerSingleton("worldLinks", new WorldLinks(settings.linkOrigin(), () -> published, System::nanoTime));
+            }
         });
         context = app.run(
                 "--server.address=127.0.0.1",
@@ -120,7 +120,7 @@ class MapWebTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     @EnableWebSocket
-    @Import(MapWeb.class)
+    @Import({MapWeb.class, WorldsEndpoint.class})
     static class App {}
 
     /** The world of the first chat history a socket opened on {@code path} is sent: the world it was seeded. */
@@ -485,9 +485,9 @@ class MapWebTest {
         assertEquals(200, worlds.statusCode());
         assertEquals(
                 MAPPER.readTree("[{\"world\": 2, \"name\": \"2\", \"realm\": \"" + realm
-                        + "\", \"server\": \"wss://game.example.org:43492/\"}]"),
+                        + "\", \"link\": \"wss://game.example.org/ws/radium-1\"}]"),
                 MAPPER.readTree(worlds.body()),
-                "world 1 has no game socket, and 1001 is another realm's");
+                "world 1 has no JVM endpoint, and 1001 is another realm's");
         for (String old : List.of("/play?world=2", "/play/?world=2")) {
             HttpResponse<String> bare = get(port, old);
             assertEquals(302, bare.statusCode(), old);
@@ -512,16 +512,33 @@ class MapWebTest {
         }
     }
 
+    /**
+     * Two worlds one JVM serves share its endpoint's URL, so the clients keep one link for both; {@code /api/worlds} gives
+     * each its link too, and a world with none is no browser world.
+     */
     @Test
-    void aWorldBehindTheWebsitesProxyIsAPathOnItsOrigin() throws Exception {
+    void worldsOfOneJvmShareItsLink() throws Exception {
         Properties p = withPlay();
-        Files.writeString(dir.resolve("web.txt"), "1 /ws/1\n2 /ws/2\n");
+        published = Map.of(1, "radium-1", 2, "radium-1");
         int port = start(p);
-        HttpResponse<String> worlds = get(port, "/api/play");
-        var listed = MAPPER.readTree(worlds.body());
+        var listed = MAPPER.readTree(get(port, "/api/play").body());
         assertEquals(2, listed.size());
-        assertEquals("/ws/1", listed.get(0).get("server").asString());
-        assertEquals("/ws/2", listed.get(1).get("server").asString());
+        assertEquals("wss://game.example.org/ws/radium-1", listed.get(0).get("link").asString());
+        assertEquals("wss://game.example.org/ws/radium-1", listed.get(1).get("link").asString());
+        var all = MAPPER.readTree(get(port, "/api/worlds").body());
+        assertEquals("wss://game.example.org/ws/radium-1", all.get(0).get("link").asString(), all.toString());
+        assertTrue(all.get(0).get("browser").asBoolean());
+    }
+
+    @Test
+    void aWorldWithNoEndpointIsNoBrowserWorld() throws Exception {
+        Properties p = withPlay();
+        published = Map.of();
+        int port = start(p);
+        assertEquals(0, MAPPER.readTree(get(port, "/api/play").body()).size());
+        var all = MAPPER.readTree(get(port, "/api/worlds").body());
+        assertTrue(all.get(0).get("link").isNull(), all.toString());
+        assertFalse(all.get(0).get("browser").asBoolean());
     }
 
     @Test

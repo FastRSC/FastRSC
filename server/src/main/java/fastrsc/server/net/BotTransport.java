@@ -24,8 +24,9 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 
 /**
- * A JVM's bot transport for one realm (docs/bot-transport.md, docs/launcher-tunnel.md §6): links over the WebSocket ports'
- * subprotocol {@code fastrsc-bot.1}, and over {@code bot_transport_port}'s TCP, each carrying many characters as
+ * A JVM's bot transport for one realm (docs/bot-transport.md, docs/launcher-tunnel.md §6): links over the JVM's WebSocket
+ * endpoint ({@code fastrsc_websocket_port}, the subprotocol {@code fastrsc-bot.1} on {@code /ws/<fastrsc_websocket_name>}),
+ * and over {@code bot_transport_port}'s TCP, each carrying many characters as
  * channels, every channel a {@link Connection} of its own to the world its OPEN names ({@link BotChannel}). The JVM's
  * worlds of the realm {@link #attach} to it; it holds no game state: each world sees accepted connections, their frames
  * and their ends, as from its sockets. A deliberate deviation (design §2, D-bot-transport).
@@ -196,6 +197,10 @@ public final class BotTransport implements AutoCloseable {
     private final Bucket jvmHandshakes;
     private volatile boolean closing;
     private ServerSocket server;
+    /** The JVM's WebSocket endpoint, once {@link #listenWebSocket} opened it; guarded by this. */
+    private SocketTransport webSockets;
+    private int webSocketPort = -1;
+    private String endpointName;
 
     /** Whether a link from {@code linkHost} may take up a held channel whose login came from {@code channelHost}. */
     static boolean mayTakeUp(boolean publicOnly, String linkHost, String channelHost) {
@@ -327,6 +332,49 @@ public final class BotTransport implements AutoCloseable {
         return server == null ? -1 : server.getLocalPort();
     }
 
+    /**
+     * {@code fastrsc_websocket_port}: the JVM's one WebSocket port for links, every world of the transport served there,
+     * on {@code address} alone ({@code bind_address}), every interface for null. It serves the upgrade on {@code
+     * /ws/<name>} alone, with the subprotocol {@code fastrsc-bot.1} alone, every other upgrade refused 403; TLS where a
+     * connection opens with a TLS record, by the first world's certificate, else plain. {@code peers} and {@code origins}
+     * are the opening world's {@code trusted_proxies} with {@code client_address_headers}, and {@code ws_origins}.
+     * Opened once: a later call returns the port already open. The port it took.
+     */
+    public synchronized int listenWebSocket(InetAddress address, int port, String name, TrustedPeers peers,
+            java.util.Collection<String> headers, java.util.Collection<String> origins) throws IOException {
+        if (webSockets != null) {
+            return webSocketPort;
+        }
+        SocketTransport t = new SocketTransport(false, log);
+        t.trust(peers);
+        t.bindTo(address);
+        t.botLinks(this::takeWebSocket);
+        Supplier<SSLContext> tls = () -> {
+            World w = first();
+            SSLContext context = w == null ? null : w.hooks.tls();
+            if (context == null) {
+                throw new IllegalStateException("no certificate for TLS on the WebSocket endpoint");
+            }
+            return context;
+        };
+        int bound = t.listen(port, new WebSocketWire(tls, new WebSocketWire.Options(BotSettings.endpointPath(name),
+                Set.copyOf(headers), Set.copyOf(origins), true, true, deflates)));
+        webSockets = t;
+        webSocketPort = bound;
+        endpointName = name;
+        return bound;
+    }
+
+    /** The JVM's WebSocket endpoint's port; -1 while none is open. */
+    public synchronized int webSocketPort() {
+        return webSocketPort;
+    }
+
+    /** The JVM's WebSocket endpoint's name ({@code fastrsc_websocket_name}); null while none is open. */
+    public synchronized String endpointName() {
+        return endpointName;
+    }
+
     /** A TCP connect: rated and counted before any TLS work, then opened on a thread of its own (§3.13). */
     private void accepted(Socket s) {
         String host = ClientAddresses.host(s.getInetAddress());
@@ -387,7 +435,7 @@ public final class BotTransport implements AutoCloseable {
     }
 
     /**
-     * A WebSocket the world's port upgraded with the subprotocol {@code fastrsc-bot.1}, its client {@code host} as
+     * A WebSocket the JVM's endpoint upgraded with the subprotocol {@code fastrsc-bot.1}, its client {@code host} as
      * {@link ClientAddresses} names it. Over TLS, or from a trusted proxy that terminated it, or from loopback; else
      * refused. The upgrade's thread.
      */
@@ -863,6 +911,13 @@ public final class BotTransport implements AutoCloseable {
         closing = true;
         if (server != null) {
             closeQuietly(server);
+        }
+        SocketTransport ws;
+        synchronized (this) {
+            ws = webSockets;
+        }
+        if (ws != null) {
+            ws.close();
         }
         for (BotLink l : links) {
             l.fail(BotWire.STOPPING, "the server is stopping");

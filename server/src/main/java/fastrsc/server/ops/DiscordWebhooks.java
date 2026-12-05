@@ -212,8 +212,8 @@ public final class DiscordWebhooks implements EventSink, Runnable {
     }
 
     /**
-     * DiscordService.java:552-559: none within an hour of the last, on the wall clock. Upstream adds 3,600 to the
-     * milliseconds, so its hourly limit is 3.6 s; an hour is a deliberate deviation (design §2, U94).
+     * DiscordService.java:552-559: none within an hour of the last, on the wall clock. An hour is
+     * a deliberate deviation (design §2, U94).
      */
     private synchronized void monitoring(String message) {
         long now = wallClock.getAsLong();

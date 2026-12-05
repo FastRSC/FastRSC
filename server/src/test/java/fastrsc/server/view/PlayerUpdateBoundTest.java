@@ -20,10 +20,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * A player update fits the client's buffer, with full names, a deliberate deviation (design §2, U101, U102): upstream
- * writes every appearance a tick needs into one SEND_UPDATE_PLAYERS (GameStateUpdater.java:831-833), which crashes a
- * 235 client past its 5,000 bytes, and cuts other players' second names to one letter in a packet of 65 or more
- * (:849-853). Needs {@code -Dfastrsc.dataRoot}.
+ * A player update fits the client's buffer, a 235 client's 5,000 bytes, with full names in a packet of 65 or more
+ * appearances too, a deliberate deviation (design §2, U101, U102). Needs {@code -Dfastrsc.dataRoot}.
  */
 class PlayerUpdateBoundTest {
 

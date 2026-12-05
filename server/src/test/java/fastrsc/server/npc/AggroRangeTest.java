@@ -22,13 +22,12 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 /**
- * The aggression range. Upstream's scan takes any player within {@code aggro_range}, 1 for every NPC (U35), on every turn
- * (NpcBehavior.java:105-131), a chase goes on at a wall until the target leaves the box and four (:181-237), each of its
- * ticks holds the next walk off for five (:211, :158), and a Rowdy Guard's line comes with the hunt's start (Rowdy.java:12-35).
- * Jagex's UndeadOnes and Rowdy Guards hunt a player from 4 tiles on the turn it becomes one they may hunt that near,
- * whoever moved or by its fight's end, stand at a wall that stops the hunt without holding a walk off, and the guard's
- * catch takes two turns, its line on each, as the recordings show, a deliberate deviation (design §2, U231). Every other type keeps upstream's. Open ground north of Lumbridge, and the
- * undead camp's north-west pen. Needs {@code -Dfastrsc.dataRoot}.
+ * The aggression range. Jagex's UndeadOnes and Rowdy Guards hunt a player from 4 tiles on the turn it becomes one they
+ * may hunt that near, whoever moved or by its fight's end, stand at a wall that stops the hunt without holding a walk
+ * off, and the guard's catch takes two turns, its line on each, as the recordings show,
+ * a deliberate deviation (design §2, U231). Every other type hunts any player within {@code aggro_range}, 1 for every
+ * NPC (U35), on every turn. Open ground north of Lumbridge, and the undead camp's north-west pen. Needs
+ * {@code -Dfastrsc.dataRoot}.
  */
 class AggroRangeTest {
 

@@ -106,8 +106,7 @@ class PointsTest {
 
     /**
      * A reduce that takes the Hits maximum below 10 lifts the level and the maximum to 10 together, a
-     * deliberate deviation (design §2, U100): upstream's {@code setSkill(HITS, 10, 4616)} (InterfaceOptionHandler.java:754-756) sets the current
-     * level and the experience and leaves the maximum below 10 (Skills.java:100-104).
+     * deliberate deviation (design §2, U100).
      */
     @Test
     void the_hits_floor_lifts_the_maximum_too() throws Exception {

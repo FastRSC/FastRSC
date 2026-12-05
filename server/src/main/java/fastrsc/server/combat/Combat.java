@@ -205,8 +205,6 @@ public final class Combat {
         // a deliberate deviation (design §2, U229): the levels Jagex's breath lowers here, each by a share of its current
         // level rounded down, as the recordings show: at the King Black Dragon, without the shield defence, attack and
         // strength by 2% and ranged by half, behind it prayer by 96% and ranged by 30%; at Elvarg behind it prayer by 80%.
-        // Upstream lowers the King Black Dragon's ranged levels by a share of their maximum (RangeUtils.java:177-180,
-        // SpellHandler.java:1454-1457, Formulae.java:620-646) and nothing else.
         if (npc.id == KING_BLACK_DRAGON) {
             if (!shield) {
                 for (int stat : new int[] {DEFENSE, ATTACK, STRENGTH}) {

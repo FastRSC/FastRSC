@@ -154,8 +154,7 @@ class ItemRespawnLiveTest {
 
     /**
      * A taken spawn comes back after its 2001 class's ticks cut by the world's one player, 10, 41, 62, 102 and 204,
-     * a deliberate deviation (design §2, U239), where upstream's seconds of GroundItems.json, 6, 25, 37, 61 and 123, are
-     * 10, 40, 58, 96 and 193 ticks (GroundItem.java:135-136).
+     * a deliberate deviation (design §2, U239).
      */
     @Test
     void aTakenSpawnComesBackOnItsJagexClass(@TempDir Path dir) throws Exception {

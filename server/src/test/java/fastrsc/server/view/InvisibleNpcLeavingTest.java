@@ -23,12 +23,11 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Biggum Flodrot handed back by Sir Radimus Erkle as the viewer's last step takes it from 15 to 16 tiles north of him
- * (docs/upstream-bugs.md, U19; the live run's tiles): with invisible NPCs on, Biggum turns invisible to a viewer holding
- * him (Npc.java:882-887) in the tick he leaves its range. Upstream removes him twice in that pass, which throws and logs
- * the viewer out (GameStateUpdater.java:211-226, :88-91); here he is removed once and the tick's packets are those of
- * Biggum merely walking out of view, a deliberate deviation (design §2, U19). The give is the item landing in the inventory, as Radimus's
- * (LegendsQuestSirRadimusErkle.java:478-485) and CombatOdyssey's (CombatOdyssey.java:51-55) do, on the Uranium world
- * with Coleslaw's two settings this reads. Needs {@code -Dfastrsc.dataRoot}.
+ * (U19; the live run's tiles): with invisible NPCs on, Biggum turns invisible to a viewer holding him
+ * (Npc.java:882-887) in the tick he leaves its range. He is removed once and the tick's packets are those of Biggum
+ * merely walking out of view, a deliberate deviation (design §2, U19). The give is the item landing in the inventory,
+ * as Radimus's (LegendsQuestSirRadimusErkle.java:478-485) and CombatOdyssey's (CombatOdyssey.java:51-55) do, on the
+ * Uranium world with Coleslaw's two settings this reads. Needs {@code -Dfastrsc.dataRoot}.
  */
 class InvisibleNpcLeavingTest {
 

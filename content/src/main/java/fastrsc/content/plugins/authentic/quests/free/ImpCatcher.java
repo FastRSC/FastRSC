@@ -78,8 +78,7 @@ public class ImpCatcher implements QuestInterface, TalkNpcTrigger {
 						"It was hard work I can tell you");
 					npcsay(script, player, n, "Give them here and I'll sort out a reward");
 					// 5 ticks after the hand-over and after the amulet's line, the beads taken with the amulet given,
-					// a deliberate deviation (design §2, U216); upstream waits 3 after each and takes the beads after
-					// the first (ImpCatcher.java:79-89).
+					// a deliberate deviation (design §2, U216).
 					mes(script, "You give four coloured beads to Wizard Mizgog");
 					delay(script, 5);
 					npcsay(script, player, n, "Here's you're reward then",

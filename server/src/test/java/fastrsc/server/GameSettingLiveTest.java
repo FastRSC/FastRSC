@@ -11,9 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A custom client's game setting 3 is refused, as one past 99 is (GameSettingHandler.java:15-18), and the player stays: a
- * deliberate deviation (design §2, U104). Upstream stores it past its three settings (GameSettingHandler.java:117,
- * PlayerSettings.java:108), and the packet's exception logs the player out (Player.java:2520-2523). On a live world over
- * sockets; needs {@code -Dfastrsc.dataRoot}.
+ * deliberate deviation (design §2, U104). On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GameSettingLiveTest {
 

@@ -19,10 +19,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Dragon breaths as the recordings show them, on a live Uranium world, each started on the game thread: the fight's
- * start (DragonFireBreath.java:18-102 and the prayer drains, ElvargPrayerDrain.java, KingBlackDragonPrayerDrain.java),
- * a deliberate deviation (design §2, U228), and the breath at a player who casts at Elvarg or the King Black Dragon
- * (RangeUtils.java:156-183, SpellHandler.java:1431-1458), a deliberate deviation (design §2, U229). The levels are put
- * at their maximum, so none restores during the call. Needs {@code -Dfastrsc.dataRoot}.
+ * start and its prayer drains, a deliberate deviation (design §2, U228), and the breath at a player who casts at Elvarg
+ * or the King Black Dragon, a deliberate deviation (design §2, U229). The levels are put at their maximum, so none
+ * restores during the call. Needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class DragonBreathRecordedLiveTest {

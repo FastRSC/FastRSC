@@ -14,9 +14,8 @@ import fastrsc.world.spawn.Wander2001;
 import org.junit.jupiter.api.Test;
 
 /**
- * Spawn tiles. Upstream starts each NPC, and respawns it, on its spawn's start (WorldPopulator.java:342-347,
- * Npc.java:840-860), at 642 spawns a tile 1 to 20 from the tile Jagex's spawned on, inside the roaming square, in no one
- * direction. Jagex's tile is where its NPCs were added in view after a death or in mid view (the recordings' respawns),
+ * Spawn tiles: at 642 spawns the start is a tile 1 to 20 from the tile Jagex's spawned on, inside the roaming square, in
+ * no one direction. Jagex's tile is where its NPCs were added in view after a death or in mid view (the recordings' respawns),
  * the tile its NPC never stepped from, the one centre its idle stays all fit, the 2001 spawn of the type paired with it,
  * or rsc-config's tile where the recordings agree; the spawn starts and respawns there, its box moved with it,
  * a deliberate deviation (design §2, U248).

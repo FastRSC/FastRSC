@@ -126,7 +126,7 @@ public final class Deployment implements AutoCloseable {
             try (PreparedStatement p = c.prepareStatement("INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at)"
                     + " VALUES (?, ?, ?, ?, true, now(), now()) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name,"
                     + " realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(), booted_at = now(),"
-                    + " bus_batch = 0, clan_item = 0")) {
+                    + " bus_batch = 0, clan_item = 0, link = NULL")) {
                 p.setInt(1, number);
                 p.setString(2, name);
                 p.setShort(3, realmId[0]);
@@ -139,6 +139,36 @@ public final class Deployment implements AutoCloseable {
             downAfterCommit((int) r[0], r[1]);
         }
         return new WorldNode(this, number, name, realm, realmId[0], instance, endpoints.apply(bus.join(number, instance)));
+    }
+
+    /**
+     * The name of the JVM's WebSocket endpoint serving world {@code number}'s links ({@code worlds.link}), written for its
+     * instance alone: a boot of the number since then keeps its own.
+     */
+    public void link(int number, long instance, String name) {
+        db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("UPDATE worlds SET link = ? WHERE number = ? AND instance = ?")) {
+                p.setString(1, name);
+                p.setInt(2, number);
+                p.setLong(3, instance);
+                p.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** Each world's JVM endpoint name, by number: the worlds whose last boot published one ({@link #link}). */
+    public java.util.Map<Integer, String> links() {
+        return db.tx(c -> {
+            java.util.Map<Integer, String> out = new java.util.TreeMap<>();
+            try (PreparedStatement p = c.prepareStatement("SELECT number, link FROM worlds WHERE link IS NOT NULL");
+                    ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    out.put(rs.getInt(1), rs.getString(2));
+                }
+            }
+            return out;
+        });
     }
 
     /**

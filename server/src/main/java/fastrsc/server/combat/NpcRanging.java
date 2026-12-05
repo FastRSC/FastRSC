@@ -10,10 +10,8 @@ import fastrsc.server.view.ViewUpdater;
 
 /**
  * An NPC ranging a mob: upstream's {@code RangeEventNpc} (event/rsc/impl/projectile/RangeEventNpc.java), which only
- * content starts ({@code ::npcrangeevent}, {@code ::npcrangeevent2}, Admins.java:2594, :2839). Upstream's never shoots:
- * its damage is {@code RangeUtils.doRangedDamage} of the event's player owner, null for an NPC, which throws
- * (RangeEventNpc.java:88, RangeUtils.java:233-234), and a run that gets that far ends in {@code GameTickEvent.call}'s
- * catch, logged and stopped (GameTickEvent.java:57-64). Here the NPC is the shooter, a deliberate deviation (design §2, U75).
+ * content starts ({@code ::npcrangeevent}, {@code ::npcrangeevent2}, Admins.java:2594, :2839). Here the NPC is the
+ * shooter, a deliberate deviation (design §2, U75).
  */
 public final class NpcRanging {
 
@@ -74,8 +72,7 @@ public final class NpcRanging {
         if (unreachable && ownerWild == victimWild) {
             combat.actions.movement.walkToEntity(owner, victim.x, victim.y);
             if (combat.actions.movement.reach.nextStep(owner.x, owner.y, victim) == null) {
-                // A player victim alone, a deliberate deviation (design §2, U75): upstream casts the victim to a player
-                // here, which throws for an NPC (:54, :61).
+                // A player victim alone, a deliberate deviation (design §2, U75).
                 if (victim instanceof Player target) {
                     Combat.message(target, "You got away");
                 }
@@ -110,10 +107,7 @@ public final class NpcRanging {
 
     /**
      * The lost arrow (RangeEventNpc.java:92-104): onto a stack of bronze arrows on the victim's tile that every player
-     * sees, else one arrow no one owns. Upstream looks the stack up for the event's player owner, null for an NPC, which
-     * throws on any item in the victim's view (:115-117, ViewArea.java:76-83, GroundItem.java:107-108, :147-148), and
-     * with none drops an arrow for each player online, each that player's (:94-103); here one, a
-     * deliberate deviation (design §2, U75).
+     * sees, else one arrow no one owns, a deliberate deviation (design §2, U75).
      */
     private void dropArrow(Mob victim) {
         GroundItem stack = ViewUpdater.visibleGroundItem(combat.world, victim, null, BRONZE_ARROWS, victim.x, victim.y);

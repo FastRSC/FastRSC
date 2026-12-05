@@ -43,10 +43,9 @@ class PublicClientsWebTest {
     }
 
     private void start(String... more) throws Exception {
-        Files.writeString(dir.resolve("launcher.txt"), "# world, address\n1 wss://fastrsc.example/ws/1\n");
         List<String> settings = new ArrayList<>();
         settings.addAll(List.of("map.client_address_header = " + CF, "map.public_clients_only = true", "site.launcher = true",
-                "site.launcher_addresses = launcher.txt", "site.rate_limit_writes = 1000", "site.rate_limit_reads = 1000"));
+                "map.link_origin = wss://fastrsc.example", "site.rate_limit_writes = 1000", "site.rate_limit_reads = 1000"));
         settings.addAll(List.of(more));
         f = new WebFixture(dir, settings.toArray(String[]::new));
         provider = f.provider;

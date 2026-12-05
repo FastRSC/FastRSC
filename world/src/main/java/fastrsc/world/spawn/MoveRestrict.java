@@ -11,8 +11,8 @@ import java.util.Map;
 
 /**
  * Jagex's floor restriction per NPC type ({@code npc-move-restrict.tsv}): 1 outdoors only, 2 indoors only, indoors being
- * a tile whose ground overlay is a floor of type 2. Upstream has none; Jagex's NPCs of these types never stepped onto
- * the forbidden kind, as the recordings show, a deliberate deviation (design §2, U246).
+ * a tile whose ground overlay is a floor of type 2. Jagex's NPCs of these types never stepped onto the forbidden kind, as
+ * the recordings show, a deliberate deviation (design §2, U246).
  */
 public final class MoveRestrict {
 

@@ -272,8 +272,7 @@ public final class ActionSender {
 
     /** ActionSender.java:2295-2297: a task the market runs between ticks. */
     public static void sendOpenAuctionHouse(Player player) {
-        // A world without the auction house opens nothing, a deliberate deviation (design §2, U80): upstream's null market
-        // throws, for ::quickauction and for an auctioneer spawned there (Admins.java:1199, Auctioneers.java:58, :106, :123).
+        // A world without the auction house opens nothing, a deliberate deviation (design §2, U80).
         var market = player.getWorld().getMarket();
         if (market == null) {
             return;

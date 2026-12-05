@@ -62,8 +62,7 @@ class LinkPageBrowserTest {
 
     @Test
     void aCodeIsTypedPastedAndApproved() throws Exception {
-        Files.writeString(dir.resolve("launcher.txt"), "1 wss://fastrsc.example/ws/1\n");
-        f = new WebFixture(dir, "site.launcher = true", "site.launcher_addresses = launcher.txt", "site.public_url = https://fastrsc.example");
+        f = new WebFixture(dir, "site.launcher = true", "map.link_origin = wss://fastrsc.example", "site.public_url = https://fastrsc.example");
         f.start();
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));

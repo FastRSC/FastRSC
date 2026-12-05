@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 class MiningTextsTest {
 
     /**
-     * "You just found an emerald!", 8 of 8 from ordinary rocks (R-4d686358, R-5bdd4f50, R-b8e996e0), where upstream's
-     * "a" + the name sends "a emerald" (Mining.java:244), a deliberate deviation (design §2, U224).
+     * "You just found an emerald!", 8 of 8 from ordinary rocks (R-4d686358, R-5bdd4f50, R-b8e996e0), a
+     * deliberate deviation (design §2, U224).
      */
     @Test
     void aGemFoundTakesItsArticle() {
@@ -23,8 +23,8 @@ class MiningTextsTest {
     }
 
     /**
-     * What prospecting finds, Jagex's words for each ore (R-24dbf06c, R-162e2bee, R-341296c2, R-73c712cd), where upstream
-     * sends the ore item's name (Mining.java:180), a deliberate deviation (design §2, U225).
+     * What prospecting finds, Jagex's words for each ore (R-24dbf06c, R-162e2bee, R-341296c2, R-73c712cd), a
+     * deliberate deviation (design §2, U225).
      */
     @Test
     void prospectingNamesTheOreInJagexsWords() {

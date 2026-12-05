@@ -115,11 +115,9 @@ public final class Prayers {
      * prayers' drain rates added to the count, and a point lost for each time it passes 300 + 10 times the prayer bonus,
      * the rest kept. At none left every prayer goes off before the level drops to 0, and the count starts again.
      *
-     * <p>Jagex's drain, a deliberate deviation (design §2, U200). Upstream takes {@code ceil(rate * 120 / (300 * (1 +
-     * (bonus - 1) / 32)))} 120ths a tick (:41), and every level set, its own drops among them, starts the 120ths again at
-     * the new level (Skills.java:118-121): a point every {@code ceil(120 / that)} ticks, 5 at rate 60 and bonus 1 where
-     * Jagex's take 5.17, 2 at rate 190 where Jagex's take 1.63. Jagex's count is carried across prayers put off and on,
-     * other prayers added, the bonus changing, potions, altars and deaths; only the login and running out start it at 0.
+     * <p>Jagex's drain, a deliberate deviation (design §2, U200): a point every 5.17 ticks at rate 60 and bonus 1, every
+     * 1.63 at rate 190. Jagex's count is carried across prayers put off and on, other prayers added, the bonus changing,
+     * potions, altars and deaths; only the login and running out start it at 0.
      */
     static void drain(GameWorld world, Player p) {
         int totalDrainRate = 0;

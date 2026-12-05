@@ -14,8 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The cook takes the milk, the flour and then the egg, as in all 6 recorded hand-ins (R-2fa9cdaa at 0:12:17.48, server
- * packets 2803 to 2805), where upstream takes the egg, the flour and then the milk (CooksAssistant.java:88-90),
- * a deliberate deviation (design §2, U222).
+ * packets 2803 to 2805), a deliberate deviation (design §2, U222).
  * The removals are read off the custom client's frames: 123 SEND_INVENTORY_REMOVE_ITEM, a frame of 4 bytes, its slot
  * last. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */

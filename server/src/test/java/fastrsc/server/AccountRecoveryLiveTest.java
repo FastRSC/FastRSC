@@ -108,7 +108,7 @@ class AccountRecoveryLiveTest {
      * The custom client: its forgotten password answered with the questions; a recovery attempt with three right answered
      * 0; one with four right and a new password too short answered 0; one with the old password and three right answered
      * 1, the password set, the attempts and a row kept, and the new password logging in. The forgotten password's name is
-     * under eight characters, a frame the pre-login gate lets through only for a custom client (RSCConnectionHandler.java:105):
+     * under eight characters, and it is answered:
      * a deliberate deviation (design §2, U64).
      */
     @Test
@@ -170,8 +170,7 @@ class AccountRecoveryLiveTest {
     }
 
     /**
-     * An online account's password is not recovered, the right answers and old password answered 0, where upstream asks
-     * the world list for the slot numbered as the account's id and recovers it under the player: a
+     * An online account's password is not recovered, the right answers and old password answered 0: a
      * deliberate deviation (design §2, U153).
      */
     @Test
@@ -186,8 +185,7 @@ class AccountRecoveryLiveTest {
     }
 
     /**
-     * A recovery attempt for a name no account has is answered as one without questions and the world goes on, where
-     * upstream's read of its login data throws (RecoveryAttemptRequest.java:102-103): a
+     * A recovery attempt for a name no account has is answered as one without questions and the world goes on: a
      * deliberate deviation (design §2, U151). And a host's attempts count as its password guesses: past
      * {@code max_password_guesses_per_five_minutes} the right answers are refused, and so are its logins: a
      * deliberate deviation (design §2, U252).

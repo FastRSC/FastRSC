@@ -88,8 +88,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 
 	/**
 	 * Whether the gang stored is that one. A gang stored as no number, which only a fixture or {@code ::setcache} makes,
-	 * is neither, a deliberate deviation (design §2, U76): upstream's read throws (ShieldOfArrav.java:81, :86,
-	 * Cache.java:87-111).
+	 * is neither, a deliberate deviation (design §2, U76).
 	 */
 	private static boolean inGang(Player player, int gang) {
 		try {
@@ -140,8 +139,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 				if (eligibleToFindShieldOfArravBook) {
 					say(script, player, null, "Aha the shield of Arrav");
 					say(script, player, null, "That was what I was looking for");
-					// The book with the line, a deliberate deviation (design §2, U216); upstream waits 3
-					// (ShieldOfArrav.java:132).
+					// The book with the line, a deliberate deviation (design §2, U216).
 					mes(script, "You take the book from the bookcase");
 					give(player, ItemId.BOOK.id(), 1);
 					if (!player.getCache().hasKey("read_arrav")) {
@@ -166,8 +164,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 							delay(script, 3);
 							return;
 					} else if (isPhoenixGang(player)) {
-						// Both lines and the half in one tick, a deliberate deviation (design §2, U216); upstream waits
-						// 3 after each (ShieldOfArrav.java:157, :159).
+						// Both lines and the half in one tick, a deliberate deviation (design §2, U216).
 						mes(script, "You search the chest");
 						mes(script, "You find half a shield which you take");
 						give(player, ItemId.BROKEN_SHIELD_ARRAV_1.id(), 1);
@@ -194,8 +191,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 						delay(script, 3);
 						return;
 					} else if (isBlackArmGang(player)) {
-						// Both lines and the half in one tick, a deliberate deviation (design §2, U216); upstream waits
-						// 3 after each (ShieldOfArrav.java:185, :187).
+						// Both lines and the half in one tick, a deliberate deviation (design §2, U216).
 						mes(script, "You search the cupboard");
 						mes(script, "You find half a shield which you take");
 						give(player, ItemId.BROKEN_SHIELD_ARRAV_2.id(), 1);
@@ -386,8 +382,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 				npcsay(script, player, n, "You've got some guts coming here",
 						"Phoenix guy");
 				player.message("Katrine Spits");
-				// 3 ticks to her next line, a deliberate deviation (design §2, U216); upstream goes on at once
-				// (ShieldOfArrav.java:372-373).
+				// 3 ticks to her next line, a deliberate deviation (design §2, U216).
 				delay(script, 3);
 				npcsay(script, player, n, "Now go away",
 						"Or I'll make sure you 'aven't got those guts anymore");
@@ -440,8 +435,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 				} else if (choice1 == 2) {
 					say(script, player, n, "I'm looking for the door out of here");
 					player.message("Katrine groans");
-					// 3 ticks to her next line, a deliberate deviation (design §2, U216); upstream goes on at once
-					// (ShieldOfArrav.java:423-424).
+					// 3 ticks to her next line, a deliberate deviation (design §2, U216).
 					delay(script, 3);
 					npcsay(script, player, n, "Try the one you just came in");
 				}
@@ -502,8 +496,7 @@ public class ShieldOfArrav implements QuestInterface, UseBoundTrigger,
 	public void onOpInv(Script script, Player player, Integer invIndex, Item item, String command) {
 		switch (ItemId.getById(item.getCatalogId())) {
 			case BOOK:
-				// 4 ticks after each of the eight long lines, a deliberate deviation (design §2, U216); upstream waits
-				// 3 after every line (ShieldOfArrav.java:483-510).
+				// 4 ticks after each of the eight long lines, a deliberate deviation (design §2, U216).
 				mes(script, "The shield of Arrav");
 				delay(script, 3);
 				mes(script, "By A.R.Wright");

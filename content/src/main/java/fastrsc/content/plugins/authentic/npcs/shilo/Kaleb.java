@@ -60,7 +60,7 @@ public class Kaleb implements TalkNpcTrigger {
 					npcsay(script, player, n, "Sorry Bwana, you don't have enough money.");
 				}
 			} else if (menu == 4) {
-				// The pack is the fifth option, answered 4, where upstream tests 5 (Kaleb.java:61), a deliberate deviation (design §2, U183).
+				// The pack is the fifth option, answered 4, a deliberate deviation (design §2, U183).
 				npcsay(script, player, n, player.getText("KalebVeryGood"));
 				if (ifheld(player, ItemId.COINS.id(), 175)) {
 					var _ = player.getCarriedItems().remove(new Item(ItemId.COINS.id(), 175));

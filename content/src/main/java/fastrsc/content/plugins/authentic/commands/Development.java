@@ -624,8 +624,7 @@ public final class Development implements CommandTrigger {
 		player.toggleDenyAllLogoutRequests();
 
 		boolean isRetroClient = player.isUsing38CompatibleClient() || player.isUsing39CompatibleClient();
-		// A delay missing or no number ends the command, a deliberate deviation (design §2, U80): upstream's read throws
-		// (Development.java:624).
+		// A delay missing or no number ends the command, a deliberate deviation (design §2, U80).
 		int delayLen;
 		try {
 			delayLen = Integer.parseInt(args[0]);
@@ -770,7 +769,7 @@ public final class Development implements CommandTrigger {
 		}
 
 		boolean debugObjects ;
-		// Four arguments, as the three before test theirs, a deliberate deviation (design §2, U80): upstream tests one.
+		// Four arguments, as the three before test theirs, a deliberate deviation (design §2, U80).
 		if(args.length >= 4) {
 			try {
 				debugObjects = DataConversions.parseBoolean(args[3]);
@@ -813,8 +812,7 @@ public final class Development implements CommandTrigger {
 			return;
 		}
 		String spotName = args[0];
-		// A level or trials that is no number ends the command, a deliberate deviation (design §2, U80): upstream's parse
-		// throws (Development.java:805, :808).
+		// A level or trials that is no number ends the command, a deliberate deviation (design §2, U80).
 		int level;
 		int trials = 10000;
 		try {
@@ -847,7 +845,7 @@ public final class Development implements CommandTrigger {
 		fishingDefs.put("tunaSwordfish3", player.getWorld().getServer().getEntityHandler().getObjectFishingDef(557, 0));
 		fishingDefs.put("lavaeel", player.getWorld().getServer().getEntityHandler().getObjectFishingDef(271, 0));
 
-		// An unknown spot ends the command, a deliberate deviation (design §2, U80): upstream's lookup throws.
+		// An unknown spot ends the command, a deliberate deviation (design §2, U80).
 		if (fishingDefs.get(args[0]) == null) {
 			return;
 		}
@@ -894,8 +892,7 @@ public final class Development implements CommandTrigger {
 			return;
 		}
 
-		// A level or trials that is no number ends the command, a deliberate deviation (design §2, U80): upstream's parse
-		// throws (Development.java:875, :878).
+		// A level or trials that is no number ends the command, a deliberate deviation (design §2, U80).
 		int level;
 		int trials = 10000;
 		try {
@@ -926,8 +923,7 @@ public final class Development implements CommandTrigger {
 			return;
 		}
 		String logName = args[0];
-		// A level or trials that is no number ends the command, a deliberate deviation (design §2, U80): upstream's parse
-		// throws (Development.java:900, :904).
+		// A level or trials that is no number ends the command, a deliberate deviation (design §2, U80).
 		int level;
 		String axe = args[2];
 		int trials = 10000;
@@ -994,8 +990,7 @@ public final class Development implements CommandTrigger {
 		if (args.length == 0) {
 			player.message("You have " + player.getOpenPkPoints() + " points.");
 		} else {
-			// Points that are no number end the command, a deliberate deviation (design §2, U80): upstream's parse throws
-			// (Development.java:961).
+			// Points that are no number end the command, a deliberate deviation (design §2, U80).
 			long points;
 			try {
 				points = Long.parseLong(args[0]);
@@ -1038,8 +1033,7 @@ class DropTest implements Runnable {
 			player.playerServerMessage(MessageType.QUEST, "::droptest [npc_id] (count) (ring of wealth)");
 			return;
 		}
-		// An argument that is no number ends the test, a deliberate deviation (design §2, U80): upstream's parse throws on
-		// the test's thread (Development.java:998, :1002, :1005).
+		// An argument that is no number ends the test, a deliberate deviation (design §2, U80).
 		int npcId;
 		long count = 1;
 		boolean ringOfWealth = false;

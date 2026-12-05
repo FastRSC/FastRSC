@@ -6,12 +6,9 @@ import fastrsc.server.persist.StaffIndex;
 import fastrsc.server.staff.SanctionReach;
 
 /**
- * The rank test of a staff action on a target who is not online on the staff member's world. Upstream tests the rank
- * only of a target its world holds ({@code !targetPlayer.isDefaultUser() && … player.getGroupID() >=
- * targetPlayer.getGroupID()}, Moderator.java:1240-1245, PlayerModerator.java:409-412, SuperModerator.java:555-558,
- * :657-660), so a moderator bans or mutes an administrator who is offline. Here the same test is made on the target's
- * stored group wherever the target is, a deliberate deviation (design §2, U165): a deployment's other worlds make
- * "offline here" the common case, and a ban from one of them logs the target out.
+ * The rank test of a staff action on a target who is not online on the staff member's world: the test is made on the
+ * target's stored group wherever the target is, a deliberate deviation (design §2, U165): a deployment's other worlds
+ * make "offline here" the common case, and a ban from one of them logs the target out.
  */
 public final class StaffRank {
 

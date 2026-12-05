@@ -9,8 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A 69 or 38 client's private message of 128 characters or more, a deliberate deviation (design §2, U50): its length byte is
- * read unsigned. Upstream reads it signed (Payload69Parser.java:272-273, Payload38Parser.java:272-273), so such a
- * message reads as none.
+ * read unsigned.
  */
 class PrivateMessageTest {
 

@@ -46,7 +46,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     private volatile Directory directory = Directory.EMPTY;
     private final Map<String, LocalPort> ports = new ConcurrentHashMap<>();
     private final BotLink.Options linkOptions;
-    /** A pool of one link a world JVM, by its address. */
+    /** A pool of one link a world JVM, by its link's URL. */
     private final Map<String, LinkPool> links = new ConcurrentHashMap<>();
     private final Map<String, byte[]> configs = new ConcurrentHashMap<>();
     private final List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -262,8 +262,11 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
         };
     }
 
-    /** The pool of the world JVM at {@code address}: one link, signed in with the session, connected when needed. */
-    private LinkPool pool(String address) throws IOException {
+    /**
+     * The pool of the world JVM whose link is {@code address}, the website's {@code link}: one link, signed in with the
+     * session, connected when needed, which every world naming that link shares.
+     */
+    LinkPool pool(String address) throws IOException {
         synchronized (links) {
             LinkPool p = links.get(address);
             if (p != null) {

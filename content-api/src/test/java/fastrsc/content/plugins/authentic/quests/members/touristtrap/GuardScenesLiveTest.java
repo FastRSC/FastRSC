@@ -20,12 +20,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * More of Tourist Trap's guard scenes as Jagex's ran them. A mercenary who throws out a player who cannot pay sends it
- * to the desert two ticks a line, the cart leaving with it, a deliberate deviation (design §2, U190); upstream waits
- * three and never says the cart's line there (TouristTrap.java:530-551). Captain Siad, told his plans will be taken,
- * attacks a tick after his guards' search, a deliberate deviation (design §2, U191); upstream's punishment has no attack
- * (:2108-2112). The guards search only a player holding a key, a deliberate deviation (design §2, U188); upstream's
- * search is said to anyone (:2263-2264). On a live Uranium world over sockets; needs {@code
- * -Dfastrsc.dataRoot}.
+ * to the desert two ticks a line, the cart leaving with it, a deliberate deviation (design §2, U190). Captain Siad, told
+ * his plans will be taken, attacks a tick after his guards' search, a deliberate deviation (design §2, U191). The guards
+ * search only a player holding a key, a deliberate deviation (design §2, U188). On a live Uranium world over sockets;
+ * needs {@code -Dfastrsc.dataRoot}.
  */
 class GuardScenesLiveTest {
 

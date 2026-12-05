@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Jagex's ticks a killed NPC stays away, cut by the world's players, for the types the recordings give them,
- * a deliberate deviation (design §2, U242). Each row's seconds are the type's in upstream's data, so every row applies on an authentic
+ * a deliberate deviation (design §2, U242). Each row's seconds are the type's in the stock NPC definitions, so every row applies on an authentic
  * world; needs {@code -Dfastrsc.dataRoot}.
  */
 class JagexRespawnsTest {

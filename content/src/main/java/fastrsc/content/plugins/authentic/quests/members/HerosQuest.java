@@ -663,8 +663,7 @@ public class HerosQuest implements QuestInterface, TalkNpcTrigger,
 	@Override
 	public void onOpLoc(Script script, Player player, GameObject obj, String command) {
 		// a deliberate deviation (design §2, U227): Jagex's pick here, the lowest index in the player's own zone, else the
-		// lowest outside it, within 8 tiles, as the recordings show; upstream's takes the last in view order within 9
-		// (HerosQuest.java:655).
+		// lowest outside it, within 8 tiles, as the recordings show.
 		Npc guard = zonefirstnearvisnpc(script, player, NpcId.GUARD_PIRATE.id(), 8);
 		Npc grip = ifnearvisnpc(script, player, NpcId.GRIP.id(), 15);
 		if (obj.getID() == GRIPS_CUPBOARD_OPEN || obj.getID() == GRIPS_CUPBOARD_CLOSED) {

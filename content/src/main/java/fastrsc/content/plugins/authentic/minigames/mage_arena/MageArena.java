@@ -75,7 +75,7 @@ public class MageArena implements MiniGameInterface, TalkNpcTrigger, KillNpcTrig
 				setCurrentLevel(player, Skill.ATTACK.id(), 0);
 				setCurrentLevel(player, Skill.STRENGTH.id(), 0);
 				// A deliberate deviation (design §2, U76): an unset stage, which only a fixture leaves, ends the return
-				// here; upstream's read throws (MageArena.java:75).
+				// here.
 				if (!player.getCache().hasKey("kolodion_stage")) {
 					return;
 				}
@@ -619,7 +619,7 @@ public class MageArena implements MiniGameInterface, TalkNpcTrigger, KillNpcTrig
 		if (inArray(n.getID(), NpcId.KOLODION_HUMAN.id(), NpcId.KOLODION_OGRE.id(), NpcId.KOLODION_SPIDER.id(),
 				NpcId.KOLODION_SOULESS.id(), NpcId.KOLODION_DEMON.id())) {
 			// A deliberate deviation (design §2, U76): a form summoned for no one, which only staff or a fixture makes, is
-			// not blocked, as upstream's throw on the null owner counts (MageArena.java:614, PluginHandler.java:214-216).
+			// not blocked.
 			Object owner = n.getAttribute("spawnedFor", null);
 			if (owner != null && !owner.equals(player)) {
 				return true;
@@ -815,8 +815,7 @@ public class MageArena implements MiniGameInterface, TalkNpcTrigger, KillNpcTrig
 	public boolean blockAttackNpc(Player player, Npc n) {
 		if (inArray(n.getID(), NpcId.KOLODION_HUMAN.id(), NpcId.KOLODION_OGRE.id(), NpcId.KOLODION_SPIDER.id(),
 				NpcId.KOLODION_SOULESS.id(), NpcId.KOLODION_DEMON.id())) {
-			// A deliberate deviation (design §2, U76): a form summoned for no one is not blocked, as upstream's throw on
-			// the null owner counts (MageArena.java:808, PluginHandler.java:214-216).
+			// A deliberate deviation (design §2, U76): a form summoned for no one is not blocked.
 			Object owner = n.getAttribute("spawnedFor", null);
 			if (owner != null && !owner.equals(player)) {
 				return true;

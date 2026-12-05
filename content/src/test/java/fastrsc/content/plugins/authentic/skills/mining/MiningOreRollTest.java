@@ -11,9 +11,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The ore's chance a swing rolls, Jagex's, a deliberate deviation (design §2, U210): interp(low, high) of the current
- * level in 256ths, where upstream rolls one of 128 against the level + 40 - 1.5 × the requirement for every ore
- * (Mining.java:383-385, Formulae.java:332-343). Jagex's numbers for its later game, which the recordings fit, are the
- * pairs Mod Ash gave as percentages at levels 1 and 99, each the pair over 255 rounded as he wrote it.
+ * level in 256ths. Jagex's numbers for its later game, which the recordings fit, are the pairs Mod Ash gave as
+ * percentages at levels 1 and 99, each the pair over 255 rounded as he wrote it.
  */
 class MiningOreRollTest {
 

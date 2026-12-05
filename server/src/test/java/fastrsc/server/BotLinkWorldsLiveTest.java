@@ -150,6 +150,59 @@ class BotLinkWorldsLiveTest {
         return n;
     }
 
+    /**
+     * The JVM's one WebSocket endpoint ({@code fastrsc_websocket_port}, {@code /ws/<fastrsc_websocket_name>}): one link
+     * over it opens characters on both worlds of the JVM, neither world opens a WebSocket port of its own under {@code
+     * upstream_websocket: false}, a game WebSocket and any other path are refused there, and each world publishes the
+     * endpoint's name for the website's world list.
+     */
+    @Test
+    void one_websocket_endpoint_serves_every_world_of_its_jvm_and_each_world_publishes_its_name(@TempDir Path dir) throws Exception {
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
+        Database.Config database = TestPostgres.scratch("botendpoint");
+        String session = characters(database, dataRoot);
+        int botPort = freePort();
+        int endpoint = freePort();
+        Map<String, String> more = Map.of("want_feature_websockets", "true", "upstream_websocket", "false",
+                "fastrsc_websocket_port", Integer.toString(endpoint), "fastrsc_websocket_name", "jvm-a");
+        DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort, more),
+                        world(2, dataRoot, dir, botPort, more)), Map.of(), "off");
+        try (Worlds worlds = Worlds.boot(c); Database db = Database.open(database);
+                Deployment d = new Deployment(db, new PgBus(db, Endpoint.Mode.LIVE, Duration.ofMillis(100)), Duration.ofSeconds(30),
+                        Duration.ofMinutes(10))) {
+            GameServer one = worlds.worlds().get(0).server();
+            GameServer two = worlds.worlds().get(1).server();
+            assertEquals(-1, one.webSocketPort(), "no WebSocket port of world 1's own");
+            assertEquals(-1, two.webSocketPort(), "nor of world 2's");
+            assertEquals(Map.of(1, "jvm-a", 2, "jvm-a"), d.links(), "each world names the JVM's endpoint");
+
+            try (fastrsc.server.net.WebSocketClient plain = new fastrsc.server.net.WebSocketClient(endpoint, false)) {
+                assertEquals(403, plain.request("GET /ws/jvm-a HTTP/1.1", "Host: localhost", "Upgrade: websocket", "Connection: Upgrade",
+                        "Sec-WebSocket-Key: " + fastrsc.server.net.WebSocketClient.key(), "Sec-WebSocket-Version: 13",
+                        "Sec-WebSocket-Protocol: binary"), "the game's own WebSocket refused on the endpoint");
+            }
+            try (fastrsc.server.net.WebSocketClient other = new fastrsc.server.net.WebSocketClient(endpoint, false)) {
+                assertEquals(200, other.request("GET /ws/1 HTTP/1.1", "Host: localhost", "Upgrade: websocket", "Connection: Upgrade",
+                        "Sec-WebSocket-Key: " + fastrsc.server.net.WebSocketClient.key(), "Sec-WebSocket-Version: 13",
+                        "Sec-WebSocket-Protocol: " + fastrsc.server.net.WebSocketWire.BOT_SUBPROTOCOL),
+                        "a world's own path is no link's: no upgrade");
+            }
+
+            TestBotLink l = TestBotLink.webSocket(endpoint, "/ws/jvm-a", session);
+            TestBotLink.Welcome w = l.welcome(WAIT);
+            assertNotNull(w, "WELCOME answers HELLO on the endpoint");
+            assertEquals(List.of(1, 2), w.worlds(), "both worlds of the JVM, on its one WebSocket");
+            l.open(0, 1, 10010, "Ann");
+            assertEquals(BotWire.OK, l.opened(0, WAIT).status(), "a channel on world 1");
+            l.open(1, 2, 10010, "Ben");
+            assertEquals(BotWire.OK, l.opened(1, WAIT).status(), "a channel on world 2, over the same link");
+            waitFor(() -> online(one, "Ann") && online(two, "Ben"), "each on its own world");
+            assertTrue(!online(two, "Ann") && !online(one, "Ben"));
+            l.close();
+        }
+    }
+
     @Test
     void one_link_opens_its_users_characters_on_two_worlds_of_its_jvm(@TempDir Path dir) throws Exception {
         Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
@@ -357,10 +410,11 @@ class BotLinkWorldsLiveTest {
         }
         int botPort = freePort();
         int wsPort = freePort();
-        Map<String, String> more = new TreeMap<>(Map.of("want_feature_websockets", "true", "ws_server_port", Integer.toString(wsPort),
+        Map<String, String> more = new TreeMap<>(Map.of("want_feature_websockets", "true", "fastrsc_websocket_port", Integer.toString(wsPort),
                 "ssl_server_cert_path", cert.toString(), "ssl_server_key_path", key.toString(), "trusted_proxies", "127.0.0.1",
                 "client_address_headers", "CF-Connecting-IP", "upstream_websocket", "false", "max_players_per_ip", "1",
                 "bot_transport_max_links_per_ip", "1", "bot_transport_max_browser_links_per_ip", "2"));
+        more.put("fastrsc_websocket_name", "kimchi-1");
         DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
                 Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort, more)),
                 Map.of(), "off");
@@ -393,12 +447,12 @@ class BotLinkWorldsLiveTest {
             String ben = accounts.users().playToken(user, site.id(), "Ben", 1, 120_000, 900_000).token();
 
             try (fastrsc.server.net.WebSocketClient plain = new fastrsc.server.net.WebSocketClient(wsPort, false)) {
-                assertEquals(403, plain.request("GET / HTTP/1.1", "Host: localhost", "Upgrade: websocket", "Connection: Upgrade",
+                assertEquals(403, plain.request("GET /ws/kimchi-1 HTTP/1.1", "Host: localhost", "Upgrade: websocket", "Connection: Upgrade",
                         "Sec-WebSocket-Key: " + fastrsc.server.net.WebSocketClient.key(), "Sec-WebSocket-Version: 13",
                         "Sec-WebSocket-Protocol: binary"), "the game's own WebSocket refused (D-ws-bot-links-only)");
             }
 
-            TestBotLink a = TestBotLink.webSocket(wsPort, "/", home, ann, 0);
+            TestBotLink a = TestBotLink.webSocket(wsPort, "/ws/kimchi-1", home, ann, 0);
             TestBotLink.Welcome w = a.welcome(WAIT);
             assertNotNull(w, "a remote browser link offering no zstd is welcomed");
             assertEquals(0, w.capabilities(), "and is granted no zstd");
@@ -414,24 +468,24 @@ class BotLinkWorldsLiveTest {
             assertTrue(a.deflatedMessages() >= 3, "the link's messages deflated: " + a.deflatedMessages());
             assertEquals(0, a.plainMessages(), "every one of them");
 
-            TestBotLink b = TestBotLink.webSocket(wsPort, "/", home, ben, 0);
+            TestBotLink b = TestBotLink.webSocket(wsPort, "/ws/kimchi-1", home, ben, 0);
             assertNotNull(b.welcome(WAIT), "a second browser link from the host");
             b.open(0, 1, 10010, "Ben");
             TestBotLink.Opened full = b.opened(0, WAIT);
             assertEquals(new TestBotLink.Opened(0, BotWire.REFUSED, 6, 0), full, "the host's players at max_players_per_ip");
-            TestBotLink bare = TestBotLink.webSocket(wsPort, "/", home, launcher, 0);
+            TestBotLink bare = TestBotLink.webSocket(wsPort, "/ws/kimchi-1", home, launcher, 0);
             TestBotLink.Error zstd = bare.error(WAIT);
             assertNotNull(zstd);
             assertEquals(BotWire.COMPRESSION_REQUIRED, zstd.code(), "a launcher's session still needs zstd from afar");
             bare.close();
-            TestBotLink third = TestBotLink.webSocket(wsPort, "/", home, ann, 0);
+            TestBotLink third = TestBotLink.webSocket(wsPort, "/ws/kimchi-1", home, ann, 0);
             TestBotLink.Error tooMany = third.error(WAIT);
             assertNotNull(tooMany, "a third browser link from the host");
             assertEquals(BotWire.TOO_MANY, tooMany.code(), tooMany.text());
             third.close();
             Thread.sleep(500);
 
-            TestBotLink bots = TestBotLink.webSocket(wsPort, "/", home, launcher, 20);
+            TestBotLink bots = TestBotLink.webSocket(wsPort, "/ws/kimchi-1", home, launcher, 20);
             TestBotLink.Welcome bw = bots.welcome(WAIT);
             assertNotNull(bw, "a bot link from the host besides its browser links");
             assertEquals(BotWire.ZSTD, bw.capabilities());

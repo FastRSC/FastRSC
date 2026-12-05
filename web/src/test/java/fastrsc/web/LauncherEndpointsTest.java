@@ -42,8 +42,7 @@ class LauncherEndpointsTest {
     }
 
     private void start(String... settings) throws Exception {
-        Files.writeString(dir.resolve("launcher.txt"), "# world, address\n1 wss://fastrsc.example/ws/1\n");
-        List<String> all = new java.util.ArrayList<>(List.of("site.launcher = true", "site.launcher_addresses = launcher.txt",
+        List<String> all = new java.util.ArrayList<>(List.of("site.launcher = true", "map.link_origin = wss://fastrsc.example",
                 "site.public_url = https://fastrsc.example"));
         all.addAll(List.of(settings));
         if (all.stream().noneMatch(l -> l.startsWith("site.rate_limit_writes"))) {
@@ -52,8 +51,8 @@ class LauncherEndpointsTest {
         }
         f = new WebFixture(dir, all.toArray(String[]::new));
         f.start();
-        f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) SELECT 1, id, 'Authentic 1', 0,"
-                + " false, now(), now() FROM realms WHERE name = 'radium' RETURNING number");
+        f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT 1, id, 'Authentic 1', 0,"
+                + " false, now(), now(), 'radium-1' FROM realms WHERE name = 'radium' RETURNING number");
     }
 
     /** A device code of kind {@code kind} called {@code label}: its device code and its user code. */
@@ -220,7 +219,7 @@ class LauncherEndpointsTest {
         assertEquals(LauncherEndpoints.legacyNumber(f.query("SELECT handle FROM session_tokens").getFirst()), me.path("session").path("id").asLong());
         HomeEndpointsTest.assertNoId(me, "/api/launcher/me", java.util.Set.of("session.id", "characters[].id"));
         assertEquals("radium", me.path("characters").get(0).path("realm").asString());
-        assertEquals("wss://fastrsc.example/ws/1", me.path("worlds").get(0).path("address").asString());
+        assertEquals("wss://fastrsc.example/ws/radium-1", me.path("worlds").get(0).path("link").asString());
         assertEquals("radium", me.path("worlds").get(0).path("realm").asString());
         HttpResponse<String> listed = f.get("/api/launcher/worlds", "Authorization", "Bearer " + token);
         assertEquals(200, listed.statusCode(), listed.body());
@@ -231,7 +230,8 @@ class LauncherEndpointsTest {
         assertEquals("radium", world.path("realm").asString());
         assertTrue(world.path("players").isNull(), "no population while the world is down");
         assertTrue(!world.path("full").asBoolean());
-        assertEquals("wss://fastrsc.example/ws/1", world.path("address").asString(), "its JVM's link address");
+        assertEquals("wss://fastrsc.example/ws/radium-1", world.path("link").asString(), "its JVM's link");
+        assertTrue(world.path("address").isMissingNode(), "no address besides");
         assertEquals(me.path("worlds"), json(listed), "the list /me carries");
         HomeEndpointsTest.assertNoId(json(listed), "/api/launcher/worlds");
         assertEquals(401, f.get("/api/launcher/worlds").statusCode(), "the session's alone");

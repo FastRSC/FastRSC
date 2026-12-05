@@ -35,12 +35,12 @@ public final class Baraek implements
 		options.add("Hello. I am in search of a quest");
 		if (hasFur) {
 			options.add("Would you like to buy my fur?");
-			// The quest option has no full stop whenever a fur option is shown, where upstream drops it only for the grey wolf fur (Baraek.java:43-44), a deliberate deviation (design §2, U185).
+			// The quest option has no full stop whenever a fur option is shown, a deliberate deviation (design §2, U185).
 			options.set(options.indexOf("Hello. I am in search of a quest"), "Hello I am in search of a quest");
 		}
 		if (hasWolfFur && player.getWorld().getServer().getConfig().MEMBER_WORLD) {
 			if (!hasFur) {
-				// The wolf fur's place counted as shown, where upstream counts from the first option shown (Baraek.java:38-41), a deliberate deviation (design §2, U185).
+				// The wolf fur's place counted as shown, a deliberate deviation (design §2, U185).
 				skip = start + options.size(); // skip option of fur
 				// also changed "Hello. I am in search of a quest" to "Hello I am in search of a quest"
 				options.set(options.indexOf("Hello. I am in search of a quest"), "Hello I am in search of a quest");

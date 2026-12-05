@@ -397,6 +397,20 @@ public final class WorldRenderer {
         return world.placeObjectClient(id, localX, localZ, direction);
     }
 
+    /** The {@code groundItemVar} items on local tile {@code localX, localZ} stand on; null for none. */
+    public Integer itemLift(int localX, int localZ) {
+        return itemHeights.get(tileKey(localX, localZ));
+    }
+
+    /** Sets what items on local tile {@code localX, localZ} stand on, as {@link #itemLift} reads it; null for none. */
+    public void itemLift(int localX, int localZ, Integer lift) {
+        if (lift == null) {
+            itemHeights.remove(tileKey(localX, localZ));
+        } else {
+            itemHeights.put(tileKey(localX, localZ), lift);
+        }
+    }
+
     /** Model-override placement (scenery animation frames — firea2, torcha3…). */
     public RSModel placeObjectClient(int id, int localX, int localZ, int direction, int modelId) {
         return world.placeObjectClient(id, localX, localZ, direction, modelId);
@@ -405,6 +419,16 @@ public final class WorldRenderer {
     /** Remove a model previously placed via {@link #placeObjectClient}. */
     public void removeModel(RSModel m) {
         world.removeModel(m);
+    }
+
+    /** Puts back a model {@link #removeModel} took out. */
+    public void addModel(RSModel m) {
+        world.addModel(m);
+    }
+
+    /** Places a boundary as the client does ({@link World#placeBoundaryClient}); null for an unknown id. */
+    public RSModel placeBoundaryClient(int id, int localX, int localZ, int direction) {
+        return world.placeBoundaryClient(id, localX, localZ, direction);
     }
 
     /** The definitions this draws with. */
@@ -680,46 +704,63 @@ public final class WorldRenderer {
      * neighbours), so they remain croppable for tiling. A couple of passes close
      * 1–2 px seams without materially eroding the exterior boundary.
      */
-    private static void inpaintSentinel(int[] px, int offset, int w, int h) {
-        for (int pass = 0; pass < 8; pass++) {
-            int[] src = Arrays.copyOfRange(px, offset, offset + w * h);
-            boolean changed = false;
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int i = y * w + x;
-                    if (src[i] != SENTINEL) {
+    static void inpaintSentinel(int[] px, int offset, int w, int h) {
+        // Only the sentinel pixels are visited, and each pass reads the image as the pass before left it: what a pass
+        // fills is written once it has read every pixel it needs.
+        int[] gaps = new int[64];
+        int count = 0;
+        for (int i = 0; i < w * h; i++) {
+            if (px[offset + i] == SENTINEL) {
+                if (count == gaps.length) {
+                    gaps = Arrays.copyOf(gaps, count * 2);
+                }
+                gaps[count++] = i;
+            }
+        }
+        int[] filled = new int[count];
+        int[] fills = new int[count];
+        for (int pass = 0; pass < 8 && count > 0; pass++) {
+            int nFilled = 0;
+            int left = 0;
+            for (int k = 0; k < count; k++) {
+                int i = gaps[k];
+                int y = i / w;
+                int x = i - y * w;
+                int r = 0, g = 0, b = 0, n = 0;
+                for (int dy = -1; dy <= 1; dy++) {
+                    int ny = y + dy;
+                    if (ny < 0 || ny >= h) {
                         continue;
                     }
-                    int r = 0, g = 0, b = 0, n = 0;
-                    for (int dy = -1; dy <= 1; dy++) {
-                        int ny = y + dy;
-                        if (ny < 0 || ny >= h) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx;
+                        if ((dx == 0 && dy == 0) || nx < 0 || nx >= w) {
                             continue;
                         }
-                        for (int dx = -1; dx <= 1; dx++) {
-                            int nx = x + dx;
-                            if ((dx == 0 && dy == 0) || nx < 0 || nx >= w) {
-                                continue;
-                            }
-                            int c = src[ny * w + nx];
-                            if (c == SENTINEL) {
-                                continue;
-                            }
-                            r += (c >> 16) & 0xFF;
-                            g += (c >> 8) & 0xFF;
-                            b += c & 0xFF;
-                            n++;
+                        int c = px[offset + ny * w + nx];
+                        if (c == SENTINEL) {
+                            continue;
                         }
-                    }
-                    if (n >= 1) {
-                        px[offset + i] = ((r / n) << 16) | ((g / n) << 8) | (b / n);
-                        changed = true;
+                        r += (c >> 16) & 0xFF;
+                        g += (c >> 8) & 0xFF;
+                        b += c & 0xFF;
+                        n++;
                     }
                 }
+                if (n >= 1) {
+                    filled[nFilled] = i;
+                    fills[nFilled++] = ((r / n) << 16) | ((g / n) << 8) | (b / n);
+                } else {
+                    gaps[left++] = i;
+                }
             }
-            if (!changed) {
+            if (nFilled == 0) {
                 break;
             }
+            for (int k = 0; k < nFilled; k++) {
+                px[offset + filled[k]] = fills[k];
+            }
+            count = left;
         }
     }
 

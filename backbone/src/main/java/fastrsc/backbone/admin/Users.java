@@ -1903,10 +1903,8 @@ public final class Users {
     }
 
     /**
-     * Refused with upstream's {@code line} for a user of a staff rank at or above the staff member's, as
-     * {@code ::ban} and {@code ::mute} refuse a target online on their world (Moderator.java:1240-1245,
-     * PlayerModerator.java:409-412), tested on the stored rank wherever the user is:
-     * a deliberate deviation (design §2, U165).
+     * Refused with the line for a user of a staff rank at or above the staff member's, tested on the stored rank
+     * wherever the user is: a deliberate deviation (design §2, U165).
      */
     private static void outranked(StaffActor staff, AccountRows.UserState found, String line) {
         if (SanctionReach.protects(staff.group(), found.rank())) {

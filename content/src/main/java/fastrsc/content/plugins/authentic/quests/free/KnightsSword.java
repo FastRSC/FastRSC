@@ -256,8 +256,7 @@ public class KnightsSword implements QuestInterface, TalkNpcTrigger,
 					npcsay(script, player, n, "How are you doing finding sword materials?");
 					say(script, player, n, "I have them all");
 					// The materials taken with the line and the sword given with its line, each wait after,
-					// a deliberate deviation (design §2, U216); upstream waits before each (KnightsSword.java:257,
-					// :269).
+					// a deliberate deviation (design §2, U216).
 					mes(script, "You give some blurite ore and two iron bars to Thurgo");
 
 					// The bars or ore may be gone by the end of the talk, a deliberate deviation (design §2, U179).
@@ -333,8 +332,7 @@ public class KnightsSword implements QuestInterface, TalkNpcTrigger,
 			mes(script, "Thurgo does not look impressed");
 			delay(script, 3);
 		} else {
-			// The pie taken with the line and the wait after, a deliberate deviation (design §2, U216); upstream waits
-			// before it (KnightsSword.java:330).
+			// The pie taken with the line and the wait after, a deliberate deviation (design §2, U216).
 			mes(script, "You hand over the pie");
 			// A removal that misses gives no stage, a deliberate deviation (design §2, U182).
 			if (player.getCarriedItems().remove(new Item(ItemId.REDBERRY_PIE.id())) == -1) return;

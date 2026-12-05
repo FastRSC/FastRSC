@@ -19,7 +19,7 @@ import fastrsc.world.spawn.StillSpawns;
 import org.junit.jupiter.api.Test;
 
 /**
- * Spawns whose NPC never steps. Upstream gives every spawn a box to roam (WorldPopulator.java:342-347); Jagex's NPCs of 35
+ * Spawns whose NPC never steps. Jagex's NPCs of 35
  * of them never stepped in the recordings, idle and in view, 2 to 13 tiles from the player, 21 of them held by the floor
  * their type may not stand on (U246). The other 14 (Yohnus 0 steps in 409,951 ticks, the head wizard 0 in 108,473) stand
  * on their start, Jagex's tile where U248 moves it, their box that tile alone,

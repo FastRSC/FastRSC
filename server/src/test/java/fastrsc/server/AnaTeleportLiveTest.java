@@ -19,9 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A teleport cast holding Ana in a barrel is refused as Jagex's server refuses it, a
  * deliberate deviation (design §2, U105): her second line two ticks after the first, the caster busy between, so a cast
- * then has no answer, and the caster stays. Upstream calls {@code mes} and {@code delay} from the spell's packet
- * handler (SpellHandler.java:1833-1836), which have no plugin task there (Functions.java:197): the packet fails and the
- * player is logged out. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * then has no answer, and the caster stays. On a live world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class AnaTeleportLiveTest {
 

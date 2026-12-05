@@ -102,7 +102,7 @@ final class Magic {
     private static final int FIRE_BLAST = 32;
     /**
      * What the chaos gauntlets of Family Crest add to a bolt's maximum, as Jagex's, a
-     * deliberate deviation (design §2, U204); upstream adds one (SpellHandler.java:1795-1800).
+     * deliberate deviation (design §2, U204).
      */
     static final double CHAOS_BOLT_BONUS = 1.5;
 
@@ -663,9 +663,8 @@ final class Magic {
      * Fisher King's realm, under the Grand Tree or the moderators' room, nor holding Ana; Ardougne and Watchtower
      * only once learnt. Ana's refusal is Jagex's, a deliberate deviation (design §2, U105): her second line two ticks
      * after the first, both game messages, the player busy between, so a cast then has no answer; so all 7 casts in the
-     * rscplus archives' 2 recordings with it (R-36f7cd79 among them). Upstream calls {@code mes} and {@code delay} from
-     * the packet handler (:1833-1836), which have no plugin task there (Functions.java:197), so the packet fails and
-     * the player is logged out. The wilderness refusal's two lines come in one tick, as in each of the archives' 13.
+     * rscplus archives' 2 recordings with it (R-36f7cd79 among them). The wilderness refusal's two lines come in one
+     * tick, as in each of the archives' 13.
      */
     private boolean canTeleport(Player p, int spellIndex) {
         boolean can = true;
@@ -1141,10 +1140,7 @@ final class Magic {
      * Lucien's refusal of a spell from a player without the Pendant of Armadyl, paced as Jagex's server paces it, a
      * deliberate deviation (design §2, U175): the talk's interaction out of combat and his first line, his second three
      * ticks on, "You decide you don't want to attack Lucien really" three after that and "He is your friend" two after
-     * that, both game messages; the caster busy until the last, and staying. Upstream's handler calls {@code npcsay},
-     * whose waits return at once off a plugin task, then {@code mes}, which throws there (SpellHandler.java:592-599,
-     * Functions.java:160-163, :196-197, PluginTask.java:28-30): the packet fails and the caster is asked to leave once
-     * any fight ends (PayloadProcessorManager.java:166-168). Its code, had it run, means quest messages three ticks apart.
+     * that, both game messages; the caster busy until the last, and staying.
      */
     private void lucienRefuses(Player p, Npc n) {
         if (!p.inCombat()) {
@@ -1646,10 +1642,9 @@ final class Magic {
     /**
      * An elemental spell's or Crumble Undead's damage, one draw on {@code magic}. A maximum that is a whole number is
      * Jagex's: a real U[0, max + 1/2) floored, U[0, 2 max] halved, so the maximum comes up half as often as each lower
-     * value, a deliberate deviation (design §2, U203). Upstream draws U[0, floor(max)] (CombatFormula.java:58-62), whose
-     * comment guesses that powers ending in 5 were meant to hit their maximum more often; for a maximum ending in .5 the
-     * two are the same, and that draw is kept. Fire blast's maximum comes up as often as the others in Jagex's
-     * recordings, as a power of 85 would, so it keeps upstream's draw too.
+     * value, a deliberate deviation (design §2, U203). A maximum ending in .5 draws U[0, floor(max)], the same either
+     * way. Fire blast's maximum comes up as often as the others in Jagex's recordings, as a power of 85 would, so it
+     * draws U[0, floor(max)] too.
      */
     static int spellDamage(fastrsc.server.rng.Stream magic, int spellIndex, double max) {
         if (max == Math.floor(max) && spellIndex != FIRE_BLAST) {

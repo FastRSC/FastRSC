@@ -48,8 +48,7 @@ public final class Functions {
 
     /**
      * The ticks a line said waits: 4 for a line whose 235 chat-cipher encoding is 39 bytes or more, else 3, whichever
-     * client the world serves, a deliberate deviation (design §2, U215). Upstream waits 4 for a line of 65 characters or
-     * more (Functions.java:1148-1150).
+     * client the world serves, a deliberate deviation (design §2, U215).
      */
     public static int calcDelay(String message) {
         return fastrsc.server.protocol.ChatCipher.bitLength(message) >= LONG_LINE_BITS ? 4 : 3;
@@ -430,7 +429,6 @@ public final class Functions {
      * Jagex's pick at the sites where the recordings show it, in place of {@link #ifnearvisnpc(Script, Player, int, int)}:
      * of the NPCs of the id in view, not busy, within {@code reach} tiles, the one of the lowest index, which becomes the
      * script's interaction. a deliberate deviation (design §2, U189)
-     * Upstream's takes the last in view order within {@code radius - 1} (Functions.java:609-627).
      */
     public static Npc lowestnearvisnpc(Script script, Player player, int npcId, int reach) {
         ScriptContext scriptContext = script.getScriptContext();
@@ -452,7 +450,6 @@ public final class Functions {
      * {@link #ifnearvisnpc(Script, Player, int, int)}: of the NPCs of the id in view, not busy, within {@code reach}
      * tiles, the one of the lowest index in the player's own 8×8 zone, else the one of the lowest index outside it, which
      * becomes the script's interaction. a deliberate deviation (design §2, U227)
-     * Upstream's takes the last in view order within {@code radius - 1} (Functions.java:609-627).
      */
     public static Npc zonefirstnearvisnpc(Script script, Player player, int npcId, int reach) {
         ScriptContext scriptContext = script.getScriptContext();

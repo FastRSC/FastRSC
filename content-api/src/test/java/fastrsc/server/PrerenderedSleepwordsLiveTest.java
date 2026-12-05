@@ -177,8 +177,7 @@ class PrerenderedSleepwordsLiveTest {
 
     /**
      * On a world with special words and no ordinary ones, a queued word that accepts any answer wakes the player and
-     * its moderator is told, where upstream throws reading the empty list of ordinary words for its log
-     * (SleepHandler.java:59), a deliberate deviation (design §2, U166).
+     * its moderator is told, a deliberate deviation (design §2, U166).
      */
     @Test
     void anAcceptAnyWordWakesThePlayerOnAWorldOfSpecialWordsOnly(@TempDir Path dir) throws Exception {

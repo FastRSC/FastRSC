@@ -4,8 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.testing.TestInputs;
+import fastrsc.web.map.RealmCard3d;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,10 +21,12 @@ import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The home page's 3D cards in a headless Chromium, both realms' drawn from the test data root: they change together, each
- * new frame fading in on the same animation frame as the other realm's, and never cut: a frame goes only into an image
- * no one sees, and is faded in only once loaded. The login page shows the first realm's 3D card. Run by {@code
- * :web:browserTest}; each step's capture is in {@code web/build/browser/cards/}.
+ * The home page's 3D cards in a headless Chromium, both realms' drawn from the test data root, watched for two minutes of
+ * frame steps ({@code cards-watch.js}): they change together, each new frame fading in on the same animation frame as
+ * the other realm's, within its frame's first seconds, and never cut: a frame goes only into a slot no one sees, is
+ * faded in only once loaded, over the one before, which stays whole under it, so the background never shows through.
+ * The login page shows the first realm's 3D card. Run by {@code :web:browserTest}; each step's capture is in {@code
+ * web/build/browser/cards/}.
  */
 @Tag("browser")
 class RealmCardsBrowserTest {
@@ -29,6 +34,10 @@ class RealmCardsBrowserTest {
     private static final Path SHOTS =
             Path.of(System.getProperty("fastrsc.browserShots", "build/browser")).resolve("cards");
     private static final List<String> REALMS = List.of("radium", "kimchi");
+    /** The frame steps watched: two minutes of them. */
+    private static final int FLIPS = 24;
+
+    private static final Duration WATCH = Duration.ofMillis(FLIPS * RealmCard3d.FRAME_MS);
 
     @TempDir
     Path dir;
@@ -67,47 +76,32 @@ class RealmCardsBrowserTest {
                 .map(r -> "document.querySelector('.hm-realm[data-realm=" + r + "] .rv[data-frame]') != null")
                 .reduce((a, b) -> a + " && " + b)
                 .orElseThrow());
+        // The first frame faded in over the placeholder; watched from the second on.
+        browser.eval("new Promise((done) => setTimeout(done, 2000))");
         browser.screenshot(Files.createDirectories(SHOTS).resolve("home.png"));
-        // Every frame the page paints counted; each image's new address noted with how much of it showed, and each fade
-        // in with the paint it began on and whether its image had loaded.
-        browser.eval("""
-                (() => {
-                  const c = window.__cards = {paint: 0, events: []};
-                  const count = () => { c.paint++; requestAnimationFrame(count); };
-                  requestAnimationFrame(count);
-                  for (const card of document.querySelectorAll('.hm-realm')) {
-                    const realm = card.dataset.realm;
-                    new MutationObserver((ms) => {
-                      for (const m of ms) {
-                        const t = m.target;
-                        if (m.attributeName === 'src') {
-                          c.events.push({realm, kind: 'src', paint: c.paint,
-                              seen: Number(getComputedStyle(t.parentElement).opacity)});
-                        } else if (t.classList.contains('on') && !(m.oldValue || '').includes('on')) {
-                          const img = t.querySelector('img');
-                          c.events.push({realm, kind: 'on', paint: c.paint,
-                              loaded: img.complete && img.naturalWidth > 0});
-                        }
-                      }
-                    }).observe(card.querySelector('.rv'),
-                        {subtree: true, attributes: true, attributeFilter: ['src', 'class'], attributeOldValue: true});
-                  }
-                })()""");
-        browser.waitFor("['radium', 'kimchi'].every((r) => window.__cards.events"
-                + ".filter((e) => e.realm === r && e.kind === 'on').length >= 2)");
-
-        JsonNode events = browser.eval("window.__cards.events");
+        browser.eval(new String(
+                Objects.requireNonNull(getClass().getResourceAsStream("cards-watch.js")).readAllBytes(),
+                StandardCharsets.UTF_8));
+        long end = System.nanoTime() + WATCH.plusMinutes(1).toNanos();
+        String flipsOf = "['radium', 'kimchi'].map((r) => window.__cards.flips.filter((f) => f.realm === r).length)";
+        while (!browser.eval(flipsOf + ".every((n) => n >= " + FLIPS + ")").asBoolean(false) && System.nanoTime() < end) {
+            assertEquals("[]", browser.eval("JSON.stringify(window.__cards.faults)").asString(), "faults so far");
+            Thread.sleep(2000);
+        }
+        JsonNode flips = browser.eval("window.__cards.flips");
+        assertEquals("[]", browser.eval("JSON.stringify(window.__cards.faults)").asString(), "no cut, dip or late image");
         List<Long> radium = new ArrayList<>();
         List<Long> kimchi = new ArrayList<>();
-        for (JsonNode e : events) {
-            if (e.path("kind").asString().equals("src")) {
-                assertEquals(0.0, e.path("seen").asDouble(), "a new frame only into an image no one sees: " + e);
-            } else {
-                assertTrue(e.path("loaded").asBoolean(), "faded in only once loaded: " + e);
-                (e.path("realm").asString().equals("radium") ? radium : kimchi).add(e.path("paint").asLong());
-            }
+        for (JsonNode e : flips) {
+            assertTrue(e.path("loaded").asBoolean(), "faded in only once loaded: " + e);
+            (e.path("realm").asString().equals("radium") ? radium : kimchi).add(e.path("paint").asLong());
+            // A frame begins at its number's five seconds; the page hears of it at its next poll, a second at most,
+            // and has loaded it while the frame before showed.
+            long late = e.path("at").asLong() - e.path("frame").asLong() * RealmCard3d.FRAME_MS;
+            assertTrue(late >= 0 && late < 2_500, "faded in " + late + " ms into its frame: " + e);
         }
-        assertEquals(radium, kimchi, "both cards' fades begin on the same paint: " + events);
+        assertTrue(radium.size() >= FLIPS, "every frame step watched: " + flips);
+        assertEquals(radium, kimchi, "both cards' fades begin on the same paint: " + flips);
 
         browser.navigate(site + "/login");
         browser.waitFor("document.querySelector('.lg-window .rv[data-frame]') != null");

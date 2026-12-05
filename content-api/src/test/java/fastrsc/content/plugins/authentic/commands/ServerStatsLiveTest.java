@@ -10,9 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * {@code ::serverstats} counts and lists the event store's events, a deliberate deviation (design §2, U93, U115): upstream
- * clears its counts in the same pass that makes them (GameEventHandler.java:73-82), so it always says "Events: 0" and
- * lists none. On a live Uranium world with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * {@code ::serverstats} counts and lists the event store's events, a deliberate deviation (design §2, U93, U115). On a
+ * live Uranium world with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class ServerStatsLiveTest {
 

@@ -97,10 +97,8 @@ public abstract class GameEvent {
      * {@code GameTickEvent.call} (GameTickEvent.java:43-65): count down first, then run when due. An
      * exception is logged and stops the event, and the pass goes on with the next. What fastrsc does
      * not model ({@link UnsupportedOperationException}) fails the tick, or with {@code notBuilt} containing
-     * is logged as any exception is. An {@code Error} passes {@code call}'s catch (GameTickEvent.java:57-66) into the
-     * pool's future, which {@code invokeAll} keeps and nobody reads (GameEventHandler.java:84-91, :109-115): the pass
-     * goes on, and the event, neither stopped nor counted down again, runs again at the next. It is logged, a
-     * deliberate deviation (design §2, U106): upstream logs nothing.
+     * is logged as any exception is. An {@code Error} neither stops the event nor counts it down again: the pass
+     * goes on, and the event runs again at the next. It is logged, a deliberate deviation (design §2, U106).
      */
     final void doRun(java.util.function.Consumer<String> log, fastrsc.server.NotBuilt notBuilt) {
         // A scheduled event's visit is counted by the pass itself.

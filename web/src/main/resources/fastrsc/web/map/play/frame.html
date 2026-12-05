@@ -28,11 +28,12 @@
     <body>
         <script>
             // The client (clients/java/browser's BrowserMain) reads window.OPENRSC and fills this frame with its canvas. The
-            // world comes from the settings by its number alone: a path is a WebSocket on this page's own origin. With a
+            // world comes from the website by its number alone, played over the link of the JVM serving it. With a
             // character (its account's name; the world's realm is its realm), a signed-in user's client logs in as it with
             // a login token the website mints now, over the world's bot link (docs/bot-transport.md), the token sent once,
             // in the link's HELLO; it is held by the client alone, never in a URL, a login packet or the page's storage.
-            // Without one, or for a viewer the website mints none for, the client's own login on a plain game WebSocket.
+            // Without one, or for a viewer the website mints none for, the client's own login on a plain game WebSocket,
+            // which the JVM's endpoint refuses: it takes links alone.
             // After a logout the client asks for a new token with OPENRSC.relogin(callback): callback(account, token), both
             // "" when none is minted; signed out of the website, the page goes to the sign-in instead, which comes back to
             // it.
@@ -88,14 +89,10 @@
                             say("No such world.");
                             return;
                         }
-                        var server =
-                            w.server.charAt(0) === "/"
-                                ? (location.protocol === "https:" ? "wss://" : "ws://") + location.host + w.server
-                                : w.server;
                         return login().then(function (as) {
                             if (as === "out") as = null;
                             window.OPENRSC = {
-                                server: server,
+                                server: w.link,
                                 user: as ? as.account : "",
                                 token: as ? as.token : "",
                                 world: wanted,

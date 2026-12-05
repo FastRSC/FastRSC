@@ -83,12 +83,11 @@ class SiteTourBrowserTest {
                     + " var c = document.createElement('canvas'); c.width = 512; c.height = 346;"
                     + " c.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;display:block';"
                     + " document.body.appendChild(c); }\n");
-            Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n1001 wss://game.example.org:43493/\n");
             SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
             realms.put("radium", List.of(1, 2, 3));
             realms.put("kimchi", List.of(1001, 1002));
             List<String> settings = new ArrayList<>();
-            settings.addAll(List.of("map.play_client = client", "map.play_addresses = web.txt",
+            settings.addAll(List.of("map.play_client = client", "map.link_origin = wss://game.example.org",
                     "site.realm.radium.label = Authentic", "site.realm.kimchi.label = Custom content",
                     "map.realm.radium.worlds = 1=127.0.0.1:" + radiumFeed + ", 2=127.0.0.1:9, 3=127.0.0.1:9",
                     "map.realm.kimchi.worlds = 1001=127.0.0.1:" + kimchiFeed + ", 1002=127.0.0.1:9"));
@@ -347,9 +346,11 @@ class SiteTourBrowserTest {
                 realmIds.put(r, (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = '" + r + "'"));
                 for (int w : worlds.get(r)) {
                     try (Statement s = c.createStatement()) {
-                        s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) VALUES (" + w
-                                + ", " + realmIds.get(r) + ", '" + w + "', 1, " + (w == 1 || w == 1001) + ", now(), now())"
-                                + " ON CONFLICT (number) DO UPDATE SET up = excluded.up, instance = 1, heartbeat = now()");
+                        String link = w == 1 || w == 1001 ? "'" + r + "-1'" : "NULL";
+                        s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (" + w
+                                + ", " + realmIds.get(r) + ", '" + w + "', 1, " + (w == 1 || w == 1001) + ", now(), now(), " + link + ")"
+                                + " ON CONFLICT (number) DO UPDATE SET up = excluded.up, instance = 1, heartbeat = now(),"
+                                + " link = excluded.link");
                     }
                 }
             }

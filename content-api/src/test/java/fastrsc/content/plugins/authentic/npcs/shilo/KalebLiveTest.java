@@ -11,10 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Kaleb's fifth option, answered 4, sells the pack of five dorm tickets for 175 coins, as Jagex's did; upstream tests 5
- * (Kaleb.java:61), so the pack does nothing. Here it is tested as 4, a deliberate deviation (design §2, U183). The
- * tickets are given one by one, any the pack cannot hold dropped at the player's feet (Functions.java:544-553). On a live
- * Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * Kaleb's fifth option, answered 4, sells the pack of five dorm tickets for 175 coins, as Jagex's did, a
+ * deliberate deviation (design §2, U183). The tickets are given one by one, any the pack cannot hold dropped at the
+ * player's feet (Functions.java:544-553). On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class KalebLiveTest {
 

@@ -102,8 +102,7 @@ public final class Shop {
     }
 
     /**
-     * Shop cycle {@code n} of Jagex's, a deliberate deviation (design §2, U243), where upstream moves every item one on
-     * the shop's own event (Shop.java:72-100, ShopRestockEvent.java:11-14). A base item steps one towards its base
+     * Shop cycle {@code n} of Jagex's, a deliberate deviation (design §2, U243). A base item steps one towards its base
      * amount on every cycle its period divides, whatever was bought or sold since, so a purchase does not start its
      * wait again; an item sold to the shop loses one each time its own count of {@link #SOLD_CYCLES}, started at its
      * first sale, runs out, and leaves at none, the next item still counted in the same cycle.

@@ -177,6 +177,64 @@ class BotWireTest {
                 "bot_transport_max_deflate_links", "-1"))));
     }
 
+    /**
+     * The JVM's WebSocket endpoint: a port and a public name together, the name a path segment, and neither without the
+     * fastrsc link.
+     */
+    @Test
+    void the_jvms_endpoint_takes_a_port_and_a_name_together() throws Exception {
+        BotSettings none = BotSettings.read(ConfSettings.empty().override(Map.of("fastrsc_websocket", "true")));
+        assertEquals(0, none.endpointPort(), "no endpoint unless set");
+        assertEquals(null, none.endpointName());
+        BotSettings on = BotSettings.read(ConfSettings.empty().override(Map.of("fastrsc_websocket", "true", "fastrsc_websocket_port",
+                "43490", "fastrsc_websocket_name", "radium-1")));
+        assertEquals(43490, on.endpointPort());
+        assertEquals("radium-1", on.endpointName());
+        assertEquals("/ws/radium-1", BotSettings.endpointPath(on.endpointName()));
+        Map<Map<String, String>, String> refused = new java.util.LinkedHashMap<>();
+        refused.put(Map.of("fastrsc_websocket_port", "43490", "fastrsc_websocket_name", "radium-1"), "fastrsc_websocket");
+        refused.put(Map.of("fastrsc_websocket", "true", "fastrsc_websocket_port", "43490"), "fastrsc_websocket_name");
+        refused.put(Map.of("fastrsc_websocket", "true", "fastrsc_websocket_name", "radium-1"), "fastrsc_websocket_port");
+        refused.put(Map.of("fastrsc_websocket", "true", "fastrsc_websocket_port", "70000", "fastrsc_websocket_name", "radium-1"),
+                "fastrsc_websocket_port");
+        for (String bad : List.of("Radium", "radium/1", "-radium", "radium-", "a".repeat(33), "1 2")) {
+            refused.put(Map.of("fastrsc_websocket", "true", "fastrsc_websocket_port", "43490", "fastrsc_websocket_name", bad),
+                    "fastrsc_websocket_name");
+        }
+        refused.forEach((conf, names) -> {
+            ConfigException e = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(conf)),
+                    conf.toString());
+            assertTrue(e.getMessage().contains(names), conf + ": " + e.getMessage());
+        });
+    }
+
+    /**
+     * Under {@code upstream_websocket: false} a world opens no WebSocket port of its own, so a conf still naming one's port
+     * or path refuses the boot rather than leave it unserved; upstream's own confs carry a {@code ws_server_port}, so only
+     * an override of it is refused.
+     */
+    @Test
+    void a_worlds_own_websocket_named_under_upstream_websocket_off_refuses_the_boot() throws Exception {
+        Map<String, String> ours = Map.of("fastrsc_websocket", "true", "upstream_websocket", "false");
+        ConfigException path = assertThrows(ConfigException.class, () -> BotSettings.read(ConfSettings.empty().override(
+                with(ours, "ws_server_path", "/ws/1"))));
+        assertTrue(path.getMessage().startsWith("ws_server_path"), path.getMessage());
+        BotSettings s = BotSettings.read(ConfSettings.empty().override(ours));
+        ConfigException port = assertThrows(ConfigException.class, () -> BotSettings.checkOverrides(with(ours, "ws_server_port",
+                "43491"), s));
+        assertTrue(port.getMessage().startsWith("ws_server_port") && port.getMessage().contains("fastrsc_websocket_port"),
+                port.getMessage());
+        BotSettings.checkOverrides(ours, s);
+        BotSettings upstreams = BotSettings.read(ConfSettings.empty().override(Map.of("ws_server_path", "/ws/1")));
+        BotSettings.checkOverrides(Map.of("ws_server_port", "43491"), upstreams);
+    }
+
+    private static Map<String, String> with(Map<String, String> m, String key, String value) {
+        Map<String, String> out = new java.util.HashMap<>(m);
+        out.put(key, value);
+        return out;
+    }
+
     /** A deliberate deviation (design §2, D-ws-bot-links-only). */
     @Test
     void upstream_websocket_off_needs_the_fastrsc_websocket() throws Exception {

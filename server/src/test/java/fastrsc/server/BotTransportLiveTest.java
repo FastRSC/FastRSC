@@ -131,7 +131,7 @@ class BotTransportLiveTest {
             // A lost link: the player stays, and the reopen reattaches it.
             two.cut();
             Thread.sleep(500);
-            TestBotLink three = TestBotLink.webSocket(wsPort, "/", session);
+            TestBotLink three = TestBotLink.webSocket(wsPort, ENDPOINT, session);
             assertNotNull(three.welcome(WAIT), "a link over the WebSocket port's subprotocol");
             three.open(0, world, CUSTOM, "Alice", BotWire.REATTACH_ONLY);
             assertEquals(BotWire.OK, three.opened(0, WAIT).status(), "a reopen takes the held player up");
@@ -240,11 +240,11 @@ class BotTransportLiveTest {
 
             // Through a tunnel: a remote client's link, its address from the trusted proxy's header, must offer zstd; one
             // that does plays its channels through one zstd stream. Every link above, from loopback, went uncompressed.
-            TestBotLink bare = TestBotLink.webSocket(wsPort, "/", "203.0.113.7", session, 0);
+            TestBotLink bare = TestBotLink.webSocket(wsPort, ENDPOINT, "203.0.113.7", session, 0);
             TestBotLink.Error refused = bare.error(WAIT);
             assertNotNull(refused, "a remote HELLO offering no zstd is refused");
             assertEquals(BotWire.COMPRESSION_REQUIRED, refused.code(), refused.text());
-            TestBotLink zipped = TestBotLink.webSocket(wsPort, "/", "203.0.113.7", session, 20);
+            TestBotLink zipped = TestBotLink.webSocket(wsPort, ENDPOINT, "203.0.113.7", session, 20);
             TestBotLink.Welcome zw = zipped.welcome(WAIT);
             assertNotNull(zw);
             assertEquals(BotWire.ZSTD, zw.capabilities(), "zstd granted");
@@ -607,6 +607,10 @@ class BotTransportLiveTest {
         return s.getInputStream().read();
     }
 
+    /** The JVM's WebSocket endpoint's path, {@code fastrsc_websocket_name}'s. */
+    private static final String ENDPOINT = "/ws/bots-1";
+
+    /** A world on its own whose links are on {@code botPort} over TCP and on {@code wsPort}, the JVM's WebSocket endpoint. */
     private static GameServer boot(Path dir, Path dataRoot, Database.Config database, int botPort, int wsPort) throws IOException {
         return boot(dir, dataRoot, database, botPort, wsPort, Map.of());
     }
@@ -622,12 +626,14 @@ class BotTransportLiveTest {
         }
         Map<String, String> overrides = new TreeMap<>(Map.of("store_host", TestPostgres.host(), "store_database", TestPostgres.name(database),
                 "server_port", "0", "server_name", "bots", "session_id_sender_timer", "0", "want_feature_websockets", "true",
-                "ws_server_port", Integer.toString(wsPort), "enforce_custom_client_version", "false"));
+                "ws_server_port", Integer.toString(freePort()), "enforce_custom_client_version", "false"));
         overrides.put("max_logins_per_second", "1000");
         overrides.put("max_connections_per_second", "1000");
         overrides.put("ssl_server_cert_path", cert.toString());
         overrides.put("ssl_server_key_path", key.toString());
         overrides.put("fastrsc_websocket", "true");
+        overrides.put("fastrsc_websocket_port", Integer.toString(wsPort));
+        overrides.put("fastrsc_websocket_name", "bots-1");
         overrides.put("bot_transport_port", Integer.toString(botPort));
         overrides.put("bot_transport_max_links_per_ip", "2");
         overrides.put("bot_transport_max_players_per_ip", "2");

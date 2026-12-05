@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The authentic shops' periods on Jagex's shop cycle, in cycles of 10 ticks, a deliberate deviation (design §2, U243):
- * the ones the recordings measured, and the 2001 config's for the rest, where upstream has one rate per shop.
+ * the ones the recordings measured, and the 2001 config's for the rest.
  */
 class ShopCyclesTest {
 

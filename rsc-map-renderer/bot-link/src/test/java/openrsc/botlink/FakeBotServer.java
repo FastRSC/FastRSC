@@ -70,7 +70,7 @@ final class FakeBotServer implements AutoCloseable {
         this(false);
     }
 
-    /** @param webSocket the links come as WebSockets with the bot subprotocol, on {@code /ws/1002} */
+    /** @param webSocket the links come as WebSockets with the bot subprotocol, on {@code /ws/kimchi-1} */
     FakeBotServer(boolean webSocket) throws IOException {
         this.webSocket = webSocket;
         server = new ServerSocket();
@@ -79,8 +79,8 @@ final class FakeBotServer implements AutoCloseable {
     }
 
     URI uri() {
-        return URI.create(
-                (webSocket ? "ws" : "tcp") + "://127.0.0.1:" + server.getLocalPort() + (webSocket ? "/ws/1002" : ""));
+        return URI.create((webSocket ? "ws" : "tcp") + "://127.0.0.1:" + server.getLocalPort()
+                + (webSocket ? "/ws/kimchi-1" : ""));
     }
 
     Conn next() throws InterruptedException {

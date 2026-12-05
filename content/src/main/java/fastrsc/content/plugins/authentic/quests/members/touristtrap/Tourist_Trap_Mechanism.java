@@ -906,9 +906,8 @@ public class Tourist_Trap_Mechanism implements RemoveObjTrigger, UseNpcTrigger, 
 			mes(script, "Some guards notice you and come over.");
 			Npc mercenary = ifnearvisnpc(script, player, NpcId.MERCENARY.id(), 15);
 			// a deliberate deviation (design §2, U187)
-			// Upstream waits three ticks, adds a mercenary only when one is near (`Tourist_Trap_Mechanism.java:894-899`)
-			// and throws on the null otherwise (`:900-901`). Here the one near comes, as on Jagex's, and one is added when
-			// none is; then Jagex's pacing: "Oi" in the notice's tick, the attack two ticks on, the search one after.
+			// The one near comes, as on Jagex's, and one is added when none is; then Jagex's pacing: "Oi" in the notice's
+			// tick, the attack two ticks on, the search one after.
 			if (mercenary == null) {
 				mercenary = addnpc(player.getWorld(), NpcId.MERCENARY.id(), player.getX(), player.getY(), 60000);
 				delay(script, 2);
@@ -921,9 +920,8 @@ public class Tourist_Trap_Mechanism implements RemoveObjTrigger, UseNpcTrigger, 
 			mercenary.startCombat(player);
 			delay(script, 1);
 			// a deliberate deviation (design §2, U188)
-			// Upstream's search here takes no key (`Tourist_Trap_Mechanism.java:902-904`); Jagex's searched a player holding a
-			// key and took them, and paced the scene from the search: the next line two ticks on, the beating three after it,
-			// the cell's line five after that.
+			// Jagex's searched a player holding a key and took them, and paced the scene from the search: the next line two
+			// ticks on, the beating three after it, the cell's line five after that.
 			TouristTrap.guardsSearch(script, player);
 			mes(script, "More guards rush to catch you.");
 			delay(script, 3);

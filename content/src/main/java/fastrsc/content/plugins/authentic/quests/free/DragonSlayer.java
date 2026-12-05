@@ -231,8 +231,7 @@ public class DragonSlayer implements QuestInterface, UseLocTrigger,
 					npcsay(script, player, n, "You will need this to get in");
 					npcsay(script, player, n,
 						"This is the key to the front entrance to the maze");
-					// The key and the menu with the line, a deliberate deviation (design §2, U216); upstream waits 3
-					// (DragonSlayer.java:234).
+					// The key and the menu with the line, a deliberate deviation (design §2, U216).
 					mes(script, "Oziach hands you a key");
 					give(player, ItemId.MAZE_KEY.id(), 1);
 				}

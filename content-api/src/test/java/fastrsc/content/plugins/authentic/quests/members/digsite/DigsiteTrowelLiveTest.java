@@ -14,10 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A trowel on the Digsite's training soil gives nothing on its "nothing" rolls, a deliberate deviation (design §2, U11):
- * upstream's {@code != -1 || != -2} is always true (DigsiteDigAreas.java:208), so it gives item -1 or -2 and throws
- * (Functions.java:545-546), two digs in seven. On a live Uranium world with its content and the test capability over
- * sockets, the throw logged; needs {@code -Dfastrsc.dataRoot}.
+ * A trowel on the Digsite's training soil gives nothing on its "nothing" rolls, a deliberate deviation (design §2, U11).
+ * On a live Uranium world with its content and the test capability over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class DigsiteTrowelLiveTest {
 

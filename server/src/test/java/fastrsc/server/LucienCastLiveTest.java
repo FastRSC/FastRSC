@@ -21,10 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A combat spell at Lucien Edge with Temple of Ikov unfinished and no Pendant of Armadyl worn is refused as Jagex's
  * server refuses it, a deliberate deviation (design §2, U175): his two lines three ticks apart, then "You decide you
  * don't want to attack Lucien really" three ticks on and "He is your friend" two after that, the caster busy until the
- * last; no rune spent, and the caster stays. Upstream's {@code mes} on the packet's handler, which has no plugin task
- * there, throws (SpellHandler.java:592-599, Functions.java:196-197, PluginTask.java:28-30), and the caster is asked to
- * leave once any fight ends (PayloadProcessorManager.java:166-168). On a live Uranium world over sockets; needs
- * {@code -Dfastrsc.dataRoot}.
+ * last; no rune spent, and the caster stays. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 @SuppressWarnings("try")
 class LucienCastLiveTest {

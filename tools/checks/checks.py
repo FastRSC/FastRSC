@@ -12,6 +12,10 @@
     checks.py args JSON GRADLE FETCH
         The decrypted `args` input, {"gradle": [...], "fetch": [...]}: its Gradle arguments to GRADLE and the paths in
         the tree to bring back to FETCH, each NUL-terminated.
+    checks.py place DIR TOP
+        The files a fetched run brought back (DIR/shard-<n>/fetched/), each into the checkout TOP at its path from the
+        shard whose copy is newest (`fetched`): a shard that did not build it sent the tree's old copy, which never
+        overwrites a built one. Prints each file and its shard.
     checks.py times DIR TREE PATHS
         Prints test-times.tsv from a fetched run: each test task's top-level classes (nested ones summed into them),
         their seconds, only the classes whose source file, in TREE's layout, PATHS lists (git ls-tree of main).
@@ -185,10 +189,52 @@ def args(path, gradle, fetch):
         f.write(''.join(x + '\0' for x in p))
 
 
+def fetched(run, top):
+    """Each fetched file's copy to put at its path: the newest of the shards' copies, by modification time.
+
+    Every shard sends each path asked for that is in its tree after its build, built there or not: a shard that skipped
+    the task sends the tree's own copy, as it was sent, older than any shard's build of it. Of copies equally new, one
+    that differs from the checkout's. Returns {path in the tree: the chosen copy}."""
+    best = {}
+    for shard in sorted(glob.glob(os.path.join(run, 'shard-*', 'fetched'))):
+        for d, _, files in os.walk(shard):
+            for n in files:
+                f = os.path.join(d, n)
+                rel = os.path.relpath(f, shard)
+                key = (os.stat(f).st_mtime_ns, _differs(f, os.path.join(top, rel)))
+                if rel not in best or key > best[rel][0]:
+                    best[rel] = (key, f)
+    return {rel: f for rel, (_, f) in best.items()}
+
+
+def _differs(a, b):
+    if not os.path.isfile(b) or os.path.getsize(a) != os.path.getsize(b):
+        return True
+    with open(a, 'rb') as x, open(b, 'rb') as y:
+        while True:
+            p, q = x.read(1 << 20), y.read(1 << 20)
+            if p != q:
+                return True
+            if not p:
+                return False
+
+
+def place(run, top):
+    import shutil
+    for rel, f in sorted(fetched(run, top).items()):
+        dst = os.path.join(top, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(f, dst)
+        print(f'fetched {rel} ({os.path.relpath(f, run).split(os.sep)[0]})')
+
+
 def main():
     a = sys.argv[1:]
     if a[:1] == ['args'] and len(a) == 4:
         args(a[1], a[2], a[3])
+        return
+    if a[:1] == ['place'] and len(a) == 3:
+        place(a[1], a[2])
         return
     if a[:1] == ['counts'] and len(a) == 2:
         counts(a[1])

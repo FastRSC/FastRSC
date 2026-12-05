@@ -390,16 +390,14 @@ public class Death implements OpBoundTrigger, TalkNpcTrigger, TakeObjTrigger, Us
 							npcsay(script, "I see. I'll return them to life soon. These things take time.");
 							npcsay(script, "There's no special power I used to kill them");
 							npcsay(script, "But un-killing them is a lot of paperwork");
-							// Kept as an Integer, a deliberate deviation (design §2, U155): upstream's store keeps a Long,
-							// which every getInt of the side quest throws on (Cache.java:74-76, :87-100).
+							// Kept as an Integer, a deliberate deviation (design §2, U155).
 							player.getCache().set("restore_friends_sidequest", 1);
 							mes(script, "@yel@Eak the Mouse: I'm sincerely looking forward to the return of my friends");
 						} else {
 							npcsay(script, "Sure. I put in the paperwork to undo my ... extraneous rodent genocide...");
 							npcsay(script, "and it's been some time since then, so it should have gone through by now.");
 							npcsay(script, "You might have to just go looking for them");
-							// Kept as an Integer, a deliberate deviation (design §2, U155): upstream's store keeps a Long,
-							// which every getInt of the side quest throws on (Cache.java:74-76, :87-100).
+							// Kept as an Integer, a deliberate deviation (design §2, U155).
 							player.getCache().set("restore_friends_sidequest", 2);
 						}
 						return;
@@ -410,8 +408,7 @@ public class Death implements OpBoundTrigger, TalkNpcTrigger, TakeObjTrigger, Us
 						} else {
 							npcsay(script, "Yes actually, it should have gone through by now.");
 							npcsay(script, "You might have to just go looking for them");
-							// Kept as an Integer, a deliberate deviation (design §2, U155): upstream's store keeps a Long,
-							// which every getInt of the side quest throws on (Cache.java:74-76, :87-100).
+							// Kept as an Integer, a deliberate deviation (design §2, U155).
 							player.getCache().set("restore_friends_sidequest", 2);
 						}
 				}

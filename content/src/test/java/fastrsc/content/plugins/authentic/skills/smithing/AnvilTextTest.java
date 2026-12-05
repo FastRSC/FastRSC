@@ -6,9 +6,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The anvil's "You hammer the metal and make ..." names what was made as Jagex's did, never its metal: 1,142 lines in
- * 28 recordings, bronze to runite (R-175a3b2c, R-6b682257, R-136ad9c4, R-ab1cc575), where upstream's is "a " or the
- * amount, then the item's whole name lowercased (Smithing.java:325-331), a deliberate deviation (design §2, U226).
- * The names are {@code ItemDefs.json}'s.
+ * 28 recordings, bronze to runite (R-175a3b2c, R-6b682257, R-136ad9c4, R-ab1cc575),
+ * a deliberate deviation (design §2, U226). The names are {@code ItemDefs.json}'s.
  */
 class AnvilTextTest {
 

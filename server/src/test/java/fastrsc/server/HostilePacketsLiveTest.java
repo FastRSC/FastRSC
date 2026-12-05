@@ -101,10 +101,8 @@ class HostilePacketsLiveTest {
     }
 
     /**
-     * An {@code Error} from a handler is contained as an exception is: {@code processed} calls the handler through
-     * {@code Method.invoke}, which hands an {@code Error} over as an {@code InvocationTargetException}, and its catch of
-     * {@code Exception} answers false (PayloadProcessorManager.java:165-168), so the player is asked to leave. Here the
-     * chat handler's read of the baby-mode threshold throws one, and the line is logged, a
+     * An {@code Error} from a handler is contained as an exception is: the player is asked to leave. Here the chat
+     * handler's read of the baby-mode threshold throws one, and the line is logged, a
      * deliberate deviation (design §2, U106).
      */
     @Test

@@ -19,9 +19,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * The type's square at spawns 2001 lacked. Upstream gives each spawn a box of its own (WorldPopulator.java:342-347) and
- * draws within 8 of where the NPC stands (Npc.java:1122-1133); a spawn of a type 2001 had under upstream's name, on no
- * 2001 spawn tile of its type, roams its start plus or minus its type's 2001 radius, drawn over the whole square, as the
+ * The type's square at spawns 2001 lacked: a spawn of a type 2001 had under the data's name, on no 2001 spawn tile of
+ * its type, roams its start plus or minus its type's 2001 radius, drawn over the whole square, as the
  * recordings show, a deliberate deviation (design §2, U247), but for the types the table says no to. The world's NPC
  * phase runs on a seeded Uranium world with no players. Needs {@code -Dfastrsc.dataRoot}.
  */

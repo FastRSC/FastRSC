@@ -126,8 +126,7 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 	}
 
 	/**
-	 * What prospecting finds the ore to be, a deliberate deviation (design §2, U225): Jagex's words, as the recordings show,
-	 * where upstream names the ore's item ("Silver", "gold", "Rocks"; Mining.java:180).
+	 * What prospecting finds the ore to be, a deliberate deviation (design §2, U225): Jagex's words, as the recordings show.
 	 */
 	static String prospected(int oreId, String name) {
 		switch (ItemId.getById(oreId)) {
@@ -151,7 +150,7 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 
 	/**
 	 * The line for a gem found while mining, a deliberate deviation (design §2, U224): "an emerald", as the recordings
-	 * show, where upstream's "a" + the name without "uncut" makes "a emerald" (Mining.java:244).
+	 * show.
 	 */
 	static String foundGem(String name) {
 		String found = name.toLowerCase().replaceAll("uncut", "");
@@ -231,14 +230,13 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 			return;
 		}
 		// Family Crest's gold rock gives no ore before Boot has told of it (stage 6), the pickaxe shown, and is mined from
-		// then on and once the quest is done, a deliberate deviation (design §2, U238), where upstream's test compares the
-		// rock's ore, 690, with the rock's id and never holds, so the rock gives perfect gold at any stage (Mining.java:193).
+		// then on and once the quest is done, a deliberate deviation (design §2, U238).
 		final int crestStage = player.getQuestStage(Quests.FAMILY_CREST);
 		if (player.click == 0 && (def == null || (def.getRespawnTime() < 1 && rock.getID() != 496) || (rock.getID() == FAMILY_CREST_GOLD_ROCK && crestStage >= 0 && crestStage < 6))) {
 			player.playSound("mine");
 			// An empty rock shows no pickaxe, a deliberate deviation (design §2, U236): the sound, the two lines and the
-			// wait are upstream's, which shows the pickaxe here too (Mining.java:195-196). A rock with a definition keeps
-			// it, as Jagex's Family Crest gold rock did before the quest let it be mined.
+			// wait are as they were. A rock with a definition keeps it, as Jagex's Family Crest gold rock did before the
+			// quest let it be mined.
 			if (def != null) {
 				int pickBubbleId = player.getClientLimitations().supportsTypedPickaxes ? ItemId.IRON_PICKAXE.id() : ItemId.BRONZE_PICKAXE.id();
 				thinkbubble(script, new Item(pickBubbleId)); // authentic to only show the original pickaxe sprite
@@ -286,8 +284,7 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 			}
 		}
 		// Jagex's gem table: drawn first on every swing, whatever the level, the ore's roll left undrawn on a hit, its
-		// nothing a slip that ends the batch, a deliberate deviation (design §2, U232), where upstream rolls 1 in 200
-		// only on a swing that got the ore and never slips (Mining.java:239-240).
+		// nothing a slip that ends the batch, a deliberate deviation (design §2, U232).
 		final int found;
 		try (Scope scope = Rng.scope(Streams.MINING_GEM, player)) {
 			Random gems = DataConversions.getRandom(script);
@@ -420,12 +417,12 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 
 	/**
 	 * The delay of the rock's respawn once it is emptied, in ms, a deliberate deviation (design §2, U235): on a world at
-	 * Jagex's tick, a rock whose time is upstream's own stays empty Jagex's ticks, counted from the tick its emptying shows
-	 * to the tick it shows again. The spawn is queued as an event of its own first (Functions.java:595, :533-535), a tick
-	 * more, so the delay is a tick less. Jagex's ticks are cut by the world's players at the emptying, in the form of Lost
+	 * Jagex's tick, a rock whose seconds are the data's stays empty Jagex's ticks, counted from the tick its emptying
+	 * shows to the tick it shows again. The spawn is queued as an event of its own first, a tick more, so the delay is
+	 * a tick less. Jagex's ticks are cut by the world's players at the emptying, in the form of Lost
 	 * City's ~scale_by_playercount (player_count.rs2): base × (N − players) / N rounded down, the players counted up to
 	 * N / 2, N the world's respawn_population (1,000, the recordings'; Lost City's is 4,000). Any other rock or world
-	 * keeps upstream's seconds (Mining.java:293).
+	 * keeps the data's seconds.
 	 * Either is then the world's rock_respawn_percent of itself, rounded down, Jagex's ticks at least one.
 	 */
 	static int emptyMs(Script script, int rockId, int seconds, int players) {
@@ -468,8 +465,7 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 	/**
 	 * The gem table, a deliberate deviation (design §2, U232): one U[0, 127], a diamond on 0 and 1, a ruby on 2 to 9, an
 	 * emerald on 10 to 25, a sapphire on 26 to 57 and {@link #SLIP} on 58 to 127, which the recordings' 24 sapphires, 8
-	 * rubies, 5 emeralds and 51 slips fit, where upstream's U[0, 100] gives 10, 20, 30 and 41 of 101 and no slip
-	 * (Mining.java:338-349).
+	 * rubies, 5 emeralds and 51 slips fit.
 	 */
 	static int jagexGem(Random gems) {
 		int rand = gems.nextInt(128);
@@ -520,7 +516,7 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 	 */
 	private boolean getOre(Script script, ObjectMiningDef def, int miningLevel, int axeId) {
 		// Jagex's chance for the ores the recordings cover, a deliberate deviation (design §2, U210); the others, and the
-		// custom batch with its pickaxe bonus, keep upstream's roll.
+		// custom batch with its pickaxe bonus, keep the ported roll.
 		int[] curve = config(script).BATCH_PROGRESSION ? null : jagexCurve(def.getOreId());
 		if (curve == null) {
 			return Formulae.calcGatheringSuccessfulLegacy(script, def.getReqLevel(), miningLevel, calcAxeBonus(script, axeId));

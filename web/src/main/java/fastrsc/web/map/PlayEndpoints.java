@@ -3,10 +3,8 @@ package fastrsc.web.map;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,9 +24,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * given {@code &character=<account name>} of a signed-in user's character, logged in as it with a login token the frame asks the
  * website for ({@code POST /api/play/token}); the website lets neither be loaded signed out ({@code
  * fastrsc.web.SignInGate}). {@code /play} redirects to the page. {@code GET /api/play} answers the
- * worlds as {@code [{"world", "name", "realm", "server"}]}, in the settings' order, {@code server} a WebSocket URL or a
- * path on the page's own origin; the client's files are at {@code /play/web/client/}. The frame takes a world's number
- * alone and connects only where the settings say, so no link points the client, and the password typed into it or the
+ * worlds that have a link as {@code [{"world", "name", "realm", "link"}]}, in the settings' order, {@code link} the URL of
+ * the link of the JVM serving the world ({@link WorldLinks}); the client's files are at {@code /play/web/client/}. The
+ * frame takes a world's number alone and connects only where the website says, so no link points the client, and the
  * token given it, anywhere else.
  */
 @RestController
@@ -39,10 +37,12 @@ public class PlayEndpoints {
 
     private final MapSettings settings;
     private final WorldHub hub;
+    private final WorldsEndpoint worlds;
 
-    public PlayEndpoints(MapSettings settings, WorldHub hub) {
+    public PlayEndpoints(MapSettings settings, WorldHub hub, WorldsEndpoint worlds) {
         this.settings = settings;
         this.hub = hub;
+        this.worlds = worlds;
     }
 
     @GetMapping({"/play", "/play/"})
@@ -85,22 +85,22 @@ public class PlayEndpoints {
         for (FeedWorld w : hub.worlds()) {
             byNumber.put(w.number(), w);
         }
-        Map<Integer, String> realms = new HashMap<>();
+        List<Map<String, Object>> out = new ArrayList<>();
         for (MapSettings.Realm r : settings.realms()) {
             for (MapSettings.FeedAddress a : r.worlds()) {
-                realms.put(a.world(), r.name());
+                String link = worlds.link(a.world());
+                if (link == null) {
+                    continue;
+                }
+                FeedWorld w = byNumber.get(a.world());
+                String name = w != null ? w.name() : null;
+                Map<String, Object> o = new LinkedHashMap<>();
+                o.put("world", a.world());
+                o.put("name", name != null ? name : String.valueOf(a.world()));
+                o.put("realm", r.name());
+                o.put("link", link);
+                out.add(o);
             }
-        }
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (Map.Entry<Integer, URI> e : play.servers().entrySet()) {
-            FeedWorld w = byNumber.get(e.getKey());
-            String name = w != null ? w.name() : null;
-            Map<String, Object> o = new LinkedHashMap<>();
-            o.put("world", e.getKey());
-            o.put("name", name != null ? name : String.valueOf(e.getKey()));
-            o.put("realm", realms.getOrDefault(e.getKey(), ""));
-            o.put("server", e.getValue().toString());
-            out.add(o);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(out);
     }

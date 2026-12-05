@@ -128,6 +128,13 @@ public interface WorldHost {
         return null;
     }
 
+    /**
+     * The name of the JVM's WebSocket endpoint that serves this world's links ({@code fastrsc_websocket_name}), published
+     * where the website's world list reads it, so clients find the link of the JVM serving each world. A world on its own
+     * publishes nothing.
+     */
+    default void linkEndpoint(String name) {}
+
     /** Lets go of what the host opened for the world, once the world has stopped and its store is closed. */
     default void close() {}
 

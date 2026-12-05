@@ -17,13 +17,11 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * When an idle NPC starts a walk. Upstream rolls a coin each time its own five-tick timer comes due (NpcBehavior.java:158-163),
- * so an NPC's walks start a multiple of five ticks apart whenever a walk is shorter than five. Jagex's NPCs start a walk on any
- * idle tick at one chance per tick, the same on every tick an NPC stands on a tile, with no five-tick structure, as the
- * recordings show, a deliberate deviation (design §2, U193).
- * Upstream rolls only once the path is done (NpcBehavior.java:158); Jagex's NPCs roll on through an idle walk, a walk the
- * roll starts replacing the one under way, so they change course in mid-walk at the idle chance, as the recordings show,
+ * When an idle NPC starts a walk. Jagex's NPCs start a walk on any idle tick at one chance per tick, the same on every
+ * tick an NPC stands on a tile, with no five-tick structure, as the recordings show,
  * a deliberate deviation (design §2, U193).
+ * Jagex's NPCs roll on through an idle walk, a walk the roll starts replacing the one under way, so they change course
+ * in mid-walk at the idle chance, as the recordings show, a deliberate deviation (design §2, U193).
  * The world's NPC phase runs on a seeded Uranium world with no players, so every NPC roams. Needs
  * {@code -Dfastrsc.dataRoot}.
  */

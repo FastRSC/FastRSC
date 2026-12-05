@@ -46,6 +46,7 @@ public final class LiveCheck {
         var raw = GameServer.confs(dataRoot, conf, overrides);
         fastrsc.world.config.ServerConfig config = ConfigParser.parse(raw, dataRoot, conf);
         Settings s = Settings.read(raw, config.game().gameTick(), hostedStore);
+        fastrsc.server.net.BotSettings.checkOverrides(overrides, s.botTransport());
         s.sleepwords().check(dataRoot, s.testCapability());
         if (s.testCapability()) {
             throw new Refused(world + ": a live world boots without test_capability; lockstep, the seed and clock injection, the"

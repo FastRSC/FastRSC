@@ -71,11 +71,12 @@ public final class Importer {
      * the realm conf's name rules ({@code char_name_can_contain_mod}, {@code char_name_can_equal_global}), how many
      * stacks a bank holds ({@code World.maxBankSize}, World.java:147), whether it keeps bank presets
      * ({@code want_bank_presets}), which items it defines and which of them stack, which a preset's bytes are read by, and
-     * whether it has an auction house ({@code spawn_auction_npcs}).
+     * whether it has an auction house ({@code spawn_auction_npcs}), and whether its worlds keep recovery questions and
+     * contact details ({@code account_recovery}).
      */
     public record Realm(List<String> skills, int[] startLevel, int[] startXp, IntUnaryOperator wieldPosition, boolean nameCanContainMod,
             boolean nameCanEqualGlobal, int maxBankSize, boolean bankPresets, IntPredicate itemDefined, IntPredicate stackable,
-            boolean auctionHouse) {}
+            boolean auctionHouse, boolean accountRecovery) {}
 
     private final Deployment deployment;
     private final Database db;
@@ -247,7 +248,7 @@ public final class Importer {
         } catch (UpstreamSchema.Unreadable e) {
             UpstreamAccount stub = new UpstreamAccount(id, "", "", "", "", 10, 0, 0, 0, 0, 0, 0, 0, 0, true, false, false, 0, 0, 0, 0, 0,
                     0, true, 0, "", 0, "", "0", "0", 0, 0, 0, 0, 0, Map.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-                    Map.of(), List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), Map.of());
+                    Map.of(), List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(), Map.of(), UpstreamAccount.Security.NONE);
             ImportPolicy.Candidate c = new ImportPolicy.Candidate(source.server(), id, "", source.exportedAt());
             return refuse(c, stub, source, new ImportPolicy.Sanctions("0", "0", 0), null, "read", e.getMessage());
         }
@@ -337,6 +338,12 @@ public final class Importer {
                 throw new Refused("name", rule);
             }
             Translated t = translate(a, name, realm, group, market, warnings);
+            boolean recovery = policy.accountRecovery().orElse(realm.accountRecovery());
+            if (!recovery && !a.security().isEmpty()) {
+                // The account keeps none of them, a deliberate deviation (design §2, D-security-details-unkept).
+                warnings.add("not carried, " + (policy.accountRecovery().isPresent() ? "import_account_recovery false"
+                        : "account_recovery off") + ": " + securityRows(a.security()));
+            }
             String r = realmName;
             ImportPolicy.MarketDecision md = market;
             List<Message> after = new ArrayList<>();
@@ -348,7 +355,7 @@ public final class Importer {
                     reported.addAll(warnings);
                     after.clear();
                     List<Message> news = new ArrayList<>();
-                    long[] w = write(conn, c, a, name, source, s, r, t, md, reported, news);
+                    long[] w = write(conn, c, a, name, source, s, r, t, md, recovery, reported, news);
                     // The account goes on the bus with its rows, so every running world's account index takes it at a tick
                     // boundary, as a registration's does (PgCharacterStore's account message); the auction house's rows
                     // carried with it, so every world of the realm holds them.
@@ -644,8 +651,8 @@ public final class Importer {
 
     /** The import's writes, in the caller's transaction: account id, character id, import id. */
     private long[] write(Connection c, ImportPolicy.Candidate cand, UpstreamAccount a, String name, Source source,
-            ImportPolicy.Sanctions s, String realm, Translated t, ImportPolicy.MarketDecision market, List<String> warnings,
-            List<Message> news) throws SQLException, Refused {
+            ImportPolicy.Sanctions s, String realm, Translated t, ImportPolicy.MarketDecision market, boolean recovery,
+            List<String> warnings, List<Message> news) throws SQLException, Refused {
         // Imports of one account wait for each other here, so the second reads the first's row once it commits.
         try (PreparedStatement p = c.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(lower(?) || '#' || ?, 0))")) {
             p.setString(1, cand.sourceServer());
@@ -695,6 +702,9 @@ public final class Importer {
         // Its character in every other realm, as an account made there is made with it.
         news.addAll(PgCharacterStore.newCharacters(c, account, keys));
         Map<String, List<Map<String, Object>>> leftovers = new LinkedHashMap<>(t.leftovers());
+        if (recovery) {
+            security(c, account, a.username(), a.security(), leftovers, warnings);
+        }
         if (market instanceof ImportPolicy.MarketDecision.Carry) {
             AuctionStore.Answer carried = carryMarket(c, realmId, a, character, accountName(c, account), leftovers, warnings);
             if (!carried.auctions().isEmpty() || !carried.claims().isEmpty()) {
@@ -728,6 +738,130 @@ public final class Importer {
             }
         }
         return new long[] {account, character, importId};
+    }
+
+    /**
+     * The account's recovery rows, the source player's alone, as the account is made for it: the recovery questions with
+     * the two passwords before the current one, and their pending change ({@code account_recovery}), the answers and the
+     * passwords as stored, hashed with the source's salt, which the account's user keeps; the contact details; the
+     * recovery attempts in their order, so the newest is the one {@code players.lastRecoveryTryId} names; and the security
+     * change rows in their order, as world 0's, the importer's, since no world of the deployment wrote them. A change of
+     * an event upstream does not write is kept aside.
+     */
+    private static void security(Connection c, long account, String sourceName, UpstreamAccount.Security s,
+            Map<String, List<Map<String, Object>>> leftovers, List<String> warnings) throws SQLException {
+        for (UpstreamAccount.Recovery r : java.util.Arrays.asList(s.recovery(), s.pendingRecovery())) {
+            if (r == null) {
+                continue;
+            }
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO account_recovery (account_id, pending, questions, answers, set_ws,"
+                    + " set_ip, previous_pass, earlier_pass) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                p.setLong(1, account);
+                p.setBoolean(2, r == s.pendingRecovery());
+                p.setArray(3, c.createArrayOf("text", r.questions().toArray()));
+                p.setArray(4, c.createArrayOf("text", r.answers().toArray()));
+                p.setLong(5, r.dateSet());
+                p.setString(6, r.ipSet());
+                // A password never set reads as none: no stored password matches it (Logins.checkPassword).
+                p.setString(7, r.previousPass() == null ? "" : r.previousPass());
+                p.setString(8, r.earlierPass() == null ? "" : r.earlierPass());
+                p.executeUpdate();
+            }
+        }
+        UpstreamAccount.ContactDetails d = s.contactDetails();
+        if (d != null) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO account_contact_details (account_id, full_name, zip_code, country,"
+                    + " email, modified_ws, ip) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
+                p.setLong(1, account);
+                p.setString(2, d.fullName());
+                p.setString(3, d.zipCode());
+                p.setString(4, d.country());
+                p.setString(5, d.email());
+                p.setLong(6, d.dateModified());
+                p.setString(7, d.ip());
+                p.executeUpdate();
+            }
+        }
+        for (UpstreamAccount.RecoveryAttempt at : s.attempts()) {
+            try (PreparedStatement p = c.prepareStatement(
+                    "INSERT INTO account_recovery_attempts (account_id, username, at_ws, ip) VALUES (?, ?, ?, ?)")) {
+                p.setLong(1, account);
+                p.setString(2, at.username());
+                p.setLong(3, at.time());
+                p.setString(4, at.ip());
+                p.executeUpdate();
+            }
+        }
+        int rewritten = 0;
+        List<Map<String, Object>> unknown = new ArrayList<>();
+        for (UpstreamAccount.SecurityChange ch : s.changes()) {
+            if (!List.of(CharacterStore.SecurityChange.PASSWORD, CharacterStore.SecurityChange.RECOVERY,
+                    CharacterStore.SecurityChange.CONTACT).contains(ch.event())) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("eventAlias", ch.event());
+                row.put("date", ch.date());
+                row.put("ip", ch.ip());
+                row.put("message", ch.message());
+                unknown.add(row);
+                continue;
+            }
+            String message = securityMessage(ch.event(), ch.message(), sourceName);
+            if (!message.equals(ch.message())) {
+                rewritten++;
+            }
+            try (PreparedStatement p = c.prepareStatement(
+                    "INSERT INTO account_security_changes (account_id, world, event, at_ws, ip, message) VALUES (?, 0, ?, ?, ?, ?)")) {
+                p.setLong(1, account);
+                p.setString(2, ch.event());
+                p.setLong(3, ch.date());
+                p.setString(4, ch.ip());
+                p.setString(5, message);
+                p.executeUpdate();
+            }
+        }
+        if (rewritten > 0) {
+            warnings.add("security changes: " + rewritten + " messages carried without the hashes they held (U113)");
+        }
+        if (!unknown.isEmpty()) {
+            leftovers.put("player_security_changes", unknown);
+            warnings.add("security changes of an event upstream does not write kept aside: " + unknown.size());
+        }
+    }
+
+    /**
+     * A security change's message as the account keeps it: a password change's is "Password changed", one by recovery
+     * "(@Recovery) Password changed", and a recovery questions set that lists its questions and their answers' hashes names
+     * the account ({@code sourceName}) instead; any other is kept as it stands. A deliberate deviation (design §2, U113).
+     */
+    static String securityMessage(String event, String message, String sourceName) {
+        if (event.equals(CharacterStore.SecurityChange.PASSWORD)) {
+            return message.startsWith("(@Recovery)") ? "(@Recovery) Password changed" : "Password changed";
+        }
+        if (event.equals(CharacterStore.SecurityChange.RECOVERY) && message.startsWith("Added questions/answers {(")) {
+            return "Added questions/answers {" + sourceName + "}";
+        }
+        return message;
+    }
+
+    /** What {@code s} holds, for the report: "recovery questions, their pending change, contact details, 2 recovery attempts, ...". */
+    private static String securityRows(UpstreamAccount.Security s) {
+        List<String> out = new ArrayList<>();
+        if (s.recovery() != null) {
+            out.add("recovery questions");
+        }
+        if (s.pendingRecovery() != null) {
+            out.add("a pending change of them");
+        }
+        if (s.contactDetails() != null) {
+            out.add("contact details");
+        }
+        if (!s.attempts().isEmpty()) {
+            out.add(s.attempts().size() + " recovery attempts");
+        }
+        if (!s.changes().isEmpty()) {
+            out.add(s.changes().size() + " security changes");
+        }
+        return String.join(", ", out);
     }
 
     /**

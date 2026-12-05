@@ -108,6 +108,11 @@ public final class DeploymentHost implements WorldHost {
     }
 
     @Override
+    public void linkEndpoint(String name) {
+        node.deployment().link(node.number(), node.instance(), name);
+    }
+
+    @Override
     public boolean fenced() {
         return node.fenced();
     }

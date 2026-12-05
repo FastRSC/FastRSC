@@ -217,7 +217,6 @@ public final class Generator implements fastrsc.server.protocol.Generator {
                 }
             }
             // A deliberate deviation (design §2, U46), catalogue P7 as 235's: the ticks left, falling by exactly ten a send.
-            // Upstream converts the truncated whole seconds (Payload203Generator.java:160-163), which drift.
             case Outbound.SystemUpdate u -> o.writeShort(u.ticksLeft());
             default -> throw new fastrsc.server.Unreachable(p.getClass().getSimpleName() + " for a " + revision + " client:"
                     + " every payload the family has an opcode for is written above, and send drops the rest before write");

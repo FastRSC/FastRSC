@@ -11,12 +11,11 @@ import java.util.Map;
 
 /**
  * Jagex's roaming square: in its build-110 data each NPC type has one wander radius, and a spawn roams its own tile plus or
- * minus it on both axes. Upstream gives each spawn a box of its own, most of them five or ten tiles a side of the start
- * ({@code conf/server/defs/locs/NpcLocs.json}). A world spawn that starts on the tile of a 2001 spawn of its type roams
- * Jagex's square, as the recordings show, a deliberate deviation (design §2, U241).
- * A spawn 2001 did not have, of a type 2001 had under upstream's name, roams its own start plus or minus its type's
- * radius ({@code npc-wander-type-2001.tsv}), as the recordings show but for the types the table says no to,
- * a deliberate deviation (design §2, U247).
+ * minus it on both axes. A world spawn that starts on the tile of a 2001 spawn of its type roams Jagex's square, as the
+ * recordings show, a deliberate deviation (design §2, U241).
+ * A spawn 2001 did not have, of a type 2001 had by the name {@code NpcLocs.json} gives it, roams its own start plus or
+ * minus its type's radius ({@code npc-wander-type-2001.tsv}), as the recordings show but for the types the table says
+ * no to, a deliberate deviation (design §2, U247).
  * A spawn of a type 2001 lacked, whose NPCs keep a hard-edged range in the recordings, roams its own start plus or minus
  * the radius that range fits ({@code npc-wander-type-fit.tsv}), a deliberate deviation (design §2, U250).
  */

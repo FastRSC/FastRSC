@@ -301,8 +301,7 @@ public final class Packets {
             // PayloadProcessorManager.processed catches what the handler throws and answers false, so the player is asked to
             // leave once any fight ends, "Malformed packet!", and the packets behind it are handled; an Error too, which
             // Method.invoke hands over as an InvocationTargetException (PayloadProcessorManager.java:165-168,
-            // Player.java:2515-2525). The line is logged, a
-            // deliberate deviation (design §2, U106): upstream's catch logs nothing.
+            // Player.java:2515-2525). The line is logged, a deliberate deviation (design §2, U106).
             world.log("Unable to process incoming packets for player with username: " + p.username + ": " + e + " at "
                     + java.util.Arrays.stream(e.getStackTrace()).limit(6).map(String::valueOf)
                             .collect(java.util.stream.Collectors.joining(" < ")));
@@ -401,8 +400,8 @@ public final class Packets {
     /**
      * {@code KnownPlayersHandler.process} (KnownPlayersHandler.java:10-16): each entry's server index, which the known-player
      * bit tests (Player.java:4096-4103), into an array of 500 (Player.java:158), and no more than it holds. Two
-     * deliberate deviations (design §2, U55, U86): upstream stores the entry's appearance id where the index is tested
-     * (KnownPlayersHandler.java:13), and a list of more than 500 overruns its array and logs the sender out.
+     * deliberate deviations (design §2, U55, U86): the entry's server index is the one tested, and a list of more than
+     * 500 is read no further than the array holds.
      */
     static void knownPlayers(Player p, Inbound.KnownPlayers k) {
         if (p.knownPlayerPids == null) {
@@ -930,9 +929,8 @@ public final class Packets {
     /**
      * {@code GameSettingHandler} (handlers/GameSettingHandler.java): from index 4 a cache setting and
      * nothing sent; below it one of the three game settings, then all the settings sent. A custom client
-     * past 235 sets the index itself, and 3, past the three, is refused as one past 99 is (:15-18). Upstream
-     * stores it past its array (GameSettingHandler.java:117, PlayerSettings.java:108) and the packet fails,
-     * which asks the player to leave (Player.java:2520-2523); a deliberate deviation (design §2, U104).
+     * past 235 sets the index itself, and 3, past the three, is refused as one past 99 is (:15-18);
+     * a deliberate deviation (design §2, U104).
      */
     private void gameSetting(Player p, Inbound.GameSetting g) {
         int idx = g.index();

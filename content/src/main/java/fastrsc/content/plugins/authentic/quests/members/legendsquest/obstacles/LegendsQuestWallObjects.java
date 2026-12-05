@@ -205,8 +205,7 @@ public class LegendsQuestWallObjects implements OpBoundTrigger, UseBoundTrigger 
 								} else if (leave == 1) {
 									Npc ungadulu = ifnearvisnpc(script, player, NpcId.UNGADULU.id(), 8);
 									if (ungadulu == null) {
-										// The NPC spawned is the one talked to, a deliberate deviation (design §2, U132):
-										// upstream drops it and hands the dialogue null (:204-208).
+										// The NPC spawned is the one talked to, a deliberate deviation (design §2, U132).
 										ungadulu = addnpc(player.getWorld(), NpcId.UNGADULU.id(), 453, 3707, 60000 * 5);
 									}
 									LegendsQuestUngadulu.ungaduluWallDialogue(script, player, ungadulu, -1);

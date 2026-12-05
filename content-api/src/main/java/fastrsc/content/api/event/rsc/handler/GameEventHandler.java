@@ -33,9 +33,8 @@ public class GameEventHandler {
 
     /**
      * GameEventHandler.java:142-241 ({@code ::serverstats}): the tick's figures, then the events by name, the most
-     * first, at most 15 in game. Upstream clears its counts at every cleanup right after it counts them (:73-82), so a
-     * command, which runs between two cleanups, always lists none and counts 0 events; fastrsc counts the store's events
-     * as that cleanup does, a deliberate deviation (design §2, U93, U115). The last tick's time is the engine's own; the phases
+     * first, at most 15 in game. fastrsc counts the store's events as a cleanup does, so a command lists them,
+     * a deliberate deviation (design §2, U93, U115). The last tick's time is the engine's own; the phases
      * and events it does not time read 0, as do the packet times. Memory is read after a {@code System.gc()}, as
      * upstream's is.
      */

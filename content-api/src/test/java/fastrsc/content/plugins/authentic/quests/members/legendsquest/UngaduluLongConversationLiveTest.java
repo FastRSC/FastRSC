@@ -19,12 +19,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * One conversation with Ungadulu answered 10,000 times goes on, a deliberate deviation (design §2, U42): upstream's
- * dialogue calls itself on every answer (LegendsQuestUngadulu.java:504, :551, :606), so its plugin thread overflows its
- * stack after about 4,000 answers and the conversation ends. On a live Uranium world with its content, the conversation
- * opened and closed over a socket. The 10,000 answers are given on the game thread, as the reply's handler records one
- * (MenuReplyHandler.java:11-30), and the dialogue's waits are run out by the player's event pass alone, since a tick
- * each would take the world some 170,000 ticks. Needs {@code -Dfastrsc.dataRoot}.
+ * One conversation with Ungadulu answered 10,000 times goes on, a deliberate deviation (design §2, U42). On a live
+ * Uranium world with its content, the conversation opened and closed over a socket. The 10,000 answers are given on the
+ * game thread, as the reply's handler records one (MenuReplyHandler.java:11-30), and the dialogue's waits are run out by
+ * the player's event pass alone, since a tick each would take the world some 170,000 ticks. Needs
+ * {@code -Dfastrsc.dataRoot}.
  */
 class UngaduluLongConversationLiveTest {
 

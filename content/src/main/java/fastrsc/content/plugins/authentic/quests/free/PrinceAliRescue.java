@@ -49,8 +49,7 @@ public class PrinceAliRescue implements QuestInterface, OpBoundTrigger,
 
 	@Override
 	public void handleReward(Script script, final Player player) {
-		// The coins, their line and the completion in one tick, a deliberate deviation (design §2, U216); upstream
-		// waits 3 between the line and the coins (PrinceAliRescue.java:53, :58).
+		// The coins, their line and the completion in one tick, a deliberate deviation (design §2, U216).
 		if (player.getCache().hasKey("pre_paid")) {
 			give(player, ItemId.COINS.id(), 620);
 			mes(script, "The chancellor pays you 620 coins");
@@ -297,13 +296,11 @@ public class PrinceAliRescue implements QuestInterface, OpBoundTrigger,
 				} else if (player.getCarriedItems().getInventory().countId(ItemId.BEER.id()) >= 3) {
 					npcsay(script, player, n,
 						"Ah, that would be lovely, just one now, just to wet my throat");
-					// "must", as the recordings show, where upstream's line says "might" (PrinceAliRescue.java:300),
-					// a deliberate deviation (design §2, U223).
+					// "must", as the recordings show, a deliberate deviation (design §2, U223).
 					say(script, player, n,
 						"Of course, it must be tough being here without a drink");
 					// Each hand-over's beers taken with its lines and Joe's answer in the same tick,
-					// a deliberate deviation (design §2, U216); upstream waits 3 after each hand-over's line
-					// (PrinceAliRescue.java:302, :310, :315). The beers may be gone by the end of the talk, the one
+					// a deliberate deviation (design §2, U216). The beers may be gone by the end of the talk, the one
 					// given first coming back, a deliberate deviation (design §2, U182).
 					if (player.getCarriedItems().remove(new Item(ItemId.BEER.id())) == -1) return; //takes 2 more after dialogue
 					mes(script, "You hand a beer to the guard, he drinks it in seconds");
@@ -618,8 +615,7 @@ public class PrinceAliRescue implements QuestInterface, OpBoundTrigger,
 						say(script, player, n, "Could I touch the key a moment please");
 						npcsay(script, player, n, "Only for a moment then");
 						// Both lines, the clay, the print and the thanks in one tick,
-						// a deliberate deviation (design §2, U216); upstream waits 3 after each line
-						// (PrinceAliRescue.java:612, :614).
+						// a deliberate deviation (design §2, U216).
 						mes(script, "You put a piece of your soft clay in your hand");
 						mes(script, "As you touch the key, you take an imprint of it");
 						// The soft clay may be gone by the end of the touch, a deliberate deviation (design §2, U179).
@@ -758,14 +754,12 @@ public class PrinceAliRescue implements QuestInterface, OpBoundTrigger,
 						return;
 					}
 					// With the whole escape kit Leela goes on from the key to the kit in the key's tick,
-					// a deliberate deviation (design §2, U217); upstream ends the talk at the key
-					// (PrinceAliRescue.java:756). Without it the talk ends there, as upstream's.
+					// a deliberate deviation (design §2, U217). Without it the talk ends at the key.
 					boolean keyGiven = false;
 					if ((player.getCache().hasKey("key_sent")) && !player.getCarriedItems().hasCatalogID(ItemId.BRONZE_KEY.id(), Optional.of(false))) {
 						npcsay(script, player, n,
 							"My father sent this key for you, be careful not to lose it");
-						// The key with the line, a deliberate deviation (design §2, U216); upstream waits 3
-						// (PrinceAliRescue.java:753).
+						// The key with the line, a deliberate deviation (design §2, U216).
 						mes(script, "Leela gives you a copy of the key to the princes door");
 						give(player, ItemId.BRONZE_KEY.id(), 1);
 						player.getCache().remove("key_sent");
@@ -1282,8 +1276,7 @@ public class PrinceAliRescue implements QuestInterface, OpBoundTrigger,
 				var _ = player.getCarriedItems().remove(new Item(ItemId.PASTE.id()));
 				var _ = player.getCarriedItems().remove(new Item(ItemId.BRONZE_KEY.id()));
 				// The prince's line with the hand-over, and the escape's three lines in one tick,
-				// a deliberate deviation (design §2, U216); upstream waits 3 after the hand-over and 2 between those
-				// lines (PrinceAliRescue.java:1258, :1265, :1268).
+				// a deliberate deviation (design §2, U216).
 				mes(script, "You hand the disguise and the key to the prince");
 				final Npc ladyAli = changenpc(n, NpcId.PRINCE_ALI_DISGUISE.id(), false);
 				npcsay(script, player, ladyAli, "Thankyou my friend, I must leave you now",

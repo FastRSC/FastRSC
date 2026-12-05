@@ -137,15 +137,13 @@ final class CombatScripts {
         int prayer = p.level[PRAYER];
         // a deliberate deviation (design §2, U228): Jagex's drains, as the recordings show: Elvarg's at a player behind
         // the anti-dragon breath shield takes 80% of the prayer, rounded down, at any level, and the King Black Dragon's
-        // 96%, each sent even when nothing is taken; upstream leaves Elvarg's 2 below 30 and sends
-        // neither at 1 or less (ElvargPrayerDrain.java:25-40, KingBlackDragonPrayerDrain.java:25-31).
+        // 96%, each sent even when nothing is taken.
         if (elvarg && c.gearEquipped(p, ANTI_DRAGON_BREATH_SHIELD)) {
             DragonBreath.lower(c, p, PRAYER, 80);
         } else if (!elvarg) {
             DragonBreath.lower(c, p, PRAYER, 96);
             // a deliberate deviation (design §2, U228): at a player who opened on it without the shield, the breath's half
-            // of the ranged level, sent after the prayer as Jagex's were; upstream's breath takes the ranged levels by a
-            // share of their maximum, before the drain (DragonFireBreath.java:100-103).
+            // of the ranged level, sent after the prayer as Jagex's were.
             if (DragonBreath.halvesTheRangedLevel(c, attacker, p)) {
                 DragonBreath.lower(c, p, Combat.RANGED, 50);
             }

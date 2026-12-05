@@ -27,11 +27,9 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Ana's cart driver, angered, calls the guards, and on a draw of 0 the player is searched, attacked and put in the cell
  * (Tourist_Trap_Mechanism.java:889-909): the mercenary within 15 tiles is the one that speaks and attacks, and with none
- * near one is added at the player, at Jagex's pacing (R-ded04e82). A deliberate deviation (design §2, U187). Upstream's
- * test is inverted (:896): it adds a mercenary only when one is near, and with none near it throws on the null
- * (:900-901), so the player stays free.
- * The search takes each key held on a draw of its own, the cell door key on 1 in 6 and the main gate key on 1 in 4;
- * upstream's search here takes none (:902-904). A deliberate deviation (design §2, U188).
+ * near one is added at the player, at Jagex's pacing (R-ded04e82). A deliberate deviation (design §2, U187).
+ * The search takes each key held on a draw of its own, the cell door key on 1 in 6 and the main gate key on 1 in 4:
+ * a deliberate deviation (design §2, U188).
  * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class CartDriverGuardsLiveTest {

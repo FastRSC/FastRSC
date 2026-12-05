@@ -52,8 +52,7 @@ public class CommunityInstructor implements TalkNpcTrigger {
 
 		ArrayList<String> options = createMultiMenu(script, HOW_TO_COMMUNICATE);
 		int menu = multi(script, player, n, options.toArray(new String[0]));
-		// A deliberate deviation (design §2, U12): upstream looks an unanswered menu's -1 up and throws
-		// (CommunityInstructor.java:55); the dialogue ends there as the throw ended it.
+		// A deliberate deviation (design §2, U12): an unanswered menu ends the dialogue.
 		if (menu == -1) {
 			return;
 		}
@@ -81,8 +80,7 @@ public class CommunityInstructor implements TalkNpcTrigger {
 
 		ArrayList<String> options = createMultiMenu(script, ARE_THERE_RULES);
 		int menu = multi(script, player, n, options.toArray(new String[0]));
-		// A deliberate deviation (design §2, U12): upstream looks an unanswered menu's -1 up and throws
-		// (CommunityInstructor.java:79); the dialogue ends there as the throw ended it.
+		// A deliberate deviation (design §2, U12): an unanswered menu ends the dialogue.
 		if (menu == -1) {
 			return;
 		}
@@ -139,8 +137,7 @@ public class CommunityInstructor implements TalkNpcTrigger {
 
 		ArrayList<String> options = createMultiMenu(script, GLOBAL_CHAT);
 		int menu = multi(script, player, npc, options.toArray(new String[0]));
-		// A deliberate deviation (design §2, U12): upstream looks an unanswered menu's -1 up and throws
-		// (CommunityInstructor.java:132); the dialogue ends there as the throw ended it.
+		// A deliberate deviation (design §2, U12): an unanswered menu ends the dialogue.
 		if (menu == -1) {
 			return;
 		}

@@ -544,10 +544,9 @@ public class TempleOfIkov implements QuestInterface, TalkNpcTrigger,
 			return true;
 		}
 		if (i.getID() == ItemId.STAFF_OF_ARMADYL.id()) {
-			// A player at stage 2 or done is refused with no guardian near too, a deliberate deviation (design §2, U152)
-			// past upstream's intended code, which refuses only beside a guardian: Jagex's server answered "I shouldn't
-			// steal this" to each of 12 takes of a staff dropped in Lucien's house, no guardian in view (the rscplus
-			// archives). The take's own stage check (:570-573) sends the line.
+			// A player at stage 2 or done is refused with no guardian near too, a deliberate deviation (design §2, U152):
+			// Jagex's server answered "I shouldn't steal this" to each of 12 takes of a staff dropped in Lucien's house,
+			// no guardian in view (the rscplus archives). The take's own stage check (:570-573) sends the line.
 			if (player.getQuestStage(this) == 2 || player.getQuestStage(this) == -1 || player.getQuestStage(this) == -2) {
 				return true;
 			}
@@ -561,9 +560,8 @@ public class TempleOfIkov implements QuestInterface, TalkNpcTrigger,
 	}
 
 	/**
-	 * {@code ifnearvisnpc(player, 5, guardians)} without its script context, a deliberate deviation (design §2, U152):
-	 * a block runs on the game thread, where upstream's first line, the context read, throws (Functions.java:630,
-	 * PluginHandler.java:209), the throw counts as not blocking (:214-216), and the staff is taken as any ground item.
+	 * {@code ifnearvisnpc(player, 5, guardians)} without its script context, so that a block, which runs on the game
+	 * thread, can make it: a deliberate deviation (design §2, U152).
 	 * The lookup is that method's (Functions.java:632-642), a guardian in view, not busy, within four tiles, the last one
 	 * found; the script's interacting NPC it sets (:644-646) is the take's own lookup's to set.
 	 */

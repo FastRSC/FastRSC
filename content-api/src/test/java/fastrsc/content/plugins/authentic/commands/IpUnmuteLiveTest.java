@@ -10,10 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * {@code ::ipmute <ip> 0} lifts the mutes of the players on that IP alone, a deliberate deviation (design §2, U109):
- * upstream lifts the mute of every player of the world (SuperModerator.java:666-668). Every client here connects from
- * 127.0.0.1, so one player's address is set on the game thread. On a live Uranium world with its content over sockets;
- * needs {@code -Dfastrsc.dataRoot}.
+ * {@code ::ipmute <ip> 0} lifts the mutes of the players on that IP alone, a deliberate deviation (design §2, U109).
+ * Every client here connects from 127.0.0.1, so one player's address is set on the game thread. On a live Uranium world
+ * with its content over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class IpUnmuteLiveTest {
 

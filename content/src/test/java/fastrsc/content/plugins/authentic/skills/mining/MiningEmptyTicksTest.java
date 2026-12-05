@@ -8,12 +8,12 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The ticks a rock stays empty on a world at Jagex's tick, as the recordings show,
- * a deliberate deviation (design §2, U235): Jagex's for each rock whose ObjectMining.xml time is upstream's own, where
- * upstream's seconds are 8 ticks for copper and 41 for coal (Mining.java:293); a time a world's data changed keeps it.
+ * a deliberate deviation (design §2, U235): Jagex's for each rock whose ObjectMining.xml time is the shipped one; a
+ * time a world's data changed keeps it.
  */
 class MiningEmptyTicksTest {
 
-    /** Each rock of upstream's ObjectMining.xml, its id and seconds, and Jagex's ticks for it; -1 keeps upstream's. */
+    /** Each rock of ObjectMining.xml, its id and seconds, and Jagex's ticks for it; -1 keeps the data's. */
     @Test
     void everyRockOfUpstreamsDataHasJagexsTicks() {
         int[][] rocks = {{100, 4, 10}, {101, 4, 10}, {104, 4, 10}, {105, 4, 10}, {102, 7, 20}, {103, 7, 20}, {110, 25, 100},

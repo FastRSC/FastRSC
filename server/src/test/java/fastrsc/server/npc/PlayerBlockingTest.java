@@ -10,10 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * With {@code player_blocking} 2 a walker is not blocked by itself, a deliberate deviation (design §2, U74): the step tests the
- * walker's own tile too (PathValidation.java:625-635), and upstream's {@code Region.getPlayer(x, y, observer, false)}
- * filters no one out as self (Region.java:228-235), so the walker could never step. Another player still blocks. Runs only
- * with {@code -Dfastrsc.dataRoot}.
+ * With {@code player_blocking} 2 a walker is not blocked by itself, a deliberate deviation (design §2, U74). Another
+ * player still blocks. Runs only with {@code -Dfastrsc.dataRoot}.
  */
 class PlayerBlockingTest {
 

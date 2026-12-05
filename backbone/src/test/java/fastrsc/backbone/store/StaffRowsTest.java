@@ -106,10 +106,9 @@ class StaffRowsTest {
     }
 
     /**
-     * A plugin's removal names an item it loaded; upstream's statements are keyed by the item's id and touch no other item
-     * (MySqlQueries.java:109, :112-113, :118). Between the load and the removal the player logs in and out with another
-     * item in that slot: that item stays, and the stack now in the loaded bank slot keeps its amount, as
-     * a deliberate deviation (design §2, U177) keeps them.
+     * A plugin's removal names an item it loaded and touches no other item. Between the load and the removal the player
+     * logs in and out with another item in that slot: that item stays, and the stack now in the loaded bank slot keeps its
+     * amount, as a deliberate deviation (design §2, U177) keeps them.
      */
     @Test
     void a_removal_of_a_loaded_item_takes_nothing_else_from_its_slot() {

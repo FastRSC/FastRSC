@@ -20,8 +20,8 @@ import java.util.List;
  *       throws.
  *   <li>LOGIN and REGISTER_ACCOUNT have no case and parse to null.
  *   <li>Chat is plain text to a newline; a line starting with "/" or "::" is a command (:246-263). A private message is
- *       a name hash, a length byte and that many characters (:264-275). Upstream reads the length signed, so a message
- *       of 128 characters or more reads as none (:272-273); fastrsc reads it unsigned, a deliberate deviation (design §2, U50).
+ *       a name hash, a length byte and that many characters (:264-275); the length is read unsigned, a
+ *       deliberate deviation (design §2, U50).
  *   <li>A spell is its book and its index there ({@link Inbound.Spell#RETRO}); a shop packet the price; a trade offer's
  *       amounts are unsigned shorts; the appearance carries a class and a PK mode, the privacy settings the hidden
  *       status and a byte the parser skips, a password change only the new password.

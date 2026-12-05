@@ -176,7 +176,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * SEND_UPDATE_PLAYERS_RETRO with the appearances, when there is one (:697-699, :1041-1043), then SEND_UPDATE_PLAYERS
      * with every other update, counted, when there is one (:694-696, :1038-1040); a muted line a non-staff viewer is never
      * sent is counted all the same (:799). The appearances' packet goes first, as every authentic client is sent its
-     * appearances first, a deliberate deviation (design §2, U103): upstream sends it after the others. Each packet stays
+     * appearances first, a deliberate deviation (design §2, U103). Each packet stays
      * within the client's buffer, the appearances past it waiting, a deliberate deviation (design §2, U101).
      */
     @Override

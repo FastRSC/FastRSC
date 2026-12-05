@@ -138,8 +138,7 @@ class AuthenticRegistrationTest {
     }
 
     /**
-     * From 178 to 203 upstream's handler takes no branch and answers nothing (LoginPacketHandler.java:622, :672); here the
-     * registration is refused under either key, 00, UNSUCCESSFUL and the close, a
+     * From 178 to 203 the registration is refused under either key, 00, UNSUCCESSFUL and the close, a
      * deliberate deviation (design §2, U65).
      */
     @Test

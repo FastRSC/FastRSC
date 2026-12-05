@@ -270,9 +270,9 @@ class HomePageBrowserTest {
                 + " var c = document.createElement('canvas'); c.width = 512; c.height = 346;"
                 + " c.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;display:block';"
                 + " document.body.appendChild(c); }\n");
-        Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n");
-        f = new WebFixture(dir, "map.play_client = client", "map.play_addresses = web.txt");
+        f = new WebFixture(dir, "map.play_client = client", "map.link_origin = wss://game.example.org");
         f.start();
+        f.linked(1, "radium", "radium-1");
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);
@@ -315,6 +315,8 @@ class HomePageBrowserTest {
         browser.navigate(site + "/play/web?world=1");
         browser.waitFor("location.pathname === '/worlds/radium' && document.querySelector('a.pl-big.primary') != null");
         realmBooted();
+        // A boot registers the world afresh, its link cleared until its JVM's endpoint publishes it again.
+        f.linked(1, "radium", "radium-1");
         browser.navigate(site + "/play/web?world=1");
         browser.waitFor("location.pathname === '/play/web' && document.querySelector('iframe') != null"
                 + " && document.querySelector('iframe').contentDocument?.querySelector('canvas') != null");
@@ -531,12 +533,12 @@ class HomePageBrowserTest {
     void signedOutPlayInBrowserSignsInMakesTheFirstCharacterThenOpensTheClientAsIt() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
-        Files.writeString(dir.resolve("web.txt"), "1 wss://game.example.org:43492/\n");
         java.util.List<String> settings = new java.util.ArrayList<>();
-        settings.addAll(java.util.List.of("map.play_client = client", "map.play_addresses = web.txt"));
+        settings.addAll(java.util.List.of("map.play_client = client", "map.link_origin = wss://game.example.org"));
         f = new WebFixture(dir, settings.toArray(String[]::new));
         f.start();
         realmBooted();
+        f.linked(1, "radium", "radium-1");
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1440, 900, false);

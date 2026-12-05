@@ -967,7 +967,7 @@ public final class PlayerModerator implements CommandTrigger {
 	private void setRobes(Script script, Player player, String[] args) {
 		if (args.length == 0) {
 			mes(script, "Usage: @mag@::setRobes [colour description] (username)");
-			// A deliberate deviation (design §2, U80): upstream goes on to read args[0] and throws.
+			// A deliberate deviation (design §2, U80): the usage alone.
 			return;
 		}
 
@@ -1098,7 +1098,7 @@ public final class PlayerModerator implements CommandTrigger {
 	private void becomeNpc(Script script, Player player, String[] args) {
 		if (args.length == 0) {
 			mes(script, "Usage: @mag@::becomeNpc [npc name] (position) (username)");
-			// A deliberate deviation (design §2, U80): upstream goes on to read args[0] and throws.
+			// A deliberate deviation (design §2, U80): the usage alone.
 			return;
 		}
 		String npcName = args[0].trim().toLowerCase();
@@ -1349,8 +1349,7 @@ public final class PlayerModerator implements CommandTrigger {
 					if (id > player.getClientLimitations().maxNpcId) {
 						player.message("Your client might not support this NPC.");
 					}
-					// A deliberate deviation (design §2, U78): the definition alone. Upstream makes an NPC for it, which stays
-					// in the region at (0, 0) with its stat restoration for good (PlayerModerator.java:1202, Npc.java:137).
+					// A deliberate deviation (design §2, U78): the definition alone; no NPC is made for it.
 					NPCDef theNpc = player.getWorld().getServer().getEntityHandler().getNpcDef(id);
 					player.message("Transforming into " + theNpc.getName());
 					restoreHumanity(script, affectedPlayer);

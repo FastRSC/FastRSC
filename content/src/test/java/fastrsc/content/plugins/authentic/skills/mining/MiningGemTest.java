@@ -11,9 +11,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The gem table a mining swing draws, as the recordings show, a deliberate deviation (design §2, U232): reached on every
  * swing at 1 in 256, 4 in 256 with the charged dragonstone amulet, and split 2, 8, 16 and 32 of 128 for the diamond,
- * ruby, emerald and sapphire, the other 70 a slip, where upstream draws 1 in 200 (2 with the amulet) only on a swing that
- * got the ore, splits 10, 20, 30 and 41 of 101 and never slips (Mining.java:239-240, :338-349). On a fixed seed, each
- * bound about seven standard errors wide.
+ * ruby, emerald and sapphire, the other 70 a slip. On a fixed seed, each bound about seven standard errors wide.
  */
 class MiningGemTest {
 

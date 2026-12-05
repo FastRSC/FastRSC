@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Oddenstein takes the machine parts as the machine starts, 15 ticks before the ray changes the chicken into Ernest, as
- * Jagex's did, a deliberate deviation (design §2, U216); upstream takes them after the ray (ErnestTheChicken.java:338-351).
+ * Jagex's did, a deliberate deviation (design §2, U216).
  * The chicken is the scene's from then, so a second inventor's machine finds none and its parts are kept; a chicken
  * changed or removed by anything else in those 15 ticks gives the parts back.
  * On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.

@@ -47,10 +47,11 @@ public final class ClientPointerTool {
     private static final Pattern HOST = Pattern.compile("[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?");
 
     /**
-     * A world as its clients reach it: its conf as it boots, its data root's public key, and the path its WebSocket
-     * upgrade is served on ({@code ws_server_path}).
+     * A world as its clients reach it: its conf as it boots, its data root's public key, the path its WebSocket upgrade is
+     * served on ({@code ws_server_path}), and whether it opens its own WebSocket port at all ({@code upstream_websocket}).
      */
-    public record Target(DeploymentConfig.World world, ServerConfig config, RSAPublicKey key, String wsPath) {
+    public record Target(DeploymentConfig.World world, ServerConfig config, RSAPublicKey key, String wsPath,
+            boolean upstreamWebSocket) {
 
         int number() {
             return world.number();
@@ -81,9 +82,12 @@ public final class ClientPointerTool {
             return config.game().enforceCustomClientVersion() ? config.game().clientVersion() : 0;
         }
 
-        /** Whether the WebSocket listener starts: it needs both TLS files ({@code GameServer.listenWebSocket}). */
+        /**
+         * Whether the world's own WebSocket listener starts: it needs {@code upstream_websocket} and both TLS files
+         * ({@code GameServer.listenWebSocket}).
+         */
         boolean webSocket() {
-            return config.game().wantFeatureWebsockets() && !config.database().sslServerCertPath().isBlank()
+            return upstreamWebSocket && config.game().wantFeatureWebsockets() && !config.database().sslServerCertPath().isBlank()
                     && !config.database().sslServerKeyPath().isBlank();
         }
 
@@ -142,7 +146,8 @@ public final class ClientPointerTool {
                 throw new IllegalArgumentException("world " + w.number() + "'s data root holds " + known
                         + ", which a live world refuses: make its pair with RsaKeyTool generate");
             }
-            byNumber.put(w.number(), new Target(w, config, key, fastrsc.server.Settings.wsServerPath(raw)));
+            byNumber.put(w.number(), new Target(w, config, key, fastrsc.server.Settings.wsServerPath(raw),
+                    fastrsc.server.net.BotSettings.read(raw).upstreamWebSocket()));
         }
         return List.copyOf(byNumber.values());
     }
@@ -182,7 +187,8 @@ public final class ClientPointerTool {
                 got.add("old clients");
             }
             report.add("world " + t.number() + ": " + String.join(", ", got)
-                    + (t.webSocket() ? "" : "; no web client: no WebSocket listener (want_feature_websockets and both TLS files)"));
+                    + (t.webSocket() ? "" : "; no web client: no WebSocket listener (want_feature_websockets, upstream_websocket"
+                    + " and both TLS files)"));
         }
         ascii(out.resolve("web.txt"), web(host, targets));
         ascii(out.resolve("old-clients.txt"), oldClients(host, targets));
@@ -213,7 +219,8 @@ public final class ClientPointerTool {
         StringBuilder b = new StringBuilder("""
                 # The web client (the custom client compiled to JavaScript): a world's server, as ?server=<url> on the
                 # client's page or window.OPENRSC.server. A world has one where its WebSocket listener starts:
-                # want_feature_websockets on and both TLS files set (ssl_server_cert_path, ssl_server_key_path). A world
+                # want_feature_websockets and upstream_websocket on and both TLS files set (ssl_server_cert_path,
+                # ssl_server_key_path). A world
                 # with a ws_server_path of its own is that path, on the origin of the page the client is served from.
                 """);
         for (Target t : targets) {

@@ -19,10 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A swing at a rock gives the ore at Jagex's chance for the ore, as the recordings show,
- * a deliberate deviation (design §2, U210): interp(low, high) of the current level, whatever the pickaxe, where upstream
- * rolls one of 128 against the level + 40 - 1.5 × the requirement for every ore (Mining.java:383-385,
- * Formulae.java:332-343). On a live Uranium world over sockets, its tick at 40 ms, under ContentLiveWorld's boot seed;
- * needs {@code -Dfastrsc.dataRoot}.
+ * a deliberate deviation (design §2, U210): interp(low, high) of the current level, whatever the pickaxe. On a live
+ * Uranium world over sockets, its tick at 40 ms, under ContentLiveWorld's boot seed; needs {@code -Dfastrsc.dataRoot}.
  */
 class MiningRatesLiveTest {
 
@@ -196,14 +194,13 @@ class MiningRatesLiveTest {
      * The runite rock at 353,3277 (Rune, 210, ObjectMining.xml), at level 54, below its 85, with the charged
      * dragonstone amulet: no swing can get the ore, and a gem still comes, as Jagex's did there at level 54 (R-0695eb1d at
      * 1:16:53.10, server packet 16835), and a slip ends a click, as Jagex's 51 did,
-     * a deliberate deviation (design §2, U232), where upstream draws the gem only on a swing that got the ore and never
-     * slips (Mining.java:239-240).
+     * a deliberate deviation (design §2, U232).
      */
     static final class RuniteBelowItsLevel {
 
         private static final int[][] ROCKS = {{353, 3277, 210}};
 
-        /** 4 in 256 a swing reach the table: 2.5 gems and 3.1 slips expected in 360 swings, none from upstream; the seed fixes this player's stream. */
+        /** 4 in 256 a swing reach the table: 2.5 gems and 3.1 slips expected in 360 swings; the seed fixes this player's stream. */
         @Test
         void aSwingBelowTheRocksLevelStillFindsAGemOrSlips(@TempDir Path dir) throws Exception {
             String name = "runeminer";

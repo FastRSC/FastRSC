@@ -294,8 +294,8 @@ public final class Formulae {
     }
 
     /**
-     * Formulae.java:602-604, failing stopping at level 35 where upstream's stops at 60: Jagex's lights never fail from
-     * about there, a deliberate deviation (design §2, U211).
+     * Formulae.java:602-604, failing stopping at level 35: Jagex's lights never fail from about there,
+     * a deliberate deviation (design §2, U211).
      */
     public static boolean lightLogs(Script script, int firemakingLvl) {
         return calcProductionSuccessfulLegacy(script, 1, firemakingLvl, true, 35);

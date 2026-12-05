@@ -9,9 +9,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The system-update countdown, a deliberate deviation (design §2, U46) for a client of 196 to 235, catalogue P7: the ticks
- * left, as Jagex's servers sent them, falling by exactly ten a send; upstream's truncated seconds converted would drift
- * (300, 289, 279, 268; Payload235Generator.java:161, Payload203Generator.java:160-163). The custom client keeps
- * upstream's conversion (PayloadCustomGenerator.java:203-206).
+ * left, as Jagex's servers sent them, falling by exactly ten a send. The custom client keeps the seconds left converted
+ * to ticks.
  */
 class SystemUpdateTest {
 

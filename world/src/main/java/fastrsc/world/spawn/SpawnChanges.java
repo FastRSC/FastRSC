@@ -14,9 +14,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Jagex's spawns upstream lacks, has too many of, or gives the wrong type ({@code npc-spawn-changes.tsv}). Upstream
- * spawns {@code NpcLocs.json} as it is ({@code WorldPopulator.java:342-347}); as the recordings show,
- * a deliberate deviation (design §2, U249):
+ * Jagex's spawns as the recordings show them ({@code npc-spawn-changes.tsv}): spawns added, left out or given another
+ * type, a deliberate deviation (design §2, U249):
  * an {@code add} row is a spawn after every one of the image's, in the table's order, so no spawn's index moves;
  * a {@code none} row's spawn keeps its index and never enters the world, as a dead NPC whose respawn never comes;
  * a {@code type} row's spawn keeps its index as the row's type on the row's tile, its box shifted with it.

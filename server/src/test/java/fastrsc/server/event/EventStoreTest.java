@@ -309,10 +309,8 @@ class EventStoreTest {
     }
 
     /**
-     * An {@code Error} from an event's run passes {@code GameTickEvent.call}'s catch of {@code Exception}
-     * (GameTickEvent.java:57-66) into the pool's future, which {@code invokeAll} keeps and nobody reads
-     * (GameEventHandler.java:84-91, :109-115): the pass goes on with the next event, and the event, neither stopped nor
-     * counted down again, runs again every pass. The Error is logged, a
+     * An {@code Error} from an event's run ends that run alone: the pass goes on with the next event, and the event,
+     * neither stopped nor counted down again, runs again every pass. The Error is logged, a
      * deliberate deviation (design §2, U106).
      */
     @Test

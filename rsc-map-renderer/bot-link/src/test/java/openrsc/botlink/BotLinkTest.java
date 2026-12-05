@@ -325,6 +325,11 @@ class BotLinkTest {
             assertEquals(ch.id(), new Wire.In(close.payload()).uv());
             c.closed(ch.id(), Wire.CLOSED_ANSWER);
             assertEquals(Channel.End.CLOSED, ch.ended().get(5, TimeUnit.SECONDS));
+            // The reader frees the id just after it ends the channel.
+            long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (link.load() != 0 && System.nanoTime() < until) {
+                Thread.sleep(1);
+            }
             assertEquals(0, link.load());
         }
     }
@@ -473,7 +478,7 @@ class BotLinkTest {
                 new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
             port = closed.getLocalPort();
         }
-        for (String u : new String[] {"tcp://127.0.0.1:" + port, "ws://127.0.0.1:" + port + "/ws/1002"}) {
+        for (String u : new String[] {"tcp://127.0.0.1:" + port, "ws://127.0.0.1:" + port + "/ws/kimchi-1"}) {
             IOException e = assertThrows(IOException.class, () -> BotLink.connect(URI.create(u), SESSION, options()));
             assertTrue(LinkPool.refused(e), u + ": " + e);
         }
@@ -889,7 +894,7 @@ class BotLinkTest {
 
     @Test
     void plaintext_goes_only_to_loopback_unless_allowed() throws Exception {
-        for (String u : new String[] {"tcp://192.0.2.1:43594", "ws://192.0.2.1:43594/ws/1002"}) {
+        for (String u : new String[] {"tcp://192.0.2.1:43594", "ws://192.0.2.1:43594/ws/kimchi-1"}) {
             long t0 = System.nanoTime();
             IOException e = assertThrows(IOException.class, () -> BotLink.connect(URI.create(u), SESSION, options()));
             assertTrue(e.getMessage().contains("in the clear"), e.getMessage());

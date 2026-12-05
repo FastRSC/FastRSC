@@ -35,27 +35,17 @@ final class SiteApi {
     record Character(String account, String realm, int combatLevel, int totalLevel, Integer online) {}
 
     /**
-     * A world the launcher can reach: its address, and its JVM's link ({@code link}, the address where the website names
-     * none), which every world of that JVM shares (docs/launcher-tunnel.md §6).
+     * A world the launcher can reach, and the URL of its JVM's link, which every world of that JVM shares: the launcher
+     * keeps one link a URL (docs/launcher-tunnel.md §6).
      */
-    record WorldAddress(int world, String realm, String address, String link) {}
+    record WorldLink(int world, String realm, String link) {}
 
     /** What {@code /api/launcher/me} answers: the user by the name the website shows them, its session's label, characters, worlds. */
-    record Me(String user, String sessionLabel, List<Character> characters, List<WorldAddress> worlds) {
-
-        /** The address of world {@code world} for the clients; null for none. */
-        String address(int world) {
-            for (WorldAddress w : worlds) {
-                if (w.world() == world) {
-                    return w.address();
-                }
-            }
-            return null;
-        }
+    record Me(String user, String sessionLabel, List<Character> characters, List<WorldLink> worlds) {
 
         /** The link of world {@code world}'s JVM; null for none. */
         String link(int world) {
-            for (WorldAddress w : worlds) {
+            for (WorldLink w : worlds) {
                 if (w.world() == world) {
                     return w.link();
                 }
@@ -118,11 +108,9 @@ final class SiteApi {
                     (int) Json.number(c, "combatLevel"), (int) Json.number(c, "totalLevel"),
                     online instanceof Long l ? Integer.valueOf(l.intValue()) : null));
         }
-        List<WorldAddress> worlds = new java.util.ArrayList<>();
+        List<WorldLink> worlds = new java.util.ArrayList<>();
         for (Map<String, Object> w : Json.maps(o, "worlds")) {
-            String address = Json.string(w, "address");
-            worlds.add(new WorldAddress((int) Json.number(w, "world"), Json.stringOr(w, "realm", ""), address,
-                    Json.stringOr(w, "link", address)));
+            worlds.add(new WorldLink((int) Json.number(w, "world"), Json.stringOr(w, "realm", ""), Json.string(w, "link")));
         }
         Map<String, Object> session = Json.map(o, "session");
         return new Me(Json.string(Json.map(o, "user"), "name"), Json.string(session, "label"), characters, worlds);

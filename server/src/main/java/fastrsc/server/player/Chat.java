@@ -61,8 +61,7 @@ public final class Chat {
             Items.message(sender, "Sorry, but someone we banned for breaking our rules is actively throwing a tantrum right now.");
             Items.message(sender, "New accounts are not allowed to speak until they've reached "
                     + world.babyModeLevelThreshold.getAsInt() + " total level during this time.");
-            // ChatHandler.java:43 calls the Discord service unchecked: with none, the exception logs the player out
-            // upstream. Here the line goes on as it does with one, a deliberate deviation (design §2, U108).
+            // With no Discord service the line goes on as it does with one, a deliberate deviation (design §2, U108).
             world.opsEvents.accept(new fastrsc.server.ops.OpsEvent.BabyModeFiltered(java.time.Instant.now(), world.config.game().serverName(),
                     sender.username, sender.x, sender.y, "public chat", message));
         }

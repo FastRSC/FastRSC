@@ -10,10 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * A 69 client's inventory, a deliberate deviation (design §2, U48): the player's own items, as the loop upstream has commented
- * out writes them (Payload69Generator.java:239-251), where upstream sends item ids 0 to 34 whatever the player holds
- * (:229-238). Each id in 10 bits, then whether it is worn in a bit for a wieldable one and its amount in 16 bits for a
- * stackable one, after SEND_INVENTORY_SIZE of 35 (ActionSender.java:970-974).
+ * A 69 client's inventory, a deliberate deviation (design §2, U48): the player's own items, each id in 10 bits, then
+ * whether it is worn in a bit for a wieldable one and its amount in 16 bits for a stackable one, after
+ * SEND_INVENTORY_SIZE of 35 (ActionSender.java:970-974).
  */
 class InventoryTest {
 

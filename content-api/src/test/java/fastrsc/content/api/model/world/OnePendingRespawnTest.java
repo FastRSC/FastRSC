@@ -26,9 +26,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A scenery's tile has one pending respawn of it, a deliberate deviation (design §2, U237): a rock emptied again before
- * it is back comes back once, its second emptying's time after that emptying, where upstream's events allow many
- * (DelayedEvent.java:12), so it came back on the first's time and was registered again on the second's (World.java:189-198,
- * Functions.java:591-596). On a world image of the data root's Uranium, with no server around it. Needs
+ * it is back comes back once, its second emptying's time after that emptying. On a world image of the data root's
+ * Uranium, with no server around it. Needs
  * {@code -Dfastrsc.dataRoot}.
  */
 class OnePendingRespawnTest {

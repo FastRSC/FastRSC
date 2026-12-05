@@ -68,8 +68,7 @@ class MorphRingLoginLiveTest {
 
     /**
      * A ring with no appearance wielded in the inventory loads as wielded and changes nothing shown,
-     * a deliberate deviation (design §2, U162):
-     * upstream's load throws in {@code exitMorph} (Player.java:3037-3039, :4078) and the login fails.
+     * a deliberate deviation (design §2, U162).
      */
     @Test
     void aPlainRingWieldedInTheInventoryAtLoginLoadsAsWielded(@TempDir Path dir) throws Exception {

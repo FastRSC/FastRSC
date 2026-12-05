@@ -78,7 +78,7 @@ public final class BoatFromKaramja implements TalkNpcTrigger, OpLocTrigger {
 					return;
 				}
 				// a deliberate deviation (design §2, U189): Jagex's pick here, the lowest index within 6 tiles, as the
-				// recordings show; upstream's takes the last in view order within 3 (`BoatFromKaramja.java:79`).
+				// recordings show.
 				Npc officer = lowestnearvisnpc(script, player, NpcId.CUSTOMS_OFFICER.id(), 6);
 				if (officer != null) {
 					talkToOfficer(script, player, officer);

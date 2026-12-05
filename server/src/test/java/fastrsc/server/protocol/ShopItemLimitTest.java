@@ -6,8 +6,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The highest item a shop lists a client, the lower of its own and {@code restrict_item_id} (ActionSender.java:1945-1947).
- * A custom client's own is the limit its login sent, a deliberate deviation (design §2, U89): upstream takes {@code NOTHING},
- * -1, for every custom client, which compares as the unsigned maximum, so the world's always won.
+ * A custom client's own is the limit its login sent, a deliberate deviation (design §2, U89).
  */
 class ShopItemLimitTest {
 

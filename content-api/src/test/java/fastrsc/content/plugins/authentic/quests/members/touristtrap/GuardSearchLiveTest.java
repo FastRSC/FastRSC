@@ -23,10 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The guards' searches in Tourist Trap take each key held on a draw of its own, the cell door key on 1 in 6 and the
  * main gate key on 1 in 4, and run at Jagex's pacing from the search where the recordings show the scene.
- * A deliberate deviation (design §2, U188).
- * Upstream's Captain Siad search draws once, 0 to 3, for one key at most (TouristTrap.java:2010-2027), and the guards
- * who find a player in the cave without slave robes take the cell door key always (:1074-1089, :2263-2275); each paces
- * its lines three ticks apart. On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
+ * A deliberate deviation (design §2, U188). On a live Uranium world over sockets; needs {@code -Dfastrsc.dataRoot}.
  */
 class GuardSearchLiveTest {
 

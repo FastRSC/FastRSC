@@ -236,9 +236,7 @@ public final class ClanState {
                 if (c.leader == null || !c.leader.username.equalsIgnoreCase(r.actor())) {
                     yield NOT_THE_LEADER;
                 }
-                // The leader is tested ignoring case, as the member is found, a deliberate deviation (design §2, U14):
-                // upstream's exact test (InterfaceOptionHandler.java:459-462) lets the leader's name in another case through, and
-                // Clan.updateRankPlayer (Clan.java:82-116) then demotes the leader and passes the lead to nobody.
+                // The leader is tested ignoring case, as the member is found, a deliberate deviation (design §2, U14).
                 if (c.leader.username.equalsIgnoreCase(r.username())) {
                     yield ALREADY_THE_LEADER;
                 }

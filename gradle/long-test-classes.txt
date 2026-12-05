@@ -63,3 +63,4 @@
 :server:test fastrsc.server.SaveFaultsLiveTest
 :server:test fastrsc.server.SessionLifecycleLiveTest$UnloadableCharacter
 :server:test fastrsc.server.player.FormFittingBankEquipTest
+:web:browserTest fastrsc.web.RealmCardsBrowserTest

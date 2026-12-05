@@ -123,8 +123,7 @@ class StaleRockClickLiveTest {
 
     /**
      * Copper emptied while the miner walks to it: on arrival the rock is an empty rock, so the swing finds no ore, as
-     * Jagex's did, a deliberate deviation (design §2, U234), where upstream mines the rock of the click and gets the
-     * copper (GameObjectAction.java:55, :61-80; Mining.java:128, :193).
+     * Jagex's did, a deliberate deviation (design §2, U234).
      */
     @Test
     void aRockEmptiedDuringTheWalkIsAnEmptyRockOnArrival(@TempDir Path dir) throws Exception {
@@ -159,8 +158,7 @@ class StaleRockClickLiveTest {
 
     /**
      * Copper gone from its tile while the miner walks to it: the action ends then, with the walk and nothing sent, a
-     * deliberate deviation (design §2, U234), where upstream walks on and mines the rock of the click
-     * (GameObjectAction.java:55, :61-80).
+     * deliberate deviation (design §2, U234).
      */
     @Test
     void aRockGoneDuringTheWalkEndsTheAction(@TempDir Path dir) throws Exception {
@@ -194,7 +192,7 @@ class StaleRockClickLiveTest {
     /**
      * A swing at an empty rock: the sound, "You swing your pick at the rock..." and "There is currently no ore available
      * in this rock", and no pickaxe over the miner, as Jagex's 99 such swings showed none,
-     * a deliberate deviation (design §2, U236), where upstream shows the pickaxe (Mining.java:195-196).
+     * a deliberate deviation (design §2, U236).
      */
     @Test
     void anEmptyRockShowsNoPickaxe(@TempDir Path dir) throws Exception {
