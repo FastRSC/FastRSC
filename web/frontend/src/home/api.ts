@@ -236,6 +236,8 @@ export interface RealmShot {
     box: [number, number, number, number];
     players: number[];
     count: number | null;
+    /** The realm's 3D card's frame of now (`/api/realms/<realm>/card3d/<frame>.jpg`); null while it has none. */
+    frame: number | null;
 }
 export const fetchRealmShots = (init?: RequestInit) => json<Record<string, RealmShot>>("/api/realms/players", init);
 export const fetchFloors = (root: string) => json<Floors>(`${root}/api/map/floors`);

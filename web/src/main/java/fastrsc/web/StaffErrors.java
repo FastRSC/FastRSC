@@ -73,7 +73,7 @@ class StaffErrors {
 
     @ExceptionHandler(Database.DatabaseException.class)
     ResponseEntity<Map<String, Object>> database(Database.DatabaseException e) {
-        if (Database.connectionLost(e)) {
+        if (Database.connectionLost(e) || Database.poolTimeout(e)) {
             return error(503, UNAVAILABLE, UNAVAILABLE_MESSAGE);
         }
         LOG.warn("a staff route failed", e);

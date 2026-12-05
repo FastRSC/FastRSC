@@ -41,7 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       RealmShot#SHOT_MS} after the one before it in the realms' order), or while no one is about a spot of the
  *       realm's land at random ({@link RealmShot}); {@code players} where that world's players stand that the public
  *       map shows inside it, z absolute (floor {@code z / floorHeight}); {@code count} the public's count over the
- *       realm's live worlds, as {@code /api/worlds} gives each (null while none is live).
+ *       realm's live worlds, as {@code /api/worlds} gives each (null while none is live); {@code frame} the realm's 3D
+ *       card's frame of now ({@link RealmCard3d}), null while it has no card bake.
  *       A realm's answer is made at most once a game tick (the realm's worlds' shortest, {@link
  *       #DEFAULT_TICK_MS} while none says) for every caller, and kept by no browser ({@code no-store}): a browser that
  *       may keep it makes each request for it wait for the one still loading it. A shared cache keeps it {@link
@@ -75,20 +76,23 @@ public class WorldsEndpoint {
      * The realm's world the shot shows ({@link #busiest}; null while none is live), where its players stand that the
      * public map shows ({@code x, z} pairs), and the public's count over every live world of the realm.
      */
-    private record Seen(@Nullable Integer world, long[] at, @Nullable Integer count) {}
+    record Seen(@Nullable Integer world, long[] at, @Nullable Integer count) {}
 
     private final @Nullable RealmAddresses addresses;
+    /** The 3D cards, asked for at each answer: they ask this for the worlds. */
+    private final ObjectProvider<RealmCard3d> cards3d;
 
     WorldsEndpoint(MapSettings settings, WorldHub hub, ObjectProvider<WorldCapacity> capacity,
-            ObjectProvider<RealmAddresses> addresses) {
+            ObjectProvider<RealmAddresses> addresses, ObjectProvider<RealmCard3d> cards3d) {
         this.settings = settings;
+        this.cards3d = cards3d;
         this.hub = hub;
         this.capacity = capacity.getIfAvailable(() -> WorldCapacity.SLOTS_ONLY);
         this.addresses = addresses.getIfAvailable();
     }
 
-    /** The realm's shot, its land read from its bake's public ground-floor terrain, once. */
-    private RealmShot shot(String realm) {
+    /** A new shot of the realm, its land read from its bake's public ground-floor terrain. */
+    RealmShot shot(String realm) {
         RealmShot.Land land = null;
         if (addresses != null) {
             for (RealmAddress a : addresses.all()) {
@@ -188,7 +192,19 @@ public class WorldsEndpoint {
         o.put("box", box);
         o.put("players", inBox(seen.at(), box));
         o.put("count", seen.count());
+        RealmCard3d cards = cards3d.getIfAvailable();
+        o.put("frame", cards == null ? null : cards.frameNow(realm.key()));
         return Collections.unmodifiableMap(o);
+    }
+
+    /** Where the realm's shot looks now: its busiest live world, as the shot's answer takes it, and that world's players. */
+    Seen seen(MapSettings.Realm realm) {
+        return seen(realm, byNumber());
+    }
+
+    /** World {@code number}'s feed; null for none. */
+    @Nullable FeedWorld feed(int number) {
+        return byNumber().get(number);
     }
 
     private Seen seen(MapSettings.Realm realm, Map<Integer, FeedWorld> byNumber) {

@@ -466,6 +466,9 @@ public final class AdminApi implements AutoCloseable {
         } catch (Json.Malformed e) {
             return error(400, "bad_request", "the body is not JSON: " + e.getMessage());
         } catch (Database.DatabaseException e) {
+            if (Database.poolTimeout(e)) {
+                return error(503, "database", "the database's connections are all in use");
+            }
             if (Database.connectionLost(e)) {
                 return error(503, "database", "the database is out of reach");
             }

@@ -1056,7 +1056,10 @@ D-ws-bot-links-only (`docs/deviations.tsv`); D-bot-logins is not built (§12.5).
 
 - **The link is its session's user's** (`docs/launcher-tunnel.md` §6). HELLO's token is checked before WELCOME: one
   unknown, lapsed or revoked is `ERROR 11`. It is checked again once a minute, and after an open answered NOT_YOURS: a
-  link whose token no longer opens anything ends with `ERROR 11`. A preamble naming another protocol is `ERROR 2`.
+  link whose token no longer opens anything is signed out. Each of its channels' players is sent an ordinary logout
+  request and its connection closed two ticks on (D-self-service-logout); once each of those channels has closed, the
+  logout (or, in a fight, the refusal) and its CLOSED written, the link ends with `ERROR 11`, or after 5 s with a world
+  that never closed one. It waits neither for a fight nor for the unregister. An OPEN meanwhile is answered NOT_YOURS. A preamble naming another protocol is `ERROR 2`.
 - **One link per JVM** (§12.1): WELCOME names the JVM's realm and worlds; the configs are its lowest-numbered world's,
   a JVM's worlds being one realm's. That world's hooks also serve the session checks, its log the link's lines and
   its TLS context the port; the first world to attach gives the transport its switches (§12.7). A world that boots on the JVM after WELCOME takes opens all the same.
@@ -1274,7 +1277,8 @@ The website's browser client (`clients/java/browser`) logs in over a bot link as
   closes it, which waits out a fight or a duel as upstream does (RSCConnectionHandler.java:149,
   UnregisterRequest.java:50-69). Never a kick: no way out of a fight. A website logout ends only that session's
   browser tokens; the user's other website sessions keep theirs. A token revoked or lapsed otherwise ends the link at
-  its next check (ERROR 11), within a minute, its players logged out the same way first; a token in use never lapses.
+  its next check (ERROR 11), within a minute, its players logged out the same way first, the logout and each CLOSED
+  written before the ERROR; a token in use never lapses.
 - **The token's lifetime** is the website's (`docs/2026-11-27-users-and-accounts.md`, Login tokens): unused for 2
   minutes, then 15 minutes idle after each login and logout, a token in use kept open once a minute. A logged-out
   page's link ends with ERROR 11 once its token lapses; the client's Log in asks the page for a new token, as after

@@ -1,6 +1,7 @@
 package fastrsc.web;
 
 import fastrsc.web.map.MapSettings;
+import fastrsc.web.map.RealmCard3d;
 import fastrsc.web.map.WorldsEndpoint;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -16,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -35,7 +37,8 @@ import tools.jackson.databind.ObjectMapper;
  * /api/worlds} and {@code /api/activity} ones, and {@code realmPlayers} the {@code /api/realms/players}
  * one. So the page draws who is signed in, and each realm's facts, figures and card's shot, without asking
  * first. Beside it go the page's link-preview tags ({@link LinkTags}: its title, the online counts, the absolute URL of
- * the page and of a realm's card image, {@code RealmCard}), for the readers of a shared link that run no script. The
+ * the page and of a realm's card image, {@code RealmCard3d}'s or {@code RealmCard}'s), for the readers of a shared link
+ * that run no script. The
  * page is never kept ({@code no-store}), so one sent to a session is not another's; its assets are the same for all and
  * kept as ever. A page whose {@code index.html} the jar does not hold is left to the host pages ({@code HostPages}).
  */
@@ -56,6 +59,7 @@ class SiteBoot extends OncePerRequestFilter {
 
     private final SiteEndpoints endpoints;
     private final WorldsEndpoint worlds;
+    private final ObjectProvider<RealmCard3d> cards3d;
     private final ObjectMapper mapper;
     private final MapSettings settings;
     private final SiteSettings site;
@@ -63,7 +67,9 @@ class SiteBoot extends OncePerRequestFilter {
     private final boolean launcher;
     private final Map<String, String> pages = new ConcurrentHashMap<>();
 
-    SiteBoot(SiteEndpoints endpoints, WorldsEndpoint worlds, ObjectMapper mapper, MapSettings settings, SiteSettings site) {
+    SiteBoot(SiteEndpoints endpoints, WorldsEndpoint worlds, ObjectMapper mapper, MapSettings settings, SiteSettings site,
+            ObjectProvider<RealmCard3d> cards3d) {
+        this.cards3d = cards3d;
         this.endpoints = endpoints;
         this.worlds = worlds;
         this.mapper = mapper;
@@ -163,7 +169,10 @@ class SiteBoot extends OncePerRequestFilter {
         String tags;
         try {
             tags = LinkTags.of(request, settings, site.publicUrl(), settings.clientAddress().forwardedHttps(request),
-                    listing == null ? List.of() : listing, System.currentTimeMillis());
+                    listing == null ? List.of() : listing, realm -> {
+                        RealmCard3d c = cards3d.getIfAvailable();
+                        return c != null && c.has(realm);
+                    }, System.currentTimeMillis());
         } catch (RuntimeException e) {
             LOG.warn("a page sent without its link-preview tags: {}", e.toString());
             tags = "";

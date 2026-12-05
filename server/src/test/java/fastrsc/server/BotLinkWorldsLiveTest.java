@@ -38,6 +38,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -259,6 +260,76 @@ class BotLinkWorldsLiveTest {
             for (TestBotLink x : new TestBotLink[] {l, bad, before, after}) {
                 x.close();
             }
+        }
+    }
+
+    /**
+     * A link whose token its check finds opening nothing is signed out before it ends: each of its players sent an
+     * ordinary logout request and its connection closed two ticks on (D-self-service-logout), and the link's ERROR 11
+     * written once every channel has closed. One free to log out is sent the logout and then its CLOSED; one in a fight is
+     * sent the refusal (CantLogout) and its CLOSED, and stays in the world until the fight is over, as a client going away
+     * does (RSCConnectionHandler.java:149, UnregisterRequest.java:50-69). The ERROR comes last.
+     * A deliberate deviation (design §2, D-self-service-logout).
+     */
+    @Test
+    void a_link_whose_token_opens_nothing_logs_its_players_out_before_its_error(@TempDir Path dir) throws Exception {
+        Path dataRoot = LiveRoot.of(TestInputs.dataRoot());
+        Database.Config database = TestPostgres.scratch("botsignout");
+        String session = characters(database, dataRoot);
+        int botPort = freePort();
+        DeploymentConfig c = new DeploymentConfig(database.withPool(8), false, Duration.ofSeconds(30), Duration.ofSeconds(2),
+                Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(REALM), List.of(world(1, dataRoot, dir, botPort)), Map.of(),
+                "off");
+        try (Worlds worlds = Worlds.boot(c); Database db = Database.open(database)) {
+            GameServer one = worlds.worlds().get(0).server();
+            TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", session);
+            assertNotNull(l.welcome(WAIT), "WELCOME");
+            long welcomed = System.nanoTime();
+            l.open(0, 1, 10010, "Ann");
+            assertEquals(BotWire.OK, l.opened(0, WAIT).status());
+            l.open(1, 1, 10010, "Ben");
+            assertEquals(BotWire.OK, l.opened(1, WAIT).status());
+            waitFor(() -> online(one, "Ann") && online(one, "Ben"), "both in the world");
+            // The refusal below asks for a check made at once, not one put off to 5 s from the last (BotTransport.recheck),
+            // so Ben's fight outlasts the logout request by most of its 10 s.
+            long left = TimeUnit.SECONDS.toNanos(6) - (System.nanoTime() - welcomed);
+            if (left > 0) {
+                Thread.sleep(TimeUnit.NANOSECONDS.toMillis(left));
+            }
+            assertTrue(one.call(() -> {
+                Player fighting = one.world().onlinePlayer.apply(Logins.usernameToHash("Ben"));
+                fighting.combatTimer = one.world().gameTime();
+                return true;
+            }, 10_000));
+            // The token gone with no revocation's logout of the characters it opened: the link's check alone finds it.
+            db.idempotent(x -> {
+                try (PreparedStatement p = x.prepareStatement("DELETE FROM session_tokens WHERE token_hash = ?")) {
+                    p.setBytes(1, SessionTokens.digest(session));
+                    assertEquals(1, p.executeUpdate());
+                }
+                return null;
+            });
+            l.open(2, 1, 10010, STRANGER);
+            assertEquals(BotWire.NOT_YOURS, l.opened(2, WAIT).status(), "a refusal, which asks for the check");
+            TestBotLink.Error ended = l.error(WAIT);
+            assertNotNull(ended, "the link ends");
+            assertEquals(BotWire.SESSION_REJECTED, ended.code(), ended.text());
+            assertTrue(online(one, "Ben"), "held by its fight after its connection closed");
+
+            List<String> order = l.order();
+            assertEquals("ERROR " + BotWire.SESSION_REJECTED, order.getLast(), "the ERROR last: " + order);
+            int logout = order.indexOf("DATA 0 4");
+            int annClosed = order.indexOf("CLOSED 0");
+            assertTrue(logout >= 0 && logout < annClosed, "Ann's logout (4), then its CLOSED: " + order);
+            int refused = order.indexOf("DATA 1 183");
+            int benClosed = order.indexOf("CLOSED 1");
+            assertTrue(refused >= 0 && refused < benClosed, "Ben's refusal (183), then its CLOSED: " + order);
+            for (int i = annClosed + 1; i < order.size(); i++) {
+                assertTrue(!order.get(i).startsWith("DATA 0 "), "nothing of Ann's after its CLOSED: " + order);
+            }
+            waitFor(() -> !online(one, "Ann"), "Ann logged out");
+            waitFor(() -> !online(one, "Ben"), "the fight over, Ben leaves");
+            l.close();
         }
     }
 

@@ -269,6 +269,7 @@ export function App({realms}: {realms: Realm[]}) {
                     character={nameParam(query, "character")}
                     me={user}
                     signedOut={signedOut}
+                    meSettling={me.settling}
                     reloadMe={me.reload}
                 />
             </div>

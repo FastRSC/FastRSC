@@ -3,19 +3,35 @@
 #
 # The sourcing script sets TOOL (its name, for messages and its last-run file) and WF (its workflow's file name) first.
 # GH_REPLAYS_REPO is the repository the workflows run in (default FastRSC/FastRSC); RECORDINGS_URL the private
-# repository, pushed to with git's own credentials (default https://github.com/FastRSC/replay-recordings.git);
-# FASTRSC_REPLAYS_KEY the age key the runs' output is encrypted to (default ~/.config/fastrsc-replays/age.key), beside
-# which recordings.pub and age.pub are the recipients of what is pushed.
+# repository of the long-lived files, enc/<set> and ref/<id> (default https://github.com/FastRSC/replay-recordings.git);
+# SCRATCH_URL the private repository of a run's own branches, src/<id> and sel/<id> (default
+# https://github.com/FastRSC/replay-scratch.git); both pushed to with git's own credentials. FASTRSC_REPLAYS_KEY the
+# age key the runs' output is encrypted to (default ~/.config/fastrsc-replays/age.key), beside which recordings.pub and
+# age.pub are the recipients of what is pushed.
 REPO=${GH_REPLAYS_REPO:-FastRSC/FastRSC}
 URL=${RECORDINGS_URL:-https://github.com/FastRSC/replay-recordings.git}
+SCRATCH_URL=${SCRATCH_URL:-https://github.com/FastRSC/replay-scratch.git}
 KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
 KEYS=$(dirname "$KEY")
-# The src/, sel/ and ref/ branches a run pushes are deleted this many days after.
+# The ref/ branches are deleted this many days after they were pushed, a src/ or sel/ branch once the run that read it
+# is fetched, else this many hours after.
 KEEP_DAYS=7
+KEEP_HOURS=24
 # GitHub refuses a file over 100 MB.
 MAX_FILE=$((100 * 1024 * 1024))
 SCRATCH=$(mktemp -d)
-trap 'rm -rf "$SCRATCH"' EXIT
+# This run's src/ and sel/ branches end with it, so that no other run shares one: deleting it then breaks none.
+RUN_TAG=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+
+# On the way out: the src/ and sel/ branches pushed for a run that was never dispatched, deleted.
+on_exit() {
+  if [ -s "$SCRATCH/sent" ] && [ ! -e "$SCRATCH/dispatched" ]; then
+    # shellcheck disable=SC2046
+    drop $(cat "$SCRATCH/sent") || true
+  fi
+  rm -rf "$SCRATCH"
+}
+trap on_exit EXIT
 
 die() { echo "$TOOL: $*" >&2; exit 1; }
 
@@ -53,7 +69,16 @@ recipients() {  # the recipients of what is pushed: the workflow's key and the l
   echo "-R $KEYS/recordings.pub -R $KEYS/age.pub"
 }
 
-# push_private <branch> <message> <name>=<file>...: one orphan commit on <branch> of the private repository, each file
+# repo_of <branch>: the private repository a branch is in: src/ and sel/ the scratch repository's, the rest the
+# recordings repository's.
+repo_of() {
+  case $1 in
+    src/* | sel/*) echo "$SCRATCH_URL" ;;
+    *) echo "$URL" ;;
+  esac
+}
+
+# push_private <branch> <message> <name>=<file>...: one orphan commit on <branch> of its private repository, each file
 # age-encrypted to <name>.age, and INDEX, plaintext, naming each one's plaintext SHA-256 and bytes
 # (tools/replays/open-recordings reads it; a <name> ending .tar is unpacked).
 push_private() {
@@ -81,17 +106,19 @@ push_private() {
   tree=$(git --git-dir "$tmp/git" mktree < "$tmp/tree")
   commit=$(git --git-dir "$tmp/git" -c user.name='fastrsc replays' -c user.email=replays@fastrsc.invalid \
     commit-tree "$tree" -m "$msg")
-  git --git-dir "$tmp/git" push -q "$URL" "+$commit:refs/heads/$branch" 2> "$tmp/err" ||
+  git --git-dir "$tmp/git" push -q "$(repo_of "$branch")" "+$commit:refs/heads/$branch" 2> "$tmp/err" ||
     die "push to $branch failed: $(cat "$tmp/err")"
+  [ "$(repo_of "$branch")" != "$SCRATCH_URL" ] || echo "$branch" >> "$SCRATCH/sent"
 }
 
-# private_index <branch>: the INDEX of the branch's commit in the private repository, or nothing when there is no
+# private_index <branch>: the INDEX of the branch's commit in its private repository, or nothing when there is no
 # such branch. Fetches no encrypted file.
 private_index() {
   local tmp
   tmp=$(mktemp -d -p "$SCRATCH")
   git init -q --bare "$tmp/git"
-  git --git-dir "$tmp/git" fetch -q --depth 1 --filter=blob:none "$URL" "+refs/heads/$1:refs/x" 2>/dev/null || return 0
+  git --git-dir "$tmp/git" fetch -q --depth 1 --filter=blob:none "$(repo_of "$1")" "+refs/heads/$1:refs/x" 2>/dev/null ||
+    return 0
   git --git-dir "$tmp/git" show refs/x:INDEX 2>/dev/null || true
 }
 
@@ -104,35 +131,79 @@ encrypt_text() {
   age -e -a $rcpt
 }
 
-# clean: the src/, sel/ and ref/ branches whose commit is older than KEEP_DAYS, deleted. The workflows' deploy key is
-# read-only, so only a client that pushes them deletes them.
-clean() {
-  local tmp
+# sweep <url> <seconds> <kind>...: the <kind>/ branches of the repository whose commit is older than that, deleted.
+sweep() {
+  local url=$1 age=$2 tmp k specs=() heads=()
+  shift 2
+  for k in "$@"; do
+    specs+=("+refs/heads/$k/*:refs/old/$k/*")
+    heads+=("refs/heads/$k/*")
+  done
+  # A fetch of patterns that match nothing fails.
+  [ -n "$(git ls-remote "$url" "${heads[@]}" 2>/dev/null)" ] || return 0
   tmp=$(mktemp -d -p "$SCRATCH")
   git init -q --bare "$tmp/git"
-  if ! git --git-dir "$tmp/git" fetch -q --depth 1 --filter=tree:0 "$URL" \
-      '+refs/heads/src/*:refs/old/src/*' '+refs/heads/sel/*:refs/old/sel/*' '+refs/heads/ref/*:refs/old/ref/*' \
-      2>"$tmp/err"; then
-    echo "$TOOL: the old src/, sel/ and ref/ branches not cleaned: $(head -1 "$tmp/err")" >&2
+  if ! git --git-dir "$tmp/git" fetch -q --depth 1 --filter=tree:0 "$url" "${specs[@]}" 2>"$tmp/err"; then
+    echo "$TOOL: the old branches of $url not cleaned: $(head -1 "$tmp/err")" >&2
     return 0
   fi
   local cutoff old
-  cutoff=$(($(date +%s) - KEEP_DAYS * 86400))
+  cutoff=$(($(date +%s) - age))
   mapfile -t old < <(git --git-dir "$tmp/git" for-each-ref --format='%(committerdate:unix) %(refname)' refs/old |
     awk -v c="$cutoff" '$1 < c { sub("^refs/old/", "", $2); print ":refs/heads/" $2 }')
   [ ${#old[@]} -gt 0 ] || return 0
-  if git --git-dir "$tmp/git" push -q "$URL" "${old[@]}" 2> "$tmp/err"; then
-    echo "deleted ${#old[@]} branch(es) older than $KEEP_DAYS days"
+  if git --git-dir "$tmp/git" push -q "$url" "${old[@]}" 2> "$tmp/err"; then
+    echo "deleted ${#old[@]} old branch(es) of $url"
   else
-    echo "$TOOL: the old src/, sel/ and ref/ branches not deleted: $(head -1 "$tmp/err")" >&2
+    echo "$TOOL: the old branches of $url not deleted: $(head -1 "$tmp/err")" >&2
   fi
 }
 
-# branch_id <name> <sha>: a src/ branch's id, the sha's first 12 digits and the name made safe.
+# clean: the scratch repository's src/ and sel/ branches older than KEEP_HOURS, and the recordings repository's ref/
+# (and any src/ or sel/ left there) older than KEEP_DAYS, deleted. The workflows' deploy keys are read-only, so only a
+# client that pushes them deletes them.
+clean() {
+  sweep "$SCRATCH_URL" $((KEEP_HOURS * 3600)) src sel
+  sweep "$URL" $((KEEP_DAYS * 86400)) src sel ref
+}
+
+# drop <branch>...: those src/ and sel/ branches of the scratch repository deleted, now.
+drop() {
+  local b refs=() err
+  for b in "$@"; do
+    [[ $b =~ ^(src|sel)/[a-z0-9][a-z0-9.-]*$ ]] && refs+=(":refs/heads/$b")
+  done
+  [ ${#refs[@]} -gt 0 ] || return 0
+  err=$(mktemp -p "$SCRATCH")
+  if git push -q "$SCRATCH_URL" "${refs[@]}" 2> "$err"; then
+    echo "deleted ${refs[*]#:refs/heads/}" >&2
+  else
+    echo "$TOOL: ${refs[*]#:refs/heads/} not deleted: $(head -1 "$err")" >&2
+  fi
+}
+
+# drop_run <run>: once the run has ended, the src/ and sel/ branches its name carries, deleted: nothing reads them
+# again (gh-replays rerun sends the commit anew).
+drop_run() {
+  local said status title w
+  said=$(gh run view "$1" -R "$REPO" --json status,displayTitle --jq '"\(.status) \(.displayTitle)"') || return 0
+  read -r status title <<< "$said"
+  [ "$status" = completed ] || return 0
+  local mine=()
+  for w in $title; do
+    [[ $w == src/* || $w == sel/* ]] && mine+=("$w")
+  done
+  [ ${#mine[@]} -gt 0 ] || return 0
+  # shellcheck disable=SC2046
+  drop $(git ls-remote "$SCRATCH_URL" "${mine[@]/#/refs/heads/}" 2>/dev/null |
+    awk '{ sub("^refs/heads/", "", $2); print $2 }')
+}
+
+# branch_id <name> <sha>: a src/ branch's id, the sha's first 12 digits, the name made safe and, after a dot, RUN_TAG.
 branch_id() {
   local name
   name=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//')
-  echo "${2:0:12}-${name:-commit}"
+  echo "${2:0:12}-${name:-commit}.$RUN_TAG"
 }
 
 # send_tree <tree> <id> <message>: the tree (git archive, no history) to src/<id>; prints the branch.
@@ -144,11 +215,13 @@ send_tree() {
   echo "src/$2"
 }
 
-# send_branch <ref>: the commit's tree to src/<id>; prints the branch.
+# send_branch <ref> [<name>]: the commit's tree to src/<id>, named <name> (default the ref's); prints the branch.
 send_branch() {
-  local ref=$1 commit name
+  local ref=$1 commit name=${2:-}
   commit=$(git rev-parse --verify -q "$ref^{commit}") || die "no commit $ref here"
-  if [ "$ref" = HEAD ]; then
+  if [ -n "$name" ]; then
+    :
+  elif [ "$ref" = HEAD ]; then
     name=$(git symbolic-ref --short -q HEAD || echo detached)
     [ -z "$(git status --porcelain --untracked-files=no)" ] ||
       echo "$TOOL: uncommitted changes are not sent: the run builds $name at ${commit:0:12}" >&2
@@ -198,6 +271,8 @@ dispatch() {
   shift
   since=$(($(date +%s) - 300))
   said=$(gh workflow run "$WF" -R "$REPO" --ref main "$@")
+  # The run may start without this client finding it: its branches stay for it.
+  : > "$SCRATCH/dispatched"
   # gh prints the new run's URL, where it knows it.
   run=$(grep -oE '/actions/runs/[0-9]+' <<< "$said" | head -1 | grep -oE '[0-9]+$' || true)
   for _ in $(seq 60); do
@@ -211,5 +286,5 @@ dispatch() {
   echo "$run"
 }
 
-# new_tag: a word that finds a run among those in flight, in its name.
-new_tag() { od -An -N4 -tx1 /dev/urandom | tr -d ' \n'; }
+# new_tag: a word that finds a run among those in flight, in its name: RUN_TAG.
+new_tag() { echo "$RUN_TAG"; }

@@ -11,6 +11,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLTransientConnectionException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.HashMap;
@@ -46,20 +47,27 @@ public final class Database implements AutoCloseable {
      * @param connectTimeout how long a connection is waited for, from the pool or the server
      * @param socketTimeout how long a statement's reply is waited for before the connection is given up; zero waits
      *     forever
+     * @param poolWaitRetried whether a call that waited {@code connectTimeout} for one of the pool's connections, every
+     *     one in use, waits again, as a lost connection's call runs again; false throws {@link PoolTimeout} at once
      */
     public record Config(String url, String user, String password, String applicationName, int poolSize,
-            Duration connectTimeout, Duration socketTimeout) {
+            Duration connectTimeout, Duration socketTimeout, boolean poolWaitRetried) {
 
         public static Config of(String url, String user, String password, String applicationName) {
-            return new Config(url, user, password, applicationName, 8, Duration.ofSeconds(5), Duration.ofSeconds(30));
+            return new Config(url, user, password, applicationName, 8, Duration.ofSeconds(5), Duration.ofSeconds(30), true);
         }
 
         public Config withPool(int size) {
-            return new Config(url, user, password, applicationName, size, connectTimeout, socketTimeout);
+            return new Config(url, user, password, applicationName, size, connectTimeout, socketTimeout, poolWaitRetried);
         }
 
         public Config withTimeouts(Duration connect, Duration socket) {
-            return new Config(url, user, password, applicationName, poolSize, connect, socket);
+            return new Config(url, user, password, applicationName, poolSize, connect, socket, poolWaitRetried);
+        }
+
+        /** This config, a call that times out waiting for one of the pool's connections thrown at once. */
+        public Config withPoolWaitOnce() {
+            return new Config(url, user, password, applicationName, poolSize, connectTimeout, socketTimeout, false);
         }
     }
 
@@ -131,9 +139,62 @@ public final class Database implements AutoCloseable {
         return p;
     }
 
-    /** A pooled connection, auto-commit off. */
+    /**
+     * A pooled connection, auto-commit off. Throws {@link PoolTimeout} when it waited the config's {@code connectTimeout}
+     * with every connection in use, and the pool's last try at a new one did not fail.
+     */
     public Connection connection() throws SQLException {
-        return pool.getConnection();
+        try {
+            return pool.getConnection();
+        } catch (SQLTransientConnectionException e) {
+            // Hikari's timeout carries the pool's last failure to connect as its cause; with none, the server answers
+            // and the pool's connections are all in use.
+            if (e.getCause() != null || e.getSQLState() != null) {
+                throw e;
+            }
+            var bean = pool.getHikariPoolMXBean();
+            throw bean == null
+                    ? e
+                    : new PoolTimeout(e, bean.getActiveConnections(), bean.getTotalConnections(),
+                            bean.getThreadsAwaitingConnection(), config.connectTimeout());
+        }
+    }
+
+    /**
+     * A call that waited {@code waited} for one of the pool's connections, {@code inUse} of its {@code size} in use and
+     * {@code waiting} others waiting, as the wait ended. Not a lost connection ({@link #connectionLost}): the server
+     * answers.
+     */
+    public static final class PoolTimeout extends SQLTransientConnectionException {
+        private final int inUse;
+        private final int size;
+        private final int waiting;
+        private final Duration waited;
+
+        PoolTimeout(SQLTransientConnectionException hikari, int inUse, int size, int waiting, Duration waited) {
+            super(hikari.getMessage());
+            setStackTrace(hikari.getStackTrace());
+            this.inUse = inUse;
+            this.size = size;
+            this.waiting = waiting;
+            this.waited = waited;
+        }
+
+        public int inUse() {
+            return inUse;
+        }
+
+        public int size() {
+            return size;
+        }
+
+        public int waiting() {
+            return waiting;
+        }
+
+        public Duration waited() {
+            return waited;
+        }
     }
 
     /** A connection of its own, outside the pool and auto-committing, named {@code name} in {@code pg_stat_activity}. */
@@ -197,7 +258,7 @@ public final class Database implements AutoCloseable {
                     c.setAutoCommit(false);
                 }
             } catch (SQLException e) {
-                if (attempt < RETRIES && (retryable(e) || connectionLost(e))) {
+                if (attempt < RETRIES && (retryable(e) || connectionLost(e) || waitAgain(e))) {
                     continue;
                 }
                 throw new DatabaseException(e);
@@ -236,7 +297,7 @@ public final class Database implements AutoCloseable {
                     }
                 }
             } catch (SQLException e) {
-                if (attempt < RETRIES && (retryable(e) || !committing && connectionLost(e))) {
+                if (attempt < RETRIES && (retryable(e) || !committing && connectionLost(e) || waitAgain(e))) {
                     continue;
                 }
                 throw new DatabaseException(e);
@@ -382,9 +443,30 @@ public final class Database implements AutoCloseable {
         return "40001".equals(state) || "40P01".equals(state);
     }
 
-    /** Whether {@code e} is the connection failing rather than the statement: SQL state class 08, or no state. */
+    /** Whether {@code e} is a {@link PoolTimeout} this pool waits again after. */
+    private boolean waitAgain(SQLException e) {
+        return e instanceof PoolTimeout && config.poolWaitRetried();
+    }
+
+    /** Whether {@code e} is, or was caused by, a {@link PoolTimeout}. */
+    public static boolean poolTimeout(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof PoolTimeout) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code e} is the connection failing rather than the statement: SQL state class 08, or no state; never a
+     * {@link PoolTimeout}.
+     */
     public static boolean connectionLost(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof PoolTimeout) {
+                return false;
+            }
             if (t instanceof SQLException s) {
                 String state = s.getSQLState();
                 if (state == null || state.startsWith("08")) {
@@ -552,7 +634,7 @@ public final class Database implements AutoCloseable {
             throw new DatabaseException(e);
         }
         return new Config(onDatabase(server.url(), name), server.user(), server.password(), server.applicationName(),
-                server.poolSize(), server.connectTimeout(), server.socketTimeout());
+                server.poolSize(), server.connectTimeout(), server.socketTimeout(), server.poolWaitRetried());
     }
 
     /** Drops {@code scratch}, a database {@link #scratch} made on {@code server}, ending any connection it still has. */
@@ -602,7 +684,7 @@ public final class Database implements AutoCloseable {
             s.execute("CREATE DATABASE " + building);
         }
         Config b = new Config(onDatabase(server.url(), building), server.user(), server.password(), server.applicationName(), 1,
-                server.connectTimeout(), Duration.ZERO);
+                server.connectTimeout(), Duration.ZERO, server.poolWaitRetried());
         try (Connection m = connect(b)) {
             m.setAutoCommit(false);
             migrate(m, MIGRATIONS, line -> {});

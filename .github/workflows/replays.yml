@@ -12,11 +12,13 @@
 # numbers in the shard and their ticks. Never `set -x` in a step that touches them. The authentic job takes only the
 # reference server's jar from that repository, which is not public either, and reads no recording.
 #
-# A lab branch is not public either. Its tree comes from the same repository, age-encrypted on src/<id>
-# (gh-replays run --branch), and is decrypted in the `replays` environment: its compiler and test output go through
+# A lab branch is not public either. Its tree comes age-encrypted from src/<id> of the private scratch repository
+# (gh-replays run --branch, which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY, a read-only
+# deploy key of its own, and is decrypted in the `replays` environment: its compiler and test output go through
 # age as the shards' logs do, its jar goes to the shards encrypted to the recordings' key, and no cache is written
 # from it. Only the jar and the tests under test are the branch's: every script that runs beside the keys is this
-# run's commit's. A selection of recordings (`files`) is private as their paths are: sel/<id>, encrypted the same way.
+# run's commit's. A selection of recordings (`files`) is private as their paths are: sel/<id> of the scratch repository,
+# encrypted the same way.
 #
 # With `reference` (ref/<id> of the recordings repository, gh-replays run --reference), each shard replays into a
 # reference server's jar instead of the one built, decrypted as the recordings are, and expects every recording CLEAN
@@ -27,7 +29,7 @@
 # age into the artifacts as the logs do: tools/fcov reads them once gh-replays fetch has decrypted them.
 name: Replays
 run-name: >-
-  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && ' files' || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && format(' {0}', inputs.files) || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
 
 on:
   schedule:
@@ -44,7 +46,7 @@ on:
         required: false
         default: ""
       source:
-        description: "A lab branch's tree instead, src/<id> of the recordings repository (gh-replays run --branch). Its jar runs beside the recordings: a branch you trust"
+        description: "A lab branch's tree instead, src/<id> of the scratch repository (gh-replays run --branch). Its jar runs beside the recordings: a branch you trust"
         required: false
         default: ""
       reference:
@@ -52,7 +54,7 @@ on:
         required: false
         default: ""
       files:
-        description: "Only these of the tier's recordings: sel/<id> of the recordings repository (gh-replays run --files)"
+        description: "Only these of the tier's recordings: sel/<id> of the scratch repository (gh-replays run --files)"
         required: false
         default: ""
       shards:
@@ -144,14 +146,14 @@ jobs:
         if: ${{ inputs.source }}
         env:
           SOURCE: ${{ inputs.source }}
-          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
         run: |
-          key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
           identity=$RUNNER_TEMP/recordings-key
-          trap 'rm -f "$key" "$identity"' EXIT
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$key" "$SOURCE" "$RUNNER_TEMP/source"
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
           tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
           [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
           age-keygen -y "$identity" > "$RUNNER_TEMP/jar-recipient"
@@ -270,21 +272,24 @@ jobs:
       - name: Recordings
         env:
           DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
           FILES: ${{ inputs.files }}
           REFERENCE_BRANCH: ${{ inputs.reference }}
         run: |
           key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
           identity=$RUNNER_TEMP/recordings-key
-          trap 'rm -f "$key" "$identity"' EXIT
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$AGE_KEY" > "$identity")
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
           tools/replays/clone-recordings.sh "$key" enc/full "$REC"
           tools/replays/open-recordings "$REC" --identity "$identity"
           if [ -f "$RUNNER_TEMP/replay-jar.tgz.age" ]; then
             age -d -i "$identity" -o "$RUNNER_TEMP/replay-jar.tgz" "$RUNNER_TEMP/replay-jar.tgz.age"
           fi
           if [ -n "$FILES" ]; then
-            tools/replays/clone-recordings.sh "$key" "$FILES" "$RUNNER_TEMP/select"
+            tools/replays/clone-recordings.sh "$scratch" "$FILES" "$RUNNER_TEMP/select"
             tools/replays/open-recordings "$RUNNER_TEMP/select" --identity "$identity"
             echo "SELECT=$RUNNER_TEMP/select/files.txt" >> "$GITHUB_ENV"
           fi
@@ -369,13 +374,16 @@ jobs:
       - name: Reference jar
         env:
           DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
           SOURCE: ${{ inputs.source }}
         run: |
           key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
           identity=$RUNNER_TEMP/recordings-key
-          trap 'rm -f "$key" "$identity"' EXIT
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$AGE_KEY" > "$identity")
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
           tools/replays/clone-recordings.sh "$key" enc/full "$REC" jar
           tools/replays/open-recordings "$REC" --identity "$identity"
           read -r jar sha < <(awk '$1 == "#" && $2 == "reference" { print $3, $4 }' "$REC/MANIFEST")
@@ -383,7 +391,7 @@ jobs:
           echo "$sha  $REC/$jar" | sha256sum -c --quiet
           echo "REFERENCE_JAR=$REC/$jar" >> "$GITHUB_ENV"
           if [ -n "$SOURCE" ]; then
-            tools/replays/clone-recordings.sh "$key" "$SOURCE" "$RUNNER_TEMP/source"
+            tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
             tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
             [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
             echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"

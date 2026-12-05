@@ -9,8 +9,10 @@
 #       --ref       a commit, branch or tag of the GitHub repository, built there.
 #       --branch    a commit of this checkout (default HEAD), which GitHub does not have: its tree (git archive, no
 #                   history) age-encrypted to the recordings' recipients and pushed as one orphan commit to src/<id>
-#                   of the private recordings repository, id its short sha and the branch's name; the run builds it.
-#       --source    a lab branch already sent, src/<id>, while it lasts (7 days).
+#                   of the private scratch repository, id its short sha, the branch's name and the run's tag; the run
+#                   builds it.
+#       --source    a lab branch already sent, src/<id>, while it lasts: until the run that sent it is fetched, else a
+#                   day.
 #       --reference a reference server's jar to replay into instead of fastrsc's (docs/upstream-tracking.md §3.3): a
 #                   commit of fastrsc-reference whose jar is in the corpus directory's jars/ (a prefix will do), a jar's
 #                   path, or ref/<id> already sent. The jar is age-encrypted to the recordings' recipients and pushed
@@ -18,14 +20,16 @@
 #                   replays each recording into it with a loader of its own, the harness the ref's or branch's, and
 #                   expects every recording CLEAN. Neither the authentic tests nor --coverage.
 #       --files     only these of the tier's recordings: a .list of paths (quick-tier.list's form), a corpus's name, or
-#                   a recording or directory under the corpus directory. Encrypted the same way, to sel/<id>.
+#                   a recording or directory under the corpus directory. Encrypted the same way, to sel/<id> of the
+#                   scratch repository.
 #       --phases    each replay's phase times (-Drrec.phases), in the fetched phases.tsv.
 #       --coverage  each replay under JaCoCo's agent, in passes (gh-shard.sh): the fetch writes tools/fcov's layout
 #                   (runs/shard-<n>/*.exec, classes/, src/, commit.txt, confs.json), which tools/fcov/report.sh reads.
-#       Each run also deletes the src/, sel/ and ref/ branches older than 7 days.
+#       Each run also cleans as `clean` does.
 #   gh-replays rerun [RUN] (--moved | --not-clean | LIST|CORPUS|PATH...) [run's options]
 #       Replays again, on the source of RUN (default: the run `run` last started from this checkout, else the latest
-#       finished one): its lab branch, src/<id>, while it lasts, else the commit its shards replayed. Of the set: with
+#       finished one): its lab branch's commit, the short sha its src/<id> begins with, sent again from this repository
+#       (refused when it no longer has it), else the commit its shards replayed. Of the set: with
 #       --moved, the recordings whose verdict moved from the expected one in RUN; with --not-clean, those RUN did not
 #       replay CLEAN (both from RUN's fetch, fetched first if need be); else the recordings named, as --files takes
 #       them. A run into a reference jar reruns into the same jar. Takes run's --shards, --phases, --fresh-loaders,
@@ -33,22 +37,25 @@
 #   gh-replays watch [RUN]
 #       Follows a run (default: the one `run` last started from this checkout, else the latest) until it ends.
 #   gh-replays fetch [RUN] [--out DIR]
-#       Downloads a run's encrypted logs (default: the run `run` last started from this checkout, else the latest
-#       finished one), decrypts them with the age key, and writes DIR (default $FASTRSC_DATA/gh-replays/<run>):
-#       shard-<n>.log, each shard's whole log; report.txt, the run's rrec report as one (compare-verdicts.py reads
-#       it); corpora.tsv, each corpus's counts; moved.list and not-clean.list (rerun's); phases.tsv with --phases; a
-#       lab branch's build.log and authentic.log; and a coverage run's runs/, classes/, src/, commit.txt, confs.json
-#       and split.log. Prints the run's verdicts: the counts, then what moved from the expected verdicts, by recording
-#       path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved. A run into a reference jar expects every
-#       recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts it: the CLEAN recordings, valid at the
-#       jar; those diverging at INIT, by corpus; those diverging later, each with its first finding; the rest.
+#       Deletes a finished run's src/ and sel/ branches, then downloads its encrypted logs (default: the run `run` last
+#       started from this checkout, else the latest finished one), decrypts them with the age key, and writes DIR
+#       (default $FASTRSC_DATA/gh-replays/<run>): shard-<n>.log, each shard's whole log; report.txt, the run's rrec
+#       report as one (compare-verdicts.py reads it); corpora.tsv, each corpus's counts; moved.list and not-clean.list
+#       (rerun's); phases.tsv with --phases; a lab branch's build.log and authentic.log; and a coverage run's runs/,
+#       classes/, src/, commit.txt, confs.json and split.log. Prints the run's verdicts: the counts, then what moved
+#       from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved. A
+#       run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
+#       it: the CLEAN recordings, valid at the jar; those diverging at INIT, by corpus; those diverging later, each with
+#       its first finding; the rest.
 #   gh-replays list [N]
 #       The workflow's last runs.
 #   gh-replays clean
-#       Deletes the recordings repository's src/, sel/ and ref/ branches older than 7 days.
+#       Deletes the scratch repository's src/ and sel/ branches older than a day, and the recordings repository's ref/
+#       branches older than 7 days.
 #
-# GH_REPLAYS_REPO is the repository (default FastRSC/FastRSC); RECORDINGS_URL the recordings repository, pushed to
-# with git's own credentials (default https://github.com/FastRSC/replay-recordings.git); FASTRSC_REPLAYS_KEY the
+# GH_REPLAYS_REPO is the repository (default FastRSC/FastRSC); RECORDINGS_URL the recordings repository (default
+# https://github.com/FastRSC/replay-recordings.git) and SCRATCH_URL the scratch repository (default
+# https://github.com/FastRSC/replay-scratch.git), pushed to with git's own credentials; FASTRSC_REPLAYS_KEY the
 # logs' age key (default ~/.config/fastrsc-replays/age.key), beside which recordings.pub and age.pub are the
 # recipients; FASTRSC_CORPUS the corpus directory (default ~/projects/openrsc/fastrsc-corpus). Needs gh, logged in
 # with Actions access, git, age, xz and python3.
@@ -125,7 +132,7 @@ send_selection() {
   tmp=$(mktemp -d -p "$SCRATCH")
   for a in "$@"; do selected "$a"; done | sed 's|/*$||' | LC_ALL=C sort -u > "$tmp/files.txt"
   [ -s "$tmp/files.txt" ] || die "--files names nothing"
-  id=$(sha256sum < "$tmp/files.txt" | cut -c1-16)
+  id=$(sha256sum < "$tmp/files.txt" | cut -c1-16)$RUN_TAG
   push_private "sel/$id" "Selection of $(wc -l < "$tmp/files.txt") line(s)" "files.txt=$tmp/files.txt" >&2
   echo "sel/$id"
 }
@@ -142,6 +149,7 @@ fetch() {
   [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
   [ -f "$KEY" ] || die "no age key at $KEY"
+  drop_run "$run"
   out=${out:-$(out_dir "$run")}
   mkdir -p "$out"
   local enc
@@ -236,8 +244,8 @@ run() {
   if [ -n "$branch" ]; then
     source=$(send_branch "$branch")
   elif [ -n "$source" ]; then
-    git ls-remote --exit-code -q "$URL" "refs/heads/$source" > /dev/null 2>&1 ||
-      die "no $source in the recordings repository (deleted after $KEEP_DAYS days): send the commit again with --branch"
+    git ls-remote --exit-code -q "$SCRATCH_URL" "refs/heads/$source" > /dev/null 2>&1 ||
+      die "no $source in the scratch repository (deleted once its run is fetched): send the commit again with --branch"
   fi
   [ -z "$source" ] || args+=(-f "source=$source")
   if [ -n "$reference" ]; then
@@ -250,34 +258,31 @@ run() {
     args+=(-f "files=$selection")
   fi
   clean
-  local tag title since run
-  tag=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
-  title="Replays ${source:-${ref:-main}} $tier${selection:+ files}${coverage:+ coverage}${reference:+ against $reference} $tag"
-  since=$(($(date +%s) - 300))
-  gh workflow run "$WF" -R "$REPO" --ref main "${args[@]}" -f "tag=$tag"
-  run=
-  for _ in $(seq 60); do
-    run=$(find_run "$title" "$since")
-    [ -n "$run" ] && break
-    sleep 3
-  done
-  [ -n "$run" ] || die "no run named '$title' showed up; gh-replays list"
-  echo "$run" > "$(last_file)"
+  local tag title run
+  tag=$(new_tag)
+  title="Replays ${source:-${ref:-main}} $tier${selection:+ $selection}${coverage:+ coverage}"
+  title+="${reference:+ against $reference} $tag"
+  run=$(dispatch "$title" "${args[@]}" -f "tag=$tag")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
   gh run watch "$run" -R "$REPO" --interval 30 > /dev/null || true
   fetch "$run" "${out[@]}"
 }
 
-# replayed <run>: the source a run replayed, as run's options: --source src/<id>, else --ref and the commit its shards
-# printed (the step Jar: `replaying <sha>`); and --reference ref/<id> for a run into a reference jar.
+# replayed <run>: the source a run replayed, as run's options: for a lab branch, --source and its commit sent again
+# under the same name (src/<sha12>-<name>[.<tag>]); else --ref and the commit its shards printed (the step Jar:
+# `replaying <sha>`); and --reference ref/<id> for a run into a reference jar.
 replayed() {
   local run=$1 title word job sha against
   title=$(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle)
   word=$(awk '{ print $2 }' <<< "$title")
   against=$(grep -oE ' against ref/[0-9a-f]+' <<< "$title" | awk '{ print "--reference " $2 }' || true)
   if [[ $word == src/* ]]; then
-    echo "--source $word $against"
+    local id=${word#src/} commit name
+    name=${id:13}
+    commit=$(git rev-parse --verify -q "${id:0:12}^{commit}" 2>/dev/null) ||
+      die "run $run replayed $word, whose commit ${id:0:12} this repository does not have: nothing to send again"
+    echo "--source $(send_branch "$commit" "${name%%.*}") $against"
     return
   fi
   job=$(gh run view "$run" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | startswith("Replays "))][0].databaseId')

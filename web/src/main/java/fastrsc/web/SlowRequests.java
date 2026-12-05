@@ -38,8 +38,19 @@ final class SlowRequests implements Filter {
 
     private static final ThreadMXBean THREADS = ManagementFactory.getThreadMXBean();
     private static final List<GarbageCollectorMXBean> COLLECTORS = ManagementFactory.getGarbageCollectorMXBeans();
-    /** The request on this thread's database time, ns, and calls; null outside a request. */
-    private static final ThreadLocal<long[]> DATABASE = new ThreadLocal<>();
+    /** The request on this thread; null outside one. */
+    private static final ThreadLocal<InFlight> CURRENT = new ThreadLocal<>();
+
+    /** A request in progress, and its database time, ns, and calls so far. */
+    private static final class InFlight {
+        final ServletRequest request;
+        long dbNanos;
+        long dbCalls;
+
+        InFlight(ServletRequest request) {
+            this.request = request;
+        }
+    }
 
     private final long slowNanos;
     private final Consumer<String> log;
@@ -59,11 +70,25 @@ final class SlowRequests implements Filter {
 
     /** Counts {@code nanos} and a call to the database time of the request on this thread, if any. */
     static void database(long nanos) {
-        long[] d = DATABASE.get();
-        if (d != null) {
-            d[0] += nanos;
-            d[1]++;
+        InFlight r = CURRENT.get();
+        if (r != null) {
+            r.dbNanos += nanos;
+            r.dbCalls++;
         }
+    }
+
+    /** The request on this thread as its line names it ({@code GET /api/site}); null outside one. */
+    static @Nullable String route() {
+        InFlight r = CURRENT.get();
+        return r == null ? null : route(r.request);
+    }
+
+    private static String route(ServletRequest request) {
+        if (!(request instanceof HttpServletRequest http)) {
+            return "?";
+        }
+        Object pattern = http.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        return http.getMethod() + ' ' + (pattern instanceof String p ? p : http.getRequestURI());
     }
 
     /** The process's collection time so far, ms, over every collector. */
@@ -78,9 +103,9 @@ final class SlowRequests implements Filter {
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        long[] db = {0, 0};
-        long[] outer = DATABASE.get();
-        DATABASE.set(db);
+        InFlight current = new InFlight(request);
+        InFlight outer = CURRENT.get();
+        CURRENT.set(current);
         int atStart = inFlight.incrementAndGet();
         long gc0 = gcMillis();
         long cpu0 = cpuNanos();
@@ -92,14 +117,14 @@ final class SlowRequests implements Filter {
             long took = System.nanoTime() - start;
             int atEnd = inFlight.getAndDecrement();
             if (outer == null) {
-                DATABASE.remove();
+                CURRENT.remove();
             } else {
-                DATABASE.set(outer);
+                CURRENT.set(outer);
             }
             if (took >= slowNanos) {
                 long cpu1 = cpuNanos();
                 ThreadInfo t1 = contention ? THREADS.getThreadInfo(Thread.currentThread().threadId()) : null;
-                log.accept(line(request, response, took, cpu0 < 0 || cpu1 < 0 ? -1 : cpu1 - cpu0, t0, t1, db,
+                log.accept(line(request, response, took, cpu0 < 0 || cpu1 < 0 ? -1 : cpu1 - cpu0, t0, t1, current,
                         gcMillis() - gc0, atStart, atEnd));
             }
         }
@@ -110,12 +135,8 @@ final class SlowRequests implements Filter {
     }
 
     private static String line(ServletRequest request, ServletResponse response, long tookNanos, long cpuNanos,
-            @Nullable ThreadInfo t0, @Nullable ThreadInfo t1, long[] db, long gcMs, int atStart, int atEnd) {
-        StringBuilder s = new StringBuilder("slow request: ");
-        if (request instanceof HttpServletRequest http) {
-            Object pattern = http.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-            s.append(http.getMethod()).append(' ').append(pattern instanceof String p ? p : http.getRequestURI());
-        }
+            @Nullable ThreadInfo t0, @Nullable ThreadInfo t1, InFlight current, long gcMs, int atStart, int atEnd) {
+        StringBuilder s = new StringBuilder("slow request: ").append(route(request));
         if (response instanceof HttpServletResponse http) {
             s.append(' ').append(http.getStatus());
         }
@@ -126,7 +147,7 @@ final class SlowRequests implements Filter {
                 .append(" ms (").append(counted ? t1.getBlockedCount() - t0.getBlockedCount() : "-").append(')');
         s.append(", waited ").append(counted ? t1.getWaitedTime() - t0.getWaitedTime() : "-")
                 .append(" ms (").append(counted ? t1.getWaitedCount() - t0.getWaitedCount() : "-").append(')');
-        s.append(", db ").append(ms(db[0])).append(" ms (").append(db[1]).append(')');
+        s.append(", db ").append(ms(current.dbNanos)).append(" ms (").append(current.dbCalls).append(')');
         s.append(", gc ").append(gcMs).append(" ms");
         s.append(", in flight ").append(atStart).append(" then ").append(atEnd);
         return s.toString();

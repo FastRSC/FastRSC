@@ -75,11 +75,11 @@ public final class Operator implements AutoCloseable {
 
     /**
      * {@link #open(Path, Path)}, a connection waited for {@code connectTimeout} at most, from the pool or the server, rather
-     * than the config's own.
+     * than the config's own, and a call that times out on the pool thrown at once ({@link Database.PoolTimeout}).
      */
     public static Operator open(Path file, Path scratch, Duration connectTimeout) throws Exception {
         DeploymentConfig c = DeploymentConfig.read(file);
-        Database.Config db = c.database().withTimeouts(connectTimeout, c.database().socketTimeout());
+        Database.Config db = c.database().withTimeouts(connectTimeout, c.database().socketTimeout()).withPoolWaitOnce();
         return new Operator(new DeploymentConfig(db, c.memoryBus(), c.expiry(), c.heartbeat(), c.busRetention(), c.gameLogRetentionDays(),
                 c.loginHistoryRetentionDays(), c.realms(), c.worlds(), c.imports(), c.metricsListen()), ImportCli.properties(file), scratch);
     }

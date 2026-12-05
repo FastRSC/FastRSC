@@ -6140,6 +6140,7 @@ export function World3DView(props: World3DViewProps) {
             }
             drawFrame();
             rendered = true;
+            if (bakeWanted && presented) stepBake(t);
             compass.render();
             if (hoverWanted && canvasCursor) {
                 hoverWanted = false;
@@ -6315,6 +6316,161 @@ export function World3DView(props: World3DViewProps) {
             );
         }
         startCaptureRef.current = runCapture;
+
+        // The static world's bake (realm cards): `__w3dBake` shows a view of `w` by `h` px looking at the three-space point
+        // `tx`, 0, `tz` from `yaw` and `pitch` (degrees, as the URL names them), `viewUnits` engine units high; waits until
+        // every part of it is in and has drawn a few frames; and answers that frame without its sprites, as the canvas
+        // shows it (`type`, `quality` as toDataURL takes them): whole as `image`, or with `slice`, as `parts`, its
+        // `slice` px squares rows first; and the height of the surface behind each pixel, rows top first, as 16-bit
+        // (height + 4096) * 8, 0 where nothing was drawn.
+        let bakeWanted: {
+            w: number;
+            h: number;
+            type: string;
+            quality: number | undefined;
+            slice: number | undefined;
+            quiet: number;
+            resolve: (shot: {image?: string; parts?: string[]; heights: string; botXTiles: number}) => void;
+        } | null = null;
+        const bakeDepthTarget = {
+            rt: null as THREE.WebGLRenderTarget | null,
+            out: null as THREE.WebGLRenderTarget | null,
+        };
+        const bakeCopy = new THREE.Mesh(
+            new THREE.PlaneGeometry(2, 2),
+            new THREE.ShaderMaterial({
+                uniforms: {depth: {value: null}},
+                vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+                fragmentShader:
+                    "uniform sampler2D depth; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(depth, vUv).r, 0.0, 0.0, 1.0); }",
+                depthTest: false,
+                depthWrite: false,
+            }),
+        );
+        const bakeCopyScene = new THREE.Scene();
+        bakeCopyScene.add(bakeCopy);
+        const bakeCopyCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const stepBake = (t: number) => {
+            const want = bakeWanted;
+            const mf = stateRef.current.manifest;
+            if (!want || !mf) return;
+            const p = viewProgress(stateRef.current.floor);
+            want.quiet = p.done === p.total ? want.quiet + 1 : 0;
+            if (want.quiet < 4) return;
+            bakeWanted = null;
+            const toWorld = lastToWorld ?? ((x: number, z: number) => new THREE.Vector3(x, 0, z));
+            const none = new THREE.Vector3();
+            const vp = new THREE.Matrix4();
+            npcSprites.frame(t, [], toWorld, none, none, yaw, none, 0, vp, 1);
+            playerSprites.frame(t, [], toWorld, none, none, yaw, none, 0, vp, 1);
+            groundItems.frame([], toWorld, none, none, none, 0, 1);
+            scene.updateMatrixWorld();
+            drawFrame();
+            const {w, h, slice} = want;
+            let image: string | undefined;
+            let parts: string[] | undefined;
+            if (slice) {
+                const piece = document.createElement("canvas");
+                piece.width = slice;
+                piece.height = slice;
+                const g = piece.getContext("2d");
+                if (!g) throw new Error("no 2D canvas");
+                parts = [];
+                for (let y = 0; y < h; y += slice) {
+                    for (let x = 0; x < w; x += slice) {
+                        g.drawImage(renderer.domElement, x, y, slice, slice, 0, 0, slice, slice);
+                        parts.push(piece.toDataURL(want.type, want.quality));
+                    }
+                }
+            } else {
+                image = renderer.domElement.toDataURL(want.type, want.quality);
+            }
+            const rt = (bakeDepthTarget.rt ??= new THREE.WebGLRenderTarget(w, h, {
+                depthTexture: new THREE.DepthTexture(w, h, THREE.FloatType),
+            }));
+            const out = (bakeDepthTarget.out ??= new THREE.WebGLRenderTarget(w, h, {type: THREE.FloatType}));
+            rt.setSize(w, h);
+            out.setSize(w, h);
+            renderer.setRenderTarget(rt);
+            renderer.render(scene, camera);
+            (bakeCopy.material.uniforms.depth as {value: unknown}).value = rt.depthTexture;
+            renderer.setRenderTarget(out);
+            renderer.render(bakeCopyScene, bakeCopyCamera);
+            const raw = new Float32Array(w * h * 4);
+            renderer.readRenderTargetPixels(out, 0, 0, w, h, raw);
+            renderer.setRenderTarget(null);
+            // Rows top first. An orthographic depth is linear from near to far. A pixel's surface lies D toward the
+            // camera along f (screenBasis's right and up completed) on the image plane's row V, so its height is
+            // D sin(pitch) + V cos(pitch): f and up rise sin(pitch) and cos(pitch).
+            const heights = new Uint16Array(w * h);
+            const near = camera.near;
+            const far = camera.far;
+            const sp = Math.sin(pitch);
+            const cp = Math.cos(pitch);
+            const sy = Math.sin(yaw);
+            const cy = Math.cos(yaw);
+            const dCentre = target.x * cp * sy + target.y * sp + target.z * cp * cy;
+            const vCentre = -target.x * sp * sy + target.y * cp - target.z * sp * cy;
+            const unitsPerPx = viewHeightUnits / h;
+            for (let y = 0; y < h; y++) {
+                const v = vCentre - (y + 0.5 - h / 2) * unitsPerPx;
+                for (let x = 0; x < w; x++) {
+                    const d = raw[((h - 1 - y) * w + x) * 4];
+                    if (d >= 1) continue;
+                    const height = (dCentre + DIST - (near + d * (far - near))) * sp + v * cp;
+                    heights[y * w + x] = Math.max(1, Math.min(65535, Math.round((height + 4096) * 8)));
+                }
+            }
+            const bytes = new Uint8Array(heights.buffer);
+            let bin = "";
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            }
+            want.resolve({image, parts, heights: btoa(bin), botXTiles: mf.botXTiles});
+        };
+        (window as unknown as Record<string, unknown>).__w3dBake = (o: {
+            tx: number;
+            tz: number;
+            viewUnits: number;
+            yaw: number;
+            pitch: number;
+            w: number;
+            h: number;
+            type?: string;
+            quality?: number;
+            slice?: number;
+        }) =>
+            new Promise((resolve) => {
+                if (!stateRef.current.manifest) throw new Error("no manifest yet");
+                captureSize = {w: o.w, h: o.h};
+                viewHeightUnits = o.viewUnits;
+                yaw = (o.yaw * Math.PI) / 180;
+                pitch = (o.pitch * Math.PI) / 180;
+                resize();
+                target.set(o.tx, 0, o.tz);
+                applyCamera();
+                bakeWanted = {
+                    w: o.w,
+                    h: o.h,
+                    type: o.type ?? "image/png",
+                    quality: o.quality,
+                    slice: o.slice,
+                    quiet: 0,
+                    resolve,
+                };
+            });
+        // Where a sprite stands on the floor shown, as the view places it: tile x0..x1 by z0..z1 (floor-local), x fastest.
+        (window as unknown as Record<string, unknown>).__w3dStandHeights = (
+            x0: number,
+            z0: number,
+            x1: number,
+            z1: number,
+        ) => {
+            const out = new Float32Array((x1 - x0 + 1) * (z1 - z0 + 1));
+            let i = 0;
+            for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) out[i++] = heightAt(x, z);
+            return Array.from(out);
+        };
 
         revealRef.current = () => {
             if (!stateRef.current.manifest) return;

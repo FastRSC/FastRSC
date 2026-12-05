@@ -183,7 +183,8 @@ public final class WebMain implements AutoCloseable {
             return op;
         };
         Backend backend = new Backend(
-                open, op -> Objects.requireNonNull(made.get()).opened(op, settings), log, System::nanoTime);
+                open, op -> Objects.requireNonNull(made.get()).opened(op, settings), log,
+                LoggerFactory.getLogger(Backend.class)::warn, System::nanoTime);
         List<Class<?>> configurations = new ArrayList<>();
         configurations.add(StaffErrors.class);
         configurations.add(Home.class);

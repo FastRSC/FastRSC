@@ -124,6 +124,8 @@ final class BotLink {
     volatile long sessionChecked = System.nanoTime();
     /** A check of the session asked within 5 s of the last, which the transport's watch makes once they have passed. */
     volatile boolean recheckDue;
+    /** Its session token found to open nothing: its channels being logged out before it ends (BotTransport.recheck). */
+    volatile boolean signingOut;
     /** Whether the transport counted it against its host's links; a link refused at once is not. */
     volatile boolean counted = true;
     /** Which of its host's counts holds it: pending until HELLO is taken ({@link BotTransport#admit}). */
@@ -258,6 +260,16 @@ final class BotLink {
 
     boolean has(int channel) {
         return channels.containsKey(channel);
+    }
+
+    /** Whether {@code c} is still one of its channels. */
+    boolean holds(BotChannel c) {
+        return channels.get(c.id) == c;
+    }
+
+    /** Whether it has ended: its socket closed. */
+    boolean dead() {
+        return dead;
     }
 
     void put(int channel, BotChannel c) {

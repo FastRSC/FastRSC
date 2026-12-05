@@ -1,10 +1,12 @@
 # A lab branch's build and tests on GitHub's runners, strict: every input the tests read is there (README.md,
 # "Building"), so nothing skips. Started and read with tools/checks/gh-check.
 #
-# The branch is not public. Its tree is age-encrypted on src/<id> of the private recordings repository (gh-check run),
-# the Gradle arguments are age-encrypted in the `args` input, and both are decrypted in the `replays` environment,
-# which deploys from main only, with its RECORDINGS_AGE_KEY. The private test inputs come from enc/inputs of the same
-# repository (gh-check inputs), the public ones from their own repositories at pinned commits (tools/checks/inputs.tsv).
+# The branch is not public. Its tree is age-encrypted on src/<id> of the private scratch repository (gh-check run,
+# which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY; the Gradle arguments are age-encrypted
+# in the `args` input, and both are decrypted in the `replays` environment, which deploys from main only, with its
+# RECORDINGS_AGE_KEY. The private test inputs come from enc/inputs of the private recordings repository (gh-check
+# inputs), cloned with RECORDINGS_DEPLOY_KEY, the public ones from their own repositories at pinned commits
+# (tools/checks/inputs.tsv).
 # Each key is written to a file of the runner's temp directory, mode 0600, for the one step that needs it, and removed
 # at its end. Only first-party actions run beside the keys, and every script that does is this run's commit's.
 #
@@ -22,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "A lab branch's tree, src/<id> of the recordings repository (gh-check run). It runs beside the inputs: a branch you trust"
+        description: "A lab branch's tree, src/<id> of the scratch repository (gh-check run). It runs beside the inputs: a branch you trust"
         required: true
       args:
         description: "The Gradle arguments and the files to bring back, age-encrypted (gh-check run)"
@@ -113,13 +115,16 @@ jobs:
           SOURCE: ${{ inputs.source }}
           ARGS: ${{ inputs.args }}
           DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
         run: |
           key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
           identity=$RUNNER_TEMP/recordings-key
-          trap 'rm -f "$key" "$identity"' EXIT
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$AGE_KEY" > "$identity")
-          tools/replays/clone-recordings.sh "$key" "$SOURCE" "$RUNNER_TEMP/source"
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
           tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
           [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
           tools/replays/clone-recordings.sh "$key" enc/inputs "$RUNNER_TEMP/inputs"

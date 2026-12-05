@@ -71,10 +71,13 @@ serves fails the shard. `gh-check inputs` fails when `TestInputs` has a default 
 
 ## 4. What is public
 
-The run's inputs are the `src/<id>` branch (its id is the commit's or tree's short sha and the branch's name), the
-shard count and the encrypted arguments. Each shard's public log has its Gradle exit status, its time, peak memory and
-load, and its counts of tests, failures, errors and skips: no class, test or task name, no output. Everything else is in
-its artifact, encrypted to `AGE_RECIPIENT`.
+The run's inputs are the `src/<id>` branch, the shard count and the encrypted arguments. The branch is the tree,
+age-encrypted as the replays' lab branches are, on the private scratch repository `FastRSC/replay-scratch` (its id is
+the commit's or tree's short sha, the branch's name and the run's tag), which the workflow clones with its own read-only
+deploy key (`SCRATCH_DEPLOY_KEY`); `gh-check fetch` deletes it once the run has ended, and every `gh-check run` deletes
+the scratch repository's `src/` and `sel/` branches older than a day (`replay-checks.md` §5, "Cleanup"). Each shard's
+public log has its Gradle exit status, its time, peak memory and load, and its counts of tests, failures, errors and
+skips: no class, test or task name, no output. Everything else is in its artifact, encrypted to `AGE_RECIPIENT`.
 
 No cache is written from a lab branch. The shards restore what `ci.yml` saves after each published snapshot's build:
 its dependencies, npm packages, compiled build scripts and Gradle build cache, all from the public tree. A compile task

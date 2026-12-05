@@ -45,6 +45,8 @@ public final class TestBotLink implements AutoCloseable {
     private final Writer out;
     private final BlockingQueue<Object> control = new LinkedBlockingQueue<>();
     private final Map<Integer, BlockingQueue<GameFrame>> frames = new ConcurrentHashMap<>();
+    /** What was read, in order: "OPENED ch status", "CLOSED ch", "ERROR code", and "DATA ch opcode" a game frame. */
+    private final java.util.Queue<String> order = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private final Map<Integer, ByteArrayOutputStream> partial = new ConcurrentHashMap<>();
     private final Set<Integer> open = ConcurrentHashMap.newKeySet();
     /** Each channel's framing, by the version its last OPEN named. */
@@ -338,6 +340,11 @@ public final class TestBotLink implements AutoCloseable {
         return compressedBytes.get();
     }
 
+    /** What was read so far, in order ({@link #order}'s entries). */
+    public java.util.List<String> order() {
+        return java.util.List.copyOf(order);
+    }
+
     public boolean ended() {
         return ended;
     }
@@ -404,9 +411,21 @@ public final class TestBotLink implements AutoCloseable {
                         }
                         control.add(w);
                     }
-                    case BotWire.OPENED -> control.add(new Opened(p.uvInt(1 << 30), p.u8(), p.u8(), p.uvInt(Integer.MAX_VALUE)));
-                    case BotWire.CLOSED -> control.add(new Closed(p.uvInt(1 << 30), p.u8()));
-                    case BotWire.ERROR -> control.add(new Error(p.uvInt(1 << 30), p.str(1 << 16)));
+                    case BotWire.OPENED -> {
+                        Opened o = new Opened(p.uvInt(1 << 30), p.u8(), p.u8(), p.uvInt(Integer.MAX_VALUE));
+                        order.add("OPENED " + o.channel() + " " + o.status());
+                        control.add(o);
+                    }
+                    case BotWire.CLOSED -> {
+                        Closed c = new Closed(p.uvInt(1 << 30), p.u8());
+                        order.add("CLOSED " + c.channel());
+                        control.add(c);
+                    }
+                    case BotWire.ERROR -> {
+                        Error e = new Error(p.uvInt(1 << 30), p.str(1 << 16));
+                        order.add("ERROR " + e.code());
+                        control.add(e);
+                    }
                     case BotWire.BATCH -> batches.incrementAndGet();
                     case BotWire.PING -> send(BotWire.PONG, new BotWire.Out(10).uv(p.uv()));
                     default -> {}
@@ -471,6 +490,7 @@ public final class TestBotLink implements AutoCloseable {
                 System.arraycopy(frame, 1, frame, 0, length - 1);
                 frame[length - 1] = last;
             }
+            order.add("DATA " + channel + " " + (frame[0] & 0xFF));
             frames.computeIfAbsent(channel, c -> new LinkedBlockingQueue<>())
                     .add(new GameFrame(frame[0] & 0xFF, java.util.Arrays.copyOfRange(frame, 1, length)));
             at += head + length;

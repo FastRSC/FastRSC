@@ -30,21 +30,23 @@ export function boot(): Boot | null {
 
 /**
  * Who is signed in: from the page's boot facts at first, so the first paint is right; asked of `/api/me` only without
- * them and on `reload`. `signedOut` once known that no one is.
+ * them and on `reload`. `signedOut` once known that no one is; `settling` while an answer asked for is still to come.
  */
-export function useMe(): {data: Me | null; signedOut: boolean; reload: () => void} {
+export function useMe(): {data: Me | null; signedOut: boolean; settling: boolean; reload: () => void} {
     const b = boot();
-    const [state, setState] = useState<{data: Me | null; signedOut: boolean}>(() =>
-        b ? {data: b.me, signedOut: b.me == null} : {data: null, signedOut: false},
+    const [state, setState] = useState<{data: Me | null; signedOut: boolean; answered: number}>(() =>
+        b ? {data: b.me, signedOut: b.me == null, answered: 0} : {data: null, signedOut: false, answered: 0},
     );
     const [asked, setAsked] = useState(b ? 0 : 1);
     useEffect(() => {
         if (asked === 0) return;
         let alive = true;
         fetchMe().then(
-            (data) => alive && setState({data, signedOut: false}),
+            (data) => alive && setState({data, signedOut: false, answered: asked}),
             (e: unknown) => {
-                if (alive && e instanceof ApiError && e.status === 401) setState({data: null, signedOut: true});
+                if (!alive) return;
+                if (e instanceof ApiError && e.status === 401) setState({data: null, signedOut: true, answered: asked});
+                else setState((s) => ({...s, answered: asked}));
             },
         );
         return () => {
@@ -52,7 +54,7 @@ export function useMe(): {data: Me | null; signedOut: boolean; reload: () => voi
         };
     }, [asked]);
     const reload = useCallback(() => setAsked((n) => n + 1), []);
-    return {...state, reload};
+    return {data: state.data, signedOut: state.signedOut, settling: state.answered < asked, reload};
 }
 
 let siteAsked: Promise<SiteFacts> | null = null;

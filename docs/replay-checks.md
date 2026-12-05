@@ -15,6 +15,7 @@ from the expected ones that the recordings repository carries. The same workflow
 (`docs/authentic-replays.md`) on the public archives, against the reference server's jar from the same private
 repository, with contributors' handles and email addresses numbered in the log.
 
-A run may also replay a branch that is not public: its tree is pushed to the private repository encrypted
-(`tools/replays/gh-replays run --branch`), and the run builds the jar from it, with its build and test output encrypted
-like the replays' logs. Its code runs beside the recordings' keys, so only the maintainers' own branches are sent.
+A run may also replay a branch that is not public: its tree is pushed encrypted to a second private repository, for a
+run's own branches (`tools/replays/gh-replays run --branch`), and deleted once the run has been read; the run builds the
+jar from it, with its build and test output encrypted like the replays' logs. Its code runs beside the recordings' keys,
+so only the maintainers' own branches are sent.

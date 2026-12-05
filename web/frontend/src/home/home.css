@@ -452,7 +452,7 @@ html:has(.ov.home.client) {
     min-height: 60vh;
 }
 
-/* A realm's live view: two shots of its map, one faded in over the other. */
+/* A realm's live view: two shots of its map, or two frames of its 3D card, one faded in over the other. */
 .rv {
     position: absolute;
     z-index: 0;
@@ -470,6 +470,12 @@ html:has(.ov.home.client) {
 .rv-shot.on {
     z-index: 1;
     opacity: 1;
+}
+.rv-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 .ov .rv-map {
     width: 100%;

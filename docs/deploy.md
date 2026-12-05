@@ -914,6 +914,16 @@ them), `db` the time in the database's calls, `gc` the collector's time meanwhil
 progress as it began and as it ended. A request a client found slow with no such line spent its time before the
 website: in the tunnel, or waiting for one of Tomcat's threads.
 
+A request that waits 2 s for one of the pool's connections (`database.pool`), every one in use, answers 503
+`database_unavailable` alone, and the requests after it run as usual; it logs at most a line a second, with the oldest
+call in progress:
+
+```
+database pool busy: 8 of 8 in use, 3 waiting; GET /api/site gave up after 2000 ms; longest call 8412 ms, GET /api/hiscores/{realm} on http-nio-…-exec-3
+```
+
+The database out of reach, by contrast, fails every call at once for 5 s after the first that found it so (below).
+
 **The database away.** The map needs no database, so the website serves it through an outage of Postgres, and starts
 without it, opening the deployment once Postgres answers (asked again every 5 s; `the database answers: accounts and
 logins are served` in the journal). A session revoked is a write to the database (a ban, a password change, a change

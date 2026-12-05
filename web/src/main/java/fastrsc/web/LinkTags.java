@@ -2,12 +2,14 @@ package fastrsc.web;
 
 import fastrsc.web.map.MapSettings;
 import fastrsc.web.map.RealmCard;
+import fastrsc.web.map.RealmCard3d;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriUtils;
@@ -27,7 +29,8 @@ import org.springframework.web.util.UriUtils;
  * </ul>
  *
  * Every URL is absolute, on {@code site.public_url}, else on the request's own scheme and host. The image is {@link
- * RealmCard}'s, with a query that changes every {@link #IMAGE_BUCKET_MS} so a preview's cache moves on with it.
+ * RealmCard3d}'s where the realm has a card bake, else {@link RealmCard}'s, with a query that changes every {@link
+ * #IMAGE_BUCKET_MS} so a preview's cache moves on with it.
  */
 final class LinkTags {
 
@@ -58,11 +61,11 @@ final class LinkTags {
     record Card(String title, @Nullable String description, @Nullable String realm) {}
 
     /**
-     * The tags of the page at {@code request}, its worlds as {@code /api/worlds} lists them ({@code listing}); empty
-     * without a realm.
+     * The tags of the page at {@code request}, its worlds as {@code /api/worlds} lists them ({@code listing}), {@code
+     * in3d} whether a realm's card is drawn in 3D.
      */
     static String of(HttpServletRequest request, MapSettings settings, @Nullable URI publicUrl, boolean forwardedHttps,
-            List<Map<String, Object>> listing, long nowMs) {
+            List<Map<String, Object>> listing, Predicate<String> in3d, long nowMs) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         Card card = card(path, request.getParameter("world"), settings.realms(), listing);
         String base = base(publicUrl, request, forwardedHttps);
@@ -76,11 +79,12 @@ final class LinkTags {
         }
         tags.put("og:url", base + path + (query == null ? "" : "?" + query));
         if (card.realm() != null) {
-            tags.put("og:image", base + "/api/realms/" + UriUtils.encodePathSegment(card.realm(), "UTF-8") + "/card.png?v="
-                    + nowMs / IMAGE_BUCKET_MS);
-            tags.put("og:image:type", "image/png");
-            tags.put("og:image:width", String.valueOf(RealmCard.WIDTH));
-            tags.put("og:image:height", String.valueOf(RealmCard.HEIGHT));
+            boolean deep = in3d.test(card.realm());
+            tags.put("og:image", base + "/api/realms/" + UriUtils.encodePathSegment(card.realm(), "UTF-8")
+                    + (deep ? "/card.jpg" : "/card.png") + "?v=" + nowMs / IMAGE_BUCKET_MS);
+            tags.put("og:image:type", deep ? "image/jpeg" : "image/png");
+            tags.put("og:image:width", String.valueOf(deep ? RealmCard3d.WIDTH : RealmCard.WIDTH));
+            tags.put("og:image:height", String.valueOf(deep ? RealmCard3d.HEIGHT : RealmCard.HEIGHT));
             tags.put("twitter:card", "summary_large_image");
         }
         StringBuilder out = new StringBuilder();

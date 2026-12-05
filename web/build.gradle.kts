@@ -171,6 +171,20 @@ tasks.register<Test>("mapBench") {
     outputs.upToDateWhen { false }
 }
 
+// The realm cards' compositor by hand (fastrsc.web.map.card3d.CardTool): --args="bench|frame|fixture …";
+// -PcardTool.jfr=<file> records it under JFR's profile settings.
+tasks.register<JavaExec>("cardTool") {
+    description = "The realm cards' compositor by hand: a bench to profile, one frame, the golden fixture (CardTool)."
+    group = "application"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "fastrsc.web.map.card3d.CardTool"
+    val dir = layout.projectDirectory.asFile
+    val jfr = providers.gradleProperty("cardTool.jfr")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        jfr.map { listOf("-XX:StartFlightRecording=filename=${dir.resolve(it)},settings=profile") }.getOrElse(listOf())
+    })
+}
+
 // The pages in a headless Chromium against the website (StaffPageBrowserTest): CHROMIUM names the browser, CHROMIUM_FLAGS
 // adds flags to it; each step's capture goes to build/browser/.
 val browserTest = tasks.register<Test>("browserTest") {

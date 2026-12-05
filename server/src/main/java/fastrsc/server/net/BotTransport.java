@@ -615,16 +615,20 @@ public final class BotTransport implements AutoCloseable {
     }
 
     /**
-     * {@code l}'s session token checked again, at most once in 5 s, one asked sooner made once those have passed: a link whose token no longer opens anything (revoked by
-     * its user, its sign-out, "log out everywhere", or lapsed) ends with ERROR 11, each of its channels' players first
-     * sent an ordinary logout request and then closed as a client going away is ({@link Hooks#logOut}), never kicked: no
-     * way out of a fight. Revoking a token logs out the characters it logged in the same way (the store's {@code
-     * game_sessions.token_hash}); this ends the link that would open them again.
+     * {@code l}'s session token checked again, at most once in 5 s, one asked sooner made once those have passed: a link whose
+     * token no longer opens anything (revoked by its user, its sign-out, "log out everywhere", or lapsed) is signed out.
+     * Each of its channels' players is sent an ordinary logout request and its connection closed two ticks later, as a
+     * client's logout button and then its going away would ({@link Hooks#logOut}), never kicked: no way out of a fight. The
+     * link ends with ERROR 11 once each of those channels has closed, so the logout or the refusal its world sent, and its
+     * CLOSED, go first; or after {@link #SIGN_OUT_BACKSTOP_MS} with a world that never closed one. It waits neither for a
+     * fight nor for the unregister, which a closed connection's player goes through on its own. While it waits an OPEN is
+     * refused NOT_YOURS, as the world's login refuses the token. Revoking a token logs out the characters it logged in the
+     * same way (the store's {@code game_sessions.token_hash}); this ends the link that would open them again.
      * A deliberate deviation (design §2, D-self-service-logout).
      */
     void recheck(BotLink l) {
         long now = System.nanoTime();
-        if (l.sessionHash == null) {
+        if (l.sessionHash == null || l.signingOut) {
             return;
         }
         if (now - l.sessionChecked < TimeUnit.SECONDS.toNanos(5)) {
@@ -638,13 +642,30 @@ public final class BotTransport implements AutoCloseable {
             return;
         }
         w.hooks.tokenKind(l.sessionHash).whenComplete((kind, e) -> {
-            if (e == null && kind == fastrsc.server.login.SessionTokens.Kind.NONE) {
-                for (BotChannel c : l.channelList()) {
+            if (e == null && kind == fastrsc.server.login.SessionTokens.Kind.NONE && !l.signingOut) {
+                l.signingOut = true;
+                java.util.List<BotChannel> open = l.channelList();
+                for (BotChannel c : open) {
                     c.world.hooks.logOut(c);
                 }
-                l.fail(BotWire.SESSION_REJECTED, "the session token no longer opens anything: sign in again");
+                failOnceClosed(l, open, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SIGN_OUT_BACKSTOP_MS));
             }
         });
+    }
+
+    /** How long a signed-out link waits for its worlds to close its channels before it ends regardless, a world stuck. */
+    static final long SIGN_OUT_BACKSTOP_MS = 5_000;
+
+    /** {@code l} ended with ERROR 11 once none of {@code open} is its channel, or at {@code deadline}; looked at every 20 ms. */
+    private void failOnceClosed(BotLink l, java.util.List<BotChannel> open, long deadline) {
+        if (l.dead()) {
+            return;
+        }
+        if (open.stream().noneMatch(l::holds) || System.nanoTime() - deadline >= 0) {
+            l.fail(BotWire.SESSION_REJECTED, "the session token no longer opens anything: sign in again");
+            return;
+        }
+        timers.schedule(() -> failOnceClosed(l, open, deadline), 20, TimeUnit.MILLISECONDS);
     }
 
     // ---- opening ----
@@ -680,6 +701,11 @@ public final class BotTransport implements AutoCloseable {
         if (w == null) {
             // WORLD_DOES_NOT_ACCEPT_NEW_PLAYERS (LoginResponse.java).
             l.opened(null, channel, BotWire.NO_WORLD, code(version, 24), 0);
+            return;
+        }
+        if (l.signingOut) {
+            // Its token opens nothing now (recheck): refused as the world's login refuses it.
+            l.opened(w, channel, BotWire.NOT_YOURS, code(version, 3), 0);
             return;
         }
         if (l.channels() >= settings.maxChannels()) {

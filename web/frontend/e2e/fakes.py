@@ -8,10 +8,11 @@ asked for, and values that change width as they go (hits, combat, counts). The l
 module's E2eHost).
 
 A crowd and a chat rate load the feed as a full stress world does: --crowd <n> players walking about Lumbridge (or
-about the tile --crowd-at <x>,<z> names), and --chat <lines/s> lines of every kind among them, each public line over
-its speaker's head as well.
+about the tiles --crowd-at <x>,<z>[;<x>,<z>…] names, the crowd shared out among them in turn, each in its own colours),
+and --chat <lines/s> lines of every kind among them, each public line over its speaker's head as well.
 
-usage: python3 -I fakes.py <feedPort> <world> <realm> <tickMs> [--crowd <n>] [--crowd-at <x>,<z>] [--chat <lines/s>]
+usage: python3 -I fakes.py <feedPort> <world> <realm> <tickMs> [--crowd <n>] [--crowd-at <x>,<z>[;<x>,<z>…]]
+       [--chat <lines/s>]
 """
 import json
 import os
@@ -30,7 +31,8 @@ def flag(name, default):
 
 
 CROWD = flag("--crowd", 0)
-CROWD_AT = tuple(int(v) for v in sys.argv[sys.argv.index("--crowd-at") + 1].split(",")) if "--crowd-at" in sys.argv else (125, 645)
+CROWD_AT = [tuple(int(v) for v in at.split(",")) for at in sys.argv[sys.argv.index("--crowd-at") + 1].split(";")] \
+    if "--crowd-at" in sys.argv else [(125, 645)]
 CHAT_RATE = flag("--chat", 0)
 COLUMNS = ["key", "id", "x", "z", "name", "dir", "inCombat", "hp", "maxHp", "combatLvl", "appearance", "skulled",
            "dmg", "dmgTick", "msg", "msgTick", "bubble", "bubbleTick", "flags", "group|amount", "noted", "worn"]
@@ -48,8 +50,10 @@ PLAYERS = [
 # The crowd: keys from 100, about Lumbridge's square, each a step a tick in a random direction.
 CROWD_KEY = 100
 for c in range(CROWD):
-    PLAYERS.append([CROWD_KEY + c, f"Crowd{c}", CROWD_AT[0] - 15 + c % 30, CROWD_AT[1] - 15 + (c // 30) % 30,
-                    LOOK if c % 2 else LOOK2, None])
+    at = CROWD_AT[c % len(CROWD_AT)]
+    n = c // len(CROWD_AT)
+    PLAYERS.append([CROWD_KEY + c, f"Crowd{c}", at[0] - 15 + n % 30, at[1] - 15 + (n // 30) % 30,
+                    f"1,2,3,0,0,0,0,0,0,0,0,0|{c % 10},{c * 3 % 15},{c * 7 % 15},{c % 5}", None])
 WORDS = ("selling lobbies buying rune ess anyone up for barrows trade me nice weather lol gz on 99 where is the "
          "bank wc lvls free stuff pls follow me to varrock ty").split()
 KINDS = ("public", "public", "public", "global", "private", "clan")
@@ -255,8 +259,9 @@ class Feed(BaseHTTPRequestHandler):
                     d["chat"] = [line]
                 crowd = PLAYERS[5:]
                 for c in crowd:
-                    c[2] = min(CROWD_AT[0] + 15, max(CROWD_AT[0] - 25, c[2] + rng.choice((-1, 0, 1))))
-                    c[3] = min(CROWD_AT[1] + 20, max(CROWD_AT[1] - 20, c[3] + rng.choice((-1, 0, 1))))
+                    at = CROWD_AT[(c[0] - CROWD_KEY) % len(CROWD_AT)]
+                    c[2] = min(at[0] + 15, max(at[0] - 25, c[2] + rng.choice((-1, 0, 1))))
+                    c[3] = min(at[1] + 20, max(at[1] - 20, c[3] + rng.choice((-1, 0, 1))))
                     d["players"]["p"] += [[c[0], 2, c[2]], [c[0], 3, c[3]]]
                 owed += CHAT_RATE * tick_ms / 1000
                 while crowd and owed >= 1:

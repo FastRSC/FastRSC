@@ -7,12 +7,13 @@ import {PageIcon} from "./icons";
 import {xpRate} from "./logic";
 import {num} from "./numbers";
 import {NewsList} from "./News";
+import RealmView3d from "./RealmView3d";
 import {useOnScreen, useRealmShot, warmRealm} from "./realmWarm";
 import {follow} from "./router";
 import {Sk, SkFill} from "./Skeleton";
 import {usePoll} from "./useData";
 
-/** The card's map, with Leaflet, loaded after the page itself. */
+/** The card's 2D map, with Leaflet, loaded after the page itself. */
 const RealmView = lazy(() => import("./RealmView"));
 
 const ACTIVITY_EVERY_MS = 60_000;
@@ -52,8 +53,8 @@ function Figure({
 }
 
 /**
- * A realm: the whole card one link to its play page, over a live view of its map, in figures; its label (the site's
- * setting) beside its name, and its tick and XP rate its conf's. Its shot, asked while it is on screen, brings its
+ * A realm: the whole card one link to its play page, over a live view of its crowd in 3D (its map in 2D while it has no
+ * card bake), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot, asked while it is on screen, brings its
  * online count each time.
  */
 function RealmCard({
@@ -87,15 +88,19 @@ function RealmCard({
             onClick={follow}
             aria-label={`${realm.name}: play`}
         >
-            <Suspense
-                fallback={
-                    <div className="rv">
-                        <SkFill />
-                    </div>
-                }
-            >
-                <RealmView root={realm.root} shot={shot} />
-            </Suspense>
+            {shot?.frame != null ? (
+                <RealmView3d realm={realm.key} frame={shot.frame} />
+            ) : (
+                <Suspense
+                    fallback={
+                        <div className="rv">
+                            <SkFill />
+                        </div>
+                    }
+                >
+                    <RealmView root={realm.root} shot={shot} />
+                </Suspense>
+            )}
             <div className="hm-realm-text">
                 <div className="hm-realm-name">
                     <h2 className={`realm-tag ${realm.key}`}>{realm.name}</h2>

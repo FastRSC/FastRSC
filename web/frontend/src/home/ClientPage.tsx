@@ -15,8 +15,8 @@ import {WorldPanel} from "./WorldPanel";
  * frame filling the rest (`/play/web/frame?world=<n>`).
  * Without a world the world panel is open to pick one. The frame logs the signed-in user's client in as a character of
  * theirs with a login token: `&character=<account name>`, the account's character in the world's realm, kept across a
- * pick, else the one playAs picks in the world's realm; a user with none there is sent to the realm's page
- * (`/worlds/<realm>`), where a character is made. The frame
+ * pick, else the one playAs picks in the world's realm; a user with none there, by the latest answer asked for, is sent
+ * to the realm's page (`/worlds/<realm>`), where a character is made. The frame
  * is not drawn until the user is known, so its first load already names the character. The site's links load their
  * pages afresh, so leaving the page while a character plays asks first (the frame's `beforeunload`).
  */
@@ -27,6 +27,7 @@ export function ClientPage({
     character,
     me,
     signedOut,
+    meSettling,
     reloadMe,
 }: {
     realms: Realm[];
@@ -35,6 +36,8 @@ export function ClientPage({
     character: string | null;
     me: Me | null;
     signedOut: boolean;
+    /** The user asked for again, the answer still to come: a character just made may be in it. */
+    meSettling: boolean;
     /** Asks for the user again: the characters' panel shows who is online as it opens. */
     reloadMe: () => void;
 }) {
@@ -48,8 +51,10 @@ export function ClientPage({
         realm && me && playing != null
             ? rows(me.user.accounts).find((c) => c.realm === realm.key && sameName(c.account, playing))
             : null;
-    // A signed-in user with no character in the world's realm plays nothing here: their realm's page, where one is made.
-    const noCharacter = realm != null && me != null && playing == null;
+    // A signed-in user with no character in the world's realm plays nothing here: their realm's page, where one is made;
+    // while the user is asked for again (their first character just made), the stage waits for the answer instead.
+    const none = realm != null && me != null && playing == null;
+    const noCharacter = none && !meSettling;
     useEffect(() => {
         if (noCharacter) navigate(`/worlds/${encodeURIComponent(realm.key)}`, true);
     }, [noCharacter, realm]);
@@ -173,7 +178,7 @@ export function ClientPage({
                 ref={stageRef}
                 style={panelLeft != null ? ({"--cl-panel-left": `${panelLeft}px`} as CSSProperties) : undefined}
             >
-                {world != null && me != null && !noCharacter && (
+                {world != null && me != null && !none && (
                     // eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the client is this origin's own page, framed by it alone
                     <iframe
                         key={frameKey}
