@@ -73,8 +73,7 @@ fun Test.backboneTest() {
     TestInputs.declare(this, "backbone.upstreamDatabase") { withPathSensitivity(PathSensitivity.RELATIVE) }
     // The embedded MariaDB's binaries (unpacked once, 370 MB) and each test JVM's data directory: on the data volume.
     systemProperty("backbone.mariadbDir", mariadbDir.get())
-    // backbone.mariadbBase: an installed MariaDB 11.4 to run instead of MariaDB4j's linux-amd64 binaries (a build-pool
-    // builder's, .pool-gradle.properties).
+    // backbone.mariadbBase: an installed MariaDB 11.4 to run instead of MariaDB4j's linux-amd64 binaries.
     for (key in listOf("backbone.mariadbBase", "fastrsc.smoke.seconds", "fastrsc.smoke.out", "backbone.clanLatency.out",
             "fastrsc.kill.rounds", "fastrsc.kill.workers", "fastrsc.kill.seed",
             "fastrsc.kill.minutes", "fastrsc.soak.minutes", "fastrsc.soak.killEvery", "fastrsc.soak.players", "fastrsc.soak.seed",

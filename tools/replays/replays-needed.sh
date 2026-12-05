@@ -20,7 +20,7 @@ tier() {
   case $1 in
     */src/test/*|*/src/testFixtures/*|*/src/jmh/*|*/src/it/*) echo none ;;
     docs/*|*.md|web/*|launcher/*|deploy/*|tools/*|load/*|spikes/*|content-spike/*|logs/*|.claude/*|clients/*|rsc-map-renderer/*|NOTICE) echo none ;;
-    gradle/long-test-classes.txt|.pool-gradle.properties|.pool-ship|.gitignore|CLAUDE.md|.tool-versions|.github/*) echo none ;;
+    gradle/long-test-classes.txt|.gitignore|CLAUDE.md|.tool-versions|.github/*) echo none ;;
     backbone/*|harness/*|settings.gradle.kts) echo quick ;;
     server/*|world/*|content-api/*|content/*) echo full ;;
     build.gradle.kts|gradle.properties|gradle/*|buildSrc/*|gradlew|gradlew.bat) echo full ;;

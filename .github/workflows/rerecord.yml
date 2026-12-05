@@ -1,0 +1,312 @@
+# Corpus files recorded again on a reference server's jar, on GitHub's runners: tools/rerecord's Rerecord, Hostile and
+# Members, row by row of a plan, the rows dealt out to the shards by their ticks. Started and read with
+# tools/rerecord/gh-rerecord.
+#
+# Nothing of it is public. The plan and the sources it drives that the recordings' full set does not hold are on
+# sel/<id> of the private scratch repository (gh-rerecord fetch deletes it), the reference jar on ref/<id> of the
+# private recordings repository, and the rest of the sources come from the full set there, enc/full; all age-encrypted
+# and decrypted in the `replays` environment, which deploys from main only, with its RECORDINGS_AGE_KEY, each
+# repository cloned with its read-only deploy key. Each key is written to a file of
+# the runner's temp directory, mode 0600, for the one step that needs it, and removed at its end. Only first-party
+# actions run beside the keys, and every script that does is this run's commit's; the tools that record are built from
+# this commit or from a lab branch's tree (`source`, src/<id>, gh-rerecord run --branch), whose build log and install go
+# through age as the recordings do.
+#
+# Everything a shard prints and writes, the new recordings among it, goes through age, to the recipient AGE_RECIPIENT,
+# into its artifact, which only the key's holder reads (gh-rerecord fetch); the public log gets each shard's counts. A
+# run fails only when its machinery does (a clone, a decryption, the build, a row that left no result), not for a row
+# that failed or a file that did not replay CLEAN: gh-rerecord fetch reports those and exits 1.
+# Nothing goes into a cache. Never `set -x` in a step here.
+name: Rerecord
+run-name: >-
+  Rerecord ${{ inputs.plan }} on ${{ inputs.reference }}${{ inputs.source && format(' with {0}', inputs.source) || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: "The plan and the sources sent with it, sel/<id> of the scratch repository (gh-rerecord run)"
+        required: true
+      reference:
+        description: "The reference server's jar to record on, ref/<id> of the recordings repository"
+        required: true
+      source:
+        description: "Build the recording tools from a lab branch's tree, src/<id> of the scratch repository (default: this run's commit). It runs beside the recordings: a branch you trust"
+        required: false
+        default: ""
+      shards:
+        description: "Shards (1 to 16)"
+        required: false
+        default: "4"
+      lanes:
+        description: "Rows a shard records at once"
+        required: false
+        default: "4"
+      heap:
+        description: "Each recording JVM's -Xmx"
+        required: false
+        default: "1536m"
+      timeout:
+        description: "Seconds a row may take"
+        required: false
+        default: "3600"
+      verify:
+        description: "Replay each new file into the jar it was recorded on"
+        type: boolean
+        default: true
+      tag:
+        description: "Set by gh-rerecord: a word in the run's name that finds it among the runs in flight"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Recording tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The keys, for a lab branch's tree only.
+    environment: ${{ inputs.source && 'replays' || '' }}
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - name: Plan
+        id: plan
+        env:
+          PLAN: ${{ inputs.plan }}
+          REFERENCE: ${{ inputs.reference }}
+          SOURCE: ${{ inputs.source }}
+          SHARDS_INPUT: ${{ inputs.shards }}
+          LANES: ${{ inputs.lanes }}
+          HEAP: ${{ inputs.heap }}
+          TIMEOUT: ${{ inputs.timeout }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ $PLAN =~ ^sel/[0-9a-f]{12,64}$ ]] || { echo "plan: sel/<id>" >&2; exit 1; }
+          [[ $REFERENCE =~ ^ref/[0-9a-f]{12,40}$ ]] || { echo "reference: ref/<id>" >&2; exit 1; }
+          [ -z "$SOURCE" ] || [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
+          n=${SHARDS_INPUT:-4}
+          [[ $n =~ ^[1-9][0-9]?$ ]] && [ "$n" -le 16 ] || { echo "shards: 1 to 16" >&2; exit 1; }
+          [[ $LANES =~ ^[1-9][0-9]?$ ]] || { echo "lanes: 1 to 99" >&2; exit 1; }
+          [[ $HEAP =~ ^[1-9][0-9]{0,5}[mg]$ ]] || { echo "heap: as -Xmx takes it, 1536m" >&2; exit 1; }
+          [[ $TIMEOUT =~ ^[1-9][0-9]{0,5}$ ]] || { echo "timeout: seconds" >&2; exit 1; }
+          [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tree
+        if: ${{ !inputs.source }}
+        run: echo "TREE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+      # age's release, pinned by its SHA-256 (GitHub's digest of the asset).
+      - name: age
+        if: ${{ inputs.source }}
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Lab branch
+        if: ${{ inputs.source }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          age-keygen -y "$identity" > "$RUNNER_TEMP/tools-recipient"
+          echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ env.TREE }}/.tool-versions
+      # Saved by ci.yml from the public tree; never saved here.
+      - name: Dependencies (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json') }}
+          restore-keys: checks-deps-
+      - name: Build cache (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: checks-build-cache-${{ github.sha }}
+          restore-keys: checks-build-cache-
+      - name: Build
+        working-directory: ${{ env.TREE }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          files=(tools/rerecord/build/install/rerecord harness/build/install/rrec)
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ -z "$SOURCE" ]; then
+            ./gradlew -q --no-configuration-cache :rerecord:installDist :harness:installDist
+            tar -czf "$RUNNER_TEMP/out/tools.tgz" "${files[@]}"
+          else
+            # The compiler's output quotes the branch's code: only the logs' key reads it (gh-rerecord fetch).
+            [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+            if ! ./gradlew -q --no-configuration-cache :rerecord:installDist :harness:installDist 2>&1 |
+                age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/build.log.age"; then
+              echo "the branch does not build: gh-rerecord fetch decrypts its log" >&2
+              exit 1
+            fi
+            tar -czf - "${files[@]}" | age -R "$RUNNER_TEMP/tools-recipient" > "$RUNNER_TEMP/out/tools.tgz.age"
+          fi
+      - name: Encrypted build log
+        if: ${{ always() && inputs.source }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rerecord-build
+          path: ${{ runner.temp }}/build.log.age
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rerecord-tools
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 1
+
+  shard:
+    name: Rerecord ${{ matrix.shard }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment: replays
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    env:
+      SHARDS: ${{ needs.build.outputs.count }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - name: Paths
+        run: |
+          {
+            echo "REC=$RUNNER_TEMP/rec"
+            echo "INPUT=$RUNNER_TEMP/input"
+            echo "RES=$RUNNER_TEMP/res"
+            echo "OUT=$RUNNER_TEMP/out"
+            echo "X=/tmp/openrsc-server-embedded-$USER"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/res"
+      # The scripts are this run's commit's; only the recording tools may be a lab branch's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rerecord-tools
+          path: ${{ runner.temp }}/tools
+      # The plan and the sent sources, the jar, and the full set when a row of this shard drives a file of it.
+      - name: Inputs
+        env:
+          PLAN: ${{ inputs.plan }}
+          REFERENCE: ${{ inputs.reference }}
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$PLAN" "$INPUT"
+          tools/replays/open-recordings "$INPUT" --identity "$identity"
+          [ -f "$INPUT/plan.tsv" ] || { echo "$PLAN holds no plan" >&2; exit 1; }
+          python3 -I tools/rerecord/gh-rerecord.py deal "$INPUT/plan.tsv" "$SHARDS" "$SHARD" > "$RUNNER_TEMP/rows.tsv"
+          tools/replays/clone-recordings.sh "$key" "$REFERENCE" "$RUNNER_TEMP/reference"
+          tools/replays/open-recordings "$RUNNER_TEMP/reference" --identity "$identity"
+          [ -f "$RUNNER_TEMP/reference/reference.jar" ] || { echo "$REFERENCE holds no jar" >&2; exit 1; }
+          if cut -f4 "$RUNNER_TEMP/rows.tsv" | grep -q '^rec:'; then
+            tools/replays/clone-recordings.sh "$key" enc/full "$REC"
+            tools/replays/open-recordings "$REC" --identity "$identity"
+          fi
+          # A META without confs boots its conf.base from under the home directory (Boot.underThisHome).
+          if [ -d "$INPUT/home" ]; then cp -r "$INPUT/home/." "$HOME/"; fi
+          if [ -f "$RUNNER_TEMP/tools/tools.tgz.age" ]; then
+            age -d -i "$identity" "$RUNNER_TEMP/tools/tools.tgz.age" | tar -xzf - -C "$RUNNER_TEMP/tools"
+          else
+            tar -xzf "$RUNNER_TEMP/tools/tools.tgz" -C "$RUNNER_TEMP/tools"
+          fi
+      - name: Record
+        env:
+          LANES: ${{ inputs.lanes }}
+          HEAP: ${{ inputs.heap }}
+          TIMEOUT: ${{ inputs.timeout }}
+          VERIFY: ${{ inputs.verify && '1' || '' }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          ROWS=$RUNNER_TEMP/rows.tsv JAR=$RUNNER_TEMP/reference/reference.jar \
+            RERECORD=$RUNNER_TEMP/tools/tools/rerecord/build/install/rerecord \
+            RREC=$RUNNER_TEMP/tools/harness/build/install/rrec SENT=$INPUT/sent \
+            tools/rerecord/gh-share.sh 2>&1 | age -r "$AGE_RECIPIENT" > "$OUT/shard-$SHARD.log.age"
+      # The new recordings, each row's result and the logs of those that failed, and the verify's reports.
+      - name: Encrypted results
+        if: always()
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          tar -cf - -C "$RES" . | age -r "$AGE_RECIPIENT" > "$OUT/shard-$SHARD.tar.age"
+      - name: Encrypted artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rerecord-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - name: Counts
+        if: always()
+        run: |
+          ok=0
+          line="shard $SHARD of $SHARDS: $(grep -c . "$RUNNER_TEMP/rows.tsv" 2>/dev/null || echo '?') rows"
+          # A row that failed or a file that did not replay CLEAN is the results' to tell (gh-rerecord fetch): only a
+          # row with no result at all fails the shard.
+          if [ -d "$RES/results" ]; then
+            line+="; $(python3 -I tools/rerecord/gh-rerecord.py counts "$RES" || true)"
+            [ "$(ls "$RES/results" | wc -l)" = "$(grep -c . "$RUNNER_TEMP/rows.tsv")" ] || ok=1
+          else
+            ok=1
+          fi
+          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $ok

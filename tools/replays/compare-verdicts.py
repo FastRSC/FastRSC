@@ -38,7 +38,7 @@ def read(path):
         if m:
             current = m.group(2)
             out[current] = [m.group(1) + ' ' + m.group(3)]
-        elif line.startswith('total:') or line.startswith('warning:') or line.startswith('build-pool:'):
+        elif line.startswith('total:') or line.startswith('warning:'):
             current = None
         elif current is not None:
             out[current].append(line)

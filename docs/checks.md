@@ -92,3 +92,10 @@ every test runs.
 `--fetch PATH` brings a file or directory of the tree back, built (a jar, or `clients/java/browser/build/site`, the
 browser client), encrypted like the reports: from each shard that has it after its build, into the checkout at its path.
 With `--shards 1` one runner builds everything asked for.
+
+## 6. Coverage
+
+`--coverage` runs every test task under JaCoCo's agent, for `tools/fcov` (`docs/coverage.md`): the workflow downloads
+the agent's jar (0.8.16, pinned by its SHA-256), and the tree's `tools/fcov/fcov.init.gradle.kts` gives each test task
+the agent, writing `<project>-<task>.exec` into the shard's results. They come back encrypted with the reports, in
+`shard-<n>/fcov/`: a task split across shards has one `.exec` on each, which `tools/fcov/tests.sh` merges.

@@ -111,7 +111,7 @@ class PartitionsTest {
     @Test
     void a_retention_drops_the_days_past_it_and_keeps_the_rest() throws Exception {
         for (long d = D; d <= D + 5; d++) {
-            pass(d, OptionalInt.empty());
+            assertTrue(pass(d, OptionalInt.empty()).ran());
         }
         for (long d = D; d <= D + 6; d++) {
             insert(d * DAY + NOON);
@@ -197,6 +197,11 @@ class PartitionsTest {
         }
         assertTrue(pass(D, OptionalInt.empty()).ran());
         assertEquals(List.of("game_log_chunks_20261118", "game_log_chunks_20261119", "game_log_chunks_default"), partitions("game_log_chunks"));
+        try (Connection c = db.dedicated("the next world"); Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery("SELECT pg_try_advisory_lock(" + Partitions.LOCK + ")")) {
+            rs.next();
+            assertTrue(rs.getBoolean(1), "a pass that has returned holds the lock no longer, its session's end not waited for");
+        }
     }
 
     /** A live heartbeat passes once the world's game clock is given: today's and tomorrow's partitions are made. */

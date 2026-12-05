@@ -166,7 +166,8 @@ review moves to the net diff, the merge is cheaper, and corpus names survive wit
    - bot-IT corpora (shakeout, exit, full, explorer*, staff, facade) need a headless-bot-java worktree whose `openrsc`
      submodule is at B's reference. The bot must also speak B's protocol (§3.7);
    - `tools/rerecord` corpora (the rev38–235 translations, hostile) are re-run by `rerecord`, `batch.sh` and
-     `Hostile` against B's jar. They take minutes, not hours.
+     `Hostile` against B's jar. They take minutes, not hours, on GitHub's runners with `tools/rerecord/gh-rerecord`
+     (`replay-checks.md` §8), which also replays each new file into B's jar.
    - Check each new recording's determinism by replaying it on its own jar (CLEAN): in the local slots, or once it is
      published into the set (`replay-checks.md` §6), `gh-replays run --reference <B>`.
 4. **Retire** an A corpus once its B recording exists and fastrsc replays it clean. Keep the A files for history.

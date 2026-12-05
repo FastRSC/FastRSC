@@ -2,7 +2,8 @@
 # gh-check: a lab branch's Gradle build and tests on GitHub's runners (.github/workflows/checks.yml), from its checkout.
 # Strict: every input the tests read is there (tools/checks/inputs.tsv), so nothing skips.
 #
-#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--no-watch] [--out DIR] [--] [GRADLE ARGS...]
+#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--no-watch] [--out DIR] [--no-checkout]
+#                [--] [GRADLE ARGS...]
 #       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
 #       and the arguments encrypted in the run's input; starts the run on main, waits for it (unless --no-watch) and
@@ -13,6 +14,9 @@
 #                    `check` or `test`, 1 for one with --tests, else 4.
 #       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
 #                    checkout at its path.
+#       --coverage   every test task under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts): each shard's
+#                    .exec files come back in shard-<n>/fcov/, <project>-<task>.exec (tools/fcov/tests.sh merges them).
+#       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
 #       cleans as `clean` does.
 #   gh-check watch [RUN]
@@ -164,15 +168,17 @@ fetch() {
 }
 
 run() {
-  local shards='' fetchp=() commit='' watch=1 out=() gradle=()
+  local shards='' fetchp=() commit='' watch=1 out=() coverage='' gradle=()
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
       --fetch) fetchp+=("$2"); shift 2 ;;
       --commit)
         if [ $# -gt 1 ] && [[ $2 != -* ]]; then commit=$2; shift 2; else commit=HEAD; shift; fi ;;
+      --coverage) coverage=1; shift ;;
       --no-watch) watch=0; shift ;;
-      --out) out=(--out "$2"); shift 2 ;;
+      --out) out+=(--out "$2"); shift 2 ;;
+      --no-checkout) out+=(--no-checkout); shift ;;
       --) shift; gradle+=("$@"); break ;;
       *) gradle+=("$1"); shift ;;
     esac
@@ -199,8 +205,9 @@ run() {
   clean
   local tag title run
   tag=$(new_tag)
-  title="Checks $source $tag"
-  run=$(dispatch "$title" -f "source=$source" -f "args=$args" -f "shards=$shards" -f "tag=$tag")
+  title="Checks $source${coverage:+ coverage} $tag"
+  run=$(dispatch "$title" -f "source=$source" -f "args=$args" -f "shards=$shards" -f "tag=$tag" \
+    ${coverage:+-f coverage=true})
   echo "run $run ($title, $shards shard(s)): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
   gh run watch "$run" -R "$REPO" --interval 20 > /dev/null 2>&1 || true

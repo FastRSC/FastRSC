@@ -66,7 +66,6 @@ TOOL=gh-replays
 WF=replays.yml
 # shellcheck source=../gh/lib.sh
 . "$here/../gh/lib.sh"
-CORPUS=${FASTRSC_CORPUS:-$HOME/projects/openrsc/fastrsc-corpus}
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
@@ -94,37 +93,6 @@ selected() {
   else
     die "no recording, directory or corpus $a"
   fi
-}
-
-# send_reference <commit | jar | ref/ID>: the reference jar to ref/<id>; prints the branch.
-send_reference() {
-  local a=$1 jar sha id
-  if [[ $a == ref/* ]]; then
-    git ls-remote --exit-code -q "$URL" "refs/heads/$a" > /dev/null 2>&1 ||
-      die "no $a in the recordings repository (deleted after $KEEP_DAYS days): send the jar again"
-    echo "$a"
-    return
-  fi
-  if [ -f "$a" ]; then
-    jar=$a
-  else
-    [[ $a =~ ^[0-9a-f]{4,40}$ ]] || die "--reference: a commit, a jar or ref/<id>, not $a"
-    local found=("$CORPUS"/jars/"$a"*.jar)
-    [ -f "${found[0]}" ] || die "no jar $CORPUS/jars/$a*.jar"
-    [ ${#found[@]} -eq 1 ] || die "$a names ${#found[@]} jars in $CORPUS/jars"
-    jar=${found[0]}
-  fi
-  sha=$(python3 -I -c '
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1]) as z:
-    for line in z.read("openrsc-reference.properties").decode().splitlines():
-        if line.startswith("git="):
-            print(line[4:].strip())
-' "$jar" 2>/dev/null) || true
-  [[ $sha =~ ^[0-9a-f]{12,40}$ ]] || die "$jar names no reference commit (openrsc-reference.properties, git=)"
-  id=${sha:0:12}
-  push_private "ref/$id" "Reference jar at $sha" "reference.jar=$jar" >&2
-  echo "ref/$id"
 }
 
 # send_selection <arg>...: their recordings to sel/<id>; prints the branch.

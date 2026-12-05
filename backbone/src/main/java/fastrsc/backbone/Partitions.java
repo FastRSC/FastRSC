@@ -93,7 +93,9 @@ public final class Partitions {
      */
     public static Pass upkeep(Database db, Long wallSeconds, OptionalInt retentionDays, OptionalInt loginRetentionDays,
             Consumer<String> log) throws SQLException {
-        // The lock is the session's, so the connection's close releases it, a pass that fails midway included.
+        // The lock is the session's, so the connection's close releases it, a pass that fails midway included. A pass
+        // that ends releases it first: the close ends the session only once its backend has exited, after the close
+        // returns, and the next pass would find the lock still held until then.
         try (Connection c = db.dedicated("partitions"); Statement s = c.createStatement()) {
             try (ResultSet rs = s.executeQuery("SELECT pg_try_advisory_lock(" + LOCK + ")")) {
                 rs.next();
@@ -102,7 +104,9 @@ public final class Partitions {
                 }
             }
             s.execute("SET lock_timeout = '" + LOCK_TIMEOUT + "'");
-            return pass(s, wallSeconds, retentionDays, loginRetentionDays, log);
+            Pass pass = pass(s, wallSeconds, retentionDays, loginRetentionDays, log);
+            s.execute("SELECT pg_advisory_unlock(" + LOCK + ")");
+            return pass;
         }
     }
 

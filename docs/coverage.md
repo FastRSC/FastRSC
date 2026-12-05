@@ -2743,12 +2743,14 @@ reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fa
   - `tests`, every module's unit and live tests (`tests.sh ... tests`). It says a test runs the line, not that the line
     matches upstream.
 
-  Both test tiers still run through `tools/pool-gradle` (a builder, or here with the pool off), the agent's jar and the
-  data root shipped with them; the agent writes into the worktree's `build/reports/fcov`, which comes back with the
-  reports. A builder runs many test
-  JVMs per task, all writing the task's one `.exec`, so the agent appends (`append=true`, each JVM its own session
-  under the agent's file lock) to a file emptied first: with `append=false` each JVM's write replaces the one before.
-  The tasks never come from the build cache, which would write no `.exec`.
+  Both test tiers run on GitHub's runners in one `tools/checks/gh-check run --coverage` of the worktree's committed
+  `HEAD` (`docs/checks.md`), dealt out to `FCOV_SHARDS` runners (8): the workflow downloads the agent's jar, pinned by
+  its SHA-256 as the replays' is, and runs every test task under the tree's `fcov.init.gradle.kts`, each shard writing
+  its share of a task's `.exec` into its encrypted results. `tests.sh` fetches them into `tests/check/` and merges each
+  task's shards into `tests/<project>-<task>.exec` (`jacococli merge`). A runner runs several test JVMs per task, all
+  writing the task's one `.exec`, so the agent appends (`append=true`, each JVM its own session under the agent's file
+  lock) to a file emptied first: with `append=false` each JVM's write replaces the one before. The tasks never come
+  from the build cache, which would write no `.exec`.
 - **Sorting what the proof leaves** (`classify.py <run dir>`): every uncovered line and every missed branch of a
   covered line, first match wins, after `classify6.py`'s rules for the reference:
   - (c) **by path**: the harness (the embedding contract, the replay digest, the test fixtures), ops outside the game
@@ -2857,7 +2859,7 @@ $F/all.sh $W ms2                  # [--tier quick | --files <corpus>...], as gh-
 # the same, by step:
 $F/run.sh $W ms2                  # on GitHub: the build, its classes by module, the sources, confs.json; each shard's
                                   # clean, rest and late passes, runs/shard-<n>/passes.tsv
-$F/tests.sh $W ms2 both           # the differential tests, then every module's tests, under the agent
+$F/tests.sh $W ms2 both           # the differential tests and every module's tests under the agent, on GitHub
 $F/report.sh ms2                  # the four tiers' reports per module, reports/html, summary.tsv
 python3 -I $F/classify.py ~/projects/openrsc/fastrsc-data/scratch/fcov/ms2 --worktree $W
 ```

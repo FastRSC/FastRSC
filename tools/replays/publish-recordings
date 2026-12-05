@@ -108,7 +108,7 @@ def report_blocks(path):
             current = m.group(2)
             t = TIME.search(line)
             blocks[current] = [[line], int(t.group(1)) if t else 0]
-        elif line.startswith(('total:', 'warning:', 'build-pool:', 'verify ', 'the worlds ')):
+        elif line.startswith(('total:', 'warning:', 'verify ', 'the worlds ')):
             current = None
         elif current is not None:
             blocks[current][0].append(line)

@@ -13,6 +13,8 @@ URL=${RECORDINGS_URL:-https://github.com/FastRSC/replay-recordings.git}
 SCRATCH_URL=${SCRATCH_URL:-https://github.com/FastRSC/replay-scratch.git}
 KEY=${FASTRSC_REPLAYS_KEY:-$HOME/.config/fastrsc-replays/age.key}
 KEYS=$(dirname "$KEY")
+# FASTRSC_CORPUS: the corpus directory.
+CORPUS=${FASTRSC_CORPUS:-$HOME/projects/openrsc/fastrsc-corpus}
 # The ref/ branches are deleted this many days after they were pushed, a src/ or sel/ branch once the run that read it
 # is fetched, else this many hours after.
 KEEP_DAYS=7
@@ -113,13 +115,17 @@ push_private() {
 
 # private_index <branch>: the INDEX of the branch's commit in its private repository, or nothing when there is no
 # such branch. Fetches no encrypted file.
-private_index() {
+private_index() { private_show "$1" INDEX; }
+
+# private_show <branch> <path>: one file of the branch's commit in the private repository, as stored (an .age file
+# stays encrypted), or nothing when there is no such branch or file. Fetches no other file.
+private_show() {
   local tmp
   tmp=$(mktemp -d -p "$SCRATCH")
   git init -q --bare "$tmp/git"
   git --git-dir "$tmp/git" fetch -q --depth 1 --filter=blob:none "$(repo_of "$1")" "+refs/heads/$1:refs/x" 2>/dev/null ||
     return 0
-  git --git-dir "$tmp/git" show refs/x:INDEX 2>/dev/null || true
+  git --git-dir "$tmp/git" show "refs/x:$2" 2>/dev/null || true
 }
 
 # encrypt_text: stdin age-encrypted, ASCII-armoured, to the recipients of what is pushed: a workflow input only the
@@ -248,6 +254,39 @@ send_worktree() {
   GIT_INDEX_FILE=$idx git -C "$top" add -A -- . >/dev/null
   tree=$(GIT_INDEX_FILE=$idx git -C "$top" write-tree)
   send_tree "$tree" "$(branch_id "$name" "$tree")" "Lab checkout $name, tree $tree"
+}
+
+# send_reference <commit | jar | ref/ID>: a reference server's jar to ref/<id>, id the first 12 digits of the commit its
+# openrsc-reference.properties names; prints the branch. A commit names a jar of $CORPUS/jars (a prefix will do), ref/ID
+# one already sent.
+send_reference() {
+  local a=$1 jar sha id
+  if [[ $a == ref/* ]]; then
+    git ls-remote --exit-code -q "$URL" "refs/heads/$a" > /dev/null 2>&1 ||
+      die "no $a in the recordings repository (deleted after $KEEP_DAYS days): send the jar again"
+    echo "$a"
+    return
+  fi
+  if [ -f "$a" ]; then
+    jar=$a
+  else
+    [[ $a =~ ^[0-9a-f]{4,40}$ ]] || die "--reference: a commit, a jar or ref/<id>, not $a"
+    local found=("$CORPUS"/jars/"$a"*.jar)
+    [ -f "${found[0]}" ] || die "no jar $CORPUS/jars/$a*.jar"
+    [ ${#found[@]} -eq 1 ] || die "$a names ${#found[@]} jars in $CORPUS/jars"
+    jar=${found[0]}
+  fi
+  sha=$(python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    for line in z.read("openrsc-reference.properties").decode().splitlines():
+        if line.startswith("git="):
+            print(line[4:].strip())
+' "$jar" 2>/dev/null) || true
+  [[ $sha =~ ^[0-9a-f]{12,40}$ ]] || die "$jar names no reference commit (openrsc-reference.properties, git=)"
+  id=${sha:0:12}
+  push_private "ref/$id" "Reference jar at $sha" "reference.jar=$jar" >&2
+  echo "ref/$id"
 }
 
 # find_run <title> <since>: the id of the dispatched run of that name created at or after <since> (epoch seconds).

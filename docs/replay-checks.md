@@ -20,3 +20,7 @@ A run may also replay a branch that is not public: its tree is pushed encrypted 
 run's own branches (`tools/replays/gh-replays run --branch`), and deleted once the run has been read; the run builds the
 jar from it, with its build and test output encrypted like the replays' logs. Its code runs beside the recordings' keys,
 so only the maintainers' own branches are sent.
+
+Corpus files are recorded again on a reference server's jar the same way (`.github/workflows/rerecord.yml`, started
+with `tools/rerecord/gh-rerecord`): the plan and any source the recordings repository does not hold go up encrypted,
+and the new recordings, each replayed into the jar it was recorded on, come back encrypted in the run's artifacts.

@@ -21,9 +21,12 @@
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
 # so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
 # results), or a shard that never ends, fails the run.
+#
+# With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
+# its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
 name: Checks
 run-name: >-
-  Checks ${{ inputs.source }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Checks ${{ inputs.source }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -38,6 +41,10 @@ on:
         description: "Shards (1 to 19)"
         required: false
         default: "1"
+      coverage:
+        description: "Every test task under JaCoCo's agent, its .exec in the encrypted results, for tools/fcov (gh-check run --coverage)"
+        type: boolean
+        default: false
       tag:
         description: "Set by gh-check: a word in the run's name that finds it among the runs in flight"
         required: false
@@ -45,6 +52,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # tools/fcov's report reads the .exec files with the same version's jacococli (replays.yml pins the same jar).
+  JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
+  JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
 
 jobs:
   plan:
@@ -158,13 +170,26 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
-      # The init script deals the work out and fetches the inputs this shard's tests read before any task runs.
+      - name: JaCoCo
+        if: ${{ inputs.coverage }}
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
+          echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
+      # The init script deals the work out and fetches the inputs this shard's tests read before any task runs. With
+      # coverage, the tree's own fcov init script puts each test task under the agent, its .exec in the results.
       - name: Gradle
         working-directory: ${{ env.TREE }}
         env:
           CHECK_FETCH: ${{ runner.temp }}/inputs
+          COVERAGE: ${{ inputs.coverage }}
         run: |
           mapfile -d '' args < "$RUNNER_TEMP/gradle-args"
+          if [ "$COVERAGE" = true ]; then
+            [ -f tools/fcov/fcov.init.gradle.kts ] || { echo "the tree has no tools/fcov/fcov.init.gradle.kts" >&2; exit 1; }
+            mkdir -p "$RESULTS/fcov"
+            args=(--init-script tools/fcov/fcov.init.gradle.kts -Pfcov.agent="$RUNNER_TEMP/jacocoagent.jar"
+              -Pfcov.out="$RESULTS/fcov" "${args[@]}")
+          fi
           (
             peak=0
             while :; do
@@ -226,6 +251,7 @@ jobs:
           line+=", peak memory $(cat "$RUNNER_TEMP/peak-mb" 2>/dev/null || echo '?') MB"
           line+=", peak load $(cat "$RUNNER_TEMP/peak-load" 2>/dev/null || echo '?')"
           [ -d "$TREE" ] && line+="; $(python3 -I tools/checks/checks.py counts "$TREE")"
+          [ -d "$RESULTS/fcov" ] && line+="; $(find "$RESULTS/fcov" -name '*.exec' | wc -l) .exec"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
           # Gradle's own exit status is the results' to tell: only a Gradle that never ran fails the shard.
           [ "$rc" != none ]

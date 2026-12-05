@@ -1,0 +1,176 @@
+#!/bin/bash
+# gh-rerecord: corpus files recorded again on a reference server's jar, on GitHub's runners
+# (.github/workflows/rerecord.yml), from here.
+#
+#   gh-rerecord run <JAR> <PLAN> [--out ROOT] [--shards N] [--lanes N] [--heap H] [--timeout S] [--no-verify]
+#                   [--branch [REF] | --source src/ID] [--no-watch]
+#       Records each row of PLAN again on JAR and writes the new files into ROOT (default the corpus directory, as
+#       FASTRSC_CORPUS names it), never over a file that is there: `fetch` once the run has ended.
+#       JAR         the reference jar: a commit whose jar is in the corpus directory's jars/ (a prefix will do), a jar's
+#                   path, or ref/<id> already sent (gh-replays --reference's). Sent age-encrypted to ref/<id> of the
+#                   private recordings repository.
+#       PLAN        a rerecord plan, one row a file: #id mode out source client sequence suffix overrides root zstd
+#                   scenario ticks old, as `rerec-pool.sh plan <jar> <plan.tsv> <corpus dir | .rrec>...` writes it (in
+#                   the data volume's scratch-lead): each new file at its corpus's path, the corpus named as the old one
+#                   with its leading reference commit replaced by the jar's, or as OUT_NAMES names it. A row whose file
+#                   is in ROOT already is refused before anything is sent.
+#       The plan goes age-encrypted to sel/<id> of the private scratch repository, with every source the recordings'
+#       full set (enc/full) does not hold at its path with its size, and the conf.base of a META that carries no confs;
+#       the runners take the other sources from the full set, each checked against the plan's SHA-256.
+#       --shards    runners (1 to 16, default 4): the rows dealt out by ticks, longest first.
+#       --lanes     rows a runner records at once (default 4: a runner has 4 vCPUs and 16 GB); --heap each JVM's -Xmx
+#                   (1536m); --timeout the seconds a row may take (3600).
+#       --no-verify the new files are not replayed: by default each runner replays its new files into the jar
+#                   (rrec verify --fresh-loaders), as docs/upstream-tracking.md §3.3 checks a new recording.
+#       --branch    the recording tools (tools/rerecord, rrec) built from a commit of this checkout (default HEAD)
+#                   instead of GitHub's main: its tree sent as gh-replays --branch sends one. --source a tree already
+#                   sent, src/<id>.
+#   gh-rerecord fetch [RUN] [--out ROOT]
+#       Downloads a run's encrypted results (default: the run `run` last started from this checkout, else the latest
+#       finished one), decrypts them into $FASTRSC_DATA/gh-rerecord/<run>/ (shard-<n>/: files/, results/, logs/ of a
+#       row that failed or had problems, verify/; shard-<n>.log; a lab branch's build.log), then puts each new file into
+#       ROOT at its path, never over a file that is there, and writes each new corpus's results.jsonl (one line a file:
+#       id, exit, seconds, the RESULT line), results-<run>.jsonl beside one that is there. Prints each file that
+#       failed, had problems or did not replay CLEAN on the jar, then the totals; exits 1 on any. Deletes the run's
+#       sel/ and src/ branches.
+#   gh-rerecord watch [RUN]
+#       Follows a run until it ends.
+#   gh-rerecord list [N]
+#       The workflow's last runs.
+#   gh-rerecord clean
+#       Deletes the old src/, sel/ and ref/ branches (tools/gh/lib.sh clean).
+#
+# GH_REPLAYS_REPO, RECORDINGS_URL, SCRATCH_URL and FASTRSC_REPLAYS_KEY as for gh-replays (tools/gh/lib.sh). Needs gh,
+# logged in with Actions access, git, age, xz, tar and python3 with zstandard.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+TOOL=gh-rerecord
+WF=rerecord.yml
+# shellcheck source=../gh/lib.sh
+. "$here/../gh/lib.sh"
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+fetch() {
+  local run='' outroot=$CORPUS
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) outroot=$2; shift 2 ;;
+      -*) usage ;;
+      *) run=$1; shift ;;
+    esac
+  done
+  [ -n "$run" ] || run=$(default_run completed)
+  [ -n "$run" ] || die "no finished run of $WF"
+  [ -f "$KEY" ] || die "no age key at $KEY"
+  mkdir -p "$outroot"
+  outroot=$(readlink -f "$outroot")
+  drop_run "$run"
+  local work enc f n
+  work=$(out_dir "$run")
+  rm -rf -- "$work"
+  mkdir -p "$work"
+  enc=$(mktemp -d -p "$SCRATCH")
+  gh run download "$run" -R "$REPO" -p 'rerecord-shard-*' -p rerecord-build -D "$enc" ||
+    die "run $run has no results to download"
+  while IFS= read -r -d '' f; do
+    case $f in
+      *.tar.age)
+        n=$(basename "$f" .tar.age)
+        mkdir -p "$work/$n"
+        age -d -i "$KEY" "$f" | tar -xf - -C "$work/$n" || die "$(basename "$f") does not decrypt and unpack" ;;
+      *.log.age) age -d -i "$KEY" -o "$work/$(basename "${f%.age}")" "$f" ;;
+    esac
+  done < <(find "$enc" -name '*.age' -print0)
+  local said conclusion
+  said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url --jq '"\(.conclusion) \(.displayTitle), \(.url)"')
+  conclusion=${said%% *}
+  echo "run $run: ${said#* }: $conclusion"
+  if [ -f "$work/build.log" ] && ! compgen -G "$work/shard-*/results" > /dev/null; then
+    echo "the lab branch's build ($work/build.log) ends:"
+    tail -n 40 "$work/build.log"
+  fi
+  local shards got rc=0
+  shards=$(gh run view "$run" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | startswith("Rerecord "))] | length')
+  got=$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'shard-*' | wc -l)
+  python3 -I "$here/gh-rerecord.py" place "$work" "$outroot" "$run" || rc=1
+  if [ "$got" != "$shards" ]; then
+    echo "$TOOL: the results of $got of the $shards shards came back"
+    rc=1
+  fi
+  if [ "$conclusion" != success ]; then
+    echo "$TOOL: run $run's machinery failed ($conclusion): its log on GitHub says which step"
+    rc=1
+  fi
+  echo "work: $work (shard-<n>/: results/, logs/, verify/; shard-<n>.log)"
+  return $rc
+}
+
+run() {
+  local jar=${1:-} planf=${2:-} outroot=$CORPUS args=() watch=1 branch='' source=''
+  [ -n "$jar" ] && [ -n "$planf" ] || usage
+  shift 2
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) outroot=$2; shift 2 ;;
+      --shards) args+=(-f "shards=$2"); shift 2 ;;
+      --lanes) args+=(-f "lanes=$2"); shift 2 ;;
+      --heap) args+=(-f "heap=$2"); shift 2 ;;
+      --timeout) args+=(-f "timeout=$2"); shift 2 ;;
+      --no-verify) args+=(-f verify=false); shift ;;
+      --branch)
+        if [ $# -gt 1 ] && [[ $2 != -* ]]; then branch=$2; shift 2; else branch=HEAD; shift; fi ;;
+      --source) source=$2; shift 2 ;;
+      --no-watch) watch=0; shift ;;
+      *) usage ;;
+    esac
+  done
+  [ -f "$planf" ] || die "no plan $planf"
+  [ -z "$branch" ] || [ -z "$source" ] || die "--branch or --source, not both"
+  mkdir -p "$outroot"
+  outroot=$(readlink -f "$outroot")
+  local work manifest
+  work=$(mktemp -d -p "$SCRATCH")
+  manifest=$work/MANIFEST
+  private_show enc/full MANIFEST.age > "$work/MANIFEST.age"
+  if [ -s "$work/MANIFEST.age" ]; then
+    age -d -i "$KEY" -o "$manifest" "$work/MANIFEST.age" || die "the full set's MANIFEST does not decrypt with $KEY"
+  else
+    echo "$TOOL: no full set to take sources from: every source is sent" >&2
+    manifest=-
+  fi
+  python3 -I "$here/gh-rerecord.py" prepare "$planf" "$CORPUS" "$manifest" "$outroot" "$work/send" || exit 1
+  local pairs=("plan.tsv=$work/send/plan.tsv") f id plan reference
+  for f in "$work"/send/sources.*.tar; do [ -f "$f" ] && pairs+=("$(basename "$f")=$f"); done
+  id=$(sha256sum < "$work/send/plan.tsv" | cut -c1-16)$RUN_TAG
+  plan=sel/$id
+  push_private "$plan" "Rerecord plan of $(grep -vc '^#' "$work/send/plan.tsv") row(s)" "${pairs[@]}"
+  reference=$(send_reference "$jar")
+  if [ -n "$branch" ]; then
+    source=$(send_branch "$branch")
+  elif [ -n "$source" ]; then
+    git ls-remote --exit-code -q "$SCRATCH_URL" "refs/heads/$source" > /dev/null 2>&1 ||
+      die "no $source in the scratch repository: send the commit again with --branch"
+  fi
+  [ -z "$source" ] || args+=(-f "source=$source")
+  clean
+  local tag title run
+  tag=$(new_tag)
+  title="Rerecord $plan on $reference${source:+ with $source} $tag"
+  run=$(dispatch "$title" -f "plan=$plan" -f "reference=$reference" -f "tag=$tag" "${args[@]}")
+  echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+  [ "$watch" = 1 ] || return 0
+  gh run watch "$run" -R "$REPO" --interval 60 > /dev/null 2>&1 || true
+  fetch "$run" --out "$outroot"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  run) run "$@" ;;
+  fetch) fetch "$@" ;;
+  watch) gh run watch "${1:-$(default_run)}" -R "$REPO" --interval 60 --exit-status ;;
+  list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  clean) clean ;;
+  *) usage ;;
+esac
