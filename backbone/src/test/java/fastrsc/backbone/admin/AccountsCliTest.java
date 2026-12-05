@@ -156,6 +156,45 @@ class AccountsCliTest {
         assertEquals(2, run("tokens", names.toString()).code(), "--out is needed");
     }
 
+    /**
+     * {@code UsersCli session}: an ordinary website session of the user, its cookie's value the one line on standard output
+     * and nowhere else, an hour unless asked for longer, at most a day, shown as the operator's, its mint a staff row, and
+     * ended when its time is up however it is used.
+     */
+    @Test
+    void the_operator_mints_a_website_session_whose_cookie_is_printed_once() throws Exception {
+        assertEquals(0, run("create", "Bob", "--password-file", dir.resolve("pw").toString()).code());
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        int code = UsersCli.run(new String[] {config.toString(), "session", "account:Bob"}, new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8));
+        assertEquals(0, code, err.toString(StandardCharsets.UTF_8));
+        List<String> lines = out.toString(StandardCharsets.UTF_8).lines().toList();
+        assertEquals(1, lines.size(), "the cookie's value alone on standard output");
+        String token = lines.getFirst();
+        assertTrue(!err.toString(StandardCharsets.UTF_8).contains(token), "and never on standard error");
+        try (Operator op = Operator.open(config, dir)) {
+            Accounts.MapSession s = op.accounts().mapResolve(token, Accounts.MapPolicy.of(true));
+            assertEquals("operator", s.via(), "the operator's on the Sessions card");
+            assertEquals(List.of("Bob"), s.characters());
+            long user = s.userId();
+            assertEquals("operator", op.accounts().sessionsOf(user, Accounts.MapPolicy.of(true)).getFirst().via());
+            long left = Pg.one(url, "SELECT operator_until_ms - created_ms FROM website_sessions");
+            assertEquals(3_600_000L, left, "an hour unless asked for longer");
+            assertEquals(1L, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE action = 'operator_session' AND issuer = 'operator'"
+                    + " AND user_id = " + user + " AND detail::text NOT LIKE '%" + token + "%'"), "the mint's staff row, without the token");
+            Pg.exec(url, "UPDATE website_sessions SET operator_until_ms = created_ms + 1, expires_ms = " + Long.MAX_VALUE / 2);
+            assertEquals(null, op.accounts().mapResolve(token, Accounts.MapPolicy.of(true)), "its time up, it ends however it is used");
+        }
+        ByteArrayOutputStream none = new ByteArrayOutputStream();
+        assertEquals(1, UsersCli.run(new String[] {config.toString(), "session", "account:Bob", "--hours", "25"},
+                new PrintStream(none, true, StandardCharsets.UTF_8), new PrintStream(err, true, StandardCharsets.UTF_8)), "a day at most");
+        assertEquals("", none.toString(StandardCharsets.UTF_8));
+        assertEquals(0, UsersCli.run(new String[] {config.toString(), "session", "account:Bob", "--hours", "24"},
+                new PrintStream(none, true, StandardCharsets.UTF_8), new PrintStream(err, true, StandardCharsets.UTF_8)));
+        assertEquals(86_400_000L, Pg.one(url, "SELECT max(operator_until_ms - created_ms) FROM website_sessions"));
+    }
+
     @Test
     void a_name_only_an_admin_gives_takes_admin_only() throws Exception {
         String pw = dir.resolve("pw").toString();

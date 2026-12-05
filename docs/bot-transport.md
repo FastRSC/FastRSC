@@ -425,7 +425,7 @@ The user expects some clients to open one link per bot, and the bot port is a di
 ## 4. Tokens
 
 Superseded in part (the user, 2026-12-02): the bot wire takes the existing login tokens (`SessionTokens`,
-`session_tokens`, D-login-token), which the website and the launcher mint (`docs/launcher.md`), never a password, and
+`session_tokens`), which the website and the launcher mint (`docs/launcher.md`), never a password, and
 mints none itself. §4.1 to §4.3's in-protocol minting, rotation and per-account bound are not built; §4.4's revocation
 is the token store's trigger, for every token. §12.3 says how an open meets the store.
 
@@ -470,8 +470,8 @@ The other triggers:
 
 - **A ban** deletes the account's tokens, and with users every token of the user. An unbanned account opens with its
   password again.
-- **"Log out everywhere"** (the website; later per token from the list) deletes the tokens and kicks the account's
-  online characters, as a staff kick does.
+- **"Log out everywhere"** (the website; later per token from the list) deletes the tokens and logs the user's online
+  characters out: a logout request, then the connection closed, never a kick (D-self-service-logout).
 - **Revocation and online sessions:** revocation does not end a session already open, apart from "log out everywhere".
   The next open finds the token gone and gets TOKEN_REJECTED.
 
@@ -927,7 +927,7 @@ A key that names nothing, or a value out of range, refuses the boot (exit 2), as
     - a bucket emptied answers THROTTLED with its refill time, and a refused open gives its token back;
     - `bot_transport_token_lane: off` takes one lane.
   - Revocation: the in-game password change, the store's write from the website and staff tools, a ban and "log out
-    everywhere" (which kicks) each leave no token.
+    everywhere" (which logs out) each leave no token.
 - **Filters:**
   - `BotFilterTest`: the per-channel packet rate and `packet_limit`;
   - a link's heartbeats never refresh a character's activity (the 30 s time-out still fires);
@@ -1058,7 +1058,8 @@ D-ws-bot-links-only (`docs/deviations.tsv`); D-bot-logins is not built (§12.5).
   a JVM's worlds being one realm's. That world's hooks also serve the session checks, its log the link's lines and
   its TLS context the port; the first world to attach gives the transport its switches (§12.7). A world that boots on the JVM after WELCOME takes opens all the same.
 - **OPEN carries no credential.** Its character opens only if it is an account of the link's user, in the realm of
-  OPEN's world: the world's login takes the session token in the password's place (D-login-token).
+  OPEN's world: the world's login takes the session token in the password's place, which a channel's login alone
+  looks up as a token (D-bot-transport); a socket's never does.
 - **OPENED's statuses:** 0 OK; 1 REFUSED; 2 NOT_YOURS (code 3); 3 BOT_LIMIT; 4 THROTTLED; 5 NOT_TAKEN (a version of
   no family, code 5); 6 NO_WORLD (a world not on this JVM). `code` is the byte the family's login answers with: the
   0x40 codes from 233 and for the custom family, `translateNewToOld`'s from 93 to 204, its retro table below 93
@@ -1104,11 +1105,11 @@ The launcher keeps each client's ISAAC and framing at its end (`docs/launcher-tu
 4. Else a new channel of that world: the world is told of a new connection, then read the custom login packet of the
    plain mode with OPEN's version and the session token in the password's place, whatever the family; its decoder then
    reads the family's frames (§12.2). The world's login takes it as any login, but for a bot channel: the session alone
-   opens it (the login read's token lookup, D-login-token), and with it any account of the session's user in the realm;
+   opens it (the login read's token lookup, a channel's alone), and with it any account of the session's user in the realm;
    one that opens nothing is answered 3 with no bcrypt, no former name's password tried, no guess counted and no account
    made; `max_players_per_ip` neither tests nor counts it (D-bot-per-ip); the packet filter does not count it as a
    connection and it is sent no session id. The login records the session as the one that opened the character
-   (`game_sessions.token_hash`), so revoking the session kicks it (`Launchers.revoke`). The answer the world writes becomes
+   (`game_sessions.token_hash`), so revoking the session logs it out (`Launchers.revoke`, D-self-service-logout). The answer the world writes becomes
    OPENED, in the family's code, and every byte after it DATA.
 
 **Where it meets the launcher:** the session token is a `launcher` or `runner` row of `session_tokens` (`docs/launcher.md`
@@ -1185,7 +1186,7 @@ holding 4 MiB, its floor); `BotLinkWorldsTest` (WELCOME naming two worlds, each 
 flush point, two worlds' game threads writing at once never sharing a batch); `BotLinkWorldsLiveTest` (two worlds of
 one JVM booted as a deployment: one link opening a 235 channel on one and a 69 and a custom channel on the other, each
 logging in and exchanging packets, another user's character NOT_YOURS, a bad session ERROR 11, protocol 1 ERROR 2, the
-session revoked kicking its characters on both worlds and ending the link); `BotTransportLiveTest` (a live world:
+session revoked logging out its characters on both worlds and ending the link); `BotTransportLiveTest` (a live world:
 TCP and WebSocket links, session opens and refusals (another user's, no such name, no world, no family), 235, 177 and
 69 channels joining and logging out in their own frames, a bad session ERROR 11, protocol 1 ERROR 2, a takeover, a reattach only reopen taking the held player up, a logout whose CLOSED the
 client's DATA and CLOSE cross with the link's other channel playing on, a lost link's player leaving at the activity
@@ -1195,7 +1196,8 @@ with, no bot link granted `permessage-deflate`); `AccountsCliTest#tokens_are_min
 `BotZstdBench` (§7.2, with `-Pfastrsc.botZstdCorpus`); `BotLinkWorldsLiveTest#a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session`
 (§12.9 on a deployment: a plain WebSocket refused under `ws_bot_links_only`, a remote browser link uncompressed opening
 its token's character alone, the host's browser links capped apart from its bot link, `max_players_per_ip` holding a
-second browser player but not a bot player, the end of the website session kicking the character and ending the link);
+second browser player but not a bot player, the end of the website session logging the character out, held by its fight
+until it is over, and ending the link);
 `WebSocketWireTest#a_plain_upgrade_is_refused_where_bot_links_alone_are_taken`; `PageLinkTest` (the browser client's
 side, `clients/java/browser`: the configs from WELCOME, a login's OPEN and its OPENED code, frames whole both ways, the
 world's CLOSED, a lost link's reattach and its give-up, the probe, a rejected or renewed token, the page's leaving).
@@ -1231,9 +1233,13 @@ The website's browser client (`clients/java/browser`) logs in over a bot link as
   `max_players_per_ip` and counts it there, not in `bot_transport_max_players_per_ip`; and records the browser's own
   upgrade (TLS, User-Agent, Origin) in the login history. Every other bot channel rule holds: no session id, no packet
   filter connection, no login read rate, the token alone its credential, a lost link's player held for the reattach.
-  The end of the website session that minted the token (revoked by its user, log out everywhere) kicks the character
-  at once; a revoked or lapsed token ends the link at its next check (ERROR 11), within a minute, its players then held
-  as a lost link's to the activity time-out. A website logout revokes the user's browser tokens, so it ends the link so.
+  The end of the website session that minted the token (its logout, revoked by its user, log out everywhere) logs the
+  character out at once, as every session its user ends elsewhere does (D-self-service-logout): an ordinary logout
+  request, which logs it out if it may log out, then, two ticks on, its connection closed, as a client going away
+  closes it, which waits out a fight or a duel as upstream does (RSCConnectionHandler.java:149,
+  UnregisterRequest.java:50-69). Never a kick: no way out of a fight. A website logout revokes every browser token of
+  the user and logs out what each opened. A token revoked or lapsed otherwise ends the link at its next check (ERROR
+  11), within a minute, its players logged out the same way first; a token in use never lapses.
 - **The token's lifetime** is the website's (`docs/2026-11-27-users-and-accounts.md`, Login tokens): unused for 2
   minutes, then 15 minutes idle after each login and logout, a token in use kept open once a minute. A logged-out
   page's link ends with ERROR 11 once its token lapses; the client's Log in asks the page for a new token, as after

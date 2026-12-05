@@ -121,8 +121,28 @@ rank other than a player's), as a staff command refuses its target: an Admin can
 user; the operator's tools can. A login linked or unlinked, as a rank change and a ban for good, need the staff member's provider sign-in within 10 minutes (docs/staff-pages.md,
 Step-up).
 
-**The operator's tools**: `UsersCli` (`show`, `new`, `link`, `unlink`, `group`, `online-limit`, `give`, `policy`) and
-`AccountsCli` (`create --user`, and `password` for a test account's game password).
+**The operator's tools**: `UsersCli` (`show`, `new`, `link`, `unlink`, `group`, `online-limit`, `give`, `policy`,
+`session`) and `AccountsCli` (`create --user`, and `password` for a test account's game password).
+
+**Operator sessions** (`UsersCli session <user> [--hours <n>]`, `V24__operator_sessions.sql`): an ordinary website session
+of the user, minted on the box with no sign-in, for checks and bots. Its cookie's value is printed once, the last line
+of standard output, and is never logged (what it is and until when goes to standard error). It holds an hour unless `--hours`
+asks for longer, at most 24, however it is used; the website's own idle and longest lengths apply too. It signs in with
+none of the user's logins (`login_id` null), shows on their Sessions card as the operator's (`via` `operator`), is
+revoked there, by "log out everywhere" or by a ban as any other, and its mint is a `staff_actions` row
+(`operator_session`, issuer `operator`, the user, the session's id). Nothing else mints one: no route and no setting, so
+the only way in is a shell on the box. From it, with the cookie in `C` (the site's `map.session_cookie`, `fastrsc_session`
+on ours; a write carries JSON):
+
+- **A play token**, the browser client's, for one character and one world: `curl -s -b "fastrsc_session=$C" -H
+  'Content-Type: application/json' -d '{"world": 1, "character": "<account>"}' https://<site>/api/play/token` answers
+  `{"account", "token"}`; the token signs in the world's link in HELLO (docs/bot-transport.md §12.2) and opens that
+  character alone, for 2 minutes unused and 15 after each logout.
+- **A launcher or runner session**, every character of the user's in every realm: ask a device code (`POST
+  /api/launcher/device` `{"label": "check", "kind": "runner"}`, no cookie), approve its `userCode` with the cookie (`POST
+  /api/launcher/link` `{"userCode": "<code>", "approve": true}`), then poll `POST /api/launcher/token` `{"deviceCode":
+  "<code>"}` for `{"token", ...}`, the session token a bot link's HELLO takes (`-Dstress.tokens`, the launcher's sign-in).
+  It outlives the operator's session (90 days unused) and is revoked on the Sessions card as the launcher's are.
 
 **The online limit** (`V16__online_limit.sql`; a deliberate deviation, D-online-limit): a user may have at most their
 limit's characters logged in at once, over every world of every realm, the policy's `default_online_limit` (100) unless
@@ -139,7 +159,7 @@ an admin sets theirs (`users.online_limit`). Staff, a rank before the Player Mod
   character at once." (Client_Base `mudclient.java:14916-14918`, mudclient177's `loginResponses[18]`); a client below
   93 shows it as 4, "already logged in" (`Logins.retroCode`). Nothing is claimed or written, and nothing is left to settle.
 - A character counts once: its own account's session is never counted against it, so a reconnect, a relogin and the
-  browser client's token login (D-login-token) are each the one character. Sessions are one per account, so every
+  browser client's token login (D-browser-link) are each the one character. Sessions are one per account, so every
   path into the game (the password, a login token, later the bot transport's) counts the same.
 - A crashed world's sessions count none once its heartbeat is stale (the same freshness a claim's holder test uses),
   before any heartbeat reaps it; a world that stops or reboots frees its sessions (`Deployment.down`). A logout frees a
@@ -159,16 +179,16 @@ Nothing caps how many accounts a user owns: the bucket bounds it at 144 a day, a
 its signed-in user's browser client in as one of their characters without the game password ever reaching the browser.
 The Play now frame, given `character=<account name>` (the world's realm the character's), asks `POST /api/play/token` for a token and hands the client the character's
 account name and the token as its login; the client signs the world's bot link in with the token, once, in its HELLO,
-and logs in over it with no password (`docs/bot-transport.md` §12.9, D-browser-link). A socket's login still takes such
-a token in the password's place (D-login-token).
+and logs in over it with no password (`docs/bot-transport.md` §12.9, D-browser-link). A token logs in there alone: a
+socket's login takes a password of a token's shape as a password, as upstream's does.
 
 - A token is 20 characters of `[A-Za-z0-9]` from `SecureRandom` (119 bits): the clients send the password as one block
   of 20 characters, every other character as `_` (LoginPacketHandler.java:486-494). A row keeps its SHA-256 alone, its
   kind (`browser`), account, user, realm, the website session that minted it, and its times by the database's clock.
-- A login whose password has that shape looks it up in its one read of the account (`PgCharacterStore`'s `READ`, no
-  extra round trip): a token of that account, still its user's, for that realm, not expired, matches with no bcrypt.
-  Anything else, a game password of that shape too, is checked as a password, and a token that opens nothing is a wrong
-  password (3). Every other test, and every answer, is the login's as ever.
+- A link's channel's login, which carries its link's token in the password's place, looks it up in its one read of
+  the account (`PgCharacterStore`'s `READ`, no extra round trip): a token of that account, still its user's, for that
+  realm, not expired, opens it with no bcrypt, and one that opens nothing is a wrong password (3), OPENED's NOT_YOURS.
+  Every other test, and every answer, is the login's as ever. A socket's login never looks a token up.
 - It opens logins for 2 minutes after it is minted (`site.play_token_unused_seconds`), and for 15 minutes after each
   login it opened is claimed and after that login's logout (`site.play_token_idle_seconds`): the client logs in again
   with the credentials it holds after a lost connection (mudclient.java:15054-15068), and a frame loaded again mints a
@@ -178,7 +198,12 @@ a token in the password's place (D-login-token).
 - Revoked by the end of the website session that minted it (a logout, an expiry, an unlink of its login: the row's
   `ON DELETE CASCADE`), by a logout (the user's browser tokens) and "log out everywhere"
   (every token of the user), and by any write of the user's game password or a ban (a trigger on `users`, whoever
-  writes it). None is minted for a banned user, another user's character, or a world outside the character's realm.
+  writes it). A logout, a session revoked on the Sessions card, "log out everywhere" and a game password written log
+  out the characters the revoked tokens opened, at once (D-self-service-logout): each is sent an ordinary logout
+  request, then its connection is closed, as a client going away closes it, so a fight or a duel holds it as upstream
+  holds a lost connection (RSCConnectionHandler.java:149, UnregisterRequest.java:50-69), never sooner. A ban stays a
+  kick. A token revoked another way (an expiry, an unlink) ends its link at the link's next check, within a minute
+  (ERROR 11), its players logged out the same way. None is minted for a banned user, another user's character, or a world outside the character's realm.
 - The token is never in a URL, the history, a `Referer` or the page's storage: the frame fetches it with a JSON `POST`
   (`no-store`) and hands it to the client, which keeps it in memory alone (its "remember me" file saves only what is
   typed into the login screen, and only where the world asks for it). No log takes it: the inbound log records a
@@ -188,7 +213,7 @@ a token in the password's place (D-login-token).
   launcher (a loopback redirect with PKCE, the user's Approve on `/launcher`) or a headless runner (a device code the
   user approves on `/link`), of kind `launcher` or `runner`, naming no account and no realm: it logs in every character
   of its user in every realm, and opens the launcher's own API, until it goes 90 days unused. The user lists and revokes
-  them with their website sessions; a revocation kicks the characters it logged in.
+  them with their website sessions; a revocation logs out the characters it logged in, as above.
 
 ## The API
 

@@ -206,7 +206,7 @@ class LauncherEndpoints {
         return out;
     }
 
-    /** The launcher's or runner's own sign-out: its session revoked, the characters it logged in kicked. */
+    /** The launcher's or runner's own sign-out: its session revoked, the characters it logged in logged out (Accounts#logOut). */
     @PostMapping("/api/launcher/signout")
     ResponseEntity<Map<String, Object>> signOut(HttpServletRequest request) {
         on();
@@ -216,7 +216,7 @@ class LauncherEndpoints {
     }
 
     /**
-     * One of the signed-in user's launcher or runner sessions, by its handle, revoked, the characters it logged in kicked;
+     * One of the signed-in user's launcher or runner sessions, by its handle, revoked, the characters it logged in logged out;
      * 404 for none.
      */
     @PostMapping("/api/me/launchers/{id}/revoke")

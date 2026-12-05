@@ -74,11 +74,20 @@ public sealed interface StaffOrder {
      * {@code heldEpoch} are the session the change read, 0 when it read none: that world alone, and only while its
      * player holds that epoch, unregisters it with {@code kick} and tells it {@code lines}, and with
      * {@code unregisterLater}, a {@code ::kick}'s, unregisters it again a second later should it still be there, as
-     * upstream's "Manual Unregister Player" event does (Moderator.java:1057-1068). {@code world} made the change, 0 for
-     * the account tools.
+     * upstream's "Manual Unregister Player" event does (Moderator.java:1057-1068). With {@code logOut}, a logout its own
+     * user asked for elsewhere (a session of theirs ended or revoked), the kick is no kick: an ordinary logout request,
+     * then the connection closed, so the player leaves no sooner than its client's own logout or going away would let it.
+     * {@code world} made the change, 0 for the account tools.
      */
     record AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
-            boolean kick, java.util.List<String> lines, int world, boolean unregisterLater) implements StaffOrder {}
+            boolean kick, java.util.List<String> lines, int world, boolean unregisterLater, boolean logOut) implements StaffOrder {
+
+        /** A change whose kick, if any, is a kick. */
+        public AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
+                boolean kick, java.util.List<String> lines, int world, boolean unregisterLater) {
+            this(state, previousName, heldWorld, heldEpoch, kick, lines, world, unregisterLater, false);
+        }
+    }
 
     /**
      * A rename of an account whose session another world held (docs/account-changes.md §4.9): that world, while its

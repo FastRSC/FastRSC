@@ -37,8 +37,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     /** Which addresses may log in and register ({@link fastrsc.server.net.ClientAddresses#standing}); any unless set. */
     public fastrsc.server.net.ClientAddresses addresses = fastrsc.server.net.ClientAddresses.NONE;
     /**
-     * {@code password_logins}: whether a login may open an account by its game password. Off, a login opens one only by a
-     * token (D-login-token) or on a bot channel (D-bot-transport), and anything else is answered as a wrong password,
+     * {@code password_logins}: whether a login may open an account by its game password. Off, a login opens one only on a
+     * bot channel (D-bot-transport), and anything else is answered as a wrong password,
      * a deliberate deviation (design §2, D-password-logins). On unless set, as upstream.
      */
     public boolean passwordLogins = true;
@@ -2220,13 +2220,12 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
 
     /**
      * The account and its login data in one store call, and the password checked right after them off the game thread.
-     * A password with a login token's shape is looked up as a token in the same read; a live token of the account here
-     * matches with no bcrypt, and anything else is the password's to match as ever. Every other test, and every answer,
-     * is the password's.
-     * A deliberate deviation (design §2, D-login-token).
+     * A bot channel's password, its link's session token, is looked up as a token in the same read: a live token of the
+     * account here matches. A socket's password is the password's to match as ever, a token's shape too: a token logs in
+     * in a link's HELLO alone (docs/bot-transport.md §12.3). Every other test, and every answer, is the password's.
      */
     private java.util.concurrent.CompletableFuture<Read> read(LoginRequest r, String username) {
-        return store.loadForLogin(username, SessionTokens.lookup(r.password())).thenCompose(read -> read.isEmpty()
+        return store.loadForLogin(username, tokenOnly(r) ? SessionTokens.lookup(r.password()) : null).thenCompose(read -> read.isEmpty()
                 ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
                 : read.get().token() ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, true))
                 : noPassword(r) ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
@@ -2253,8 +2252,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
-     * A login no game password opens: a bot channel's, or any under {@code password_logins} off, where only a token opens
-     * an account, no password and no former name's password is checked, and no account is made by one; a guess is still
+     * A login no game password opens: a bot channel's, or any under {@code password_logins} off, where only a bot channel
+     * opens an account, no password and no former name's password is checked, and no account is made by one; a guess is still
      * counted, as for a wrong password, a deliberate deviation (design §2, D-password-logins).
      */
     private boolean noPassword(LoginRequest r) {

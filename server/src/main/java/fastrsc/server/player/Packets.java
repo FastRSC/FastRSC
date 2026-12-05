@@ -886,9 +886,10 @@ public final class Packets {
 
     /**
      * {@code LogoutRequest} (handlers/LogoutRequest.java:12-23): an unregister request, decided at the logout phase;
-     * refused while the player cannot log out, a staff member denying logouts told how to stop.
+     * refused while the player cannot log out, a staff member denying logouts told how to stop. Also a logout its own user
+     * asked for elsewhere, before its connection is closed ({@code GameServer#logOutThenClose}).
      */
-    private void logoutRequest(Player p) {
+    public void logoutRequest(Player p) {
         if (!p.canLogout(world)) {
             p.send(new fastrsc.server.protocol.Outbound.CantLogout());
             if (p.denyAllLogoutRequests) {

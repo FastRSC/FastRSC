@@ -5,6 +5,8 @@ import orsc.multiclient.BrowserClientPort;
 import orsc.net.BrowserLink;
 import orsc.net.WebSocketConn;
 import org.teavm.jso.JSBody;
+import org.teavm.jso.JSFunctor;
+import org.teavm.jso.JSObject;
 
 /**
  * TeaVM entry point for the browser build of the OpenRSC client. Configuration comes from the
@@ -99,12 +101,26 @@ public final class BrowserMain {
     // uses it immediately, so it must exist before startMainThread().
     client.packetHandler = new PacketHandler(client);
     clientPort.attach(client);
+    askBeforeLeaving(client::inGame);
     if (user != null && !user.isEmpty() && (BrowserLink.active() || pass != null && !pass.isEmpty())) {
       client.pendingAutoLoginUser = user;
       client.pendingAutoLoginPass = pass != null ? pass : "";
     }
     client.startMainThread();
   }
+
+  @JSFunctor
+  interface Playing extends JSObject {
+    boolean playing();
+  }
+
+  /**
+   * While {@code f} says a character is logged in, leaving or closing the page asks first, with the browser's own
+   * prompt; on the login and loading screens it does not.
+   */
+  @JSBody(params = {"f"}, script = "window.addEventListener('beforeunload', function (e) {"
+      + " if (f()) { e.preventDefault(); e.returnValue = ''; } });")
+  private static native void askBeforeLeaving(Playing f);
 
   /** A field of the page's {@code window.OPENRSC} config object (set by index.html), or null. */
   @JSBody(params = {"key"}, script =

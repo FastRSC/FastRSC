@@ -76,10 +76,16 @@ final class Deployed {
 
     /** World {@code number} of the realm, named as {@link #name} has it, on an ephemeral port. */
     static DeploymentConfig.World world(int number, Path dataRoot, Path logs) {
+        return world(number, dataRoot, logs, Map.of());
+    }
+
+    /** As {@link #world(int, Path, Path)}, with the conf settings {@code more} too. */
+    static DeploymentConfig.World world(int number, Path dataRoot, Path logs, Map<String, String> more) {
         Map<String, String> overrides = new LinkedHashMap<>();
         overrides.put("server_name", name(number));
         overrides.put("server_port", "0");
         overrides.put("session_id_sender_timer", "0");
+        overrides.putAll(more);
         return new DeploymentConfig.World(number, name(number), Fixtures.RADIUM, dataRoot, CONF, overrides, false, 4, logs, true);
     }
 
@@ -92,9 +98,14 @@ final class Deployed {
     }
 
     static DeploymentConfig config(String url, Path dataRoot, Path logs, int... numbers) {
+        return config(url, dataRoot, logs, Map.of(), numbers);
+    }
+
+    /** As {@link #config(String, Path, Path, int...)}, every world with the conf settings {@code more} too. */
+    static DeploymentConfig config(String url, Path dataRoot, Path logs, Map<String, String> more, int... numbers) {
         List<DeploymentConfig.World> worlds = new ArrayList<>();
         for (int n : numbers) {
-            worlds.add(world(n, dataRoot, logs));
+            worlds.add(world(n, dataRoot, logs, more));
         }
         return new DeploymentConfig(database(url), false, Fixtures.EXPIRY, Duration.ofSeconds(2), Duration.ofMinutes(10),
                 java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), worlds, Map.of(), "off");

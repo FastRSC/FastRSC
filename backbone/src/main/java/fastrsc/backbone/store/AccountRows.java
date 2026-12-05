@@ -144,7 +144,7 @@ public final class AccountRows {
                 p.setString(1, change.username());
                 try (ResultSet rs = p.executeQuery()) {
                     if (rs.next()) {
-                        kickTokenLogins(c, rs.getLong(1), null, change.issuer(), world, keys, post);
+                        logOutTokenLogins(c, rs.getLong(1), null, change.issuer(), world, keys, post);
                     }
                 }
             }
@@ -225,7 +225,7 @@ public final class AccountRows {
                 // ::kick's alone of the kicks, not a ban's (GameDatabase.java:467-469).
                 boolean later = change.kick() && "kick".equals(change.action());
                 post.accept(notification(new StaffOrder.AccountChanged(s, null, h.world(), h.epoch(), change.kick(),
-                        command == null ? List.of() : command.lines(), world, later)));
+                        command == null ? List.of() : command.lines(), world, later, change.kick() && LOG_OUT.equals(change.action()))));
             } else {
                 Held o = sessions.getOrDefault(x.id(), Held.NONE);
                 staffRow(c, world, x.id(), version, change.issuer(), change.action(),
@@ -398,16 +398,25 @@ public final class AccountRows {
     }
 
     /**
-     * Before a write of user {@code user}'s game password, which revokes every login token of theirs (V15's trigger): the
-     * characters those tokens logged in kicked where they play, as revoking a session on the Sessions card kicks them
-     * ({@code Launchers.revoke}), each a kick by {@code issuer} on world {@code world}'s behalf (0 for none); the account
-     * named {@code except} kept, null for none.
+     * The action of a logout a character's own user asked for elsewhere: a session of theirs ended or revoked, or their game
+     * password written. Its world makes it an ordinary logout request and then closes the connection ({@code
+     * StaffOrder.AccountChanged#logOut}), never a kick: a player cannot leave a fight or a duel by it any sooner than by
+     * its client's own logout or going away.
+     * A deliberate deviation (design §2, D-self-service-logout).
      */
-    public static void kickTokenLogins(Connection c, long user, String except, String issuer, int world, CacheKeys keys,
+    public static final String LOG_OUT = "logout";
+
+    /**
+     * Before a write of user {@code user}'s game password, which revokes every login token of theirs (V15's trigger): the
+     * characters those tokens logged in logged out where they play ({@link #LOG_OUT}), as revoking a session on the
+     * Sessions card logs them out ({@code Launchers.revoke}), each by {@code issuer} on world {@code world}'s behalf (0 for
+     * none); the account named {@code except} kept, null for none.
+     */
+    public static void logOutTokenLogins(Connection c, long user, String except, String issuer, int world, CacheKeys keys,
             Consumer<Message> post) throws SQLException {
         for (String name : SessionTokenRows.openedBy(c, "t.user_id = ?", p -> p.setLong(1, user))) {
             if (!name.equalsIgnoreCase(except == null ? "" : except)) {
-                change(c, new CharacterStore.AccountChange(name, null, null, List.of(), true, issuer, "kick", null, null), world, keys,
+                change(c, new CharacterStore.AccountChange(name, null, null, List.of(), true, issuer, LOG_OUT, null, null), world, keys,
                         post, null);
             }
         }
@@ -431,7 +440,7 @@ public final class AccountRows {
             return false;
         }
         if (password != null) {
-            kickTokenLogins(c, user, null, issuer, 0, keys, post);
+            logOutTokenLogins(c, user, null, issuer, 0, keys, post);
             try (PreparedStatement p = c.prepareStatement("UPDATE users SET password = ?, password_salt = ? WHERE id = ?")) {
                 p.setString(1, password);
                 p.setString(2, salt == null ? "" : salt);

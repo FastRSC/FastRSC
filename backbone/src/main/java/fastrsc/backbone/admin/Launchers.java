@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * the {@code runner} kind, each signed in by a device code (RFC 8628) whose user code its user types on the website: no
  * approval is a click alone. The token opens every character of its user in every realm, as a login's password, and the
  * launcher's API; it lasts until it goes unused for its idle time. A sign-in waiting is a {@code launcher_grants} row, its
- * device code kept as its SHA-256. Revoking a session kicks the characters it logged in ({@code
+ * device code kept as its SHA-256. Revoking a session logs out the characters it logged in ({@code
  * game_sessions.token_hash}). Every time is the database's clock.
  */
 public final class Launchers {
@@ -337,8 +337,8 @@ public final class Launchers {
     }
 
     /**
-     * The session of handle {@code handle} of user {@code user} revoked, and the characters it logged in kicked where they
-     * play; false for none of theirs.
+     * The session of handle {@code handle} of user {@code user} revoked, and the characters it logged in logged out where
+     * they play ({@link Accounts#logOut}); false for none of theirs.
      */
     public boolean revoke(long user, String handle) {
         List<String> kicked = db.tx(c -> {
@@ -356,15 +356,18 @@ public final class Launchers {
         if (kicked == null) {
             return false;
         }
-        kick(kicked, "session revoked");
+        logOut(kicked, "session revoked");
         return true;
     }
 
-    /** The characters {@code names} kicked where they play, each as a kick by {@code why}; a name gone meanwhile is passed. */
-    void kick(List<String> names, String why) {
+    /**
+     * The characters {@code names} logged out where they play, each by {@code why} ({@link Accounts#logOut}); a name gone
+     * meanwhile is passed.
+     */
+    void logOut(List<String> names, String why) {
         for (String name : names) {
             try {
-                accounts.kick(name, why);
+                accounts.logOut(name, why);
             } catch (Accounts.Refused e) {
                 // renamed or deleted since: nothing of it plays under that name
             }

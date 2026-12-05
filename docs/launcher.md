@@ -30,7 +30,7 @@ overrides those its §9 lists: every client connects to the launcher, which carr
 - **A device-code flow is the only sign-in,** the launcher's and a runner's on a headless box alike: the code is typed
   on the website's `/link`, never carried by an address, so no approval is a click on someone else's link (§4.3).
 - **Sessions, each revocable:** the account page lists the browser sessions and the launchers and runners signed in.
-  Revoking one kicks the characters it logged in. "Log out everywhere" stays.
+  Revoking one logs out the characters it logged in (§5.3). "Log out everywhere" stays.
 - **A session expires only when unused** (90 days, runners too). One in use never does.
 - **APOS ships with Jagex's `rsclassic.jar`,** as the RSC scene does (§9.1).
 - **The user designs the site.** A page this needs is minimal and terse, and its layout is shown before it is built
@@ -52,7 +52,8 @@ client process ──▶ wss://<site>/ws/<world> ── login: name + the sessio
 ```
 
 The launcher holds one token, its session's. It calls the API with it and hands the same token to each client it
-starts, which sends it in the login packet's password field, where the browser client's token goes (D-login-token).
+starts; since the tunnel (docs/launcher-tunnel.md §6) it signs the realm's link in with it, in HELLO, the one place a
+token logs in (D-bot-transport).
 
 ## 3. Where the code lives
 
@@ -79,9 +80,9 @@ browser client's kind.
 | Stored | its SHA-256, the user, no account, no realm, a label (the launcher's: its system and `launcher`, such as `Linux launcher`, `(headless)` after it for the `tunnel` mode; at most 64 characters), made, last used, the last address, its expiry |
 | Scope | every account of the user, in every realm; the launcher's API (§4.2) |
 | Lifetime | 90 days unused (`site.launcher_idle_days`). Every API call, every login it opens and every logout of one restart the 90 days; while a character it logged in plays, its world restarts them once a minute when half are gone (`SessionTokenRows.keepOpen`), so a session in use never ends. A lapsed session a world still holds a login of is listed on the Sessions card and never swept; the others are deleted at each device code (`SessionTokenRows.sweep`) |
-| Revoked by | its own Sign out; the user on the account page; "log out everywhere"; a ban; a write of the game password (the V15 trigger), in game or by the operator, which kicks its characters as a revoke does |
+| Revoked by | its own Sign out; the user on the account page; "log out everywhere"; a ban; a write of the game password (the V15 trigger), in game or by the operator, which logs its characters out as a revoke does |
 | Not revoked by | a website logout |
-| Revoking kicks | the characters it logged in, whose game session is still that login (`game_sessions.token_hash`, §5.3) |
+| Revoking logs out | the characters it logged in, whose game session is still that login (`game_sessions.token_hash`, §5.3) |
 
 The world's login read changes in one place: `SessionTokenRows.OPENS` matches a token row of the account **or of none**
 (`t.account_id = a.id OR t.account_id IS NULL`), still the account's user's, of the realm or of every realm. A token
@@ -100,7 +101,7 @@ The token sits in third-party bot clients' processes, so it opens only what a cl
 | | stand in for a website session: the website reads its session from the cookie alone (`StaffAuth.token`) |
 
 A bot script can still play every character of the user, which is what a token that logs them in is. Revoking the
-session ends that and kicks them.
+session ends that and logs them out.
 
 ### 4.3 Signing in: a device code
 
@@ -192,10 +193,10 @@ JSON; errors `{"error", "message"}` as the users API's. Every answer `no-store`.
 | `POST /api/launcher/token` `{deviceCode}` | none | `{token, session: {id, label}}`; 400 `authorization_pending`, `slow_down`, `expired_token`, `access_denied` |
 | `GET /api/launcher/me` | token | `{user: {label, name}, session: {id, kind, label}, characters: [{id, account, realm, combatLevel, totalLevel, online, lastSeenMs}], worlds: [{world, realm, players, full, address}]}`; 401 a token unknown or lapsed |
 | `GET /api/launcher/worlds` | token | `[{world, realm, players, full, address}]`, as `/me`'s `worlds`: `players` null while the world is down, `address` its JVM's link (`docs/launcher-tunnel.md` §6); 401 as `/me`'s |
-| `POST /api/launcher/signout` | token | its session revoked, its characters kicked |
+| `POST /api/launcher/signout` | token | its session revoked, its characters logged out |
 | `GET /api/me/sessions` | cookie | `{current, sessions: [website sessions], launchers: [{id, kind, label, createdMs, lastUsedMs, lastIp}]}`: a launcher's `id` its handle |
-| `POST /api/me/sessions/{id}/revoke` | cookie | a website session ended, this one too (its cookie dropped); the characters its browser tokens logged in kicked; 404 another user's |
-| `POST /api/me/launchers/{id}/revoke` | cookie | a launcher's or runner's session, by its handle, revoked, its characters kicked; 404 another user's |
+| `POST /api/me/sessions/{id}/revoke` | cookie | a website session ended, this one too (its cookie dropped); the characters its browser tokens logged in logged out; 404 another user's |
+| `POST /api/me/launchers/{id}/revoke` | cookie | a launcher's or runner's session, by its handle, revoked, its characters logged out; 404 another user's |
 
 No answer carries a row's id. A launcher's or runner's session is named by its handle (`session_tokens.handle`, 32 random
 hex characters, as a website session's id is), a character by its account's name and its realm.
@@ -281,15 +282,16 @@ line; no client but the browser client opens a WebSocket of its own.
 
 - **The token leaked** (a bot's folder shared, a malicious script) opens every character of the user until revoked.
   The account page shows each session's last use and address; revoking it, or "log out everywhere", ends it.
-- **Revoking kicks.** A world's claim of a login a token opened records the token's hash on the account's game session
+- **Revoking logs out.** A world's claim of a login a token opened records the token's hash on the account's game session
   (`game_sessions.token_hash`, for that epoch alone: every statement that moves the epoch on clears it). Revoking a token, ending a website session (its browser tokens), "log out everywhere" and a
-  launcher's own Sign out find the accounts whose held session still names the token and kick each where it plays, as
-  `::kick` does (`Accounts.kick`). A later login by another token or the password changes the epoch, so nothing else
-  is kicked. A game password written (in game, on the website, or copied by staff's `::copypassword`) kicks the same
-  way before the V15 trigger revokes.
+  launcher's own Sign out find the accounts whose held session still names the token and log each out where it plays
+  (`Accounts.logOut`, D-self-service-logout): an ordinary logout request, then the connection closed, so a fight or a
+  duel holds the player as it holds a client that went away, never a kick, which would be a way out of one. A later
+  login by another token or the password changes the epoch, so nothing else is logged out. A game password written (in
+  game, on the website, or copied by staff's `::copypassword`) logs out the same way before the V15 trigger revokes.
 - **A revoke racing a login.** The world's claim moves the token's expiry and records the token on the game session in
   one transaction, and only while the token row is still there and open; a revoke locks the token rows first
-  (`openedBy`, by hash order), then reads the game sessions, then deletes. So a claim either lands before the revoke, which kicks it, or finds
+  (`openedBy`, by hash order), then reads the game sessions, then deletes. So a claim either lands before the revoke, which logs it out, or finds
   no token, and the login is refused as a wrong password and its session released (`SessionTokenRefused`).
 - **The website account** cannot be taken over with it (§4.2).
 - **A tampered download** fails its SHA-256 against the signed manifest; a tampered manifest fails its signature; an
@@ -616,7 +618,7 @@ The launcher's folders follow Java's `user.home` (the account's home directory, 
 | # | What | State |
 |---|---|---|
 | 1 | The launcher's skeleton: sign-in, the world picker, the signed manifest, the Java client started logged in; the API behind `site.launcher` | built |
-| 2 | One session token; the device flow and `/link`; revocation kicks; the sessions API; self-update of the launcher and its runtime | built |
+| 2 | One session token; the device flow and `/link`; revocation logs out; the sessions API; self-update of the launcher and its runtime | built |
 | 3 | The Sessions card; one JDK 27 runtime and every Java client off the Applet API; the four systems' packages cross-built on Linux; the release on GitHub Releases, its manifest and signature the contract for `tools/sign-release` | built (§13) |
 | 4 | The release workflow on GitHub's runners (the publish agent's); `ClientPointerTool`'s addresses with keys; the first live release | M |
 | 5 | IdleRSC and Plutonium, each with its WebSocket and `--launcher` | built (§13) |
@@ -630,10 +632,10 @@ On fastrsc branch `launcher`.
   label and the last address (`V21__public_handles.sql`: a handle); `launcher_grants` (device codes, with the address that asked and the lookups);
   the opener of each game session (`token_logins`, folded into `game_sessions.token_hash` by V23); a ban also deletes
   the user's grants.
-- **Backbone:** `B/admin/Launchers.java` (device, link with its limits, poll, resolve, sessions, revoke and kick);
+- **Backbone:** `B/admin/Launchers.java` (device, link with its limits, poll, resolve, sessions, revoke and logout);
   `SessionTokenRows` (`OPENS` of a row of no account, `mintSession`, the claim refused once revoked, the session's opener,
-  `openedBy` locking first, `keepOpen`, `sweep`); `Accounts.kick`, `endSessionOf`, `logoutUser` and a game password's
-  write (`AccountRows.kickTokenLogins`) kicking the characters its tokens logged in.
+  `openedBy` locking first, `keepOpen`, `sweep`); `Accounts.logOut`, `endSessionOf`, `mapLogoutByToken`, `logoutUser` and a game
+  password's write (`AccountRows.logOutTokenLogins`) logging out the characters its tokens logged in.
 - **Website** (`W/LauncherEndpoints.java`, `SiteEndpoints` sessions; `site.launcher`, `site.launcher_addresses`,
   `site.launcher_idle_days`): the API of §4.5; `/link` (`LinkApprove.tsx`); the Sessions card
   (`Account.tsx`); the play page's "Download for <system>" links to the latest GitHub release's launcher (§6.1).
@@ -665,9 +667,9 @@ On fastrsc branch `launcher`.
   once; labels refused for hidden characters; one answer for every wrong code, a code spent after 5 lookups, a user
   barred after 10 misses; the token's shape and that it opens no website route; the user's name; sessions listed and revoked, website ones too;
   "log out everywhere" and a ban; the pages' sign-in gate; the launcher's own `SignIn` against the website);
-  `SessionTokensEngineTest.Launcher` (on a running world: the token logs in two characters of its user and no other
-  user's, revoking it kicks both, then it is a wrong password; a revoke between a login's check and its claim refuses
-  the login; a lapsed session in use is listed, not swept, and kept open by its world; a game password change kicks); the launcher's `ReleaseTest` (a spec from an asset list
+  `SessionTokensEngineTest.Launcher` (on a running world, in a link's HELLO: the token logs in two characters of its user
+  and no other user's, and on the game port nothing; revoking it logs both out, then HELLO refuses it; a revoke between a login's check and its claim refuses
+  the login; a lapsed session in use is listed, not swept, and kept open by its world; a game password change logs out); the launcher's `ReleaseTest` (a spec from an asset list
   and the files; a manifest made elsewhere signed byte for byte; files fetched from the manifest's own tag; anything
   but an asset's name, a path out of its folder, tampering, rollback, a serial's other bytes, an unreadable record and
   unknown keys refused), `JsonTest`, `MachineStoreTest`,

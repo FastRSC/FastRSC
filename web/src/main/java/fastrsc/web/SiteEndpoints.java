@@ -194,8 +194,8 @@ class SiteEndpoints {
     }
 
     /**
-     * One of the user's website sessions ended, this one too, and the characters its browser tokens logged in kicked where
-     * they play; 404 for none of theirs. Ending this one drops its cookie.
+     * One of the user's website sessions ended, this one too, and the characters its browser tokens logged in logged out
+     * where they play (Accounts#logOut); 404 for none of theirs. Ending this one drops its cookie.
      */
     @PostMapping("/api/me/sessions/{id}/revoke")
     ResponseEntity<Map<String, Object>> revokeSession(@PathVariable String id, HttpServletRequest request) {

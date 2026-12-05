@@ -69,7 +69,8 @@ interface SessionRow {
 
 /**
  * The user's sessions (docs/launcher.md §4.4): this browser's first, then the rest by their last use; each but this one
- * revocable, which kicks the characters it logged in; and logging out everywhere.
+ * revocable, which logs out the characters it logged in; and logging out everywhere. One the operator minted on the box
+ * (`UsersCli session`) is the operator's.
  */
 function Sessions({now, ending, setEnding}: {now: number; ending: boolean; setEnding: (on: boolean) => void}) {
     const sessions = useOnce(fetchSessions);
@@ -81,7 +82,7 @@ function Sessions({now, ending, setEnding}: {now: number; ending: boolean; setEn
                   key: "w" + s.id,
                   icon: "monitor",
                   name: s.id === d.current ? "This browser" : "Browser",
-                  kind: browserName(s.userAgent),
+                  kind: s.via === "operator" ? "Operator" : browserName(s.userAgent),
                   ip: s.peer,
                   usedMs: s.lastSeenMs,
                   current: s.id === d.current,

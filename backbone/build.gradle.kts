@@ -35,6 +35,8 @@ dependencies {
     testImplementation("ch.vorburger.mariaDB4j:mariaDB4j-core:3.3.1")
     testRuntimeOnly("ch.vorburger.mariaDB4j:mariaDB4j-db-linux64:11.4.5")
     testImplementation(project(":test-inputs"))
+    // A bot link's client, for the login tokens a link alone takes (SessionTokensEngineTest).
+    testImplementation(testFixtures(project(":server")))
     testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

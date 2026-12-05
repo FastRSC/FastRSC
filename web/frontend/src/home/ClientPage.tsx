@@ -15,8 +15,10 @@ import {WorldPanel} from "./WorldPanel";
  * frame filling the rest (`/play/web/frame?world=<n>`).
  * Without a world the world panel is open to pick one. The frame logs the signed-in user's client in as a character of
  * theirs with a login token: `&character=<account name>`, the account's character in the world's realm, kept across a
- * pick, else the one playAs picks in the world's realm; it
- * is not drawn until the user is known, so its first load already names the character.
+ * pick, else the one playAs picks in the world's realm; a user with none there is sent to the realm's page
+ * (`/worlds/<realm>`), where a character is made. The frame
+ * is not drawn until the user is known, so its first load already names the character. The site's links load their
+ * pages afresh, so leaving the page while a character plays asks first (the frame's `beforeunload`).
  */
 export function ClientPage({
     realms,
@@ -46,6 +48,11 @@ export function ClientPage({
         realm && me && playing != null
             ? rows(me.user.accounts).find((c) => c.realm === realm.key && sameName(c.account, playing))
             : null;
+    // A signed-in user with no character in the world's realm plays nothing here: their realm's page, where one is made.
+    const noCharacter = realm != null && me != null && playing == null;
+    useEffect(() => {
+        if (noCharacter) navigate(`/worlds/${encodeURIComponent(realm.key)}`, true);
+    }, [noCharacter, realm]);
     const [full, setFull] = useState(false);
     // The frame whose page has loaded, by its key: until then the stage is still to come.
     const [frameIn, setFrameIn] = useState<string | null>(null);
@@ -99,8 +106,8 @@ export function ClientPage({
     return (
         <div className="cl-page">
             <header className="topbar surface cl-top">
-                <SiteBrand inApp />
-                <SiteNav tab="play" inApp />
+                <SiteBrand inApp={false} />
+                <SiteNav tab="play" inApp={false} />
                 <button
                     ref={worldRef}
                     type="button"
@@ -158,15 +165,15 @@ export function ClientPage({
                         {full ? CLIENT.exitFullscreen : CLIENT.fullscreen}
                     </button>
                 )}
-                {me?.session.staff && <StaffLink on={false} inApp />}
-                <SiteUser me={me} signedOut={signedOut} on={false} inApp />
+                {me?.session.staff && <StaffLink on={false} inApp={false} />}
+                <SiteUser me={me} signedOut={signedOut} on={false} inApp={false} />
             </header>
             <div
                 className="cl-stage"
                 ref={stageRef}
                 style={panelLeft != null ? ({"--cl-panel-left": `${panelLeft}px`} as CSSProperties) : undefined}
             >
-                {world != null && me != null && (
+                {world != null && me != null && !noCharacter && (
                     // eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the client is this origin's own page, framed by it alone
                     <iframe
                         key={frameKey}
@@ -180,7 +187,7 @@ export function ClientPage({
                         }}
                     />
                 )}
-                {world != null && me != null && frameIn !== frameKey && <SkFill />}
+                {world != null && me != null && !noCharacter && frameIn !== frameKey && <SkFill />}
                 {open === "worlds" && (
                     <WorldPanel
                         className="cl-worlds"
@@ -204,7 +211,7 @@ export function ClientPage({
                     />
                 )}
             </div>
-            <SiteTabBar tab="play" />
+            <SiteTabBar tab="play" inApp={false} />
         </div>
     );
 }

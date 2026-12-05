@@ -1423,7 +1423,7 @@ public final class PgCharacterStore implements WorldStore {
             db.tx(c -> {
                 after.clear();
                 long id = accountId(c, username);
-                // The tokens the write revokes: the characters they logged in kicked, the player changing it kept.
+                // The tokens the write revokes: the characters they logged in logged out, the player changing it kept.
                 long user;
                 try (PreparedStatement p = c.prepareStatement("SELECT user_id FROM accounts WHERE id = ?")) {
                     p.setLong(1, id);
@@ -1432,7 +1432,7 @@ public final class PgCharacterStore implements WorldStore {
                         user = rs.getLong(1);
                     }
                 }
-                AccountRows.kickTokenLogins(c, user, username, username, node.number(), keys, m -> post(c, after, m));
+                AccountRows.logOutTokenLogins(c, user, username, username, node.number(), keys, m -> post(c, after, m));
                 // The game password is the user's, every account of theirs: a deliberate deviation (design §2, D-user-state).
                 try (PreparedStatement p = c.prepareStatement("UPDATE users SET password = ? WHERE id = (SELECT user_id FROM accounts WHERE id = ?)")) {
                     p.setString(1, hash);

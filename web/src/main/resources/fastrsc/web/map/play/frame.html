@@ -52,6 +52,12 @@
                 var q = new URLSearchParams(location.search);
                 var wanted = Number(q.get("world"));
                 var character = q.get("character") || "";
+                // Loaded on its own with no character: the client's page, which picks the user's character in the world's
+                // realm, or sends a user with none there to the realm's page.
+                if (character === "" && window.top === window) {
+                    location.replace("/play/web?world=" + encodeURIComponent(String(wanted)));
+                    return;
+                }
                 // {account, token}; null when none is minted, "out" when the website has no session.
                 function login() {
                     if (character === "") return Promise.resolve(null);

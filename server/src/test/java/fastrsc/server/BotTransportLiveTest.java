@@ -169,7 +169,7 @@ class BotTransportLiveTest {
             // gone silent with it leaves, its connection never closed first; the next open logs in again.
             Socket jill = new Socket(InetAddress.getByName("127.0.0.1"), server.port());
             jill.setSoTimeout(15_000);
-            assertEquals(0x40, login(jill, "Jill", session, RsaKeys.load(dataRoot)) & 0x40, "a direct client");
+            assertEquals(0x40, login(jill, "Jill", "password1", RsaKeys.load(dataRoot)) & 0x40, "a direct client, by its password");
             one.cut();
             Thread.sleep(2000);
             server.call(() -> {
@@ -452,12 +452,12 @@ class BotTransportLiveTest {
     }
 
     /**
-     * With {@code password_logins} off a game password logs no one in, answered as a wrong password, while a session token
-     * logs its user's character in on the game port and a bot channel opens one as ever.
+     * With {@code password_logins} off a game password logs no one in, answered as a wrong password, as does a session
+     * token on the game port, while a bot channel opens its user's character as ever.
      * A deliberate deviation (design §2, D-password-logins).
      */
     @Test
-    void with_password_logins_off_only_a_token_or_a_bot_channel_logs_in(@TempDir Path dir) throws Exception {
+    void with_password_logins_off_only_a_bot_channel_logs_in(@TempDir Path dir) throws Exception {
         Path dataRoot = TestInputs.dataRoot();
         Database.Config database = TestPostgres.scratch("nopasswords");
         String session = accounts(dataRoot, database);
@@ -470,7 +470,7 @@ class BotTransportLiveTest {
             assertEquals(3, gameLogin(server, "Nobody", "password1", keys), "a name of no account, as ever");
             try (Socket s = new Socket(InetAddress.getByName("127.0.0.1"), server.port())) {
                 s.setSoTimeout(15_000);
-                assertEquals(0x40, login(s, "Alice", session, keys) & 0x40, "the user's session token logs its character in");
+                assertEquals(3, login(s, "Alice", session, keys), "a session token on the game port is a wrong password");
             }
             TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", session);
             TestBotLink.Welcome w = l.welcome(WAIT);

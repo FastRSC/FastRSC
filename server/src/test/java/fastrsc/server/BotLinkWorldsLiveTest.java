@@ -47,7 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * WELCOME names the realm and both worlds; one link signed in by a launcher session opens its user's characters on
  * either, a 235 channel on one and a 69 channel on the other, each logging in and exchanging packets in its family's own
  * frames; another user's character is refused NOT_YOURS; a bad session token and the protocol before are refused on the
- * link; and revoking the session kicks the characters it opened and ends the link. The browser client's link, signed in
+ * link; and revoking the session logs out the characters it opened and ends the link. The browser client's link, signed in
  * by the website's token for one character, through a tunnel: see {@link
  * #a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session}. Needs {@code
  * -Dfastrsc.dataRoot}. A deliberate deviation (design §2, D-bot-transport).
@@ -249,8 +249,9 @@ class BotLinkWorldsLiveTest {
      * WebSocket refused (D-ws-bot-links-only); a browser link from a remote host through the trusted proxy, signed in by the
      * browser token the website minted for one character of its session, goes uncompressed and opens that character
      * alone; a host's browser links are capped apart from its bot links, and a browser channel's player is held to
-     * {@code max_players_per_ip} while a bot channel's from the same host is not; and the website's logout kicks the
-     * character and ends the link. A deliberate deviation (design §2, D-browser-link).
+     * {@code max_players_per_ip} while a bot channel's from the same host is not; and the website session's end logs the
+     * character out, held by its fight as a lost connection is, and ends the link. A deliberate deviation (design §2, D-browser-link).
+     * The session's end no way out of the fight: a deliberate deviation (design §2, D-self-service-logout).
      */
     @Test
     void a_browser_link_plays_its_character_uncompressed_and_ends_with_the_website_session(@TempDir Path dir) throws Exception {
@@ -344,11 +345,32 @@ class BotLinkWorldsLiveTest {
             bots.open(0, 1, 10010, "Cat");
             assertEquals(BotWire.OK, bots.opened(0, WAIT).status(), "a bot player held to the bot cap, not max_players_per_ip");
 
+            // In a fight: the session's end is no way out of it. Its logout request is refused, as the logout button's
+            // would be, and its connection closed, which waits out the fight as a client going away does
+            // (RSCConnectionHandler.java:149, UnregisterRequest.java:50-69): not a kick.
+            assertTrue(one.call(() -> {
+                Player fighting = one.world().onlinePlayer.apply(Logins.usernameToHash("Ann"));
+                fighting.combatTimer = one.world().gameTime();
+                return true;
+            }, 10_000));
             assertTrue(accounts.endSessionOf(user, site.id(), "revoked by its user"));
-            waitFor(() -> !online(one, "Ann"), "the website session's end kicks the character its token opened");
+            TestBotLink.Closed closed = a.closed(0, WAIT);
+            assertEquals(new TestBotLink.Closed(0, BotWire.BY_SERVER), closed, "its channel closed by the server");
+            assertTrue(online(one, "Ann"), "held by the fight after its connection closed");
+            Thread.sleep(3_000);
+            assertTrue(online(one, "Ann"), "still held: the fight's 10 s are not over");
+            waitFor(() -> !online(one, "Ann"), "the fight over, the character it opened leaves");
             assertTrue(online(one, "Cat"), "the launcher's character stays");
-            a.open(2, 1, 10010, "Ann");
-            assertEquals(BotWire.NOT_YOURS, a.opened(2, WAIT).status(), "the token opens nothing now");
+            // The link's check of its token, due since Cat's refusal, may have ended it during the fight: then the open is
+            // never answered.
+            TestBotLink.Opened gone = null;
+            try {
+                a.open(2, 1, 10010, "Ann");
+                gone = a.opened(2, WAIT);
+            } catch (java.io.IOException ended) {
+                // The link already ended.
+            }
+            assertTrue(gone == null || gone.status() == BotWire.NOT_YOURS, "the token opens nothing now: " + gone);
             TestBotLink.Error ended = a.error(WAIT);
             assertNotNull(ended, "the browser link ends");
             assertEquals(BotWire.SESSION_REJECTED, ended.code(), ended.text());

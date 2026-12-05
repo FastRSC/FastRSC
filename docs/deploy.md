@@ -1534,7 +1534,11 @@ $J -cp $CP $U <config> online-limit <user> <characters, or default>
 $J -cp $CP $U <config> give <account> <user>                        # the account takes that user's password and group
 $J -cp $CP $U <config> policy [--default-online-limit <n>] [--accounts-need-login true|false] \
     [--create-burst <n>] [--create-refill-seconds <n>]
+C=$($J -cp $CP $U <config> session <user> [--hours <1 to 24>] | tail -n 1)   # a website session's cookie value, for checks and bots
 ```
+
+`session` prints the cookie's value once, the last line of standard output; keep it out of shell history and logs. How to turn
+it into a play token or a launcher session: docs/2026-11-27-users-and-accounts.md, Operator sessions.
 
 **The sign-up policy** (`signup_policy`, one row in the database, `UsersCli policy` to show or change it, read at each
 use, no restart): `default_online_limit` (100), the characters a user without an admin's own limit may have logged in

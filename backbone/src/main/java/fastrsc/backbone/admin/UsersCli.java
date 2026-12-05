@@ -19,7 +19,14 @@ import java.util.List;
  * UsersCli &lt;config.properties&gt; give &lt;account&gt; &lt;user&gt;
  * UsersCli &lt;config.properties&gt; policy [--default-online-limit &lt;n&gt;] [--accounts-need-login true|false]
  *     [--create-burst &lt;n&gt;] [--create-refill-seconds &lt;n&gt;]
+ * UsersCli &lt;config.properties&gt; session &lt;user&gt; [--hours &lt;1 to 24&gt;]
  * </pre>
+ *
+ * {@code session} mints an ordinary website session of the user ({@link Accounts#operatorSession}), for checks and bots:
+ * the session cookie's value, printed once, the last line of standard output, and never logged; what it is and until
+ * when on standard error. It holds an hour unless {@code --hours} says longer, at most a day, shows on the user's Sessions card
+ * as the operator's, is revoked there as any other, and is a staff row by "operator". There is no other way to mint one:
+ * no route and no setting (docs/2026-11-27-users-and-accounts.md, Operator sessions).
  *
  * A user is named {@code #<id>}, {@code <provider>:<subject>} (a Discord user id: {@code discord:80351110224678912}),
  * {@code account:<name>}, {@code label:<label>}, or a bare name ({@link Users#resolve}). The bootstrap: {@code show
@@ -51,7 +58,7 @@ public final class UsersCli {
             String s = args[i];
             switch (s) {
                 case "--move", "--owner" -> opts.put(s, "");
-                case "--default-online-limit", "--accounts-need-login", "--create-burst", "--create-refill-seconds" -> {
+                case "--default-online-limit", "--accounts-need-login", "--create-burst", "--create-refill-seconds", "--hours" -> {
                     if (i + 1 >= args.length) {
                         err.println(s + " needs a value");
                         return 2;
@@ -69,6 +76,9 @@ public final class UsersCli {
             }
         }
         String command = args[1];
+        // A minted session's cookie, printed once the tools are closed: the last line of standard output, after anything
+        // the database's pool logs there.
+        String minted = null;
         try (Operator op = Operator.open(Path.of(args[0]), Path.of(System.getProperty("java.io.tmpdir")))) {
             Users users = op.accounts().users();
             try {
@@ -130,6 +140,16 @@ public final class UsersCli {
                                 + " website " + (p.accountsNeedLogin() ? "needs" : "does not need") + " a linked login, "
                                 + p.createBurst() + " at once, then one every " + p.createRefillSeconds() + " s");
                     }
+                    case "session" -> {
+                        need(pos, 1);
+                        long u = user(users, pos.get(0));
+                        Integer hours = number(opts.get("--hours"));
+                        java.time.Duration lifetime = hours == null ? Accounts.OPERATOR_SESSION : java.time.Duration.ofHours(hours);
+                        Accounts.MapSession m = op.accounts().operatorSession(u, lifetime);
+                        minted = m.token();
+                        err.println("a website session of user #" + u + ", the operator's, until " + Instant.ofEpochMilli(m.expiresMs())
+                                + ": the last line of standard output is its session cookie's value (the website's map.session_cookie)");
+                    }
                     default -> {
                         usage(err);
                         return 2;
@@ -143,6 +163,10 @@ public final class UsersCli {
                 usage(err);
                 return 2;
             }
+        }
+        if (minted != null) {
+            out.println(minted);
+            out.flush();
         }
         return 0;
     }
@@ -213,6 +237,7 @@ public final class UsersCli {
         err.println("UsersCli <config.properties> give <account> <user>");
         err.println("UsersCli <config.properties> policy [--default-online-limit <n>] [--accounts-need-login true|false]"
                 + " [--create-burst <n>] [--create-refill-seconds <n>]");
+        err.println("UsersCli <config.properties> session <user> [--hours <1 to 24>]");
         err.println("  a user: #<id>, <provider>:<subject> (discord:<Discord user id>), account:<name>, label:<label> or a bare name");
     }
 }

@@ -32,7 +32,7 @@ import javax.net.ssl.SSLSocket;
  *
  * <p>A link is signed in once, by HELLO's session token, and is that token's user's: a channel opens with an account's
  * name alone, and the world's login takes the session token in the password's place ({@code
- * fastrsc.server.login.SessionTokens}, D-login-token), so only the user's characters open. A browser link, signed in by
+ * fastrsc.server.login.SessionTokens}, looked up for a channel's login alone), so only the user's characters open. A browser link, signed in by
  * the website's browser token of one character, is the browser client's: a player's link, held to a cap of its own per
  * host, taken uncompressed, its player counted as a socket's, a deliberate deviation (design §2, D-browser-link).
  */
@@ -53,6 +53,12 @@ public final class BotTransport implements AutoCloseable {
 
         /** What the login token whose SHA-256 is {@code hash} opens now. */
         java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash);
+
+        /**
+         * Between ticks on the game thread: the player of {@code c} sent an ordinary logout request, then {@code c} closed
+         * once the logout phase has passed, as its client going away would close it; {@code c} closed at once without one.
+         */
+        void logOut(Connection c);
 
         /** A line of the world's log. */
         void log(String line);
@@ -600,8 +606,11 @@ public final class BotTransport implements AutoCloseable {
 
     /**
      * {@code l}'s session token checked again, at most once in 5 s, one asked sooner made once those have passed: a link whose token no longer opens anything (revoked by
-     * its user, its sign-out, "log out everywhere", or lapsed) ends with ERROR 11. Revoking a token kicks the characters
-     * it logged in (the store's {@code game_sessions.token_hash}); this ends the link that would open them again.
+     * its user, its sign-out, "log out everywhere", or lapsed) ends with ERROR 11, each of its channels' players first
+     * sent an ordinary logout request and then closed as a client going away is ({@link Hooks#logOut}), never kicked: no
+     * way out of a fight. Revoking a token logs out the characters it logged in the same way (the store's {@code
+     * game_sessions.token_hash}); this ends the link that would open them again.
+     * A deliberate deviation (design §2, D-self-service-logout).
      */
     void recheck(BotLink l) {
         long now = System.nanoTime();
@@ -620,6 +629,9 @@ public final class BotTransport implements AutoCloseable {
         }
         w.hooks.tokenKind(l.sessionHash).whenComplete((kind, e) -> {
             if (e == null && kind == fastrsc.server.login.SessionTokens.Kind.NONE) {
+                for (BotChannel c : l.channelList()) {
+                    c.world.hooks.logOut(c);
+                }
                 l.fail(BotWire.SESSION_REJECTED, "the session token no longer opens anything: sign in again");
             }
         });

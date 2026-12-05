@@ -226,6 +226,7 @@ public final class Wire {
                     out.writeInt(a.world());
                     lines(out, a.lines());
                     out.writeBoolean(a.unregisterLater());
+                    out.writeBoolean(a.logOut());
                 }
                 case StaffOrder.RenameParked p -> {
                     out.writeByte(8);
@@ -295,7 +296,9 @@ public final class Wire {
                     List<String> lines = lines(in);
                     // A jar from before the later unregister: none.
                     boolean later = in.available() > 0 && in.readBoolean();
-                    yield new StaffOrder.AccountChanged(state, previous, heldWorld, heldEpoch, kickWorld != 0, lines, world, later);
+                    // A jar from before the self-service logout: a kick.
+                    boolean logOut = in.available() > 0 && in.readBoolean();
+                    yield new StaffOrder.AccountChanged(state, previous, heldWorld, heldEpoch, kickWorld != 0, lines, world, later, logOut);
                 }
                 case 8 -> {
                     fastrsc.server.persist.CharacterStore.Rename r = new fastrsc.server.persist.CharacterStore.Rename(in.readLong(),

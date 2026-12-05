@@ -2186,7 +2186,7 @@ public final class mudclient implements Runnable {
 				this.panelLoginWelcome.addCenteredText(halfGameWidth(), y, "Log in", 5, false);
 				this.loginButtonRelogin = this.panelLoginWelcome.addButton(halfGameWidth(), y, 120, 35);
 			}
-			if (launcherLogin()) { // accounts are made on the website
+			if (websiteAccount()) { // accounts are made on the website
 				this.panelLoginWelcome.hide(welcomeButtons);
 				this.panelLoginWelcome.hide(welcomeButtons + 2);
 				this.panelLoginWelcome.hide(this.loginButtonNewUser);
@@ -2247,13 +2247,15 @@ public final class mudclient implements Runnable {
 			this.panelLogin.addCenteredText(halfGameWidth() + 154, halfGameHeight() + 143 + yOffsetLogin, "Forgot password", 4, false);
 			this.lostPasswordButtonIdx = this.panelLogin.addButton(halfGameWidth() + 154, halfGameHeight() + 143 + yOffsetLogin, 120, 25);
 			this.loginButtonWorlds = -1;
-			if (launcherLogin()) { // no password box and no recovery: the password is the launcher's machine token
+			if (websiteAccount()) { // no password box and no recovery: the account is the website's
 				for (int i = this.controlLoginPass - 2; i <= this.controlLoginPass; ++i) {
 					this.panelLogin.hide(i);
 				}
 				for (int i = this.lostPasswordButtonIdx - 2; i <= this.lostPasswordButtonIdx; ++i) {
 					this.panelLogin.hide(i);
 				}
+			}
+			if (launcherLogin()) { // the password is the launcher's machine token, the world the Worlds list's
 				this.worldsButtonY = halfGameHeight() + 143 + yOffsetLogin;
 				this.worldsBottom = halfGameHeight() + 20 + yOffsetLogin;
 				this.panelLogin.addButtonBackground(halfGameWidth() + 154, this.worldsButtonY, 120, 25);
@@ -9489,7 +9491,7 @@ public final class mudclient implements Runnable {
 		int var4 = y - 15;
 		// security settings text
 		y += 5;
-		if (!launcherLogin()) { // the account is the website's: no password, recovery or contact details here
+		if (!websiteAccount()) { // the account is the website's: no password, recovery or contact details here
 			this.getSurface().drawString("Security settings", 3 + baseX, y, 0, 1);
 		}
 
@@ -9500,7 +9502,7 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		if (!launcherLogin()) {
+		if (!websiteAccount()) {
 			this.getSurface().drawString("Change password", 3 + baseX, y, securityColor, 1);
 		}
 
@@ -9511,7 +9513,7 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		if (!launcherLogin()) {
+		if (!websiteAccount()) {
 			this.getSurface().drawString("Change recovery questions", 3 + baseX, y, securityColor, 1);
 		}
 
@@ -9521,7 +9523,7 @@ public final class mudclient implements Runnable {
 		if (this.mouseX > x && this.mouseX < x + boxWidth && this.mouseY > y - 12 && this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		if (!launcherLogin()) {
+		if (!websiteAccount()) {
 			this.getSurface().drawString("Change contact details", 3 + baseX, y, securityColor, 1);
 		}
 
@@ -10485,7 +10487,7 @@ public final class mudclient implements Runnable {
 
 		// change password
 		yFromTopDistance += 2 * 15 + 5;
-		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!websiteAccount() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.panelPasswordChange_Mode = PasswordChangeMode.OLD_PASSWORD;
 			this.inputTextCurrent = "";
@@ -10497,7 +10499,7 @@ public final class mudclient implements Runnable {
 
 		// change recovery questions
 		yFromTopDistance += 15;
-		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!websiteAccount() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(197);
 			this.packetHandler.getClientStream().finishPacket();
@@ -10505,7 +10507,7 @@ public final class mudclient implements Runnable {
 
 		// change contact details
 		yFromTopDistance += 15;
-		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!websiteAccount() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(247);
 			this.packetHandler.getClientStream().finishPacket();
@@ -10766,7 +10768,7 @@ public final class mudclient implements Runnable {
 		// security settings section
 		y += 15;
 		y += 5;
-		if (!launcherLogin()) { // the account is the website's: no password, recovery or contact details here
+		if (!websiteAccount()) { // the account is the website's: no password, recovery or contact details here
 			this.getSurface().drawString("Security settings", 3 + baseX, y, 0, 1);
 		}
 
@@ -10777,7 +10779,7 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		if (!launcherLogin()) {
+		if (!websiteAccount()) {
 			this.getSurface().drawString("Change password", 3 + baseX, y, securityColor, 1);
 		}
 
@@ -10788,7 +10790,7 @@ public final class mudclient implements Runnable {
 			&& this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		if (!launcherLogin()) {
+		if (!websiteAccount()) {
 			this.getSurface().drawString("Change recovery questions", 3 + baseX, y, securityColor, 1);
 		}
 
@@ -10798,7 +10800,7 @@ public final class mudclient implements Runnable {
 		if (this.mouseX > x && this.mouseX < x + boxWidth && this.mouseY > y - 12 && this.mouseY < y + 4) {
 			securityColor = 0xFFFF00;
 		}
-		if (!launcherLogin()) {
+		if (!websiteAccount()) {
 			this.getSurface().drawString("Change contact details", 3 + baseX, y, securityColor, 1);
 		}
 
@@ -10932,7 +10934,7 @@ public final class mudclient implements Runnable {
 
 		// change password
 		yFromTopDistance += 2 * 15 + 5;
-		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!websiteAccount() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.panelPasswordChange_Mode = PasswordChangeMode.OLD_PASSWORD;
 			this.inputTextCurrent = "";
@@ -10941,7 +10943,7 @@ public final class mudclient implements Runnable {
 
 		// change recovery questions
 		yFromTopDistance += 15;
-		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!websiteAccount() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(197);
 			this.packetHandler.getClientStream().finishPacket();
@@ -10949,7 +10951,7 @@ public final class mudclient implements Runnable {
 
 		// change contact details
 		yFromTopDistance += 15;
-		if (!launcherLogin() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
+		if (!websiteAccount() && this.mouseX > var6 && this.mouseX < var5 + var6 && this.mouseY > yFromTopDistance - 12 && this.mouseY < yFromTopDistance + 4
 			&& mouseButtonClick == 1) {
 			this.packetHandler.getClientStream().newPacket(247);
 			this.packetHandler.getClientStream().finishPacket();
@@ -14443,6 +14445,20 @@ public final class mudclient implements Runnable {
 		return !F_BROWSER_CLIENT && LauncherApi.Holder.get() != null;
 	}
 
+	/*
+	 * Whether the account is the website's, as every client the launcher starts and the browser client have it: no New
+	 * User, password box or recovery on the login screens, no security settings in the options tab, and no "or create a
+	 * new account" after a wrong password. Upstream's code is kept, hidden.
+	 */
+	private static boolean websiteAccount() {
+		return launcherLogin() || F_BROWSER_CLIENT;
+	}
+
+	/** Whether a character is logged in: the game is up, not the login screens. */
+	public boolean inGame() {
+		return this.currentViewMode == GameMode.GAME;
+	}
+
 	private String loginPrompt() {
 		return launcherLogin() ? "Please enter your username" : "Please enter your username and password";
 	}
@@ -15325,7 +15341,7 @@ public final class mudclient implements Runnable {
 										this.showLoginScreenStatus("Error unable to login.", "Server timed out");
 									} else if (loginResponse == 3) {
 										this.showLoginScreenStatus("Invalid username or password.",
-											launcherLogin() ? "Try again" : "Try again, or create a new account");
+											websiteAccount() ? "Try again" : "Try again, or create a new account");
 									} else if (loginResponse != 4) {
 										if (loginResponse == 5) {
 											this.showLoginScreenStatus("The client has been updated.", "Please reload this page");

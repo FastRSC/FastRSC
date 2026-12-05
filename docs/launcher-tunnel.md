@@ -193,7 +193,9 @@ Built: the wire is `docs/bot-transport.md` §12.2, protocol 2. The bot transport
   (`ClientProfile.Family.of`), on a channel or a socket.
 - **Old launchers:** a HELLO of a protocol the server does not take is `ERROR 2`.
 - **As built:** a bad, lapsed or revoked session is `ERROR 11`, checked at HELLO, once a minute and after a NOT_YOURS;
-  revoking the session kicks the characters it opened, as any launcher session's revocation does. OPEN's version decides the family; a channel's login code is the family's.
+  revoking the session logs out the characters it opened, as any launcher session's revocation does (a logout request,
+  then the connection closed: D-self-service-logout); ERROR 11 at the once-a-minute check logs out its channels' players
+  the same way first. OPEN's version decides the family; a channel's login code is the family's.
 
 ## 7. The HTTP API
 

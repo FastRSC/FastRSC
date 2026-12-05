@@ -2698,8 +2698,8 @@ flock /tmp/headless-bot-java-build.lock ./gradlew :integration-tests:integration
 
 Every round above measures the reference: which of upstream's lines a recording ran. A line of fastrsc is proven only
 where a replay that matches the reference byte for byte runs it. This measures fastrsc's own lines under the corpora:
-the facade the codemod's plugins call (`content-api`), the engine (`server`, `world`), the backbone, and the content
-itself (`content`). What no clean replay runs is sorted, set beside the upstream lines it ports, and cut into the
+the facade the codemod's plugins call (`content-api`), the engine (`server`, `world`), the connections and logins
+(`net`, `prelogin`), the backbone, and the content itself (`content`). What no clean replay runs is sorted, set beside the upstream lines it ports, and cut into the
 reviewers' work list. The tools are `tools/fcov/`; each run's output goes to `fastrsc-data/scratch/fcov/<label>/`.
 
 ### Method

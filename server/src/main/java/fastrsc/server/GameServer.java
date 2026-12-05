@@ -705,6 +705,17 @@ public final class GameServer implements AutoCloseable {
                 return store.tokenKind(hash);
             }
 
+            public void logOut(Connection c) {
+                inbox.add((Runnable) () -> {
+                    Session s = preLogin.session(c);
+                    if (s != null && s.player != null) {
+                        logOutThenClose(s.player);
+                    } else {
+                        c.close();
+                    }
+                });
+            }
+
             public void log(String line) {
                 log.line(line);
             }
@@ -1622,7 +1633,9 @@ public final class GameServer implements AutoCloseable {
         long hash = Logins.usernameToHash(s.username());
         Player p = byHash.get(hash);
         if (p != null) {
-            if (a.kick()) {
+            if (a.kick() && a.logOut()) {
+                logOutThenClose(p);
+            } else if (a.kick()) {
                 p.unregister(Player.Force.FORCED, a.unregisterLater() ? LoginHistory.End.KICKED : kickEnd(s), null);
                 if (a.unregisterLater()) {
                     manualUnregister(hash);
@@ -1761,6 +1774,33 @@ public final class GameServer implements AutoCloseable {
             case PARKED -> {}
             default -> world.log(r.oldName() + " was not renamed to " + r.newName() + ": " + o);
         }
+    }
+
+    /**
+     * A logout the player's own user asked for elsewhere (the website's logout, a session revoked, "log out everywhere",
+     * a launcher's sign-out, a revoked token's link ended): never a kick, so no way out of a fight. An ordinary logout
+     * request, as the client's logout sends (LogoutRequest.java:12-23), which logs the player out at the next logout phase
+     * if it may log out (Player.java:818-835); then, once that phase has passed, its connection closed, as a client going
+     * away closes it, whose unregister waits out any fight or duel (RSCConnectionHandler.java:137-151,
+     * UnregisterRequest.java:50-69). Between ticks.
+     * A deliberate deviation (design §2, D-self-service-logout).
+     */
+    private void logOutThenClose(Player p) {
+        if (!p.loggedIn || p.unregistering) {
+            return;
+        }
+        playerTick.packets().logoutRequest(p);
+        world.events.add(new fastrsc.server.event.GameEvent(null, "Close after a logout request", fastrsc.server.event.GameEvent.Dedup.ALLOW_MULTIPLE,
+                2) {
+            @Override
+            protected void run() {
+                Session s = sessionOf.get(p);
+                if (s != null && !s.closed) {
+                    s.connection.close();
+                }
+                stop();
+            }
+        });
     }
 
     /**

@@ -164,7 +164,7 @@ public final class SessionTokenRows {
 
     /**
      * The names of the accounts whose game session, held by a world now, was logged in by a token {@code where} selects
-     * (a condition on {@code session_tokens t}, its parameters set by {@code params}): what revoking those tokens kicks. The
+     * (a condition on {@code session_tokens t}, its parameters set by {@code params}): what revoking those tokens logs out. The
      * tokens' rows are locked first, to the end of the caller's transaction, which then deletes them: a claim naming one
      * of them the opener ({@link #claimed}) has committed and is read here, or waits and then finds no row.
      */
@@ -222,13 +222,15 @@ public final class SessionTokenRows {
     }
 
     /**
-     * What the token whose SHA-256 is {@code hash} opens now: {@code NONE} once revoked or lapsed; {@code BROWSER} for a
-     * browser token the website minted for one of its sessions ({@link #mintBrowser}); else {@code SESSION}, a launcher's or
-     * a runner's sign-in, or a token the operator minted ({@link #mintFor}).
+     * What the token whose SHA-256 is {@code hash} opens now: {@code NONE} once revoked, or lapsed and in use nowhere (a
+     * session in use never lapses, {@link #IN_USE}, even where a world out of reach of {@link #keepOpen} for a while left
+     * its expiry past, so its links' players are not logged out for it); {@code BROWSER} for a browser token the website
+     * minted for one of its sessions ({@link #mintBrowser}); else {@code SESSION}, a launcher's or a runner's sign-in, or a
+     * token the operator minted ({@link #mintFor}).
      */
     public static SessionTokens.Kind kind(Connection c, byte[] hash) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT kind = 'browser' AND website_session IS NOT NULL FROM session_tokens"
-                + " WHERE token_hash = ? AND expires_ms > " + NOW_MS)) {
+        try (PreparedStatement p = c.prepareStatement("SELECT t.kind = 'browser' AND t.website_session IS NOT NULL FROM session_tokens t"
+                + " WHERE t.token_hash = ? AND (t.expires_ms > " + NOW_MS + " OR " + IN_USE + ")")) {
             p.setBytes(1, hash);
             try (java.sql.ResultSet rs = p.executeQuery()) {
                 return !rs.next() ? SessionTokens.Kind.NONE : rs.getBoolean(1) ? SessionTokens.Kind.BROWSER : SessionTokens.Kind.SESSION;

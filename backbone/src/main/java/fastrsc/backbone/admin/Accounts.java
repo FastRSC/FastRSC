@@ -984,6 +984,64 @@ public final class Accounts {
         return start(user, login, staff, where, agent, policy);
     }
 
+    /** The provider an operator-minted session shows as ({@link #operatorSession}): {@code via} on the user's Sessions card. */
+    public static final String OPERATOR_VIA = "operator";
+    /** How long an operator-minted session holds unless asked for longer. */
+    public static final java.time.Duration OPERATOR_SESSION = java.time.Duration.ofHours(1);
+    /** The longest an operator-minted session may hold. */
+    public static final java.time.Duration OPERATOR_SESSION_MAX = java.time.Duration.ofHours(24);
+
+    /**
+     * An ordinary website session of user {@code user}, minted by the operator on the box ({@code UsersCli session}): no
+     * login of the user's signs it in, it shows on their Sessions card as the operator's ({@link #OPERATOR_VIA}), they
+     * can revoke it as any other, and it holds for {@code lifetime} (at most {@link #OPERATOR_SESSION_MAX}) whatever its
+     * use, the website's own idle and longest lengths applying too. A staff row ({@code operator_session}) names the user
+     * and the session, never its token. Its token, the cookie's value, is in the answer alone. Refused for a user banned
+     * ({@link Refusal#FORBIDDEN}) and a lifetime out of range ({@link Refusal#RULES}).
+     */
+    public MapSession operatorSession(long user, java.time.Duration lifetime) {
+        if (lifetime.isNegative() || lifetime.isZero() || lifetime.compareTo(OPERATOR_SESSION_MAX) > 0) {
+            throw new Refused(Refusal.RULES, "a lifetime up to " + OPERATOR_SESSION_MAX.toHours() + " h");
+        }
+        String id = sessionId(16);
+        String token = token();
+        long now = clock.getAsLong();
+        long until = now + lifetime.toMillis();
+        db.tx(c -> {
+            boolean groupStaff;
+            try (PreparedStatement p = c.prepareStatement("SELECT rank, banned_until_ms FROM users WHERE id = ? FOR UPDATE")) {
+                p.setLong(1, user);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new Refused(Refusal.NOT_FOUND, "no user #" + user);
+                    }
+                    if (until(rs.getLong(2), now)) {
+                        throw new Refused(Refusal.FORBIDDEN, "user #" + user + " is banned");
+                    }
+                    groupStaff = StaffRuleRows.read(c).staff(rs.getInt(1));
+                }
+            }
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff,"
+                    + " created_ms, last_seen_ms, expires_ms, peer, user_agent, operator_until_ms) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, '', '', ?)")) {
+                p.setString(1, id);
+                p.setBytes(2, sha256(token));
+                p.setLong(3, user);
+                p.setBoolean(4, groupStaff);
+                p.setLong(5, now);
+                p.setLong(6, now);
+                p.setLong(7, until);
+                p.setLong(8, until);
+                p.executeUpdate();
+            }
+            AccountRows.staffRow(c, 0, null, "operator", null, null, user, "operator_session",
+                    mapDetail("login", id, "until_ms", Long.toString(until)));
+            return null;
+        });
+        MapSession s = db.snapshot(c -> session(mapRow(c, "s.id = ?", p -> p.setString(1, id), false), null, until, now));
+        return new MapSession(s.id(), token, s.expiresMs(), s.username(), s.group(), s.groupName(), s.staff(), s.characters(),
+                s.capabilities(), s.userId(), s.via());
+    }
+
     private MapSession start(long user, long login, boolean groupStaff, String where, String agent, MapPolicy policy) {
         String id = sessionId(16);
         String token = token();
@@ -1051,6 +1109,9 @@ public final class Accounts {
             long expires = r.expiresMs();
             if (now - r.lastSeenMs() >= MAP_RENEW_MS) {
                 expires = Math.min(now + policy.idle().toMillis(), r.createdMs() + policy.max().toMillis());
+                if (r.operatorUntil() != 0) {
+                    expires = Math.min(expires, r.operatorUntil());
+                }
                 try (PreparedStatement p = c.prepareStatement("UPDATE website_sessions SET last_seen_ms = ?, expires_ms = ? WHERE id = ?")) {
                     p.setLong(1, now);
                     p.setLong(2, expires);
@@ -1136,7 +1197,8 @@ public final class Accounts {
 
     /**
      * {@link #mapLogout} of the session whose token is {@code token}, which needs no resolve first, and every browser login
-     * token of its user revoked ({@link SessionTokenRows#revokeBrowser}); false when no session has the token.
+     * token of its user revoked ({@link SessionTokenRows#revokeBrowser}), the characters those logged in logged out where
+     * they play ({@link #logOut}); false when no session has the token.
      */
     public boolean mapLogoutByToken(String token, String reason) {
         String why = mapField("reason", reason);
@@ -1144,15 +1206,20 @@ public final class Accounts {
             return false;
         }
         byte[] digest = sha256(token);
-        return db.tx(c -> {
+        List<String> out = new ArrayList<>();
+        boolean ended = db.tx(c -> {
+            out.clear();
             MapRow r = mapRow(c, "s.token_sha256 = ?", p -> p.setBytes(1, digest), true);
             if (r == null) {
                 return false;
             }
+            out.addAll(SessionTokenRows.openedBy(c, "t.user_id = ? AND t.kind = 'browser'", p -> p.setLong(1, r.user())));
             endRow(c, r, why);
             SessionTokenRows.revokeBrowser(c, r.user());
             return true;
         });
+        launchers.logOut(out, "logout");
+        return ended;
     }
 
     /**
@@ -1180,8 +1247,8 @@ public final class Accounts {
 
     /**
      * Every website session of the user {@code user} ended, as {@link #mapLogout} ends one, and every login token of the
-     * user revoked, the launcher's and runners' sessions among them; the characters those tokens logged in are kicked
-     * where they play (docs/launcher.md §5.3). How many website sessions.
+     * user revoked, the launcher's and runners' sessions among them; the characters those tokens logged in are logged out
+     * where they play ({@link #logOut}; docs/launcher.md §5.3). How many website sessions.
      */
     public int logoutUser(long user, String reason) {
         String why = mapField("reason", reason);
@@ -1196,13 +1263,13 @@ public final class Accounts {
             SessionTokenRows.revokeAll(c, user);
             return rows.size();
         });
-        launchers.kick(kicked, "log out everywhere");
+        launchers.logOut(kicked, "log out everywhere");
         return n;
     }
 
     /**
      * The website session {@code session} of user {@code user} ended, as {@link #mapLogout} ends one, and the characters
-     * the browser tokens it minted logged in kicked where they play; false for none of theirs.
+     * the browser tokens it minted logged in logged out where they play ({@link #logOut}); false for none of theirs.
      */
     public boolean endSessionOf(long user, String session, String reason) {
         String why = mapField("reason", reason);
@@ -1217,7 +1284,7 @@ public final class Accounts {
             endRow(c, r, why);
             return true;
         });
-        launchers.kick(kicked, "session revoked");
+        launchers.logOut(kicked, "session revoked");
         return ended;
     }
 
@@ -1228,6 +1295,18 @@ public final class Accounts {
     public int kick(String name, String by) {
         return change(c -> lock(c, name), new CharacterStore.AccountChange(name, null, null, List.of(), true, by, "kick", null, null),
                 (a, s) -> 1);
+    }
+
+    /**
+     * The account's player logged out where its session is held, by its own user's asking elsewhere ({@link
+     * AccountRows#LOG_OUT}): an ordinary logout request, then its connection closed, so a fight or a duel holds it as it
+     * would hold a client that went away; {@code by} the row's issuer. Offline, nothing but the row. Refused for no such
+     * account ({@link Refusal#NOT_FOUND}).
+     * A deliberate deviation (design §2, D-self-service-logout).
+     */
+    public int logOut(String name, String by) {
+        return change(c -> lock(c, name), new CharacterStore.AccountChange(name, null, null, List.of(), true, by, AccountRows.LOG_OUT,
+                null, null), (a, s) -> 1);
     }
 
     /** Every website session of the user {@code user} signed in with the login {@code login} ended. */
@@ -1267,7 +1346,7 @@ public final class Accounts {
      */
     private record MapRow(String id, long user, String provider, boolean staffAtLogin, long createdMs, long lastSeenMs,
             long expiresMs, String username, int rank, long banned, String peer, String userAgent, List<String> characters,
-            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities) {
+            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities, long operatorUntil) {
 
         /** Whether the session is staff's at {@code now}: its rank's, and no ban holding the user. */
         boolean staff(long now) {
@@ -1276,7 +1355,7 @@ public final class Accounts {
 
         /** Why the session no longer holds at {@code now}; null while it does. */
         String ended(long now, MapPolicy policy) {
-            if (now >= expiresMs || now >= createdMs + policy.max().toMillis()) {
+            if (now >= expiresMs || now >= createdMs + policy.max().toMillis() || operatorUntil != 0 && now >= operatorUntil) {
                 return "expired";
             }
             if (groupStaff != staffAtLogin) {
@@ -1301,10 +1380,12 @@ public final class Accounts {
 
     private static List<MapRow> mapRows(Connection c, String where, Bind bind, boolean lock) throws SQLException {
         List<MapRow> out = new ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT s.id, s.user_id, l.provider, s.staff, s.created_ms, s.last_seen_ms,"
+        try (PreparedStatement p = c.prepareStatement("SELECT s.id, s.user_id, coalesce(l.provider, '" + OPERATOR_VIA + "'), s.staff,"
+                + " s.created_ms, s.last_seen_ms,"
                 + " s.expires_ms, coalesce(nullif(l.display_name, ''), nullif(l.username, ''), u.label), u.rank, u.banned_until_ms,"
-                + " s.peer, s.user_agent, ARRAY(SELECT o.username FROM accounts o WHERE o.user_id = s.user_id ORDER BY lower(o.username))"
-                + " FROM website_sessions s JOIN users u ON u.id = s.user_id JOIN user_logins l ON l.id = s.login_id"
+                + " s.peer, s.user_agent, ARRAY(SELECT o.username FROM accounts o WHERE o.user_id = s.user_id ORDER BY lower(o.username)),"
+                + " coalesce(s.operator_until_ms, 0)"
+                + " FROM website_sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_logins l ON l.id = s.login_id"
                 + " WHERE " + where + " ORDER BY s.id" + (lock ? " FOR UPDATE OF s" : ""))) {
             bind.on(p);
             try (ResultSet rs = p.executeQuery()) {
@@ -1316,7 +1397,7 @@ public final class Accounts {
                     int rank = rs.getInt(9);
                     out.add(new MapRow(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getBoolean(4), rs.getLong(5), rs.getLong(6),
                             rs.getLong(7), rs.getString(8), rank, rs.getLong(10), rs.getString(11), rs.getString(12),
-                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank)));
+                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank), rs.getLong(14)));
                 }
             }
         }

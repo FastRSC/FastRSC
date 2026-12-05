@@ -1,6 +1,7 @@
 package fastrsc.backbone.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,27 +15,49 @@ import fastrsc.backbone.admin.Users;
 import fastrsc.backbone.store.SessionTokenRows;
 import fastrsc.server.login.SessionTokens;
 import fastrsc.server.login.RsaKeys;
+import fastrsc.server.net.BotWire;
+import fastrsc.server.net.TestBotLink;
 import java.io.Writer;
+import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The browser client's login tokens on a running world, over real sockets (docs/2026-11-27-users-and-accounts.md, Login
- * tokens): a token the website mints for a user's character logs it in in the password's place, with no game password set,
- * and again after its logout, as the client's reconnect does; another account, another realm, an expired or a revoked
- * token is a wrong password; a game password of a token's shape logs in as a password. A launcher's session token
- * (docs/launcher.md §4.1) logs in every character of its user until revoked, which kicks them. Needs {@code
- * -Dfastrsc.dataRoot}. A login token in the password's place is a deliberate deviation (design §2, D-login-token).
+ * The browser client's login tokens on a running world (docs/2026-11-27-users-and-accounts.md, Login tokens), in the
+ * HELLO of a bot link (docs/bot-transport.md §12.2): a token the website mints for a user's character opens it there, with
+ * no game password set, and again after its logout, as the client's reconnect does; another account or another realm is
+ * a wrong password, and an expired or a revoked token is refused at HELLO. On the game port a token is a wrong password,
+ * and a game password of a token's shape logs in as a password. A launcher's session token (docs/launcher.md §4.1) opens
+ * every character of its user until revoked, which logs them out (no kick: a logout request, then the connection
+ * closed). Needs {@code -Dfastrsc.dataRoot}.
+ * A token signing in a link, the browser client's: a deliberate deviation (design §2, D-browser-link).
+ * A revoked session's characters logged out, not kicked: a deliberate deviation (design §2, D-self-service-logout).
  */
 class SessionTokensEngineTest {
 
     private static final long UNUSED_MS = 120_000;
     private static final long IDLE_MS = 900_000;
 
-    private static int login(int port, String name, String password, RsaKeys keys) throws Exception {
+    private static final Duration WAIT = Duration.ofSeconds(20);
+    private static final int LOGOUT = 102;
+
+    private static int freePort() throws Exception {
+        try (ServerSocket s = new ServerSocket(0)) {
+            return s.getLocalPort();
+        }
+    }
+
+    /** The deployment's world {@code 1}, its bot links on {@code botPort}. */
+    private static fastrsc.backbone.DeploymentConfig deployment(String url, Path root, Path dir, int botPort) {
+        return Deployed.config(url, root, dir, Map.of("bot_transport", "true", "bot_transport_port", Integer.toString(botPort)), 1);
+    }
+
+    /** A custom client's login on the game port with {@code password}: its answer, logged out again when it joined. */
+    private static int socketLogin(int port, String name, String password, RsaKeys keys) throws Exception {
         try (Client c = Client.connect(port, name)) {
             c.sendLogin(password, keys);
             int answer = c.answer();
@@ -45,11 +68,11 @@ class SessionTokensEngineTest {
         }
     }
 
-    /** {@link #login}, tried again while the last session's release is still on its way. */
-    private static int loginOnce(int port, String name, String password, RsaKeys keys) throws Exception {
+    /** {@link #socketLogin}, tried again while the last session's release is still on its way. */
+    private static int socketLoginOnce(int port, String name, String password, RsaKeys keys) throws Exception {
         int answer = Client.ACCOUNT_LOGGEDIN;
         for (int tries = 0; tries < 50 && answer == Client.ACCOUNT_LOGGEDIN; tries++) {
-            answer = login(port, name, password, keys);
+            answer = socketLogin(port, name, password, keys);
             if (answer == Client.ACCOUNT_LOGGEDIN) {
                 Thread.sleep(200);
             }
@@ -57,17 +80,82 @@ class SessionTokensEngineTest {
         return answer;
     }
 
-    /** A client logged in, tried again while the last session's release is still on its way. */
-    private static Client loggedIn(int port, String name, String password, RsaKeys keys) throws Exception {
-        for (int tries = 0; tries < 50; tries++) {
-            Client c = Client.connect(port, name);
-            c.sendLogin(password, keys);
-            int answer = c.answer();
-            if ((answer & 0x40) != 0) {
-                return c;
+    /** The logout in channel {@code channel}, sent until the server confirms it by closing the channel. */
+    private static boolean logOut(TestBotLink l, int channel) throws Exception {
+        for (int i = 0; i < 15; i++) {
+            l.packet(channel, LOGOUT);
+            TestBotLink.Closed c = l.closed(channel, Duration.ofSeconds(1));
+            if (c != null) {
+                return c.reason() == BotWire.BY_SERVER;
             }
-            c.close();
-            assertEquals(Client.ACCOUNT_LOGGEDIN, answer, name + " logs in again, as the client's reconnect does");
+        }
+        return false;
+    }
+
+    /**
+     * A link signed in by {@code token} and a custom client's channel of {@code name} opened on it: the link, the channel
+     * open, or null when HELLO is refused or the open is answered with {@code answer[0]}'s code.
+     */
+    private static TestBotLink open(int botPort, String name, String token, int[] answer) throws Exception {
+        TestBotLink l = TestBotLink.tcp(botPort, "127.0.0.1", token);
+        TestBotLink.Welcome w = l.welcome(WAIT);
+        if (w == null) {
+            TestBotLink.Error e = l.error(WAIT);
+            assertNotNull(e, "HELLO answered");
+            assertEquals(BotWire.SESSION_REJECTED, e.code(), "HELLO refused for the token: " + e);
+            l.close();
+            answer[0] = REJECTED;
+            return null;
+        }
+        l.open(0, w.worlds().getFirst(), Client.CUSTOM_CLIENT, name);
+        TestBotLink.Opened o = l.opened(0, WAIT);
+        assertNotNull(o, name + "'s open answered");
+        answer[0] = o.code();
+        if (o.status() != BotWire.OK) {
+            l.close();
+            return null;
+        }
+        return l;
+    }
+
+    /** A HELLO refused for its token: no account opens. */
+    private static final int REJECTED = -1;
+
+    /**
+     * A login of {@code name} on a link signed in by {@code token}: the login's answer, logged out again when it joined, or
+     * {@link #REJECTED}.
+     */
+    private static int login(int botPort, String name, String token) throws Exception {
+        int[] answer = {0};
+        try (TestBotLink l = open(botPort, name, token, answer)) {
+            if (l != null) {
+                assertTrue(logOut(l, 0), name + " logged out");
+            }
+        }
+        return answer[0];
+    }
+
+    /** {@link #login}, tried again while the last session's release is still on its way. */
+    private static int loginOnce(int botPort, String name, String token) throws Exception {
+        int answer = Client.ACCOUNT_LOGGEDIN;
+        for (int tries = 0; tries < 50 && answer == Client.ACCOUNT_LOGGEDIN; tries++) {
+            answer = login(botPort, name, token);
+            if (answer == Client.ACCOUNT_LOGGEDIN) {
+                Thread.sleep(200);
+            }
+        }
+        return answer;
+    }
+
+    /** A link with {@code name} logged in on its channel 0, tried again while the last session's release is on its way. */
+    private static TestBotLink loggedIn(int botPort, String name, String token) throws Exception {
+        for (int tries = 0; tries < 50; tries++) {
+            int[] answer = {0};
+            TestBotLink l = open(botPort, name, token, answer);
+            if (l != null) {
+                return l;
+            }
+            assertEquals(Client.ACCOUNT_LOGGEDIN, answer[0], name + " logs in again, as the client's reconnect does");
             Thread.sleep(200);
         }
         throw new AssertionError(name + " still logged in");
@@ -86,7 +174,8 @@ class SessionTokensEngineTest {
         try (Writer w = Files.newBufferedWriter(config)) {
             Deployed.properties(url, root, dir, 1).store(w, "the deployment");
         }
-        try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1));
+        int botPort = freePort();
+        try (Worlds worlds = Worlds.boot(deployment(url, root, dir, botPort));
                 Operator op = Operator.open(config, dir)) {
             int port = worlds.worlds().getFirst().server().port();
             Accounts accounts = op.accounts();
@@ -116,13 +205,14 @@ class SessionTokensEngineTest {
                     + " WHERE a.username = 'Tokie' AND t.realm = (SELECT realm FROM worlds WHERE number = 1)"), "the name in any case, the world's realm");
             assertEquals("Tokie", t.account());
             assertTrue(SessionTokens.shaped(t.token()), "a token is a password block of [A-Za-z0-9]");
-            assertEquals(3, loginOnce(port, "Tokie", "notapassword", keys), "no game password set");
-            assertEquals(64, loginOnce(port, "Tokie", t.token(), keys) & 0x7f, "the token logs its character in");
+            assertEquals(3, socketLoginOnce(port, "Tokie", "notapassword", keys), "no game password set");
+            assertEquals(3, socketLoginOnce(port, "Tokie", t.token(), keys), "on the game port a token is a wrong password");
+            assertEquals(64, loginOnce(botPort, "Tokie", t.token()) & 0x7f, "in a link's HELLO the token logs its character in");
             assertTrue(Pg.one(url, "SELECT last_used_ms FROM session_tokens") > 0, "its login's claim marked it used");
 
-            try (Client c = loggedIn(port, "Tokie", t.token(), keys)) {
+            try (TestBotLink c = loggedIn(botPort, "Tokie", t.token())) {
                 Pg.exec(url, "UPDATE session_tokens SET expires_ms = " + SessionTokenRows.NOW_MS + " + 1000");
-                assertTrue(c.logOut(Duration.ofSeconds(20)));
+                assertTrue(logOut(c, 0));
             }
             long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
             while (Pg.one(url, "SELECT expires_ms - " + SessionTokenRows.NOW_MS + " FROM session_tokens") < IDLE_MS - 60_000
@@ -131,19 +221,19 @@ class SessionTokensEngineTest {
             }
             assertTrue(Pg.one(url, "SELECT expires_ms - " + SessionTokenRows.NOW_MS + " FROM session_tokens") >= IDLE_MS - 60_000,
                     "the logout keeps it open for its idle time");
-            assertEquals(64, loginOnce(port, "Tokie", t.token(), keys) & 0x7f, "so a reconnect after the logout logs in");
+            assertEquals(64, loginOnce(botPort, "Tokie", t.token()) & 0x7f, "so a reconnect after the logout logs in");
 
-            assertEquals(3, loginOnce(port, "Other", t.token(), keys), "another account of the user's is a wrong password");
+            assertEquals(3, loginOnce(botPort, "Other", t.token()), "another account of the user's is a wrong password");
             Pg.exec(url, "UPDATE session_tokens SET realm = (SELECT id FROM realms WHERE name = '" + Fixtures.KIMCHI + "')");
-            assertEquals(3, loginOnce(port, "Tokie", t.token(), keys), "a token of another realm");
+            assertEquals(3, loginOnce(botPort, "Tokie", t.token()), "a token of another realm");
             Pg.exec(url, "UPDATE session_tokens SET realm = (SELECT id FROM realms WHERE name = '" + Fixtures.RADIUM + "'),"
                     + " expires_ms = " + SessionTokenRows.NOW_MS + " - 1");
-            assertEquals(3, loginOnce(port, "Tokie", t.token(), keys), "an expired token");
+            assertEquals(REJECTED, loginOnce(botPort, "Tokie", t.token()), "an expired token");
 
             Users.PlayToken out = users.playToken(in.user(), site.id(), "Tokie", 1, UNUSED_MS, IDLE_MS);
             assertTrue(accounts.mapLogoutByToken(site.token(), "logout"));
             assertEquals(0, tokens(url), "a logout revokes the user's tokens");
-            assertEquals(3, loginOnce(port, "Tokie", out.token(), keys), "a revoked token");
+            assertEquals(REJECTED, loginOnce(botPort, "Tokie", out.token()), "a revoked token");
 
             Accounts.MapSession second = accounts.userLogin(in.user(), in.login(), "10.0.0.1", "", Accounts.MapPolicy.of(true));
             users.playToken(in.user(), second.id(), "Tokie", 1, UNUSED_MS, IDLE_MS);
@@ -155,8 +245,8 @@ class SessionTokensEngineTest {
             String shaped = "Abcdefghij0123456789";
             accounts.setPassword("Tokie", shaped);
             assertEquals(0, tokens(url), "a write of the game password revokes the user's tokens");
-            assertEquals(3, loginOnce(port, "Tokie", before.token(), keys));
-            assertEquals(64, loginOnce(port, "Tokie", shaped, keys) & 0x7f, "a game password of a token's shape is a password");
+            assertEquals(REJECTED, loginOnce(botPort, "Tokie", before.token()));
+            assertEquals(64, socketLoginOnce(port, "Tokie", shaped, keys) & 0x7f, "a game password of a token's shape is a password");
 
             users.playToken(in.user(), third.id(), "Tokie", 1, UNUSED_MS, IDLE_MS);
             accounts.ban("Other", 60, "operator");
@@ -187,7 +277,7 @@ class SessionTokensEngineTest {
         }
 
         @Test
-        void a_launchers_session_logs_in_every_character_of_its_user_until_revoked_which_kicks_them(@TempDir Path dir)
+        void a_launchers_session_logs_in_every_character_of_its_user_until_revoked_which_logs_them_out(@TempDir Path dir)
                 throws Exception {
             Path root = Deployed.dataRoot();
             String url = Pg.fresh();
@@ -196,7 +286,8 @@ class SessionTokensEngineTest {
             try (Writer w = Files.newBufferedWriter(config)) {
                 Deployed.properties(url, root, dir, 1).store(w, "the deployment");
             }
-            try (Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1));
+            int botPort = freePort();
+            try (Worlds worlds = Worlds.boot(deployment(url, root, dir, botPort));
                     Operator op = Operator.open(config, dir)) {
                 int port = worlds.worlds().getFirst().server().port();
                 Accounts accounts = op.accounts();
@@ -210,20 +301,21 @@ class SessionTokensEngineTest {
                 Launchers.SignedIn session = signIn(launchers, in.user());
                 assertTrue(SessionTokens.shaped(session.token()), "a login token's shape");
 
-                assertEquals(3, loginOnce(port, "Stranger", session.token(), keys), "another user's account is a wrong password");
-                assertEquals(64, loginOnce(port, "Launchy", session.token(), keys) & 0x7f, "it logs in one character of its user");
-                assertEquals(64, loginOnce(port, "Launchy", session.token(), keys) & 0x7f, "and again, as a bot's relog does");
-                try (Client _ = loggedIn(port, "Launchy", session.token(), keys);
-                        Client _ = loggedIn(port, "Botty", session.token(), keys)) {
+                assertEquals(3, socketLoginOnce(port, "Launchy", session.token(), keys), "on the game port a session is a wrong password");
+                assertEquals(3, loginOnce(botPort, "Stranger", session.token()), "another user's account is a wrong password");
+                assertEquals(64, loginOnce(botPort, "Launchy", session.token()) & 0x7f, "it logs in one character of its user");
+                assertEquals(64, loginOnce(botPort, "Launchy", session.token()) & 0x7f, "and again, as a bot's relog does");
+                try (TestBotLink _ = loggedIn(botPort, "Launchy", session.token());
+                        TestBotLink _ = loggedIn(botPort, "Botty", session.token())) {
                     assertEquals(2L, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE token_hash IS NOT NULL"), "each login's opener kept");
                     assertTrue(launchers.revoke(in.user(), session.handle()));
                     assertEquals(0, tokens(url), "the session's token revoked");
-                    awaitOffline(url, "revoking the session kicks the characters it logged in");
+                    awaitOffline(url, "revoking the session logs out the characters it logged in");
                 }
-                assertEquals(3, loginOnce(port, "Launchy", session.token(), keys), "a revoked session is a wrong password");
+                assertEquals(REJECTED, loginOnce(botPort, "Launchy", session.token()), "a revoked session is refused at HELLO");
 
                 // A revoke between a login's check of the token and its claim of it: the claim finds no token, and the
-                // login is refused, never left open with nothing to kick it.
+                // login is refused, never left open with nothing to log it out.
                 Launchers.SignedIn raced = signIn(launchers, in.user());
                 String hash = java.util.HexFormat.of().formatHex(SessionTokens.digest(raced.token()));
                 try (fastrsc.backbone.Database db = Pg.open(url, "race")) {
@@ -233,7 +325,7 @@ class SessionTokensEngineTest {
                         }
                         var login = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
                             try {
-                                return login(port, "Launchy", raced.token(), keys);
+                                return login(botPort, "Launchy", raced.token());
                             } catch (Exception e) {
                                 throw new IllegalStateException(e);
                             }
@@ -263,7 +355,7 @@ class SessionTokensEngineTest {
 
                 // A session in use never lapses: listed while its character plays, kept open by the world.
                 Launchers.SignedIn kept = signIn(launchers, in.user());
-                try (Client _ = loggedIn(port, "Launchy", kept.token(), keys)) {
+                try (TestBotLink _ = loggedIn(botPort, "Launchy", kept.token())) {
                     Pg.exec(url, "UPDATE session_tokens SET expires_ms = 0");
                     assertEquals(java.util.List.of(kept.handle()), launchers.sessions(in.user()).stream().map(Launchers.Session::id).toList(),
                             "a lapsed session whose character plays is still listed, to revoke");
@@ -277,10 +369,10 @@ class SessionTokensEngineTest {
                     assertEquals(1L, Pg.one(url, "SELECT count(*) FROM session_tokens WHERE expires_ms > " + SessionTokenRows.NOW_MS),
                             "the world keeps the token of a login it holds open");
 
-                    // A game password change revokes the user's tokens and kicks what they logged in, as a revoke does.
+                    // A game password change revokes the user's tokens and logs out what they logged in, as a revoke does.
                     accounts.setPassword("Launchy", "freshpass1");
                     assertEquals(0, tokens(url));
-                    awaitOffline(url, "a game password change kicks the characters its revoked tokens logged in");
+                    awaitOffline(url, "a game password change logs out the characters its revoked tokens logged in");
                 }
             }
         }

@@ -470,9 +470,12 @@ class AccountStateTest {
         assertEquals(1L, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE action = 'copy password'"));
     }
 
-    /** A copied password revokes the user's tokens, as every write of it does, and kicks what they logged in first. */
+    /**
+     * A copied password revokes the user's tokens, as every write of it does, and logs out what they logged in first, by a
+     * logout request and the connection closed, never a kick. A deliberate deviation (design §2, D-self-service-logout).
+     */
     @Test
-    void a_copied_password_kicks_what_the_users_tokens_logged_in() {
+    void a_copied_password_logs_out_what_the_users_tokens_logged_in() {
         a.create(Fixtures.registration("Jan", "pw1")).join();
         b.claim(b.create(Fixtures.registration("Kim", "pw2")).join()).join().orElseThrow();
         Pg.exec(url, "INSERT INTO session_tokens (token_hash, kind, user_id, created_ms, last_used_ms, expires_ms, idle_ms, label)"
@@ -481,6 +484,6 @@ class AccountStateTest {
         a.copyPassword("jan", "Kim").join();
         assertEquals(0L, Pg.one(url, "SELECT count(*) FROM session_tokens"), "revoked");
         assertEquals(1L, Pg.one(url, "SELECT count(*) FROM staff_actions s JOIN accounts x ON x.id = s.account_id WHERE x.username = 'Kim'"
-                + " AND s.action = 'kick'"), "and the character it logged in kicked");
+                + " AND s.action = 'logout'"), "and the character it logged in logged out");
     }
 }

@@ -2,6 +2,7 @@ import fastrsc.gradle.TestInputs
 
 plugins {
     `java-library`
+    `java-test-fixtures`
 }
 
 java {
@@ -17,6 +18,9 @@ dependencies {
     // The inbound log's segments on disk (fastrsc.server.ops.InboundLogWriter), loaded only where a world keeps them.
     implementation("com.github.luben:zstd-jni:1.5.6-9")
 
+    // A scripted bot link client (fastrsc.server.net.TestBotLink), for this module's tests and the backbone's.
+    testFixturesApi(testFixtures(project(":net")))
+    testFixturesImplementation("com.github.luben:zstd-jni:1.5.6-9")
     testImplementation(testFixtures(project(":net")))
     testImplementation(project(":authentic-replays"))
     testImplementation(project(":test-inputs"))

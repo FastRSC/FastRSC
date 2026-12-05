@@ -18,8 +18,8 @@ import tools.jackson.databind.JsonNode;
  * The browser client's login tokens as the website mints them ({@code POST /api/play/token}): only for a signed-in
  * session's own character, by a write the site's own pages make (JSON, the site's origin), for a world the browser
  * client plays in the character's realm, never stored or cached by the browser, at most so many a minute of a user, none
- * for a banned user, and every one of the user's revoked by a logout. That a token logs in in the password's place is
- * a deliberate deviation (design §2, D-login-token).
+ * for a banned user, and every one of the user's revoked by a logout. The browser client signs its link in with one
+ * in HELLO: a deliberate deviation (design §2, D-browser-link).
  */
 class PlayTokenTest {
 

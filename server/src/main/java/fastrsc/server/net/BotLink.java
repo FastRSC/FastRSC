@@ -173,6 +173,11 @@ final class BotLink {
         return channels.size();
     }
 
+    /** The link's channels now. */
+    java.util.List<BotChannel> channelList() {
+        return java.util.List.copyOf(channels.values());
+    }
+
     long queuePeak() {
         return queuePeak;
     }

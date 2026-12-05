@@ -19,6 +19,12 @@ abstract class TestHooks implements BotTransport.Hooks {
         return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.SESSION);
     }
 
+    /** No player to ask: the connection closed. */
+    @Override
+    public void logOut(Connection c) {
+        c.close();
+    }
+
     @Override
     public void log(String line) {
         log.accept(line);

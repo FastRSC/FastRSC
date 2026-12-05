@@ -105,7 +105,8 @@ class IdentityCleanupMigrationTest {
                     + " WHERE table_name IN ('sessions', 'token_logins', 'login_tokens', 'login_sessions')"));
 
             assertEquals("provider", Pg.text(url, "SELECT string_agg(id, ' ') FROM website_sessions"));
-            assertEquals("login_id NO", Pg.text(url, "SELECT string_agg(column_name || ' ' || is_nullable, ' ') FROM"
+            // An operator's session has no provider login (V24).
+            assertEquals("login_id YES", Pg.text(url, "SELECT string_agg(column_name || ' ' || is_nullable, ' ') FROM"
                     + " information_schema.columns WHERE table_name = 'website_sessions' AND column_name IN ('account_id',"
                     + " 'password_sha256', 'login_id')"));
             assertEquals("", Pg.text(url, "SELECT coalesce(string_agg(table_name, ' '), '') FROM information_schema.tables"

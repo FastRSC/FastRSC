@@ -154,7 +154,8 @@ class StaffOrdersTest {
      * An account change reads across two jar versions through a rolling upgrade: the fields this jar added (the held world
      * and epoch, the world that wrote it, the target's lines) follow the older jar's and are read only while bytes remain.
      * An older jar's change reads with its kick and no lines; an older jar reads this jar's kick where it always did, and a
-     * change that only tells its target as no kick.
+     * change that only tells its target as no kick. A self-service logout's flag follows them all; a jar without it reads
+     * the change as a kick. A deliberate deviation (design §2, D-self-service-logout).
      */
     @Test
     void an_account_change_reads_across_two_jar_versions() {
@@ -164,11 +165,17 @@ class StaffOrdersTest {
         StaffOrder.AccountChanged kick = new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(line), 1, true);
         byte[] bytes = Wire.staff(new Wire.Staff("", kick));
         assertEquals(kick, Wire.staff(bytes).order());
+        StaffOrder.AccountChanged logOut = new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(), 1, false, true);
+        byte[] logOutBytes = Wire.staff(new Wire.Staff("", logOut));
+        assertEquals(logOut, Wire.staff(logOutBytes).order(), "a self-service logout");
+        assertEquals(new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(), 1, false),
+                Wire.staff(java.util.Arrays.copyOf(logOutBytes, logOutBytes.length - 1)).order(),
+                "a jar without the self-service logout reads a kick");
         assertEquals(new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(line), 1, false),
-                Wire.staff(java.util.Arrays.copyOf(bytes, bytes.length - 1)).order(), "a change of a jar without the later unregister");
-        // What follows the kick's epoch: the held world, its epoch, the writing world, the lines' count and the line, and
-        // whether a later unregister follows the kick.
-        int added = 4 + 8 + 4 + 2 + 2 + line.length() + 1;
+                Wire.staff(java.util.Arrays.copyOf(bytes, bytes.length - 2)).order(), "a change of a jar without the later unregister");
+        // What follows the kick's epoch: the held world, its epoch, the writing world, the lines' count and the line,
+        // whether a later unregister follows the kick, and whether it is a self-service logout.
+        int added = 4 + 8 + 4 + 2 + 2 + line.length() + 1 + 1;
         assertEquals(new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(), -1, false),
                 Wire.staff(java.util.Arrays.copyOf(bytes, bytes.length - added)).order(), "an older jar's change");
         StaffOrder.AccountChanged told = new StaffOrder.AccountChanged(state, null, 2, 4, false, List.of(line), 1, false);
