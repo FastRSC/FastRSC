@@ -1,0 +1,18 @@
+schema old: login read of 2000 random characters of 20200: p50 0.527 ms, p99 1.586 ms; JVM 64791 bytes allocated, 79.8 us CPU a read
+character 7: Nested Loop Left Join  (cost=417.01..441.29 rows=1 width=978) (actual time=0.227..0.231 rows=1.00 loops=1)
+  Buffers: shared hit=33 read=4
+  Planning Time: 0.893 ms
+  Execution Time: 0.388 ms
+character 10000: Nested Loop Left Join  (cost=417.01..441.29 rows=1 width=978) (actual time=0.220..0.224 rows=1.00 loops=1)
+  Buffers: shared hit=34 read=3
+  Planning Time: 0.813 ms
+  Execution Time: 0.420 ms
+schema arr: login read of 2000 random characters of 20200: p50 0.227 ms, p99 0.445 ms; JVM 36818 bytes allocated, 46.6 us CPU a read
+character 7: Nested Loop Left Join  (cost=1.15..94.91 rows=1 width=2615) (actual time=0.195..0.199 rows=1.00 loops=1)
+  Buffers: shared hit=29 read=1
+  Planning Time: 0.802 ms
+  Execution Time: 0.318 ms
+character 10000: Nested Loop Left Join  (cost=1.15..94.91 rows=1 width=2615) (actual time=0.111..0.113 rows=1.00 loops=1)
+  Buffers: shared hit=30
+  Planning Time: 0.465 ms
+  Execution Time: 0.174 ms

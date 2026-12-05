@@ -1,0 +1,16 @@
+fastrsc is free software under the GNU Affero General Public License, version 3.
+
+It is built on OpenRSC (https://rsc.vet, AGPL-3.0): its game behaviour follows OpenRSC's server, and its content
+plugins are translated from OpenRSC's.
+
+clients/ holds the game clients that play on its worlds, each its upstream project's own work under its own licence:
+OpenRSC's client (AGPL-3.0), IdleRSC (GPL-3.0), APOS (GPL-3.0), rsc-c (AGPL-3.0, with SDL, SDL_image, GLEW and cglm
+under theirs; its builds link mbedTLS, Apache-2.0, fetched from its release, whose licence goes beside them) and
+Plutonium (MIT; its builds link coder/websocket, ISC, whose licence goes beside them). Each folder keeps its licence;
+clients/README.md names their upstreams.
+
+rsc-map-renderer/ holds rsc-map-renderer (AGPL-3.0), the world map renderer, live map and bake libraries the website is
+built on, vendored from headless-bot-java; it keeps its licence, and clients/README.md names its upstream.
+
+The launcher's jar packs FlatLaf (https://www.formdev.com/flatlaf/, Apache-2.0), its licence kept in the jar as
+META-INF/LICENSE-flatlaf.

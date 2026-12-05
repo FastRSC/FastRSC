@@ -1,0 +1,113 @@
+package fastrsc.server.social;
+
+/**
+ * What a change made on one world, or by an account tool, does on the other worlds of a deployment, as data: to a player
+ * online there, what upstream's one world does to its own player there and then; to their staff indexes, what
+ * upstream's one database shows every staff lookup at once. A world applies an order at its next tick boundary, through
+ * its {@link Receiver}.
+ */
+public sealed interface StaffOrder {
+
+
+
+    /**
+     * A character registered or made at its first login on another world, of the realm named: the row a staff lookup by
+     * name finds in upstream's players table from then on (MySqlGameDatabase.java:605-660), for this world's staff index,
+     * which holds every identity of the deployment (docs/account-changes.md §4.8).
+     */
+    record CharacterMade(long id, String username, int groupId, String loginIp, String creationIp, long loginDate, int totalLevel,
+            String realm) implements StaffOrder {}
+
+
+    /**
+     * An IP ban or IP mute made, lifted or made for good on another world, by a staff command or by its packet filter over
+     * a limit ({@code RSCPacketFilter.ipBanHost}, {@code ipMuteHost}, RSCPacketFilter.java:198-323, :372, :413), which
+     * upstream's one world has in force at once: a deliberate deviation (design §2, D-ip-sanctions-shared), every world of
+     * the deployment takes it.
+     *
+     * @param until -1 for good, 0 lifted, else its end in wall ms, which every world reads alike,
+     *     so a second delivery changes nothing
+     * @param list what the change did to the deployment's list of hosts sanctioned for good, which every world keeps a
+     *     copy of for {@code reloadIpBans}
+     * @param version the kind's version the store gave the change, which orders it among the kind's changes by commit
+     *     ({@code IpSanctions}); 0 for a change that has none yet, or an older jar's
+     * @param world the world that made the change, 0 for none known
+     */
+    record IpSanctioned(boolean mute, String host, long until, Listed list, long version, int world) implements StaffOrder {}
+
+    /** What a change did to the list kept for good, upstream's file (RSCPacketFilter.java:212, :228). */
+    enum Listed {
+        ADDED,
+        REMOVED,
+        UNTOUCHED
+    }
+
+    /**
+     * {@code clearAllIpBans} or {@code clearAllIpMutes} on another world (RSCPacketFilter.java:716-743): every IP ban, or
+     * mute, forgotten in memory, the list kept for good left as it is. {@code version} as {@link IpSanctioned}'s.
+     */
+    record IpSanctionsCleared(boolean mute, long version) implements StaffOrder {}
+
+    /**
+     * {@code reloadIpBans} or {@code reloadIpMutes} on another world (RSCPacketFilter.java:142-154). {@code version} as
+     * {@link IpSanctioned}'s.
+     */
+    record IpSanctionsReloaded(boolean mute, long version) implements StaffOrder {}
+
+    /**
+     * A chat filter list changed by a word command's sync on another world, or by the admin module
+     * ({@code syncBadwordsToDisk} and the rest, MessageFilter.java:406-431), which upstream's one world reads at its next
+     * reload: a deliberate deviation (design §2, D-filter-words-shared), every world of the deployment takes it.
+     *
+     * @param removed the words taken off, each once for each time it was
+     * @param added the words put on, in the list's order
+     * @param version the kind's version the store gave the change, which orders it among the kind's changes by commit
+     * @param world the world that made the change, 0 for the admin module and a data root's file
+     */
+    record FilterWordsChanged(fastrsc.server.player.WordFilter.Kind kind, java.util.List<String> removed, java.util.List<String> added,
+            long version, int world) implements StaffOrder {}
+
+    /**
+     * An account change committed (docs/account-changes.md §4.3): the account's state after it, which every world takes
+     * into its indexes and the world holding the player into its play when it is later than what it holds;
+     * {@code previousName} the name it had before when the change renamed it, else null. {@code heldWorld} and
+     * {@code heldEpoch} are the session the change read, 0 when it read none: that world alone, and only while its
+     * player holds that epoch, unregisters it with {@code kick} and tells it {@code lines}, and with
+     * {@code unregisterLater}, a {@code ::kick}'s, unregisters it again a second later should it still be there, as
+     * upstream's "Manual Unregister Player" event does (Moderator.java:1057-1068). With {@code logOut}, a logout its own
+     * user asked for elsewhere (a session of theirs ended or revoked), the kick is no kick: an ordinary logout request,
+     * then the connection closed, so the player leaves no sooner than its client's own logout or going away would let it.
+     * {@code world} made the change, 0 for the account tools.
+     */
+    record AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
+            boolean kick, java.util.List<String> lines, int world, boolean unregisterLater, boolean logOut) implements StaffOrder {
+
+        /** A change whose kick, if any, is a kick. */
+        public AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
+                boolean kick, java.util.List<String> lines, int world, boolean unregisterLater) {
+            this(state, previousName, heldWorld, heldEpoch, kick, lines, world, unregisterLater, false);
+        }
+    }
+
+    /**
+     * A rename of an account whose session another world held (docs/account-changes.md §4.9): that world, while its
+     * player holds {@code heldEpoch}, tells it {@code lines} and renames it after its final save, as upstream's world
+     * renames its own player (Moderator.java:605-617, PlayerService.java:102-105), then tells {@code issuer}, the staff
+     * member who asked for it, that it is made; an empty issuer, the account tools', is told nothing.
+     */
+    record RenameParked(fastrsc.server.persist.CharacterStore.Rename rename, int heldWorld, long heldEpoch, java.util.List<String> lines,
+            String issuer) implements StaffOrder {}
+
+    /**
+     * {@code lines} for the player named {@code username}, on whichever world holds it: what upstream's world tells a
+     * staff member once a change it asked for is made later (UsernameChange.java:79-81), on a world that may not be the
+     * staff member's.
+     */
+    record Told(String username, java.util.List<String> lines) implements StaffOrder {}
+
+    /** A world's side: what applies an order to its own players and staff index. */
+    interface Receiver {
+        /** Applies {@code o}; nothing when the player or character it names is not this world's. */
+        void apply(StaffOrder o);
+    }
+}

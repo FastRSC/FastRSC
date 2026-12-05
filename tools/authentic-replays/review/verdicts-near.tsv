@@ -1,0 +1,69 @@
+text:NPC:well  really you shouldn't be on the pitch	spacing	clear	well really you shouldn't be on the pitch	P/authentic/minigames/gnomeball/GnomeNpcs.java:153	Jagex has two spaces after 'well'.
+text:NPC:Hello again, do you have the bronze yet ?	spacing	clear	 Hello again, do you have the bronze yet ?	P/authentic/quests/members/Observatory.java:300	Upstream adds a leading space.
+text:NPC:would you like to buy something	punctuation	clear	would you like to buy something?	P/authentic/npcs/gnomevillage/BolkoyGeneralStore.java:37, P/authentic/npcs/gnomevillage/BolkoyGeneralStore.java:45	Both of Bolkoy's branches add '?'; seen once.
+text:NPC:No, I'm not	case	clear	No, i'm not	P/authentic/quests/free/CooksAssistant.java:62	
+text:NPC:fair enough, take care traveller	spacing	clear	 fair enough, take care traveller	P/authentic/quests/members/DwarfCannon.java:373	Upstream adds a leading space.
+text:NPC:sob..sob	spacing	clear	 sob..sob	P/authentic/quests/members/FightArena.java:452	Upstream adds a leading space.
+text:NPC:I'll run ahead	spacing	clear	 I'll run ahead	P/authentic/quests/members/FightArena.java:616	Upstream adds a leading space.
+text:NPC:Don't you know it	spacing	clear	 Don't you know it	P/authentic/quests/members/FishingContest.java:394, P/authentic/quests/members/FishingContest.java:399	Upstream adds a leading space in both branches.
+text:NPC:And the winner is..	punctuation	clear	And the winner is...	P/authentic/quests/members/FishingContest.java:235	Jagex two dots, upstream three.
+text:NPC:well, ok then, i'll have to find someone else	spacing	clear	 well, ok then, i'll have to find someone else	P/authentic/quests/members/GertrudesCat.java:119, P/authentic/quests/members/GertrudesCat.java:123	Upstream adds a leading space.
+text:NPC:Oi get away from there	punctuation	clear	Oi get away from there!	conf/languages/AuthenticMessages_en_UK.properties:4, P/authentic/quests/members/MerlinsCrystal.java:84	Arhein's line; upstream's message file adds '!'.
+text:NPC:I should think it is probably because	spacing	clear	I should think it is probably because 	P/authentic/quests/free/TheRestlessGhost.java:192, P/authentic/quests/free/TheRestlessGhost.java:280	Upstream adds a trailing space.
+text:NPC:I'm not so sure	punctuation	clear	I'm not so sure.	P/authentic/quests/free/ShieldOfArrav.java:439	Katrine; upstream adds a full stop.
+text:NPC:That's awful! That's not Tenti pineapple, 	spacing	clear	That's awful! That's not Tenti pineapple,	P/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:124	Jagex ends with a space; one recording.
+text:NPC:Oh dear, oh dear	case	can't tell		 oh dear, oh dear  (Brother Cedric, P/authentic/quests/members/MonksFriend.java:198)	Seen once, Romeo speaking to another player; upstream's Romeo has no such line, and Brother Cedric's is the only near one.
+text:NPC:but perhaps you need to make a thorough 	spacing	clear	but perhaps you need to make a thorough	P/authentic/quests/members/Jungle_Potion.java:490	Trufitus; Jagex ends with a space; seen once.
+text:PLAYER:So where can I find this dragon	punctuation	clear	So where can I find this dragon?	P/authentic/quests/free/DragonSlayer.java:91, P/authentic/quests/free/DragonSlayer.java:147, P/authentic/quests/free/DragonSlayer.java:167, S/plugins/Functions.java:361	Jagex's menu shows the '?' but the player says the line without it; upstream's multi says the option verbatim.
+text:PLAYER:Where is the second piece of map	punctuation	clear	Where is the second piece of map?	P/authentic/quests/free/DragonSlayer.java:212, P/authentic/quests/free/DragonSlayer.java:238, S/plugins/Functions.java:361	As above: Jagex says the option without its '?'.
+text:PLAYER:Where is the third piece of map	punctuation	clear	Where is the third piece of map?	P/authentic/quests/free/DragonSlayer.java:213, P/authentic/quests/free/DragonSlayer.java:239, S/plugins/Functions.java:361	As above.
+text:PLAYER:Not very busy in here today is it	punctuation	clear	Not very busy in here today is it?	P/authentic/npcs/portsarim/Bartender.java:28, S/plugins/Functions.java:361	As above.
+text:PLAYER:What is this place	punctuation	clear	What is this place?	P/authentic/npcs/Bankers.java:49, P/authentic/npcs/Bankers.java:55, P/authentic/npcs/Bankers.java:60, P/authentic/npcs/Bankers.java:65, S/plugins/Functions.java:361	Gnome banker; as above.
+text:PLAYER:what do you mean	punctuation	clear	what do you mean?	P/authentic/quests/members/grandtree/GrandTree.java:556	Glough.
+text:PLAYER:i have a cat..look!	same	dropped	i have a cat..look!	P/authentic/npcs/ardougne/west/Civillians.java:126, P/authentic/npcs/ardougne/west/Civillians.java:133	Upstream appends '!' on path 1.
+text:PLAYER:I am just being nosy	punctuation	clear	I am just being nosy.	P/authentic/quests/free/PrinceAliRescue.java:1058, S/plugins/Functions.java:361	Osman; Jagex says the option without its full stop; seen once.
+text:MENU:Gold bar	same	dropped	Gold bar	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Steel bar	same	dropped	Steel bar	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Raw bass	same	dropped	Raw bass	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Raw shark	same	dropped	Raw shark	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Coal	same	dropped	Coal	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Raw swordfish	same	dropped	Raw swordfish	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Raw lobster	same	dropped	Raw lobster	conf/defs/extras/NpcCerters.xml	A certer's option; upstream's certer table has it verbatim.
+text:MENU:Why are you called boot	punctuation	clear	Why are you called boot?	P/authentic/npcs/dwarvenmine/Boot.java:23	
+text:MENU:You're a little full of yourself aren't you	punctuation	clear	You're a little full of yourself aren't you?	P/authentic/quests/members/MerlinsCrystal.java:617, P/authentic/quests/members/MerlinsCrystal.java:625	Sir Lancelot; upstream's option and the line the player then says both add '?'.
+text:MENU:Where can I find Silverlight	punctuation	clear	Where can I find Silverlight?	P/authentic/quests/free/DemonSlayer.java:868, P/authentic/quests/free/DemonSlayer.java:1121	Gypsy, in both menus.
+text:MENU:If it's hidden how are you planning to find it?	punctuation	clear	If it's hidden how are you planning to find it	P/authentic/quests/members/LostCity.java:362	Upstream drops the '?'.
+text:MENU:What sort of business	punctuation	clear	What sort of business?	P/authentic/quests/free/ShieldOfArrav.java:335	Katrine.
+text:MESSAGE:Welcome to RuneScape!	case	probable	Welcome to Runescape!	S/net/rsc/ActionSender.java:2070, S/ServerConfiguration.java:403	Built from server_name; upstream's default and default.conf give 'Runescape', so a world must set server_name to 'RuneScape' to match.
+text:MESSAGE:the seaweed burns to ashes	case	clear	The seaweed burns to ashes	P/authentic/skills/cooking/ObjectCooking.java:109-110	
+text:MESSAGE:Commencing duel!	case	clear	Commencing Duel!	S/net/rsc/handlers/PlayerDuelHandler.java:178-179	
+text:MESSAGE:You open the gates and make your way through into 	spacing	clear	You open the gates and make your way through into	P/authentic/defaults/DoorAction.java:1272	Shilo Village gate; Jagex ends the line with a space before 'the village.'.
+text:MESSAGE:You don't have enough money!	wording	clear	You don't have enough coins	S/net/rsc/handlers/InterfaceShopHandler.java:211	Buying from a shop without the coins.
+text:MESSAGE:I need to speak to the captain before boarding the ship	punctuation	clear	I need to speak to the captain before boarding the ship.	P/authentic/npcs/ardougne/east/CaptainBarnaby.java:79, P/authentic/npcs/portsarim/PortSarimSailor.java:73	Upstream adds a full stop.
+text:MESSAGE:You use the cut reed plant to syphon some water from the pool	punctuation	clear	You use the cut reed plant to syphon some water from the pool.	P/authentic/quests/members/legendsquest/obstacles/LegendsQuestGameObjects.java:1170, P/authentic/quests/members/legendsquest/obstacles/LegendsQuestGameObjects.java:1189	
+text:MESSAGE:@red@Join us...join us...embrace the mysery	case	clear	@red@join us...join us...embrace the mysery	S/event/custom/UndergroundPassMessages.java:29	
+text:MESSAGE:@red@Iban will save you....he'll save us all	case	clear	@red@iban will save you....he'll save us all	S/event/custom/UndergroundPassMessages.java:27	
+text:MESSAGE:You manage to climb over	case	clear	you manage to climb over	P/authentic/quests/members/TreeGnomeVillage.java:965	
+text:MESSAGE:Do you want to follow the technical plans?	spacing	clear	Do you want to follow the technical plans ?	P/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:180	
+text:MESSAGE:you twist the stone tile to one side	case	clear	You twist the stone tile to one side	P/authentic/misc/RandomObjects.java:107	
+text:MESSAGE:@whi@Once you finish the tutorial, typing here sends messages to nearby players	colour	clear	Once you finish the tutorial, typing here sends messages to nearby players	S/net/rsc/handlers/ChatHandler.java:28	Jagex sends the colour @whi@ (in the colour field); upstream none.
+text:MESSAGE:You are too tired to jump the wall	case	clear	you are too tired to jump the wall	P/authentic/skills/agility/BarbarianAgilityCourse.java:157	
+text:MESSAGE:The door opens	missing	probable	(nothing)	P/authentic/defaults/DoorAction.java:273	Upstream's only 'The door opens.' is the Shantay jail door; Jagex's comes from the Black Knights' guard door (38), whose upstream handler sends nothing then (P/authentic/defaults/DoorAction.java:752-764).
+text:MESSAGE:you need some sand to make glass	case	clear	You need some sand to make glass	P/authentic/skills/crafting/Crafting.java:198	
+text:MESSAGE:You hammer the Bronze Bar and make some bronze wire 	spacing	clear	You hammer the Bronze Bar and make some bronze wire	P/authentic/skills/smithing/Smithing.java:567	Jagex ends with a space.
+text:MESSAGE:maybe you should try again!	missing	clear	(nothing)	P/authentic/quests/members/Waterfall_Quest.java:747-778	Waterfall quest: Jagex's rope throw at the dead trees can miss; upstream's always succeeds, so it has no miss messages.
+text:MESSAGE:you close the cupboard	case	clear	You close the cupboard	S/plugins/Functions.java:1541, P/authentic/quests/members/PlagueCity.java:887	
+text:MESSAGE:you take a bucket	punctuation	clear	you take a bucket.	conf/languages/AuthenticMessages_en_UK.properties:14, P/authentic/quests/members/MerlinsCrystal.java:104	Also the type: upstream's entry is 0 (GAME), Jagex sends 3 (QUEST).
+text:MESSAGE:The feather points north	case	clear	the feather points north	P/authentic/quests/members/TheHolyGrail.java:367	
+text:MESSAGE:The writing seems to have been scracthed...	case	clear	the writing seems to have been scracthed...	P/authentic/quests/members/undergroundpass/obstacles/UndergroundPassObstaclesMap1.java:110	
+text:MESSAGE:One set of footprints seems lighter than the others. 	spacing	clear	One set of footprints seems lighter than the others.	P/authentic/quests/members/touristtrap/Tourist_Trap_Mechanism.java:331	Jagex ends with a space.
+text:MESSAGE:you need some soda ash to make glass	case	clear	You need some soda ash to make glass	P/authentic/skills/crafting/Crafting.java:195	
+text:MESSAGE:you close the coffin	wording	clear	you take the amulet and close the coffin	P/authentic/quests/members/Waterfall_Quest.java:437	Glarial's tomb; Jagex closes the coffin in its own line, upstream folds it into the amulet line.
+text:MESSAGE:You need a  mining level of 50 to clear the rockslide	spacing	clear	You need a mining level of 50 to clear the rockslide	P/authentic/skills/mining/Mining.java:66	Jagex has two spaces after 'a'.
+text:MESSAGE:and you don't seem to have one that fits!	case	clear	And you don't seem to have one that fits.	P/authentic/quests/members/touristtrap/TouristTrap.java:3244, P/authentic/quests/members/touristtrap/TouristTrap.java:3314	Case and end punctuation both differ.
+text:MESSAGE:Once you finish the tutorial, this lets you send messages to your friends	type	clear	@cya@Once you finish the tutorial, this lets you send messages to your friends	S/net/rsc/handlers/FriendHandler.java:160	Jagex sends it as message type 1 with no colour code; upstream as type 0 with @cya@ inline.
+text:MESSAGE:You drink the grog	case	clear	You drink the Grog	P/authentic/itemactions/Drinkables.java:689	
+text:MESSAGE:The feather points south	case	clear	the feather points south	P/authentic/quests/members/TheHolyGrail.java:361	
+text:MESSAGE:The barrel is empty	case	clear	the barrel is empty	P/authentic/quests/members/PlagueCity.java:925, P/authentic/quests/members/PlagueCity.java:932	
+text:MESSAGE:You cannot tie Keli up until you have all equipment and disabled the guard!	punctuation	clear	You cannot tie Keli up until you have all equipment and disabled the guard	P/authentic/quests/free/PrinceAliRescue.java:972	
+text:MESSAGE:This is not your Yommi tree.	case	clear	This is not your Yommi Tree.	P/authentic/quests/members/legendsquest/obstacles/LegendsQuestGameObjects.java:833, P/authentic/quests/members/legendsquest/obstacles/LegendsQuestGameObjects.java:854	

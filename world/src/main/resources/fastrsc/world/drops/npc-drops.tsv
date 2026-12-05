@@ -1,0 +1,6042 @@
+# Upstream's NpcDrops after load() (constants/NpcDrops.java:46-68), which builds the tables in code:
+# one section per want_openpk_points and want_custom_quests, the only settings it reads.
+# fastrsc.world.drops.NpcDropsFormat describes the lines.
+#
+# Reference: git e3d94fbab0c90092b13daf38c1268b3af65339c0, jar sha256 ecd3a7f13cdd2e844bef400d89d372ce278f9be2c898cdc48bba6e118b3c9646.
+# Extracted by fastrsc.world.reference.DropsExtract (./gradlew :world:extractDrops
+# -Pworld.referenceJar=<jar>): the reference booted on uranium.conf once per pair of the two
+# settings, its World.npcDrops read by reflection.
+variant	false	false
+table	0	false	125		Herb Drop Table
+item	165	1	32	false
+item	435	1	24	false
+item	436	1	18	false
+item	437	1	14	false
+item	438	1	11	false
+item	439	1	8	false
+item	440	1	6	false
+item	441	1	5	false
+item	442	1	4	false
+item	443	1	3	false
+table	1	false	128		Mega Rare Drop Table
+item	1092	1	1	false
+item	1277	1	3	false
+nothing	124
+table	2	true	128		Rare Drop Table
+sub	1	1
+item	160	1	32	false
+item	159	1	16	false
+item	158	1	8	false
+item	157	1	2	false
+item	526	1	1	false
+item	527	1	1	false
+nothing	67
+table	3	true	128		Ultra Rare Drop Table
+item	404	1	1	false
+item	403	1	2	false
+item	523	1	2	false
+item	795	1	1	false
+item	526	1	19	false
+item	527	1	20	false
+sub	1	15
+sub	2	20
+item	405	1	3	false
+item	408	1	2	false
+item	81	1	3	false
+item	93	1	2	false
+item	42	30	3	false
+item	38	30	2	false
+item	11	300	2	false
+item	520	20	2	false
+item	518	20	2	false
+item	40	45	2	false
+item	10	3000	25	false
+nothing	0
+table	4	false	0		Unicorn (0)
+item	466	1	0	false
+table	5	false	128		Chicken (3)
+item	133	1	0	false
+item	381	3	76	false
+item	381	10	20	false
+nothing	32
+table	6	false	128		Goblin Level 13 (4, 153, 154)
+item	82	1	1	false
+item	87	1	3	false
+item	827	1	9	false
+item	41	1	1	false
+item	40	1	1	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+sub	0	2
+item	10	24	3	false
+item	10	16	7	false
+item	10	5	8	false
+item	10	3	13	false
+item	10	1	34	false
+item	202	1	1	false
+item	183	1	1	false
+item	143	1	1	false
+item	273	1	10	false
+nothing	21
+table	7	false	0		Cow (6)
+item	147	1	0	false
+item	504	1	0	false
+table	8	false	0		Bear Level 24 (8)
+item	502	1	0	false
+item	146	1	0	false
+table	9	false	128		Man (11, 72, 318) Farmer (63, 319) Warrior (86, 159, 320) Thief (64, 351, 352) Rogue (342)
+sub	0	23
+item	10	3	38	false
+item	10	5	9	false
+item	380	1	5	false
+item	10	15	4	false
+item	11	7	3	false
+item	34	3	2	false
+item	31	4	2	false
+item	35	6	2	false
+item	150	1	2	false
+item	104	1	2	false
+item	18	1	1	false
+item	28	1	1	false
+item	41	1	1	false
+item	10	25	1	false
+nothing	32
+table	10	false	0		Rat Level 8 (19, 47, 177, 367)
+item	503	1	0	false
+table	11	false	128		Mugger (21)
+item	34	3	2	false
+item	32	4	2	false
+item	35	6	3	false
+sub	0	13
+item	10	5	12	false
+item	10	10	3	false
+item	10	25	1	false
+item	237	1	40	false
+item	380	1	6	false
+item	150	1	2	false
+item	18	1	1	false
+item	104	1	2	false
+item	13	1	1	false
+nothing	40
+table	12	false	128		Lesser Demon (22)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	1	false
+item	31	40	8	false
+item	38	2	3	false
+item	41	8	5	false
+sub	0	1
+item	10	10	7	false
+item	10	40	29	false
+item	10	120	40	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	1
+table	13	false	0		Jonny the Beard (25)
+item	49	1	0	false
+table	14	false	128		Skeleton Level 21 (40, 498)
+sub	0	21
+item	10	2	28	false
+item	10	6	21	false
+item	10	1	8	false
+item	10	13	7	false
+item	10	20	4	false
+item	11	8	4	false
+item	10	30	3	false
+item	104	1	3	false
+item	35	1	3	false
+item	40	2	2	false
+item	34	1	2	false
+item	32	2	2	false
+item	41	1	1	false
+item	113	1	1	false
+item	16	1	1	false
+item	0	1	1	false
+item	21	1	1	false
+nothing	15
+table	15	false	128		Zombie Level 24 (41, 359, 516)
+item	10	18	21	false
+item	10	10	10	false
+item	10	26	8	false
+item	10	35	6	false
+item	0	1	3	false
+item	33	2	3	false
+item	28	1	2	false
+item	60	1	2	false
+item	36	2	2	false
+item	166	1	2	false
+item	128	1	1	false
+item	46	1	1	false
+item	202	1	1	false
+item	270	1	1	false
+item	31	5	1	false
+nothing	64
+table	16	false	128		Skeleton Level 31 (45, 179, 195)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	17	false	128		Skeleton Level 25 (46)
+sub	0	21
+sub	2	1
+item	10	2	18	false
+item	10	12	15	false
+item	11	2	7	false
+item	10	4	7	false
+item	28	1	6	false
+item	11	5	4	false
+item	66	1	4	false
+item	10	16	4	false
+item	10	25	4	false
+item	10	33	4	false
+item	33	8	2	false
+item	41	2	2	false
+item	34	2	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	40	2	1	false
+item	10	48	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	20
+table	18	false	0		Bear (49)
+item	502	1	0	false
+item	146	1	0	false
+table	19	false	128		Zombie Level 19 (52)
+sub	0	25
+item	380	5	46	false
+item	10	10	11	false
+item	36	4	5	false
+item	35	3	5	false
+item	10	4	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	104	1	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	10	13	2	false
+item	150	1	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	20	false	128		Darkwizard Level 13 (57)
+item	10	1	24	false
+item	216	1	10	false
+item	10	2	9	false
+item	100	1	8	false
+item	40	1	8	false
+item	41	1	8	false
+item	10	18	7	false
+item	199	1	6	false
+item	31	3	3	false
+item	32	3	3	false
+item	33	3	3	false
+item	34	3	3	false
+item	35	3	3	false
+item	36	3	3	false
+item	31	8	2	false
+item	32	8	2	false
+item	33	8	2	false
+item	34	8	2	false
+item	35	8	2	false
+item	36	8	2	false
+item	42	1	1	false
+item	619	1	1	false
+item	10	30	1	false
+nothing	15
+table	21	false	128		Darkwizard Level 25 (60)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+table	22	false	128		Giant (61)
+sub	0	7
+sub	2	3
+item	10	38	26	false
+item	220	1	11	false
+item	10	52	10	false
+item	10	15	8	false
+item	10	8	6	false
+item	10	3	6	false
+item	193	1	6	false
+item	6	1	5	false
+item	28	1	4	false
+item	2	1	3	false
+item	31	10	3	false
+item	32	5	3	false
+item	42	1	3	false
+item	94	1	2	false
+item	72	1	2	false
+item	10	88	2	false
+item	46	1	2	false
+item	40	4	2	false
+item	35	2	2	false
+item	41	1	1	false
+item	38	1	1	false
+nothing	10
+table	23	false	128		Goblin Level 7 (62)
+item	10	5	28	false
+item	827	1	12	false
+item	32	4	6	false
+item	36	7	5	false
+item	273	1	5	false
+item	124	1	3	false
+item	190	8	3	false
+item	34	3	3	false
+item	10	9	3	false
+item	10	15	3	false
+item	10	20	2	false
+item	193	1	2	false
+item	189	1	1	false
+item	186	1	1	false
+item	192	1	1	false
+nothing	50
+table	24	false	128		Guard (65, 321, 420, 710) Fortress Guard (100)
+item	10	1	38	false
+item	10	4	16	false
+item	10	7	10	false
+item	10	12	9	false
+item	28	1	6	false
+item	104	1	4	false
+item	10	17	4	false
+item	10	25	4	false
+item	11	1	3	false
+item	10	30	2	false
+item	33	4	2	false
+item	11	2	2	false
+item	34	1	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	619	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	18
+table	25	false	128		Black Knight (66, 189) Jailer (265) Lord Darquarius (266) Renegade Knight (277)
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+table	26	false	128		Hobgoblin Level 32 (67) Hobgoblin Level 48 (311)
+sub	0	7
+sub	2	2
+item	10	15	36	false
+item	220	1	22	false
+item	10	5	12	false
+item	10	28	10	false
+item	10	62	4	false
+item	10	42	3	false
+item	827	1	3	false
+item	1	1	3	false
+item	63	1	3	false
+item	42	1	3	false
+item	1088	1	2	false
+item	1089	1	2	false
+item	36	4	2	false
+item	41	2	2	false
+item	31	5	2	false
+item	40	3	2	false
+item	32	1	2	false
+item	273	1	2	false
+item	60	1	1	false
+item	72	1	1	false
+item	46	1	1	false
+nothing	1
+table	27	false	128		Zombie Level 32 (68)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	28	false	128		Barbarian (76) Gunthor the Brave (78)
+sub	2	1
+item	10	5	42	false
+item	10	8	9	false
+item	87	1	6	false
+item	10	17	5	false
+item	100	1	4	false
+item	41	1	4	false
+item	10	27	3	false
+item	34	1	3	false
+item	11	15	3	false
+item	42	1	1	false
+item	31	3	2	false
+item	35	3	2	false
+item	0	1	1	false
+item	132	1	1	false
+item	146	1	1	false
+item	293	1	1	false
+item	202	1	1	false
+item	201	1	1	false
+item	193	1	1	false
+nothing	36
+table	29	false	0		Wizard (81)
+item	184	1	0	false
+item	185	1	0	false
+table	30	false	0		Highwayman (89)
+item	209	1	0	false
+table	31	false	128		Dwarf (94, 356, 694. 699)
+sub	2	1
+item	10	4	23	false
+item	156	1	13	false
+item	10	10	12	false
+item	168	1	10	false
+item	169	1	7	false
+item	104	1	4	false
+item	41	1	4	false
+item	40	1	4	false
+item	151	1	4	false
+item	150	1	3	false
+item	170	1	3	false
+item	202	1	3	false
+item	155	1	2	false
+item	205	1	2	false
+item	10	30	2	false
+item	89	1	1	false
+nothing	30
+table	32	false	128		White Knight (102)
+sub	0	5
+sub	2	1
+item	10	48	37	false
+item	10	15	18	false
+item	10	70	9	false
+item	170	3	8	false
+item	10	8	7	false
+item	10	2	5	false
+item	41	2	5	false
+item	40	3	4	false
+item	10	120	3	false
+item	36	8	3	false
+item	35	3	2	false
+item	32	20	3	false
+item	188	1	3	false
+item	71	1	2	false
+item	105	1	2	false
+item	67	1	2	false
+item	170	1	2	false
+item	619	1	1	false
+item	42	1	1	false
+item	136	1	1	false
+item	151	1	1	false
+item	263	1	1	false
+nothing	2
+table	33	false	128		Moss Giant (104, 594)
+sub	0	5
+sub	2	4
+item	10	82	35	false
+item	10	37	19	false
+item	10	15	10	false
+item	10	119	10	false
+item	171	1	6	false
+item	432	1	5	false
+item	42	2	4	false
+item	34	18	3	false
+item	41	5	3	false
+item	33	12	3	false
+item	40	4	3	false
+item	46	2	2	false
+item	198	1	2	false
+item	68	1	2	false
+item	105	1	2	false
+item	10	300	2	false
+item	129	1	1	false
+item	38	2	1	false
+item	619	1	1	false
+item	10	5	2	false
+item	179	1	1	false
+item	186	1	1	false
+item	155	1	1	false
+nothing	0
+table	34	false	128		Imp (114)
+item	29	1	10	false
+item	190	1	8	false
+item	207	1	8	false
+item	168	1	8	false
+item	185	1	8	false
+item	181	1	6	false
+item	19	1	5	false
+item	133	1	5	false
+item	231	1	5	false
+item	232	1	5	false
+item	233	1	5	false
+item	234	1	5	false
+item	166	1	5	false
+item	139	1	4	false
+item	134	1	4	false
+item	21	1	4	false
+item	55	1	4	false
+item	149	1	4	false
+item	144	1	4	false
+item	137	1	2	false
+item	18	1	2	false
+item	136	1	2	false
+item	192	1	2	false
+item	201	1	2	false
+item	140	1	2	false
+item	135	1	2	false
+item	50	1	2	false
+item	141	1	2	false
+item	138	1	1	false
+item	132	1	1	false
+item	58	1	1	false
+nothing	0
+table	35	false	128		Ice Giant (135)
+sub	2	4
+item	10	117	40	false
+item	10	53	12	false
+item	10	196	10	false
+item	10	8	7	false
+item	10	22	6	false
+item	77	1	5	false
+item	88	1	4	false
+item	433	1	4	false
+item	67	1	4	false
+item	40	4	4	false
+item	36	25	3	false
+item	35	16	3	false
+item	142	1	3	false
+item	42	2	2	false
+item	10	400	2	false
+item	215	1	1	false
+item	96	1	1	false
+item	126	1	1	false
+item	249	1	1	false
+item	153	1	1	false
+item	46	3	1	false
+item	619	1	1	false
+item	38	2	1	false
+item	32	8	1	false
+nothing	6
+table	36	false	128		Pirate Level 27 (137) Pirate Level 30 (264)
+sub	2	1
+item	10	4	28	false
+item	609	1	12	false
+item	10	25	10	false
+item	82	1	10	false
+item	10	12	7	false
+item	10	7	6	false
+item	28	1	6	false
+item	41	1	5	false
+item	40	1	5	false
+item	10	35	4	false
+item	11	12	3	false
+item	11	9	2	false
+item	33	7	2	false
+item	34	3	2	false
+item	31	3	2	false
+item	8	1	1	false
+item	10	55	1	false
+item	192	1	1	false
+item	170	1	1	false
+item	42	1	1	false
+nothing	18
+table	37	false	0		Monk of Zamorak Level 29 (139)
+item	95	1	0	false
+table	38	false	128		Ice Warrior (158) Ice Queen (254)
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+table	39	false	0		Rat (Maze)
+item	503	1	0	false
+item	390	1	0	false
+table	40	false	0		Ghost (Maze) (178)
+item	391	1	0	false
+table	41	false	128		Skeleton (Maze) (179)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	392	1	0	false
+table	42	false	128		Zombie (Maze) (180)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	393	1	0	false
+table	43	false	128		Lesser Demon (Maze) (181)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	1	false
+item	31	40	8	false
+item	38	2	3	false
+item	41	8	5	false
+sub	0	1
+item	10	10	7	false
+item	10	40	29	false
+item	10	120	40	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	1
+item	395	1	0	false
+table	44	false	128		Melzar the Mad (182)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+item	394	1	0	false
+table	45	false	128		Greater Demon (184)
+item	10	132	40	false
+sub	2	5
+item	10	44	29	false
+item	10	220	10	false
+item	31	50	8	false
+item	10	11	7	false
+item	78	1	4	false
+item	88	1	3	false
+item	90	1	3	false
+item	41	10	3	false
+item	38	3	3	false
+item	367	2	3	false
+item	172	1	2	false
+item	130	1	1	false
+item	112	1	1	false
+item	123	1	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	43	10	1	false
+nothing	2
+table	46	false	0		Bear Level 26 (188)
+item	502	1	0	false
+item	146	1	0	false
+table	47	false	128		Chaos Dwarf (190)
+sub	2	4
+item	10	92	40	false
+item	10	47	18	false
+item	10	25	11	false
+item	10	150	10	false
+item	414	1	7	false
+item	173	1	6	false
+item	42	2	4	false
+item	40	6	3	false
+item	41	7	3	false
+item	35	25	3	false
+item	33	16	3	false
+item	109	1	2	false
+item	46	2	2	false
+item	10	350	2	false
+item	10	15	2	false
+item	32	7	1	false
+item	38	2	1	false
+item	126	1	1	false
+item	73	1	1	false
+item	319	1	1	false
+item	320	1	1	false
+item	155	1	1	false
+nothing	1
+table	48	false	128		Dark Warrior (199)
+sub	0	3
+item	10	1	31	false
+item	10	2	20	false
+item	10	6	20	false
+item	10	13	7	false
+item	10	20	6	false
+item	10	30	2	false
+item	11	8	4	false
+item	35	1	3	false
+item	104	1	3	false
+item	40	2	2	false
+item	32	2	2	false
+item	430	1	1	false
+item	0	1	1	false
+item	470	1	1	false
+item	41	1	1	false
+item	34	1	1	false
+item	151	1	1	false
+item	355	1	1	false
+nothing	18
+table	49	false	128		Druid (200)
+sub	0	29
+item	10	2	10	false
+item	465	1	10	false
+item	28	1	6	false
+item	607	1	6	false
+item	608	1	5	false
+item	34	18	4	false
+item	10	4	4	false
+item	10	15	3	false
+item	220	1	3	false
+item	188	1	2	false
+item	34	6	2	false
+item	31	6	2	false
+item	41	2	2	false
+item	32	6	2	false
+item	42	1	1	false
+item	566	1	1	false
+nothing	36
+table	50	false	128		Red Dragon (201)
+sub	0	2
+sub	2	5
+item	10	196	40	false
+item	10	66	29	false
+item	10	330	10	false
+item	31	50	6	false
+item	42	2	5	false
+item	619	1	4	false
+item	79	1	4	false
+item	38	3	3	false
+item	203	1	3	false
+item	91	1	3	false
+item	10	16	3	false
+item	332	1	2	false
+item	332	2	1	false
+item	174	1	3	false
+item	75	1	1	false
+item	120	1	1	false
+item	10	690	1	false
+item	130	1	1	false
+nothing	1
+table	51	false	128		Blue Dragon (202)
+item	10	44	29	false
+sub	0	15
+sub	2	5
+item	10	132	25	false
+item	10	200	10	false
+item	32	50	8	false
+item	40	10	5	false
+item	10	11	5	false
+item	121	1	4	false
+item	203	1	3	false
+item	90	1	3	false
+item	42	2	3	false
+item	154	1	3	false
+item	555	2	1	false
+item	555	1	2	false
+item	1090	1	2	false
+item	396	1	1	false
+item	130	1	1	false
+item	111	1	1	false
+item	31	25	1	false
+item	10	440	1	false
+nothing	0
+table	52	false	128		Zombie (Entrana) (214)
+sub	0	4
+item	87	1	50	false
+item	380	5	46	false
+item	104	1	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	53	false	128		Bandit (Aggressive) (232) Bandit (Not Aggressive) (234)
+sub	0	37
+sub	2	3
+item	10	35	26	false
+item	10	12	13	false
+item	10	53	10	false
+item	10	1	7	false
+item	155	1	6	false
+item	83	1	4	false
+item	32	6	3	false
+item	41	4	3	false
+item	33	7	2	false
+item	38	1	2	false
+item	42	2	2	false
+item	125	1	2	false
+item	10	80	2	false
+item	88	1	1	false
+item	188	1	1	false
+item	619	1	1	false
+item	35	1	1	false
+item	40	1	1	false
+nothing	1
+table	54	false	128		Donny the Lad (236) Black Heather (237) Speedy Keith (238)
+sub	0	15
+sub	2	2
+item	10	48	30	false
+item	10	15	18	false
+item	10	8	11	false
+item	10	70	10	false
+item	383	3	9	false
+item	10	5	5	false
+item	40	3	4	false
+item	42	1	4	false
+item	32	20	3	false
+item	36	8	3	false
+item	41	2	3	false
+item	10	150	2	false
+item	535	1	2	false
+item	383	2	1	false
+item	383	1	1	false
+item	35	3	1	false
+item	72	1	1	false
+item	109	1	1	false
+nothing	2
+table	55	false	0		Grey Wolf (243)
+item	541	1	0	false
+table	56	false	128		Thug (251)
+sub	0	24
+sub	2	1
+item	10	8	23	false
+item	40	1	13	false
+item	10	15	12	false
+item	5	1	4	false
+item	41	1	4	false
+item	151	1	4	false
+item	155	1	2	false
+item	170	1	2	false
+item	89	1	2	false
+item	10	30	2	false
+item	88	1	1	false
+item	46	1	1	false
+item	38	1	1	false
+item	42	1	1	false
+nothing	31
+table	57	false	0		Firebird (252)
+item	557	1	0	false
+table	58	false	128		
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+item	556	1	0	false
+table	59	false	128		
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+item	595	1	0	false
+table	60	false	128		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+sub	61	11
+nothing	37
+table	61	false	0		Chaos Druid Double Drop (270)
+sub	0	0
+sub	62	0
+table	62	false	80		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+table	63	false	128		Black Demon (290)
+sub	0	23
+sub	2	5
+sub	3	1
+item	10	132	40	false
+item	10	30	7	false
+item	10	44	6	false
+item	10	220	6	false
+item	33	50	8	false
+item	41	10	7	false
+item	619	5	4	false
+item	424	1	4	false
+item	90	1	3	false
+item	373	2	3	false
+item	428	1	2	false
+item	174	1	2	false
+item	400	1	1	false
+item	130	1	1	false
+item	399	1	1	false
+item	42	3	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	480	1	1	false
+nothing	0
+table	64	false	128		Black Dragon (291)
+item	10	196	40	false
+sub	0	3
+sub	2	3
+sub	3	2
+item	10	66	20	false
+item	10	330	10	false
+item	31	50	8	false
+item	10	16	6	false
+item	38	3	3	false
+item	42	2	5	false
+item	79	1	4	false
+item	203	1	3	false
+item	619	10	3	false
+item	91	1	3	false
+item	332	2	1	false
+item	332	1	2	false
+item	174	2	1	false
+item	174	1	2	false
+item	130	1	1	false
+item	120	1	1	false
+item	75	1	1	false
+item	33	50	1	false
+item	10	690	1	false
+nothing	4
+table	65	false	0		Animated Axe (295)
+item	89	1	0	false
+table	66	false	0		Black Unicorn (296)
+item	466	1	0	false
+table	67	false	128		Otherworldly Being (298)
+sub	2	3
+item	10	2	0	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	4	false
+item	286	1	2	false
+item	96	1	1	false
+nothing	98
+table	68	false	128		Paladin (323)
+sub	0	8
+sub	2	2
+item	10	48	40	false
+item	10	15	19	false
+item	10	2	16	false
+item	32	20	13	false
+item	173	1	1	false
+item	10	8	10	false
+sub	69	1
+sub	70	9
+item	67	1	2	false
+item	10	120	2	false
+item	109	1	1	false
+item	72	1	1	false
+item	619	1	1	false
+nothing	2
+table	69	false	0		Paladin Steel Bar (323)
+item	171	1	0	false
+item	173	1	0	false
+table	70	false	0		Paladin Iron Bar (323)
+item	170	1	0	false
+item	171	1	0	false
+item	173	1	0	false
+table	71	false	128		Fire Giant (344)
+sub	0	19
+sub	2	3
+sub	3	1
+item	10	60	40	false
+item	31	50	8	false
+item	41	3	7	false
+item	10	15	7	false
+item	619	3	4	false
+item	88	1	3	false
+item	31	100	2	false
+item	126	1	2	false
+item	171	1	2	false
+item	373	2	2	false
+item	373	1	2	false
+item	615	1	1	false
+item	398	1	1	false
+item	31	25	1	false
+item	42	1	1	false
+item	10	50	1	false
+item	223	1	1	false
+item	224	1	1	false
+nothing	19
+table	72	false	128		Necromancer (358)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	197	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	703	1	4	false
+item	10	29	3	false
+item	702	1	3	false
+item	31	7	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	619	1	2	false
+item	42	2	1	false
+item	46	1	1	false
+nothing	14
+table	73	false	128		Tribesman (421)
+sub	0	11
+sub	2	2
+item	10	15	25	false
+item	469	1	23	false
+item	10	28	12	false
+item	220	1	12	false
+item	40	2	8	false
+item	10	62	5	false
+item	152	1	5	false
+item	10	42	3	false
+item	827	2	4	false
+item	827	1	3	false
+item	570	1	3	false
+item	1090	1	3	false
+item	1088	1	2	false
+item	574	5	2	false
+item	592	4	2	false
+item	569	1	1	false
+nothing	2
+table	74	false	0		First plague sheep (430)
+item	758	1	0	false
+table	75	false	0		Second plague sheep (431)
+item	762	1	0	false
+table	76	false	0		Third plague sheep (432)
+item	763	1	0	false
+table	77	false	0		Fourth plague sheep (433)
+item	764	1	0	false
+table	78	false	128		King Black Dragon (477)
+sub	2	2
+sub	3	8
+item	75	1	10	false
+item	120	1	9	false
+item	204	1	2	false
+item	42	10	5	false
+item	795	1	1	false
+item	91	1	1	false
+item	638	690	10	false
+item	31	70	11	false
+item	33	70	20	false
+item	619	10	19	false
+item	38	5	3	false
+item	546	4	4	false
+item	793	1	1	false
+item	517	20	2	false
+item	711	20	10	false
+item	174	1	3	false
+item	316	1	7	false
+table	79	false	128		Jogre (523)
+sub	0	14
+sub	80	3
+sub	81	2
+sub	2	1
+item	827	1	30	false
+item	10	22	26	false
+item	249	2	10	false
+item	748	2	8	false
+item	249	1	5	false
+item	13	1	5	false
+item	1088	1	4	false
+item	40	3	2	false
+item	40	7	2	false
+item	40	1	1	false
+nothing	15
+table	80	false	0		Jogre One Bone (523)
+item	413	1	0	false
+item	20	1	0	false
+table	81	false	0		Jogre Two Bones (523)
+item	413	2	0	false
+item	20	2	0	false
+table	82	false	128		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+sub	83	10
+nothing	37
+table	83	false	0		Chaos Druid Warrior Double Drop (555)
+sub	0	0
+sub	84	0
+table	84	false	81		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+table	85	false	128		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+sub	86	5
+nothing	37
+table	86	false	0		Salarin the Twisted Double Drop (567)
+sub	0	0
+sub	87	0
+table	87	false	86		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+table	88	false	128		Earth Warrior (584)
+sub	0	14
+sub	2	2
+item	1089	1	3	false
+item	103	1	2	false
+item	10	12	36	false
+item	34	8	13	false
+item	40	2	9	false
+item	41	2	7	false
+item	42	1	6	false
+item	38	1	4	false
+item	34	40	3	false
+item	619	1	1	false
+nothing	28
+table	89	false	0		Ugthanki (653)
+item	1101	1	0	false
+table	90	false	128		Goblin Level 19 (660)
+sub	0	2
+item	10	1	34	false
+item	10	3	13	false
+item	827	1	9	false
+item	10	5	8	false
+item	10	16	7	false
+item	87	1	3	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+item	10	24	3	false
+item	82	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+nothing	34
+table	91	false	0		Oomlie Bird (777)
+item	1268	1	0	false
+table	92	false	128		Shadow Warrior (787)
+sub	0	18
+sub	2	8
+item	10	8	47	false
+item	46	2	9	false
+item	619	1	6	false
+item	33	30	4	false
+item	38	1	4	false
+item	173	1	4	false
+item	572	1	1	false
+item	1091	1	1	false
+item	565	1	1	false
+item	1081	1	1	false
+item	425	1	1	false
+item	216	1	1	false
+nothing	22
+npc	0	4
+npc	3	5
+npc	4	6
+npc	6	7
+npc	8	8
+npc	11	9
+npc	19	10
+npc	21	11
+npc	22	12
+npc	25	13
+npc	40	14
+npc	41	15
+npc	45	16
+npc	46	17
+npc	47	10
+npc	49	18
+npc	52	19
+npc	57	20
+npc	60	21
+npc	61	22
+npc	62	23
+npc	63	9
+npc	64	9
+npc	65	24
+npc	66	25
+npc	67	26
+npc	68	27
+npc	72	9
+npc	76	28
+npc	78	28
+npc	81	29
+npc	86	9
+npc	89	30
+npc	94	31
+npc	100	24
+npc	102	32
+npc	104	33
+npc	114	34
+npc	135	35
+npc	137	36
+npc	139	37
+npc	153	6
+npc	154	6
+npc	158	38
+npc	159	9
+npc	177	39
+npc	178	40
+npc	179	41
+npc	180	42
+npc	181	43
+npc	182	44
+npc	184	45
+npc	188	46
+npc	189	25
+npc	190	47
+npc	195	16
+npc	199	48
+npc	200	49
+npc	201	50
+npc	202	51
+npc	214	52
+npc	232	53
+npc	234	53
+npc	236	54
+npc	237	54
+npc	238	54
+npc	243	55
+npc	251	56
+npc	252	57
+npc	254	58
+npc	264	36
+npc	265	59
+npc	266	25
+npc	270	60
+npc	277	25
+npc	290	63
+npc	291	64
+npc	295	65
+npc	296	66
+npc	298	67
+npc	311	26
+npc	318	9
+npc	319	9
+npc	320	9
+npc	321	24
+npc	323	68
+npc	342	9
+npc	344	71
+npc	351	9
+npc	352	9
+npc	356	31
+npc	358	72
+npc	359	15
+npc	367	10
+npc	420	24
+npc	421	73
+npc	430	74
+npc	431	75
+npc	432	76
+npc	433	77
+npc	477	78
+npc	498	14
+npc	516	15
+npc	523	79
+npc	555	82
+npc	567	85
+npc	584	88
+npc	594	33
+npc	632	68
+npc	633	68
+npc	653	89
+npc	660	90
+npc	694	31
+npc	699	31
+npc	710	24
+npc	777	91
+npc	787	92
+boneless	15,23,34,43,53,70,74,80,96,99,114,136,178,206,216,244,245,246,263,271,292,295,343,384,386,430,431,432,433,473,521,589,613,614,615,631,664,665,666,713,757,758,759,760,786
+batBoned	43
+bigBoned	61,104,135,203,312,344,523,525,531,594,651,673,675,676,677,680,681,682,683,684,686,687,688,689,691,697,704,706
+dragons	196,201,202,291,477
+ashes	22,35,181,184,288,290,315,568,645,646,647,769
+shared	herb	0
+shared	megaRare	1
+shared	rare	2
+shared	ultraRare	3
+shared	rune	-1
+shared	dragon	-1
+shared	arrowsRunes	-1
+shared	kbdCustom	-1
+end
+variant	false	true
+table	0	false	125		Herb Drop Table
+item	165	1	32	false
+item	435	1	24	false
+item	436	1	18	false
+item	437	1	14	false
+item	438	1	11	false
+item	439	1	8	false
+item	440	1	6	false
+item	441	1	5	false
+item	442	1	4	false
+item	443	1	3	false
+table	1	false	128		Mega Rare Drop Table
+item	1092	1	1	false
+item	1277	1	3	false
+nothing	124
+table	2	true	128		Rare Drop Table
+sub	1	1
+item	160	1	32	false
+item	159	1	16	false
+item	158	1	8	false
+item	157	1	2	false
+item	526	1	1	false
+item	527	1	1	false
+nothing	67
+table	3	true	128		Ultra Rare Drop Table
+item	404	1	1	false
+item	403	1	2	false
+item	523	1	2	false
+item	795	1	1	false
+item	526	1	19	false
+item	527	1	20	false
+sub	1	15
+sub	2	20
+item	405	1	3	false
+item	408	1	2	false
+item	81	1	3	false
+item	93	1	2	false
+item	42	30	3	false
+item	38	30	2	false
+item	11	300	2	false
+item	520	20	2	false
+item	518	20	2	false
+item	40	45	2	false
+item	10	3000	25	false
+nothing	0
+table	4	true	3346	kbdrdt	KBD Rare Drop Table
+item	1346	1	25	false
+item	1347	1	2048	false
+nothing	1273
+accessor	477	1673	51200
+table	5	false	0		Unicorn (0)
+item	466	1	0	false
+table	6	false	128		Chicken (3)
+item	133	1	0	false
+item	381	3	76	false
+item	381	10	20	false
+nothing	32
+table	7	false	128		Goblin Level 13 (4, 153, 154)
+item	82	1	1	false
+item	87	1	3	false
+item	827	1	9	false
+item	41	1	1	false
+item	40	1	1	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+sub	0	2
+item	10	24	3	false
+item	10	16	7	false
+item	10	5	8	false
+item	10	3	13	false
+item	10	1	34	false
+item	202	1	1	false
+item	183	1	1	false
+item	143	1	1	false
+item	273	1	10	false
+nothing	21
+table	8	false	0		Cow (6)
+item	147	1	0	false
+item	504	1	0	false
+table	9	false	0		Bear Level 24 (8)
+item	502	1	0	false
+item	146	1	0	false
+table	10	false	128		Man (11, 72, 318) Farmer (63, 319) Warrior (86, 159, 320) Thief (64, 351, 352) Rogue (342)
+sub	0	23
+item	10	3	38	false
+item	10	5	9	false
+item	380	1	5	false
+item	10	15	4	false
+item	11	7	3	false
+item	34	3	2	false
+item	31	4	2	false
+item	35	6	2	false
+item	150	1	2	false
+item	104	1	2	false
+item	18	1	1	false
+item	28	1	1	false
+item	41	1	1	false
+item	10	25	1	false
+nothing	32
+table	11	false	0		Rat Level 8 (19, 47, 177, 367)
+item	503	1	0	false
+table	12	false	128		Mugger (21)
+item	34	3	2	false
+item	32	4	2	false
+item	35	6	3	false
+sub	0	13
+item	10	5	12	false
+item	10	10	3	false
+item	10	25	1	false
+item	237	1	40	false
+item	380	1	6	false
+item	150	1	2	false
+item	18	1	1	false
+item	104	1	2	false
+item	13	1	1	false
+nothing	40
+table	13	false	128		Lesser Demon (22)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	1	false
+item	31	40	8	false
+item	38	2	3	false
+item	41	8	5	false
+sub	0	1
+item	10	10	7	false
+item	10	40	29	false
+item	10	120	40	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	1
+table	14	false	0		Jonny the Beard (25)
+item	49	1	0	false
+table	15	false	128		Skeleton Level 21 (40, 498)
+sub	0	21
+item	10	2	28	false
+item	10	6	21	false
+item	10	1	8	false
+item	10	13	7	false
+item	10	20	4	false
+item	11	8	4	false
+item	10	30	3	false
+item	104	1	3	false
+item	35	1	3	false
+item	40	2	2	false
+item	34	1	2	false
+item	32	2	2	false
+item	41	1	1	false
+item	113	1	1	false
+item	16	1	1	false
+item	0	1	1	false
+item	21	1	1	false
+nothing	15
+table	16	false	128		Zombie Level 24 (41, 359, 516)
+item	10	18	21	false
+item	10	10	10	false
+item	10	26	8	false
+item	10	35	6	false
+item	0	1	3	false
+item	33	2	3	false
+item	28	1	2	false
+item	60	1	2	false
+item	36	2	2	false
+item	166	1	2	false
+item	128	1	1	false
+item	46	1	1	false
+item	202	1	1	false
+item	270	1	1	false
+item	31	5	1	false
+nothing	64
+table	17	false	128		Skeleton Level 31 (45, 179, 195)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	18	false	128		Skeleton Level 25 (46)
+sub	0	21
+sub	2	1
+item	10	2	18	false
+item	10	12	15	false
+item	11	2	7	false
+item	10	4	7	false
+item	28	1	6	false
+item	11	5	4	false
+item	66	1	4	false
+item	10	16	4	false
+item	10	25	4	false
+item	10	33	4	false
+item	33	8	2	false
+item	41	2	2	false
+item	34	2	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	40	2	1	false
+item	10	48	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	20
+table	19	false	0		Bear (49)
+item	502	1	0	false
+item	146	1	0	false
+table	20	false	128		Zombie Level 19 (52)
+sub	0	25
+item	380	5	46	false
+item	10	10	11	false
+item	36	4	5	false
+item	35	3	5	false
+item	10	4	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	104	1	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	10	13	2	false
+item	150	1	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	21	false	128		Darkwizard Level 13 (57)
+item	10	1	24	false
+item	216	1	10	false
+item	10	2	9	false
+item	100	1	8	false
+item	40	1	8	false
+item	41	1	8	false
+item	10	18	7	false
+item	199	1	6	false
+item	31	3	3	false
+item	32	3	3	false
+item	33	3	3	false
+item	34	3	3	false
+item	35	3	3	false
+item	36	3	3	false
+item	31	8	2	false
+item	32	8	2	false
+item	33	8	2	false
+item	34	8	2	false
+item	35	8	2	false
+item	36	8	2	false
+item	42	1	1	false
+item	619	1	1	false
+item	10	30	1	false
+nothing	15
+table	22	false	128		Darkwizard Level 25 (60)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+table	23	false	128		Giant (61)
+sub	0	7
+sub	2	3
+item	10	38	26	false
+item	220	1	11	false
+item	10	52	10	false
+item	10	15	8	false
+item	10	8	6	false
+item	10	3	6	false
+item	193	1	6	false
+item	6	1	5	false
+item	28	1	4	false
+item	2	1	3	false
+item	31	10	3	false
+item	32	5	3	false
+item	42	1	3	false
+item	94	1	2	false
+item	72	1	2	false
+item	10	88	2	false
+item	46	1	2	false
+item	40	4	2	false
+item	35	2	2	false
+item	41	1	1	false
+item	38	1	1	false
+nothing	10
+table	24	false	128		Goblin Level 7 (62)
+item	10	5	28	false
+item	827	1	12	false
+item	32	4	6	false
+item	36	7	5	false
+item	273	1	5	false
+item	124	1	3	false
+item	190	8	3	false
+item	34	3	3	false
+item	10	9	3	false
+item	10	15	3	false
+item	10	20	2	false
+item	193	1	2	false
+item	189	1	1	false
+item	186	1	1	false
+item	192	1	1	false
+nothing	50
+table	25	false	128		Guard (65, 321, 420, 710) Fortress Guard (100)
+item	10	1	38	false
+item	10	4	16	false
+item	10	7	10	false
+item	10	12	9	false
+item	28	1	6	false
+item	104	1	4	false
+item	10	17	4	false
+item	10	25	4	false
+item	11	1	3	false
+item	10	30	2	false
+item	33	4	2	false
+item	11	2	2	false
+item	34	1	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	619	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	18
+table	26	false	128		Black Knight (66, 189) Jailer (265) Lord Darquarius (266) Renegade Knight (277)
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+table	27	false	128		Hobgoblin Level 32 (67) Hobgoblin Level 48 (311)
+sub	0	7
+sub	2	2
+item	10	15	36	false
+item	220	1	22	false
+item	10	5	12	false
+item	10	28	10	false
+item	10	62	4	false
+item	10	42	3	false
+item	827	1	3	false
+item	1	1	3	false
+item	63	1	3	false
+item	42	1	3	false
+item	1088	1	2	false
+item	1089	1	2	false
+item	36	4	2	false
+item	41	2	2	false
+item	31	5	2	false
+item	40	3	2	false
+item	32	1	2	false
+item	273	1	2	false
+item	60	1	1	false
+item	72	1	1	false
+item	46	1	1	false
+nothing	1
+table	28	false	128		Zombie Level 32 (68)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	29	false	128		Barbarian (76) Gunthor the Brave (78)
+sub	2	1
+item	10	5	42	false
+item	10	8	9	false
+item	87	1	6	false
+item	10	17	5	false
+item	100	1	4	false
+item	41	1	4	false
+item	10	27	3	false
+item	34	1	3	false
+item	11	15	3	false
+item	42	1	1	false
+item	31	3	2	false
+item	35	3	2	false
+item	0	1	1	false
+item	132	1	1	false
+item	146	1	1	false
+item	293	1	1	false
+item	202	1	1	false
+item	201	1	1	false
+item	193	1	1	false
+nothing	36
+table	30	false	0		Wizard (81)
+item	184	1	0	false
+item	185	1	0	false
+table	31	false	0		Highwayman (89)
+item	209	1	0	false
+table	32	false	128		Dwarf (94, 356, 694. 699)
+sub	2	1
+item	10	4	23	false
+item	156	1	13	false
+item	10	10	12	false
+item	168	1	10	false
+item	169	1	7	false
+item	104	1	4	false
+item	41	1	4	false
+item	40	1	4	false
+item	151	1	4	false
+item	150	1	3	false
+item	170	1	3	false
+item	202	1	3	false
+item	155	1	2	false
+item	205	1	2	false
+item	10	30	2	false
+item	89	1	1	false
+nothing	30
+table	33	false	128		White Knight (102)
+sub	0	5
+sub	2	1
+item	10	48	37	false
+item	10	15	18	false
+item	10	70	9	false
+item	170	3	8	false
+item	10	8	7	false
+item	10	2	5	false
+item	41	2	5	false
+item	40	3	4	false
+item	10	120	3	false
+item	36	8	3	false
+item	35	3	2	false
+item	32	20	3	false
+item	188	1	3	false
+item	71	1	2	false
+item	105	1	2	false
+item	67	1	2	false
+item	170	1	2	false
+item	619	1	1	false
+item	42	1	1	false
+item	136	1	1	false
+item	151	1	1	false
+item	263	1	1	false
+nothing	2
+table	34	false	128		Moss Giant (104, 594)
+sub	0	5
+sub	2	4
+item	10	82	35	false
+item	10	37	19	false
+item	10	15	10	false
+item	10	119	10	false
+item	171	1	6	false
+item	432	1	5	false
+item	42	2	4	false
+item	34	18	3	false
+item	41	5	3	false
+item	33	12	3	false
+item	40	4	3	false
+item	46	2	2	false
+item	198	1	2	false
+item	68	1	2	false
+item	105	1	2	false
+item	10	300	2	false
+item	129	1	1	false
+item	38	2	1	false
+item	619	1	1	false
+item	10	5	2	false
+item	179	1	1	false
+item	186	1	1	false
+item	155	1	1	false
+nothing	0
+table	35	false	128		Imp (114)
+item	29	1	10	false
+item	190	1	8	false
+item	207	1	8	false
+item	168	1	8	false
+item	185	1	8	false
+item	181	1	6	false
+item	19	1	5	false
+item	133	1	5	false
+item	231	1	5	false
+item	232	1	5	false
+item	233	1	5	false
+item	234	1	5	false
+item	166	1	5	false
+item	139	1	4	false
+item	134	1	4	false
+item	21	1	4	false
+item	55	1	4	false
+item	149	1	4	false
+item	144	1	4	false
+item	137	1	2	false
+item	18	1	2	false
+item	136	1	2	false
+item	192	1	2	false
+item	201	1	2	false
+item	140	1	2	false
+item	135	1	2	false
+item	50	1	2	false
+item	141	1	2	false
+item	138	1	1	false
+item	132	1	1	false
+item	58	1	1	false
+nothing	0
+table	36	false	128		Ice Giant (135)
+sub	2	4
+item	10	117	40	false
+item	10	53	12	false
+item	10	196	10	false
+item	10	8	7	false
+item	10	22	6	false
+item	77	1	5	false
+item	88	1	4	false
+item	433	1	4	false
+item	67	1	4	false
+item	40	4	4	false
+item	36	25	3	false
+item	35	16	3	false
+item	142	1	3	false
+item	42	2	2	false
+item	10	400	2	false
+item	215	1	1	false
+item	96	1	1	false
+item	126	1	1	false
+item	249	1	1	false
+item	153	1	1	false
+item	46	3	1	false
+item	619	1	1	false
+item	38	2	1	false
+item	32	8	1	false
+nothing	6
+table	37	false	128		Pirate Level 27 (137) Pirate Level 30 (264)
+sub	2	1
+item	10	4	28	false
+item	609	1	12	false
+item	10	25	10	false
+item	82	1	10	false
+item	10	12	7	false
+item	10	7	6	false
+item	28	1	6	false
+item	41	1	5	false
+item	40	1	5	false
+item	10	35	4	false
+item	11	12	3	false
+item	11	9	2	false
+item	33	7	2	false
+item	34	3	2	false
+item	31	3	2	false
+item	8	1	1	false
+item	10	55	1	false
+item	192	1	1	false
+item	170	1	1	false
+item	42	1	1	false
+nothing	18
+table	38	false	0		Monk of Zamorak Level 29 (139)
+item	95	1	0	false
+table	39	false	128		Ice Warrior (158) Ice Queen (254)
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+table	40	false	0		Rat (Maze)
+item	503	1	0	false
+item	390	1	0	false
+table	41	false	0		Ghost (Maze) (178)
+item	391	1	0	false
+table	42	false	128		Skeleton (Maze) (179)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	392	1	0	false
+table	43	false	128		Zombie (Maze) (180)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	393	1	0	false
+table	44	false	128		Lesser Demon (Maze) (181)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	1	false
+item	31	40	8	false
+item	38	2	3	false
+item	41	8	5	false
+sub	0	1
+item	10	10	7	false
+item	10	40	29	false
+item	10	120	40	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	1
+item	395	1	0	false
+table	45	false	128		Melzar the Mad (182)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+item	394	1	0	false
+table	46	false	128		Greater Demon (184)
+item	10	132	40	false
+sub	2	5
+item	10	44	29	false
+item	10	220	10	false
+item	31	50	8	false
+item	10	11	7	false
+item	78	1	4	false
+item	88	1	3	false
+item	90	1	3	false
+item	41	10	3	false
+item	38	3	3	false
+item	367	2	3	false
+item	172	1	2	false
+item	130	1	1	false
+item	112	1	1	false
+item	123	1	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	43	10	1	false
+nothing	2
+table	47	false	0		Bear Level 26 (188)
+item	502	1	0	false
+item	146	1	0	false
+table	48	false	128		Chaos Dwarf (190)
+sub	2	4
+item	10	92	40	false
+item	10	47	18	false
+item	10	25	11	false
+item	10	150	10	false
+item	414	1	7	false
+item	173	1	6	false
+item	42	2	4	false
+item	40	6	3	false
+item	41	7	3	false
+item	35	25	3	false
+item	33	16	3	false
+item	109	1	2	false
+item	46	2	2	false
+item	10	350	2	false
+item	10	15	2	false
+item	32	7	1	false
+item	38	2	1	false
+item	126	1	1	false
+item	73	1	1	false
+item	319	1	1	false
+item	320	1	1	false
+item	155	1	1	false
+nothing	1
+table	49	false	128		Dark Warrior (199)
+sub	0	3
+item	10	1	31	false
+item	10	2	20	false
+item	10	6	20	false
+item	10	13	7	false
+item	10	20	6	false
+item	10	30	2	false
+item	11	8	4	false
+item	35	1	3	false
+item	104	1	3	false
+item	40	2	2	false
+item	32	2	2	false
+item	430	1	1	false
+item	0	1	1	false
+item	470	1	1	false
+item	41	1	1	false
+item	34	1	1	false
+item	151	1	1	false
+item	355	1	1	false
+nothing	18
+table	50	false	128		Druid (200)
+sub	0	29
+item	10	2	10	false
+item	465	1	10	false
+item	28	1	6	false
+item	607	1	6	false
+item	608	1	5	false
+item	34	18	4	false
+item	10	4	4	false
+item	10	15	3	false
+item	220	1	3	false
+item	188	1	2	false
+item	34	6	2	false
+item	31	6	2	false
+item	41	2	2	false
+item	32	6	2	false
+item	42	1	1	false
+item	566	1	1	false
+nothing	36
+table	51	false	128		Red Dragon (201)
+sub	0	2
+sub	2	5
+item	10	196	40	false
+item	10	66	29	false
+item	10	330	10	false
+item	31	50	6	false
+item	42	2	5	false
+item	619	1	4	false
+item	79	1	4	false
+item	38	3	3	false
+item	203	1	3	false
+item	91	1	3	false
+item	10	16	3	false
+item	332	1	2	false
+item	332	2	1	false
+item	174	1	3	false
+item	75	1	1	false
+item	120	1	1	false
+item	10	690	1	false
+item	130	1	1	false
+nothing	1
+table	52	false	128		Blue Dragon (202)
+item	10	44	29	false
+sub	0	15
+sub	2	5
+item	10	132	25	false
+item	10	200	10	false
+item	32	50	8	false
+item	40	10	5	false
+item	10	11	5	false
+item	121	1	4	false
+item	203	1	3	false
+item	90	1	3	false
+item	42	2	3	false
+item	154	1	3	false
+item	555	2	1	false
+item	555	1	2	false
+item	1090	1	2	false
+item	396	1	1	false
+item	130	1	1	false
+item	111	1	1	false
+item	31	25	1	false
+item	10	440	1	false
+nothing	0
+table	53	false	128		Zombie (Entrana) (214)
+sub	0	4
+item	87	1	50	false
+item	380	5	46	false
+item	104	1	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	54	false	128		Bandit (Aggressive) (232) Bandit (Not Aggressive) (234)
+sub	0	37
+sub	2	3
+item	10	35	26	false
+item	10	12	13	false
+item	10	53	10	false
+item	10	1	7	false
+item	155	1	6	false
+item	83	1	4	false
+item	32	6	3	false
+item	41	4	3	false
+item	33	7	2	false
+item	38	1	2	false
+item	42	2	2	false
+item	125	1	2	false
+item	10	80	2	false
+item	88	1	1	false
+item	188	1	1	false
+item	619	1	1	false
+item	35	1	1	false
+item	40	1	1	false
+nothing	1
+table	55	false	128		Donny the Lad (236) Black Heather (237) Speedy Keith (238)
+sub	0	15
+sub	2	2
+item	10	48	30	false
+item	10	15	18	false
+item	10	8	11	false
+item	10	70	10	false
+item	383	3	9	false
+item	10	5	5	false
+item	40	3	4	false
+item	42	1	4	false
+item	32	20	3	false
+item	36	8	3	false
+item	41	2	3	false
+item	10	150	2	false
+item	535	1	2	false
+item	383	2	1	false
+item	383	1	1	false
+item	35	3	1	false
+item	72	1	1	false
+item	109	1	1	false
+nothing	2
+table	56	false	0		Grey Wolf (243)
+item	541	1	0	false
+table	57	false	128		Thug (251)
+sub	0	24
+sub	2	1
+item	10	8	23	false
+item	40	1	13	false
+item	10	15	12	false
+item	5	1	4	false
+item	41	1	4	false
+item	151	1	4	false
+item	155	1	2	false
+item	170	1	2	false
+item	89	1	2	false
+item	10	30	2	false
+item	88	1	1	false
+item	46	1	1	false
+item	38	1	1	false
+item	42	1	1	false
+nothing	31
+table	58	false	0		Firebird (252)
+item	557	1	0	false
+table	59	false	128		
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+item	556	1	0	false
+table	60	false	128		
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+item	595	1	0	false
+table	61	false	128		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+sub	62	11
+nothing	37
+table	62	false	0		Chaos Druid Double Drop (270)
+sub	0	0
+sub	63	0
+table	63	false	80		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+table	64	false	128		Black Demon (290)
+sub	0	23
+sub	2	5
+sub	3	1
+item	10	132	40	false
+item	10	30	7	false
+item	10	44	6	false
+item	10	220	6	false
+item	33	50	8	false
+item	41	10	7	false
+item	619	5	4	false
+item	424	1	4	false
+item	90	1	3	false
+item	373	2	3	false
+item	428	1	2	false
+item	174	1	2	false
+item	400	1	1	false
+item	130	1	1	false
+item	399	1	1	false
+item	42	3	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	480	1	1	false
+nothing	0
+table	65	false	128		Black Dragon (291)
+item	10	196	40	false
+sub	0	3
+sub	2	3
+sub	3	2
+item	10	66	20	false
+item	10	330	10	false
+item	31	50	8	false
+item	10	16	6	false
+item	38	3	3	false
+item	42	2	5	false
+item	79	1	4	false
+item	203	1	3	false
+item	619	10	3	false
+item	91	1	3	false
+item	332	2	1	false
+item	332	1	2	false
+item	174	2	1	false
+item	174	1	2	false
+item	130	1	1	false
+item	120	1	1	false
+item	75	1	1	false
+item	33	50	1	false
+item	10	690	1	false
+nothing	4
+table	66	false	0		Animated Axe (295)
+item	89	1	0	false
+table	67	false	0		Black Unicorn (296)
+item	466	1	0	false
+table	68	false	128		Otherworldly Being (298)
+sub	2	3
+item	10	2	0	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	4	false
+item	286	1	2	false
+item	96	1	1	false
+nothing	98
+table	69	false	128		Paladin (323)
+sub	0	8
+sub	2	2
+item	10	48	40	false
+item	10	15	19	false
+item	10	2	16	false
+item	32	20	13	false
+item	173	1	1	false
+item	10	8	10	false
+sub	70	1
+sub	71	9
+item	67	1	2	false
+item	10	120	2	false
+item	109	1	1	false
+item	72	1	1	false
+item	619	1	1	false
+nothing	2
+table	70	false	0		Paladin Steel Bar (323)
+item	171	1	0	false
+item	173	1	0	false
+table	71	false	0		Paladin Iron Bar (323)
+item	170	1	0	false
+item	171	1	0	false
+item	173	1	0	false
+table	72	false	128		Fire Giant (344)
+sub	0	19
+sub	2	3
+sub	3	1
+item	10	60	40	false
+item	31	50	8	false
+item	41	3	7	false
+item	10	15	7	false
+item	619	3	4	false
+item	88	1	3	false
+item	31	100	2	false
+item	126	1	2	false
+item	171	1	2	false
+item	373	2	2	false
+item	373	1	2	false
+item	615	1	1	false
+item	398	1	1	false
+item	31	25	1	false
+item	42	1	1	false
+item	10	50	1	false
+item	223	1	1	false
+item	224	1	1	false
+nothing	19
+table	73	false	128		Necromancer (358)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	197	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	703	1	4	false
+item	10	29	3	false
+item	702	1	3	false
+item	31	7	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	619	1	2	false
+item	42	2	1	false
+item	46	1	1	false
+nothing	14
+table	74	false	128		Tribesman (421)
+sub	0	11
+sub	2	2
+item	10	15	25	false
+item	469	1	23	false
+item	10	28	12	false
+item	220	1	12	false
+item	40	2	8	false
+item	10	62	5	false
+item	152	1	5	false
+item	10	42	3	false
+item	827	2	4	false
+item	827	1	3	false
+item	570	1	3	false
+item	1090	1	3	false
+item	1088	1	2	false
+item	574	5	2	false
+item	592	4	2	false
+item	569	1	1	false
+nothing	2
+table	75	false	0		First plague sheep (430)
+item	758	1	0	false
+table	76	false	0		Second plague sheep (431)
+item	762	1	0	false
+table	77	false	0		Third plague sheep (432)
+item	763	1	0	false
+table	78	false	0		Fourth plague sheep (433)
+item	764	1	0	false
+table	79	false	128		King Black Dragon (477)
+sub	2	2
+sub	3	8
+item	75	1	10	false
+item	120	1	9	false
+item	204	1	2	false
+item	42	10	5	false
+item	795	1	1	false
+item	91	1	1	false
+item	638	690	10	false
+item	31	70	11	false
+item	33	70	20	false
+item	619	10	19	false
+item	38	5	3	false
+item	546	4	4	false
+item	793	1	1	false
+item	517	20	2	false
+item	711	20	10	false
+item	174	1	3	false
+item	316	1	7	false
+table	80	false	128		Jogre (523)
+sub	0	14
+sub	81	3
+sub	82	2
+sub	2	1
+item	827	1	30	false
+item	10	22	26	false
+item	249	2	10	false
+item	748	2	8	false
+item	249	1	5	false
+item	13	1	5	false
+item	1088	1	4	false
+item	40	3	2	false
+item	40	7	2	false
+item	40	1	1	false
+nothing	15
+table	81	false	0		Jogre One Bone (523)
+item	413	1	0	false
+item	20	1	0	false
+table	82	false	0		Jogre Two Bones (523)
+item	413	2	0	false
+item	20	2	0	false
+table	83	false	128		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+sub	84	10
+nothing	37
+table	84	false	0		Chaos Druid Warrior Double Drop (555)
+sub	0	0
+sub	85	0
+table	85	false	81		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+table	86	false	128		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+sub	87	5
+nothing	37
+table	87	false	0		Salarin the Twisted Double Drop (567)
+sub	0	0
+sub	88	0
+table	88	false	86		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+table	89	false	128		Earth Warrior (584)
+sub	0	14
+sub	2	2
+item	1089	1	3	false
+item	103	1	2	false
+item	10	12	36	false
+item	34	8	13	false
+item	40	2	9	false
+item	41	2	7	false
+item	42	1	6	false
+item	38	1	4	false
+item	34	40	3	false
+item	619	1	1	false
+nothing	28
+table	90	false	0		Ugthanki (653)
+item	1101	1	0	false
+table	91	false	128		Goblin Level 19 (660)
+sub	0	2
+item	10	1	34	false
+item	10	3	13	false
+item	827	1	9	false
+item	10	5	8	false
+item	10	16	7	false
+item	87	1	3	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+item	10	24	3	false
+item	82	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+nothing	34
+table	92	false	0		Oomlie Bird (777)
+item	1268	1	0	false
+table	93	false	128		Shadow Warrior (787)
+sub	0	18
+sub	2	8
+item	10	8	47	false
+item	46	2	9	false
+item	619	1	6	false
+item	33	30	4	false
+item	38	1	4	false
+item	173	1	4	false
+item	572	1	1	false
+item	1091	1	1	false
+item	565	1	1	false
+item	1081	1	1	false
+item	425	1	1	false
+item	216	1	1	false
+nothing	22
+table	94	false	0		Balrog (809)
+item	1363	1	0	false
+npc	0	5
+npc	3	6
+npc	4	7
+npc	6	8
+npc	8	9
+npc	11	10
+npc	19	11
+npc	21	12
+npc	22	13
+npc	25	14
+npc	40	15
+npc	41	16
+npc	45	17
+npc	46	18
+npc	47	11
+npc	49	19
+npc	52	20
+npc	57	21
+npc	60	22
+npc	61	23
+npc	62	24
+npc	63	10
+npc	64	10
+npc	65	25
+npc	66	26
+npc	67	27
+npc	68	28
+npc	72	10
+npc	76	29
+npc	78	29
+npc	81	30
+npc	86	10
+npc	89	31
+npc	94	32
+npc	100	25
+npc	102	33
+npc	104	34
+npc	114	35
+npc	135	36
+npc	137	37
+npc	139	38
+npc	153	7
+npc	154	7
+npc	158	39
+npc	159	10
+npc	177	40
+npc	178	41
+npc	179	42
+npc	180	43
+npc	181	44
+npc	182	45
+npc	184	46
+npc	188	47
+npc	189	26
+npc	190	48
+npc	195	17
+npc	199	49
+npc	200	50
+npc	201	51
+npc	202	52
+npc	214	53
+npc	232	54
+npc	234	54
+npc	236	55
+npc	237	55
+npc	238	55
+npc	243	56
+npc	251	57
+npc	252	58
+npc	254	59
+npc	264	37
+npc	265	60
+npc	266	26
+npc	270	61
+npc	277	26
+npc	290	64
+npc	291	65
+npc	295	66
+npc	296	67
+npc	298	68
+npc	311	27
+npc	318	10
+npc	319	10
+npc	320	10
+npc	321	25
+npc	323	69
+npc	342	10
+npc	344	72
+npc	351	10
+npc	352	10
+npc	356	32
+npc	358	73
+npc	359	16
+npc	367	11
+npc	420	25
+npc	421	74
+npc	430	75
+npc	431	76
+npc	432	77
+npc	433	78
+npc	477	79
+npc	498	15
+npc	516	16
+npc	523	80
+npc	555	83
+npc	567	86
+npc	584	89
+npc	594	34
+npc	632	69
+npc	633	69
+npc	653	90
+npc	660	91
+npc	694	32
+npc	699	32
+npc	710	25
+npc	777	92
+npc	787	93
+npc	809	94
+boneless	15,23,34,43,53,70,74,80,96,99,114,136,178,206,216,244,245,246,263,271,292,295,343,384,386,430,431,432,433,473,521,589,613,614,615,631,664,665,666,713,757,758,759,760,786
+batBoned	43
+bigBoned	61,104,135,203,312,344,523,525,531,594,651,673,675,676,677,680,681,682,683,684,686,687,688,689,691,697,704,706
+dragons	196,201,202,291,477
+ashes	22,35,181,184,288,290,315,568,645,646,647,769,809
+shared	herb	0
+shared	megaRare	1
+shared	rare	2
+shared	ultraRare	3
+shared	rune	-1
+shared	dragon	-1
+shared	arrowsRunes	-1
+shared	kbdCustom	4
+badluck	kbdrdt_1346	2000:0,4000:101,2147483647:3320,2500:2,4500:326,3000:9,5000:1041,3500:31
+end
+variant	true	false
+table	0	false	125		Herb Drop Table
+item	165	1	32	false
+item	435	1	24	false
+item	436	1	18	false
+item	437	1	14	false
+item	438	1	11	false
+item	439	1	8	false
+item	440	1	6	false
+item	441	1	5	false
+item	442	1	4	false
+item	443	1	3	false
+table	1	false	128		Mega Rare Drop Table
+item	1092	1	1	false
+item	1277	1	3	false
+nothing	124
+table	2	true	128		Rare Drop Table
+sub	1	1
+item	160	1	32	false
+item	159	1	16	false
+item	158	1	8	false
+item	157	1	2	false
+item	526	1	1	false
+item	527	1	1	false
+nothing	67
+table	3	true	128		Ultra Rare Drop Table
+item	404	1	1	false
+item	403	1	2	false
+item	523	1	2	false
+item	795	1	1	false
+item	526	1	19	false
+item	527	1	20	false
+sub	1	15
+sub	2	20
+item	405	1	3	false
+item	408	1	2	false
+item	81	1	3	false
+item	93	1	2	false
+item	42	30	3	false
+item	38	30	2	false
+item	11	300	2	false
+item	520	20	2	false
+item	518	20	2	false
+item	40	45	2	false
+item	10	3000	25	false
+nothing	0
+table	4	false	128		Rune Drop Table
+item	75	1	20	false
+item	405	1	20	false
+item	93	1	13	false
+item	403	1	13	false
+item	404	1	10	false
+item	112	1	10	false
+item	81	1	8	false
+item	401	1	6	false
+item	402	1	6	false
+item	406	1	6	false
+nothing	16
+table	5	false	128		Dragon Drop Table
+item	593	1	8	false
+item	594	1	17	false
+item	1278	1	8	false
+nothing	95
+table	6	false	128		Arrows & Runes Drop Table
+item	41	10	18	false
+item	41	30	6	false
+item	619	10	8	false
+item	619	25	4	false
+item	42	20	5	false
+item	42	35	4	false
+item	40	5	6	false
+item	40	15	2	false
+item	642	50	20	false
+item	642	100	8	false
+item	644	40	16	false
+item	644	80	6	false
+item	646	30	10	false
+item	646	60	5	false
+nothing	10
+table	7	false	0		Unicorn (0)
+item	466	1	0	false
+table	8	false	128		Chicken (3)
+item	133	1	0	false
+item	381	3	76	false
+item	381	10	20	false
+nothing	32
+table	9	false	128		Goblin Level 13 (4, 153, 154)
+item	82	1	1	false
+item	87	1	3	false
+item	827	1	9	false
+item	41	1	1	false
+item	40	1	1	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+sub	0	2
+item	10	24	3	false
+item	10	16	7	false
+item	10	5	8	false
+item	10	3	13	false
+item	10	1	34	false
+item	202	1	1	false
+item	183	1	1	false
+item	143	1	1	false
+item	273	1	10	false
+nothing	21
+table	10	false	0		Cow (6)
+item	147	1	0	false
+item	504	1	0	false
+table	11	false	0		Bear Level 24 (8)
+item	502	1	0	false
+item	146	1	0	false
+table	12	false	128		Man (11, 72, 318) Farmer (63, 319) Warrior (86, 159, 320) Thief (64, 351, 352) Rogue (342)
+sub	0	23
+item	10	3	38	false
+item	10	5	9	false
+item	380	1	5	false
+item	10	15	4	false
+item	11	7	3	false
+item	34	3	2	false
+item	31	4	2	false
+item	35	6	2	false
+item	150	1	2	false
+item	104	1	2	false
+item	18	1	1	false
+item	28	1	1	false
+item	41	1	1	false
+item	10	25	1	false
+nothing	32
+table	13	false	0		Rat Level 8 (19, 47, 177, 367)
+item	503	1	0	false
+table	14	false	128		Mugger (21)
+item	34	3	2	false
+item	32	4	2	false
+item	35	6	3	false
+sub	0	13
+item	10	5	12	false
+item	10	10	3	false
+item	10	25	1	false
+item	237	1	40	false
+item	380	1	6	false
+item	150	1	2	false
+item	18	1	1	false
+item	104	1	2	false
+item	13	1	1	false
+nothing	40
+table	15	false	128		Lesser Demon (22)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	5	false
+item	31	40	4	false
+item	38	5	4	false
+item	41	15	5	false
+item	42	10	3	false
+item	10	10	7	false
+item	10	40	19	false
+item	10	120	30	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	18
+table	16	false	0		Jonny the Beard (25)
+item	49	1	0	false
+table	17	false	128		Skeleton Level 21 (40, 498)
+sub	0	21
+item	10	2	28	false
+item	10	6	21	false
+item	10	1	8	false
+item	10	13	7	false
+item	10	20	4	false
+item	11	8	4	false
+item	10	30	3	false
+item	104	1	3	false
+item	35	1	3	false
+item	40	2	2	false
+item	34	1	2	false
+item	32	2	2	false
+item	41	1	1	false
+item	113	1	1	false
+item	16	1	1	false
+item	0	1	1	false
+item	21	1	1	false
+nothing	15
+table	18	false	128		Zombie Level 24 (41, 359, 516)
+item	10	18	21	false
+item	10	10	10	false
+item	10	26	8	false
+item	10	35	6	false
+item	0	1	3	false
+item	33	2	3	false
+item	28	1	2	false
+item	60	1	2	false
+item	36	2	2	false
+item	166	1	2	false
+item	128	1	1	false
+item	46	1	1	false
+item	202	1	1	false
+item	270	1	1	false
+item	31	5	1	false
+nothing	64
+table	19	false	128		Skeleton Level 31 (45, 179, 195)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	20	false	128		Skeleton Level 25 (46)
+sub	0	21
+sub	2	1
+item	10	2	18	false
+item	10	12	15	false
+item	11	2	7	false
+item	10	4	7	false
+item	28	1	6	false
+item	11	5	4	false
+item	66	1	4	false
+item	10	16	4	false
+item	10	25	4	false
+item	10	33	4	false
+item	33	8	2	false
+item	41	2	2	false
+item	34	2	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	40	2	1	false
+item	10	48	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	20
+table	21	false	0		Bear (49)
+item	502	1	0	false
+item	146	1	0	false
+table	22	false	128		Zombie Level 19 (52)
+sub	0	25
+item	380	5	46	false
+item	10	10	11	false
+item	36	4	5	false
+item	35	3	5	false
+item	10	4	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	104	1	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	10	13	2	false
+item	150	1	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	23	false	128		Darkwizard Level 13 (57)
+item	10	1	24	false
+item	216	1	10	false
+item	10	2	9	false
+item	100	1	8	false
+item	40	1	8	false
+item	41	1	8	false
+item	10	18	7	false
+item	199	1	6	false
+item	31	3	3	false
+item	32	3	3	false
+item	33	3	3	false
+item	34	3	3	false
+item	35	3	3	false
+item	36	3	3	false
+item	31	8	2	false
+item	32	8	2	false
+item	33	8	2	false
+item	34	8	2	false
+item	35	8	2	false
+item	36	8	2	false
+item	42	1	1	false
+item	619	1	1	false
+item	10	30	1	false
+nothing	15
+table	24	false	128		Darkwizard Level 25 (60)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+table	25	false	128		Giant (61)
+sub	0	7
+sub	2	3
+item	10	38	26	false
+item	220	1	11	false
+item	10	52	10	false
+item	10	15	8	false
+item	10	8	6	false
+item	10	3	6	false
+item	193	1	6	false
+item	6	1	5	false
+item	28	1	4	false
+item	2	1	3	false
+item	31	10	3	false
+item	32	5	3	false
+item	42	1	3	false
+item	94	1	2	false
+item	72	1	2	false
+item	10	88	2	false
+item	46	1	2	false
+item	40	4	2	false
+item	35	2	2	false
+item	41	1	1	false
+item	38	1	1	false
+nothing	10
+table	26	false	128		Goblin Level 7 (62)
+item	10	5	28	false
+item	827	1	12	false
+item	32	4	6	false
+item	36	7	5	false
+item	273	1	5	false
+item	124	1	3	false
+item	190	8	3	false
+item	34	3	3	false
+item	10	9	3	false
+item	10	15	3	false
+item	10	20	2	false
+item	193	1	2	false
+item	189	1	1	false
+item	186	1	1	false
+item	192	1	1	false
+nothing	50
+table	27	false	128		Guard (65, 321, 420, 710) Fortress Guard (100)
+item	10	1	38	false
+item	10	4	16	false
+item	10	7	10	false
+item	10	12	9	false
+item	28	1	6	false
+item	104	1	4	false
+item	10	17	4	false
+item	10	25	4	false
+item	11	1	3	false
+item	10	30	2	false
+item	33	4	2	false
+item	11	2	2	false
+item	34	1	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	619	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	18
+table	28	false	128		Black Knight (66, 189) Jailer (265) Lord Darquarius (266) Renegade Knight (277)
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+table	29	false	128		Hobgoblin Level 32 (67) Hobgoblin Level 48 (311)
+sub	0	7
+sub	2	2
+item	10	15	36	false
+item	220	1	22	false
+item	10	5	12	false
+item	10	28	10	false
+item	10	62	4	false
+item	10	42	3	false
+item	827	1	3	false
+item	1	1	3	false
+item	63	1	3	false
+item	42	1	3	false
+item	1088	1	2	false
+item	1089	1	2	false
+item	36	4	2	false
+item	41	2	2	false
+item	31	5	2	false
+item	40	3	2	false
+item	32	1	2	false
+item	273	1	2	false
+item	60	1	1	false
+item	72	1	1	false
+item	46	1	1	false
+nothing	1
+table	30	false	128		Zombie Level 32 (68)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	31	false	128		Barbarian (76) Gunthor the Brave (78)
+sub	2	1
+item	10	5	42	false
+item	10	8	9	false
+item	87	1	6	false
+item	10	17	5	false
+item	100	1	4	false
+item	41	1	4	false
+item	10	27	3	false
+item	34	1	3	false
+item	11	15	3	false
+item	42	1	1	false
+item	31	3	2	false
+item	35	3	2	false
+item	0	1	1	false
+item	132	1	1	false
+item	146	1	1	false
+item	293	1	1	false
+item	202	1	1	false
+item	201	1	1	false
+item	193	1	1	false
+nothing	36
+table	32	false	0		Wizard (81)
+item	184	1	0	false
+item	185	1	0	false
+table	33	false	0		Highwayman (89)
+item	209	1	0	false
+table	34	false	128		Dwarf (94, 356, 694. 699)
+sub	2	1
+item	10	4	23	false
+item	156	1	13	false
+item	10	10	12	false
+item	168	1	10	false
+item	169	1	7	false
+item	104	1	4	false
+item	41	1	4	false
+item	40	1	4	false
+item	151	1	4	false
+item	150	1	3	false
+item	170	1	3	false
+item	202	1	3	false
+item	155	1	2	false
+item	205	1	2	false
+item	10	30	2	false
+item	89	1	1	false
+nothing	30
+table	35	false	128		White Knight (102)
+sub	0	5
+sub	2	1
+item	10	48	37	false
+item	10	15	18	false
+item	10	70	9	false
+item	170	3	8	false
+item	10	8	7	false
+item	10	2	5	false
+item	41	2	5	false
+item	40	3	4	false
+item	10	120	3	false
+item	36	8	3	false
+item	35	3	2	false
+item	32	20	3	false
+item	188	1	3	false
+item	71	1	2	false
+item	105	1	2	false
+item	67	1	2	false
+item	170	1	2	false
+item	619	1	1	false
+item	42	1	1	false
+item	136	1	1	false
+item	151	1	1	false
+item	263	1	1	false
+nothing	2
+table	36	false	128		Moss Giant (104, 594)
+sub	0	5
+sub	2	4
+item	10	82	35	false
+item	10	37	19	false
+item	10	15	10	false
+item	10	119	10	false
+item	171	1	6	false
+item	432	1	5	false
+item	42	2	4	false
+item	34	18	3	false
+item	41	5	3	false
+item	33	12	3	false
+item	40	4	3	false
+item	46	2	2	false
+item	198	1	2	false
+item	68	1	2	false
+item	105	1	2	false
+item	10	300	2	false
+item	129	1	1	false
+item	38	2	1	false
+item	619	1	1	false
+item	10	5	2	false
+item	179	1	1	false
+item	186	1	1	false
+item	155	1	1	false
+nothing	0
+table	37	false	128		Imp (114)
+item	29	1	10	false
+item	190	1	8	false
+item	207	1	8	false
+item	168	1	8	false
+item	185	1	8	false
+item	181	1	6	false
+item	19	1	5	false
+item	133	1	5	false
+item	231	1	5	false
+item	232	1	5	false
+item	233	1	5	false
+item	234	1	5	false
+item	166	1	5	false
+item	139	1	4	false
+item	134	1	4	false
+item	21	1	4	false
+item	55	1	4	false
+item	149	1	4	false
+item	144	1	4	false
+item	137	1	2	false
+item	18	1	2	false
+item	136	1	2	false
+item	192	1	2	false
+item	201	1	2	false
+item	140	1	2	false
+item	135	1	2	false
+item	50	1	2	false
+item	141	1	2	false
+item	138	1	1	false
+item	132	1	1	false
+item	58	1	1	false
+nothing	0
+table	38	false	128		Ice Giant (135)
+sub	2	4
+item	10	117	40	false
+item	10	53	12	false
+item	10	196	10	false
+item	10	8	7	false
+item	10	22	6	false
+item	77	1	5	false
+item	88	1	4	false
+item	433	1	4	false
+item	67	1	4	false
+item	40	4	4	false
+item	36	25	3	false
+item	35	16	3	false
+item	142	1	3	false
+item	42	2	2	false
+item	10	400	2	false
+item	215	1	1	false
+item	96	1	1	false
+item	126	1	1	false
+item	249	1	1	false
+item	153	1	1	false
+item	46	3	1	false
+item	619	1	1	false
+item	38	2	1	false
+item	32	8	1	false
+nothing	6
+table	39	false	128		Pirate Level 27 (137) Pirate Level 30 (264)
+sub	2	1
+item	10	4	28	false
+item	609	1	12	false
+item	10	25	10	false
+item	82	1	10	false
+item	10	12	7	false
+item	10	7	6	false
+item	28	1	6	false
+item	41	1	5	false
+item	40	1	5	false
+item	10	35	4	false
+item	11	12	3	false
+item	11	9	2	false
+item	33	7	2	false
+item	34	3	2	false
+item	31	3	2	false
+item	8	1	1	false
+item	10	55	1	false
+item	192	1	1	false
+item	170	1	1	false
+item	42	1	1	false
+nothing	18
+table	40	false	0		Monk of Zamorak Level 29 (139)
+item	95	1	0	false
+table	41	false	128		Ice Warrior (158) Ice Queen (254)
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+table	42	false	0		Rat (Maze)
+item	503	1	0	false
+item	390	1	0	false
+table	43	false	0		Ghost (Maze) (178)
+item	391	1	0	false
+table	44	false	128		Skeleton (Maze) (179)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	392	1	0	false
+table	45	false	128		Zombie (Maze) (180)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	393	1	0	false
+table	46	false	128		Lesser Demon (Maze) (181)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	5	false
+item	31	40	4	false
+item	38	5	4	false
+item	41	15	5	false
+item	42	10	3	false
+item	10	10	7	false
+item	10	40	19	false
+item	10	120	30	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	18
+item	395	1	0	false
+table	47	false	128		Melzar the Mad (182)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+item	394	1	0	false
+table	48	false	128		Greater Demon (184)
+sub	4	1
+sub	6	4
+item	10	196	35	false
+sub	2	5
+item	10	44	29	false
+item	10	220	10	false
+item	31	50	8	false
+item	10	11	7	false
+item	78	1	4	false
+item	88	1	3	false
+item	90	1	3	false
+item	41	10	3	false
+item	38	3	3	false
+item	367	2	3	false
+item	172	1	2	false
+item	130	1	1	false
+item	112	1	1	false
+item	123	1	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	43	10	1	false
+nothing	2
+table	49	false	0		Bear Level 26 (188)
+item	502	1	0	false
+item	146	1	0	false
+table	50	false	128		Chaos Dwarf (190)
+sub	2	4
+item	10	92	40	false
+item	10	47	18	false
+item	10	25	11	false
+item	10	150	10	false
+item	414	1	7	false
+item	173	1	6	false
+item	42	2	4	false
+item	40	6	3	false
+item	41	7	3	false
+item	35	25	3	false
+item	33	16	3	false
+item	109	1	2	false
+item	46	2	2	false
+item	10	350	2	false
+item	10	15	2	false
+item	32	7	1	false
+item	38	2	1	false
+item	126	1	1	false
+item	73	1	1	false
+item	319	1	1	false
+item	320	1	1	false
+item	155	1	1	false
+nothing	1
+table	51	false	128		Dark Warrior (199)
+sub	0	3
+item	10	1	31	false
+item	10	2	20	false
+item	10	6	20	false
+item	10	13	7	false
+item	10	20	6	false
+item	10	30	2	false
+item	11	8	4	false
+item	35	1	3	false
+item	104	1	3	false
+item	40	2	2	false
+item	32	2	2	false
+item	430	1	1	false
+item	0	1	1	false
+item	470	1	1	false
+item	41	1	1	false
+item	34	1	1	false
+item	151	1	1	false
+item	355	1	1	false
+nothing	18
+table	52	false	128		Druid (200)
+sub	0	29
+item	10	2	10	false
+item	465	1	10	false
+item	28	1	6	false
+item	607	1	6	false
+item	608	1	5	false
+item	34	18	4	false
+item	10	4	4	false
+item	10	15	3	false
+item	220	1	3	false
+item	188	1	2	false
+item	34	6	2	false
+item	31	6	2	false
+item	41	2	2	false
+item	32	6	2	false
+item	42	1	1	false
+item	566	1	1	false
+nothing	36
+table	53	false	128		Red Dragon (201)
+sub	0	2
+sub	2	5
+sub	4	2
+sub	6	8
+item	10	196	23	false
+item	10	66	29	false
+item	10	330	10	false
+item	31	50	6	false
+item	42	15	5	false
+item	619	1	4	false
+item	79	1	4	false
+item	38	3	3	false
+item	203	1	3	false
+item	91	1	3	false
+item	10	16	3	false
+item	332	1	2	false
+item	332	2	1	false
+item	174	1	3	false
+item	75	1	1	false
+item	120	1	1	false
+item	10	690	1	false
+item	130	1	1	false
+nothing	8
+table	54	false	128		Blue Dragon (202)
+sub	4	2
+sub	6	8
+item	10	44	18	false
+sub	0	15
+sub	2	5
+item	10	132	25	false
+item	10	200	10	false
+item	32	50	8	false
+item	40	10	5	false
+item	10	11	5	false
+item	121	1	4	false
+item	203	1	3	false
+item	90	1	3	false
+item	42	15	3	false
+item	154	1	3	false
+item	555	2	1	false
+item	555	1	2	false
+item	1090	1	2	false
+item	396	1	1	false
+item	130	1	1	false
+item	111	1	1	false
+item	31	25	1	false
+item	10	440	1	false
+nothing	1
+table	55	false	128		Zombie (Entrana) (214)
+sub	0	4
+item	87	1	50	false
+item	380	5	46	false
+item	104	1	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	56	false	128		Bandit (Aggressive) (232) Bandit (Not Aggressive) (234)
+sub	0	37
+sub	2	3
+item	10	35	26	false
+item	10	12	13	false
+item	10	53	10	false
+item	10	1	7	false
+item	155	1	6	false
+item	83	1	4	false
+item	32	6	3	false
+item	41	4	3	false
+item	33	7	2	false
+item	38	1	2	false
+item	42	2	2	false
+item	125	1	2	false
+item	10	80	2	false
+item	88	1	1	false
+item	188	1	1	false
+item	619	1	1	false
+item	35	1	1	false
+item	40	1	1	false
+nothing	1
+table	57	false	128		Donny the Lad (236) Black Heather (237) Speedy Keith (238)
+sub	0	15
+sub	2	2
+item	10	48	30	false
+item	10	15	18	false
+item	10	8	11	false
+item	10	70	10	false
+item	383	3	9	false
+item	10	5	5	false
+item	40	3	4	false
+item	42	1	4	false
+item	32	20	3	false
+item	36	8	3	false
+item	41	2	3	false
+item	10	150	2	false
+item	535	1	2	false
+item	383	2	1	false
+item	383	1	1	false
+item	35	3	1	false
+item	72	1	1	false
+item	109	1	1	false
+nothing	2
+table	58	false	0		Grey Wolf (243)
+item	541	1	0	false
+table	59	false	128		Thug (251)
+sub	0	24
+sub	2	1
+item	10	8	23	false
+item	40	1	13	false
+item	10	15	12	false
+item	5	1	4	false
+item	41	1	4	false
+item	151	1	4	false
+item	155	1	2	false
+item	170	1	2	false
+item	89	1	2	false
+item	10	30	2	false
+item	88	1	1	false
+item	46	1	1	false
+item	38	1	1	false
+item	42	5	1	false
+nothing	31
+table	60	false	0		Firebird (252)
+item	557	1	0	false
+table	61	false	128		
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+item	556	1	0	false
+table	62	false	128		
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+item	595	1	0	false
+table	63	false	128		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+sub	64	11
+nothing	37
+table	64	false	0		Chaos Druid Double Drop (270)
+sub	0	0
+sub	65	0
+table	65	false	80		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+table	66	false	128		Black Demon (290)
+sub	4	3
+sub	6	6
+item	10	196	15	false
+sub	3	1
+item	10	132	40	false
+item	10	30	7	false
+item	10	44	6	false
+item	10	220	6	false
+item	33	50	8	false
+item	41	10	7	false
+item	619	5	4	false
+item	424	1	4	false
+item	90	1	3	false
+item	373	2	3	false
+item	428	1	2	false
+item	174	1	2	false
+item	400	1	1	false
+item	130	1	1	false
+item	399	1	1	false
+item	42	15	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	480	1	1	false
+nothing	4
+table	67	false	128		Black Dragon (291)
+sub	4	10
+sub	5	5
+sub	6	10
+item	10	196	15	false
+sub	3	2
+item	10	66	20	false
+item	10	330	10	false
+item	31	50	8	false
+item	10	16	6	false
+item	38	3	3	false
+item	42	20	5	false
+item	79	1	4	false
+item	203	1	3	false
+item	619	10	3	false
+item	91	1	3	false
+item	332	2	1	false
+item	332	1	2	false
+item	174	2	1	false
+item	174	1	2	false
+item	130	1	1	false
+item	120	1	1	false
+item	75	1	1	false
+item	33	50	1	false
+item	10	690	1	false
+nothing	10
+table	68	false	0		Animated Axe (295)
+item	89	1	0	false
+table	69	false	0		Black Unicorn (296)
+item	466	1	0	false
+table	70	false	128		Otherworldly Being (298)
+sub	2	3
+item	10	2	0	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	4	false
+item	286	1	2	false
+item	96	1	1	false
+nothing	98
+table	71	false	128		Paladin (323)
+sub	0	8
+sub	2	2
+item	10	48	40	false
+item	10	15	19	false
+item	10	2	16	false
+item	32	20	13	false
+item	173	1	1	false
+item	10	8	10	false
+sub	72	1
+sub	73	9
+item	67	1	2	false
+item	10	120	2	false
+item	109	1	1	false
+item	72	1	1	false
+item	619	1	1	false
+nothing	2
+table	72	false	0		Paladin Steel Bar (323)
+item	171	1	0	false
+item	173	1	0	false
+table	73	false	0		Paladin Iron Bar (323)
+item	170	1	0	false
+item	171	1	0	false
+item	173	1	0	false
+table	74	false	128		Fire Giant (344)
+sub	0	19
+sub	2	3
+sub	3	1
+item	10	60	40	false
+item	31	50	8	false
+item	41	3	7	false
+item	10	15	7	false
+item	619	3	4	false
+item	88	1	3	false
+item	31	100	2	false
+item	126	1	2	false
+item	171	1	2	false
+item	373	2	2	false
+item	373	1	2	false
+item	615	1	1	false
+item	398	1	1	false
+item	31	25	1	false
+item	42	1	1	false
+item	10	50	1	false
+item	223	1	1	false
+item	224	1	1	false
+nothing	19
+table	75	false	128		Necromancer (358)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	197	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	703	1	4	false
+item	10	29	3	false
+item	702	1	3	false
+item	31	7	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	619	1	2	false
+item	42	2	1	false
+item	46	1	1	false
+nothing	14
+table	76	false	128		Tribesman (421)
+sub	0	11
+sub	2	2
+item	10	15	25	false
+item	469	1	23	false
+item	10	28	12	false
+item	220	1	12	false
+item	40	2	8	false
+item	10	62	5	false
+item	152	1	5	false
+item	10	42	3	false
+item	827	2	4	false
+item	827	1	3	false
+item	570	1	3	false
+item	1090	1	3	false
+item	1088	1	2	false
+item	574	5	2	false
+item	592	4	2	false
+item	569	1	1	false
+nothing	2
+table	77	false	0		First plague sheep (430)
+item	758	1	0	false
+table	78	false	0		Second plague sheep (431)
+item	762	1	0	false
+table	79	false	0		Third plague sheep (432)
+item	763	1	0	false
+table	80	false	0		Fourth plague sheep (433)
+item	764	1	0	false
+table	81	false	137		King Black Dragon (477)
+sub	4	20
+sub	5	10
+sub	6	15
+item	795	1	1	false
+item	91	1	1	false
+item	638	690	10	false
+item	31	70	11	false
+item	33	70	20	false
+item	619	10	19	false
+item	38	5	3	false
+item	546	4	4	false
+item	793	1	1	false
+item	517	20	2	false
+item	711	20	10	false
+item	174	1	3	false
+item	316	1	7	false
+table	82	false	128		Jogre (523)
+sub	0	14
+sub	83	3
+sub	84	2
+sub	2	1
+item	827	1	30	false
+item	10	22	26	false
+item	249	2	10	false
+item	748	2	8	false
+item	249	1	5	false
+item	13	1	5	false
+item	1088	1	4	false
+item	40	3	2	false
+item	40	7	2	false
+item	40	1	1	false
+nothing	15
+table	83	false	0		Jogre One Bone (523)
+item	413	1	0	false
+item	20	1	0	false
+table	84	false	0		Jogre Two Bones (523)
+item	413	2	0	false
+item	20	2	0	false
+table	85	false	128		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+sub	86	10
+nothing	37
+table	86	false	0		Chaos Druid Warrior Double Drop (555)
+sub	0	0
+sub	87	0
+table	87	false	81		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+table	88	false	128		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+sub	89	5
+nothing	37
+table	89	false	0		Salarin the Twisted Double Drop (567)
+sub	0	0
+sub	90	0
+table	90	false	86		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+table	91	false	128		Earth Warrior (584)
+sub	0	14
+sub	2	2
+item	1089	1	3	false
+item	103	1	2	false
+item	10	12	36	false
+item	34	8	13	false
+item	40	2	9	false
+item	41	2	7	false
+item	42	1	6	false
+item	38	1	4	false
+item	34	40	3	false
+item	619	1	1	false
+nothing	28
+table	92	false	0		Ugthanki (653)
+item	1101	1	0	false
+table	93	false	128		Goblin Level 19 (660)
+sub	0	2
+item	10	1	34	false
+item	10	3	13	false
+item	827	1	9	false
+item	10	5	8	false
+item	10	16	7	false
+item	87	1	3	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+item	10	24	3	false
+item	82	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+nothing	34
+table	94	false	0		Oomlie Bird (777)
+item	1268	1	0	false
+table	95	false	128		Shadow Warrior (787)
+sub	0	18
+sub	2	8
+item	10	8	47	false
+item	46	2	9	false
+item	619	1	6	false
+item	33	30	4	false
+item	38	1	4	false
+item	173	1	4	false
+item	572	1	1	false
+item	1091	1	1	false
+item	565	1	1	false
+item	1081	1	1	false
+item	425	1	1	false
+item	216	1	1	false
+nothing	22
+npc	0	7
+npc	3	8
+npc	4	9
+npc	6	10
+npc	8	11
+npc	11	12
+npc	19	13
+npc	21	14
+npc	22	15
+npc	25	16
+npc	40	17
+npc	41	18
+npc	45	19
+npc	46	20
+npc	47	13
+npc	49	21
+npc	52	22
+npc	57	23
+npc	60	24
+npc	61	25
+npc	62	26
+npc	63	12
+npc	64	12
+npc	65	27
+npc	66	28
+npc	67	29
+npc	68	30
+npc	72	12
+npc	76	31
+npc	78	31
+npc	81	32
+npc	86	12
+npc	89	33
+npc	94	34
+npc	100	27
+npc	102	35
+npc	104	36
+npc	114	37
+npc	135	38
+npc	137	39
+npc	139	40
+npc	153	9
+npc	154	9
+npc	158	41
+npc	159	12
+npc	177	42
+npc	178	43
+npc	179	44
+npc	180	45
+npc	181	46
+npc	182	47
+npc	184	48
+npc	188	49
+npc	189	28
+npc	190	50
+npc	195	19
+npc	199	51
+npc	200	52
+npc	201	53
+npc	202	54
+npc	214	55
+npc	232	56
+npc	234	56
+npc	236	57
+npc	237	57
+npc	238	57
+npc	243	58
+npc	251	59
+npc	252	60
+npc	254	61
+npc	264	39
+npc	265	62
+npc	266	28
+npc	270	63
+npc	277	28
+npc	290	66
+npc	291	67
+npc	295	68
+npc	296	69
+npc	298	70
+npc	311	29
+npc	318	12
+npc	319	12
+npc	320	12
+npc	321	27
+npc	323	71
+npc	342	12
+npc	344	74
+npc	351	12
+npc	352	12
+npc	356	34
+npc	358	75
+npc	359	18
+npc	367	13
+npc	420	27
+npc	421	76
+npc	430	77
+npc	431	78
+npc	432	79
+npc	433	80
+npc	477	81
+npc	498	17
+npc	516	18
+npc	523	82
+npc	555	85
+npc	567	88
+npc	584	91
+npc	594	36
+npc	632	71
+npc	633	71
+npc	653	92
+npc	660	93
+npc	694	34
+npc	699	34
+npc	710	27
+npc	777	94
+npc	787	95
+boneless	15,23,34,43,53,70,74,80,96,99,114,136,178,206,216,244,245,246,263,271,292,295,343,384,386,430,431,432,433,473,521,589,613,614,615,631,664,665,666,713,757,758,759,760,786
+batBoned	43
+bigBoned	61,104,135,203,312,344,523,525,531,594,651,673,675,676,677,680,681,682,683,684,686,687,688,689,691,697,704,706
+dragons	196,201,202,291,477
+ashes	22,35,181,184,288,290,315,568,645,646,647,769
+shared	herb	0
+shared	megaRare	1
+shared	rare	2
+shared	ultraRare	3
+shared	rune	4
+shared	dragon	5
+shared	arrowsRunes	6
+shared	kbdCustom	-1
+end
+variant	true	true
+table	0	false	125		Herb Drop Table
+item	165	1	32	false
+item	435	1	24	false
+item	436	1	18	false
+item	437	1	14	false
+item	438	1	11	false
+item	439	1	8	false
+item	440	1	6	false
+item	441	1	5	false
+item	442	1	4	false
+item	443	1	3	false
+table	1	false	128		Mega Rare Drop Table
+item	1092	1	1	false
+item	1277	1	3	false
+nothing	124
+table	2	true	128		Rare Drop Table
+sub	1	1
+item	160	1	32	false
+item	159	1	16	false
+item	158	1	8	false
+item	157	1	2	false
+item	526	1	1	false
+item	527	1	1	false
+nothing	67
+table	3	true	128		Ultra Rare Drop Table
+item	404	1	1	false
+item	403	1	2	false
+item	523	1	2	false
+item	795	1	1	false
+item	526	1	19	false
+item	527	1	20	false
+sub	1	15
+sub	2	20
+item	405	1	3	false
+item	408	1	2	false
+item	81	1	3	false
+item	93	1	2	false
+item	42	30	3	false
+item	38	30	2	false
+item	11	300	2	false
+item	520	20	2	false
+item	518	20	2	false
+item	40	45	2	false
+item	10	3000	25	false
+nothing	0
+table	4	false	128		Rune Drop Table
+item	75	1	20	false
+item	405	1	20	false
+item	93	1	13	false
+item	403	1	13	false
+item	404	1	10	false
+item	112	1	10	false
+item	81	1	8	false
+item	401	1	6	false
+item	402	1	6	false
+item	406	1	6	false
+nothing	16
+table	5	false	128		Dragon Drop Table
+item	593	1	8	false
+item	594	1	17	false
+item	1278	1	8	false
+nothing	95
+table	6	false	128		Arrows & Runes Drop Table
+item	41	10	18	false
+item	41	30	6	false
+item	619	10	8	false
+item	619	25	4	false
+item	42	20	5	false
+item	42	35	4	false
+item	40	5	6	false
+item	40	15	2	false
+item	642	50	20	false
+item	642	100	8	false
+item	644	40	16	false
+item	644	80	6	false
+item	646	30	10	false
+item	646	60	5	false
+nothing	10
+table	7	true	3346	kbdrdt	KBD Rare Drop Table
+item	1346	1	25	false
+item	1347	1	2048	false
+nothing	1273
+accessor	477	1673	51200
+table	8	false	0		Unicorn (0)
+item	466	1	0	false
+table	9	false	128		Chicken (3)
+item	133	1	0	false
+item	381	3	76	false
+item	381	10	20	false
+nothing	32
+table	10	false	128		Goblin Level 13 (4, 153, 154)
+item	82	1	1	false
+item	87	1	3	false
+item	827	1	9	false
+item	41	1	1	false
+item	40	1	1	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+sub	0	2
+item	10	24	3	false
+item	10	16	7	false
+item	10	5	8	false
+item	10	3	13	false
+item	10	1	34	false
+item	202	1	1	false
+item	183	1	1	false
+item	143	1	1	false
+item	273	1	10	false
+nothing	21
+table	11	false	0		Cow (6)
+item	147	1	0	false
+item	504	1	0	false
+table	12	false	0		Bear Level 24 (8)
+item	502	1	0	false
+item	146	1	0	false
+table	13	false	128		Man (11, 72, 318) Farmer (63, 319) Warrior (86, 159, 320) Thief (64, 351, 352) Rogue (342)
+sub	0	23
+item	10	3	38	false
+item	10	5	9	false
+item	380	1	5	false
+item	10	15	4	false
+item	11	7	3	false
+item	34	3	2	false
+item	31	4	2	false
+item	35	6	2	false
+item	150	1	2	false
+item	104	1	2	false
+item	18	1	1	false
+item	28	1	1	false
+item	41	1	1	false
+item	10	25	1	false
+nothing	32
+table	14	false	0		Rat Level 8 (19, 47, 177, 367)
+item	503	1	0	false
+table	15	false	128		Mugger (21)
+item	34	3	2	false
+item	32	4	2	false
+item	35	6	3	false
+sub	0	13
+item	10	5	12	false
+item	10	10	3	false
+item	10	25	1	false
+item	237	1	40	false
+item	380	1	6	false
+item	150	1	2	false
+item	18	1	1	false
+item	104	1	2	false
+item	13	1	1	false
+nothing	40
+table	16	false	128		Lesser Demon (22)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	5	false
+item	31	40	4	false
+item	38	5	4	false
+item	41	15	5	false
+item	42	10	3	false
+item	10	10	7	false
+item	10	40	19	false
+item	10	120	30	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	18
+table	17	false	0		Jonny the Beard (25)
+item	49	1	0	false
+table	18	false	128		Skeleton Level 21 (40, 498)
+sub	0	21
+item	10	2	28	false
+item	10	6	21	false
+item	10	1	8	false
+item	10	13	7	false
+item	10	20	4	false
+item	11	8	4	false
+item	10	30	3	false
+item	104	1	3	false
+item	35	1	3	false
+item	40	2	2	false
+item	34	1	2	false
+item	32	2	2	false
+item	41	1	1	false
+item	113	1	1	false
+item	16	1	1	false
+item	0	1	1	false
+item	21	1	1	false
+nothing	15
+table	19	false	128		Zombie Level 24 (41, 359, 516)
+item	10	18	21	false
+item	10	10	10	false
+item	10	26	8	false
+item	10	35	6	false
+item	0	1	3	false
+item	33	2	3	false
+item	28	1	2	false
+item	60	1	2	false
+item	36	2	2	false
+item	166	1	2	false
+item	128	1	1	false
+item	46	1	1	false
+item	202	1	1	false
+item	270	1	1	false
+item	31	5	1	false
+nothing	64
+table	20	false	128		Skeleton Level 31 (45, 179, 195)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	21	false	128		Skeleton Level 25 (46)
+sub	0	21
+sub	2	1
+item	10	2	18	false
+item	10	12	15	false
+item	11	2	7	false
+item	10	4	7	false
+item	28	1	6	false
+item	11	5	4	false
+item	66	1	4	false
+item	10	16	4	false
+item	10	25	4	false
+item	10	33	4	false
+item	33	8	2	false
+item	41	2	2	false
+item	34	2	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	40	2	1	false
+item	10	48	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	20
+table	22	false	0		Bear (49)
+item	502	1	0	false
+item	146	1	0	false
+table	23	false	128		Zombie Level 19 (52)
+sub	0	25
+item	380	5	46	false
+item	10	10	11	false
+item	36	4	5	false
+item	35	3	5	false
+item	10	4	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	104	1	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	10	13	2	false
+item	150	1	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	24	false	128		Darkwizard Level 13 (57)
+item	10	1	24	false
+item	216	1	10	false
+item	10	2	9	false
+item	100	1	8	false
+item	40	1	8	false
+item	41	1	8	false
+item	10	18	7	false
+item	199	1	6	false
+item	31	3	3	false
+item	32	3	3	false
+item	33	3	3	false
+item	34	3	3	false
+item	35	3	3	false
+item	36	3	3	false
+item	31	8	2	false
+item	32	8	2	false
+item	33	8	2	false
+item	34	8	2	false
+item	35	8	2	false
+item	36	8	2	false
+item	42	1	1	false
+item	619	1	1	false
+item	10	30	1	false
+nothing	15
+table	25	false	128		Darkwizard Level 25 (60)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+table	26	false	128		Giant (61)
+sub	0	7
+sub	2	3
+item	10	38	26	false
+item	220	1	11	false
+item	10	52	10	false
+item	10	15	8	false
+item	10	8	6	false
+item	10	3	6	false
+item	193	1	6	false
+item	6	1	5	false
+item	28	1	4	false
+item	2	1	3	false
+item	31	10	3	false
+item	32	5	3	false
+item	42	1	3	false
+item	94	1	2	false
+item	72	1	2	false
+item	10	88	2	false
+item	46	1	2	false
+item	40	4	2	false
+item	35	2	2	false
+item	41	1	1	false
+item	38	1	1	false
+nothing	10
+table	27	false	128		Goblin Level 7 (62)
+item	10	5	28	false
+item	827	1	12	false
+item	32	4	6	false
+item	36	7	5	false
+item	273	1	5	false
+item	124	1	3	false
+item	190	8	3	false
+item	34	3	3	false
+item	10	9	3	false
+item	10	15	3	false
+item	10	20	2	false
+item	193	1	2	false
+item	189	1	1	false
+item	186	1	1	false
+item	192	1	1	false
+nothing	50
+table	28	false	128		Guard (65, 321, 420, 710) Fortress Guard (100)
+item	10	1	38	false
+item	10	4	16	false
+item	10	7	10	false
+item	10	12	9	false
+item	28	1	6	false
+item	104	1	4	false
+item	10	17	4	false
+item	10	25	4	false
+item	11	1	3	false
+item	10	30	2	false
+item	33	4	2	false
+item	11	2	2	false
+item	34	1	2	false
+item	31	1	2	false
+item	70	1	1	false
+item	619	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+item	29	1	1	false
+item	151	1	1	false
+nothing	18
+table	29	false	128		Black Knight (66, 189) Jailer (265) Lord Darquarius (266) Renegade Knight (277)
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+table	30	false	128		Hobgoblin Level 32 (67) Hobgoblin Level 48 (311)
+sub	0	7
+sub	2	2
+item	10	15	36	false
+item	220	1	22	false
+item	10	5	12	false
+item	10	28	10	false
+item	10	62	4	false
+item	10	42	3	false
+item	827	1	3	false
+item	1	1	3	false
+item	63	1	3	false
+item	42	1	3	false
+item	1088	1	2	false
+item	1089	1	2	false
+item	36	4	2	false
+item	41	2	2	false
+item	31	5	2	false
+item	40	3	2	false
+item	32	1	2	false
+item	273	1	2	false
+item	60	1	1	false
+item	72	1	1	false
+item	46	1	1	false
+nothing	1
+table	31	false	128		Zombie Level 32 (68)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+table	32	false	128		Barbarian (76) Gunthor the Brave (78)
+sub	2	1
+item	10	5	42	false
+item	10	8	9	false
+item	87	1	6	false
+item	10	17	5	false
+item	100	1	4	false
+item	41	1	4	false
+item	10	27	3	false
+item	34	1	3	false
+item	11	15	3	false
+item	42	1	1	false
+item	31	3	2	false
+item	35	3	2	false
+item	0	1	1	false
+item	132	1	1	false
+item	146	1	1	false
+item	293	1	1	false
+item	202	1	1	false
+item	201	1	1	false
+item	193	1	1	false
+nothing	36
+table	33	false	0		Wizard (81)
+item	184	1	0	false
+item	185	1	0	false
+table	34	false	0		Highwayman (89)
+item	209	1	0	false
+table	35	false	128		Dwarf (94, 356, 694. 699)
+sub	2	1
+item	10	4	23	false
+item	156	1	13	false
+item	10	10	12	false
+item	168	1	10	false
+item	169	1	7	false
+item	104	1	4	false
+item	41	1	4	false
+item	40	1	4	false
+item	151	1	4	false
+item	150	1	3	false
+item	170	1	3	false
+item	202	1	3	false
+item	155	1	2	false
+item	205	1	2	false
+item	10	30	2	false
+item	89	1	1	false
+nothing	30
+table	36	false	128		White Knight (102)
+sub	0	5
+sub	2	1
+item	10	48	37	false
+item	10	15	18	false
+item	10	70	9	false
+item	170	3	8	false
+item	10	8	7	false
+item	10	2	5	false
+item	41	2	5	false
+item	40	3	4	false
+item	10	120	3	false
+item	36	8	3	false
+item	35	3	2	false
+item	32	20	3	false
+item	188	1	3	false
+item	71	1	2	false
+item	105	1	2	false
+item	67	1	2	false
+item	170	1	2	false
+item	619	1	1	false
+item	42	1	1	false
+item	136	1	1	false
+item	151	1	1	false
+item	263	1	1	false
+nothing	2
+table	37	false	128		Moss Giant (104, 594)
+sub	0	5
+sub	2	4
+item	10	82	35	false
+item	10	37	19	false
+item	10	15	10	false
+item	10	119	10	false
+item	171	1	6	false
+item	432	1	5	false
+item	42	2	4	false
+item	34	18	3	false
+item	41	5	3	false
+item	33	12	3	false
+item	40	4	3	false
+item	46	2	2	false
+item	198	1	2	false
+item	68	1	2	false
+item	105	1	2	false
+item	10	300	2	false
+item	129	1	1	false
+item	38	2	1	false
+item	619	1	1	false
+item	10	5	2	false
+item	179	1	1	false
+item	186	1	1	false
+item	155	1	1	false
+nothing	0
+table	38	false	128		Imp (114)
+item	29	1	10	false
+item	190	1	8	false
+item	207	1	8	false
+item	168	1	8	false
+item	185	1	8	false
+item	181	1	6	false
+item	19	1	5	false
+item	133	1	5	false
+item	231	1	5	false
+item	232	1	5	false
+item	233	1	5	false
+item	234	1	5	false
+item	166	1	5	false
+item	139	1	4	false
+item	134	1	4	false
+item	21	1	4	false
+item	55	1	4	false
+item	149	1	4	false
+item	144	1	4	false
+item	137	1	2	false
+item	18	1	2	false
+item	136	1	2	false
+item	192	1	2	false
+item	201	1	2	false
+item	140	1	2	false
+item	135	1	2	false
+item	50	1	2	false
+item	141	1	2	false
+item	138	1	1	false
+item	132	1	1	false
+item	58	1	1	false
+nothing	0
+table	39	false	128		Ice Giant (135)
+sub	2	4
+item	10	117	40	false
+item	10	53	12	false
+item	10	196	10	false
+item	10	8	7	false
+item	10	22	6	false
+item	77	1	5	false
+item	88	1	4	false
+item	433	1	4	false
+item	67	1	4	false
+item	40	4	4	false
+item	36	25	3	false
+item	35	16	3	false
+item	142	1	3	false
+item	42	2	2	false
+item	10	400	2	false
+item	215	1	1	false
+item	96	1	1	false
+item	126	1	1	false
+item	249	1	1	false
+item	153	1	1	false
+item	46	3	1	false
+item	619	1	1	false
+item	38	2	1	false
+item	32	8	1	false
+nothing	6
+table	40	false	128		Pirate Level 27 (137) Pirate Level 30 (264)
+sub	2	1
+item	10	4	28	false
+item	609	1	12	false
+item	10	25	10	false
+item	82	1	10	false
+item	10	12	7	false
+item	10	7	6	false
+item	28	1	6	false
+item	41	1	5	false
+item	40	1	5	false
+item	10	35	4	false
+item	11	12	3	false
+item	11	9	2	false
+item	33	7	2	false
+item	34	3	2	false
+item	31	3	2	false
+item	8	1	1	false
+item	10	55	1	false
+item	192	1	1	false
+item	170	1	1	false
+item	42	1	1	false
+nothing	18
+table	41	false	0		Monk of Zamorak Level 29 (139)
+item	95	1	0	false
+table	42	false	128		Ice Warrior (158) Ice Queen (254)
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+table	43	false	0		Rat (Maze)
+item	503	1	0	false
+item	390	1	0	false
+table	44	false	0		Ghost (Maze) (178)
+item	391	1	0	false
+table	45	false	128		Skeleton (Maze) (179)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	12	1	2	false
+item	42	1	2	false
+item	10	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	392	1	0	false
+table	46	false	128		Zombie (Maze) (180)
+sub	0	20
+sub	2	1
+item	10	5	25	false
+item	10	10	24	false
+item	10	25	8	false
+item	5	1	6	false
+item	169	1	5	false
+item	1	1	4	false
+item	10	45	4	false
+item	10	65	3	false
+item	32	6	3	false
+item	33	10	3	false
+item	41	3	3	false
+item	10	1	2	false
+item	42	1	2	false
+item	12	1	2	false
+item	83	1	1	false
+item	113	1	1	false
+item	46	1	1	false
+nothing	10
+item	393	1	0	false
+table	47	false	128		Lesser Demon (Maze) (181)
+item	115	1	1	false
+item	126	1	1	false
+item	399	1	1	false
+item	84	1	3	false
+item	88	1	4	false
+item	109	1	4	false
+item	31	20	5	false
+item	31	40	4	false
+item	38	5	4	false
+item	41	15	5	false
+item	42	10	3	false
+item	10	10	7	false
+item	10	40	19	false
+item	10	120	30	false
+item	10	200	10	false
+item	152	1	2	false
+item	142	2	3	false
+sub	2	4
+nothing	18
+item	395	1	0	false
+table	48	false	128		Melzar the Mad (182)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	199	1	4	false
+item	216	1	3	false
+item	31	7	3	false
+item	10	29	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	619	1	2	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	42	2	1	false
+item	46	1	1	false
+item	10	30	1	false
+nothing	21
+item	394	1	0	false
+table	49	false	128		Greater Demon (184)
+sub	4	1
+sub	6	4
+item	10	196	35	false
+sub	2	5
+item	10	44	29	false
+item	10	220	10	false
+item	31	50	8	false
+item	10	11	7	false
+item	78	1	4	false
+item	88	1	3	false
+item	90	1	3	false
+item	41	10	3	false
+item	38	3	3	false
+item	367	2	3	false
+item	172	1	2	false
+item	130	1	1	false
+item	112	1	1	false
+item	123	1	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	43	10	1	false
+nothing	2
+table	50	false	0		Bear Level 26 (188)
+item	502	1	0	false
+item	146	1	0	false
+table	51	false	128		Chaos Dwarf (190)
+sub	2	4
+item	10	92	40	false
+item	10	47	18	false
+item	10	25	11	false
+item	10	150	10	false
+item	414	1	7	false
+item	173	1	6	false
+item	42	2	4	false
+item	40	6	3	false
+item	41	7	3	false
+item	35	25	3	false
+item	33	16	3	false
+item	109	1	2	false
+item	46	2	2	false
+item	10	350	2	false
+item	10	15	2	false
+item	32	7	1	false
+item	38	2	1	false
+item	126	1	1	false
+item	73	1	1	false
+item	319	1	1	false
+item	320	1	1	false
+item	155	1	1	false
+nothing	1
+table	52	false	128		Dark Warrior (199)
+sub	0	3
+item	10	1	31	false
+item	10	2	20	false
+item	10	6	20	false
+item	10	13	7	false
+item	10	20	6	false
+item	10	30	2	false
+item	11	8	4	false
+item	35	1	3	false
+item	104	1	3	false
+item	40	2	2	false
+item	32	2	2	false
+item	430	1	1	false
+item	0	1	1	false
+item	470	1	1	false
+item	41	1	1	false
+item	34	1	1	false
+item	151	1	1	false
+item	355	1	1	false
+nothing	18
+table	53	false	128		Druid (200)
+sub	0	29
+item	10	2	10	false
+item	465	1	10	false
+item	28	1	6	false
+item	607	1	6	false
+item	608	1	5	false
+item	34	18	4	false
+item	10	4	4	false
+item	10	15	3	false
+item	220	1	3	false
+item	188	1	2	false
+item	34	6	2	false
+item	31	6	2	false
+item	41	2	2	false
+item	32	6	2	false
+item	42	1	1	false
+item	566	1	1	false
+nothing	36
+table	54	false	128		Red Dragon (201)
+sub	0	2
+sub	2	5
+sub	4	2
+sub	6	8
+item	10	196	23	false
+item	10	66	29	false
+item	10	330	10	false
+item	31	50	6	false
+item	42	15	5	false
+item	619	1	4	false
+item	79	1	4	false
+item	38	3	3	false
+item	203	1	3	false
+item	91	1	3	false
+item	10	16	3	false
+item	332	1	2	false
+item	332	2	1	false
+item	174	1	3	false
+item	75	1	1	false
+item	120	1	1	false
+item	10	690	1	false
+item	130	1	1	false
+nothing	8
+table	55	false	128		Blue Dragon (202)
+sub	4	2
+sub	6	8
+item	10	44	18	false
+sub	0	15
+sub	2	5
+item	10	132	25	false
+item	10	200	10	false
+item	32	50	8	false
+item	40	10	5	false
+item	10	11	5	false
+item	121	1	4	false
+item	203	1	3	false
+item	90	1	3	false
+item	42	15	3	false
+item	154	1	3	false
+item	555	2	1	false
+item	555	1	2	false
+item	1090	1	2	false
+item	396	1	1	false
+item	130	1	1	false
+item	111	1	1	false
+item	31	25	1	false
+item	10	440	1	false
+nothing	1
+table	56	false	128		Zombie (Entrana) (214)
+sub	0	4
+item	87	1	50	false
+item	380	5	46	false
+item	104	1	4	false
+item	33	9	4	false
+item	11	8	4	false
+item	10	18	3	false
+item	10	28	2	false
+item	70	1	1	false
+item	12	1	1	false
+item	40	4	1	false
+nothing	8
+table	57	false	128		Bandit (Aggressive) (232) Bandit (Not Aggressive) (234)
+sub	0	37
+sub	2	3
+item	10	35	26	false
+item	10	12	13	false
+item	10	53	10	false
+item	10	1	7	false
+item	155	1	6	false
+item	83	1	4	false
+item	32	6	3	false
+item	41	4	3	false
+item	33	7	2	false
+item	38	1	2	false
+item	42	2	2	false
+item	125	1	2	false
+item	10	80	2	false
+item	88	1	1	false
+item	188	1	1	false
+item	619	1	1	false
+item	35	1	1	false
+item	40	1	1	false
+nothing	1
+table	58	false	128		Donny the Lad (236) Black Heather (237) Speedy Keith (238)
+sub	0	15
+sub	2	2
+item	10	48	30	false
+item	10	15	18	false
+item	10	8	11	false
+item	10	70	10	false
+item	383	3	9	false
+item	10	5	5	false
+item	40	3	4	false
+item	42	1	4	false
+item	32	20	3	false
+item	36	8	3	false
+item	41	2	3	false
+item	10	150	2	false
+item	535	1	2	false
+item	383	2	1	false
+item	383	1	1	false
+item	35	3	1	false
+item	72	1	1	false
+item	109	1	1	false
+nothing	2
+table	59	false	0		Grey Wolf (243)
+item	541	1	0	false
+table	60	false	128		Thug (251)
+sub	0	24
+sub	2	1
+item	10	8	23	false
+item	40	1	13	false
+item	10	15	12	false
+item	5	1	4	false
+item	41	1	4	false
+item	151	1	4	false
+item	155	1	2	false
+item	170	1	2	false
+item	89	1	2	false
+item	10	30	2	false
+item	88	1	1	false
+item	46	1	1	false
+item	38	1	1	false
+item	42	5	1	false
+nothing	31
+table	61	false	0		Firebird (252)
+item	557	1	0	false
+table	62	false	128		
+sub	0	10
+sub	2	3
+item	10	15	57	false
+item	40	3	10	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	3	false
+item	89	1	3	false
+item	827	1	3	false
+item	96	1	1	false
+item	619	1	1	false
+nothing	17
+item	556	1	0	false
+table	63	false	128		
+sub	0	3
+sub	2	3
+item	10	35	37	false
+item	10	12	14	false
+item	10	1	12	false
+item	10	58	12	false
+item	10	6	10	false
+item	171	1	6	false
+item	1	1	4	false
+item	34	7	3	false
+item	41	4	3	false
+item	36	6	3	false
+item	6	1	2	false
+item	42	2	2	false
+item	38	1	2	false
+item	10	80	2	false
+item	189	1	1	false
+item	95	1	1	false
+item	35	1	1	false
+item	46	1	1	false
+item	138	1	1	false
+item	202	1	1	false
+item	23	1	1	false
+nothing	3
+item	595	1	0	false
+table	64	false	128		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+sub	65	11
+nothing	37
+table	65	false	0		Chaos Druid Double Drop (270)
+sub	0	0
+sub	66	0
+table	66	false	80		Chaos Druid (270)
+sub	0	35
+sub	2	1
+item	464	1	10	false
+item	42	1	7	false
+item	10	3	5	false
+item	10	8	5	false
+item	10	29	3	false
+item	33	24	3	false
+item	35	8	2	false
+item	36	6	2	false
+item	34	6	2	false
+item	40	2	1	false
+item	70	1	1	false
+item	10	35	1	false
+item	469	1	1	false
+item	1026	1	1	false
+table	67	false	128		Black Demon (290)
+sub	4	3
+sub	6	6
+item	10	196	15	false
+sub	3	1
+item	10	132	40	false
+item	10	30	7	false
+item	10	44	6	false
+item	10	220	6	false
+item	33	50	8	false
+item	41	10	7	false
+item	619	5	4	false
+item	424	1	4	false
+item	90	1	3	false
+item	373	2	3	false
+item	428	1	2	false
+item	174	1	2	false
+item	400	1	1	false
+item	130	1	1	false
+item	399	1	1	false
+item	42	15	1	false
+item	31	25	1	false
+item	10	460	1	false
+item	480	1	1	false
+nothing	4
+table	68	false	128		Black Dragon (291)
+sub	4	10
+sub	5	5
+sub	6	10
+item	10	196	15	false
+sub	3	2
+item	10	66	20	false
+item	10	330	10	false
+item	31	50	8	false
+item	10	16	6	false
+item	38	3	3	false
+item	42	20	5	false
+item	79	1	4	false
+item	203	1	3	false
+item	619	10	3	false
+item	91	1	3	false
+item	332	2	1	false
+item	332	1	2	false
+item	174	2	1	false
+item	174	1	2	false
+item	130	1	1	false
+item	120	1	1	false
+item	75	1	1	false
+item	33	50	1	false
+item	10	690	1	false
+nothing	10
+table	69	false	0		Animated Axe (295)
+item	89	1	0	false
+table	70	false	0		Black Unicorn (296)
+item	466	1	0	false
+table	71	false	128		Otherworldly Being (298)
+sub	2	3
+item	10	2	0	false
+item	41	2	8	false
+item	42	1	7	false
+item	46	1	5	false
+item	38	1	4	false
+item	286	1	2	false
+item	96	1	1	false
+nothing	98
+table	72	false	128		Paladin (323)
+sub	0	8
+sub	2	2
+item	10	48	40	false
+item	10	15	19	false
+item	10	2	16	false
+item	32	20	13	false
+item	173	1	1	false
+item	10	8	10	false
+sub	73	1
+sub	74	9
+item	67	1	2	false
+item	10	120	2	false
+item	109	1	1	false
+item	72	1	1	false
+item	619	1	1	false
+nothing	2
+table	73	false	0		Paladin Steel Bar (323)
+item	171	1	0	false
+item	173	1	0	false
+table	74	false	0		Paladin Iron Bar (323)
+item	170	1	0	false
+item	171	1	0	false
+item	173	1	0	false
+table	75	false	128		Fire Giant (344)
+sub	0	19
+sub	2	3
+sub	3	1
+item	10	60	40	false
+item	31	50	8	false
+item	41	3	7	false
+item	10	15	7	false
+item	619	3	4	false
+item	88	1	3	false
+item	31	100	2	false
+item	126	1	2	false
+item	171	1	2	false
+item	373	2	2	false
+item	373	1	2	false
+item	615	1	1	false
+item	398	1	1	false
+item	31	25	1	false
+item	42	1	1	false
+item	10	50	1	false
+item	223	1	1	false
+item	224	1	1	false
+nothing	19
+table	76	false	128		Necromancer (358)
+item	10	1	17	false
+item	10	2	16	false
+item	10	4	9	false
+item	100	1	8	false
+item	197	1	8	false
+item	40	3	6	false
+item	41	3	6	false
+item	703	1	4	false
+item	10	29	3	false
+item	702	1	3	false
+item	31	7	3	false
+item	32	7	3	false
+item	33	7	3	false
+item	34	7	3	false
+item	35	7	3	false
+item	36	7	3	false
+item	31	12	2	false
+item	32	12	2	false
+item	33	12	2	false
+item	34	12	2	false
+item	35	12	2	false
+item	36	12	2	false
+item	619	1	2	false
+item	42	2	1	false
+item	46	1	1	false
+nothing	14
+table	77	false	128		Tribesman (421)
+sub	0	11
+sub	2	2
+item	10	15	25	false
+item	469	1	23	false
+item	10	28	12	false
+item	220	1	12	false
+item	40	2	8	false
+item	10	62	5	false
+item	152	1	5	false
+item	10	42	3	false
+item	827	2	4	false
+item	827	1	3	false
+item	570	1	3	false
+item	1090	1	3	false
+item	1088	1	2	false
+item	574	5	2	false
+item	592	4	2	false
+item	569	1	1	false
+nothing	2
+table	78	false	0		First plague sheep (430)
+item	758	1	0	false
+table	79	false	0		Second plague sheep (431)
+item	762	1	0	false
+table	80	false	0		Third plague sheep (432)
+item	763	1	0	false
+table	81	false	0		Fourth plague sheep (433)
+item	764	1	0	false
+table	82	false	137		King Black Dragon (477)
+sub	4	20
+sub	5	10
+sub	6	15
+item	795	1	1	false
+item	91	1	1	false
+item	638	690	10	false
+item	31	70	11	false
+item	33	70	20	false
+item	619	10	19	false
+item	38	5	3	false
+item	546	4	4	false
+item	793	1	1	false
+item	517	20	2	false
+item	711	20	10	false
+item	174	1	3	false
+item	316	1	7	false
+table	83	false	128		Jogre (523)
+sub	0	14
+sub	84	3
+sub	85	2
+sub	2	1
+item	827	1	30	false
+item	10	22	26	false
+item	249	2	10	false
+item	748	2	8	false
+item	249	1	5	false
+item	13	1	5	false
+item	1088	1	4	false
+item	40	3	2	false
+item	40	7	2	false
+item	40	1	1	false
+nothing	15
+table	84	false	0		Jogre One Bone (523)
+item	413	1	0	false
+item	20	1	0	false
+table	85	false	0		Jogre Two Bones (523)
+item	413	2	0	false
+item	20	2	0	false
+table	86	false	128		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+sub	87	10
+nothing	37
+table	87	false	0		Chaos Druid Warrior Double Drop (555)
+sub	0	0
+sub	88	0
+table	88	false	81		Chaos Druid Warrior (555)
+sub	0	34
+sub	2	1
+item	497	1	12	false
+item	471	1	5	false
+item	31	8	5	false
+item	42	1	4	false
+item	10	29	3	false
+item	10	3	3	false
+item	34	6	2	false
+item	473	1	2	false
+item	220	2	2	false
+item	10	10	1	false
+item	423	1	1	false
+item	40	2	1	false
+item	33	24	1	false
+item	469	1	1	false
+item	220	1	1	false
+item	220	3	1	false
+item	464	1	1	false
+table	89	false	128		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+sub	90	5
+nothing	37
+table	90	false	0		Salarin the Twisted Double Drop (567)
+sub	0	0
+sub	91	0
+table	91	false	86		Salarin the Twisted (567)
+sub	0	34
+sub	2	1
+item	497	1	11	false
+item	932	1	10	false
+item	32	12	5	false
+item	471	1	5	false
+item	10	3	5	false
+item	42	2	4	false
+item	10	24	3	false
+item	10	10	3	false
+item	423	1	1	false
+item	40	3	1	false
+item	31	36	1	false
+item	469	1	1	false
+item	464	1	1	false
+table	92	false	128		Earth Warrior (584)
+sub	0	14
+sub	2	2
+item	1089	1	3	false
+item	103	1	2	false
+item	10	12	36	false
+item	34	8	13	false
+item	40	2	9	false
+item	41	2	7	false
+item	42	1	6	false
+item	38	1	4	false
+item	34	40	3	false
+item	619	1	1	false
+nothing	28
+table	93	false	0		Ugthanki (653)
+item	1101	1	0	false
+table	94	false	128		Goblin Level 19 (660)
+sub	0	2
+item	10	1	34	false
+item	10	3	13	false
+item	827	1	9	false
+item	10	5	8	false
+item	10	16	7	false
+item	87	1	3	false
+item	35	1	3	false
+item	34	3	3	false
+item	36	1	3	false
+item	11	7	3	false
+item	10	24	3	false
+item	82	1	1	false
+item	41	1	1	false
+item	40	1	1	false
+nothing	34
+table	95	false	0		Oomlie Bird (777)
+item	1268	1	0	false
+table	96	false	128		Shadow Warrior (787)
+sub	0	18
+sub	2	8
+item	10	8	47	false
+item	46	2	9	false
+item	619	1	6	false
+item	33	30	4	false
+item	38	1	4	false
+item	173	1	4	false
+item	572	1	1	false
+item	1091	1	1	false
+item	565	1	1	false
+item	1081	1	1	false
+item	425	1	1	false
+item	216	1	1	false
+nothing	22
+table	97	false	0		Balrog (809)
+item	1363	1	0	false
+npc	0	8
+npc	3	9
+npc	4	10
+npc	6	11
+npc	8	12
+npc	11	13
+npc	19	14
+npc	21	15
+npc	22	16
+npc	25	17
+npc	40	18
+npc	41	19
+npc	45	20
+npc	46	21
+npc	47	14
+npc	49	22
+npc	52	23
+npc	57	24
+npc	60	25
+npc	61	26
+npc	62	27
+npc	63	13
+npc	64	13
+npc	65	28
+npc	66	29
+npc	67	30
+npc	68	31
+npc	72	13
+npc	76	32
+npc	78	32
+npc	81	33
+npc	86	13
+npc	89	34
+npc	94	35
+npc	100	28
+npc	102	36
+npc	104	37
+npc	114	38
+npc	135	39
+npc	137	40
+npc	139	41
+npc	153	10
+npc	154	10
+npc	158	42
+npc	159	13
+npc	177	43
+npc	178	44
+npc	179	45
+npc	180	46
+npc	181	47
+npc	182	48
+npc	184	49
+npc	188	50
+npc	189	29
+npc	190	51
+npc	195	20
+npc	199	52
+npc	200	53
+npc	201	54
+npc	202	55
+npc	214	56
+npc	232	57
+npc	234	57
+npc	236	58
+npc	237	58
+npc	238	58
+npc	243	59
+npc	251	60
+npc	252	61
+npc	254	62
+npc	264	40
+npc	265	63
+npc	266	29
+npc	270	64
+npc	277	29
+npc	290	67
+npc	291	68
+npc	295	69
+npc	296	70
+npc	298	71
+npc	311	30
+npc	318	13
+npc	319	13
+npc	320	13
+npc	321	28
+npc	323	72
+npc	342	13
+npc	344	75
+npc	351	13
+npc	352	13
+npc	356	35
+npc	358	76
+npc	359	19
+npc	367	14
+npc	420	28
+npc	421	77
+npc	430	78
+npc	431	79
+npc	432	80
+npc	433	81
+npc	477	82
+npc	498	18
+npc	516	19
+npc	523	83
+npc	555	86
+npc	567	89
+npc	584	92
+npc	594	37
+npc	632	72
+npc	633	72
+npc	653	93
+npc	660	94
+npc	694	35
+npc	699	35
+npc	710	28
+npc	777	95
+npc	787	96
+npc	809	97
+boneless	15,23,34,43,53,70,74,80,96,99,114,136,178,206,216,244,245,246,263,271,292,295,343,384,386,430,431,432,433,473,521,589,613,614,615,631,664,665,666,713,757,758,759,760,786
+batBoned	43
+bigBoned	61,104,135,203,312,344,523,525,531,594,651,673,675,676,677,680,681,682,683,684,686,687,688,689,691,697,704,706
+dragons	196,201,202,291,477
+ashes	22,35,181,184,288,290,315,568,645,646,647,769,809
+shared	herb	0
+shared	megaRare	1
+shared	rare	2
+shared	ultraRare	3
+shared	rune	4
+shared	dragon	5
+shared	arrowsRunes	6
+shared	kbdCustom	7
+badluck	kbdrdt_1346	2000:0,4000:101,2147483647:3320,2500:2,4500:326,3000:9,5000:1041,3500:31
+end

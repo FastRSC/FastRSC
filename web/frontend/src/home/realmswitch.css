@@ -1,0 +1,19 @@
+/*
+ * The realm switch (`RealmSwitch`), on the home page's pages and the map's: each choice as tall and as round as a
+ * segmented control's button (`.ov .seg button`).
+ */
+.ov .realm-switch a {
+    display: inline-flex;
+    align-items: center;
+    height: calc(var(--ov-ctl-h) - 6px);
+    padding: 0 12px;
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+/* The realm shown: filled, as no other choice on the page is. */
+.ov .realm-switch a[aria-checked="true"] {
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-weight: 700;
+}

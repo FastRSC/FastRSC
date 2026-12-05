@@ -1,0 +1,886 @@
+openapi: 3.0.3
+info:
+  title: fastrsc admin API
+  version: 0.1.0
+  description: |
+    The internal API the website calls to manage a fastrsc deployment's accounts (a proof of concept). It runs beside
+    the worlds (fastrsc.backbone.admin.AdminApi), binds to the loopback address unless configured otherwise, and every
+    request carries the shared secret from the config's admin.secret_file.
+
+    The group, a ban and a mute are the whole account's, in every realm, and are made whoever is online: the world
+    holding the player takes them into its play at once, and a ban logs the player out. A request naming a realm for
+    one of them is refused with 422. A password change is made whoever is online, as only a login reads it. A rename of
+    a player online waits for their logout on the world holding them, which tells them so, and players listing the
+    account follow it on every world; it is refused with 409 "online" while a world that is down or whose heartbeat is
+    stale holds the account's session. Names follow upstream's registration rules in every realm, its reserved names (a staff word
+    such as "Mod" alone or set apart, "Global") refused. There is no password recovery, and recovery questions and
+    contact details set in game are not kept.
+servers:
+  - url: http://127.0.0.1:43480
+security:
+  - secret: []
+paths:
+  /v1/health:
+    get:
+      summary: The API is up.
+      responses:
+        "200":
+          description: Up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /v1/names/{name}:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    get:
+      summary: Whether a new account could take the name.
+      responses:
+        "200":
+          description: The answer, with the reason when the name cannot be taken.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NameCheck"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /v1/accounts:
+    post:
+      summary: Make an account.
+      description: |
+        A new account with its password hashed as a login checks it (bcrypt over the text), its group a player's (10).
+        It has no character yet: each realm makes one at the first login there, which opens the appearance screen.
+        Running worlds learn of it at their next tick boundary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, password]
+              properties:
+                name: {type: string, description: "2 to 12 letters, digits and single spaces"}
+                password: {type: string, minLength: 4, maxLength: 20}
+                creationIp: {type: string, description: "the player's address, an IPv4 or IPv6 one, counted by registration's limit; 0.0.0.0 when absent; anything else is a 400"}
+                adminOnly: {type: boolean, default: false, description: "set only when the operator or an Admin gives the name, never for a name a player chose: a name only an Admin gives (shar) is refused 422 without it"}
+      responses:
+        "201":
+          description: Made.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Account"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/accounts/{name}:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    get:
+      summary: Look an account up.
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Account"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /v1/accounts/{name}/password:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    put:
+      summary: Set the password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: {type: string, minLength: 4, maxLength: 20}
+      responses:
+        "204": {description: Set.}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/accounts/{name}/group:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    put:
+      summary: Set the account's group, in every realm.
+      description: |
+        Upstream's ::setgroup limits with the caller as an Owner: the group is one of upstream's, and no one is made an
+        Owner (0), nor an Owner's group changed, unless owner is true. A player online takes it where they play.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [group]
+              properties:
+                group:
+                  description: "a group id (0 Owner, 1 Admin, 2 Super Moderator, 3 Moderator, 5 Developer, 7 Event, 8 Player Moderator, 9 Tester, 10 User) or its name"
+                  oneOf:
+                    - {type: integer}
+                    - {type: string}
+                owner: {type: boolean, default: false}
+      responses:
+        "200":
+          description: Set.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  username: {type: string}
+                  before: {type: integer}
+                  group: {type: integer}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/accounts/{name}/bans:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    post:
+      summary: Ban the account, in every realm. A player online is logged out by the world holding them.
+      description: A ban replaces the one the account had.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [minutes]
+              properties:
+                minutes: {type: integer, description: "-1 for good, else more than 0"}
+                by: {type: string, description: "recorded as the ban's issuer in the staff log; admin-api when absent"}
+      responses:
+        "201":
+          description: Banned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  until: {type: integer, format: int64, description: "epoch ms, -1 for good"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+    delete:
+      summary: Lift the account's ban. A player online plays on.
+      responses:
+        "200":
+          description: Lifted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lifted: {type: integer, description: "1 when the account had a ban, else 0"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/accounts/{name}/mute:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    put:
+      summary: Mute the account, in every realm; 0 minutes lifts the mute. A player online takes it where they play.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [minutes]
+              properties:
+                minutes: {type: integer, description: "-1 for good, 0 lifts, else the minutes"}
+                globalChatOnly: {type: boolean, default: false}
+      responses:
+        "200":
+          description: Muted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  until: {type: integer, format: int64, description: "epoch ms, -1 for good, 0 none"}
+                  globalChatOnly: {type: boolean}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/accounts/{name}/rename:
+    parameters:
+      - $ref: "#/components/parameters/Name"
+    post:
+      summary: Rename the account.
+      description: |
+        Upstream's ::rename: the account and every friends and ignore entry of it moved to the new name, the change
+        recorded among its former names. A player online is renamed by the world holding them after their logout, as
+        ::rename renames one, and told so there ("atLogout"); players listing the account follow on every world.
+        Refused for a clan member, and while a world that is down or whose heartbeat is stale holds the session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newName]
+              properties:
+                newName: {type: string}
+                inappropriate: {type: boolean, default: false, description: "the old name then leads its logins to the new one"}
+                reason: {type: string}
+                by: {type: string, description: "recorded with the change; admin-api when absent"}
+                adminOnly: {type: boolean, default: false, description: "set only when the operator or an Admin gives the name, never for a name a player chose: a name only an Admin gives (shar) is refused 422 without it"}
+      responses:
+        "200":
+          description: Renamed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: {type: string}
+                  to: {type: string}
+                  changeType: {type: integer, description: "0 voluntary, 1 inappropriate, 2 capitalization"}
+                  formerName: {type: string}
+                  atLogout: {type: boolean, description: "the player is online: the rename is made at their logout"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/imports:
+    post:
+      summary: Import a character from an OpenRSC website export.
+      description: |
+        The export zip as the website hands it to the player. Its signed inner zip is verified against the website's
+        key and imported under the importer's rules: once per source character, the source's bans and mutes ignored,
+        staff imported as players, clans left behind, auction listings and claims returned to the bank (by default),
+        the source server mapped to a realm by the config. The name defaults to the old one; one against the rules
+        (a reserved name such as "Mod Bob") or held is refused, for the website to ask for another.
+      parameters:
+        - name: name
+          in: query
+          required: false
+          schema: {type: string}
+          description: "the name to import under; the old name when absent"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema: {type: string, format: binary}
+      responses:
+        "201":
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  username: {type: string}
+                  importId: {type: integer, format: int64}
+                  sourceServer: {type: string}
+                  sourceAccount: {type: integer, format: int64}
+                  sourceUsername: {type: string}
+                  realm: {type: string}
+                  identityId: {type: integer, format: int64}
+                  characterId: {type: integer, format: int64}
+                  warnings: {type: array, items: {type: string}, description: "what was changed, returned or kept aside"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "413": {$ref: "#/components/responses/BadRequest"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/map-sessions/resolve:
+    post:
+      summary: The live world map session of a token, renewed.
+      description: |
+        The map service calls it for a browser's cookie. A session that holds has its expiry moved to
+        admin.map_session_days from now (at most once a minute), never past admin.map_session_max_days from its login.
+        A session that expired, or whose user became staff's or stopped being staff's, or is not staff's while
+        admin.map_player_logins is off, is ended (an end staff row, reason "expired"
+        or "revoked: ...") and answered 404, as a token no session has is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string}
+      responses:
+        "200":
+          description: The session, as its account stands now.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MapSession"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /v1/map-sessions/logout:
+    post:
+      summary: End the world map session of a token.
+      description: |
+        As /v1/map-sessions/{session}/end, by the browser's token rather than the session's id, so the map service ends
+        a session it has not resolved. reason defaults to logout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string}
+                reason: {type: string, maxLength: 64}
+      responses:
+        "204": {description: Ended.}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/map-sessions/{session}:
+    parameters:
+      - $ref: "#/components/parameters/Session"
+    get:
+      summary: A world map session as its account stands now.
+      description: |
+        Read without renewing or ending it. valid is false once the session has expired, once its user became staff's
+        or stopped being staff's, or it is below Moderator while
+        admin.map_player_logins is off. staff says whether the account is Moderator or above now. A session that ended
+        is not found.
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: "#/components/schemas/MapSession"}
+                  - type: object
+                    properties:
+                      valid: {type: boolean}
+                      staff: {type: boolean}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /v1/map-sessions/{session}/end:
+    parameters:
+      - $ref: "#/components/parameters/Session"
+    post:
+      summary: End a world map session.
+      description: |
+        Deletes its website_sessions row, and writes a staff row (action map_session, detail {"event": "end", "session",
+        "reason"}). A session that ended before is not found.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, maxLength: 64, description: "logout, expired, revoked, shutdown, ..."}
+      responses:
+        "204": {description: Ended.}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/logins:
+    get:
+      summary: Game sessions of a character, an account or an address, newest first.
+      description: |
+        The login history (docs/schema.md §2.2): a session a row, from its join to its logout, with how it ended, the
+        client and the transport, and the character's figures at both ends. One of character, account or ip is
+        required. Read for a staff member alone: X-Map-Session names their live world map session (403 "denied"
+        otherwise, a request with no session included), whose group under the staff rules decides what is read: the
+        sessions capability (Moderator and above by default), and see_private for an address (Admin and above by default),
+        403 "forbidden" below them. The session's id is no credential, the shared secret stays this API's one. Below
+        see_private the sessions come without ip, port, forwardedFor and client.clientUid. Each read writes a staff_read row,
+        the reader's own. A page holds up to limit sessions; next, when set, is the before of the next page.
+      parameters:
+        - $ref: "#/components/parameters/ActingSession"
+        - {name: character, in: query, schema: {type: integer, format: int64}, description: "a character's id"}
+        - {name: account, in: query, schema: {type: string}, description: "an account's name, matched ignoring case"}
+        - $ref: "#/components/parameters/Ip"
+        - {name: world, in: query, schema: {type: integer}}
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of sessions.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SessionPage"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/NotStaff"}
+  /v1/logins/online:
+    get:
+      summary: The sessions open at a time, newest login first.
+      description: |
+        Every session whose span holds at (login at or before it, no logout or a logout after it), on world or every
+        world. A session a world left open (a crash, a kill) is open until its instance goes down, when it is closed at
+        the instance's last heartbeat (endEstimated). Staff only, addresses at see_private, as /v1/logins; ip is no
+        filter here (400).
+      parameters:
+        - $ref: "#/components/parameters/ActingSession"
+        - {name: at, in: query, required: true, schema: {type: integer, format: int64}, description: "epoch ms"}
+        - {name: world, in: query, schema: {type: integer}}
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of sessions.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SessionPage"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/NotStaff"}
+  /v1/logins/ips:
+    get:
+      summary: The addresses an account's sessions came from, the latest first.
+      description: see_private's alone (403 "forbidden" below see_private). At most limit addresses, with no further page.
+      parameters:
+        - $ref: "#/components/parameters/ActingSession"
+        - {name: account, in: query, required: true, schema: {type: string}}
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: The addresses.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ip: {type: string}
+                        sessions: {type: integer, format: int64}
+                        firstLogin: {type: integer, format: int64, description: "epoch ms"}
+                        lastLogin: {type: integer, format: int64, description: "epoch ms"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/NotStaff"}
+  /v1/logins/accounts:
+    get:
+      summary: The accounts whose sessions came from an address or a prefix, the latest first.
+      description: see_private's alone (403 "forbidden" below see_private). At most limit accounts, with no further page.
+      parameters:
+        - $ref: "#/components/parameters/ActingSession"
+        - {$ref: "#/components/parameters/Ip"}
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: The accounts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        accountId: {type: integer, format: int64}
+                        account: {type: string}
+                        sessions: {type: integer, format: int64}
+                        firstLogin: {type: integer, format: int64, description: "epoch ms"}
+                        lastLogin: {type: integer, format: int64, description: "epoch ms"}
+                        ips: {type: array, items: {type: string}, description: "the range's addresses it used"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/NotStaff"}
+  /v1/login-refusals:
+    get:
+      summary: Refused logins, newest first.
+      description: |
+        A refused login a row: the name as typed, the account of that name where there is one, why (the answer's code
+        and its name), the client and the transport. Filtered by name, ip or neither. Staff only, addresses at the admin
+        rank, as /v1/logins.
+      parameters:
+        - $ref: "#/components/parameters/ActingSession"
+        - {name: name, in: query, schema: {type: string}, description: "the name as typed, matched ignoring case"}
+        - $ref: "#/components/parameters/Ip"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of refusals.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/LoginRefusal"}}
+                  next: {type: string, nullable: true}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/NotStaff"}
+  /v1/filter-words:
+    get:
+      summary: The chat filter's lists, every world's.
+      description: |
+        The deployment's bad, good and alert words, each list in its order, as every world of it holds them (upstream's
+        badwords.txt, goodwords.txt and alertwords.txt). For a staff member alone: X-Map-Token carries their live world
+        map session's token, the browser's credential (403 "denied" otherwise; a session's id is no credential here),
+        whose group under the staff rules may manage the chat filter, manage_filter (Moderator and above by default; 403
+        "forbidden" below it). Each read writes a staff_read row, the reader's own.
+      parameters:
+        - $ref: "#/components/parameters/ActingToken"
+      responses:
+        "200":
+          description: The lists.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bad: {type: array, items: {type: string}}
+                  good: {type: array, items: {type: string}}
+                  alert: {type: array, items: {type: string}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/FilterDenied"}
+  /v1/filter-words/{list}:
+    parameters:
+      - $ref: "#/components/parameters/WordList"
+      - $ref: "#/components/parameters/ActingToken"
+    post:
+      summary: Put a word on a list.
+      description: |
+        The word, lower-cased, put on the list's end, as ::addbadword, ::addgoodword and ::addalertword put it on; every
+        running world filters with it from its next tick. A word of fewer than 3 characters, or of more than one line, is
+        refused; so is a bad or good word already bad or good, and an alert word already bad or alert. For a staff member
+        holding manage_filter, as for the lists' read. A staff row is written (action filter_words, detail {"list",
+        "removed", "added", "session", "peer"}, the staff member's own).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [word]
+              properties:
+                word: {type: string}
+      responses:
+        "200": {$ref: "#/components/responses/WordListAfter"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/FilterDenied"}
+        "404": {description: "No such list (\"not_found\")."}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/filter-words/{list}/{word}:
+    parameters:
+      - $ref: "#/components/parameters/WordList"
+      - name: word
+        in: path
+        required: true
+        schema: {type: string}
+        description: The word, matched lower-cased; URL-encoded.
+    delete:
+      summary: Take a word off a list.
+      description: |
+        The first of the word taken off the list, as ::removebadword and the rest take it; every running world from its
+        next tick. A staff row is written, as for a word put on.
+      responses:
+        "200": {$ref: "#/components/responses/WordListAfter"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/FilterDenied"}
+        "404": {description: "No such list, or the list lacks the word (\"not_found\")."}
+  /openapi.yaml:
+    get:
+      summary: This document.
+      responses:
+        "200":
+          description: The spec.
+          content:
+            application/yaml:
+              schema: {type: string}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+components:
+  securitySchemes:
+    secret:
+      type: http
+      scheme: bearer
+      description: The shared secret, the first line of the config's admin.secret_file.
+  parameters:
+    Name:
+      name: name
+      in: path
+      required: true
+      schema: {type: string}
+      description: An account's name, matched ignoring case; URL-encoded (a space is %20).
+    Session:
+      name: session
+      in: path
+      required: true
+      schema: {type: string}
+      description: A world map session's id, as its login answered it.
+    ActingSession:
+      name: X-Map-Session
+      in: header
+      required: true
+      schema: {type: string}
+      description: The world map session id of the staff member the read is for; X-Map-Peer, when sent, is the address their request came from.
+    ActingToken:
+      name: X-Map-Token
+      in: header
+      required: true
+      schema: {type: string}
+      description: >-
+        The world map session token of the staff member the request is for, their browser's credential; X-Map-Peer,
+        when sent, is the address their request came from.
+    WordList:
+      name: list
+      in: path
+      required: true
+      schema: {type: string, enum: [bad, good, alert]}
+      description: A chat filter list.
+    Ip:
+      name: ip
+      in: query
+      schema: {type: string}
+      description: |
+        An IPv4 or IPv6 address, or one with /prefix (1.2.3.0/24, 2001:db8:1:2::/64); a prefix at least /8 of IPv4 or /16
+        of IPv6. see_private's alone.
+    From:
+      name: from
+      in: query
+      schema: {type: integer, format: int64}
+      description: "epoch ms: the login (or refusal) at or after it"
+    To:
+      name: to
+      in: query
+      schema: {type: integer, format: int64}
+      description: "epoch ms: the login (or refusal) before it"
+    Before:
+      name: before
+      in: query
+      schema: {type: string}
+      description: The next of the page before.
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 500, default: 50}
+  responses:
+    WordListAfter:
+      description: The list after the change, in its order.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              list: {type: string}
+              words: {type: array, items: {type: string}}
+    FilterDenied:
+      description: |
+        Not for a live session: no X-Map-Token, or one no live session has ("denied"); or the staff member's group is
+        below manage_filter under the staff rules ("forbidden").
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    BadRequest:
+      description: A body or export that does not read ("bad_request", "bad_export"), or one too large ("too_large").
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Unauthorized:
+      description: No shared secret, or the wrong one.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: No account by the name ("not_found").
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Conflict:
+      description: |
+        A world that is down or whose heartbeat is stale holds the account's session ("online", a rename); the name is
+        held ("taken"); the source character was imported before ("imported_before").
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotStaff:
+      description: |
+        The read is not for a live session: no X-Map-Session, or one not live ("denied"); or the reader's group is below
+        the read's capability under the staff rules ("forbidden").
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Rules:
+      description: Against the rules ("rules"), a name, a password, a group, a duration, or a realm named for the group, a ban or a mute.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: {type: string, enum: [unauthorized, not_found, online, taken, imported_before, rules, bad_request, bad_export, too_large, denied, method_not_allowed, database, internal]}
+        message: {type: string}
+    MapSession:
+      type: object
+      properties:
+        session: {type: string, description: "the id logs and its end name; not the token"}
+        expiresAt: {type: integer, format: int64, description: "epoch ms: when it ends unless used again"}
+        username: {type: string}
+        group: {type: integer}
+        groupName: {type: string}
+        staff: {type: boolean, description: "the group is staff under the staff rules, and no ban holds the account"}
+        characters:
+          type: array
+          items: {type: string}
+          description: "the names of the characters the session owns, in every realm"
+    NameCheck:
+      type: object
+      properties:
+        name: {type: string}
+        available: {type: boolean}
+        reason: {type: string, nullable: true}
+    Account:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        formerName: {type: string}
+        createdAt: {type: integer, format: int64, description: "epoch seconds"}
+        creationIp: {type: string}
+        session:
+          nullable: true
+          description: "the world holding the session; null when offline"
+          type: object
+          properties:
+            world: {type: integer}
+            worldName: {type: string}
+            live: {type: boolean, description: "the world is up with a fresh heartbeat"}
+        group: {type: integer, description: "the account's, in every realm"}
+        groupName: {type: string}
+        bannedUntil: {type: integer, format: int64, description: "epoch ms, -1 for good, 0 none"}
+        muteExpires: {type: integer, format: int64, description: "epoch ms, -1 for good, 0 none"}
+        globalMute: {type: integer, format: int64, description: "global chat's: epoch ms, -1 for good, 0 none"}
+        characters:
+          type: array
+          description: "one per realm the account has played in"
+          items:
+            type: object
+            properties:
+              realm: {type: string}
+              id: {type: integer, format: int64}
+              lastLogin: {type: integer, format: int64, description: "epoch seconds, 0 never"}
+              lastIp: {type: string}
+        formerNames:
+          type: array
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              changeType: {type: integer}
+              changedAt: {type: integer, format: int64}
+              changedBy: {type: string}
+              reason: {type: string}
+        imports:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer, format: int64}
+              sourceServer: {type: string}
+              sourceAccount: {type: integer, format: int64}
+              sourceUsername: {type: string}
+              realm: {type: string}
+    Figures:
+      type: object
+      description: "the character as its login loaded it, or as its final save wrote it; a session ended with no save has x, y and totalLevel alone"
+      properties:
+        x: {type: integer, nullable: true}
+        y: {type: integer, nullable: true}
+        combat: {type: integer, nullable: true}
+        totalLevel: {type: integer, nullable: true}
+        coins: {type: integer, format: int64, nullable: true, description: "carried and banked"}
+        wealth: {type: integer, format: int64, nullable: true, description: "every item worn, carried and banked at its default price"}
+        playedMs: {type: integer, format: int64, nullable: true, description: "total_played, game ms"}
+    Client:
+      type: object
+      properties:
+        webSocket: {type: boolean}
+        tls: {type: boolean, nullable: true, description: "a WebSocket's: whether it came over TLS"}
+        userAgent: {type: string, nullable: true, description: "a WebSocket's handshake's"}
+        origin: {type: string, nullable: true}
+        family: {type: string, nullable: true, description: "the protocol family it was served as: custom, r235, r177, ..."}
+        version: {type: integer}
+        android: {type: boolean}
+        clientUid: {type: integer, format: int64, nullable: true, description: "a custom client's uid; see_private's alone"}
+        hash: {type: string, nullable: true, description: "a custom client's map hash"}
+    Session:
+      type: object
+      properties:
+        id: {type: string, description: "the world instance and the session's number in it"}
+        world: {type: integer}
+        realm: {type: string}
+        accountId: {type: integer, format: int64}
+        account: {type: string}
+        characterId: {type: integer, format: int64}
+        username: {type: string, description: "the character's name at the login"}
+        userId: {type: integer, format: int64, nullable: true, description: "the user's, once users exist"}
+        loginAt: {type: integer, format: int64, description: "epoch ms"}
+        logoutAt: {type: integer, format: int64, nullable: true, description: "epoch ms; null while open"}
+        durationMs: {type: integer, format: int64, nullable: true}
+        end: {type: string, nullable: true, enum: [logout, idle, client_timeout, connection_lost, kicked, banned, session_lost, error, server_stop, server_restart, unknown]}
+        endDetail: {type: string, nullable: true, description: "what the end's caller said: a plugin's reason, the failure"}
+        endEstimated: {type: boolean, description: "closed as its instance went down, at its last heartbeat (the database's clock)"}
+        reconnect: {type: boolean}
+        response: {type: integer, description: "the login's answer, before a client's translation of it"}
+        ip: {type: string, description: "the socket's; see_private's alone"}
+        port: {type: integer, description: "see_private's alone"}
+        forwardedFor: {type: string, nullable: true, description: "a WebSocket's X-Forwarded-For as sent, never trusted; see_private's alone"}
+        client: {$ref: "#/components/schemas/Client"}
+        atLogin: {$ref: "#/components/schemas/Figures"}
+        atLogout:
+          nullable: true
+          allOf: [{$ref: "#/components/schemas/Figures"}]
+    SessionPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/Session"}}
+        next: {type: string, nullable: true}
+    LoginRefusal:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        at: {type: integer, format: int64, description: "epoch ms"}
+        world: {type: integer}
+        realm: {type: string}
+        name: {type: string, description: "as typed"}
+        accountId: {type: integer, format: int64, nullable: true}
+        characterId: {type: integer, format: int64, nullable: true}
+        refusal: {type: string, enum: [database_error, invalid_credentials, already_logged_in, client_outdated, ip_in_use, attempts_exceeded, banned, banned_permanently, world_full, members_only, not_accepting, other]}
+        response: {type: integer}
+        reconnect: {type: boolean}
+        ip: {type: string, description: "see_private's alone"}
+        port: {type: integer, description: "see_private's alone"}
+        forwardedFor: {type: string, nullable: true, description: "see_private's alone"}
+        client: {$ref: "#/components/schemas/Client"}

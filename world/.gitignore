@@ -1,0 +1,2 @@
+# The reference server writes its database logs into the test working directory.
+*.log

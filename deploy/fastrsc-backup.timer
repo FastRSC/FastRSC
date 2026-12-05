@@ -1,0 +1,12 @@
+# The deployment's database dumped every day (docs/deploy.md, Backups).
+#   systemctl enable --now fastrsc-backup.timer
+[Unit]
+Description=fastrsc: dump the deployment's database daily
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

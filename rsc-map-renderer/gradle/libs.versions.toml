@@ -1,0 +1,50 @@
+# A library with no version here takes the Spring Boot BOM's, which openrsc.java applies as an
+# enforced platform.
+[versions]
+spring-boot = "4.0.6"
+fastutil = "8.5.15"
+commons-compress = "1.28.0"
+zstd-jni = "1.5.6-9"
+jetbrains-annotations = "26.0.2"
+error-prone = "2.50.0"
+# Error Prone Support is built against one Error Prone version: keep the two paired.
+error-prone-support = "0.30.0"
+# TeaVM 0.15.0 reads class files up to Java 25, so every module a TeaVM build reaches compiles at 25.
+teavm = "0.15.0"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-websocket = { module = "org.springframework.boot:spring-boot-starter-websocket" }
+
+fastutil-core = { module = "it.unimi.dsi:fastutil-core", version.ref = "fastutil" }
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
+zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
+
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+errorprone-annotations = { module = "com.google.errorprone:error_prone_annotations", version.ref = "error-prone" }
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "error-prone" }
+errorprone-contrib = { module = "tech.picnic.error-prone-support:error-prone-contrib", version.ref = "error-prone-support" }
+
+slf4j-api = { module = "org.slf4j:slf4j-api" }
+logback-classic = { module = "ch.qos.logback:logback-classic" }
+jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+jackson-dataformat-yaml = { module = "tools.jackson.dataformat:jackson-dataformat-yaml" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
+netty-buffer = { module = "io.netty:netty-buffer" }
+
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+# Gradle's test executor needs the launcher on the test runtime classpath.
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+teavm-classlib = { module = "org.teavm:teavm-classlib", version.ref = "teavm" }
+teavm-jso = { module = "org.teavm:teavm-jso", version.ref = "teavm" }
+teavm-extension-spi = { module = "org.teavm:teavm-extension-spi", version.ref = "teavm" }
+
+# For build-logic's own classpath.
+gradle-errorprone = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version = "5.1.1" }
+gradle-node = { module = "com.github.node-gradle:gradle-node-plugin", version = "7.1.0" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
+teavm = { id = "org.teavm", version.ref = "teavm" }

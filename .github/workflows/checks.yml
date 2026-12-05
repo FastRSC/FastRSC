@@ -1,0 +1,258 @@
+# A lab branch's build and tests on GitHub's runners, strict: every input the tests read is there (README.md,
+# "Building"), so nothing skips. Started and read with tools/checks/gh-check.
+#
+# The branch is not public. Its tree is age-encrypted on src/<id> of the private scratch repository (gh-check run,
+# which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY; the Gradle arguments are age-encrypted
+# in the `args` input, and both are decrypted in the `replays` environment, which deploys from main only, with its
+# RECORDINGS_AGE_KEY. The private test inputs come from enc/inputs of the private recordings repository (gh-check
+# inputs), cloned with RECORDINGS_DEPLOY_KEY, the public ones from their own repositories at pinned commits
+# (tools/checks/inputs.tsv).
+# Each key is written to a file of the runner's temp directory, mode 0600, for the one step that needs it, and removed
+# at its end. Only first-party actions run beside the keys, and every script that does is this run's commit's.
+#
+# Each shard runs its share of the build's work (tools/checks/shard.init.gradle). Everything it prints goes through age,
+# to the recipient AGE_RECIPIENT, into its artifact with its test reports and any file asked for (a built jar), which
+# only the key's holder reads (gh-check fetch); the public log gets each shard's counts, its Gradle exit status and its
+# peak memory and load. Nothing derived from the branch or the private inputs goes into a cache, which a fork's pull
+# request can restore: the caches restored here are saved by ci.yml from the public tree (its dependencies, compiled
+# build scripts and build cache). Never `set -x` in a step here.
+#
+# A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
+# failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
+# so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
+# results), or a shard that never ends, fails the run.
+#
+# With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
+# its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
+name: Checks
+run-name: >-
+  Checks ${{ inputs.source }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "A lab branch's tree, src/<id> of the scratch repository (gh-check run). It runs beside the inputs: a branch you trust"
+        required: true
+      args:
+        description: "The Gradle arguments and the files to bring back, age-encrypted (gh-check run)"
+        required: true
+      shards:
+        description: "Shards (1 to 19)"
+        required: false
+        default: "1"
+      coverage:
+        description: "Every test task under JaCoCo's agent, its .exec in the encrypted results, for tools/fcov (gh-check run --coverage)"
+        type: boolean
+        default: false
+      tag:
+        description: "Set by gh-check: a word in the run's name that finds it among the runs in flight"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  # tools/fcov's report reads the .exec files with the same version's jacococli (replays.yml pins the same jar).
+  JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
+  JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - name: Plan
+        id: plan
+        env:
+          SOURCE: ${{ inputs.source }}
+          ARGS: ${{ inputs.args }}
+          SHARDS_INPUT: ${{ inputs.shards }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
+          [[ $ARGS == "-----BEGIN AGE ENCRYPTED FILE-----"* ]] || { echo "args: age-encrypted, armoured" >&2; exit 1; }
+          n=${SHARDS_INPUT:-1}
+          [[ $n =~ ^[1-9][0-9]?$ ]] && [ "$n" -le 19 ] || { echo "shards: 1 to 19" >&2; exit 1; }
+          [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+
+  shard:
+    name: Shard ${{ matrix.shard }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: replays
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      CHECK_SHARD: ${{ matrix.shard }}
+      CHECK_SHARDS: ${{ needs.plan.outputs.count }}
+      # A runner has 4 vCPUs and 16 GB. The test JVMs mostly wait on the wall clock: up to 4 for each test task and 16
+      # in all, on C1 and the serial collector as on the build pool's builders (their memory and their compile threads).
+      WORKERS: 16
+      FORKS: 4
+      TEST_JVM_ARGS: -XX:TieredStopAtLevel=1 -XX:+UseSerialGC
+      # The website's browser tests: the runner image's Chrome, whose sandbox Ubuntu 24.04's AppArmor withholds.
+      CHROMIUM: google-chrome
+      CHROMIUM_FLAGS: --no-sandbox
+    steps:
+      - name: Paths
+        run: |
+          {
+            echo "TREE=$RUNNER_TEMP/source/tree"
+            echo "OUT=$RUNNER_TEMP/out"
+            echo "RESULTS=$RUNNER_TEMP/results"
+            echo "CHECK_PLAN=$RUNNER_TEMP/results"
+            echo "CHECK_TIMES=$GITHUB_WORKSPACE/tools/checks/test-times.tsv"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/results"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # age's release, pinned by its SHA-256 (GitHub's digest of the asset).
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Lab branch and inputs
+        env:
+          SOURCE: ${{ inputs.source }}
+          ARGS: ${{ inputs.args }}
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          tools/replays/clone-recordings.sh "$key" enc/inputs "$RUNNER_TEMP/inputs"
+          tools/replays/open-recordings "$RUNNER_TEMP/inputs" --identity "$identity"
+          printf '%s\n' "$ARGS" | age -d -i "$identity" > "$RUNNER_TEMP/args.json"
+          python3 -I tools/checks/checks.py args "$RUNNER_TEMP/args.json" "$RUNNER_TEMP/gradle-args" "$RUNNER_TEMP/fetch-paths"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ env.TREE }}/.tool-versions
+      # Saved by ci.yml from the public tree, the same paths each; never saved here.
+      - name: Dependencies (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json') }}
+          restore-keys: checks-deps-
+      - name: Build cache (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: checks-build-cache-${{ github.sha }}
+          restore-keys: checks-build-cache-
+      # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
+      - name: JaCoCo
+        if: ${{ inputs.coverage }}
+        run: |
+          curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
+          echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
+      # The init script deals the work out and fetches the inputs this shard's tests read before any task runs. With
+      # coverage, the tree's own fcov init script puts each test task under the agent, its .exec in the results.
+      - name: Gradle
+        working-directory: ${{ env.TREE }}
+        env:
+          CHECK_FETCH: ${{ runner.temp }}/inputs
+          COVERAGE: ${{ inputs.coverage }}
+        run: |
+          mapfile -d '' args < "$RUNNER_TEMP/gradle-args"
+          if [ "$COVERAGE" = true ]; then
+            [ -f tools/fcov/fcov.init.gradle.kts ] || { echo "the tree has no tools/fcov/fcov.init.gradle.kts" >&2; exit 1; }
+            mkdir -p "$RESULTS/fcov"
+            args=(--init-script tools/fcov/fcov.init.gradle.kts -Pfcov.agent="$RUNNER_TEMP/jacocoagent.jar"
+              -Pfcov.out="$RESULTS/fcov" "${args[@]}")
+          fi
+          (
+            peak=0
+            while :; do
+              used=$(awk '/^MemTotal/ { t = $2 } /^MemAvailable/ { a = $2 } END { print int((t - a) / 1024) }' /proc/meminfo)
+              if [ "$used" -gt "$peak" ]; then peak=$used; echo "$peak" > "$RUNNER_TEMP/peak-mb"; fi
+              read -r load _ < /proc/loadavg
+              awk -v l="$load" -v f="$RUNNER_TEMP/peak-load" 'BEGIN { p = 0; if ((getline x < f) > 0) p = x; close(f); if (l + 0 > p + 0) print l > f }'
+              sleep 2
+            done
+          ) &
+          sampler=$!
+          start=$(date +%s)
+          rc=0
+          ./gradlew --no-configuration-cache --parallel --max-workers="$WORKERS" \
+            -Dorg.gradle.jvmargs=-Xmx2g --init-script "$GITHUB_WORKSPACE/tools/checks/shard.init.gradle" --profile \
+            -Pfastrsc.testForks="$FORKS" -Pfastrsc.testJvmArgs="$TEST_JVM_ARGS" \
+            "${args[@]}" > "$RESULTS/gradle.log" 2>&1 || rc=$?
+          echo "$rc" > "$RESULTS/gradle.rc"
+          echo "$(($(date +%s) - start))" > "$RESULTS/gradle.seconds"
+          kill "$sampler"
+      # The reports and logs the tests write, the build's settings (gh-check reads the project paths), and the files
+      # asked for, as one tar, encrypted.
+      - name: Results
+        if: always()
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          if [ -d "$TREE" ]; then
+            cd "$TREE"
+            cp settings.gradle.kts "$RESULTS/" 2>/dev/null || true
+            find . -path ./.gradle -prune -o -type d \( -path '*/build/test-results' -o -path '*/build/reports' \
+              -o -path '*/build/browser' -o -path '*/build/reference-logs' \) -print0 |
+              tar -cf "$RUNNER_TEMP/reports.tar" --exclude='*/test-results/*/binary' --null -T -
+            if [ -s "$RUNNER_TEMP/fetch-paths" ]; then
+              while IFS= read -r -d '' p; do
+                [ -e "$p" ] && tar -rf "$RUNNER_TEMP/reports.tar" --transform 's,^,fetched/,' "$p"
+              done < "$RUNNER_TEMP/fetch-paths"
+            fi
+          fi
+          [ -f "$RUNNER_TEMP/reports.tar" ] || tar -cf "$RUNNER_TEMP/reports.tar" -T /dev/null
+          tar -rf "$RUNNER_TEMP/reports.tar" -C "$RESULTS" .
+          zstd -q -T0 -c "$RUNNER_TEMP/reports.tar" | age -r "$AGE_RECIPIENT" > "$OUT/shard-$CHECK_SHARD.tar.zst.age"
+      - name: Encrypted results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - name: Counts
+        if: always()
+        run: |
+          rc=$(cat "$RESULTS/gradle.rc" 2>/dev/null || echo none)
+          line="shard $CHECK_SHARD of $CHECK_SHARDS: Gradle exit $rc in $(cat "$RESULTS/gradle.seconds" 2>/dev/null || echo '?') s"
+          line+=", peak memory $(cat "$RUNNER_TEMP/peak-mb" 2>/dev/null || echo '?') MB"
+          line+=", peak load $(cat "$RUNNER_TEMP/peak-load" 2>/dev/null || echo '?')"
+          [ -d "$TREE" ] && line+="; $(python3 -I tools/checks/checks.py counts "$TREE")"
+          [ -d "$RESULTS/fcov" ] && line+="; $(find "$RESULTS/fcov" -name '*.exec' | wc -l) .exec"
+          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Gradle's own exit status is the results' to tell: only a Gradle that never ran fails the shard.
+          [ "$rc" != none ]

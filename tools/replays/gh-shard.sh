@@ -1,0 +1,135 @@
+#!/bin/bash
+# gh-shard.sh: one shard of the replay workflow (.github/workflows/replays.yml), run from the checkout's root with the
+# jar at server/build/libs/fastrsc-server.jar and rrec's install at harness/build/install/rrec. Everything it prints
+# reads recorded content: the workflow pipes it all through age, and only PUBLIC (gh-shard.py summary) is shown.
+#
+#   REC=<recordings clone> TIER=full|quick SHARDS=<n> SHARD=<0..n-1> JOBS=<replays at once> HEAP=<-Xmx>
+#   WORK=<scratch directory> [SELECT=<selection>] [PHASES=1] [FRESH=1] [REFERENCE=<jar>]
+#   [COVERAGE=1 JACOCO=<jacocoagent.jar>] tools/replays/gh-shard.sh
+#
+# SELECT narrows the tier to a selection's recordings (gh-shard.py select); PHASES=1 adds each replay's phase times
+# (-Drrec.phases) to the log; FRESH=1 gives each replay a class loader of its own (--fresh-loaders). REFERENCE replays
+# into a reference server's jar instead of fastrsc's, each replay with a loader of its own (the reference's statics
+# clash across replays), and expects every recording CLEAN (gh-shard.py summary).
+#
+# COVERAGE=1 replays under JaCoCo's agent on fastrsc's own classes (the harness's left out), each replay's server
+# running its world feed (-Drrec.worldFeed=true, listening and read by nothing), with a tick timeout of 60 s since the
+# agent slows class loading. A line counts as proven only from a recording that replays CLEAN, and the agent's probes are
+# per class, not per recording, so the shard replays in passes, each one JVM and its own .exec in
+# WORK/runs/shard-<SHARD>/ (tools/fcov/report.sh reads them):
+#   clean  the recordings expected.txt has CLEAN. A pass with one that does not come back CLEAN is renamed clean-<k>
+#          (its .exec is not proof) and the ones that did run again, up to three times;
+#   rest   the others: what they would add, never proof;
+#   late   the ones rest found CLEAN, run again on their own as a proof pass, retried as clean is.
+# clean.exec and late.exec are the proof. passes.tsv holds each recording's last verdict and the pass that gave it; the
+# verdicts compared are the last ones (gh-shard.py merge).
+#
+# Writes WORK/summary.md (public: numbers only) and WORK/status (`same` or `differs`). Exits 0 once both are written,
+# whatever the verdicts.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+: "${REC:?}" "${TIER:?}" "${SHARDS:?}" "${SHARD:?}" "${JOBS:?}" "${HEAP:?}" "${WORK:?}"
+mkdir -p "$WORK"
+manifest=$REC/MANIFEST
+header() { awk -v k="$1" '$1 == "#" && $2 == k { print $3 }' "$manifest"; }
+zone=$(header zone)
+locale=$(header locale)
+[ -n "$zone" ] && [ -n "$locale" ] || { echo "MANIFEST names no zone or locale"; exit 1; }
+roots=()
+while read -r path; do roots+=(--data-root "$REC/$path"); done < <(header data-root)
+
+echo "=== gh-shard files"
+selection=()
+[ -n "${SELECT:-}" ] && selection=("$SELECT")
+python3 "$here/gh-shard.py" select "$REC" "$TIER" "$SHARDS" "$SHARD" "$WORK/files.txt" "${selection[@]}"
+mapfile -t files < "$WORK/files.txt"
+
+# A replay boots in the recording's zone and locale or is refused (Boot.placeRefusal).
+language=${locale%%-*}
+country=${locale#*-}; [ "$country" = "$locale" ] && country=
+opts="-Xmx$HEAP -Duser.timezone=$zone -Duser.language=$language${country:+ -Duser.country=$country}"
+[ "${PHASES:-}" = 1 ] && opts="$opts -Drrec.phases=$WORK/phases.tsv"
+flags=()
+if [ "${FRESH:-}" = 1 ] || [ -n "${REFERENCE:-}" ]; then flags+=(--fresh-loaders); fi
+target=${REFERENCE:-server/build/libs/fastrsc-server.jar}
+[ -f "$target" ] || { echo "no jar $target"; exit 1; }
+
+# verify <report> <log dir> <list> [option]...: one rrec verify of the listed recordings, its output printed and in
+# <report>, the options added to the JVM's; its exit status in rc.
+verify() {
+  local report=$1 logs=$2 list=$3
+  shift 3
+  local listed
+  mapfile -t listed < "$list"
+  set +e
+  TZ=$zone RREC_OPTS="$opts $*" \
+    harness/build/install/rrec/bin/rrec verify --no-dump "${flags[@]}" --target "$target" \
+    --jobs "$JOBS" --log-dir "$logs" "${roots[@]}" "${listed[@]}" 2>&1 | tee "$report"
+  rc=${PIPESTATUS[0]}
+  set -e
+}
+
+rc=0
+[ "${COVERAGE:-}" != 1 ] || [ -z "${REFERENCE:-}" ] || { echo "coverage or a reference jar, not both"; exit 1; }
+if [ "${COVERAGE:-}" != 1 ]; then
+  echo "=== gh-shard report"
+  [ ${#files[@]} -eq 0 ] || verify "$WORK/report.txt" "$WORK/logs" "$WORK/files.txt"
+else
+  : "${JACOCO:?}"
+  echo "=== gh-shard passes"
+  C=$WORK/runs/shard-$SHARD
+  mkdir -p "$C"
+  flags+=(--tick-timeout 60000)
+  ran=()
+  # pass <name> <list>: one pass under the agent, to <name>.exec and <name>.txt.
+  pass() {
+    local agent="-javaagent:$JACOCO=destfile=$C/$1.exec,includes=fastrsc.*,excludes=fastrsc.harness.*"
+    agent="$agent,inclnolocationclasses=true,append=false,sessionid=shard-$SHARD/$1"
+    echo "--- pass $1: $(wc -l < "$2") recordings"
+    verify "$C/$1.txt" "$WORK/logs/$1" "$2" "$agent" -Drrec.worldFeed=true
+    echo "--- pass $1: rrec verify exit $rc"
+    ran+=("$C/$1.txt")
+  }
+  # proof <name> <list>: a pass, then again over the recordings that came back CLEAN until one has nothing else.
+  proof() {
+    local name=$1 list=$2 k x
+    for k in 1 2 3; do
+      [ -s "$list" ] || return 0
+      pass "$name" "$list"
+      if python3 "$here/gh-shard.py" clean "$C/$name.txt" "$list" > "$C/$name.next"; then
+        rm -f -- "$C/$name.next"
+        return 0
+      fi
+      for x in exec txt; do
+        if [ -e "$C/$name.$x" ]; then mv -- "$C/$name.$x" "$C/$name-$k.$x"; fi
+      done
+      ran[-1]=$C/$name-$k.txt
+      echo "--- pass $name: not all CLEAN; $name-$k.exec is not proof"
+      mv -- "$C/$name.next" "$C/$name-$k.list"
+      list=$C/$name-$k.list
+    done
+    echo "--- pass $name: still not all CLEAN after three passes; no $name.exec"
+  }
+  python3 "$here/gh-shard.py" split "$REC" "$WORK/files.txt" "$C/clean.list" "$C/rest.list"
+  proof clean "$C/clean.list"
+  if [ -s "$C/rest.list" ]; then
+    pass rest "$C/rest.list"
+    python3 "$here/gh-shard.py" clean "$C/rest.txt" "$C/rest.list" > "$C/late.list" || true
+    proof late "$C/late.list"
+  fi
+  echo "=== gh-shard report"
+  if [ ${#ran[@]} -gt 0 ]; then
+    python3 "$here/gh-shard.py" merge "$WORK/report.txt" "${ran[@]}"
+    python3 "$here/gh-shard.py" passes "$REC" "$C/passes.tsv" "${ran[@]}"
+    cat "$WORK/report.txt"
+  fi
+fi
+if [ -f "$WORK/phases.tsv" ]; then
+  echo "=== gh-shard phases"
+  cat "$WORK/phases.tsv"
+fi
+
+echo "=== gh-shard compare"
+# 1 when any recording is not CLEAN; the comparison decides.
+[ "${COVERAGE:-}" = 1 ] || echo "rrec verify exit $rc"
+python3 "$here/gh-shard.py" summary "$REC" "$WORK/files.txt" "$WORK/report.txt" "$WORK/summary.md" "$WORK/status"

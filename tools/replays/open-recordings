@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""open-recordings DIR [--identity FILE]: decrypts a clone of the recordings repository (tools/replays/publish-recordings)
+in place.
+
+Every encrypted file the clone holds (all of them, or the ones a partial clone checked out) is decrypted with the age
+identity (default ~/.config/fastrsc-replays/recordings.key, else age.key), checked against INDEX's SHA-256 and size,
+then a tar is unpacked into DIR and any other file written beside it without `.age`; the encrypted file is removed.
+Prints nothing but errors: the paths it would name are private.
+"""
+import argparse
+import hashlib
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+KEYS = os.path.expanduser('~/.config/fastrsc-replays')
+
+
+def die(msg):
+    sys.exit(f'open-recordings: {msg}')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('dir')
+    ap.add_argument('--identity')
+    a = ap.parse_args()
+    identity = a.identity
+    if identity is None:
+        identity = next((p for p in (os.path.join(KEYS, 'recordings.key'), os.path.join(KEYS, 'age.key')) if os.path.isfile(p)),
+                        None)
+    if identity is None or not os.path.isfile(identity):
+        die('no age identity')
+    index = {}
+    with open(os.path.join(a.dir, 'INDEX'), encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                path, sha, size = line.rstrip('\n').split('\t')
+                index[path] = (sha, int(size))
+    found = []
+    for d, dirs, files in os.walk(a.dir):
+        dirs[:] = sorted(x for x in dirs if x != '.git')
+        found += [os.path.relpath(os.path.join(d, f), a.dir) for f in sorted(files) if f.endswith('.age')]
+    if not found:
+        die('no encrypted file in the clone')
+    with tempfile.TemporaryDirectory(prefix='open-recordings.', dir=a.dir) as tmp:
+        plain = os.path.join(tmp, 'plain')
+        for rel in found:
+            if rel not in index:
+                die(f'{rel} is not in INDEX')
+            r = subprocess.run(['age', '-d', '-i', identity, '-o', plain, os.path.join(a.dir, rel)], capture_output=True)
+            if r.returncode:
+                die(f'age: {r.stderr.decode(errors="replace").strip()}')
+            h = hashlib.sha256()
+            with open(plain, 'rb') as f:
+                while chunk := f.read(1 << 20):
+                    h.update(chunk)
+            if (h.hexdigest(), os.path.getsize(plain)) != index[rel]:
+                die(f'{rel} does not decrypt to what INDEX names')
+            if rel.endswith('.tar.age'):
+                with tarfile.open(plain) as t:
+                    t.extractall(a.dir, filter='data')
+                os.unlink(plain)
+            else:
+                os.replace(plain, os.path.join(a.dir, rel[:-len('.age')]))
+            os.unlink(os.path.join(a.dir, rel))
+
+
+if __name__ == '__main__':
+    main()

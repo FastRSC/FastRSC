@@ -1,0 +1,149 @@
+/*
+ * The overlay's design tokens: dark on :root, light when the system asks for it unless a page pins dark with
+ * data-theme="dark", and light when a page pins it. Colours, type, geometry and motion; the layout reads them all.
+ */
+:root {
+    color-scheme: dark;
+    /* surfaces */
+    --ov-surface: rgb(18 22 28 / 0.92);
+    --ov-surface-solid: #12161c;
+    --ov-raised: #1a1f27;
+    --ov-hover: rgb(255 255 255 / 0.06);
+    --ov-press: rgb(255 255 255 / 0.1);
+    --ov-selected: rgb(233 185 73 / 0.16);
+    --ov-line: rgb(255 255 255 / 0.1);
+    --ov-line-strong: rgb(255 255 255 / 0.18);
+    /* ink */
+    --ov-text: #e8ebef;
+    --ov-text-2: #a9b2be;
+    --ov-text-3: #8a94a1;
+    /* accent: rune gold */
+    --ov-accent: #e9b949;
+    --ov-on-accent: #1b1405;
+    --ov-accent-text: #f0c766;
+    --ov-focus: #8cc8ff;
+    /* semantic */
+    --ov-live: #3fb950;
+    --ov-warn: #d29922;
+    --ov-danger: #ff7b72;
+    --ov-wild-ink: #ead7d3;
+    --ov-wild-fill: rgb(35 38 45 / 0.9);
+    /* elevation */
+    --ov-shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
+    --ov-shadow-2: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.4);
+    --ov-blur: blur(12px) saturate(1.2);
+    /* type */
+    --ov-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --ov-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    /*
+     * Numbers are the text's own font in its tabular figures, never another font: a monospace's ascent and descent
+     * differ from the text's, so a number set in one beside a label or unit sits off their line.
+     */
+    --ov-num: var(--ov-font);
+    --ov-fs-label: 11px;
+    --ov-fs-meta: 12px;
+    --ov-fs-body: 13px;
+    --ov-fs-title: 15px;
+    --ov-fs-brand: 16px;
+    /* geometry */
+    --ov-r-ctl: 6px;
+    --ov-r-panel: 10px;
+    --ov-r-sheet: 14px;
+    --ov-ctl-h: 32px;
+    --ov-row-h: 32px;
+    --ov-edge: 12px;
+    --ov-gap: 12px;
+    --ov-top-h: 48px;
+    --ov-foot-h: 28px;
+    --ov-rail-w: 40px;
+    --ov-compass: 64px;
+    --ov-start-w: 360px;
+    --ov-end-w: 288px;
+    /* motion */
+    --ov-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ov-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ov-t-fast: 120ms;
+    --ov-t-panel: 160ms;
+    --ov-t-sheet: 220ms;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+        color-scheme: light;
+        --ov-surface: rgb(250 250 247 / 0.94);
+        --ov-surface-solid: #fafaf7;
+        --ov-raised: #ffffff;
+        --ov-hover: rgb(20 24 31 / 0.05);
+        --ov-press: rgb(20 24 31 / 0.09);
+        --ov-selected: rgb(233 185 73 / 0.22);
+        --ov-line: rgb(20 24 31 / 0.12);
+        --ov-line-strong: rgb(20 24 31 / 0.2);
+        --ov-text: #151920;
+        --ov-text-2: #4a5361;
+        --ov-text-3: #5e6774;
+        --ov-accent-text: #8a5800;
+        --ov-focus: #0a62c9;
+        --ov-live: #116329;
+        --ov-warn: #8a5a00;
+        --ov-danger: #c2281f;
+        --ov-shadow-1: 0 1px 2px rgb(20 24 31 / 0.12), 0 4px 12px rgb(20 24 31 / 0.1);
+        --ov-shadow-2: 0 2px 4px rgb(20 24 31 / 0.12), 0 12px 32px rgb(20 24 31 / 0.18);
+    }
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --ov-surface: rgb(250 250 247 / 0.94);
+    --ov-surface-solid: #fafaf7;
+    --ov-raised: #ffffff;
+    --ov-hover: rgb(20 24 31 / 0.05);
+    --ov-press: rgb(20 24 31 / 0.09);
+    --ov-selected: rgb(233 185 73 / 0.22);
+    --ov-line: rgb(20 24 31 / 0.12);
+    --ov-line-strong: rgb(20 24 31 / 0.2);
+    --ov-text: #151920;
+    --ov-text-2: #4a5361;
+    --ov-text-3: #5e6774;
+    --ov-accent-text: #8a5800;
+    --ov-focus: #0a62c9;
+    --ov-live: #116329;
+    --ov-warn: #8a5a00;
+    --ov-danger: #c2281f;
+    --ov-shadow-1: 0 1px 2px rgb(20 24 31 / 0.12), 0 4px 12px rgb(20 24 31 / 0.1);
+    --ov-shadow-2: 0 2px 4px rgb(20 24 31 / 0.12), 0 12px 32px rgb(20 24 31 / 0.18);
+}
+
+/* Short screens (a phone on its side, a small laptop window). */
+@media (max-height: 559px) {
+    :root {
+        --ov-top-h: 44px;
+        --ov-edge: 8px;
+        --ov-gap: 8px;
+        --ov-start-w: 320px;
+        --ov-end-w: 280px;
+    }
+}
+
+/* Under a finger every target is 44px and fields are 16px (no zoom-on-focus). */
+@media (pointer: coarse) {
+    :root {
+        --ov-ctl-h: 44px;
+        --ov-row-h: 44px;
+        --ov-rail-w: 46px;
+        --ov-fs-body: 14px;
+        --ov-top-h: 56px;
+    }
+}
+@media (pointer: coarse) and (max-height: 559px) {
+    :root {
+        --ov-top-h: 52px;
+    }
+}
+
+/* Narrow: panels become one bottom sheet. */
+@media (max-width: 719px) {
+    :root {
+        --ov-edge: 8px;
+        --ov-gap: 8px;
+    }
+}

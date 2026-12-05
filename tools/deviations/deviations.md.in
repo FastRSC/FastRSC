@@ -1,0 +1,78 @@
+# Deviations from upstream
+
+Every place fastrsc deliberately differs from upstream (`273e630b6`), with its reason, who decided it and when, the
+evidence from Jagex's own recordings, the tests that pin it, the code that does it and the corpus files that diverge by
+it. The reference server keeps upstream's behaviour for each, except where a deviation names a lockstep patch. Design §2
+holds the decisions in prose; this register holds the detail.
+
+Generated: the source is `docs/deviations.tsv`, one row per deviation; `./gradlew :deviations:render` writes this file
+from it and `tools/deviations/deviations.md.in`. Never edit this file by hand.
+
+**Ids.** A row has its number in `docs/upstream-bugs.md` where it has one (`U11`), else a `D-` name. Upstream's
+`File.java:line` citations are at `273e630b6`, as everywhere in `docs/`.
+
+**Reasons.** Each row has one, the one its decision gives:
+
+- *As Jagex's recordings show:* the rscplus recordings of Jagex's servers show the behaviour, and fastrsc follows them,
+  even past upstream's intended code.
+- *Item integrity:* a dupe or an item loss.
+- *What a hostile client can do to the server:* an exploit or an unbounded allocation no real client causes.
+- *Client crashes, desyncs and garbled packets:* bytes a client cannot read as upstream means them.
+- *Player handling and sessions:* logins, sessions, players left in the world.
+- *Persistence:* saves, records, outages.
+- *Upstream's code throws:* a plugin, command or packet handler's exception, with whatever it costs the player.
+- *Other implementation errors:* a wrong index, unit, comparison or argument, with no throw.
+- *Launch decisions:* the user's choices for accounts, imports and worlds that share a backbone.
+
+**The rule for content bugs** (the user, 2026-11-16): upstream's code should not throw; where Jagex's recordings show
+it working better than upstream's, the recordings decide, even past upstream's intended code; where there is no throw
+and no evidence, upstream's stays, as its jank may be authentic. Fixes of player handling, sessions, persistence, item
+integrity, client crashes and hardening rest on the user's policy of 2026-11-14 (design §2, "What carries over and what
+doesn't").
+
+**Recordings.** Each deviation was looked for in the 10,034 recordings of `docs/authentic-replays.md`, all client
+revision 235, 2018-05-26 to 2018-08-06. A recording is cited by its ID, never its path (`docs/authentic-replays.md` §1):
+"R-a414a9ac at 0:10:36.76, server packet 3243" is that recording, that time from its start, that packet of its decoded
+server stream; `:authentic-replays:dump -Preplay=<ID>` prints it on a machine with the archives. The verdicts:
+
+- *supports:* Jagex's recordings show what fastrsc does;
+- *contradicts:* they show something else, for the user to decide;
+- *no evidence:* a player could meet it in Jagex's game, but no recording reaches it, or none can tell;
+- *no counterpart:* nothing authentic to compare: the custom client or custom worlds (clans, parties, OpenPK, Discord,
+  the auction house), staff commands, client revisions the archives lack, states only a fixture or staff makes, or
+  nothing a client that sends what a real client sends can see.
+
+The searches ran on `:authentic-replays:timeline` (every recording's game text, menus, answers and actions, by ID),
+`:authentic-replays:crowds` (Jagex's player view) and `:authentic-replays:update-order` (the order of a player
+update's entries), and on single recordings with `dump`.
+
+**Bot.** What headless-bot-java, which plays on upstream and fastrsc alike, would notice, a tag and a clause: *none*,
+nothing it can observe; *plays*, a fixed path it could rely on, whose legitimate play works on both; *plans*, a rate,
+timing or number it estimates or times against; *reads*, text, menu options or an order it matches.
+
+**Markers.** The code at each site carries a comment with the marker "a deliberate deviation (design §2, U11)", or
+"deliberate deviations (design §2, U55, U86)" for several, on one line. `DeviationsTest` (`:deviations:test`) fails
+when a marker names no row, when a row's code names a file with no marker for it, when a marked test is not among its
+row's tests, when a test a row names does not exist, when a line says "deliberate deviation" without the marker's form,
+and when this file is not what `render` makes of the register. The plugin sites, codemod output, are also listed one by
+one in `docs/content-port.md` §5.6; the test checks that those rows are this register's plugin sites.
+
+**Not in this register.**
+
+- Where upstream is nondeterministic, design §2's tables resolve it once, and the reference resolves it the same way:
+  the PID shuffle's stream, the tick clock without live's jitter, the plugin order per boot, the login batch order,
+  a finished plugin's event retiring on its tick (U92), the tick-anchored session id (U30), logouts at a tick boundary
+  (U32) and the rest. Those are the contract, not deviations from it.
+- A different design with no difference a player, staff member or operator can see: the store lanes and the rows the
+  engine builds (U24, U25), the hashed and cached lookups (U58, U59), bcrypt off the login thread (U61), a fast
+  shutdown save (U62), the one daily-shutdown check (U114), the one thread that reads the player index (U31), no
+  `System.gc()` on a late tick (U26), and upstream's code paths fastrsc has none of (U18, U23, U60, U77, U87, U88, U95,
+  U110).
+- Upstream bugs kept as upstream: `docs/upstream-bugs-triage.md`'s KEEP and ASK items not decided otherwise, U76's
+  roam, U130.
+
+## Summary
+
+{{summary}}
+
+{{body}}

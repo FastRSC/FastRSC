@@ -1,0 +1,337 @@
+package fastrsc.launcher;
+
+import java.io.IOException;
+import java.io.PrintStream;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+
+/**
+ * The launcher with no window (docs/launcher-tunnel.md §3.2), for a machine with no display: no class of AWT, Swing or
+ * FlatLaf is loaded on its paths. {@code tunnel} signs in by the device code it prints, then holds the realms' ports and
+ * the links in the foreground until it is stopped; the rest do what the window's controls do, on the same files.
+ *
+ * <pre>
+ * tunnel [--update]                       run; --update installs a newer launcher first, for the next start
+ * token [--regenerate]                    the machine token; --regenerate makes a new one and writes it to every client
+ * characters                              each character's world in each realm, by its file
+ * world &lt;character&gt; &lt;realm&gt; &lt;n|default&gt;   a character's world in a realm
+ * ports [&lt;realm&gt; &lt;port&gt;]                 the realms' ports; with a realm and a port, that one set for the next start
+ * connection &lt;realm&gt; [&lt;character&gt;]      what a client of the user's own connects with: host, port, the token, the key
+ * </pre>
+ *
+ * Standard output carries what it says, standard error what went wrong; neither ever a token but {@code token}'s own.
+ */
+final class Headless {
+
+    static final List<String> COMMANDS = List.of("tunnel", "token", "characters", "world", "ports", "connection");
+
+    private final SiteApi api;
+    private final Places places;
+    private final List<byte[]> trusted;
+    private final MachineToken token;
+    private final String label;
+    private final PrintStream out = System.out;
+    private final PrintStream err = System.err;
+    private volatile MachineStore.Machine machine;
+
+    /** The links' options: the launcher's, or a test's. */
+    private final openrsc.botlink.BotLink.Options linkOptions;
+
+    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label) {
+        this(api, places, trusted, token, label, Tunnel.linkOptions());
+    }
+
+    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label,
+            openrsc.botlink.BotLink.Options linkOptions) {
+        this.linkOptions = linkOptions;
+        this.api = api;
+        this.places = places;
+        this.trusted = trusted;
+        this.token = token;
+        this.label = label;
+    }
+
+    /** {@code command} with its {@code words}: the exit status. */
+    int run(String command, List<String> words) {
+        try {
+            return switch (command) {
+                case "tunnel" -> tunnel(words.contains("--update"));
+                case "token" -> token(words);
+                case "characters" -> characters();
+                case "world" -> world(words);
+                case "ports" -> ports(words);
+                case "connection" -> connection(words);
+                default -> usage();
+            };
+        } catch (IOException e) {
+            err.println(e.getMessage());
+            return 1;
+        }
+    }
+
+    private int usage() {
+        err.println("usage: fastrsc-launcher tunnel [--update] | token [--regenerate] | characters"
+                + " | world <character> <realm> <n|default> | ports [<realm> <port>] | connection <realm> [<character>]");
+        return 2;
+    }
+
+    private int token(List<String> words) throws IOException {
+        if (words.equals(List.of("--regenerate"))) {
+            String t = token.regenerate();
+            ClientConfigs.tokenEverywhere(cachedRelease(), places.folders(), t);
+            out.println(t);
+            return 0;
+        }
+        if (!words.isEmpty()) {
+            return usage();
+        }
+        out.println(token.token());
+        return 0;
+    }
+
+    private int characters() throws IOException {
+        Characters c = new Characters(places.characters());
+        for (String name : c.names()) {
+            StringBuilder b = new StringBuilder(name);
+            c.read(name).forEach((realm, world) -> b.append("  ").append(realm).append('=').append(world));
+            out.println(b);
+        }
+        return 0;
+    }
+
+    private int world(List<String> words) throws IOException {
+        if (words.size() != 3) {
+            return usage();
+        }
+        String world = words.get(2).toLowerCase(Locale.ROOT);
+        if (!world.equals(Characters.DEFAULT) && !Characters.number(world)) {
+            err.println("a world is a number or default: " + words.get(2));
+            return 2;
+        }
+        Characters c = new Characters(places.characters());
+        c.write(words.get(0), words.get(1).toLowerCase(Locale.ROOT), world);
+        out.println(words.get(0) + " " + words.get(1).toLowerCase(Locale.ROOT) + "=" + world);
+        return 0;
+    }
+
+    /** The window's Custom: what a client of the user's own logs in to {@code realm}'s port with. */
+    private int connection(List<String> words) {
+        if (words.isEmpty() || words.size() > 2) {
+            return usage();
+        }
+        String realm = words.get(0).toLowerCase(Locale.ROOT);
+        Properties settings = settings();
+        Integer port;
+        try {
+            port = ports(settings, api.realms()).get(realm);
+        } catch (IOException e) {
+            String set = settings.getProperty("port." + realm);
+            port = set == null ? null : Integer.valueOf(set.strip());
+        }
+        if (port == null) {
+            err.println("no realm " + realm);
+            return 2;
+        }
+        var rsa = Tunnel.launcherKeys();
+        out.println("host " + ClientConfigs.HOST);
+        out.println("port " + port);
+        if (words.size() == 2) {
+            out.println("username " + words.get(1));
+        }
+        out.println("password " + token.token());
+        out.println("rsa-exponent " + rsa.exponent());
+        out.println("rsa-modulus " + rsa.modulus());
+        return 0;
+    }
+
+    private int ports(List<String> words) throws IOException {
+        Properties settings = settings();
+        if (words.size() == 2) {
+            String realm = words.get(0).toLowerCase(Locale.ROOT);
+            String v = words.get(1);
+            if (!v.matches("[0-9]{1,5}") || Integer.parseInt(v) < 1 || Integer.parseInt(v) > 65535) {
+                err.println("a port is a number from 1 to 65535: " + v);
+                return 2;
+            }
+            settings.setProperty("port." + realm, v);
+            Files.createDirectories(places.config());
+            try (Writer w = Files.newBufferedWriter(places.settingsFile(), StandardCharsets.UTF_8)) {
+                settings.store(w, "fastrsc launcher: the last choices and the realms' ports");
+            }
+            out.println(realm + " " + v + " (from the next start)");
+            return 0;
+        }
+        if (!words.isEmpty()) {
+            return usage();
+        }
+        List<SiteApi.Realm> realms;
+        try {
+            realms = api.realms();
+        } catch (IOException e) {
+            err.println("The website cannot be reached (" + e.getMessage() + "): the ports set here alone");
+            realms = List.of();
+        }
+        Map<String, Integer> ports = ports(settings, realms);
+        for (String k : settings.stringPropertyNames()) {
+            if (k.startsWith("port.") && !ports.containsKey(k.substring(5))) {
+                ports.put(k.substring(5), Integer.parseInt(settings.getProperty(k).strip()));
+            }
+        }
+        ports.forEach((realm, port) -> out.println(realm + " " + port));
+        return 0;
+    }
+
+    /**
+     * Signed in, the release checked, then the ports and the links held until the process is stopped: SIGTERM lets
+     * every client go, each channel closed as a client's leaving closes it, then the links.
+     */
+    private int tunnel(boolean update) throws IOException {
+        checkRelease(update);
+        MachineStore store = new MachineStore(places.machineFile());
+        machine = store.load(api.site.toString());
+        if (machine == null) {
+            try {
+                machine = SignIn.run(api, label, c -> out.println("Enter " + c + " at " + api.at("/link")), uri -> {},
+                        Duration.ofMinutes(10));
+            } catch (SignIn.Denied e) {
+                err.println("The sign-in was refused.");
+                return 1;
+            }
+            store.save(machine);
+            out.println("Signed in.");
+        }
+        Tunnel tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token,
+                new Characters(places.characters()), out::println, linkOptions);
+        tunnel.refresh();
+        Map<String, String> failed = tunnel.listen(ports(settings(), tunnel.directory().realms()));
+        if (tunnel.ports().isEmpty()) {
+            err.println("No realm's port could be bound: " + failed);
+            return 1;
+        }
+        out.println("Token file: " + token.file());
+        CountDownLatch stopped = new CountDownLatch(1);
+        CountDownLatch closed = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            stopped.countDown();
+            tunnel.close();
+            closed.countDown();
+            // A stop asked for is a clean exit: 0, not the 143 a JVM ends a SIGTERM with; a sign-out keeps its 1.
+            if (!failing.get()) {
+                Runtime.getRuntime().halt(0);
+            }
+        }, "stop"));
+        while (stopped.getCount() > 0) {
+            try {
+                if (stopped.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                    break;
+                }
+                tunnel.refresh();
+            } catch (SiteApi.Failed e) {
+                if (e.status == 401) {
+                    err.println("Signed out by the website: run it again to sign in.");
+                    failing.set(true);
+                    store.clear();
+                    tunnel.close();
+                    return 1;
+                }
+                err.println(e.getMessage());
+            } catch (IOException e) {
+                err.println("The website cannot be reached: " + e.getMessage());
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        try {
+            closed.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return 0;
+    }
+
+    /**
+     * The latest release, checked and recorded as the window checks it; a newer launcher in it reported, and installed
+     * for the next start with {@code --update}. A running tunnel never changes to another launcher: the next start hands
+     * over to the one installed ({@link Updater#handOver}).
+     */
+    private void checkRelease(boolean update) {
+        Release r;
+        try {
+            Release.Seen seen = Release.Seen.read(places.seenFile());
+            byte[] manifest = api.download(Release.FILE, Release.MAX_BYTES);
+            String sig = new String(api.download(Release.SIGNATURE, 4096), StandardCharsets.US_ASCII);
+            r = Release.verify(manifest, sig, trusted, seen);
+            Release.Seen.of(r, manifest).write(places.seenFile());
+            Files.createDirectories(places.data());
+            Files.write(places.releaseFile(), manifest);
+            Files.writeString(places.data().resolve(Release.SIGNATURE), sig, StandardCharsets.US_ASCII);
+        } catch (IOException | Release.Refused e) {
+            err.println("No release checked: " + e.getMessage());
+            return;
+        }
+        Release.Launcher l = r.launcher();
+        if (l == null || !Updater.newer(l.version(), Main.VERSION)) {
+            out.println("Launcher " + Main.VERSION + ": the latest.");
+            return;
+        }
+        if (!update) {
+            out.println("Launcher " + l.version() + " is out (this is " + Main.VERSION + "): run with --update to install it.");
+            return;
+        }
+        try {
+            if (Updater.install(r, Main.VERSION, places, new Installer(api, places.clients()))) {
+                out.println("Launcher " + l.version() + " installed: it runs from the next start.");
+            }
+        } catch (IOException e) {
+            err.println("Launcher " + l.version() + " could not be installed: " + e.getMessage());
+        }
+    }
+
+    /** The release taken last, verified again; null for none. */
+    private Release cachedRelease() {
+        try {
+            byte[] manifest = Files.readAllBytes(places.releaseFile());
+            String sig = Files.readString(places.data().resolve(Release.SIGNATURE), StandardCharsets.US_ASCII);
+            return Release.verify(manifest, sig, trusted, Release.Seen.read(places.seenFile()));
+        } catch (IOException | Release.Refused e) {
+            return null;
+        }
+    }
+
+    private Properties settings() {
+        Properties settings = new Properties();
+        if (Files.isRegularFile(places.settingsFile())) {
+            try (Reader r = Files.newBufferedReader(places.settingsFile(), StandardCharsets.UTF_8)) {
+                settings.load(r);
+            } catch (IOException e) {
+                settings.clear();
+            }
+        }
+        return settings;
+    }
+
+    /** Each realm's port: the settings' {@code port.<realm>}, else its default. */
+    static Map<String, Integer> ports(Properties settings, List<SiteApi.Realm> realms) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> e : Tunnel.defaultPorts(realms).entrySet()) {
+            int port = e.getValue();
+            try {
+                port = Integer.parseInt(settings.getProperty("port." + e.getKey(), String.valueOf(port)).strip());
+            } catch (NumberFormatException x) {
+                // the default
+            }
+            out.put(e.getKey(), port);
+        }
+        return out;
+    }
+}

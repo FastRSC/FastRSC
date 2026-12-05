@@ -1,0 +1,390 @@
+/* The staff pages: the site's page width and gutter, their links and the worlds, then the page's cards. */
+.st-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+.st-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+.ov .st-nav a {
+    display: inline-flex;
+    align-items: center;
+    height: calc(var(--ov-ctl-h) - 6px);
+    padding: 0 12px;
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+.ov .st-nav a[aria-current="page"] {
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-weight: 700;
+}
+
+/* The worlds: a chip each, its dot, number and players. */
+.st-worlds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ov .st-world {
+    gap: 6px;
+}
+.ov .st-world b {
+    color: var(--ov-text);
+}
+
+.st-card {
+    padding-bottom: 6px;
+}
+.st-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+}
+.st-find {
+    flex: 1;
+    max-width: 420px;
+    background: var(--ov-surface-solid);
+}
+.st-find .clearable {
+    flex: 1;
+    min-width: 0;
+}
+
+/* A table: its head, then its rows, each one grid. */
+.st-thead,
+.st-row {
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+}
+.st-thead {
+    height: 30px;
+    border-top: 1px solid var(--ov-line);
+    border-bottom: 1px solid var(--ov-line);
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.st-row {
+    min-height: 36px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.st-row:hover {
+    background: var(--ov-hover);
+}
+.st-row > * {
+    min-width: 0;
+}
+.st-row .online {
+    justify-content: flex-end;
+}
+.ov .st-link {
+    font-weight: 600;
+}
+.ov .st-link:hover {
+    color: var(--ov-accent-text);
+    text-decoration: underline;
+}
+.st-empty {
+    padding: 12px 16px;
+}
+.st-error {
+    color: var(--ov-danger);
+}
+.st-ips {
+    grid-template-columns: minmax(0, 1fr) 160px 64px;
+}
+.st-foot {
+    display: flex;
+    justify-content: center;
+    padding: 10px;
+}
+
+.st-clist {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 128px 56px 136px 136px 56px;
+}
+.st-clist.ips {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 128px 56px 136px 136px 56px 128px;
+}
+.st-llist {
+    grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr) 136px 136px;
+}
+.st-clist > *,
+.st-llist > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.st-act {
+    grid-template-columns: 136px 140px 120px 120px 48px minmax(0, 1fr);
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+.st-thead.st-act {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.st-action {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.st-act-detail {
+    font-size: var(--ov-fs-meta);
+    overflow-wrap: anywhere;
+}
+.st-chars {
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px;
+}
+.st-chars.tiles {
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px 88px;
+}
+.st-chars.ips {
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px 128px;
+}
+.st-chars.tiles.ips {
+    grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px 88px 128px;
+}
+/* A card's title with the realm switch at its end. */
+.st-titled {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 12px;
+}
+.st-sess {
+    grid-template-columns: 136px minmax(0, 1fr) 56px 56px 120px 140px;
+}
+.st-sess.ips {
+    grid-template-columns: 136px minmax(0, 1fr) 56px 56px 120px 140px 128px;
+}
+.st-ip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The player: who, the sanctions, the facts. */
+.st-player {
+    gap: 12px;
+    padding: 16px;
+}
+.st-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.st-who h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+}
+.st-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+}
+.st-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.st-facts small {
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.st-facts b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 20px;
+    font-weight: 600;
+}
+
+/* The rank's choice in the player's head: the select at a control's height, its button beside it. */
+.st-rank {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.ov .st-rank-field {
+    position: relative;
+    height: 28px;
+    padding: 0;
+    background: var(--ov-surface-solid);
+}
+.st-rank-field select {
+    height: 100%;
+    padding: 0 28px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    appearance: none;
+}
+.st-rank-field .ov-i {
+    position: absolute;
+    right: 8px;
+    color: var(--ov-text-3);
+    pointer-events: none;
+}
+
+/* A ban or a mute given: the length, the reason, the buttons, on one line where they fit. */
+.st-sanction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.ov .st-reason {
+    flex: 0 1 260px;
+    height: 28px;
+    min-width: 120px;
+    background: var(--ov-surface-solid);
+}
+.ov .st-minutes {
+    flex: 0 0 96px;
+    height: 28px;
+    background: var(--ov-surface-solid);
+}
+.st-reason input,
+.st-minutes input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+}
+.st-minutes input {
+    font-variant-numeric: tabular-nums;
+}
+.st-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ov-text-2);
+    font-size: 13px;
+}
+
+/* The audit's filters: a row of labelled fields, the button on their line. */
+.st-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 12px 16px;
+}
+.st-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 160px;
+}
+.st-filter .section-label {
+    margin: 0;
+}
+.st-filter .field {
+    background: var(--ov-surface-solid);
+}
+
+/* A phone: one column of facts, the tables' least columns. */
+@media (max-width: 719px) {
+    .st-page {
+        padding: 16px 16px 24px;
+    }
+    /* Two to a row, whatever their values' widths: the facts to come take the rows the facts will. */
+    .st-facts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .st-thead,
+    .st-row {
+        gap: 8px;
+        padding: 0 12px;
+    }
+    .st-find {
+        max-width: none;
+    }
+    .st-clist,
+    .st-clist.ips {
+        grid-template-columns: minmax(0, 1fr) 64px 56px;
+    }
+    .st-clist > :nth-child(2),
+    .st-clist > :nth-child(3),
+    .st-clist > :nth-child(5),
+    .st-clist > :nth-child(6),
+    .st-clist > :nth-child(n + 8) {
+        display: none;
+    }
+    .st-llist {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .st-llist > :nth-child(1),
+    .st-llist > :nth-child(n + 4) {
+        display: none;
+    }
+    .st-act,
+    .st-thead.st-act {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+    }
+    .st-act > :nth-child(3),
+    .st-act > :nth-child(4) {
+        display: none;
+    }
+    .st-act > .st-act-detail {
+        grid-column: 1 / -1;
+    }
+    .st-thead.st-act > .st-act-detail {
+        display: none;
+    }
+    .st-chars,
+    .st-chars.tiles,
+    .st-chars.ips,
+    .st-chars.tiles.ips {
+        grid-template-columns: minmax(0, 1fr) 48px 40px 40px;
+    }
+    .st-chars > :nth-child(2),
+    .st-chars > :nth-child(4),
+    .st-chars > :nth-child(n + 7) {
+        display: none;
+    }
+    .st-action {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .st-sess,
+    .st-sess.ips {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 48px;
+    }
+    .st-sess > :nth-child(n + 5) {
+        display: none;
+    }
+    .st-filter {
+        flex: 1 1 140px;
+        width: auto;
+    }
+    .st-who h1 {
+        font-size: 20px;
+    }
+}

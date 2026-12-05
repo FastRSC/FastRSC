@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""fetch-inputs NEEDED PRIVATE: puts under the home directory every input a check's shard reads (inputs.tsv).
+
+NEEDED lists the paths the shard's test tasks name under the home directory, one a line (shard.init.gradle writes it).
+PRIVATE is the decrypted clone of enc/inputs (tools/replays/open-recordings), whose files sit at their paths under the
+home directory. Each input the shard reads, an input a NEEDED path is, is under or holds, is copied from PRIVATE or
+fetched from its public source at its pinned commit. A NEEDED path that no input serves, or that is still missing
+afterwards, fails it: a check runs every test it is asked for, or none.
+
+Prints what it fetched and how long it took: the paths are the defaults buildSrc's TestInputs names, public already.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser('~')
+
+
+def die(msg):
+    sys.exit(f'fetch-inputs: {msg}')
+
+
+def entries():
+    out = []
+    with open(os.path.join(HERE, 'inputs.tsv'), encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                out.append(line.rstrip('\n').split('\t'))
+    return out
+
+
+def related(a, b):
+    return a == b or a.startswith(b + '/') or b.startswith(a + '/')
+
+
+def run(*cmd, cwd=None):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True)
+    if r.returncode:
+        die(f'{cmd[0]} {cmd[1]}: {r.stderr.decode(errors="replace").strip()[-500:]}')
+
+
+def gitlab(dest, project, commit, path):
+    name = project.rsplit('/', 1)[-1]
+    url = f'https://gitlab.com/{project}/-/archive/{commit}/{name}-{commit}.tar.gz?path={path}'
+    os.makedirs(dest, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        tgz = os.path.join(tmp, 'a.tgz')
+        for attempt in range(3):
+            r = subprocess.run(['curl', '-fsSL', '--retry', '3', '-o', tgz, url], capture_output=True)
+            if r.returncode == 0:
+                break
+            time.sleep(5)
+        else:
+            die(f'{url}: {r.stderr.decode(errors="replace").strip()}')
+        run('tar', '-xzf', tgz, '-C', dest, f'--strip-components={1 + path.count("/") + 1}')
+
+
+def github(dest, repository, commit):
+    os.makedirs(dest, exist_ok=True)
+    run('git', 'init', '-q', dest)
+    run('git', '-C', dest, '-c', 'core.hooksPath=/dev/null', 'fetch', '-q', '--depth', '1',
+        f'https://github.com/{repository}.git', commit)
+    run('git', '-C', dest, '-c', 'advice.detachedHead=false', '-c', 'core.hooksPath=/dev/null', 'checkout', '-q',
+        'FETCH_HEAD')
+
+
+def main():
+    if len(sys.argv) != 3:
+        die('usage: fetch-inputs NEEDED PRIVATE')
+    needed = []
+    with open(sys.argv[1], encoding='utf-8') as f:
+        for line in f:
+            p = line.strip()
+            if p:
+                if not p.startswith(HOME + '/'):
+                    die(f'{p} is not under the home directory')
+                needed.append(os.path.relpath(p, HOME))
+    private = sys.argv[2]
+    table = entries()
+    for p in needed:
+        if not any(related(p, e[0]) for e in table):
+            die(f'~/{p} is read by the tests and is not in tools/checks/inputs.tsv')
+    for e in table:
+        path, kind = e[0], e[1]
+        if not any(related(p, path) for p in needed):
+            continue
+        dest = os.path.join(HOME, path)
+        if os.path.exists(dest):
+            continue
+        t = time.monotonic()
+        if kind == 'private':
+            src = os.path.join(private, path)
+            if not os.path.exists(src):
+                die(f'~/{path} is not in enc/inputs: tools/checks/gh-check inputs publishes it')
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            if os.path.isdir(src):
+                shutil.copytree(src, dest, symlinks=True)
+            else:
+                shutil.copy2(src, dest)
+        elif kind == 'gitlab':
+            gitlab(dest, *e[2:5])
+        elif kind == 'github':
+            github(dest, *e[2:4])
+        else:
+            die(f'inputs.tsv: no source {kind}')
+        print(f'~/{path}: {kind}, {time.monotonic() - t:.0f} s')
+    missing = [p for p in needed if not os.path.exists(os.path.join(HOME, p))]
+    if missing:
+        die('still missing: ' + ', '.join('~/' + p for p in missing))
+
+
+if __name__ == '__main__':
+    main()

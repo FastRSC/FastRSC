@@ -1,0 +1,336 @@
+#!/bin/bash
+# gh-replays: the replay workflow on GitHub's runners (.github/workflows/replays.yml), from here.
+#
+#   gh-replays run [--tier full|quick] [--ref REF | --branch [REF] | --source src/ID] [--reference JAR]
+#                  [--files LIST|CORPUS|PATH]... [--shards N] [--phases] [--fresh-loaders] [--coverage] [--no-authentic]
+#                  [--no-watch] [--out DIR]
+#       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does (into DIR). Exits 1
+#       when a recording's verdict is not the expected one.
+#       --ref       a commit, branch or tag of the GitHub repository, built there.
+#       --branch    a commit of this checkout (default HEAD), which GitHub does not have: its tree (git archive, no
+#                   history) age-encrypted to the recordings' recipients and pushed as one orphan commit to src/<id>
+#                   of the private scratch repository, id its short sha, the branch's name and the run's tag; the run
+#                   builds it.
+#       --source    a lab branch already sent, src/<id>, while it lasts: until the run that sent it is fetched, else a
+#                   day.
+#       --reference a reference server's jar to replay into instead of fastrsc's (docs/upstream-tracking.md §3.3): a
+#                   commit of fastrsc-reference whose jar is in the corpus directory's jars/ (a prefix will do), a jar's
+#                   path, or ref/<id> already sent. The jar is age-encrypted to the recordings' recipients and pushed
+#                   to ref/<id>, id the first 12 digits of the commit its openrsc-reference.properties names; the run
+#                   replays each recording into it with a loader of its own, the harness the ref's or branch's, and
+#                   expects every recording CLEAN. Neither the authentic tests nor --coverage.
+#       --files     only these of the tier's recordings: a .list of paths (quick-tier.list's form), a corpus's name, or
+#                   a recording or directory under the corpus directory. Encrypted the same way, to sel/<id> of the
+#                   scratch repository.
+#       --phases    each replay's phase times (-Drrec.phases), in the fetched phases.tsv.
+#       --coverage  each replay under JaCoCo's agent, in passes (gh-shard.sh): the fetch writes tools/fcov's layout
+#                   (runs/shard-<n>/*.exec, classes/, src/, commit.txt, confs.json), which tools/fcov/report.sh reads.
+#       Each run also cleans as `clean` does.
+#   gh-replays rerun [RUN] (--moved | --not-clean | LIST|CORPUS|PATH...) [run's options]
+#       Replays again, on the source of RUN (default: the run `run` last started from this checkout, else the latest
+#       finished one): its lab branch's commit, the short sha its src/<id> begins with, sent again from this repository
+#       (refused when it no longer has it), else the commit its shards replayed. Of the set: with
+#       --moved, the recordings whose verdict moved from the expected one in RUN; with --not-clean, those RUN did not
+#       replay CLEAN (both from RUN's fetch, fetched first if need be); else the recordings named, as --files takes
+#       them. A run into a reference jar reruns into the same jar. Takes run's --shards, --phases, --fresh-loaders,
+#       --coverage, --no-watch and --out; no authentic tests.
+#   gh-replays watch [RUN]
+#       Follows a run (default: the one `run` last started from this checkout, else the latest) until it ends.
+#   gh-replays fetch [RUN] [--out DIR]
+#       Deletes a finished run's src/ and sel/ branches, then downloads its encrypted logs (default: the run `run` last
+#       started from this checkout, else the latest finished one), decrypts them with the age key, and writes DIR
+#       (default $FASTRSC_DATA/gh-replays/<run>): shard-<n>.log, each shard's whole log; report.txt, the run's rrec
+#       report as one (compare-verdicts.py reads it); corpora.tsv, each corpus's counts; moved.list and not-clean.list
+#       (rerun's); phases.tsv with --phases; a lab branch's build.log and authentic.log; and a coverage run's runs/,
+#       classes/, src/, commit.txt, confs.json and split.log. Prints the run's verdicts: the counts, then what moved
+#       from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved,
+#       when the authentic tests failed (authentic.rc), or when the run failed, which a dispatched run does only when its
+#       machinery did (replays.yml), never for a verdict. A run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
+#       it: the CLEAN recordings, valid at the jar; those diverging at INIT, by corpus; those diverging later, each with
+#       its first finding; the rest.
+#   gh-replays list [N]
+#       The workflow's last runs.
+#   gh-replays clean
+#       Deletes the scratch repository's src/ and sel/ branches older than a day, and the recordings repository's ref/
+#       branches older than 7 days.
+#
+# GH_REPLAYS_REPO is the repository (default FastRSC/FastRSC); RECORDINGS_URL the recordings repository (default
+# https://github.com/FastRSC/replay-recordings.git) and SCRATCH_URL the scratch repository (default
+# https://github.com/FastRSC/replay-scratch.git), pushed to with git's own credentials; FASTRSC_REPLAYS_KEY the
+# logs' age key (default ~/.config/fastrsc-replays/age.key), beside which recordings.pub and age.pub are the
+# recipients; FASTRSC_CORPUS the corpus directory (default ~/projects/openrsc/fastrsc-corpus). Needs gh, logged in
+# with Actions access, git, age, xz and python3.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+TOOL=gh-replays
+WF=replays.yml
+# shellcheck source=../gh/lib.sh
+. "$here/../gh/lib.sh"
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+# selected <arg>: the arg's recordings as paths from fastrsc-corpus/ on, one a line.
+selected() {
+  local a=$1 root real line
+  root=$(readlink -f "$CORPUS")
+  if [[ $a == *.list ]]; then
+    [ -f "$a" ] || die "no list $a"
+    while IFS= read -r line || [ -n "$line" ]; do
+      [ -n "$line" ] && [[ $line != \#* ]] && selected "${line/#\~/$HOME}"
+    done < "$a"
+    return
+  fi
+  case $a in
+    */fastrsc-corpus/*) echo "fastrsc-corpus/${a#*/fastrsc-corpus/}"; return ;;
+    fastrsc-corpus/*) echo "$a"; return ;;
+  esac
+  if [ -e "$a" ]; then
+    real=$(readlink -f "$a")
+    [[ $real == "$root"/* ]] || die "$a is not under $CORPUS"
+    echo "fastrsc-corpus/${real#"$root"/}"
+  elif [[ $a != */* ]] && [ -d "$CORPUS/$a" ]; then
+    echo "fastrsc-corpus/$a"
+  else
+    die "no recording, directory or corpus $a"
+  fi
+}
+
+# send_selection <arg>...: their recordings to sel/<id>; prints the branch.
+send_selection() {
+  local tmp id a
+  tmp=$(mktemp -d -p "$SCRATCH")
+  for a in "$@"; do selected "$a"; done | sed 's|/*$||' | LC_ALL=C sort -u > "$tmp/files.txt"
+  [ -s "$tmp/files.txt" ] || die "--files names nothing"
+  id=$(sha256sum < "$tmp/files.txt" | cut -c1-16)$RUN_TAG
+  push_private "sel/$id" "Selection of $(wc -l < "$tmp/files.txt") line(s)" "files.txt=$tmp/files.txt" >&2
+  echo "sel/$id"
+}
+
+fetch() {
+  local run='' out=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) out=$(readlink -m "$2"); shift 2 ;;
+      -*) usage ;;
+      *) run=$1; shift ;;
+    esac
+  done
+  [ -n "$run" ] || run=$(default_run completed)
+  [ -n "$run" ] || die "no finished run of $WF"
+  [ -f "$KEY" ] || die "no age key at $KEY"
+  drop_run "$run"
+  out=${out:-$(out_dir "$run")}
+  mkdir -p "$out"
+  local enc
+  enc=$(mktemp -d -p "$SCRATCH")
+  gh run download "$run" -R "$REPO" -p 'replays-shard-*' -p replays-build -p replays-authentic -D "$enc" ||
+    die "run $run has no logs to download"
+  local shards=0 f title
+  while IFS= read -r -d '' f; do
+    age -d -i "$KEY" -o "$out/$(basename "${f%.age}")" "$f"
+    [[ $f == */shard-*.log.age ]] && shards=$((shards + 1))
+  done < <(find "$enc" -name '*.log.age' -print0)
+  local said conclusion event jobs authentic line
+  said=$(gh run view "$run" -R "$REPO" --json conclusion,headSha,event,displayTitle,jobs --jq '[.conclusion, .event,
+    ([.jobs[] | select(.name | startswith("Replays "))] | length | tostring),
+    ([.jobs[] | select((.name | startswith("Authentic")) and .conclusion != "skipped")] | length | tostring),
+    .displayTitle, "\(.displayTitle): \(.event), \(.conclusion), at \(.headSha[0:12])"] | join("\t")')
+  IFS=$'\t' read -r conclusion event jobs authentic title line <<< "$said"
+  echo "run $run: $line"
+  [ -f "$out/authentic.log" ] && echo "the lab branch's authentic tests: $out/authentic.log"
+  if [ "$shards" = 0 ]; then
+    if [ -f "$out/build.log" ]; then
+      echo "the lab branch's build ($out/build.log) ends:"
+      tail -n 40 "$out/build.log"
+    fi
+    if [[ " $title " == *" coverage "* ]] && ! coverage "$enc" "$out" 0 && [ -f "$out/split.log" ]; then
+      echo "the build's split ($out/split.log) ends:"
+      tail -n 20 "$out/split.log"
+    fi
+    die "run $run: no shard logs"
+  fi
+  local rc=0 reference=()
+  [[ " $title " == *" against ref/"* ]] && reference=(--reference)
+  python3 "$here/gh-shard.py" combine "$out" "$out" "${reference[@]}" || rc=$?
+  if [[ " $title " == *" coverage "* ]]; then
+    coverage "$enc" "$out" "$shards" || rc=1
+  fi
+  if [ "$shards" != "$jobs" ]; then
+    echo "gh-replays: the logs of $shards of the $jobs shards came back"
+    rc=1
+  fi
+  # A dispatched run fails only when its machinery did (replays.yml): moved verdicts and failed authentic tests are
+  # the artifacts' to tell.
+  if [ "$authentic" != 0 ]; then
+    local arc
+    arc=$(cat "$enc/replays-authentic/authentic.rc" 2>/dev/null || echo none)
+    case $arc in
+      0) echo "the authentic tests passed" ;;
+      none) echo "gh-replays: the authentic tests wrote no exit status"; rc=1 ;;
+      *) echo "gh-replays: the authentic tests failed, Gradle exit $arc (${out}/authentic.log, else the run's log)"
+         rc=1 ;;
+    esac
+  fi
+  if [ "$conclusion" != success ] && [ "$event" != schedule ]; then
+    echo "gh-replays: run $run $conclusion: a step outside the verdicts and tests failed (GitHub's log names it)"
+    rc=1
+  fi
+  return $rc
+}
+
+# coverage <downloads> <out> <shards>: a coverage run's tars decrypted into tools/fcov's layout in <out>: the build's
+# (classes/, src/, commit.txt, confs.json, classes.log, split.log) and each shard's (runs/shard-<n>/). Fails when the
+# build's or any shard's is missing.
+coverage() {
+  local enc=$1 out=$2 shards=$3 f n=0 build=0
+  rm -rf -- "$out/runs" "$out/classes" "$out/src"
+  while IFS= read -r -d '' f; do
+    if ! age -d -i "$KEY" "$f" | tar -xzf - -C "$out"; then
+      echo "gh-replays: $(basename "$f") does not decrypt and unpack" >&2
+      return 1
+    fi
+    case $f in
+      */coverage-build.tar.age) build=1 ;;
+      *) n=$((n + 1)) ;;
+    esac
+  done < <(find "$enc" -name 'coverage-*.tar.age' -print0)
+  if [ "$build" = 0 ]; then
+    echo "gh-replays: no coverage of the build: its classes and sources did not come back" >&2
+    return 1
+  fi
+  [ -s "$out/classes.log" ] && echo "class split problems: $out/classes.log ($(wc -l < "$out/classes.log"))"
+  if [ ! -s "$out/confs.json" ]; then
+    echo "gh-replays: the build's split failed ($out/split.log)" >&2
+    return 1
+  fi
+  if [ "$n" != "$shards" ]; then
+    echo "gh-replays: coverage of $n of the $shards shards came back" >&2
+    return 1
+  fi
+  echo "coverage: $out (runs/shard-<n>/*.exec, passes.tsv; classes/, src/, confs.json): tools/fcov/report.sh $out"
+}
+
+run() {
+  local args=() watch=1 tier=full ref='' branch='' source='' reference='' files=() selection='' coverage='' out=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --tier) tier=$2; args+=(-f "tier=$2"); shift 2 ;;
+      --ref) ref=$2; args+=(-f "ref=$2"); shift 2 ;;
+      --branch)
+        if [ $# -gt 1 ] && [[ $2 != -* ]]; then branch=$2; shift 2; else branch=HEAD; shift; fi ;;
+      --source) source=$2; shift 2 ;;
+      --reference) reference=$2; shift 2 ;;
+      --files) files+=("$2"); shift 2 ;;
+      --shards) args+=(-f "shards=$2"); shift 2 ;;
+      --phases) args+=(-f phases=true); shift ;;
+      --fresh-loaders) args+=(-f fresh-loaders=true); shift ;;
+      --coverage) coverage=1; args+=(-f coverage=true); shift ;;
+      --no-authentic) args+=(-f authentic=false); shift ;;
+      --no-watch) watch=0; shift ;;
+      --out) out=(--out "$2"); shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  local given=0 x
+  for x in "$ref" "$branch" "$source"; do [ -z "$x" ] || given=$((given + 1)); done
+  [ "$given" -le 1 ] || die "one of --ref, --branch and --source"
+  if [ -n "$branch" ]; then
+    source=$(send_branch "$branch")
+  elif [ -n "$source" ]; then
+    git ls-remote --exit-code -q "$SCRATCH_URL" "refs/heads/$source" > /dev/null 2>&1 ||
+      die "no $source in the scratch repository (deleted once its run is fetched): send the commit again with --branch"
+  fi
+  [ -z "$source" ] || args+=(-f "source=$source")
+  if [ -n "$reference" ]; then
+    [ -z "$coverage" ] || die "--reference or --coverage, not both"
+    reference=$(send_reference "$reference")
+    args+=(-f "reference=$reference" -f authentic=false)
+  fi
+  if [ ${#files[@]} -gt 0 ]; then
+    selection=$(send_selection "${files[@]}")
+    args+=(-f "files=$selection")
+  fi
+  clean
+  local tag title run
+  tag=$(new_tag)
+  title="Replays ${source:-${ref:-main}} $tier${selection:+ $selection}${coverage:+ coverage}"
+  title+="${reference:+ against $reference} $tag"
+  run=$(dispatch "$title" "${args[@]}" -f "tag=$tag")
+  echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+  [ "$watch" = 1 ] || return 0
+  gh run watch "$run" -R "$REPO" --interval 30 > /dev/null || true
+  fetch "$run" "${out[@]}"
+}
+
+# replayed <run>: the source a run replayed, as run's options: for a lab branch, --source and its commit sent again
+# under the same name (src/<sha12>-<name>[.<tag>]); else --ref and the commit its shards printed (the step Jar:
+# `replaying <sha>`); and --reference ref/<id> for a run into a reference jar.
+replayed() {
+  local run=$1 title word job sha against
+  title=$(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle)
+  word=$(awk '{ print $2 }' <<< "$title")
+  against=$(grep -oE ' against ref/[0-9a-f]+' <<< "$title" | awk '{ print "--reference " $2 }' || true)
+  if [[ $word == src/* ]]; then
+    local id=${word#src/} commit name
+    name=${id:13}
+    commit=$(git rev-parse --verify -q "${id:0:12}^{commit}" 2>/dev/null) ||
+      die "run $run replayed $word, whose commit ${id:0:12} this repository does not have: nothing to send again"
+    echo "--source $(send_branch "$commit" "${name%%.*}") $against"
+    return
+  fi
+  job=$(gh run view "$run" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | startswith("Replays "))][0].databaseId')
+  [ -n "$job" ] && [ "$job" != null ] || die "run $run has no shard to read its commit from"
+  sha=$(gh run view -R "$REPO" --job "$job" --log | grep -a -o -m1 'replaying [0-9a-f]\{40\}' | cut -d' ' -f2 || true)
+  [ -n "$sha" ] || die "run $run's shard names no commit it replayed"
+  echo "--ref $sha $against"
+}
+
+rerun() {
+  local run='' pick='' names=() opts=() a
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --moved) pick=moved.list; shift ;;
+      --not-clean) pick=not-clean.list; shift ;;
+      --shards | --out) opts+=("$1" "$2"); shift 2 ;;
+      --phases | --fresh-loaders | --coverage | --no-watch) opts+=("$1"); shift ;;
+      -*) usage ;;
+      *)
+        if [ -z "$run" ] && [ ${#names[@]} -eq 0 ] && [[ $1 =~ ^[0-9]+$ ]]; then run=$1; else names+=("$1"); fi
+        shift ;;
+    esac
+  done
+  [ -n "$pick" ] || [ ${#names[@]} -gt 0 ] || die "rerun: --moved, --not-clean, or the recordings to replay"
+  [ -z "$pick" ] || [ ${#names[@]} -eq 0 ] || die "rerun: --moved or --not-clean, or the recordings named, not both"
+  [ -n "$run" ] || run=$(default_run completed)
+  [ -n "$run" ] || die "no finished run of $WF"
+  local source from files=()
+  source=$(replayed "$run")
+  read -ra from <<< "$source"
+  if [ -n "$pick" ]; then
+    local dir
+    dir=$(out_dir "$run")
+    [ -f "$dir/$pick" ] || fetch "$run" > /dev/null || true
+    [ -f "$dir/$pick" ] || die "run $run's fetch wrote no $pick"
+    if [ ! -s "$dir/$pick" ]; then
+      echo "run $run: no recording in $pick, nothing to replay"
+      return 0
+    fi
+    files=(--files "$dir/$pick")
+    echo "rerun of run $run (${from[*]}): the $(wc -l < "$dir/$pick") recordings of its $pick"
+  else
+    for a in "${names[@]}"; do files+=(--files "$a"); done
+  fi
+  run --tier full "${from[@]}" "${files[@]}" --no-authentic "${opts[@]}"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  run) run "$@" ;;
+  rerun) rerun "$@" ;;
+  watch) gh run watch "${1:-$(default_run)}" -R "$REPO" --interval 30 --exit-status ;;
+  fetch) fetch "$@" ;;
+  list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  clean) clean ;;
+  *) usage ;;
+esac

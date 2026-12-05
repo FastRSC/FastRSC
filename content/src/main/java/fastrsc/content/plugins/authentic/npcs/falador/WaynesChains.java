@@ -1,0 +1,146 @@
+package fastrsc.content.plugins.authentic.npcs.falador;
+
+import fastrsc.content.api.constants.ItemId;
+import fastrsc.content.api.constants.NpcId;
+import fastrsc.content.api.model.Shop;
+import fastrsc.content.api.model.container.Item;
+import fastrsc.content.api.model.entity.npc.Npc;
+import fastrsc.content.api.model.entity.player.Player;
+import fastrsc.content.api.model.world.World;
+import fastrsc.content.api.net.rsc.ActionSender;
+import fastrsc.content.api.plugins.AbstractShop;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static fastrsc.content.api.plugins.Functions.*;
+import fastrsc.content.runtime.Script;
+
+public final class WaynesChains extends AbstractShop {
+
+	private Shop shop = null;
+
+	@Override
+	public boolean blockTalkNpc(final Player player, final Npc n) {
+		return n.getID() == NpcId.WAYNE.id();
+	}
+
+	@Override
+	public Shop[] getShops(World world) {
+		return new Shop[]{getShop(world)};
+	}
+
+	@Override
+	public boolean isMembers() {
+		return false;
+	}
+
+	@Override
+	public Shop getShop() {
+		return shop;
+	}
+
+	public Shop getShop(World world) {
+		if(shop == null) {
+			shop = (world.getServer().getConfig().WANT_CHAIN_LEGS) ?
+				new Shop(false, 25000, 100, 65, 1, new Item(ItemId.BRONZE_CHAIN_MAIL_LEGS.id(),
+					3), new Item(ItemId.IRON_CHAIN_MAIL_LEGS.id(), 2), new Item(ItemId.STEEL_CHAIN_MAIL_LEGS.id(), 1), new Item(ItemId.BLACK_CHAIN_MAIL_LEGS.id(), 1),
+					new Item(ItemId.MITHRIL_CHAIN_MAIL_LEGS.id(), 1), new Item(ItemId.ADAMANTITE_CHAIN_MAIL_LEGS.id(), 1), new Item(ItemId.BRONZE_CHAIN_MAIL_BODY.id(), 3),
+					new Item(ItemId.IRON_CHAIN_MAIL_BODY.id(), 2), new Item(ItemId.STEEL_CHAIN_MAIL_BODY.id(), 1), new Item(ItemId.BLACK_CHAIN_MAIL_BODY.id(), 1),
+					new Item(ItemId.MITHRIL_CHAIN_MAIL_BODY.id(), 1), new Item(ItemId.ADAMANTITE_CHAIN_MAIL_BODY.id(), 1)) :
+				new Shop(false, 25000, 100, 65, 1, new Item(ItemId.BRONZE_CHAIN_MAIL_BODY.id(),
+					3), new Item(ItemId.IRON_CHAIN_MAIL_BODY.id(), 2), new Item(ItemId.STEEL_CHAIN_MAIL_BODY.id(), 1), new Item(ItemId.BLACK_CHAIN_MAIL_BODY.id(), 1),
+					new Item(ItemId.MITHRIL_CHAIN_MAIL_BODY.id(), 1), new Item(ItemId.ADAMANTITE_CHAIN_MAIL_BODY.id(), 1));
+		}
+
+		return shop;
+	}
+
+	@Override
+	public void onTalkNpc(Script script, final Player player, final Npc n) {
+		if (n.getID() == NpcId.WAYNE.id()) {
+			npcsay(script, player, n, "Welcome to Wayne's chains",
+				"Do you wanna buy or sell some chain mail?");
+
+			List<String> options = new ArrayList<>();
+			options.add("Yes please");
+			options.add("No thanks");
+			if (player.getCache().hasKey("miniquest_dwarf_youth_rescue")
+			&& player.getCache().getInt("miniquest_dwarf_youth_rescue") == 2)
+				options.add("I need your help with a special armour");
+			String[] optionsArray = new String[options.size()];
+			optionsArray = options.toArray(optionsArray);
+			int option = multi(script, player, n, false, //do not send over
+				optionsArray);
+			if (option == 0) {
+				say(script, player, n, "Yes Please");
+				player.setAccessingShop(shop);
+				ActionSender.showShop(player, shop);
+			} else if (option == 1) {
+				say(script, player, n, "No thanks");
+			} else if (option == 2) {
+				say(script, player, n, "I need your help with a special armor");
+				npcsay(script, player, n, "special you say? how can I help?");
+				say(script, player, n, "Gramat told me you can make dragon scale mail");
+				npcsay(script, player, n, "ah yes. I am able, but it's very difficult",
+					"first, you need to bring me the materials",
+					"500 dragon metal chains",
+					"and 150 chipped dragon scales");
+				boolean hasChains = false;
+				boolean hasScales = false;
+				if (player.getCarriedItems().getInventory().countId(ItemId.CHIPPED_DRAGON_SCALE.id()) >= 150) {
+					hasScales = true;
+					say(script, player, n, "i have the scales here");
+				} else
+					say(script, player, n, "i don't seem to have enough scales");
+
+				if (player.getCarriedItems().getInventory().countId(ItemId.DRAGON_METAL_CHAIN.id()) >= 500) {
+					hasChains = true;
+					say(script, player, n, "i have the chains here");
+				} else
+					say(script, player, n, "i don't seem to have enough chains");
+
+				if (hasChains && hasScales) {
+					npcsay(script, player, n, "great, you have the materials",
+						"for my time I also require compensation",
+						"how does 500,000 gold pieces sound");
+					int option2 = multi(script, player, n, false,
+						"sounds fair", "no way");
+					if (option2 == 0) {
+						say(script, player, n, "sounds fair");
+						if (player.getCarriedItems().getInventory().countId(ItemId.COINS.id()) < 500000) {
+							say(script, player, n, "but I'm short at the moment");
+							npcsay(script, player, n, "get the money and return to me");
+							return;
+						}
+						if (player.getCarriedItems().remove(new Item(ItemId.CHIPPED_DRAGON_SCALE.id(), 150)) > -1) {
+							if (player.getCarriedItems().remove(new Item(ItemId.DRAGON_METAL_CHAIN.id() ,500)) > -1) {
+								if (player.getCarriedItems().remove(new Item(ItemId.COINS.id(), 500000)) > -1) {
+									player.message("you hand over the materials and money");
+									delay(script, 4);
+									player.message("Wayne flashes a smile");
+									delay(script, 4);
+									npcsay(script, player, n, "i happen to have one made already",
+										"so there's no need for you to wait");
+									player.message("Wayne hands you a dragon scale mail");
+									give(player, ItemId.DRAGON_SCALE_MAIL.id(), 1);
+									say(script, player, n, "thanks");
+									npcsay(script, player, n, "my pleasure " + player.getUsername(),
+										"if you need my help again",
+										"i'm always open");
+									player.message("Congratulations! You have received a dragon scale mail");
+								}
+							}
+						}
+					} else if (option2 == 1) {
+						say(script, player, n, "no way");
+						npcsay(script, player, n, "suit yourself");
+					}
+				} else {
+					npcsay(script, player, n, "if you're able to gather them",
+						"come see me again");
+				}
+			}
+		}
+	}
+}

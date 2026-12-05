@@ -1,0 +1,12 @@
+/plutonium
+/plutonium.exe
+/plutonium.exe~
+/accounts/*.toml
+/logs/*.log
+/logs/progress_reports/*.log
+/sleepwords/*.bmp
+/releases
+/mem.pprof
+/cpu.pprof
+/focr
+/focr.exe

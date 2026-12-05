@@ -1,0 +1,56 @@
+package fastrsc.content.plugins.authentic.npcs.varrock;
+
+import fastrsc.content.api.constants.ItemId;
+import fastrsc.content.api.constants.NpcId;
+import fastrsc.content.api.model.Shop;
+import fastrsc.content.api.model.container.Item;
+import fastrsc.content.api.model.entity.npc.Npc;
+import fastrsc.content.api.model.entity.player.Player;
+import fastrsc.content.api.model.world.World;
+import fastrsc.content.api.net.rsc.ActionSender;
+import fastrsc.content.api.plugins.AbstractShop;
+
+import static fastrsc.content.api.plugins.Functions.*;
+import fastrsc.content.runtime.Script;
+
+public final class HorvikTheArmourer extends AbstractShop {
+
+	private final Shop shop = new Shop(false, 30000, 100, 60, 2, new Item(ItemId.BRONZE_CHAIN_MAIL_BODY.id(),
+		5), new Item(ItemId.IRON_CHAIN_MAIL_BODY.id(), 3), new Item(ItemId.STEEL_CHAIN_MAIL_BODY.id(), 3), new Item(ItemId.MITHRIL_CHAIN_MAIL_BODY.id(), 1),
+		new Item(ItemId.BRONZE_PLATE_MAIL_BODY.id(), 3), new Item(ItemId.IRON_PLATE_MAIL_BODY.id(), 1), new Item(ItemId.STEEL_PLATE_MAIL_BODY.id(), 1),
+		new Item(ItemId.BLACK_PLATE_MAIL_BODY.id(), 1), new Item(ItemId.MITHRIL_PLATE_MAIL_BODY.id(), 1), new Item(ItemId.IRON_PLATE_MAIL_LEGS.id(), 1));
+
+	@Override
+	public boolean blockTalkNpc(final Player player, final Npc n) {
+		return !player.getConfig().WANT_OPENPK_POINTS && n.getID() == NpcId.HORVIK_THE_ARMOURER.id();
+	}
+
+	@Override
+	public Shop[] getShops(World world) {
+		return new Shop[]{shop};
+	}
+
+	@Override
+	public boolean isMembers() {
+		return false;
+	}
+
+	@Override
+	public Shop getShop() {
+		return shop;
+	}
+
+	@Override
+	public void onTalkNpc(Script script, final Player player, final Npc n) {
+		npcsay(script, player, n, "Hello, do you need any help?");
+		int option = multi(script, player, n,
+			"No thanks. I'm just looking around",
+			"Do you want to trade?");
+
+		if (option == 1) {
+			npcsay(script, player, n, "Yes, I have a fine selection of armour");
+			player.setAccessingShop(shop);
+			ActionSender.showShop(player, shop);
+		}
+	}
+}

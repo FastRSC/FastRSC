@@ -1,0 +1,53 @@
+# The website (docs/deploy.md, The website): one JVM serving both realms' world map, the logins to it and the staff
+# pages, with the admin module's accounts in process; it replaces fastrsc-admin.service, which stays the way to run the
+# admin API apart, and the stand-alone map's fastrsc-map.service.
+#   install -m 644 fastrsc-web.service /etc/systemd/system/
+#   systemctl disable --now fastrsc-map fastrsc-admin    # when they ran before
+#   systemctl enable --now fastrsc-web
+# /etc/fastrsc/web.properties is its settings file; each realm's bake is made ahead of time (docs/deploy.md, Baking the
+# map) and copied into /var/lib/fastrsc-map before it starts.
+
+[Unit]
+Description=fastrsc website
+After=network-online.target postgresql.service fastrsc@radium.service fastrsc@kimchi.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=fastrsc
+Group=fastrsc
+# The realms' first worlds' data root, which shapes an import and the name rules.
+WorkingDirectory=/srv/fastrsc/server
+# The map's feeds and viewers (256 MB as fastrsc-map) and an import's export and scratch database (512 MB as
+# fastrsc-admin): their sum until it is measured (docs/deploy.md, The website).
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/opt/fastrsc/jdk/bin/java -Xmx768m -XX:+UseSerialGC --enable-native-access=ALL-UNNAMED \
+    -jar /opt/fastrsc/fastrsc-web.jar /etc/fastrsc/web.properties
+MemoryMax=1536M
+SyslogIdentifier=fastrsc-web
+SuccessExitStatus=143
+# The feeds and the database may come up after it: it asks them again until they answer, and serves the map meanwhile.
+# Exit 2 is settings, a bake or a deployment it refused: restarting would refuse them again.
+Restart=on-failure
+RestartSec=10
+RestartPreventExitStatus=2
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Each realm's bake and the data root, which it only reads.
+ReadOnlyPaths=/var/lib/fastrsc-map /opt/fastrsc-map/client /srv/fastrsc/server
+# An export's database while it is read (admin.scratch).
+ReadWritePaths=/var/lib/fastrsc
+# map.public_ids_file: the logins' public ids, left as it stops for the next start.
+StateDirectory=fastrsc-web
+StateDirectoryMode=0700
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

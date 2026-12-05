@@ -1,0 +1,270 @@
+#!/usr/bin/env bash
+# The launcher's packages and runtimes, for every system, built on Linux x64 (docs/launcher.md §7): a GitHub runner
+# (ubuntu-latest) or a workstation. It needs bash, curl, sha256sum, zip, unzip and tar, and no secret.
+#
+#   tools/launcher/package fetch                    download and check the JDKs and rcodesign (once; cached)
+#   tools/launcher/package [<target>...]            build the targets: linux-x64 windows-x64 macos-arm64 macos-x64
+#                                                   (all four when none is named)
+#
+#   $JAR    the launcher's jar (launcher/build/libs/fastrsc-launcher.jar, from `./gradlew :launcher:jar`)
+#   $OUT    where the packages go (launcher/build/dist)
+#   $CACHE  where the downloads are kept ($FASTRSC_DATA/launcher-jdks; $FASTRSC_DATA is ~/projects/openrsc/fastrsc-data)
+#
+# Each target gets, in $OUT:
+#   runtime-<target>.zip                  the runtime the release ships for the clients: its java at bin/java
+#   fastrsc-launcher-<target>.<tar.gz|zip>  the launcher with that runtime, ready to unpack and double-click
+#
+# The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. The program
+# that starts the launcher is the one jpackage would put there: the target JDK's jdk.jpackage application launcher,
+# configured by its app/<name>.cfg, in jpackage's own layout, so nothing here runs on Windows or macOS. Every macOS
+# Mach-O file and the bundle are signed ad hoc by rcodesign: Apple Silicon runs no unsigned code. There is no paid
+# certificate, so macOS asks the player to allow the app once (docs/launcher.md §7).
+#
+# Every download is checked against the SHA-256 pinned below (Adoptium's and Azul's published sums, the same as the
+# .sha256.txt beside each Temurin release asset).
+set -euo pipefail
+export JAVA_TOOL_OPTIONS=
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+FASTRSC_DATA=${FASTRSC_DATA:-$HOME/projects/openrsc/fastrsc-data}
+CACHE=${CACHE:-$FASTRSC_DATA/launcher-jdks}
+OUT=${OUT:-$ROOT/launcher/build/dist}
+JAR=${JAR:-$ROOT/launcher/build/libs/fastrsc-launcher.jar}
+NAME=FastRSC
+
+TEMURIN=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4
+# name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods); Zulu 27.0.1.1+4 for
+# Intel Macs, which Temurin does not build 27 for (its JDK carries its jmods, and jlink links only its own vendor's
+# build, so Zulu's Linux JDK links it); rcodesign 0.29.0.
+DOWNLOADS=(
+  "jdk-linux-x64.tar.gz $TEMURIN/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz 005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107"
+  "jmods-linux-x64.tar.gz $TEMURIN/OpenJDK27U-jmods_x64_linux_hotspot_27.0.1.1_4.tar.gz 1dca533664464a38d6a780107053ecc79035ff324f925bfba7efdf6c1f465126"
+  "jmods-windows-x64.zip $TEMURIN/OpenJDK27U-jmods_x64_windows_hotspot_27.0.1.1_4.zip d8008540e0a2236d5d081489ec54ee3fc6a88ee5f1080b819fb42b0ee56768f8"
+  "jmods-macos-arm64.tar.gz $TEMURIN/OpenJDK27U-jmods_aarch64_mac_hotspot_27.0.1.1_4.tar.gz 3da958818d16f0a319045c4f2d7d9a6c61dae3c8e5181b46f4ab4d77f510b575"
+  "jdk-macos-x64.tar.gz https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-macosx_x64.tar.gz 271f8d1bb2f692bdc981799e8f251133c854cc5c1edafa80298a461bb8909dec"
+  "zulu-linux-x64.tar.gz https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-linux_x64.tar.gz c4d7bf4c80a21e935187ecdcb111e4b2f14e1fdd18364974fe7f7da54b12bea0"
+  "rcodesign.tar.gz https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002"
+)
+
+# What the launcher and the clients need: Swing and AWT, java.net.http, JNA's (discord-rpc's) unsafe, SQL and XML for
+# the bot clients, TLS's elliptic curves, the zip file system, every charset, and the compiler, with which APOS and
+# IdleRSC compile their users' script sources.
+MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.net,jdk.accessibility,jdk.compiler
+
+say() { printf '%s\n' "$*" >&2; }
+
+fetch() {
+  mkdir -p "$CACHE"
+  for row in "${DOWNLOADS[@]}"; do
+    read -r name url sum <<<"$row"
+    [[ -f $CACHE/$name ]] && continue
+    say "fetching $name"
+    curl -fsSL --retry 3 -o "$CACHE/$name.part" "$url"
+    echo "$sum  $CACHE/$name.part" | sha256sum -c --quiet - || { rm -f "$CACHE/$name.part"; say "$name: wrong SHA-256"; exit 1; }
+    mv "$CACHE/$name.part" "$CACHE/$name"
+  done
+}
+
+# The archive $1 unpacked once into $CACHE/<name>.d, checked again first; prints the directory.
+unpacked() {
+  local name=$1 d=$CACHE/$1.d sum
+  if [[ ! -f $d/.ok ]]; then
+    sum=$(printf '%s\n' "${DOWNLOADS[@]}" | awk -v n="$name" '$1 == n {print $3}')
+    echo "$sum  $CACHE/$name" | sha256sum -c --quiet - >&2
+    rm -rf "$d" && mkdir -p "$d"
+    case $name in
+      *.zip) (cd "$d" && unzip -q "$CACHE/$name") ;;
+      *) tar -xzf "$CACHE/$name" -C "$d" ;;
+    esac
+    touch "$d/.ok"
+  fi
+  echo "$d"
+}
+
+# The directory of the jmods of $1.
+jmods() {
+  local d
+  case $1 in
+    macos-x64) d=$(unpacked jdk-macos-x64.tar.gz) ;;
+    *) d=$(unpacked "jmods-$1.${2}") ;;
+  esac
+  dirname "$(find "$d" -name java.base.jmod -print -quit)"
+}
+
+# The Linux JDK whose jlink links target $1: the target's own vendor's build.
+host_jdk() {
+  local d
+  case $1 in
+    macos-x64) d=$(unpacked zulu-linux-x64.tar.gz) ;;
+    *) d=$(unpacked jdk-linux-x64.tar.gz) ;;
+  esac
+  dirname "$(dirname "$(find "$d" -path '*/bin/jlink' -print -quit)")"
+}
+
+# The launcher program of jdk.jpackage for target $1's jmods $2, and on Linux its library, copied into $3.
+launcher_program() {
+  local target=$1 mods=$2 into=$3 tmp
+  tmp=$(mktemp -d)
+  "$JDK/bin/jmod" extract --dir "$tmp" "$mods/jdk.jpackage.jmod"
+  local res
+  res=$(dirname "$(find "$tmp" -name 'jpackageapplauncher*' -print -quit)")
+  case $target in
+    windows-*) cp "$res/jpackageapplauncherw.exe" "$into/$NAME.exe" ;;
+    macos-*) cp "$res/jpackageapplauncher" "$into/$NAME"; cp "$res/JavaApp.icns" "$into/$NAME.icns" 2>/dev/null || true ;;
+    linux-*) cp "$res/jpackageapplauncher" "$into/$NAME"; cp "$res/libjpackageapplauncheraux.so" "$into/libapplauncher.so" 2>/dev/null \
+               || cp "$(find "$tmp" -name 'libapplauncher*.so' -print -quit)" "$into/libapplauncher.so" ;;
+  esac
+  rm -rf "$tmp"
+}
+
+cfg() {
+  local sep=$1
+  printf '[Application]\napp.classpath=$APPDIR%sfastrsc-launcher.jar\napp.mainclass=fastrsc.launcher.Main\n\n[JavaOptions]\njava-options=-Djpackage.app-version=%s\njava-options=--enable-native-access=ALL-UNNAMED\n' \
+    "$sep" "$VERSION"
+}
+
+info_plist() {
+  cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>English</string>
+  <key>CFBundleExecutable</key><string>$NAME</string>
+  <key>CFBundleIconFile</key><string>$NAME.icns</string>
+  <key>CFBundleIdentifier</key><string>io.github.fastrsc.launcher</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>$NAME</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleSignature</key><string>????</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><string>true</string>
+  <key>NSHumanReadableCopyright</key><string>FastRSC, AGPL-3.0</string>
+</dict>
+</plist>
+EOF
+}
+
+runtime_plist() {
+  cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>English</string>
+  <key>CFBundleExecutable</key><string>libjli.dylib</string>
+  <key>CFBundleIdentifier</key><string>io.github.fastrsc.runtime</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Java Runtime Image</string>
+  <key>CFBundlePackageType</key><string>BNDL</string>
+  <key>CFBundleShortVersionString</key><string>27.0.1</string>
+  <key>CFBundleSignature</key><string>????</string>
+  <key>CFBundleVersion</key><string>27.0.1</string>
+  <key>JavaVM</key>
+  <dict>
+    <key>JVMPlatformVersion</key><string>27.0.1</string>
+    <key>JVMVendor</key><string>Eclipse Adoptium</string>
+  </dict>
+</dict>
+</plist>
+EOF
+}
+
+# Every Mach-O file under $1 signed ad hoc, then the bundle $2 (if any).
+sign_macos() {
+  local f
+  while IFS= read -r -d '' f; do
+    if [[ $(head -c 4 "$f" | od -An -tx1 | tr -d ' ') =~ ^(cffaedfe|cefaedfe|cafebabe)$ ]]; then
+      "$RCODESIGN" sign "$f" >/dev/null 2>&1 || { say "rcodesign failed on $f"; "$RCODESIGN" sign "$f"; exit 1; }
+    fi
+  done < <(find "$1" -type f -print0)
+  if [[ -n ${2:-} ]]; then
+    "$RCODESIGN" sign "$2" >/dev/null
+  fi
+}
+
+build() {
+  local target=$1 ext=tar.gz work mods runtime
+  case $target in windows-*) ext=zip ;; esac
+  work=$OUT/$target
+  rm -rf "$work" && mkdir -p "$work"
+  mods=$(jmods "$target" "$ext")
+  say "$target: jlink from $mods"
+  JDK=$(host_jdk "$target")
+  runtime=$work/runtime
+  "$JDK/bin/jlink" --module-path "$mods" --add-modules "$MODULES" --strip-java-debug-attributes --no-header-files --no-man-pages \
+    --compress=zip-6 --output "$runtime"
+  # Copies, not links: a zip on Windows and the launcher's own unzip keep no symbolic link.
+  find "$runtime" -type l -exec sh -c 'cp --remove-destination "$(readlink -f "$1")" "$1"' _ {} \;
+  local notice
+  notice=$(find "$(dirname "$mods")" -maxdepth 1 -name NOTICE -print -quit)
+  [[ -n $notice ]] && cp "$notice" "$runtime/NOTICE-jdk"
+
+  local image
+  case $target in
+    linux-*)
+      image=$work/$NAME
+      mkdir -p "$image/bin" "$image/lib/app"
+      mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
+      mv "$work/prog/$NAME" "$image/bin/$NAME"
+      mv "$work/prog/libapplauncher.so" "$image/lib/libapplauncher.so"
+      chmod 755 "$image/bin/$NAME"
+      cfg / >"$image/lib/app/$NAME.cfg"
+      cp "$JAR" "$image/lib/app/"
+      cp -r "$runtime" "$image/lib/runtime"
+      ;;
+    windows-*)
+      image=$work/$NAME
+      mkdir -p "$image/app"
+      launcher_program "$target" "$mods" "$image"
+      cfg '\' >"$image/app/$NAME.cfg"
+      cp "$JAR" "$image/app/"
+      cp -r "$runtime" "$image/runtime"
+      ;;
+    macos-*)
+      image=$work/$NAME.app
+      local c=$image/Contents
+      mkdir -p "$c/MacOS" "$c/app" "$c/Resources" "$c/runtime/Contents/MacOS"
+      mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
+      mv "$work/prog/$NAME" "$c/MacOS/$NAME"
+      chmod 755 "$c/MacOS/$NAME"
+      [[ -f $work/prog/$NAME.icns ]] && mv "$work/prog/$NAME.icns" "$c/Resources/$NAME.icns"
+      info_plist >"$c/Info.plist"
+      printf 'APPL????' >"$c/PkgInfo"
+      cfg / >"$c/app/$NAME.cfg"
+      cp "$JAR" "$c/app/"
+      cp -r "$runtime" "$c/runtime/Contents/Home"
+      cp "$c/runtime/Contents/Home/lib/libjli.dylib" "$c/runtime/Contents/MacOS/libjli.dylib"
+      runtime_plist >"$c/runtime/Contents/Info.plist"
+      say "$target: signing ad hoc"
+      sign_macos "$c/runtime/Contents/Home"
+      cp "$c/runtime/Contents/Home/lib/libjli.dylib" "$c/runtime/Contents/MacOS/libjli.dylib"
+      "$RCODESIGN" sign "$c/runtime" >/dev/null
+      sign_macos "$c/MacOS" "$image"
+      # The release's runtime is the signed Home, its programs as signed in the bundle.
+      rm -rf "$runtime" && cp -r "$c/runtime/Contents/Home" "$runtime"
+      ;;
+  esac
+  rm -f "$OUT/runtime-$target.zip" "$OUT/fastrsc-launcher-$target".*
+  (cd "$runtime" && zip -qr -X "$OUT/runtime-$target.zip" .)
+  case $target in
+    linux-*) tar -czf "$OUT/fastrsc-launcher-$target.tar.gz" -C "$work" "$NAME" ;;
+    *) (cd "$work" && zip -qr -X -y "$OUT/fastrsc-launcher-$target.zip" "$(basename "$image")") ;;
+  esac
+  say "$target: $(du -h "$OUT/fastrsc-launcher-$target".* | cut -f1) package, $(du -h "$OUT/runtime-$target.zip" | cut -f1) runtime"
+}
+
+[[ $(uname -s)-$(uname -m) == Linux-x86_64 ]] || { say "this builds on Linux x64 only (every target is cross-built there)"; exit 2; }
+fetch
+[[ ${1:-} == fetch ]] && exit 0
+[[ -f $JAR ]] || { say "no $JAR: run ./gradlew :launcher:jar first"; exit 1; }
+VERSION=$(unzip -p "$JAR" META-INF/MANIFEST.MF | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
+RCODESIGN=$(find "$(unpacked rcodesign.tar.gz)" -name rcodesign -type f -print -quit)
+mkdir -p "$OUT"
+targets=("$@")
+[[ ${#targets[@]} -eq 0 ]] && targets=(linux-x64 windows-x64 macos-arm64 macos-x64)
+for t in "${targets[@]}"; do
+  case $t in linux-x64|windows-x64|macos-arm64|macos-x64) build "$t" ;; *) say "unknown target $t"; exit 2 ;; esac
+done

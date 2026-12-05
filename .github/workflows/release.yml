@@ -1,0 +1,275 @@
+# A release's files, built here UNSIGNED and attested (keyless, GitHub's build provenance), into a DRAFT release. Nothing
+# here signs and no secret is used: the owner downloads the draft, checks each file's attestation, signs the release
+# manifest away from GitHub, uploads the signature and publishes the draft. Every action is pinned by its commit.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag (v...): made at this run's commit when the draft is published"
+        required: true
+
+permissions: {}
+
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+
+jobs:
+  java:
+    name: Launcher jar, Java and browser clients
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The launcher's version is the tag's (v0.1.0 builds 0.1.0): every launcher jar and package of the release says it,
+      # and the signed manifest takes it from the jar. Three numbers, as Windows' installer takes them.
+      - name: Launcher version from the tag
+        shell: bash
+        run: |
+          [[ $TAG =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] && (( BASH_REMATCH[1] <= 255 && BASH_REMATCH[2] <= 255 && BASH_REMATCH[3] <= 65535 )) ||
+            { echo "the tag must be v<major>.<minor>.<patch> (at most 255.255.65535): $TAG" >&2; exit 1; }
+          echo "ORG_GRADLE_PROJECT_launcherVersion=${TAG#v}" >> "$GITHUB_ENV"
+      # IdleRSC's own Gradle build runs on Java 21 (clients/java/idlersc); the last Java set up is JAVA_HOME.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      # setup-java can end "successful" with no JDK set up (a download that never finished): stop here, not in Gradle.
+      - name: JDK 27 is set up
+        shell: bash
+        run: |
+          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
+          echo "$v"
+          [[ $v == *'version "27.'* ]] ||
+            { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.23"
+          cache: false
+      # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS, IdleRSC and
+      # the launcher's jar, which runs on any Java 26 or later; and Plutonium for every system, as Go cross-builds it.
+      - name: Build
+        run: |
+          tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
+            :clients:plutonium:dist)
+          if [ -f launcher/build.gradle.kts ]; then tasks+=(:launcher:jar); fi
+          ./gradlew -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 "${tasks[@]}"
+      - name: Package
+        run: |
+          mkdir -p dist
+          # The desktop client runs beside its Cache folder, as upstream's does.
+          (cd clients/java/desktop/build/libs && zip -qr "$GITHUB_WORKSPACE/dist/client-java.zip" .)
+          (cd clients/openrsc/Client_Base && zip -qr "$GITHUB_WORKSPACE/dist/client-java.zip" Cache)
+          (cd clients/java/browser/build/site && zip -qr "$GITHUB_WORKSPACE/dist/client-browser.zip" .)
+          (cd clients/java/apos/build/apos && zip -qr "$GITHUB_WORKSPACE/dist/client-apos.zip" .)
+          cp clients/java/idlersc/build/dist/client-idlersc.zip clients/go/plutonium/build/dist/plutonium-*.zip dist/
+          if [ -f launcher/build/libs/fastrsc-launcher.jar ]; then cp launcher/build/libs/fastrsc-launcher.jar dist/; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-java
+          path: dist/
+          if-no-files-found: error
+
+  native:
+    name: Native builds (${{ matrix.target }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: macos-latest
+            target: macos-arm64
+          - os: windows-latest
+            target: windows-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The launcher's version is the tag's (v0.1.0 builds 0.1.0): every launcher jar and package of the release says it,
+      # and the signed manifest takes it from the jar. Three numbers, as Windows' installer takes them.
+      - name: Launcher version from the tag
+        shell: bash
+        run: |
+          [[ $TAG =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] && (( BASH_REMATCH[1] <= 255 && BASH_REMATCH[2] <= 255 && BASH_REMATCH[3] <= 65535 )) ||
+            { echo "the tag must be v<major>.<minor>.<patch> (at most 255.255.65535): $TAG" >&2; exit 1; }
+          echo "ORG_GRADLE_PROJECT_launcherVersion=${TAG#v}" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      # setup-java can end "successful" with no JDK set up (a download that never finished): stop here, not in Gradle.
+      - name: JDK 27 is set up
+        shell: bash
+        run: |
+          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
+          echo "$v"
+          [[ $v == *'version "27.'* ]] ||
+            { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Output folder
+        run: mkdir -p dist
+
+      # rsc-c (:clients:rsc-c:dist, which fetches and checks mbedTLS): the Linux client and the Windows one, which its
+      # Makefile.windows cross-builds with mingw-w64, on Linux; both macOS clients on macOS, on SDL2's universal
+      # framework from its release, checked against its SHA-256.
+      - name: rsc-c (Linux and Windows)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libsdl2-dev gcc-mingw-w64-i686 binutils-mingw-w64-i686 make
+          ./gradlew :clients:rsc-c:dist
+          cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
+      - name: rsc-c (macOS)
+        if: runner.os == 'macOS'
+        env:
+          SDL2_DMG: https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg
+          SDL2_SHA256: 4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/SDL2.dmg" "$SDL2_DMG"
+          echo "$SDL2_SHA256  $RUNNER_TEMP/SDL2.dmg" | shasum -a 256 -c
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/sdl2-dmg" "$RUNNER_TEMP/SDL2.dmg"
+          mkdir -p "$RUNNER_TEMP/sdl2"
+          cp -R "$RUNNER_TEMP/sdl2-dmg/SDL2.framework" "$RUNNER_TEMP/sdl2/"
+          hdiutil detach "$RUNNER_TEMP/sdl2-dmg"
+          ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
+          cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
+
+      # The launcher's packages and runtimes: its own entry point, tools/launcher/package, which cross-builds all four
+      # systems on Linux x64 (jlink from each target's jmods) and refuses on any other. Skipped until the launcher is in
+      # this repository.
+      - name: Launcher packages
+        if: runner.os == 'Linux' && hashFiles('tools/launcher/package') != ''
+        env:
+          JAR: ${{ github.workspace }}/launcher/build/libs/fastrsc-launcher.jar
+          CACHE: ${{ runner.temp }}/launcher-jdks
+          OUT: ${{ runner.temp }}/launcher-out
+        run: |
+          ./gradlew :launcher:jar
+          tools/launcher/package fetch
+          tools/launcher/package
+          cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* dist/
+
+      # The Linux app above as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub.
+      - name: Launcher Flatpak
+        if: runner.os == 'Linux' && hashFiles('tools/launcher/flatpak') != ''
+        env:
+          OUT: ${{ runner.temp }}/launcher-out
+        run: |
+          sudo apt-get install -y -q flatpak
+          runtime=$(sed -n 's/^RUNTIME=//p' tools/launcher/flatpak)//$(sed -n 's/^BRANCH=//p' tools/launcher/flatpak)
+          flatpak remote-add --user --if-not-exists flathub "$(sed -n 's/^RUNTIME_REPO=//p' tools/launcher/flatpak)"
+          flatpak install --user -y --noninteractive flathub "$runtime"
+          tools/launcher/flatpak "$OUT/linux-x64/FastRSC" dist/fastrsc-launcher-linux-x64.flatpak
+
+      # The Windows installer, made by jpackage here, on Windows: the zip's app (the same jar, modules and jlink options as
+      # tools/launcher/package), installed for the user alone (no administrator), with a Start menu entry and a desktop
+      # shortcut. The upgrade id is the app's for good, so each release's installer replaces the one before. jpackage
+      # makes it with the WiX Toolset and its UI and Util extensions, pinned. Unsigned, as the zip: SmartScreen asks once.
+      - name: Launcher installer (Windows)
+        if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
+        env:
+          WIX_VERSION: 5.0.2
+        run: |
+          dotnet tool install --global wix --version "$WIX_VERSION"
+          export PATH="$PATH:$USERPROFILE/.dotnet/tools"
+          wix extension add --global "WixToolset.UI.wixext/$WIX_VERSION" "WixToolset.Util.wixext/$WIX_VERSION"
+          ./gradlew :launcher:jar
+          jar=launcher/build/libs/fastrsc-launcher.jar
+          version=$(unzip -p "$jar" META-INF/MANIFEST.MF | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
+          modules=$(sed -n 's/^MODULES=//p' tools/launcher/package)
+          mkdir -p "$RUNNER_TEMP/installer-in" "$RUNNER_TEMP/installer-out"
+          cp "$jar" "$RUNNER_TEMP/installer-in/"
+          "$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" \
+            --input "$RUNNER_TEMP/installer-in" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main \
+            --add-modules "$modules" \
+            --jlink-options "--strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6" \
+            --win-per-user-install --win-menu --win-menu-group FastRSC --win-shortcut \
+            --win-upgrade-uuid c97142f6-3224-488e-8a94-8d182e085b05 \
+            --dest "$RUNNER_TEMP/installer-out"
+          cp "$RUNNER_TEMP/installer-out/FastRSC-$version.exe" dist/fastrsc-launcher-windows-x64.exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  draft:
+    name: Attest and draft the release
+    needs: [java, native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/release-assets.txt
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      # Exactly the assets .github/release-assets.txt names for a build, by their stable names: the launcher's rows
+      # once its jar is built, and nothing else.
+      - name: The assets are the listed ones
+        run: |
+          rows=build
+          if [ -f dist/fastrsc-launcher.jar ]; then rows='build|launcher'; fi
+          awk -v rows="^($rows)$" '!/^#/ && NF >= 4 && $4 ~ rows {print $1}' .github/release-assets.txt | sort > expected
+          (cd dist && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | sort) > built
+          if ! diff -u expected built; then
+            echo "the built files are not the listed release assets (.github/release-assets.txt)" >&2
+            exit 1
+          fi
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # The tag as its title, and notes that link the launchers, this release's own files: the owner adds to them on the
+        # draft; tools/sign-release publishes it as it finds it.
+        run: |
+          case "$TAG" in v*) ;; *) echo "the tag must start with v: $TAG" >&2; exit 1 ;; esac
+          at="https://github.com/$REPO/releases/download/$TAG"
+          cat >"$RUNNER_TEMP/notes.md" <<EOF
+          ## Download the launcher
+
+          - **Windows:** [installer]($at/fastrsc-launcher-windows-x64.exe) · [zip]($at/fastrsc-launcher-windows-x64.zip)
+          - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
+          - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
+          - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
+
+          EOF
+          gh release create "$TAG" dist/* --repo "$REPO" --draft --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md"

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+        />
+        <title>world map</title>
+        <!-- Painted before any stylesheet: the map's backdrop, so the first frame is never the browser's white. -->
+        <meta name="color-scheme" content="dark light" />
+        <style>
+            html,
+            body {
+                margin: 0;
+                background: #10101a;
+            }
+        </style>
+        <!-- What the page asks first, asked while its script loads. -->
+        <link rel="preload" href="/api/realms" as="fetch" crossorigin />
+        <link rel="preload" href="/api/auth/status" as="fetch" crossorigin />
+    </head>
+    <body>
+        <div id="root"></div>
+        <script type="module" src="./main.tsx"></script>
+    </body>
+</html>

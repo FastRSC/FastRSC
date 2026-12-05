@@ -1,0 +1,464 @@
+# The record/replay check on GitHub's runners: every recording of a set replayed into the jar of this commit, of `ref`
+# or of a lab branch (`source`), each verdict compared with the set's expected one; and the rscplus archives'
+# authentic-behaviour tests.
+#
+# The recordings are private, age-encrypted in a repository of their own (tools/replays/publish-recordings), cloned
+# with a read-only deploy key in the `replays` environment, which deploys from main only, and decrypted with the
+# environment's RECORDINGS_AGE_KEY (tools/replays/open-recordings). Each key is written to a file of the runner's temp
+# directory, mode 0600, for the one step that needs it, and removed at its end. The recordings never go into a cache or
+# an artifact: a fork's pull request can restore a cache made here. Everything that reads them prints through age, to
+# the recipient AGE_RECIPIENT, into each shard's artifact, which only the key's holder reads (tools/replays/gh-replays);
+# the public log gets each shard's counts and, for the recordings that are not CLEAN or not as expected, their
+# numbers in the shard and their ticks. Never `set -x` in a step that touches them. The authentic job takes only the
+# reference server's jar from that repository, which is not public either, and reads no recording.
+#
+# A lab branch is not public either. Its tree comes age-encrypted from src/<id> of the private scratch repository
+# (gh-replays run --branch, which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY, a read-only
+# deploy key of its own, and is decrypted in the `replays` environment: its compiler and test output go through
+# age as the shards' logs do, its jar goes to the shards encrypted to the recordings' key, and no cache is written
+# from it. Only the jar and the tests under test are the branch's: every script that runs beside the keys is this
+# run's commit's. A selection of recordings (`files`) is private as their paths are: sel/<id> of the scratch repository,
+# encrypted the same way.
+#
+# With `reference` (ref/<id> of the recordings repository, gh-replays run --reference), each shard replays into a
+# reference server's jar instead of the one built, decrypted as the recordings are, and expects every recording CLEAN
+# (docs/upstream-tracking.md §3.3); the harness is still the build's.
+#
+# With `coverage`, each shard replays under JaCoCo's agent in passes (tools/replays/gh-shard.sh), and its .exec files,
+# and the build's classes split by module, its sources and the live confs' settings (tools/fcov/split.sh), go through
+# age into the artifacts as the logs do: tools/fcov reads them once gh-replays fetch has decrypted them.
+#
+# A dispatched run succeeds when its machinery did: verdicts that moved from the expected ones, and failed authentic
+# tests, are in its artifacts (authentic.rc, the tests' Gradle exit status), which gh-replays fetch reads and exits 1
+# on, so that GitHub mails no one for them. A step that fails otherwise (a clone, a decryption, the build, a shard that
+# wrote no verdicts) fails the run. The nightly fails on moved verdicts and failed authentic tests too: its mail is
+# the point.
+name: Replays
+run-name: >-
+  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && format(' {0}', inputs.files) || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "full: every recording of the set; quick: the quick tier"
+        type: choice
+        options: [full, quick]
+        default: full
+      ref:
+        description: "The commit, branch or tag whose jar replays (default: this run's commit). Its jar runs beside the recordings: a commit you trust"
+        required: false
+        default: ""
+      source:
+        description: "A lab branch's tree instead, src/<id> of the scratch repository (gh-replays run --branch). Its jar runs beside the recordings: a branch you trust"
+        required: false
+        default: ""
+      reference:
+        description: "A reference server's jar to replay into instead of the one built, ref/<id> of the recordings repository (gh-replays run --reference); every recording expected CLEAN"
+        required: false
+        default: ""
+      files:
+        description: "Only these of the tier's recordings: sel/<id> of the scratch repository (gh-replays run --files)"
+        required: false
+        default: ""
+      shards:
+        description: "Shards (default: 16 for full, 2 for quick or files)"
+        required: false
+        default: ""
+      authentic:
+        description: "Also the rscplus archives' authentic-behaviour tests"
+        type: boolean
+        default: true
+      phases:
+        description: "Each replay's phase times (-Drrec.phases), in the encrypted logs"
+        type: boolean
+        default: false
+      fresh-loaders:
+        description: "A class loader of its own for each replay (rrec verify --fresh-loaders)"
+        type: boolean
+        default: false
+      coverage:
+        description: "Each replay under JaCoCo's agent, the .exec files and the build's classes and sources encrypted in the artifacts, for tools/fcov"
+        type: boolean
+        default: false
+      tag:
+        description: "Set by gh-replays: a word in the run's name that finds it among the runs in flight"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  TIER: ${{ inputs.tier || 'full' }}
+  # tools/fcov's report reads the .exec files with the same version's jacococli.
+  JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
+  JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
+
+jobs:
+  build:
+    name: Server jar and rrec
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The keys, for a lab branch's tree only.
+    environment: ${{ inputs.source && 'replays' || '' }}
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      # The full set replays in about 2 runner-hours at 6 jobs (10.5 h of replay time at 12 jobs on 8 cores): 16 shards
+      # hold 16 of the plan's 20 concurrent jobs, leaving 4 for checks.
+      - name: Plan
+        id: plan
+        env:
+          SHARDS_INPUT: ${{ inputs.shards }}
+          REF: ${{ inputs.ref }}
+          SOURCE: ${{ inputs.source }}
+          FILES: ${{ inputs.files }}
+          REFERENCE: ${{ inputs.reference }}
+          COVERAGE: ${{ inputs.coverage }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          case $TIER in full) n=16 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
+          [ -z "$FILES" ] || n=2
+          if [ -n "$SHARDS_INPUT" ]; then
+            [[ $SHARDS_INPUT =~ ^[1-9][0-9]?$ ]] || { echo "shards: 1 to 99" >&2; exit 1; }
+            n=$SHARDS_INPUT
+          fi
+          [ -z "$SOURCE" ] || [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
+          [ -z "$SOURCE" ] || [ -z "$REF" ] || { echo "ref or source, not both" >&2; exit 1; }
+          [ -z "$FILES" ] || [[ $FILES =~ ^sel/[0-9a-f]{12,64}$ ]] || { echo "files: sel/<id>" >&2; exit 1; }
+          [ -z "$REFERENCE" ] || [[ $REFERENCE =~ ^ref/[0-9a-f]{12,40}$ ]] || { echo "reference: ref/<id>" >&2; exit 1; }
+          [ -z "$REFERENCE" ] || [ "$COVERAGE" != true ] || { echo "reference or coverage, not both" >&2; exit 1; }
+          [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Tree
+        if: ${{ !inputs.source }}
+        run: echo "TREE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+      - name: age
+        if: ${{ inputs.source || inputs.coverage }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age > /dev/null
+      # The scripts are this run's commit's; the tree is the branch's, under the runner's temp directory.
+      - name: Lab branch
+        if: ${{ inputs.source }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          age-keygen -y "$identity" > "$RUNNER_TEMP/jar-recipient"
+          echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ env.TREE }}/.tool-versions
+      # Not for a lab branch: its build would write the Gradle cache, which a fork's pull request can restore.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        if: ${{ !inputs.source }}
+      - name: Build
+        working-directory: ${{ env.TREE }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          files=(server/build/libs/fastrsc-server.jar harness/build/install/rrec replayed-commit)
+          if [ -z "$SOURCE" ]; then
+            ./gradlew -q :server:fatJar :harness:installDist
+            git rev-parse HEAD > replayed-commit
+            tar -czf "$RUNNER_TEMP/replay-jar.tgz" "${files[@]}"
+          else
+            # The compiler's output quotes the branch's code: only the logs' key reads it (gh-replays fetch).
+            [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+            mkdir -p "$RUNNER_TEMP/out"
+            if ! ./gradlew -q :server:fatJar :harness:installDist 2>&1 | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/build.log.age"; then
+              echo "the branch does not build: gh-replays fetch decrypts its log" >&2
+              exit 1
+            fi
+            echo "$SOURCE" > replayed-commit
+            tar -czf - "${files[@]}" | age -R "$RUNNER_TEMP/jar-recipient" > "$RUNNER_TEMP/replay-jar.tgz.age"
+          fi
+          echo "replaying $(cat replayed-commit), tier $TIER" >> "$GITHUB_STEP_SUMMARY"
+      # What tools/fcov's reports read of this build, through age whole: split.sh's output names the classes. A lab
+      # branch's commit is the short sha its src/<id> begins with.
+      - name: Classes for coverage
+        if: ${{ inputs.coverage }}
+        working-directory: ${{ env.TREE }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          commit=$(cat replayed-commit)
+          [ -z "$SOURCE" ] || commit=${SOURCE:4:12}
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/coverage"
+          rc=0
+          "$GITHUB_WORKSPACE/tools/fcov/split.sh" . "$RUNNER_TEMP/coverage" "$commit" > "$RUNNER_TEMP/coverage/split.log" 2>&1 || rc=$?
+          tar -czf - -C "$RUNNER_TEMP/coverage" . | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/coverage-build.tar.age"
+          [ $rc = 0 ] || { echo "split.sh failed: gh-replays fetch decrypts its split.log" >&2; exit 1; }
+      - name: Encrypted build log
+        if: ${{ always() && (inputs.source || inputs.coverage) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replays-build
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-jar
+          path: ${{ runner.temp }}/replay-jar.tgz*
+          if-no-files-found: error
+          retention-days: 3
+
+  shard:
+    name: Replays ${{ matrix.shard }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: replays
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    env:
+      SHARDS: ${{ needs.build.outputs.count }}
+      SHARD: ${{ matrix.shard }}
+      # A runner has 4 vCPUs and 16 GB: 6 replays at once keep the 4 busy, as the pool's 12 keep 8 cores; one JVM's
+      # replays used under 2 GB in all, Postgres included.
+      JOBS: 6
+      HEAP: 6g
+    steps:
+      - name: Paths
+        run: |
+          echo "REC=$RUNNER_TEMP/rec" >> "$GITHUB_ENV"
+          echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
+      # The scripts are this run's commit's; only the jar is the replayed ref's or branch's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - name: age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age > /dev/null
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: replay-jar
+          path: ${{ runner.temp }}
+      # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
+      - name: JaCoCo
+        if: ${{ inputs.coverage }}
+        run: |
+          curl -sSfL --retry 10 --retry-delay 15 --retry-max-time 600 -o "$RUNNER_TEMP/jacocoagent.jar" "$JACOCO_AGENT"
+          echo "$JACOCO_AGENT_SHA256  $RUNNER_TEMP/jacocoagent.jar" | sha256sum -c --quiet
+          echo "JACOCO=$RUNNER_TEMP/jacocoagent.jar" >> "$GITHUB_ENV"
+      # The whole set: a partial clone of all but the reference jar fetches its blobs far slower than one clone does.
+      # A lab branch's jar, a selection and a reference jar to replay into decrypt with the same key.
+      - name: Recordings
+        env:
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+          FILES: ${{ inputs.files }}
+          REFERENCE_BRANCH: ${{ inputs.reference }}
+        run: |
+          key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$key" enc/full "$REC"
+          tools/replays/open-recordings "$REC" --identity "$identity"
+          if [ -f "$RUNNER_TEMP/replay-jar.tgz.age" ]; then
+            age -d -i "$identity" -o "$RUNNER_TEMP/replay-jar.tgz" "$RUNNER_TEMP/replay-jar.tgz.age"
+          fi
+          if [ -n "$FILES" ]; then
+            tools/replays/clone-recordings.sh "$scratch" "$FILES" "$RUNNER_TEMP/select"
+            tools/replays/open-recordings "$RUNNER_TEMP/select" --identity "$identity"
+            echo "SELECT=$RUNNER_TEMP/select/files.txt" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$REFERENCE_BRANCH" ]; then
+            tools/replays/clone-recordings.sh "$key" "$REFERENCE_BRANCH" "$RUNNER_TEMP/reference"
+            tools/replays/open-recordings "$RUNNER_TEMP/reference" --identity "$identity"
+            [ -f "$RUNNER_TEMP/reference/reference.jar" ] || { echo "$REFERENCE_BRANCH holds no jar" >&2; exit 1; }
+            echo "REFERENCE=$RUNNER_TEMP/reference/reference.jar" >> "$GITHUB_ENV"
+          fi
+      - name: Jar
+        env:
+          REFERENCE_BRANCH: ${{ inputs.reference }}
+        run: |
+          tar -xzf "$RUNNER_TEMP/replay-jar.tgz"
+          echo "replaying $(cat replayed-commit)"
+          [ -z "$REFERENCE_BRANCH" ] || echo "into the reference jar of $REFERENCE_BRANCH"
+      - name: Replay
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+          PHASES: ${{ inputs.phases && '1' || '' }}
+          FRESH: ${{ inputs.fresh-loaders && '1' || '' }}
+          COVERAGE: ${{ inputs.coverage && '1' || '' }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          tools/replays/gh-shard.sh 2>&1 | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/shard-$SHARD.log.age"
+      # The passes' .exec files, lists and reports: the lists and reports name recordings.
+      - name: Encrypted coverage
+        if: ${{ always() && inputs.coverage }}
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -d "$WORK/runs" ] || { echo "shard $SHARD: no coverage (a step before it failed)"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -czf - -C "$WORK" runs | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/coverage-$SHARD.tar.age"
+      - name: Encrypted log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replays-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verdicts
+        if: always()
+        run: |
+          if [ ! -s "$WORK/summary.md" ] || [ ! -s "$WORK/status" ]; then
+            echo "shard $SHARD: no verdicts (a step before them failed)"
+            exit 1
+          fi
+          { echo "### Shard $SHARD (of $SHARDS)"; echo; cat "$WORK/summary.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$(cat "$WORK/status")" = same ] || [ "$GITHUB_EVENT_NAME" != schedule ]
+
+  authentic:
+    name: Authentic behaviour (rscplus archives)
+    # Beside the build and then the shards: runs are not queued, and GitHub's 20 concurrent jobs are shared by them all.
+    if: github.event_name == 'schedule' || inputs.authentic
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # For the reference jar, from the recordings repository, and a lab branch's tree. Only first-party actions run here,
+    # beside the deploy key.
+    environment: replays
+    steps:
+      - name: Paths
+        run: |
+          echo "REC=$RUNNER_TEMP/rec" >> "$GITHUB_ENV"
+          echo "ARCHIVES=$RUNNER_TEMP/archives" >> "$GITHUB_ENV"
+      # The clone scripts and the redaction are this run's commit's, as the shards' scripts are; the tests are the
+      # ref's or the branch's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scripts
+        run: cp -r tools/replays tools/authentic-replays/redact-names.py "$RUNNER_TEMP/"
+      - name: age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age > /dev/null
+      # Only the top-level files and the jar's archive: the MANIFEST names the jar and its SHA-256.
+      - name: Reference jar
+        env:
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          key=$RUNNER_TEMP/deploy-key
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$key" "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$SCRATCH_KEY" > "$scratch" &&
+            printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$key" enc/full "$REC" jar
+          tools/replays/open-recordings "$REC" --identity "$identity"
+          read -r jar sha < <(awk '$1 == "#" && $2 == "reference" { print $3, $4 }' "$REC/MANIFEST")
+          [ -n "$jar" ] || { echo "the recordings' MANIFEST names no reference jar" >&2; exit 1; }
+          echo "$sha  $REC/$jar" | sha256sum -c --quiet
+          echo "REFERENCE_JAR=$REC/$jar" >> "$GITHUB_ENV"
+          if [ -n "$SOURCE" ]; then
+            tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+            tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+            [ -f "$RUNNER_TEMP/source/tree/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+            echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
+          else
+            echo "TREE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.source }}
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ env.TREE }}/.tool-versions
+      # The two archives at the commits docs/authentic-replays.md §1 names. Only read, never run.
+      - name: The rscplus archives
+        run: |
+          fetch() {
+            git init -q "$ARCHIVES/$1"
+            git -C "$ARCHIVES/$1" fetch -q --depth 1 "$2" "$3"
+            git -C "$ARCHIVES/$1" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          }
+          fetch rscplus-replays https://github.com/Open-RSC/rscplus-replays.git a1af03221d9b53a64dbfa4092ef73fdf25bd4d2a
+          fetch rscplus-supplemental-replays https://github.com/RSCPlus/rscplus-supplemental-replays.git 4b87f20e83816df197f1b5d089d56823f59a67d5
+      # The archives' folder names are people's handles and account names: the log numbers the one and drops the other.
+      # The jar and the archives are named, so either missing fails the task rather than skipping the test. A lab
+      # branch's output quotes its code: it goes through age, and the public log gets the test counts.
+      - name: Tests
+        working-directory: ${{ env.TREE }}
+        env:
+          SOURCE: ${{ inputs.source }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          tests() {
+            ./gradlew --continue :authentic-replays:test \
+              :server:differentialTest --tests '*AuthenticRecordingsDifferentialTest' \
+              -Pserver.referenceJar="${REFERENCE_JAR:?}" -Preplays.root="${ARCHIVES:?}" 2>&1 \
+              | python3 -I "$RUNNER_TEMP/redact-names.py" "$ARCHIVES"
+          }
+          mkdir -p "$RUNNER_TEMP/out"
+          rc=0
+          if [ -z "$SOURCE" ]; then
+            tests || rc=$?
+          else
+            [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+            tests | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/authentic.log.age" || rc=$?
+            python3 -I "$RUNNER_TEMP/replays/gh-shard.py" junit tools/authentic-replays/build/test-results/test \
+              server/build/test-results/differentialTest | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "$rc" > "$RUNNER_TEMP/out/authentic.rc"
+          [ "$rc" = 0 ] || echo "the authentic tests: Gradle exit $rc"
+          [ "$rc" = 0 ] || [ "$GITHUB_EVENT_NAME" != schedule ]
+      # The tests' exit status (authentic.rc) and a lab branch's encrypted log.
+      - name: Encrypted log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replays-authentic
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14

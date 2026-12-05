@@ -1,0 +1,1130 @@
+/*
+ * The overlay's look, for whatever is under an .ov element: panels, buttons, fields, rows and the rail's controls.
+ * Over a map's views, one CSS grid (.ov-grid, on the same element) owns every control. Its children are regions (top,
+ * start, end, center, rail, foot, and sheet when narrow), which are grid areas and so never overlap; every control
+ * lives in one region, the views' own included. Colours, type and geometry come from tokens.css.
+ */
+.ov {
+    color: var(--ov-text);
+    font: var(--ov-fs-body) / 1.45 var(--ov-font);
+}
+
+.ov *,
+.ov *::before,
+.ov *::after {
+    box-sizing: border-box;
+}
+
+.ov .ov-i {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- the region grid ---------- */
+.ov-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    pointer-events: none;
+    grid-template-columns:
+        max(var(--ov-edge), env(safe-area-inset-left, 0px)) auto var(--ov-gap) minmax(0, 1fr) var(--ov-gap)
+        auto var(--ov-gap) var(--ov-rail-w) max(var(--ov-edge), env(safe-area-inset-right, 0px));
+    grid-template-rows:
+        calc(var(--ov-top-h) + env(safe-area-inset-top, 0px)) var(--ov-gap) minmax(0, 1fr) var(--ov-gap)
+        calc(var(--ov-foot-h) + env(safe-area-inset-bottom, 0px));
+    grid-template-areas:
+        "top top top top top top top top top"
+        ". . . . . . . . ."
+        ". start . center . end . rail ."
+        ". . . . . . . . ."
+        "foot foot foot foot foot foot foot foot foot";
+}
+.ov-grid > * {
+    pointer-events: auto;
+    min-width: 0;
+    min-height: 0;
+}
+.ov-grid .r-top {
+    grid-area: top;
+}
+.ov-grid .r-start {
+    grid-area: start;
+    width: var(--ov-start-w);
+    max-width: 40vw;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    align-self: start;
+    max-height: 100%;
+}
+.ov-grid .r-end {
+    grid-area: end;
+    /* Clear of the compass, which hangs over the map past the rail. */
+    margin-right: max(0px, calc(var(--ov-compass) - var(--ov-rail-w)));
+    width: var(--ov-end-w);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    align-self: start;
+    max-height: 100%;
+}
+.ov-grid .r-center {
+    grid-area: center;
+    pointer-events: none;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    min-width: 0;
+}
+.ov-grid .r-center > * {
+    pointer-events: auto;
+}
+.ov-grid .r-rail {
+    grid-area: rail;
+    /* The rail's groups take the pointer; the map between them keeps it. */
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--ov-gap);
+    min-height: 0;
+}
+/* The rail sheds controls, lowest priority first, when its track is too short (a sheet is up). */
+.ov-grid .r-rail {
+    container: rail / size;
+}
+/* Shed order: zoom (never on touch), compass, floor. Thresholds are the rail's own content heights per layout. */
+@container rail (max-height: 273px) {
+    .ov-grid .r-rail .compass {
+        display: none;
+    }
+    .ov-grid .r-rail .rail-group.under-compass {
+        margin-right: 0;
+    }
+}
+@media (max-width: 719px) {
+    /* The narrow rail also holds the view toggle: 360px with the compass, 288px without. */
+    @container rail (max-height: 359px) {
+        .ov-grid .r-rail .compass {
+            display: none;
+        }
+        .ov-grid .r-rail .rail-group.under-compass {
+            margin-right: 0;
+        }
+    }
+    @container rail (max-height: 287px) {
+        .ov-grid .r-rail [data-control="floor"] {
+            display: none;
+        }
+    }
+}
+.ov-grid .r-rail > .rail-stack {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ov-grid .r-foot {
+    grid-area: foot;
+}
+.ov-grid .r-sheet {
+    display: none;
+}
+
+/* Short (landscape phone): the foot strip goes. */
+@media (max-height: 559px) {
+    .ov-grid {
+        grid-template-rows:
+            calc(var(--ov-top-h) + env(safe-area-inset-top, 0px)) var(--ov-gap) minmax(0, 1fr)
+            max(var(--ov-gap), env(safe-area-inset-bottom, 0px));
+        grid-template-areas:
+            "top top top top top top top top top"
+            ". . . . . . . . ."
+            ". start . center . end . rail ."
+            ". . . . . . . . .";
+    }
+    .ov-grid > .r-foot {
+        display: none;
+    }
+}
+
+/* Narrow (portrait phone): start and end share one bottom sheet; rail stays right of the map. */
+@media (max-width: 719px) {
+    .ov-grid {
+        grid-template-columns:
+            max(var(--ov-edge), env(safe-area-inset-left, 0px)) minmax(0, 1fr) var(--ov-gap) var(--ov-rail-w)
+            max(var(--ov-edge), env(safe-area-inset-right, 0px));
+        grid-template-rows:
+            calc(var(--ov-top-h) + env(safe-area-inset-top, 0px)) var(--ov-gap) minmax(0, 1fr) var(--ov-gap)
+            auto;
+        grid-template-areas:
+            "top top top top top"
+            ". . . . ."
+            ". center . rail ."
+            ". . . . ."
+            "sheet sheet sheet sheet sheet";
+    }
+    .ov-grid > .r-start,
+    .ov-grid > .r-end,
+    .ov-grid > .r-foot {
+        display: none;
+    }
+    /* The region keeps the settled height; the sheet in it grows over the map while dragged. */
+    .ov-grid .r-sheet {
+        display: block;
+        position: relative;
+        grid-area: sheet;
+        min-height: 0;
+    }
+    .ov-grid .r-sheet > .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        transition: height 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .ov-grid .r-sheet > .sheet.dragging {
+        transition: none;
+    }
+}
+
+/* ---------- surfaces ---------- */
+.ov .surface {
+    background: var(--ov-surface);
+    -webkit-backdrop-filter: var(--ov-blur);
+    backdrop-filter: var(--ov-blur);
+}
+.ov .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-2);
+    overflow: hidden;
+}
+.ov .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 6px 6px 6px 14px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.ov .panel-head h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ov .panel-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 6px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ov-line-strong) transparent;
+}
+.ov .panel-foot {
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--ov-line);
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+.ov .section-label {
+    margin: 10px 14px 4px;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* ---------- controls ---------- */
+.ov .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--ov-ctl-h);
+    min-width: var(--ov-ctl-h);
+    padding: 0 12px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: transparent;
+    color: var(--ov-text);
+    font: 500 var(--ov-fs-body) / 1 var(--ov-font);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ov .btn:hover {
+    background: var(--ov-hover);
+}
+.ov .btn.ghost {
+    border-color: transparent;
+}
+.ov .btn.primary {
+    border-color: var(--ov-accent);
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-weight: 600;
+}
+.ov .btn.icon {
+    width: var(--ov-ctl-h);
+    padding: 0;
+}
+.ov .focus-ring,
+.ov .btn:focus-visible,
+.ov .seg button:focus-visible,
+.ov .field:focus-within {
+    outline: 2px solid var(--ov-focus);
+    outline-offset: 2px;
+}
+.ov .kbd {
+    padding: 0 5px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: 4px;
+    color: var(--ov-text-3);
+    font: 500 11px / 16px var(--ov-mono);
+}
+
+/* top bar */
+.ov .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: env(safe-area-inset-top, 0px) max(var(--ov-edge), env(safe-area-inset-right, 0px)) 0
+        max(var(--ov-edge), env(safe-area-inset-left, 0px));
+    border-bottom: 1px solid var(--ov-line);
+    box-shadow: 0 1px 0 rgb(0 0 0 / 0.2);
+}
+.ov .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding-right: 6px;
+    color: var(--ov-text);
+    font-size: var(--ov-fs-brand);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.ov .brand span {
+    color: var(--ov-text-3);
+    font-weight: 500;
+}
+.ov .spacer {
+    flex: 1;
+}
+.ov .world-btn {
+    gap: 8px;
+    padding: 0 10px;
+}
+.ov .world-btn b {
+    font-weight: 600;
+}
+.ov .world-btn .realm {
+    color: var(--ov-text-2);
+    font-weight: 400;
+}
+.ov .world-btn .count {
+    color: var(--ov-text-2);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+.ov .world-btn.open {
+    border-color: var(--ov-line-strong);
+    background: var(--ov-press);
+}
+.ov .dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ov-live);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ov-live) 22%, transparent);
+}
+.ov .dot.warn {
+    background: var(--ov-warn);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ov-warn) 22%, transparent);
+}
+.ov .dot.off {
+    background: var(--ov-text-3);
+    box-shadow: none;
+}
+.ov .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--ov-ctl-h);
+    min-width: 0;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-hover);
+    color: var(--ov-text-2);
+}
+.ov .field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    outline: none;
+}
+.ov .field input::placeholder {
+    color: var(--ov-text-3);
+}
+.ov .search {
+    width: 340px;
+    flex: 0 1 340px;
+}
+.ov .seg {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-hover);
+}
+.ov .seg button {
+    height: calc(var(--ov-ctl-h) - 6px);
+    min-width: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--ov-text-2);
+    font: 600 var(--ov-fs-meta) / 1 var(--ov-font);
+    letter-spacing: 0.02em;
+    cursor: pointer;
+}
+.ov .seg button[aria-pressed="true"],
+.ov .seg button[aria-checked="true"] {
+    background: var(--ov-raised);
+    color: var(--ov-text);
+    box-shadow: var(--ov-shadow-1);
+}
+:root[data-theme="light"] .seg button[aria-pressed="true"],
+:root[data-theme="light"] .seg button[aria-checked="true"] {
+    background: #fff;
+}
+.ov .user-chip {
+    gap: 8px;
+    padding: 0 8px 0 4px;
+}
+.ov .avatar {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-size: 11px;
+    font-weight: 700;
+}
+.ov .pill {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* rail */
+.ov .rail-group {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-1);
+    overflow: hidden;
+}
+.ov .rail-group .btn {
+    width: calc(var(--ov-rail-w) - 2px);
+    height: calc(var(--ov-rail-w) - 2px);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+}
+.ov .rail-group .btn + .btn,
+.ov .rail-group .btn + .floor-label,
+.ov .rail-group .floor-label + .btn {
+    border-top: 1px solid var(--ov-line);
+}
+.ov .rail-group .btn.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.ov .floor-label {
+    display: grid;
+    place-items: center;
+    height: 34px;
+    text-align: center;
+    line-height: 1.1;
+    color: var(--ov-text);
+    font: 700 var(--ov-fs-meta) / 1 var(--ov-font);
+}
+.ov .floor-label small {
+    display: block;
+    color: var(--ov-text-3);
+    font-size: 9px;
+    font-weight: 500;
+}
+/* The controls under the compass, while it shows: centred under it, their middles on one line. */
+.ov .r-rail .rail-group.under-compass {
+    align-self: flex-end;
+    margin-right: max(0px, calc((var(--ov-compass) - var(--ov-rail-w)) / 2));
+}
+/* Wider than the rail: it hangs over the map, right-aligned with the rail's controls. */
+.ov .compass {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    width: var(--ov-compass);
+    height: var(--ov-compass);
+    border: 1px solid var(--ov-line);
+    border-radius: 50%;
+    box-shadow: var(--ov-shadow-1);
+}
+
+/* foot */
+.ov .foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: 0 max(var(--ov-edge), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+        max(var(--ov-edge), env(safe-area-inset-left, 0px));
+    pointer-events: none;
+}
+.ov .foot > * {
+    pointer-events: auto;
+}
+.ov .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--ov-r-ctl);
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+}
+.ov .chip code {
+    font-family: var(--ov-mono);
+    font-size: 0.95em;
+}
+/* A number: the text's font and size, its figures of one width (see --ov-num). */
+.ov .mono {
+    font-family: var(--ov-num);
+    font-variant-numeric: tabular-nums;
+}
+.ov .chip code {
+    color: var(--ov-text);
+}
+.ov .scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.ov .scale i {
+    display: block;
+    width: 64px;
+    height: 6px;
+    border: 1.5px solid var(--ov-text-2);
+    border-top: 0;
+}
+
+/* lists */
+.ov .list-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ov-row-h);
+    margin: 0 6px;
+    padding: 0 8px;
+    border-radius: var(--ov-r-ctl);
+    color: var(--ov-text);
+    cursor: pointer;
+}
+.ov .list-row:hover {
+    background: var(--ov-hover);
+}
+.ov .list-row.cursor {
+    background: var(--ov-press);
+}
+.ov .list-row.current {
+    background: var(--ov-selected);
+}
+.ov .list-row .grow {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ov .list-row .meta {
+    color: var(--ov-text-2);
+    font: var(--ov-fs-meta) / 1 var(--ov-num);
+    font-variant-numeric: tabular-nums;
+}
+.ov .list-row.down {
+    color: var(--ov-text-3);
+}
+.ov .list-row .tick {
+    width: 16px;
+    color: var(--ov-accent-text);
+}
+/* A world's row: the check's slot, the name and the count, in columns every row shares. */
+.ov .list-row.world-row {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+}
+.ov .list-row.world-row .tick {
+    display: flex;
+    align-items: center;
+}
+.ov .list-row.world-row .meta {
+    text-align: right;
+}
+.ov mark {
+    background: none;
+    color: var(--ov-accent-text);
+    font-weight: 600;
+}
+.ov .kind {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: 5px;
+    background: var(--ov-hover);
+    color: var(--ov-text-2);
+}
+.ov .group-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ov-row-h);
+    margin: 0 6px;
+    padding: 0 8px;
+    border-radius: var(--ov-r-ctl);
+    font-weight: 600;
+}
+.ov .group-head .count {
+    margin-left: auto;
+    color: var(--ov-text-2);
+    font: 400 var(--ov-fs-meta) / 1 var(--ov-num);
+    font-variant-numeric: tabular-nums;
+}
+.ov .sub-rows .list-row {
+    padding-left: 40px;
+    min-height: 28px;
+}
+@media (pointer: coarse) {
+    .ov .sub-rows .list-row {
+        min-height: 44px;
+    }
+}
+.ov .scopes {
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.ov .scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--ov-line);
+    border-radius: 999px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+}
+@media (pointer: coarse) {
+    .ov .scope {
+        height: 36px;
+    }
+}
+.ov .scope.on {
+    border-color: transparent;
+    background: var(--ov-text);
+    color: var(--ov-surface-solid);
+    font-weight: 600;
+}
+.ov .scope .n {
+    font-family: var(--ov-num);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+}
+
+/* switch rows */
+.ov .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ov-row-h);
+    margin: 0 6px;
+    padding: 0 8px;
+    border-radius: var(--ov-r-ctl);
+}
+.ov .switch-row:hover {
+    background: var(--ov-hover);
+}
+.ov .switch-row .grow {
+    flex: 1;
+}
+.ov .switch {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    flex: none;
+    border-radius: 9px;
+    background: var(--ov-line-strong);
+}
+.ov .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ov-text);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+.ov .switch.on {
+    background: var(--ov-accent);
+}
+/* The knob moves by a transform: a switch flipped shifts nothing laid out. */
+.ov .switch.on::after {
+    transform: translateX(12px);
+    background: #fff;
+}
+.ov .swatch {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border-radius: 3px;
+}
+
+/* inspector */
+.ov .insp-hero {
+    display: flex;
+    gap: 12px;
+    padding: 14px 14px 10px;
+}
+.ov .insp-hero h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.25;
+}
+/* One line always, whatever it says: a status coming and going never moves the name. */
+.ov .insp-hero p {
+    margin: 2px 0 0;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ov .insp-hero > div {
+    min-width: 0;
+}
+.ov .kv {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    margin: 0 6px;
+}
+.ov .kv > div {
+    display: contents;
+}
+.ov .kv dt,
+.ov .kv dd {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    margin: 0;
+}
+.ov .kv dt {
+    padding-left: 8px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+.ov .kv dd {
+    font-family: var(--ov-num);
+    font-variant-numeric: tabular-nums;
+}
+.ov .kv .copy {
+    color: var(--ov-text-3);
+    padding-right: 8px;
+}
+.ov .actions {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px 14px;
+}
+.ov .actions .btn {
+    flex: 1;
+}
+
+/* tabs */
+.ov .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 6px 6px 0;
+    border-bottom: 1px solid var(--ov-line);
+}
+.ov .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+    border-bottom: 2px solid transparent;
+    color: var(--ov-text-2);
+    font-weight: 500;
+}
+.ov .tab.on {
+    border-bottom-color: var(--ov-accent);
+    color: var(--ov-text);
+}
+.ov .chatline {
+    display: grid;
+    grid-template-columns: 44px auto 1fr;
+    gap: 8px;
+    padding: 3px 14px;
+    font-size: var(--ov-fs-meta);
+}
+.ov .chatline time {
+    color: var(--ov-text-3);
+    font-family: var(--ov-num);
+    font-variant-numeric: tabular-nums;
+}
+.ov .chatline b {
+    color: var(--ov-accent-text);
+    font-weight: 600;
+}
+
+/* center: toasts and loader. The toasts keep to the centre's end, so a start panel opening or closing leaves them be. */
+.ov .toasts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-self: end;
+    gap: 8px;
+    grid-row: 2;
+    padding-bottom: 0;
+}
+.ov .toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(440px, 100%);
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-2);
+    font-size: var(--ov-fs-body);
+}
+.ov .toast.error {
+    border-color: color-mix(in srgb, var(--ov-danger) 55%, transparent);
+}
+.ov .toast.error svg {
+    color: var(--ov-danger);
+}
+.ov .toast .btn {
+    height: 28px;
+}
+/* A toast's last button's label sits as far from the edge as the text from the other: its own padding is the inset. */
+.ov .toast > .btn:last-child {
+    margin-right: -12px;
+}
+.ov .toast > .btn.icon:last-child {
+    margin-right: calc((16px - var(--ov-ctl-h)) / 2);
+}
+/* The title and the bar as one group, centred in the box: even insets all round, the title centred over the bar. */
+.ov .loader {
+    outline: none;
+    grid-row: 1;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    width: min(320px, 100%);
+    /* Less above than below: the title's line box starts above its letters, so its ink sits as far in as the bar's. */
+    padding: 12px 18px 16px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-2);
+    text-align: center;
+}
+.ov .loader h2 {
+    margin: 0;
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+    line-height: 1.2;
+}
+.ov .loader p {
+    margin: 0 0 12px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+.ov .bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--ov-line);
+    overflow: hidden;
+}
+.ov .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--ov-accent);
+}
+
+/* sheet (narrow) */
+.ov .sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    border-top: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-sheet) var(--ov-r-sheet) 0 0;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.35);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow: hidden;
+}
+.ov .sheet .grab {
+    display: grid;
+    place-items: center;
+    height: 24px;
+    flex: none;
+    cursor: grab;
+    touch-action: none;
+}
+.ov .sheet .panel-head {
+    touch-action: none;
+}
+/* A sheet's scrollers keep their scrolling to themselves; only the scrollers, or a touch on what is in them stops. */
+.ov .sheet .panel-body,
+.ov .sheet .wsearch-list {
+    overscroll-behavior: contain;
+}
+.ov .sheet .grab i {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ov-line-strong);
+}
+.ov .sheet .panel-head {
+    min-height: 44px;
+    padding-top: 0;
+}
+.ov .sheet .attrib {
+    padding: 8px 14px 10px;
+    color: var(--ov-text-3);
+    font-size: 11px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .ov .surface {
+        background: var(--ov-surface-solid);
+        backdrop-filter: none;
+    }
+}
+
+/* An empty slot takes no room: its grid track collapses to zero. */
+.ov .r-start:empty,
+.ov .r-end:empty {
+    display: none;
+}
+
+/* The floor stepper's indicator: a dot per floor, top down, the shown one filled. */
+.ov .floor-dots {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 46px;
+    border-top: 1px solid var(--ov-line);
+    border-bottom: 1px solid var(--ov-line);
+}
+
+.ov .floor-dots i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border: 1.5px solid var(--ov-text-3);
+    border-radius: 50%;
+}
+
+.ov .floor-dots i.on {
+    border-color: var(--ov-accent);
+    background: var(--ov-accent);
+}
+
+.ov .rail-group .btn:disabled {
+    color: var(--ov-text-3);
+    cursor: default;
+    opacity: 0.5;
+}
+
+.ov .compass canvas {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50%;
+}
+
+.ov .compass .w3d-compass-hosted {
+    width: 100%;
+    height: 100%;
+}
+
+.ov .panel-label {
+    margin: 0;
+    flex: 1;
+}
+
+.ov .section-note {
+    color: var(--ov-text-3);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.ov .switch-row {
+    width: calc(100% - 12px);
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ov .list-row {
+    width: calc(100% - 12px);
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+}
+
+.ov .list-row.current {
+    background: var(--ov-selected);
+}
+
+.ov .btn.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+
+.ov .btn:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.ov .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px 14px 12px;
+}
+
+.ov .login-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ov .login-form .section-label {
+    margin: 0;
+}
+
+.ov .login-form .btn {
+    width: 100%;
+}
+
+.ov .login-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 1lh;
+    color: var(--ov-danger);
+    font-size: var(--ov-fs-meta);
+}
+
+.ov .tabs {
+    padding-right: 6px;
+}
+
+.ov .tab {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ov .tab.on {
+    border-bottom-color: var(--ov-accent);
+}
+
+.ov .seg button[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* A sheet panel spans the sheet, its own frame dropped. */
+.ov .sheet > .panel {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    backdrop-filter: none;
+}
+
+/* A card whose rows are still to come: laid out, not shown. */
+.ov .panel.panel-waiting {
+    visibility: hidden;
+}
+
+.ov .toasts {
+    padding-bottom: 4px;
+}

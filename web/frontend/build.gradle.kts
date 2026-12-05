@@ -1,0 +1,115 @@
+import com.github.gradle.node.npm.task.NpmTask
+import com.github.gradle.node.npm.task.NpxTask
+import groovy.json.JsonOutput
+
+// The website's pages (docs/web-frontend.md), which :web serves: one Vite build per page, compiled with rsc-map-renderer's
+// viewer (@world3d) and live map (@livemap) from the sources of the checkout fastrsc.mapRenderer names (the vendored
+// rsc-map-renderer/ unless -P says another), as the bot's runner compiles them. Node.js and the npm tasks are that
+// checkout's npm-packages plugin's (settings.gradle.kts).
+plugins {
+    id("npm-packages")
+}
+
+val renderer = rootDir.resolve(providers.gradleProperty("fastrsc.mapRenderer").get()).normalize()
+val viewer = renderer.resolve("viewer")
+val liveMap = renderer.resolve("live-map-web")
+val nodeVersion = node.version
+
+/** Each page: its directory under src/, and the path :web serves it at (WebMain.PAGES). */
+val pages = mapOf("home" to "/", "world" to "/map")
+
+val ci = npmCi("npmCi", projectDir)
+// The pages compile the viewer's and the live map's sources, which import from their own packages' node_modules.
+val sourcePackagesCi = listOf(":live-map-web:viewerNpmCi", ":live-map-web:npmCi")
+    .map { gradle.includedBuild("rsc-map-renderer").task(it) }
+
+// Where the checkout is, for what reads it outside Gradle: tsconfig.json extends target/renderer/tsconfig.json (the
+// aliases, and the libraries' ambient declarations, which no import reaches), and vite.config.ts and eslint.config.js
+// read target/renderer/renderer.json (renderer.ts).
+val rendererDir = layout.buildDirectory.dir("renderer")
+val rendererConfig = tasks.register("renderer") {
+    description = "Writes where the rsc-map-renderer checkout is, for tsc, eslint and Vite."
+    val root = renderer.absolutePath
+    val out = rendererDir
+    val declarations = files(viewer.resolve("src"), liveMap.resolve("src")).asFileTree.matching { include("**/*.d.ts") }
+    inputs.property("root", root)
+    inputs.files(declarations).withPropertyName("declarations").withPathSensitivity(PathSensitivity.ABSOLUTE)
+    outputs.dir(out).withPropertyName("config")
+    doLast {
+        val dir = out.get().asFile
+        dir.mkdirs()
+        dir.resolve("renderer.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf("root" to root))) + "\n")
+        val aliases = mapOf(
+            "@world3d" to listOf("$root/viewer/src/index.ts"),
+            "@world3d/*" to listOf("$root/viewer/src/*"),
+            "@livemap" to listOf("$root/live-map-web/src/index.ts"),
+            "@livemap/*" to listOf("$root/live-map-web/src/*"),
+        )
+        val tsconfig = mapOf(
+            "compilerOptions" to mapOf("paths" to aliases),
+            "files" to declarations.files.map { it.absolutePath }.sorted(),
+        )
+        dir.resolve("tsconfig.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(tsconfig)) + "\n")
+    }
+}
+
+val sources = files(npmSources(projectDir), npmSources(viewer), npmSources(liveMap))
+
+/** `npm run <script>` over the pages' sources and the libraries' they compile, passed once for those sources. */
+fun npmRun(name: String, script: String, what: String): TaskProvider<NpmTask> {
+    val marker = layout.buildDirectory.file("checks/$name")
+    return tasks.register<NpmTask>(name) {
+        description = "$what over the website's pages."
+        group = "verification"
+        usesService(nodeSlots())
+        dependsOn(ci, sourcePackagesCi, rendererConfig)
+        workingDir.set(projectDir)
+        args.set(listOf("run", "--silent", script))
+        environment.putAll(npmQuiet)
+        inputs.property("node", nodeVersion)
+        inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.file(marker).withPropertyName("marker")
+        outputs.cacheIf { true }
+        doLast { marker.get().asFile.writeText("passed\n") }
+    }
+}
+
+val lint = npmRun("lint", "lint", "prettier and eslint")
+val typecheck = npmRun("typecheck", "typecheck", "tsc")
+val test = npmRun("test", "test", "The unit tests (node --test)")
+val checks = listOf(lint, typecheck, test)
+tasks.check { dependsOn(checks) }
+
+// target/pages/<page>/: index.html and assets/, which :web puts in its jar under fastrsc/web/pages/.
+val pagesDir = layout.buildDirectory.dir("pages")
+val bundles = pages.map { (page, path) ->
+    tasks.register<NpxTask>("bundle${page.replaceFirstChar(Char::uppercase)}") {
+        description = "The $page page's production bundle, served at $path."
+        group = "build"
+        usesService(nodeSlots())
+        dependsOn(ci, sourcePackagesCi, rendererConfig, checks)
+        workingDir.set(projectDir)
+        command.set("vite")
+        args.set(listOf("build"))
+        environment.putAll(npmQuiet)
+        environment.put("PAGE", page)
+        environment.put("BASE", if (path == "/") path else "$path/")
+        // Relative, as the environment is the task's input: a bundle built in another checkout is reused.
+        environment.put("STATIC_OUT", pagesDir.map { it.dir(page).asFile.relativeTo(projectDir).path })
+        inputs.property("node", nodeVersion)
+        inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
+        outputs.cacheIf { true }
+    }
+}
+val bundle = tasks.register("bundle") {
+    description = "Every page's production bundle."
+    group = "build"
+    dependsOn(bundles)
+}
+tasks.assemble { dependsOn(bundle) }
+
+configurations.consumable("pages")
+artifacts {
+    add("pages", pagesDir) { builtBy(bundles) }
+}

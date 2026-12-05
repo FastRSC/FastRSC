@@ -1,0 +1,320 @@
+NOTICE:  database "run_t" does not exist, skipping
+=== old-bench 21:21:35 load 15.44 15.52 14.25 mem 7274 MB settings: 
+schema old: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 1.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 119394 (1.01 saves each)
+save latency p50 0.84 ms, p99 47.78 ms, max 2504.11 ms
+transaction p50 0.75 ms, p99 7.36 ms
+lane JVM per save: 18249 bytes allocated, 147.2 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 849807472 bytes (7082 a save, 4.66 MB/s), 1671642 records, 96843 full-page images (0.81 a save), buffers full 0
+pg_stat_io writes: relation 608772096 bytes (3.34 MB/s), wal 1691467776 bytes (9.28 MB/s), wal fsyncs 1239
+checkpoints 6, buffers written by them 74313; commits 119658; tuples inserted 57919, updated 413785, deleted 30913; hits 5072116, reads 27631
+Postgres CPU 75.89 s (632.4 us a save, 0.417 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+character_cache	0	59888	50462	0	9426	13522	0	0	52.5	19722
+character_items	45450	149717	73395	25156	76322	116666	0	0	261.2	57587
+character_progress	5547	33452	19775	0	13677	20172	0	0	35.1	11016
+character_skills	0	50676	40106	0	10570	14715	0	0	32.2	16688
+characters	0	120000	109240	0	10760	7381	1	190	7.9	39517
+identity_friends	6922	0	0	5757	0	5757	0	0	10.4	1896
+dead tuples made: 444646 (146426 a minute, 3.71 a save)
+rmgr	records	record bytes	fpi bytes	total
+XLOG	35106	1720405	269331580	271051985
+Heap	1112658	85247602	151483248	236730850
+Btree	219733	16537324	219146704	235684028
+Heap2	183182	11932984	82686080	94619064
+Transaction	119567	4266963	0	4266963
+Storage	951	39942	0	39942
+Standby	408	17948	0	17948
+Sequence	25	2475	0	2475
+RelMap	2	1130	0	1130
+BRIN	6	364	0	364
+CLOG	3	102	0	102
+Database	2	68	0	68
+calls	rows	ms	wal	fpi	dirtied	query
+59600	59600	2919.6	189610978	24265	17312	INSERT INTO character_cache (character_id, key, type, value) VALUES ($1, $2, $3, $4) ON CO
+19086	19086	714.8	71703483	8702	8354	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+4417	70672	19290.1	66835893	6628	6069	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+19911	19911	29118.6	63248134	7763	6719	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+120000	120000	48057.8	54090289	3644	3672	UPDATE characters SET group_id = $1, x = $2, y = $3, last_login = $4, last_ip = $5, fatigu
+25156	25156	17012.6	50498164	6140	5684	DELETE FROM character_items WHERE character_id = $1 AND container = $2 AND slot = $3
+5635	45080	10277.3	50454310	5284	4929	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+9281	37124	4736.9	47090603	5154	4676	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+6823	13646	421.8	46492840	5655	5410	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+10630	21260	4096.2	33158834	3777	3325	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+2059	16472	567.0	25725564	2913	2290	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+4450	17800	318.1	25634051	2952	2756	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+2127	8508	474.2	20253235	2404	1881	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+10523	10523	395.5	19616734	2360	1712	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+=== arr-bench 21:25:07 load 18.40 16.43 14.82 mem 7543 MB settings: 
+schema arr: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 1.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 120000 (1.00 saves each)
+save latency p50 0.55 ms, p99 2.73 ms, max 136.39 ms
+transaction p50 0.46 ms, p99 2.25 ms
+lane JVM per save: 6597 bytes allocated, 88.7 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 396234840 bytes (3302 a save, 2.17 MB/s), 395065 records, 42660 full-page images (0.36 a save), buffers full 0
+pg_stat_io writes: relation 261701632 bytes (1.44 MB/s), wal 782852096 bytes (4.30 MB/s), wal fsyncs 935
+checkpoints 6, buffers written by them 31946; commits 120272; tuples inserted 1392, updated 125011, deleted 226; hits 921649, reads 12706
+Postgres CPU 51.32 s (427.7 us a save, 0.282 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+account_friends	1165	0	0	0	0	0	0	0	12.1	0
+character_banks	0	4851	4828	0	23	12	2	661	28.8	1597
+characters	0	120000	116924	0	3076	9638	0	0	50.3	39517
+dead tuples made: 124851 (41114 a minute, 1.04 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	132183	88228830	73914188	162143018
+XLOG	18280	895931	134086536	134982467
+Heap2	115606	7086747	70520012	77606759
+Btree	8969	649617	13888676	14538293
+Transaction	120004	4083249	0	4083249
+Standby	20	1172	0	1172
+CLOG	4	136	0	136
+calls	rows	ms	wal	fpi	dirtied	query
+59888	59888	3722.1	179954033	15760	14810	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+60112	60112	3802.2	129312407	15710	14621	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+4851	4851	193.0	27334323	3567	2833	UPDATE character_banks SET item = $1, amount = $2, noted = $3 WHERE character_id = $4
+1165	1165	160.6	17975886	2664	2723	INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES ($1, $2, $3,
+1165	1165	29.0	7149397	879	876	SELECT $2 FROM ONLY "public"."accounts" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHA
+81	0	0.7	0	0	0	SET application_name = $1
+1	1	0.2	0	0	0	SELECT pg_stat_statements_reset()
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)
+1	7	1194.4	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+80	80	0.3	0	0	0	SELECT pg_stat_force_next_flush()
+2	2	0.0	0	0	0	SELECT wal_records, wal_fpi, wal_bytes, wal_buffers_full FROM pg_stat_wal
+80	0	0.1	0	0	0	COMMIT
+120080	0	102.8	0	0	0	BEGIN
+2	2	0.0	0	0	0	SELECT xact_commit, tup_inserted, tup_updated, tup_deleted, blks_hit, blks_read FROM pg_st
+=== old-busy 21:28:20 load 26.41 19.41 16.22 mem 7039 MB settings: 
+schema old: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 3.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 119734 (1.00 saves each)
+save latency p50 0.95 ms, p99 5.85 ms, max 635.33 ms
+transaction p50 0.86 ms, p99 4.28 ms
+lane JVM per save: 20606 bytes allocated, 164.4 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 1117534128 bytes (9313 a save, 6.13 MB/s), 2703348 records, 121213 full-page images (1.01 a save), buffers full 0
+pg_stat_io writes: relation 766312448 bytes (4.21 MB/s), wal 2223136768 bytes (12.20 MB/s), wal fsyncs 1275
+checkpoints 6, buffers written by them 93543; commits 120010; tuples inserted 113546, updated 744662, deleted 78385; hits 8377976, reads 43719
+Postgres CPU 87.23 s (726.9 us a save, 0.479 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+character_cache	0	120000	108822	0	11178	15472	0	0	52.8	39517
+character_items	83450	316987	229985	60166	87002	174991	0	0	264.9	124200
+character_progress	8266	48250	33967	0	14283	20889	0	0	35.6	15889
+character_skills	0	139341	126090	0	13251	18576	0	0	32.7	45886
+characters	0	120000	116388	0	3612	2544	1	145	6.7	39517
+identity_friends	21830	0	0	18219	0	0	1	386	12.8	6000
+dead tuples made: 822963 (271009 a minute, 6.86 a save)
+rmgr	records	record bytes	fpi bytes	total
+XLOG	46151	2261610	359905896	362167506
+Heap	1939369	137211651	179976144	317187795
+Btree	255238	19401703	247350244	266751947
+Heap2	344486	22214516	131292236	153506752
+Transaction	119743	4073668	0	4073668
+Standby	18	1100	0	1100
+CLOG	4	136	0	136
+calls	rows	ms	wal	fpi	dirtied	query
+119680	119680	3599.6	208917417	25884	17918	INSERT INTO character_cache (character_id, key, type, value) VALUES ($1, $2, $3, $4) ON CO
+8929	142864	1572.7	110323266	10902	9723	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+42345	42345	1368.8	98583081	11822	9853	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+11647	93176	1169.0	78908391	8062	7261	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+18954	75816	1857.5	74424225	7863	6828	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+34005	34005	1122.3	65988407	7607	7368	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+15148	30296	736.3	62237412	7286	7089	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+60166	60166	613.2	56381623	6683	5986	DELETE FROM character_items WHERE character_id = $1 AND container = $2 AND slot = $3
+22446	44892	1005.7	53144457	5829	4870	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+120000	120000	5391.8	49567794	3089	3174	UPDATE characters SET group_id = $1, x = $2, y = $3, last_login = $4, last_ip = $5, fatigu
+18718	74872	1163.7	42736904	4006	3847	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+27270	27270	856.0	41998352	5011	3033	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+3611	18219	113.0	16527737	2009	1986	DELETE FROM identity_friends WHERE identity_id = $1
+2116	16928	264.6	14694898	1461	1528	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+=== arr-busy 21:31:27 load 18.96 18.39 16.37 mem 6744 MB settings: 
+schema arr: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 3.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 119986 (1.00 saves each)
+save latency p50 0.37 ms, p99 2.36 ms, max 273.36 ms
+transaction p50 0.28 ms, p99 1.78 ms
+lane JVM per save: 7382 bytes allocated, 82.0 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 483313256 bytes (4028 a save, 2.65 MB/s), 416789 records, 47014 full-page images (0.39 a save), buffers full 0
+pg_stat_io writes: relation 282198016 bytes (1.55 MB/s), wal 947290112 bytes (5.20 MB/s), wal fsyncs 980
+checkpoints 6, buffers written by them 34448; commits 120255; tuples inserted 3821, updated 131592, deleted 212; hits 999885, reads 13460
+Postgres CPU 29.63 s (246.9 us a save, 0.163 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+account_friends	3611	0	0	0	0	0	0	0	12.2	0
+character_banks	0	11480	11395	0	85	1992	2	476	28.9	3780
+characters	0	120000	117430	0	2570	9014	0	0	50.8	39514
+dead tuples made: 131480 (43295 a minute, 1.10 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	145590	141437072	90088360	231525432
+XLOG	17797	872264	130217612	131089876
+Heap2	121410	7407409	83801764	91209173
+Btree	12868	907705	20547536	21455241
+Transaction	119990	4082002	0	4082002
+Standby	20	1184	0	1184
+CLOG	3	102	0	102
+calls	rows	ms	wal	fpi	dirtied	query
+120000	120000	16626.7	349699897	30433	26461	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+11480	11480	332.2	46526962	5897	4658	UPDATE character_banks SET item = $1, amount = $2, noted = $3 WHERE character_id = $4
+3611	3611	630.5	32761227	4881	4915	INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES ($1, $2, $3,
+3611	3611	61.3	13192046	1612	1609	SELECT $2 FROM ONLY "public"."accounts" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHA
+2	6	0.3	0	0	0	SELECT object, coalesce(sum(writes), $1), coalesce(sum(write_bytes), $2), coalesce(sum(fsy
+81	0	0.8	0	0	0	SET application_name = $1
+2	2	0.0	0	0	0	SELECT wal_records, wal_fpi, wal_bytes, wal_buffers_full FROM pg_stat_wal
+2	2	0.0	0	0	0	SELECT xact_commit, tup_inserted, tup_updated, tup_deleted, blks_hit, blks_read FROM pg_st
+80	0	0.1	0	0	0	COMMIT
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)
+120066	0	97.7	0	0	0	BEGIN
+2	24	4.2	0	0	0	SELECT relname, n_tup_ins, n_tup_upd, n_tup_hot_upd, n_tup_del, n_dead_tup, autovacuum_cou
+1	1	0.1	0	0	0	SELECT pg_stat_statements_reset()
+1	7	1207.1	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+=== old-bench-pglz 21:34:45 load 12.43 15.37 15.55 mem 8356 MB settings: wal_compression=pglz
+schema old: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 1.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 119016 (1.01 saves each)
+save latency p50 0.81 ms, p99 178.57 ms, max 2616.95 ms
+transaction p50 0.72 ms, p99 20.64 ms
+lane JVM per save: 18235 bytes allocated, 135.0 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 402019376 bytes (3350 a save, 2.21 MB/s), 1666939 records, 91561 full-page images (0.76 a save), buffers full 0
+pg_stat_io writes: relation 582328320 bytes (3.20 MB/s), wal 805117952 bytes (4.42 MB/s), wal fsyncs 978
+checkpoints 5, buffers written by them 71085; commits 119281; tuples inserted 57919, updated 413785, deleted 30913; hits 5160287, reads 27634
+Postgres CPU 91.09 s (759.1 us a save, 0.500 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+character_cache	0	59888	48975	0	10913	14756	0	0	55.2	19722
+character_items	45450	149717	71831	25156	77886	118077	0	0	261.4	57587
+character_progress	5547	33452	18514	0	14938	21560	0	0	35.3	11016
+character_skills	0	50676	39187	0	11489	15247	0	0	32.2	16688
+characters	0	120000	104276	0	15724	6262	2	308	8.0	39517
+identity_friends	6922	0	0	5757	0	5757	0	0	10.4	1896
+dead tuples made: 444646 (146426 a minute, 3.71 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	1119194	85508329	45263541	130771870
+Btree	224530	17068429	110456952	127525381
+XLOG	31442	1595949	95201698	96797647
+Heap2	173627	11029270	25835011	36864281
+Transaction	119020	4047998	0	4047998
+Standby	18	1320	0	1320
+CLOG	4	136	0	136
+calls	rows	ms	wal	fpi	dirtied	query
+59396	59396	25009.4	70711690	24818	17622	INSERT INTO character_cache (character_id, key, type, value) VALUES ($1, $2, $3, $4) ON CO
+120000	120000	52602.7	38040365	3713	3902	UPDATE characters SET group_id = $1, x = $2, y = $3, last_login = $4, last_ip = $5, fatigu
+4404	70464	24203.2	37123294	6469	5940	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+19855	19855	42432.2	34441626	7451	6436	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+19030	19030	4526.0	29137757	8403	7995	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+9261	37044	11984.4	28031316	5008	4558	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+5615	44920	22716.0	27254634	5178	4783	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+10610	21220	17064.8	19996735	3706	3241	INSERT INTO character_items (character_id, container, slot, item_id, amount, noted, wielde
+25156	25156	24571.2	19660086	6036	5423	DELETE FROM character_items WHERE character_id = $1 AND container = $2 AND slot = $3
+6823	13646	1267.6	19239433	5351	5097	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+4426	17704	691.9	12467054	2713	2562	INSERT INTO character_skills (character_id, skill, current, max, xp) VALUES ($1, $2, $3, $
+2060	16480	4432.6	12269932	2884	2252	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+10471	10471	2556.0	10663046	2350	1635	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+2130	8520	4562.0	9054224	2374	1825	INSERT INTO character_progress (character_id, kind, id, value, ord) VALUES ($1, $2, $3, $4
+=== arr-bench-pglz 21:37:58 load 15.84 15.38 15.47 mem 7371 MB settings: wal_compression=pglz
+schema arr: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 1.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 119977 (1.00 saves each)
+save latency p50 0.53 ms, p99 1.93 ms, max 302.19 ms
+transaction p50 0.45 ms, p99 1.50 ms
+lane JVM per save: 6599 bytes allocated, 81.6 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 196266856 bytes (1636 a save, 1.08 MB/s), 393967 records, 41876 full-page images (0.35 a save), buffers full 0
+pg_stat_io writes: relation 258252800 bytes (1.42 MB/s), wal 398213120 bytes (2.19 MB/s), wal fsyncs 893
+checkpoints 6, buffers written by them 31525; commits 120251; tuples inserted 1394, updated 125011, deleted 228; hits 911544, reads 12697
+Postgres CPU 52.00 s (433.3 us a save, 0.285 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+account_friends	1165	0	0	0	0	0	0	0	12.1	0
+character_banks	0	4851	4834	0	17	12	2	873	28.8	1597
+characters	0	120000	117999	0	2001	8181	0	0	47.9	39517
+dead tuples made: 124851 (41114 a minute, 1.04 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	131114	87684017	21370502	109054519
+XLOG	17823	908948	40957200	41866148
+Heap2	118246	7264387	24580742	31845129
+Btree	6780	479950	6672139	7152089
+Transaction	119981	4082467	0	4082467
+Standby	21	1310	0	1310
+CLOG	3	102	0	102
+calls	rows	ms	wal	fpi	dirtied	query
+59894	59894	5869.0	104958561	15326	14363	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+60106	60106	5868.8	53761767	15328	14333	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+4851	4851	576.3	10985466	3558	2825	UPDATE character_banks SET item = $1, amount = $2, noted = $3 WHERE character_id = $4
+1165	1165	499.0	7164849	2664	2722	INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES ($1, $2, $3,
+1165	1165	107.2	1194848	878	877	SELECT $2 FROM ONLY "public"."accounts" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHA
+1	1	0.1	0	0	0	SELECT pg_stat_statements_reset()
+80	80	0.2	0	0	0	SELECT pg_stat_force_next_flush()
+2	6	0.3	0	0	0	SELECT object, coalesce(sum(writes), $1), coalesce(sum(write_bytes), $2), coalesce(sum(fsy
+80	0	0.0	0	0	0	COMMIT
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)
+1	7	76.7	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+81	0	0.7	0	0	0	SET application_name = $1
+2	2	0.0	0	0	0	SELECT pg_stat_clear_snapshot()
+2	2	0.0	0	0	0	SELECT xact_commit, tup_inserted, tup_updated, tup_deleted, blks_hit, blks_read FROM pg_st
+=== arr-bench-ckpt90 21:41:03 load 11.03 14.08 15.02 mem 6210 MB settings: checkpoint_timeout=90s
+schema arr: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 1.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 120000 (1.00 saves each)
+save latency p50 0.48 ms, p99 1.42 ms, max 57.14 ms
+transaction p50 0.40 ms, p99 1.09 ms
+lane JVM per save: 6597 bytes allocated, 76.0 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 208636576 bytes (1739 a save, 1.15 MB/s), 373578 records, 15727 full-page images (0.13 a save), buffers full 0
+pg_stat_io writes: relation 64749568 bytes (0.36 MB/s), wal 410222592 bytes (2.25 MB/s), wal fsyncs 897
+checkpoints 2, buffers written by them 7904; commits 120270; tuples inserted 1392, updated 125011, deleted 227; hits 918758, reads 15875
+Postgres CPU 44.59 s (371.6 us a save, 0.245 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+account_friends	1165	0	0	0	0	0	0	0	12.1	0
+character_banks	0	4851	4832	0	19	1262	1	95	28.8	1597
+characters	0	120000	118139	0	1861	8035	0	0	48.0	39517
+dead tuples made: 124851 (41114 a minute, 1.04 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	130967	88317658	60077928	148395586
+Heap2	115889	7070022	37633464	44703486
+Btree	6489	475447	7185564	7661011
+Transaction	120004	4083249	0	4083249
+XLOG	210	10317	1559504	1569821
+Standby	16	1020	0	1020
+CLOG	4	136	0	136
+calls	rows	ms	wal	fpi	dirtied	query
+59888	59888	3054.1	107862342	5328	4620	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+60112	60112	3215.8	56629388	5356	4621	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+4851	4851	157.1	20344254	2587	2369	UPDATE character_banks SET item = $1, amount = $2, noted = $3 WHERE character_id = $4
+1165	1165	134.9	10699078	1507	1570	INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES ($1, $2, $3,
+1165	1165	22.2	4347434	532	529	SELECT $2 FROM ONLY "public"."accounts" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHA
+120080	0	81.1	0	0	0	BEGIN
+81	0	0.5	0	0	0	SET application_name = $1
+1	1	0.1	0	0	0	SELECT pg_stat_statements_reset()
+2	2	0.0	0	0	0	SELECT pg_stat_clear_snapshot()
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)
+2	6	0.3	0	0	0	SELECT object, coalesce(sum(writes), $1), coalesce(sum(write_bytes), $2), coalesce(sum(fsy
+1	7	70.6	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+2	2	0.0	0	0	0	SELECT wal_records, wal_fpi, wal_bytes, wal_buffers_full FROM pg_stat_wal
+80	0	0.0	0	0	0	COMMIT
+=== rows-bench 21:44:11 load 10.22 12.16 14.08 mem 6196 MB settings: 
+schema rows: 20000 characters, a save each 30 s, 180 s, 80 lanes, intensity 1.00, lazy true
+saves 120000 (658.6/s, 120000 submitted), transactions 120000 (1.00 saves each)
+save latency p50 0.52 ms, p99 2.22 ms, max 76.21 ms
+transaction p50 0.43 ms, p99 1.79 ms
+lane JVM per save: 6644 bytes allocated, 83.9 us CPU (the write: diff, bind, driver, commit wait excluded)
+WAL 385071576 bytes (3209 a save, 2.11 MB/s), 398100 records, 40906 full-page images (0.34 a save), buffers full 0
+pg_stat_io writes: relation 259907584 bytes (1.43 MB/s), wal 536715264 bytes (2.95 MB/s), wal fsyncs 930
+checkpoints 6, buffers written by them 31727; commits 120269; tuples inserted 4584, updated 122046, deleted 197; hits 926282, reads 10567
+Postgres CPU 47.84 s (398.7 us a save, 0.263 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+account_friends	1165	0	0	0	0	0	0	0	11.8	0
+bank_slots	3237	1890	544	14	1346	1763	0	0	188.0	627
+characters	0	120000	118385	0	1615	7765	0	0	46.9	39517
+dead tuples made: 121904 (40144 a minute, 1.02 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	140600	86743184	60625348	147368532
+XLOG	15815	775146	116830660	117605806
+Heap2	111182	6769245	62927556	69696801
+Btree	10476	642363	42855436	43497799
+Transaction	120004	4083233	0	4083233
+Standby	19	1030	0	1030
+CLOG	4	136	0	136
+Storage	1	46	0	46
+calls	rows	ms	wal	fpi	dirtied	query
+59888	59888	3429.9	174334029	14837	13603	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+60112	60112	3551.7	124581363	15130	13820	UPDATE characters SET holder = CASE WHEN $1 THEN $49 ELSE holder END, last_login_gs = $2, 
+4839	4839	412.8	41989336	5510	5144	INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES ($1, $2, $3, $4, $
+1165	1165	149.6	18247477	2710	2774	INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES ($1, $2, $3,
+4402	4402	51.8	7378451	887	889	SELECT $2 FROM ONLY "public"."characters" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY S
+14	14	0.5	123951	15	14	DELETE FROM bank_slots WHERE character_id = $1 AND slot = $2
+8	128	1.2	117494	11	10	INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES ($1, $2, $3, $4, $
+8	64	0.5	40187	3	3	INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES ($1, $2, $3, $4, $
+2	64	0.5	32698	2	2	INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES ($1, $2, $3, $4, $
+3	12	0.1	10521	1	1	INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES ($1, $2, $3, $4, $
+10	20	0.2	5500	0	0	INSERT INTO bank_slots (character_id, slot, item, amount, noted) VALUES ($1, $2, $3, $4, $
+1	8	148.5	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+80	0	0.1	0	0	0	COMMIT
+2	2	0.0	0	0	0	SELECT wal_records, wal_fpi, wal_bytes, wal_buffers_full FROM pg_stat_wal

@@ -1,0 +1,65 @@
+# The test classes each test task deals out first (build.gradle.kts): the ones that took 40 s or more in the default
+# suite with a data root on a build-pool builder, and every class of cabbageTest, whose classes are few among the
+# module's files it is dealt. Gradle hands a task's classes to its JVMs in turn, in the order it finds them, and never
+# moves one; found first, each of these starts at once in a JVM of its own, and the rest fill in behind them. A listed
+# class that is gone fails the Sync task that splits them out (<task>Order).
+# <task path> <class>
+:backbone:test fastrsc.backbone.engine.AccountsOnRunningWorldsTest
+:backbone:test fastrsc.backbone.engine.AuctionDeathTest
+:backbone:test fastrsc.backbone.engine.AuctionDeathTest$HandOver
+:backbone:test fastrsc.backbone.engine.AuctionDeathTest$LostAnswers
+:backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Buy
+:backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Cancel
+:backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Collect
+:backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Sell
+:backbone:test fastrsc.backbone.engine.EngineOnBackboneTest
+:backbone:test fastrsc.backbone.engine.KilledWorldTest
+:backbone:test fastrsc.backbone.engine.LazyAutosaveCrashTest
+:backbone:test fastrsc.backbone.engine.LoginHistoryEngineTest
+:backbone:test fastrsc.backbone.engine.SessionTokensEngineTest$Launcher
+:backbone:test fastrsc.backbone.engine.SharedAuctionTest
+:backbone:test fastrsc.backbone.engine.SharedAuctionTest$AnswersAndStops
+:backbone:test fastrsc.backbone.engine.WorldDeathPathsTest
+:backbone:test fastrsc.backbone.engine.WorldDeathPathsTest$DeathToAnNpc
+:backbone:test fastrsc.backbone.engine.WorldDeathPathsTest$PrizesAndResales
+:backbone:test fastrsc.backbone.engine.WorldDeathPathsTest$Telegrab
+:backbone:test fastrsc.backbone.engine.WorldDeathTest
+:backbone:test fastrsc.backbone.engine.WorldDeathTest$DropTaken
+:backbone:test fastrsc.backbone.engine.WorldDeathTest$Trade
+:backbone:test fastrsc.backbone.importer.MysqlImporterTest
+:content-api:cabbageTest fastrsc.content.api.model.RespawnPathTest
+:content-api:cabbageTest fastrsc.content.plugins.authentic.misc.CrackerPartnerLeavesLiveTest
+:content-api:cabbageTest fastrsc.content.plugins.authentic.skills.ResumableCrossingsLiveTest
+:content-api:cabbageTest fastrsc.content.plugins.custom.minigames.EakTheMouseLiveTest
+:content-api:cabbageTest fastrsc.content.plugins.custom.npcs.CustomCerterCabbageLiveTest
+:content-api:cabbageTest fastrsc.content.plugins.custom.npcs.ScotRuthCabbageLiveTest
+:content-api:cabbageTest fastrsc.content.plugins.custom.npcs.ScotRuthCabbageLiveTest$CoinsPaid
+:content-api:cabbageTest fastrsc.server.KillListCabbageLiveTest
+:content-api:cabbageTest fastrsc.server.LoginGearCheckCabbageLiveTest
+:content-api:cabbageTest fastrsc.server.MorphRingLoginCabbageLiveTest
+:content-api:cabbageTest fastrsc.server.NotedItemOptionLiveTest
+:content-api:cabbageTest fastrsc.server.RingOfAvariceLiveTest
+:content-api:test fastrsc.content.plugins.authentic.FixtureStatesLiveTest
+:content-api:test fastrsc.content.plugins.authentic.commands.OfflineTargetsLiveTest
+:content-api:test fastrsc.content.plugins.authentic.commands.StaffCommandArgumentsLiveTest
+:content-api:test fastrsc.content.plugins.authentic.npcs.tutorial.CommunityInstructorLiveTest
+:content-api:test fastrsc.content.plugins.authentic.npcs.tutorial.CommunityInstructorLiveTest$GlobalChat
+:content-api:test fastrsc.content.plugins.authentic.quests.free.JoesBeersLiveTest
+:content-api:test fastrsc.content.plugins.authentic.quests.members.WaterfallStatueLiveTest
+:content-api:test fastrsc.content.plugins.authentic.quests.members.digsite.DigsiteTrowelLiveTest
+:content-api:test fastrsc.content.plugins.authentic.quests.members.legendsquest.UngaduluLongConversationLiveTest
+:content-api:test fastrsc.content.plugins.authentic.skills.MiningRatesLiveTest$Coal
+:content-api:test fastrsc.content.plugins.authentic.skills.MiningRatesLiveTest$RuniteBelowItsLevel
+:content-api:test fastrsc.server.AccountCommandsElsewhereLiveTest
+:content-api:test fastrsc.server.PrerenderedSleepwordsLiveTest
+:content-api:test fastrsc.server.NpcRespawnLiveTest
+:harness:test fastrsc.harness.deployment.DeploymentReplayTest
+:harness:test fastrsc.harness.deployment.SocialReplayTest
+:server:differentialTest fastrsc.server.protocol.MalformedDifferentialTest
+:server:test fastrsc.server.AuctionPacketsLiveTest
+:server:test fastrsc.server.AuditLogLiveTest
+:server:test fastrsc.server.ClansTest
+:server:test fastrsc.server.LogoutAttributesTest
+:server:test fastrsc.server.SaveFaultsLiveTest
+:server:test fastrsc.server.SessionLifecycleLiveTest$UnloadableCharacter
+:server:test fastrsc.server.player.FormFittingBankEquipTest

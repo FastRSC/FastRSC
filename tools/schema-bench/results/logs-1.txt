@@ -1,0 +1,101 @@
+logs old: 10 worlds, a drain each 160 ms, lazy false, 120 s: 34660 rows (289/s), 7500 transactions (62.5/s)
+WAL 11944872 bytes (345 a save, 0.10 MB/s), 149081 records, 44 full-page images (0.00 a save), buffers full 0
+pg_stat_io writes: relation 0 bytes (0.00 MB/s), wal 27582464 bytes (0.23 MB/s), wal fsyncs 1906
+checkpoints 0, buffers written by them 0; commits 7564; tuples inserted 34691, updated 29, deleted 1; hits 287935, reads 67
+Postgres CPU 2.24 s (64.6 us a save, 0.019 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+chat_logs	31200	0	0	0	0	0	2	11	4.4	0
+generic_logs	1550	0	0	0	0	0	1	1	0.3	0
+private_message_logs	1200	0	0	0	0	0	0	0	0.4	0
+trade_logs	710	0	0	0	0	0	0	0	0.4	0
+dead tuples made: 0 (0 a minute, 0.00 a save)
+rmgr	records	record bytes	fpi bytes	total
+Btree	105405	7174752	1520	7176272
+Heap	34781	4008173	49776	4057949
+Transaction	7508	257930	0	257930
+XLOG	18	882	136328	137210
+Sequence	1052	104148	0	104148
+Heap2	282	16645	16384	33029
+Standby	10	676	0	676
+CLOG	1	34	0	34
+calls	rows	ms	wal	fpi	dirtied	query
+7500	30000	1064.2	9695506	5	521	INSERT INTO chat_logs (world, time, sender, message) VALUES ($1, $2, $3, $4),($5, $6, $7, 
+1200	1200	70.6	505404	3	52	INSERT INTO private_message_logs (world, time, sender, message, reciever) VALUES ($1, $2, 
+1550	1550	230.7	417830	3	40	INSERT INTO generic_logs (world, time, message) VALUES ($1, $2, $3)
+1200	1200	21.3	381845	0	12	INSERT INTO chat_logs (world, time, sender, message) VALUES ($1, $2, $3, $4)
+710	710	30.3	314637	3	46	INSERT INTO trade_logs (world, time, player1, player2, player1_items, player2_items, playe
+2	86	11.6	23356	4	4	SELECT relname, n_tup_ins, n_tup_upd, n_tup_hot_upd, n_tup_del, n_dead_tup, autovacuum_cou
+10	0	0.0	0	0	0	COMMIT
+2	2	0.1	0	0	0	SELECT xact_commit, tup_inserted, tup_updated, tup_deleted, blks_hit, blks_read FROM pg_st
+2	2	0.0	0	0	0	SELECT num_timed + num_requested, buffers_written FROM pg_stat_checkpointer
+7510	0	4.7	0	0	0	BEGIN
+2	6	0.4	0	0	0	SELECT object, coalesce(sum(writes), $1), coalesce(sum(write_bytes), $2), coalesce(sum(fsy
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)
+1	8	12.3	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+1	1	0.1	0	0	0	SELECT pg_stat_statements_reset()
+logs old: 10 worlds, a drain each 1000 ms, lazy true, 120 s: 34670 rows (289/s), 1200 transactions (10.0/s)
+WAL 11863848 bytes (342 a save, 0.10 MB/s), 142849 records, 62 full-page images (0.00 a save), buffers full 0
+pg_stat_io writes: relation 0 bytes (0.00 MB/s), wal 12992512 bytes (0.11 MB/s), wal fsyncs 256
+checkpoints 0, buffers written by them 0; commits 1266; tuples inserted 34672, updated 58, deleted 2; hits 290141, reads 18
+Postgres CPU 1.08 s (31.2 us a save, 0.009 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+chat_logs	31200	0	0	0	0	0	2	10	4.4	0
+generic_logs	1560	0	0	0	0	0	1	5	0.3	0
+private_message_logs	1200	0	0	0	0	0	0	0	0.4	0
+trade_logs	710	0	0	0	0	0	0	0	0.3	0
+dead tuples made: 0 (0 a minute, 0.00 a save)
+rmgr	records	record bytes	fpi bytes	total
+Btree	105376	7158218	9880	7168098
+Heap	34799	4011532	18436	4029968
+XLOG	38	1862	289564	291426
+Sequence	1053	104247	0	104247
+Heap2	356	21779	71600	93379
+Transaction	1209	43780	0	43780
+Standby	11	770	0	770
+Storage	1	46	0	46
+calls	rows	ms	wal	fpi	dirtied	query
+1200	19200	627.2	6196384	3	353	INSERT INTO chat_logs (world, time, sender, message) VALUES ($1, $2, $3, $4),($5, $6, $7, 
+1200	9600	253.8	3085148	0	147	INSERT INTO chat_logs (world, time, sender, message) VALUES ($1, $2, $3, $4),($5, $6, $7, 
+1200	2400	61.4	776713	0	36	INSERT INTO chat_logs (world, time, sender, message) VALUES ($1, $2, $3, $4),($5, $6, $7, 
+1200	1200	47.3	505232	3	54	INSERT INTO private_message_logs (world, time, sender, message, reciever) VALUES ($1, $2, 
+710	710	30.8	314587	3	42	INSERT INTO trade_logs (world, time, player1, player2, player1_items, player2_items, playe
+840	840	19.2	229755	2	21	INSERT INTO generic_logs (world, time, message) VALUES ($1, $2, $3)
+360	720	10.8	190570	1	16	INSERT INTO generic_logs (world, time, message) VALUES ($1, $2, $3),($4, $5, $6)
+2	86	7.5	28112	4	4	SELECT relname, n_tup_ins, n_tup_upd, n_tup_hot_upd, n_tup_del, n_dead_tup, autovacuum_cou
+2	2	0.0	0	0	0	SELECT num_timed + num_requested, buffers_written FROM pg_stat_checkpointer
+1210	0	0.9	0	0	0	BEGIN
+2	6	0.4	0	0	0	SELECT object, coalesce(sum(writes), $1), coalesce(sum(write_bytes), $2), coalesce(sum(fsy
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)
+1	8	14.5	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+1	1	0.1	0	0	0	SELECT pg_stat_statements_reset()
+logs new: 10 worlds, a drain each 1000 ms, lazy true, 120 s: 34670 rows (289/s), 1200 transactions (10.0/s)
+WAL 5382944 bytes (155 a save, 0.04 MB/s), 36740 records, 210 full-page images (0.01 a save), buffers full 0
+pg_stat_io writes: relation 0 bytes (0.00 MB/s), wal 6471680 bytes (0.05 MB/s), wal fsyncs 252
+checkpoints 0, buffers written by them 0; commits 1251; tuples inserted 34679, updated 7, deleted 1; hits 59601, reads 65
+Postgres CPU 0.60 s (17.3 us a save, 0.005 cores)
+table	ins	upd	hot	del	newpage	dead now	autovac	avac ms	size MB	dead/min
+game_log_d0	34670	0	0	0	0	0	2	13	3.2	0
+dead tuples made: 0 (0 a minute, 0.00 a save)
+rmgr	records	record bytes	fpi bytes	total
+Heap	34758	3885538	65740	3951278
+XLOG	160	7840	1066164	1074004
+Heap2	515	49355	103496	152851
+Transaction	1206	42709	0	42709
+BRIN	48	3442	8252	11694
+Btree	20	1247	2080	3327
+Standby	11	814	0	814
+calls	rows	ms	wal	fpi	dirtied	query
+1200	34670	150.5	3865033	8	379	INSERT INTO game_log (at_gs, world, kind, actor, target, message, detail) SELECT * FROM un
+2	72	18.1	12530	2	2	SELECT relname, n_tup_ins, n_tup_upd, n_tup_hot_upd, n_tup_del, n_dead_tup, autovacuum_cou
+1	7	6.2	0	0	0	SELECT "resource_manager/record_type", count, record_size, fpi_size, combined_size FROM pg
+2	2	0.0	0	0	0	SELECT pg_stat_clear_snapshot()
+10	0	0.0	0	0	0	COMMIT
+2	6	0.4	0	0	0	SELECT object, coalesce(sum(writes), $1), coalesce(sum(write_bytes), $2), coalesce(sum(fsy
+2	2	0.0	0	0	0	SELECT xact_commit, tup_inserted, tup_updated, tup_deleted, blks_hit, blks_read FROM pg_st
+2	2	0.0	0	0	0	SELECT wal_records, wal_fpi, wal_bytes, wal_buffers_full FROM pg_stat_wal
+1210	0	0.8	0	0	0	BEGIN
+11	0	0.1	0	0	0	SET application_name = $1
+10	10	0.0	0	0	0	SELECT pg_stat_force_next_flush()
+1	1	0.1	0	0	0	SELECT pg_stat_statements_reset()
+2	2	0.0	0	0	0	SELECT num_timed + num_requested, buffers_written FROM pg_stat_checkpointer
+2	2	0.0	0	0	0	SELECT pg_current_wal_insert_lsn()::text, pg_wal_lsn_diff(pg_current_wal_insert_lsn(), $1)

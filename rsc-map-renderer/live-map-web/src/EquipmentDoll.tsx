@@ -1,0 +1,71 @@
+import {wholeThousands} from "@world3d/numbers";
+import {ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@world3d/ItemIcon";
+import {showsStackCount} from "@world3d/stackCount";
+import type {WornItem, WornSlot} from "@world3d/wornSlots";
+import {GAME_ICON, type ItemFacts, SlotTips, StackCount, useItemAtlas} from "./ItemGrid";
+
+// The equipment tab's grid, as the custom client lays it out: three columns, the slots in their cells.
+// https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L86-L87
+const EQUIPMENT_GRID: (WornSlot | null)[][] = [
+    [null, "head", null],
+    ["cape", "amulet", "ammo"],
+    ["weapon", "body", "shield"],
+    [null, "legs", null],
+    ["gloves", "boots", "ring"],
+];
+
+/** An item's sprite at the game's size; nothing while it has none. */
+function GameIcon({atlas, id}: {atlas: ItemAtlasIndex | null; id: number}) {
+    return atlas?.frames.has(id) ? <ItemIcon atlas={atlas} id={id} box={GAME_ICON} maxScale={ITEM_GAME_SCALE} /> : null;
+}
+
+/**
+ * The equipment tab's paper doll: `worn` in their slots of the custom client's grid, each with its count where the game
+ * shows one, and the empty slots an item worn leaves no use for (a 2-hander's shield) showing that item dimmed, by its
+ * `defs` ({@link ItemFacts} `blocks`).
+ */
+export function EquipmentDoll({worn, defs}: {worn: readonly WornItem[]; defs: ItemFacts | undefined}) {
+    const atlas = useItemAtlas();
+    const bySlot = new Map(worn.map((w) => [w.slot, w]));
+    // The empty slots something worn leaves no use for, by what, as the bake derives it.
+    const blockedBy = new Map<string, WornItem>();
+    for (const w of worn) {
+        for (const s of defs?.[String(w.id)]?.blocks ?? []) {
+            if (!bySlot.has(s as WornSlot) && !blockedBy.has(s)) blockedBy.set(s, w);
+        }
+    }
+    return (
+        <div className="insp-equipment" role="group" aria-label="Equipment">
+            {EQUIPMENT_GRID.flat().map((slot, i) => {
+                if (!slot) return <span key={i} />;
+                const w = bySlot.get(slot);
+                const name = w ? (defs?.[String(w.id)]?.name ?? "Item") : slot;
+                const by = w ? undefined : blockedBy.get(slot);
+                const byName = by ? (defs?.[String(by.id)]?.name ?? "Item") : null;
+                return (
+                    <span
+                        key={i}
+                        className={"slot" + (w ? "" : " empty") + (by ? " blocked" : "")}
+                        aria-label={w ? name : byName ? `${slot}, blocked by ${byName}` : `${slot}, empty`}
+                        data-tip={
+                            w
+                                ? w.amount > 1
+                                    ? `${name} ${wholeThousands(w.amount)}`
+                                    : name
+                                : byName
+                                  ? `Blocked by ${byName}`
+                                  : undefined
+                        }
+                    >
+                        {w && <GameIcon atlas={atlas} id={w.id} />}
+                        {by && <GameIcon atlas={atlas} id={by.id} />}
+                        {w && showsStackCount(w.amount, defs?.[String(w.id)]?.stackable, false) && (
+                            <StackCount n={w.amount} />
+                        )}
+                    </span>
+                );
+            })}
+            <SlotTips />
+        </div>
+    );
+}

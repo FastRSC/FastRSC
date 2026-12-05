@@ -1,0 +1,316 @@
+import type {FloorsResponse} from "@livemap/api";
+
+/** The website's routes the home page reads and writes (docs/2026-11-27-users-and-accounts.md, docs/web-frontend.md). */
+
+export interface Realm {
+    key: string;
+    name: string;
+    /** Where its assets are served: its floors and sprites. */
+    root: string;
+    worlds: number[];
+}
+
+export interface World {
+    world: number;
+    realm: string;
+    name: string;
+    live: boolean;
+    /** The public's count; null while the world's feed is not read. */
+    players: number | null;
+    /** Whether it is at its capacity: a login there is refused as a full world. */
+    full: boolean;
+    /** The game tick's length, ms; null when the feed does not say. */
+    tickMs: number | null;
+    /** The recent ticks' time on the game thread; null without one. */
+    tick: {p50Ms: number; p95Ms: number} | null;
+    /** Whether the browser client may play it. */
+    browser: boolean;
+}
+
+/** A character of an account's: the account's name and its realm name it. */
+export interface Character {
+    realm: string;
+    totalLevel: number;
+    combatLevel: number;
+    questPoints: number;
+    online: {world: number; worldName: string} | null;
+    lastSeenMs: number;
+    /** The world it is on, else its last session's; null for none. */
+    lastWorld: number | null;
+}
+
+export interface Account {
+    name: string;
+    createdMs: number;
+    characters: Character[];
+}
+
+export interface Login {
+    provider: string;
+    subject: string;
+    username: string;
+    displayName: string;
+    avatar: string;
+    linkedMs: number;
+    lastUsedMs: number;
+}
+
+export interface User {
+    /** The user's handle, which the staff pages name users by: a staff session's alone, the only one they open for. */
+    handle?: string;
+    label: string;
+    rank: number;
+    groupName: string;
+    /** -1 for good, 0 for none, else until when (ms). */
+    bannedUntil: number;
+    banReason: string | null;
+    muteExpires: number;
+    globalMute: number;
+    createdMs: number;
+    /** Its characters logged in now, over every realm, and how many may be at once. */
+    onlineLimit: {online: number; limit: number; override: number | null};
+    /** When it may make its next account (ms); 0 now. */
+    nextCreateMs: number;
+    logins: Login[];
+    accounts: Account[];
+}
+
+export interface Me {
+    user: User;
+    /** No account yet: the first is made before the rest of the user's own pages and routes answer. */
+    needsFirstCharacter: boolean;
+    /** `capabilities`: the staff capabilities its group holds (`StaffRules`), none for a player. */
+    session: {via: string; staff: boolean; capabilities: string[]; expiresMs: number};
+}
+
+/** One of the user's website sessions (`/api/me/sessions`). */
+export interface WebSession {
+    id: string;
+    createdMs: number;
+    lastSeenMs: number;
+    expiresMs: number;
+    peer: string;
+    userAgent: string;
+    via: string;
+}
+
+/** One of the user's launcher or runner sessions (docs/launcher.md §4.1). */
+export interface LauncherSession {
+    /** Its handle. */
+    id: string;
+    kind: "launcher" | "runner";
+    label: string;
+    createdMs: number;
+    lastUsedMs: number;
+    lastIp: string;
+}
+
+export interface GameSession {
+    loginMs: number;
+    logoutMs: number;
+    ended: string;
+    account: string;
+    realm: string;
+    world: number;
+    ip: string;
+    client: string;
+}
+
+/** A stack of items: the item, how many, whether a bank note, and whether worn where it lies. */
+export interface Stack {
+    id: number;
+    amount: number;
+    noted: boolean;
+    worn: boolean;
+}
+
+/** A character of the user's in full (`/api/me/characters/{realm}/{name}`): its skills in the world's order, xp whole. */
+export interface CharacterDetail {
+    account: string;
+    realm: string;
+    skillCur: number[];
+    skillMax: number[];
+    skillXp: number[];
+    combatLevel: number;
+    questPoints: number;
+    /** The client's percent. */
+    fatigue: number;
+    inventory: Stack[];
+    bank: Stack[];
+    /** The equipment tab's items, then the inventory's worn ones. */
+    worn: Stack[];
+    x: number;
+    y: number;
+}
+
+/** A row of a hiscores table: `value` whole experience, or kills on an NPC's table; `level` 0 on one. */
+export interface HiscoreRow {
+    rank: number;
+    account: string;
+    level: number;
+    value: number;
+    /** The iron man mode: 0 none, 1 Ironman, 2 Ultimate, 3 Hardcore. */
+    iron: number;
+}
+
+/** A page of a realm's hiscores table (`/api/hiscores/{realm}`). */
+export interface HiscorePage {
+    rows: HiscoreRow[];
+    total: number;
+    page: number;
+    pages: number;
+    perPage: number;
+    /** The searched name's rank; null for none, or not in the table. */
+    found: number | null;
+}
+
+/** A hiscores table, as `/api/hiscores/{realm}` takes it. */
+export type HiscoreTable = "overall" | "npcs" | `skill:${number}` | `npc:${number}`;
+
+export interface Provider {
+    id: string;
+    name: string;
+    start: string;
+}
+
+export type Floors = FloorsResponse;
+
+/**
+ * An answer the page could not use: its status (0 for none), the website's error code, when it gave one, and its
+ * `Retry-After` (ms), when it gave one.
+ */
+export class ApiError extends Error {
+    readonly status: number;
+    readonly code: string;
+    readonly retryAfterMs: number | null;
+
+    constructor(status: number, code: string, message: string, retryAfterMs: number | null = null) {
+        super(message);
+        this.status = status;
+        this.code = code;
+        this.retryAfterMs = retryAfterMs;
+    }
+}
+
+export async function json<T>(path: string, init?: RequestInit): Promise<T> {
+    let r: Response;
+    try {
+        const headers = new Headers(init?.headers);
+        headers.set("Accept", "application/json");
+        r = await fetch(path, {...init, headers});
+    } catch (e) {
+        throw new ApiError(0, "unreachable", String(e));
+    }
+    if (!r.ok) {
+        let code = "";
+        let message = `${path} → ${r.status}`;
+        try {
+            const body = (await r.json()) as {error?: string; message?: string};
+            code = body.error ?? "";
+            message = body.message ?? message;
+        } catch {
+            // no body
+        }
+        const retry = Number(r.headers.get("Retry-After") ?? NaN);
+        throw new ApiError(r.status, code, message, Number.isFinite(retry) ? retry * 1000 : null);
+    }
+    return (await r.json()) as T;
+}
+
+function write<T>(method: string, path: string, body: unknown): Promise<T> {
+    return json<T>(path, {method, headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+}
+
+export const fetchRealms = () => json<Realm[]>("/api/realms");
+export const fetchWorlds = () => json<World[]>("/api/worlds");
+/** How often a page showing the worlds asks for them again. */
+export const WORLDS_EVERY_MS = 5000;
+/**
+ * A realm card's shot (each realm's in `/api/realms/players`), one for every viewer at a time: the ground-floor tiles it shows
+ * (`x0, z0, x1, z1`, both corners in, one of the realm's busiest places in turn, or its own view while no one is about),
+ * the players in them, `[x, z, …]`, and the public's count over the realm (null while none of its worlds is live).
+ */
+export interface RealmShot {
+    /** The realm's busiest live world, whose busy places and players the shot shows; null while none is live. */
+    world: number | null;
+    box: [number, number, number, number];
+    players: number[];
+    count: number | null;
+    /** The realm's 3D card's frame of now (`/api/realms/<realm>/card3d/<frame>.jpg`); null while it has none. */
+    frame: number | null;
+}
+export const fetchRealmShots = (init?: RequestInit) => json<Record<string, RealmShot>>("/api/realms/players", init);
+export const fetchFloors = (root: string) => json<Floors>(`${root}/api/map/floors`);
+export function fetchHiscores(
+    realm: string,
+    q: {table: HiscoreTable; mode: number; page: number; name: string | null},
+): Promise<HiscorePage> {
+    const p = new URLSearchParams({table: q.table, mode: String(q.mode), page: String(q.page)});
+    if (q.name) p.set("name", q.name);
+    return json<HiscorePage>(`/api/hiscores/${encodeURIComponent(realm)}?${p.toString()}`);
+}
+/** A realm in figures (`/api/activity`). */
+export interface RealmFigures {
+    realm: string;
+    /** Its characters that played in the last 48 hours. */
+    recent: number;
+    characters: number;
+    /** When its longest-running live world started; null while none is up. */
+    upSinceMs: number | null;
+    combatXpRate: number | null;
+    skillingXpRate: number | null;
+}
+export interface Activity {
+    realms: RealmFigures[];
+    windowMs: number;
+}
+export const fetchActivity = () => json<Activity>("/api/activity");
+/** A realm as the site knows it from its start (`/api/site`): its card's label, and its conf's facts. */
+export interface SiteRealm {
+    realm: string;
+    label: string | null;
+    tickMs: number;
+    skills: number;
+    /** The iron man modes the realm's characters may play (1 Ironman, 2 Ultimate, 3 Hardcore). */
+    modes: number[];
+    combatXpRate: number;
+    skillingXpRate: number;
+    /** Whether the realm's worlds take the authentic clients (its conf has no custom sprites). */
+    authenticClients: boolean;
+}
+export interface SiteFacts {
+    providers: Provider[];
+    /** How many characters a user may have logged in at once. */
+    onlineLimit: number;
+    realms: SiteRealm[];
+}
+export const fetchSite = () => json<SiteFacts>("/api/site");
+export const fetchMe = () => json<Me>("/api/me");
+export const fetchHistory = () => json<{sessions: GameSession[]}>("/api/me/history?limit=20");
+export const fetchCharacter = (realm: string, account: string) =>
+    json<CharacterDetail>(`/api/me/characters/${encodeURIComponent(realm)}/${encodeURIComponent(account)}`);
+export const checkName = (name: string) =>
+    json<{name: string; available: boolean; code: string | null; reason: string | null}>(
+        `/api/names/${encodeURIComponent(name)}`,
+    );
+export const createAccount = (name: string) => write<Account>("POST", "/api/accounts", {name});
+/** A sign-in's user code, typed: looked up, or approved; the address that asked and how many seconds ago. */
+export const linkCode = (userCode: string, approve: boolean) =>
+    write<{label: string; ip: string; ageSeconds: number}>("POST", "/api/launcher/link", {userCode, approve});
+/** A sign-in's user code refused, which spends it: the launcher or runner polling stops. */
+export const denyCode = (userCode: string) => write<object>("POST", "/api/launcher/deny", {userCode});
+export const fetchSessions = () =>
+    json<{current: string; sessions: WebSession[]; launchers: LauncherSession[]}>("/api/me/sessions");
+export const revokeWebSession = (id: string) =>
+    write<unknown>("POST", `/api/me/sessions/${encodeURIComponent(id)}/revoke`, {});
+export const revokeLauncherSession = (id: string) =>
+    write<unknown>("POST", `/api/me/launchers/${encodeURIComponent(id)}/revoke`, {});
+export const logout = () => write<unknown>("POST", "/api/auth/logout", {});
+/** The invite code for this browser's held first sign-in: where to go, the sign-in's outcome on it. */
+export const sendInvite = (code: string) => write<{to: string}>("POST", "/api/auth/oauth/invite", {code});
+export const logoutEverywhere = () => write<{ended: number}>("POST", "/api/me/logout-everywhere", {});
+
+/** Where the floor's image is, of the realm whose assets are under `root`. */
+export const floorImage = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.public.png`;
+export const floorWallsFill = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.walls-fill.public.png`;
+export const floorWalls = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.walls-lines.public.png`;

@@ -1,0 +1,57 @@
+package fastrsc.content.plugins.authentic.npcs.alkharid;
+
+import fastrsc.content.api.constants.ItemId;
+import fastrsc.content.api.constants.NpcId;
+import fastrsc.content.api.model.container.Item;
+import fastrsc.content.api.model.entity.npc.Npc;
+import fastrsc.content.api.model.entity.player.Player;
+import fastrsc.content.api.plugins.triggers.TalkNpcTrigger;
+
+import static fastrsc.content.api.plugins.Functions.*;
+
+import fastrsc.content.api.constants.Quests;
+import fastrsc.content.runtime.Script;
+
+public final class KebabSeller implements TalkNpcTrigger {
+
+	@Override
+	public void onTalkNpc(Script script, Player player, final Npc n) {
+		final String[] options;
+		npcsay(script, player, n, "Would you like to buy a nice kebab?", "Only 1 gold");
+		if (player.getQuestStage(Quests.FAMILY_CREST) <= 2 || player.getQuestStage(Quests.FAMILY_CREST) >= 5) {
+			options = new String[]{
+				"I think I'll give it a miss",
+				"Yes please"
+			};
+		} else {
+			options = new String[]{
+				"I think I'll give it a miss",
+				"Yes please",
+				"I'm in search of a man named adam fitzharmon"
+			};
+		}
+		int option = multi(script, player, n, options);
+
+		if (option == 0) {
+			//nothing
+		} else if (option == 1) {
+			if (player.getCarriedItems().remove(new Item(ItemId.COINS.id())) != -1) {
+				player.message("You buy a kebab");
+				give(player, ItemId.KEBAB.id(), 1);
+			} else {
+				say(script, player, n, "Oops I forgot to bring any money with me");
+				npcsay(script, player, n, "Come back when you have some");
+			}
+		} else if (option == 2) {
+			npcsay(script, player, n, "I haven't seen him",
+					"I'm sure if he's been to Al Kharid recently",
+					"Someone around here will have seen him though");
+		}
+	}
+
+	@Override
+	public boolean blockTalkNpc(Player player, Npc n) {
+		return n.getID() == NpcId.KEBAB_SELLER.id();
+	}
+
+}

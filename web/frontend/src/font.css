@@ -1,0 +1,9 @@
+/*
+ * The site's text in one face it ships (Noto Sans, SIL OFL 1.1, from @fontsource-variable/noto-sans), the same in every
+ * browser, so a page lays out alike everywhere; the map's system stack (tokens.css) after it.
+ */
+@import "@fontsource-variable/noto-sans";
+
+:root {
+    --ov-font: "Noto Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}

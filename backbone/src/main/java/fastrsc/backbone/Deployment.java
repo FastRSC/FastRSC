@@ -1,0 +1,231 @@
+package fastrsc.backbone;
+
+import fastrsc.backbone.bus.Endpoint;
+import fastrsc.backbone.bus.MemoryBus;
+import fastrsc.backbone.bus.PgBus;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One deployment (design §8): the database every world shares, and the bus between them. A world registers here at
+ * boot and gets its {@link WorldNode}; realms are declared before any world of theirs boots.
+ *
+ * <p>A world instance is up while its heartbeat is younger than {@link #expiry()}. Once older, any world's heartbeat
+ * reaps it: the instance is marked down, its sessions are freed, and every world is told, so its players go offline
+ * everywhere. Its characters keep their last save.
+ */
+public final class Deployment implements AutoCloseable {
+
+    private final Database db;
+    private final Endpoint.Bus bus;
+    private final Duration expiry;
+    private final Duration busRetention;
+    private java.util.function.UnaryOperator<Endpoint> endpoints = java.util.function.UnaryOperator.identity();
+    /** Each realm's players per host across its worlds in this JVM. */
+    private final java.util.Map<String, RealmPlayersPerIp> playersPerIp = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * @param expiry how stale a world's heartbeat may grow before the world is down
+     * @param busRetention how long the bus keeps a message: a world away longer starts over from a snapshot
+     */
+    public Deployment(Database db, Endpoint.Bus bus, Duration expiry, Duration busRetention) {
+        this.db = db;
+        this.bus = bus;
+        this.expiry = expiry;
+        this.busRetention = busRetention;
+    }
+
+    public Database db() {
+        return db;
+    }
+
+    public Endpoint.Bus bus() {
+        return bus;
+    }
+
+    public Duration expiry() {
+        return expiry;
+    }
+
+    Duration busRetention() {
+        return busRetention;
+    }
+
+    /** Every endpoint a world joins from now on as {@code wrap} makes it: a host that records what each world posts. */
+    public void wrapEndpoints(java.util.function.UnaryOperator<Endpoint> wrap) {
+        this.endpoints = wrap;
+    }
+
+    /** The players per host that the worlds of {@code realm} in this JVM count against {@code max_players_per_ip}. */
+    RealmPlayersPerIp playersPerIp(String realm) {
+        return playersPerIp.computeIfAbsent(realm, RealmPlayersPerIp::new);
+    }
+
+    /** Declares the realm {@code name}, if it is not yet. */
+    public void defineRealm(String name) {
+        db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO realms (name) VALUES (?) ON CONFLICT DO NOTHING")) {
+                p.setString(1, name);
+                p.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** A world number already up elsewhere. */
+    public static final class WorldRunning extends RuntimeException {
+        WorldRunning(int number) {
+            super("world " + number + " is up elsewhere: its heartbeat is fresh");
+        }
+    }
+
+    /**
+     * Registers a new boot of world {@code number} in {@code realm}: a new instance, up from now. Refused while the
+     * number is up with a fresh heartbeat, unless {@code takeOver}; a previous instance still marked up is reaped first.
+     */
+    public WorldNode register(int number, String name, String realm, boolean takeOver) {
+        List<long[]> reaped = new ArrayList<>();
+        short[] realmId = new short[1];
+        long instance = db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("SELECT id FROM realms WHERE name = ?")) {
+                p.setString(1, realm);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new IllegalArgumentException("realm " + realm + " is not declared");
+                    }
+                    realmId[0] = rs.getShort(1);
+                }
+            }
+            reaped.clear();
+            try (PreparedStatement p = c.prepareStatement("SELECT instance, up, heartbeat > now() - make_interval(secs => ?)"
+                    + " FROM worlds WHERE number = ? FOR UPDATE")) {
+                p.setDouble(1, seconds(expiry));
+                p.setInt(2, number);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (rs.next() && rs.getBoolean(2)) {
+                        if (rs.getBoolean(3) && !takeOver) {
+                            throw new WorldRunning(number);
+                        }
+                        reaped.add(new long[] {number, rs.getLong(1)});
+                    }
+                }
+            }
+            long next;
+            try (PreparedStatement p = c.prepareStatement("SELECT nextval('world_instances')"); ResultSet rs = p.executeQuery()) {
+                rs.next();
+                next = rs.getLong(1);
+            }
+            for (long[] r : reaped) {
+                down(c, (int) r[0], r[1]);
+            }
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at)"
+                    + " VALUES (?, ?, ?, ?, true, now(), now()) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name,"
+                    + " realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(), booted_at = now(),"
+                    + " bus_batch = 0, clan_item = 0")) {
+                p.setInt(1, number);
+                p.setString(2, name);
+                p.setShort(3, realmId[0]);
+                p.setLong(4, next);
+                p.executeUpdate();
+            }
+            return next;
+        });
+        for (long[] r : reaped) {
+            downAfterCommit((int) r[0], r[1]);
+        }
+        return new WorldNode(this, number, name, realm, realmId[0], instance, endpoints.apply(bus.join(number, instance)));
+    }
+
+    /**
+     * Marks the instance down inside {@code c}'s transaction: its sessions freed, each freed account's characters no
+     * longer held at the freed epoch (docs/schema.md §2.3), the login history's sessions it left open closed, and, on a
+     * bus in this database, the world-down written. Lock order everywhere: worlds, then sessions, then characters, then
+     * the bus.
+     */
+    void down(Connection c, int world, long instance) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("UPDATE worlds SET up = false WHERE number = ? AND instance = ?")) {
+            p.setInt(1, world);
+            p.setLong(2, instance);
+            p.executeUpdate();
+        }
+        closeHistory(c, world, instance);
+        try (PreparedStatement p = c.prepareStatement("WITH f AS (UPDATE game_sessions SET world = NULL, instance = NULL"
+                + " WHERE world = ? AND instance = ? RETURNING account_id, epoch)"
+                + " UPDATE characters ch SET holder = 0 FROM f WHERE ch.account_id = f.account_id AND ch.holder = f.epoch")) {
+            p.setInt(1, world);
+            p.setLong(2, instance);
+            p.executeUpdate();
+        }
+        if (bus instanceof PgBus) {
+            PgBus.worldDown(c, world, instance);
+        }
+    }
+
+    /**
+     * The login history's sessions the instance left open (V6__login_history.sql): its stop's own closes were written
+     * before it, so these are a crash's, a kill's or a partition's, closed at the instance's last heartbeat, the database's
+     * clock, as {@code server_stop}, {@code logout_estimated}.
+     */
+    static void closeHistory(Connection c, int world, long instance) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("UPDATE game_session_log SET logout_ms = greatest(login_ms, coalesce((SELECT"
+                + " (extract(epoch FROM heartbeat) * 1000)::bigint FROM worlds WHERE number = ? AND instance = ?),"
+                + " (extract(epoch FROM now()) * 1000)::bigint)), logout_reason = 'server_stop', logout_estimated = true"
+                + " WHERE world = ? AND instance = ? AND logout_ms IS NULL")) {
+            p.setInt(1, world);
+            p.setLong(2, instance);
+            p.setInt(3, world);
+            p.setLong(4, instance);
+            p.executeUpdate();
+        }
+    }
+
+    /**
+     * The instance reaped as a heartbeat reaps it ({@link WorldNode#reap}), in a transaction of its own, when it is still
+     * up with a heartbeat older than the expiry, tested under its row's lock: what a claim of a session the instance
+     * holds does first, so that every save the instance makes after it is refused, not only the claimed character's,
+     * and no group of its commits one member alone. Whether it was reaped; a fresh instance never is.
+     */
+    public boolean reapStale(int world, long instance) {
+        boolean reaped = db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("SELECT 1 FROM worlds WHERE number = ? AND instance = ? AND up"
+                    + " AND heartbeat < now() - make_interval(secs => ?) FOR UPDATE")) {
+                p.setInt(1, world);
+                p.setLong(2, instance);
+                p.setDouble(3, seconds(expiry));
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        return false;
+                    }
+                }
+            }
+            down(c, world, instance);
+            return true;
+        });
+        if (reaped) {
+            downAfterCommit(world, instance);
+        }
+        return reaped;
+    }
+
+    /** On a bus outside the database, the world-down once the transaction that marked it has committed. */
+    void downAfterCommit(int world, long instance) {
+        if (bus instanceof MemoryBus m) {
+            m.worldDown(world, instance);
+        }
+    }
+
+    static double seconds(Duration d) {
+        return d.toMillis() / 1000.0;
+    }
+
+    @Override
+    public void close() {
+        bus.close();
+        db.close();
+    }
+}

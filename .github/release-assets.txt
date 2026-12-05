@@ -1,0 +1,32 @@
+# Every asset of a FastRSC release on GitHub Releases, by a name that stays the same from release to release, so
+# releases/latest/download/<name> always names the current one. .github/workflows/release.yml drafts the `build` and
+# `launcher` rows (`launcher` once the launcher module is in the repository) and refuses any other file; the owner's
+# signing adds the `signed` rows before the draft is published.
+#
+# name                               os       arch   from      contents
+fastrsc-launcher.jar                 any      any    launcher  the launcher's jar: runs on any Java 17 or later; the manifest's launcher, for self-update
+fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher app with its runtime: FastRSC/bin/FastRSC
+fastrsc-launcher-linux-x64.flatpak   linux    x64    launcher  the app above as a Flatpak bundle (io.github.fastrsc.Launcher): flatpak install --user <it>
+fastrsc-launcher-windows-x64.zip     windows  x64    launcher  the launcher app with its runtime: FastRSC/FastRSC.exe
+fastrsc-launcher-windows-x64.exe     windows  x64    launcher  the launcher's installer: the app above, for the user alone, in the Start menu and on the desktop
+fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app with its runtime: FastRSC.app, ad-hoc signed
+fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the launcher app with its runtime: FastRSC.app, ad-hoc signed
+runtime-linux-x64.zip                linux    x64    launcher  the clients' Java runtime (jlinked JDK 27): bin/java
+runtime-windows-x64.zip              windows  x64    launcher  the clients' Java runtime: bin/javaw.exe
+runtime-macos-arm64.zip              macos    arm64  launcher  the clients' Java runtime: bin/java
+runtime-macos-x64.zip                macos    x64    launcher  the clients' Java runtime: bin/java
+client-java.zip                      any      any    build     OpenRSC's desktop client: Open_RSC_Client.jar beside its Cache/
+client-browser.zip                   any      any    build     the browser client: its static site (index.html, the TeaVM script, the cache)
+client-apos.zip                      any      any    build     APOS: bot.jar, its scripts and data
+client-idlersc.zip                   any      any    build     IdleRSC: IdleRSC.jar and its licence
+plutonium-linux-x64.zip              linux    x64    build     Plutonium: the plutonium binary beside its data, ids, scripts and settings.toml
+plutonium-windows-x64.zip            windows  x64    build     Plutonium, as above (plutonium.exe)
+plutonium-macos-arm64.zip            macos    arm64  build     Plutonium, as above
+plutonium-macos-x64.zip              macos    x64    build     Plutonium, as above
+rsc-c-linux-x64.zip                  linux    x64    build     rsc-c: mudclient beside its cache/ (needs the system's SDL2)
+rsc-c-windows-x64.zip                windows  x64    build     rsc-c, as above (mudclient.exe, 32-bit, beside SDL2.dll)
+rsc-c-macos-arm64.zip                macos    arm64  build     rsc-c, as above, beside SDL2.framework
+rsc-c-macos-x64.zip                  macos    x64    build     rsc-c, as above, beside SDL2.framework
+SHA256SUMS                           any      any    build     the SHA-256 of every file above, as sha256sum writes it
+release.json                         any      any    signed    the release manifest the launcher reads (docs/launcher.md §6.2)
+release.json.sig                     any      any    signed    its Ed25519 signature by the release key (§6.3)

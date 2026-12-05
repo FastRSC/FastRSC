@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+
+# the reference server writes these to the working directory (ScriptRunner.java:69-70 at 273e630b6)
+create_db.log
+create_db_error.log
+/logs/
+__pycache__/
