@@ -12,9 +12,12 @@ on:
 permissions:
   contents: read
 
+# On main a run in progress finishes and only the newest snapshot waits behind it (GitHub keeps one pending run a group,
+# cancelling an older pending one): snapshots land every few minutes, and cancelling the run in progress would leave main
+# without a finished one.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
