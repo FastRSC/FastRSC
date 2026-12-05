@@ -22,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -30,15 +31,18 @@ import org.springframework.web.bind.annotation.RestController;
  * client's cache) and the world feed:
  *
  * <ul>
- *   <li>{@code GET /api/realms/{key}/card3d/{n}.jpg}: frame {@code n}, the {@code n}th {@link #FRAME_MS} of the realm's
- *       clock ({@link #frame}), one of {@code n - 1} to {@code n + 1} of now; any other is 404. A frame shows the realm's
+ *   <li>{@code GET /api/realms/{key}/card3d/{n}.jpg}: frame {@code n}, the {@code n}th {@link #FRAME_MS} of the
+ *       realms' one clock ({@link #frame}), one of {@code n - 1} to {@code n + 1} of now; any other is 404. Every realm's
+ *       frame {@code n} begins at once, so the cards change together. A frame shows the realm's
  *       crowd of the moment from one of {@link CardAngle#ALL}: each crowd is shown from {@link #ANGLES_PER_CROWD} angles
  *       in turn, the angles taken round the list, then the next crowd ({@link RealmShot}, the busiest places of the
  *       realm's busiest world in turn, or a spot of its land while no one is about). A frame is drawn once, at its first
  *       request, for every caller, and may be kept for good by anyone: its address is its own.
- *   <li>{@code GET /api/realms/{key}/card.jpg}: the frame of now, for a link's preview (its {@code ?v=} the caller's),
- *       kept for {@link RealmCard#KEEP_MS} by anyone; {@link RealmCard}'s 2D image while the realm's inputs are not all
- *       there or its frame fails.
+ *   <li>{@code GET /api/realms/{key}/card.jpg?v=n}: a link's preview, frame {@code n}'s image, kept for good by anyone
+ *       as {@code card3d/n.jpg} is, for {@code n} one of {@code n - 1} to {@code n + 1} of now. Without {@code v}, or for
+ *       any other, the frame of now, kept for one {@link #FRAME_MS}: a preview asked for again long after its page was
+ *       read still shows the realm. {@link RealmCard}'s 2D image while the realm's inputs are not all there or its
+ *       frame fails.
  * </ul>
  *
  * Nothing is drawn while no one asks: a realm's definitions, land and scenery are read when it is first asked about, and
@@ -72,18 +76,15 @@ public class RealmCard3d {
         this.flat = flat;
     }
 
-    /**
-     * Frame {@code n} of the realm {@code index}th of {@code realms} at wall-clock {@code nowMs}: each realm's frames
-     * begin a share of a frame after the one before it, so the cards change one at a time.
-     */
-    public static long frame(long nowMs, int index, int realms) {
-        return Math.floorDiv(nowMs + FRAME_MS * Math.max(index, 0) / Math.max(realms, 1), FRAME_MS);
+    /** The frame of wall-clock {@code nowMs}, every realm's. */
+    public static long frame(long nowMs) {
+        return Math.floorDiv(nowMs, FRAME_MS);
     }
 
     /** The realm's frame now; null while it has no 3D card. */
     public @Nullable Long frameNow(String key) {
         Realm r = realm(key);
-        return r == null || r.render() == null ? null : frameOf(key, System.currentTimeMillis());
+        return r == null || r.render() == null ? null : frame(System.currentTimeMillis());
     }
 
     /** Whether the realm has a 3D card: its inputs are there and were read. */
@@ -92,24 +93,13 @@ public class RealmCard3d {
         return r != null && r.render() != null;
     }
 
-    private long frameOf(String key, long nowMs) {
-        List<MapSettings.Realm> all = settings.realms();
-        int index = 0;
-        for (int i = 0; i < all.size(); i++) {
-            if (all.get(i).key().equals(key)) {
-                index = i;
-            }
-        }
-        return frame(nowMs, index, all.size());
-    }
-
     @GetMapping("/api/realms/{key}/card3d/{n}.jpg")
     ResponseEntity<byte[]> frame(@PathVariable String key, @PathVariable long n) {
         Realm r = realm(key);
         if (r == null || r.render() == null) {
             return ResponseEntity.notFound().build();
         }
-        long now = frameOf(key, System.currentTimeMillis());
+        long now = frame(System.currentTimeMillis());
         if (n < now - 1 || n > now + 1) {
             return ResponseEntity.notFound().build();
         }
@@ -124,18 +114,22 @@ public class RealmCard3d {
     }
 
     @GetMapping("/api/realms/{key}/card.jpg")
-    ResponseEntity<byte[]> card(@PathVariable String key) {
+    ResponseEntity<byte[]> card(@PathVariable String key, @RequestParam(required = false) @Nullable Long v) {
         if (settings.realms().stream().noneMatch(r -> r.key().equals(key))) {
             return ResponseEntity.notFound().build();
         }
         Realm r = realm(key);
-        byte[] jpg = r == null || r.render() == null ? null : r.frame(frameOf(key, System.currentTimeMillis()));
+        long now = frame(System.currentTimeMillis());
+        boolean exact = v != null && v >= now - 1 && v <= now + 1;
+        byte[] jpg = r == null || r.render() == null ? null : r.frame(exact ? v : now);
         if (jpg == null) {
             return flat.card(key);
         }
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
-                .cacheControl(CacheControl.maxAge(RealmCard.KEEP_MS, TimeUnit.MILLISECONDS).cachePublic())
+                .cacheControl(exact
+                        ? CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable()
+                        : CacheControl.maxAge(FRAME_MS, TimeUnit.MILLISECONDS).cachePublic())
                 .body(jpg);
     }
 

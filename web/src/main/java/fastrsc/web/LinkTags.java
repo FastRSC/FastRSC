@@ -29,8 +29,9 @@ import org.springframework.web.util.UriUtils;
  * </ul>
  *
  * Every URL is absolute, on {@code site.public_url}, else on the request's own scheme and host. The image is {@link
- * RealmCard3d}'s where the realm has a 3D card, else {@link RealmCard}'s, with a query that changes every {@link
- * #IMAGE_BUCKET_MS} so a preview's cache moves on with it.
+ * RealmCard3d}'s where the realm has a 3D card, its {@code ?v=} the frame of now ({@link RealmCard3d#frame}), which
+ * that image is; else {@link RealmCard}'s, its {@code ?v=} changing every {@link #IMAGE_BUCKET_MS}. A preview cached by
+ * its image's address moves on with it.
  */
 final class LinkTags {
 
@@ -81,7 +82,7 @@ final class LinkTags {
         if (card.realm() != null) {
             boolean deep = in3d.test(card.realm());
             tags.put("og:image", base + "/api/realms/" + UriUtils.encodePathSegment(card.realm(), "UTF-8")
-                    + (deep ? "/card.jpg" : "/card.png") + "?v=" + nowMs / IMAGE_BUCKET_MS);
+                    + (deep ? "/card.jpg?v=" + RealmCard3d.frame(nowMs) : "/card.png?v=" + nowMs / IMAGE_BUCKET_MS));
             tags.put("og:image:type", deep ? "image/jpeg" : "image/png");
             tags.put("og:image:width", String.valueOf(deep ? RealmCard3d.WIDTH : RealmCard.WIDTH));
             tags.put("og:image:height", String.valueOf(deep ? RealmCard3d.HEIGHT : RealmCard.HEIGHT));

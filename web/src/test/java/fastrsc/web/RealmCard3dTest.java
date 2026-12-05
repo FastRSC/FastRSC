@@ -44,13 +44,11 @@ class RealmCard3dTest {
     }
 
     @Test
-    void eachRealmsFramesBeginAShareOfAFrameAfterTheOneBefore() {
-        assertEquals(0, RealmCard3d.frame(0, 0, 2));
-        assertEquals(0, RealmCard3d.frame(RealmCard3d.FRAME_MS - 1, 0, 2));
-        assertEquals(1, RealmCard3d.frame(RealmCard3d.FRAME_MS, 0, 2));
-        assertEquals(0, RealmCard3d.frame(RealmCard3d.FRAME_MS / 2 - 1, 1, 2));
-        assertEquals(1, RealmCard3d.frame(RealmCard3d.FRAME_MS / 2, 1, 2));
-        assertEquals(-1, RealmCard3d.frame(-1, 0, 2));
+    void everyRealmsFramesBeginTogether() {
+        assertEquals(0, RealmCard3d.frame(0));
+        assertEquals(0, RealmCard3d.frame(RealmCard3d.FRAME_MS - 1));
+        assertEquals(1, RealmCard3d.frame(RealmCard3d.FRAME_MS));
+        assertEquals(-1, RealmCard3d.frame(-1));
     }
 
     @Test
@@ -83,16 +81,26 @@ class RealmCard3dTest {
         assertEquals(404, bytes("/api/realms/kimchi/card3d/" + (frame - 5) + ".jpg").statusCode());
         assertEquals(404, bytes("/api/realms/radium/card3d/" + frame + ".jpg").statusCode());
 
-        HttpResponse<byte[]> card = bytes("/api/realms/kimchi/card.jpg");
-        assertEquals(200, card.statusCode());
-        assertEquals("image/jpeg", card.headers().firstValue("Content-Type").orElse(""));
-        assertTrue(card.headers().firstValue("Cache-Control").orElse("").contains("max-age=60"));
+        HttpResponse<byte[]> preview = bytes("/api/realms/kimchi/card.jpg?v=" + frame);
+        assertEquals(200, preview.statusCode());
+        assertArrayEquals(first.body(), preview.body(), "a preview's v its frame");
+        String kept = preview.headers().firstValue("Cache-Control").orElse("");
+        assertTrue(kept.contains("max-age=31536000") && kept.contains("immutable"), kept);
+        for (String other : List.of("", "?v=" + (frame - 50))) {
+            HttpResponse<byte[]> card = bytes("/api/realms/kimchi/card.jpg" + other);
+            assertEquals(200, card.statusCode(), other);
+            assertEquals("image/jpeg", card.headers().firstValue("Content-Type").orElse(""));
+            String brief = card.headers().firstValue("Cache-Control").orElse("");
+            assertTrue(brief.contains("max-age=5") && !brief.contains("immutable"), other + ": " + brief);
+        }
         HttpResponse<byte[]> flat = bytes("/api/realms/radium/card.jpg");
         assertEquals(200, flat.statusCode());
         assertEquals("image/png", flat.headers().firstValue("Content-Type").orElse(""), "radium's 2D card");
 
         String page = f.get("/worlds/kimchi").body();
-        assertTrue(page.contains("/api/realms/kimchi/card.jpg?v="), "kimchi's preview is its 3D card");
+        long at = RealmCard3d.frame(System.currentTimeMillis());
+        assertTrue(page.contains("/api/realms/kimchi/card.jpg?v=" + at) || page.contains("/api/realms/kimchi/card.jpg?v=" + (at - 1)),
+                "kimchi's preview is its 3D card's frame of now: " + page);
         assertTrue(page.contains("content=\"image/jpeg\""), "of its type");
         assertTrue(f.get("/worlds/radium").body().contains("/api/realms/radium/card.png?v="), "radium's stays flat");
     }

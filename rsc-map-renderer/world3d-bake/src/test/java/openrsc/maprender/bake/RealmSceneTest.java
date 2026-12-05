@@ -14,6 +14,7 @@ import openrsc.gamedata.landscape.LandscapeSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import orsc.Config;
+import orsc.graphics.three.Buildings;
 
 /** {@link RealmScene}: a realm's sectors as the client draws them, and its definitions its own. */
 class RealmSceneTest {
@@ -82,6 +83,58 @@ class RealmSceneTest {
     }
 
     @Test
+    void aBuildingWithSomeoneIndoorsIsDrawnOpen() throws Exception {
+        ServerConf conf = ServerConf.resolve();
+        int[] indoors = indoorTileNear(conf);
+        try (RealmScene scene = new RealmScene(defs, conf, WorldProfile.authentic(), W, H)) {
+            int x = indoors[0] * 128 + 64;
+            int z = indoors[1] * 128 + 64;
+            scene.show(0, indoors[0], indoors[1]);
+            int y = scene.groundY(x, z);
+            BufferedImage roofed = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+
+            scene.show(0, indoors[0], indoors[1]);
+            scene.addNpc(indoors[0], indoors[1], 0, man());
+            BufferedImage open = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+            int beyondTheMan = 0;
+            for (int py = 0; py < H; py++) {
+                for (int px = 0; px < W; px++) {
+                    boolean man = Math.abs(px - W / 2) <= 24 && py >= H / 2 - 60 && py <= H / 2 + 10;
+                    if (!man && roofed.getRGB(px, py) != open.getRGB(px, py)) {
+                        beyondTheMan++;
+                    }
+                }
+            }
+            assertTrue(beyondTheMan > 500, "the roof over him gone: " + beyondTheMan + " pixels changed");
+
+            scene.show(0, indoors[0], indoors[1]);
+            BufferedImage again = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+            assertFalse(differ(roofed, again, 0, 0, W, H), "the roof back once he is gone");
+        }
+    }
+
+    @Test
+    void withoutCustomSpritesTheCrowdIsDrawnFromTheAuthenticArchive() throws Exception {
+        Config authentic = WorldRenderer.cacheConfig(ServerConf.clientCache().toString());
+        authentic.S_WANT_CUSTOM_SPRITES = false;
+        EntityHandler plain = new EntityHandler(authentic, false);
+        ServerConf conf = ServerConf.resolve();
+        try (RealmScene scene = new RealmScene(plain, conf, WorldProfile.authentic(), W, H)) {
+            int x = X * 128 + 64;
+            int z = Z * 128 + 64;
+            scene.show(0, X, Z);
+            int y = scene.groundY(x, z);
+            BufferedImage empty = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+            scene.show(0, X, Z);
+            scene.addNpc(X, Z, 0, man());
+            scene.addPlayer(X + 1, Z, 0, new int[] {1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, 0);
+            BufferedImage crowd = scene.render(x, y, z, PITCH, 0, 8000, SCALE, WorldRenderer.SENTINEL);
+            assertTrue(differ(empty, crowd, W / 2 - 10, H / 2 - 40, 20, 40), "the man stands at the middle");
+            assertTrue(differ(empty, crowd, W / 2 + 10, H / 2 - 40, 20, 40), "the player beside him");
+        }
+    }
+
+    @Test
     void threeSectorsASideHoldTheTwoTheClientDoes() throws Exception {
         ServerConf conf = ServerConf.resolve();
         try (LandscapeSource landscape = LandscapeSource.resolve(conf, WorldProfile.authentic())) {
@@ -112,6 +165,28 @@ class RealmSceneTest {
                 }
             }
             assertTrue(beyond > 0, "the third sector's land");
+        }
+    }
+
+    /** A tile indoors by Lumbridge, in a building the scene shown there holds whole. */
+    private static int[] indoorTileNear(ServerConf conf) throws Exception {
+        try (LandscapeSource landscape = LandscapeSource.resolve(conf, WorldProfile.authentic())) {
+            WorldRenderer r = new WorldRenderer(defs, W, H, RealmScene.SPAN);
+            r.setSectorProvider(new LandscapeSectorProvider(landscape));
+            int ox = (X / 48 - 1) * 48;
+            int oz = (Z / 48 - 1) * 48;
+            r.loadRegion((ox / 48 + 49) * 48 + 23, (oz / 48 + 38) * 48 + 23, 0);
+            Buildings b = new Buildings(r.world(), 0);
+            for (int d = 0; d < 48; d++) {
+                for (int dz = -d; dz <= d; dz++) {
+                    for (int dx = -d; dx <= d; dx++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) == d && b.indoorsAt(X - ox + dx, Z - oz + dz) >= 0) {
+                            return new int[] {X + dx, Z + dz};
+                        }
+                    }
+                }
+            }
+            throw new AssertionError("nobody's indoors by Lumbridge");
         }
     }
 

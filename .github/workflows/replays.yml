@@ -39,7 +39,7 @@
 # the point.
 name: Replays
 run-name: >-
-  Replays ${{ inputs.source || inputs.ref || github.ref_name }} ${{ inputs.tier || 'full' }}${{ inputs.files && format(' {0}', inputs.files) || '' }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.probes && ' probes' || '' }}${{ inputs.reference && format(' against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' nightly' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Replays · ${{ inputs.tier || 'full' }} · ${{ inputs.branch || inputs.source || inputs.ref || github.ref_name }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.files && ' · files' || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.probes && ' · probes' || '' }}${{ inputs.reference && format(' · against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' · nightly' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   schedule:
@@ -57,6 +57,14 @@ on:
         default: ""
       source:
         description: "A lab branch's tree instead, src/<id> of the scratch repository (gh-replays run --branch). Its jar runs beside the recordings: a branch you trust"
+        required: false
+        default: ""
+      branch:
+        description: "Set by gh-replays: the lab branch's name, for the run's name"
+        required: false
+        default: ""
+      commit:
+        description: "Set by gh-replays: the first 7 digits of the lab branch's commit, for the run's name"
         required: false
         default: ""
       reference:

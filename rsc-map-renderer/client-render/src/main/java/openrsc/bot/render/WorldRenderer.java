@@ -10,6 +10,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -164,19 +165,24 @@ public final class WorldRenderer {
         applyProjection();
 
         loadTextures();
+        if (!defs.config.S_WANT_CUSTOM_SPRITES) {
+            sprites.loadAuthentic(surface);
+        }
     }
 
     /**
-     * Load the scene's texture table. Prefers the custom spritepack path when
-     * {@code video/Custom_Sprites.osar} is present — that's what a live OpenRSC
+     * Load the scene's texture table. With {@code S_WANT_CUSTOM_SPRITES}, from the custom spritepack in
+     * {@code video/Custom_Sprites.osar} — that's what a live OpenRSC
      * client (e.g. Uranium) runs, and its "textures" pack is LARGER than the
      * stock 55-entry table: custom scenery models (fruit trees, berry bushes,
      * xmas tree, …) reference texture indices ≥ 55 and crash the rasterizer on
-     * the smaller authentic table. Falls back to the authentic archive
-     * (mirroring {@code mudclient.loadTexturesAuthentic()}) when no osar exists.
+     * the smaller authentic table. Without it, or without the osar, from the authentic archive
+     * (mirroring {@code mudclient.loadTexturesAuthentic()}), as the client does (mudclient.java:17210 at 273e630b6).
      */
     private void loadTextures() {
-        if (surface.fillSpriteTree() && surface.spriteTree.get("textures") != null) {
+        if (defs.config.S_WANT_CUSTOM_SPRITES
+                && surface.fillSpriteTree()
+                && surface.spriteTree.get("textures") != null) {
             loadTexturesCustom();
         } else {
             loadTexturesAuthentic();
@@ -719,8 +725,13 @@ public final class WorldRenderer {
 
     private BufferedImage toImage() {
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        // surface.pixelData is packed 0x00RRGGBB, row-major.
-        img.setRGB(0, 0, width, height, surface.pixelData, top * width, width);
+        // surface.pixelData is packed 0x00RRGGBB, row-major; the image's own pixels, as setRGB would leave them.
+        int[] out = ((DataBufferInt) img.getRaster().getDataBuffer()).getData();
+        int[] px = surface.pixelData;
+        int offset = top * width;
+        for (int i = 0; i < out.length; i++) {
+            out[i] = px[offset + i] & 0xFFFFFF;
+        }
         return img;
     }
 

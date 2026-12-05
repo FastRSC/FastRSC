@@ -205,9 +205,11 @@ run() {
   clean
   local tag title run
   tag=$(new_tag)
-  title="Checks $source${coverage:+ coverage} $tag"
-  run=$(dispatch "$title" -f "source=$source" -f "args=$args" -f "shards=$shards" -f "tag=$tag" \
-    ${coverage:+-f coverage=true})
+  local name sha
+  name=$(src_name "$source") sha=$(src_commit "$source")
+  title="Checks · $name · $sha${coverage:+ · coverage} · $tag"
+  run=$(dispatch "$title" -f "source=$source" -f "branch=$name" -f "commit=$sha" -f "args=$args" -f "shards=$shards" \
+    -f "tag=$tag" ${coverage:+-f coverage=true})
   echo "run $run ($title, $shards shard(s)): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
   gh run watch "$run" -R "$REPO" --interval 20 > /dev/null 2>&1 || true

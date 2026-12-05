@@ -26,7 +26,7 @@
 # its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
 name: Checks
 run-name: >-
-  Checks ${{ inputs.source }}${{ inputs.coverage && ' coverage' || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -34,6 +34,14 @@ on:
       source:
         description: "A lab branch's tree, src/<id> of the scratch repository (gh-check run). It runs beside the inputs: a branch you trust"
         required: true
+      branch:
+        description: "Set by gh-check: the lab branch's name, for the run's name"
+        required: false
+        default: ""
+      commit:
+        description: "Set by gh-check: the first 7 digits of its commit, or of its tree for a checkout sent as it is, for the run's name"
+        required: false
+        default: ""
       args:
         description: "The Gradle arguments and the files to bring back, age-encrypted (gh-check run)"
         required: true

@@ -3,6 +3,7 @@ import {useSite} from "./boot";
 import {HEADLINE, INVITE, LOG_IN_WITH, NO_PUBLIC_ADDRESS} from "./content";
 import {PageIcon} from "./icons";
 import {lazy, Suspense, useRef, useState} from "react";
+import RealmView3d from "./RealmView3d";
 import {useOnScreen, useRealmShot} from "./realmWarm";
 import {Sk, SkFill} from "./Skeleton";
 
@@ -77,7 +78,10 @@ function InviteCode() {
     );
 }
 
-/** Signing in: each provider the website offers (Discord), back to `back` after; a first sign-in's invite code. */
+/**
+ * Signing in: each provider the website offers (Discord), back to `back` after; a first sign-in's invite code. Over the
+ * first realm's live view, its crowd in 3D as on the home page, its map in 2D while it has no 3D card.
+ */
 export function Login({realms, back}: {realms: Realm[]; back: string}) {
     const site = useSite();
     const outcome = new URLSearchParams(location.search).get("login");
@@ -87,7 +91,8 @@ export function Login({realms, back}: {realms: Realm[]; back: string}) {
     return (
         <main className="lg-page">
             <section className="card lg-window" ref={windowRef}>
-                {realm && (
+                {realm && shot?.frame != null && <RealmView3d realm={realm.key} frame={shot.frame} />}
+                {realm && shot?.frame == null && (
                     <Suspense
                         fallback={
                             <div className="rv">

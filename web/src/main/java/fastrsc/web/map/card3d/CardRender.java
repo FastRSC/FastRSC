@@ -13,7 +13,6 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
-import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
 import openrsc.maprender.bake.RealmScene;
@@ -62,14 +61,15 @@ public final class CardRender implements AutoCloseable {
         }
 
         /**
-         * The client's definitions for the realm: as the server's config packet sets the client's flags from its conf
-         * (ServerConfigs.frame, the pride month as of {@code now}), its sprites the cache's ({@link
-         * WorldRenderer#cacheConfig}).
+         * The client's definitions for the realm, its sprites among them: as the server's config packet sets every
+         * flag the client reads them by from the realm's conf (ServerConfigs.frame, the pride month as of {@code now}),
+         * and its members' items as a members' world's.
          */
         public EntityHandler defs(ZonedDateTime now) throws IOException {
             ServerConfig c = ConfigParser.parse(GameServer.confs(dataRoot, realmConf.toString(), Map.of()), dataRoot,
                     realmConf.getFileName().toString());
-            Config k = WorldRenderer.cacheConfig(clientCache.toString());
+            Config k = new Config(clientCache.toString());
+            k.S_WANT_CUSTOM_SPRITES = c.custom().wantCustomSprites();
             k.S_SPAWN_AUCTION_NPCS = c.custom().spawnAuctionNpcs();
             k.S_WANT_BANK_NOTES = c.bank().wantBankNotes();
             k.S_RIGHT_CLICK_BANK = c.bank().rightClickBank();
@@ -85,7 +85,7 @@ public final class CardRender implements AutoCloseable {
             k.S_WANT_OPENPK_POINTS = c.custom().wantOpenpkPoints();
             k.S_ALLOW_BEARDED_LADIES = c.client().allowBeardedLadies();
             k.S_PRIDE_MONTH = c.events().prideMonth() && now.getMonth() == Month.JUNE;
-            return new EntityHandler(k, false);
+            return new EntityHandler(k, c.game().memberWorld());
         }
 
         /** {@link #defs(ZonedDateTime)} now, in the system's zone, as the server decides its pride month at boot. */

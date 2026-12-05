@@ -18,17 +18,20 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The cards draw a fixed crowd exactly as they did: a live crowd of players, NPCs and ground items on the test data
- * root's Coleslaw realm with the client's own cache, at several angles, zooms and sizes (the fixture's scene.json), each
- * card compared pixel for pixel with its golden image. Any pixel that differs fails it; the cards drawn are left in
- * build/card3d-golden/ to look at.
+ * root's Coleslaw realm with the client's own cache, at several angles, zooms and sizes (the fixture's scene.json), the
+ * building the crowd stands in open and the others roofed; and the first two of them on its Uranium realm, whose client
+ * draws from the authentic sprites. Each card is compared pixel for pixel with its golden image (golden/, and
+ * golden/uranium/). Any pixel that differs fails it; the cards drawn are left in build/card3d-golden/ to look at.
  *
- * <p>A change meant to alter the cards draws them again ({@code ./gradlew :web:cardTool --args="cards ROOT
- * rsccoleslaw.conf clients/openrsc/Client_Base/Cache web/src/test/resources/fastrsc/web/map/card3d/fixture/scene.json
- * OUT"}, or this test's build/card3d-golden/), and they replace the golden images once they have been looked at.
+ * <p>A change meant to alter the cards draws them again ({@code ./gradlew :web:cardTool --args="cards ROOT CONF
+ * clients/openrsc/Client_Base/Cache web/src/test/resources/fastrsc/web/map/card3d/fixture/scene.json OUT"}, or this
+ * test's build/card3d-golden/), and they replace the golden images once they have been looked at.
  */
 class CardGoldenTest {
 
     static final String CONF = "rsccoleslaw.conf";
+    /** The authentic realm's conf: no custom sprites. */
+    static final String AUTHENTIC_CONF = "uranium.conf";
 
     /** The client's own cache, the one its browser build bakes (the build's {@code fastrsc.web.clientCache}). */
     static Path clientCache() {
@@ -37,37 +40,55 @@ class CardGoldenTest {
 
     @Test
     void everyCardMatchesItsGoldenImage() throws IOException, URISyntaxException {
-        Path fixture = Path.of(Objects.requireNonNull(getClass().getResource("fixture/scene.json")).toURI()).getParent();
-        CardScene scene = CardScene.read(fixture.resolve("scene.json"));
-        CardRender.Inputs in = Objects.requireNonNull(
-                CardRender.Inputs.of(TestInputs.dataRoot(), Path.of(CONF), clientCache()), "the card's inputs");
-        Path drawn = Files.createDirectories(Path.of("build/card3d-golden"));
+        CardScene scene = CardScene.read(fixture().resolve("scene.json"));
         assertTrue(scene.cards().size() >= 6, "the fixture's cards");
+        assertEquals(List.of(), unlike(CONF, scene, "golden", ""), "cards unlike their golden images (drawn into "
+                + Path.of("build/card3d-golden").toAbsolutePath() + ")");
+    }
+
+    @Test
+    void anAuthenticRealmsCardsMatchTheirGoldenImages() throws IOException, URISyntaxException {
+        CardScene all = CardScene.read(fixture().resolve("scene.json"));
+        CardScene scene = new CardScene(all.floor(), all.camera(), all.mobs(), all.cards().subList(0, 2));
+        assertEquals(List.of(), unlike(AUTHENTIC_CONF, scene, "golden/uranium", "uranium-"),
+                "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
+    }
+
+    private Path fixture() throws URISyntaxException {
+        return Path.of(Objects.requireNonNull(getClass().getResource("fixture/scene.json")).toURI()).getParent();
+    }
+
+    /** The cards of {@code scene} on realm {@code conf} that differ from their golden images in {@code golden}. */
+    private List<String> unlike(String conf, CardScene scene, String golden, String drawnPrefix)
+            throws IOException, URISyntaxException {
+        CardRender.Inputs in = Objects.requireNonNull(
+                CardRender.Inputs.of(TestInputs.dataRoot(), Path.of(conf), clientCache()), "the card's inputs");
+        Path drawn = Files.createDirectories(Path.of("build/card3d-golden"));
         Map<String, BufferedImage> cards = CardTool.cards(in, in.defs(), scene);
         List<String> failed = new ArrayList<>();
         for (CardScene.Card c : scene.cards()) {
             String name = CardTool.name(c);
             BufferedImage card = cards.get(name);
-            ImageIO.write(card, "png", drawn.resolve(name).toFile());
-            Path goldenFile = fixture.resolve("golden").resolve(name);
+            ImageIO.write(card, "png", drawn.resolve(drawnPrefix + name).toFile());
+            Path goldenFile = fixture().resolve(golden).resolve(name);
             if (!Files.isRegularFile(goldenFile)) {
-                failed.add(name + ": no golden image");
+                failed.add(golden + "/" + name + ": no golden image");
                 continue;
             }
-            BufferedImage golden = ImageIO.read(goldenFile.toFile());
-            assertEquals(c.w() + "x" + c.h(), golden.getWidth() + "x" + golden.getHeight(), name);
+            BufferedImage image = ImageIO.read(goldenFile.toFile());
+            assertEquals(c.w() + "x" + c.h(), image.getWidth() + "x" + image.getHeight(), name);
             int differ = 0;
             for (int y = 0; y < c.h(); y++) {
                 for (int x = 0; x < c.w(); x++) {
-                    if ((card.getRGB(x, y) & 0xffffff) != (golden.getRGB(x, y) & 0xffffff)) {
+                    if ((card.getRGB(x, y) & 0xffffff) != (image.getRGB(x, y) & 0xffffff)) {
                         differ++;
                     }
                 }
             }
             if (differ > 0) {
-                failed.add(name + ": " + differ + " px differ");
+                failed.add(golden + "/" + name + ": " + differ + " px differ");
             }
         }
-        assertEquals(List.of(), failed, "cards unlike their golden images (drawn into " + drawn.toAbsolutePath() + ")");
+        return failed;
     }
 }

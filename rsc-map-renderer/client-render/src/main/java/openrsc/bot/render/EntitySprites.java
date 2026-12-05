@@ -60,8 +60,83 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     /** The camera's yaw in 256ths of a turn, which turns the sprites' facings. */
     int cameraRotation;
 
+    /** The client's sprite numbers: its items' pictures from {@code mudclient.spriteItem}. */
+    private static final int SPRITE_ITEM = 2150;
+
+    /**
+     * Where each animation's frames start in the surface's sprite table, when the client draws from its authentic
+     * sprite archive; null when it draws from its custom sprites.
+     */
+    private int[] firstFrame;
+
     EntitySprites(EntityHandler defs) {
         this.defs = defs;
+    }
+
+    /**
+     * Loads the animations' frames and the items' pictures from the authentic sprite archive into {@code surface}'s
+     * sprite table, as the client does without custom sprites (mudclient.java:14317 and 14400 at 273e630b6); the
+     * sprites drawn after it are those.
+     */
+    void loadAuthentic(HeadlessSurface surface) {
+        int count = defs.animationCount();
+        int[] first = new int[count];
+        int next = 0;
+        next:
+        for (int a = 0; a < count; a++) {
+            AnimationDef anim = defs.getAnimationDef(a);
+            for (int b = 0; b < a; b++) {
+                if (defs.getAnimationDef(b).name.equalsIgnoreCase(anim.name)) {
+                    first[a] = first[b];
+                    continue next;
+                }
+            }
+            load(surface, next, 15);
+            if (anim.hasA()) {
+                load(surface, next + 15, 3);
+            }
+            if (anim.hasF()) {
+                load(surface, next + 18, 9);
+            }
+            first[a] = next;
+            next += 27;
+            if (next == 1998) {
+                next = 3300;
+            }
+        }
+        int pictures = 0;
+        for (int i = 0; i < defs.itemCount(); i++) {
+            pictures = Math.max(pictures, defs.getItemDef(i).spriteID + 1);
+        }
+        load(surface, SPRITE_ITEM, pictures);
+        this.firstFrame = first;
+    }
+
+    private static void load(HeadlessSurface surface, int id, int count) {
+        for (int i = id; i < id + count; i++) {
+            if (!surface.loadSprite(i, "entity")) {
+                throw new IllegalStateException("Cannot load sprite " + i + " from the authentic sprite archive");
+            }
+        }
+    }
+
+    /** Frame {@code offset} of animation {@code animId} ({@code anim}), as the client selects it (GraphicsController.java:324 at 273e630b6); null without it. */
+    private Sprite frame(HeadlessSurface surface, int animId, AnimationDef anim, int offset) {
+        if (firstFrame == null) {
+            return surface.spriteSelectCustom(anim, offset);
+        }
+        // The client's definitions answer an animation they do not have with their first.
+        int index = firstFrame[animId < firstFrame.length ? animId : 0] + offset;
+        return index < surface.sprites.length ? surface.sprites[index] : null;
+    }
+
+    /** Item {@code def}'s picture, as the client selects it (GraphicsController.java:310 at 273e630b6); null without it. */
+    private Sprite picture(HeadlessSurface surface, ItemDef def) {
+        if (firstFrame == null) {
+            return surface.spriteSelectCustomItem(def);
+        }
+        int index = SPRITE_ITEM + def.spriteID;
+        return def.spriteID >= 0 && index < surface.sprites.length ? surface.sprites[index] : null;
     }
 
     void clear() {
@@ -83,7 +158,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
 
     private void item(HeadlessSurface surface, int id, int x, int y, int width, int height) {
         ItemDef def = defs.getItemDef(id);
-        Sprite sprite = def == null ? null : surface.spriteSelectCustomItem(def);
+        Sprite sprite = def == null ? null : picture(surface, def);
         if (sprite != null) {
             surface.drawSpriteClipping(
                     sprite, x, y, width, height, def.getPictureMask(), 0, def.getBlueMask(), false, 0, 1);
@@ -119,7 +194,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                 continue;
             }
             int variant = mirror && actual >= 1 && actual <= 3 && anim.hasF() ? frame + 15 : frame;
-            int[] size = size(surface, anim, variant, width);
+            int[] size = size(surface, animId, anim, variant, width);
             if (size == null) {
                 continue;
             }
@@ -138,7 +213,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                 colour = def.getBottomColour();
             }
             surface.drawSpriteClipping(
-                    surface.spriteSelectCustom(anim, variant),
+                    frame(surface, animId, anim, variant),
                     x - (size[0] - width) / 2,
                     y,
                     size[0],
@@ -195,8 +270,8 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                     offY = offsets[actual - 1][1];
                 }
             }
-            Sprite sprite = surface.spriteSelectCustom(anim, variant);
-            int[] size = size(surface, anim, variant, width);
+            Sprite sprite = frame(surface, animId, anim, variant);
+            int[] size = size(surface, animId, anim, variant, width);
             if (size == null) {
                 continue;
             }
@@ -229,9 +304,9 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     }
 
     /** A layer frame's drawn width, scaled as its first frame is to {@code width}; null without the frames. */
-    private static int[] size(HeadlessSurface surface, AnimationDef anim, int variant, int width) {
-        Sprite sprite = surface.spriteSelectCustom(anim, variant);
-        Sprite first = surface.spriteSelectCustom(anim, 0);
+    private int[] size(HeadlessSurface surface, int animId, AnimationDef anim, int variant, int width) {
+        Sprite sprite = frame(surface, animId, anim, variant);
+        Sprite first = frame(surface, animId, anim, 0);
         if (sprite == null
                 || first == null
                 || sprite.getSomething1() == 0

@@ -1295,7 +1295,22 @@ public final class World {
         }
     }
 
-    private int getWallRoof(int tileX, int tileZ) {
+    /** Whether a landscape wall that blocks the way stands between tile {@code x, z} and tile {@code x - 1, z}. */
+    boolean wallBlocksLowerX(int x, int z) {
+        return blocks(getHorizontalWall(x, z));
+    }
+
+    /** Whether a landscape wall that blocks the way stands between tile {@code x, z} and tile {@code x, z - 1}. */
+    boolean wallBlocksLowerZ(int x, int z) {
+        return blocks(getVerticalWall(x, z));
+    }
+
+    private boolean blocks(int wall) {
+        return wall > 0
+                && Objects.requireNonNull(this.defs.getDoorDef(wall - 1)).getDoorType() != 0;
+    }
+
+    int getWallRoof(int tileX, int tileZ) {
         try {
 
             if (tileX >= 0 && tileX < this.size && tileZ >= 0 && tileZ < this.size) {

@@ -152,11 +152,15 @@ run() {
     git ls-remote --exit-code -q "$SCRATCH_URL" "refs/heads/$source" > /dev/null 2>&1 ||
       die "no $source in the scratch repository: send the commit again with --branch"
   fi
-  [ -z "$source" ] || args+=(-f "source=$source")
+  local name='' sha=''
+  if [ -n "$source" ]; then
+    name=$(src_name "$source") sha=$(src_commit "$source")
+    args+=(-f "source=$source" -f "branch=$name" -f "commit=$sha")
+  fi
   clean
   local tag title run
   tag=$(new_tag)
-  title="Rerecord $plan on $reference${source:+ with $source} $tag"
+  title="Rerecord · on $reference${name:+ · $name · $sha} · $tag"
   run=$(dispatch "$title" -f "plan=$plan" -f "reference=$reference" -f "tag=$tag" "${args[@]}")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0

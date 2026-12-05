@@ -5,17 +5,22 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
 import openrsc.gamedata.defs.SceneryLocs;
 import openrsc.gamedata.landscape.LandscapeSource;
+import orsc.graphics.three.Buildings;
 
 /**
  * A realm as the client draws it, {@value #SPAN} by {@value #SPAN} sectors at a time: the land, walls and roofs of its
  * landscape, the scenery of its locs, and the players, NPCs and ground items a caller adds. Positions are the server's
  * tiles, {@code z} within its floor ({@code 0} to {@code 943}); world units are 128 a tile, {@code y} up.
+ *
+ * <p>A building with a player or NPC indoors is drawn open, as the client draws it for a player inside
+ * ({@link Buildings}); every other building keeps its roof.
  *
  * <p>Not safe for use by two threads at once.
  */
@@ -31,20 +36,24 @@ public final class RealmScene implements AutoCloseable {
     private final WorldRenderer renderer;
     private final LandscapeSource landscape;
     private final List<SceneryLocs.Loc> scenery = new ArrayList<>();
+    /** The buildings the players and NPCs added stand in, by {@link Buildings}' ids. */
+    private final BitSet occupied = new BitSet();
+
+    private Buildings buildings;
     private int floor = -1;
     private int originX;
     private int originZ;
 
     /**
-     * The realm {@code world} of {@code conf}, drawn with {@code defs} into images of {@code width} by {@code height}
-     * pixels. {@code defs} may be shared with other scenes.
+     * The realm {@code world} of {@code conf}, its own landscape and scenery, drawn with {@code defs} into images of
+     * {@code width} by {@code height} pixels. {@code defs} may be shared with other scenes.
      */
     public RealmScene(EntityHandler defs, ServerConf conf, WorldProfile world, int width, int height)
             throws IOException {
         for (Path p : world.sceneryLocs(conf)) {
             scenery.addAll(SceneryLocs.load(p));
         }
-        this.landscape = LandscapeSource.resolve(conf, world);
+        this.landscape = world.openLandscape(conf);
         try {
             this.renderer = new WorldRenderer(defs, width, height, SPAN);
             LandscapeSectorProvider provider = new LandscapeSectorProvider(landscape);
@@ -65,15 +74,16 @@ public final class RealmScene implements AutoCloseable {
         int ox = (Math.floorDiv(x, SECTOR) - 1) * SECTOR;
         int oz = (Math.floorDiv(z, SECTOR) - 1) * SECTOR;
         renderer.clearEntities();
+        occupied.clear();
         if (floor == this.floor && ox == originX && oz == originZ) {
             return;
         }
+        // Held only once whole: a show that throws leaves none held, and the next loads again.
+        this.floor = -1;
+        buildings = null;
         // The client numbers the sector at the server's tile 0, 0 as 48 across and 37 down, and loads from the sector
         // before the one nearest the tile it is given.
         renderer.loadRegion((ox / SECTOR + 49) * SECTOR + 23, (oz / SECTOR + 38) * SECTOR + 23, floor);
-        this.floor = floor;
-        this.originX = ox;
-        this.originZ = oz;
         for (SceneryLocs.Loc loc : scenery) {
             int y = loc.pos().y();
             if (Math.floorDiv(y, FLOOR_HEIGHT) != floor) {
@@ -87,6 +97,10 @@ public final class RealmScene implements AutoCloseable {
                 renderer.placeObjectClient(loc.id(), lx, lz, loc.direction());
             }
         }
+        buildings = new Buildings(renderer.world(), floor);
+        this.floor = floor;
+        this.originX = ox;
+        this.originZ = oz;
     }
 
     /** Whether tile {@code x, z} is in the sectors held; false before the first {@link #show}. */
@@ -105,6 +119,7 @@ public final class RealmScene implements AutoCloseable {
     public void addPlayer(int x, int z, int dir, int[] layers, int hair, int top, int bottom, int skin) {
         if (holds(x, z)) {
             renderer.addPlayer(x - originX, z - originZ, dir, layers, hair, top, bottom, skin);
+            occupy(x - originX, z - originZ);
         }
     }
 
@@ -112,6 +127,7 @@ public final class RealmScene implements AutoCloseable {
     public void addNpc(int x, int z, int dir, int id) {
         if (holds(x, z) && renderer.defs().getNpcDef(id) != null) {
             renderer.addNpc(x - originX, z - originZ, dir, id);
+            occupy(x - originX, z - originZ);
         }
     }
 
@@ -131,7 +147,23 @@ public final class RealmScene implements AutoCloseable {
             int x, int y, int z, int pitch1024, int yaw1024, int distance, int scale, int background) {
         renderer.setOrthographic(scale);
         renderer.setBackground(background);
-        return renderer.renderLookingAt(x - originX * TILE, y, z - originZ * TILE, pitch1024, yaw1024, distance);
+        for (int b = occupied.nextSetBit(0); b >= 0; b = occupied.nextSetBit(b + 1)) {
+            buildings.open(b);
+        }
+        try {
+            return renderer.renderLookingAt(x - originX * TILE, y, z - originZ * TILE, pitch1024, yaw1024, distance);
+        } finally {
+            if (buildings != null) {
+                buildings.closeAll();
+            }
+        }
+    }
+
+    private void occupy(int lx, int lz) {
+        int b = buildings == null ? -1 : buildings.indoorsAt(lx, lz);
+        if (b >= 0) {
+            occupied.set(b);
+        }
     }
 
     @Override

@@ -146,19 +146,19 @@ fetch() {
       echo "the lab branch's build ($out/build.log) ends:"
       tail -n 40 "$out/build.log"
     fi
-    if [[ " $title " == *" coverage "* ]] && ! coverage "$enc" "$out" 0 && [ -f "$out/split.log" ]; then
+    if [[ " $title " == *" · coverage · "* ]] && ! coverage "$enc" "$out" 0 && [ -f "$out/split.log" ]; then
       echo "the build's split ($out/split.log) ends:"
       tail -n 20 "$out/split.log"
     fi
     die "run $run: no shard logs"
   fi
   local rc=0 reference=()
-  [[ " $title " == *" against ref/"* ]] && reference=(--reference)
+  [[ $title == *" · against ref/"* ]] && reference=(--reference)
   python3 "$here/gh-shard.py" combine "$out" "$out" "${reference[@]}" || rc=$?
-  if [[ " $title " == *" coverage "* ]]; then
+  if [[ " $title " == *" · coverage · "* ]]; then
     coverage "$enc" "$out" "$shards" || rc=1
   fi
-  if [[ " $title " == *" probes "* ]]; then
+  if [[ " $title " == *" · probes · "* ]]; then
     probes "$enc" "$out" "$shards" || rc=1
   fi
   if [ "$shards" != "$jobs" ]; then
@@ -269,7 +269,11 @@ run() {
     git ls-remote --exit-code -q "$SCRATCH_URL" "refs/heads/$source" > /dev/null 2>&1 ||
       die "no $source in the scratch repository (deleted once its run is fetched): send the commit again with --branch"
   fi
-  [ -z "$source" ] || args+=(-f "source=$source")
+  local who=${ref:-main} sha=''
+  if [ -n "$source" ]; then
+    who=$(src_name "$source") sha=$(src_commit "$source")
+    args+=(-f "source=$source" -f "branch=$who" -f "commit=$sha")
+  fi
   if [ -n "$reference" ]; then
     [ -z "$coverage" ] || die "--reference or --coverage, not both"
     reference=$(send_reference "$reference")
@@ -282,8 +286,8 @@ run() {
   clean
   local tag title run
   tag=$(new_tag)
-  title="Replays ${source:-${ref:-main}} $tier${selection:+ $selection}${coverage:+ coverage}${probes:+ probes}"
-  title+="${reference:+ against $reference} $tag"
+  title="Replays · $tier · $who${sha:+ · $sha}${selection:+ · files}${coverage:+ · coverage}${probes:+ · probes}"
+  title+="${reference:+ · against $reference} · $tag"
   run=$(dispatch "$title" "${args[@]}" -f "tag=$tag")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
@@ -291,20 +295,19 @@ run() {
   fetch "$run" "${out[@]}"
 }
 
-# replayed <run>: the source a run replayed, as run's options: for a lab branch, --source and its commit sent again
-# under the same name (src/<sha12>-<name>[.<tag>]); else --ref and the commit its shards printed (the step Jar:
-# `replaying <sha>`); and --reference ref/<id> for a run into a reference jar.
+# replayed <run>: the source a run replayed, as run's options: for a lab branch (its name, `Replays · <tier> · <branch>
+# · <sha7> · ...`), --source and its commit sent again under the same name; else --ref and the commit its shards
+# printed (the step Jar: `replaying <sha>`); and --reference ref/<id> for a run into a reference jar.
 replayed() {
-  local run=$1 title word job sha against
+  local run=$1 title job sha against words
   title=$(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle)
-  word=$(awk '{ print $2 }' <<< "$title")
-  against=$(grep -oE ' against ref/[0-9a-f]+' <<< "$title" | awk '{ print "--reference " $2 }' || true)
-  if [[ $word == src/* ]]; then
-    local id=${word#src/} commit name
-    name=${id:13}
-    commit=$(git rev-parse --verify -q "${id:0:12}^{commit}" 2>/dev/null) ||
-      die "run $run replayed $word, whose commit ${id:0:12} this repository does not have: nothing to send again"
-    echo "--source $(send_branch "$commit" "${name%%.*}") $against"
+  IFS=$'\t' read -ra words <<< "${title// · /$'\t'}"
+  against=$(grep -oE ' · against ref/[0-9a-f]+' <<< "$title" | awk '{ print "--reference " $3 }' || true)
+  if [[ ${words[3]:-} =~ ^[0-9a-f]{7}$ ]]; then
+    local commit
+    commit=$(git rev-parse --verify -q "${words[3]}^{commit}" 2>/dev/null) ||
+      die "run $run replayed ${words[2]} at ${words[3]}, a commit this repository does not have: nothing to send again"
+    echo "--source $(send_branch "$commit" "${words[2]}") $against"
     return
   fi
   job=$(gh run view "$run" -R "$REPO" --json jobs --jq '[.jobs[] | select(.name | startswith("Replays "))][0].databaseId')

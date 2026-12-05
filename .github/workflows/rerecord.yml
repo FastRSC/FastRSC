@@ -19,7 +19,7 @@
 # Nothing goes into a cache. Never `set -x` in a step here.
 name: Rerecord
 run-name: >-
-  Rerecord ${{ inputs.plan }} on ${{ inputs.reference }}${{ inputs.source && format(' with {0}', inputs.source) || '' }}${{ inputs.tag && format(' {0}', inputs.tag) || '' }}
+  Rerecord · on ${{ inputs.reference }}${{ (inputs.branch || inputs.source) && format(' · {0}', inputs.branch || inputs.source) || '' }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -32,6 +32,14 @@ on:
         required: true
       source:
         description: "Build the recording tools from a lab branch's tree, src/<id> of the scratch repository (default: this run's commit). It runs beside the recordings: a branch you trust"
+        required: false
+        default: ""
+      branch:
+        description: "Set by gh-rerecord: the lab branch's name, for the run's name"
+        required: false
+        default: ""
+      commit:
+        description: "Set by gh-rerecord: the first 7 digits of the lab branch's commit, for the run's name"
         required: false
         default: ""
       shards:

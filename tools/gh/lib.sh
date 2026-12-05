@@ -189,21 +189,18 @@ drop() {
   fi
 }
 
-# drop_run <run>: once the run has ended, the src/ and sel/ branches its name carries, deleted: nothing reads them
-# again (gh-replays rerun sends the commit anew).
+# drop_run <run>: once the run has ended, the src/ and sel/ branches of its tag, the last word of its name, deleted:
+# nothing reads them again (gh-replays rerun sends the commit anew).
 drop_run() {
-  local said status title w
+  local said status title tag
   said=$(gh run view "$1" -R "$REPO" --json status,displayTitle --jq '"\(.status) \(.displayTitle)"') || return 0
   read -r status title <<< "$said"
   [ "$status" = completed ] || return 0
-  local mine=()
-  for w in $title; do
-    [[ $w == src/* || $w == sel/* ]] && mine+=("$w")
-  done
-  [ ${#mine[@]} -gt 0 ] || return 0
+  tag=${title##* }
+  [[ $tag =~ ^[0-9a-f]{8}$ ]] || return 0
   # shellcheck disable=SC2046
-  drop $(git ls-remote "$SCRATCH_URL" "${mine[@]/#/refs/heads/}" 2>/dev/null |
-    awk '{ sub("^refs/heads/", "", $2); print $2 }')
+  drop $(git ls-remote "$SCRATCH_URL" 'refs/heads/src/*' 'refs/heads/sel/*' 2>/dev/null |
+    awk -v t="$tag" '{ sub("^refs/heads/", "", $2) } substr($2, length($2) - 7) == t { print $2 }')
 }
 
 # branch_id <name> <sha>: a src/ branch's id, the sha's first 12 digits, the name made safe and, after a dot, RUN_TAG.
@@ -212,6 +209,11 @@ branch_id() {
   name=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//')
   echo "${2:0:12}-${name:-commit}.$RUN_TAG"
 }
+
+# src_name <src/id> and src_commit <src/id>: the lab branch's name and the first 7 digits of its commit (or, for a
+# checkout sent as it is, its tree) in a src/ branch's id, for a run's name.
+src_name() { local id=${1#src/}; id=${id:13}; echo "${id%.*}"; }
+src_commit() { local id=${1#src/}; echo "${id:0:7}"; }
 
 # send_tree <tree> <id> <message>: the tree (git archive, no history) to src/<id>; prints the branch.
 send_tree() {
@@ -326,5 +328,7 @@ dispatch() {
   echo "$run"
 }
 
-# new_tag: a word that finds a run among those in flight, in its name: RUN_TAG.
+# new_tag: a word that finds a run among those in flight, the last of its name: RUN_TAG. A run's name is its words
+# joined by ` · `: the workflow, what ran, the lab branch and its commit's first 7 digits where it is one, the options,
+# the tag.
 new_tag() { echo "$RUN_TAG"; }
