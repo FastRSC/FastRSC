@@ -131,6 +131,8 @@ class BotLinkCrossingTest {
                 }
             }, "127.0.0.1", false, false, map);
             link.start();
+            // The reader's first look finds nothing: its permit, taken here, would otherwise answer the read below early.
+            assertTrue(idle.tryAcquire(5, TimeUnit.SECONDS), "the reader waits for its first bytes");
             BotWire.Out o = new BotWire.Out(64).raw(BotWire.PREAMBLE, 0, 5);
             o.frame(BotWire.control(BotWire.HELLO), new BotWire.Out(32).str("test/1").str(TestBotLink.SESSION).uv(0));
             read(o);

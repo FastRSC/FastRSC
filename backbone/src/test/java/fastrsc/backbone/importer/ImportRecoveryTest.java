@@ -48,7 +48,10 @@ class ImportRecoveryTest {
 
     @AfterEach
     void down() {
-        deployment.close();
+        // none when the set-up stopped at a missing input
+        if (deployment != null) {
+            deployment.close();
+        }
     }
 
     private ImportReport.Entry importZezima(UpstreamDb from, String server, ImportPolicy policy, Map<String, Importer.Realm> realms,
