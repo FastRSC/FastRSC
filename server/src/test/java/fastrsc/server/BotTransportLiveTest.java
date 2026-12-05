@@ -500,7 +500,7 @@ class BotTransportLiveTest {
             int botPort = freePort();
             GameServer server = boot(dir, dataRoot, database, botPort, freePort(), Map.of("password_logins", "true",
                     "password_changes", "true", "want_packet_register", "true", "upstream_websocket", "true",
-                    "security_change_interval_seconds", "0"));
+                    "account_recovery", "true", "security_change_interval_seconds", "0"));
             RsaKeys keys = RsaKeys.load(dataRoot);
             try {
                 server.startLiveTicks();

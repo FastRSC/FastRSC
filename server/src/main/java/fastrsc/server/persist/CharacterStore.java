@@ -157,6 +157,15 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
+     * Upstream's recovery questions of an account ({@code player_recovery}, or a pending change of them in
+     * {@code player_change_recovery}): five questions, five answers hashed as passwords, when (wall seconds) and from where
+     * they were set; {@code previous} and {@code earlier}, the two passwords before the current one, kept with the
+     * questions only (null in a pending change).
+     */
+    record Recovery(java.util.List<String> questions, java.util.List<String> answers, long dateSet, String ipSet, String previous,
+            String earlier) {}
+
+    /**
      * {@code getPlayerLoginData} (MySqlGameDatabase.java:393-414): the password as stored now; the legacy salt, "" for an
      * account made since bcrypt; and {@code banned}, until when (wall ms) the account is banned, -1 for good, 0
      * for none.
@@ -316,9 +325,107 @@ public interface CharacterStore extends AutoCloseable {
         return unreachable("keeps security rows");
     }
 
+    /**
+     * Upstream's {@code player_contact_details} row (core.sql:336-348): {@code dateModified} in wall seconds, {@code ip}
+     * the address it was set from.
+     */
+    record ContactDetails(String fullName, String zipCode, String country, String email, long dateModified, String ip) {}
+
+    /** {@code getContactDetails}: the account's contact details, or empty when none were ever set. */
+    @CheckResult
+    default CompletableFuture<Optional<ContactDetails>> contactDetails(String username) {
+        return unreachable("keeps security rows");
+    }
+
+    /**
+     * {@code newContactDetails} with {@code insert}, an insert that fails where a row stands (its primary key is the
+     * account's); else {@code updateContactDetails}, which touches nothing where none does.
+     */
+    @CheckResult
+    default CompletableFuture<Void> putContactDetails(String username, ContactDetails d, boolean insert) {
+        return unreachable("keeps security rows");
+    }
+
     /** A password change's write (PasswordChangeRequest.java:93): the account's user's new hash. */
     @CheckResult
     default CompletableFuture<Void> changePassword(String username, String hash) {
+        return changePassword(username, hash, null);
+    }
+
+    /**
+     * A password change's writes (PasswordChangeRequest.java:92-103): the account's user's new hash; then, with
+     * {@code previous} (null for none), the password before, the recovery questions of each of the user's accounts that
+     * has them taking it as their previous and their previous as their earlier, an update that touches nothing where none
+     * has them. A recovery's password is written with none (RecoveryAttemptRequest.java:145-146).
+     */
+    @CheckResult
+    default CompletableFuture<Void> changePassword(String username, String hash, String previous) {
+        return unreachable("keeps security rows");
+    }
+
+    /** The account's recovery questions, or with {@code pending} its pending change of them; empty for none, or no account. */
+    @CheckResult
+    default CompletableFuture<Optional<Recovery>> recovery(String username, boolean pending) {
+        return unreachable("keeps security rows");
+    }
+
+    /** An insert, as upstream's is: it fails when the account already has such a row (its primary key is the account's). */
+    @CheckResult
+    default CompletableFuture<Void> addRecovery(String username, Recovery r, boolean pending) {
+        return unreachable("keeps security rows");
+    }
+
+    /** {@code cancelRecoveryChangeRequest}: the pending change gone. */
+    @CheckResult
+    default CompletableFuture<Void> cancelRecoveryChange(String username) {
+        return unreachable("keeps security rows");
+    }
+
+    /**
+     * A {@code player_security_changes} row (core.sql:374-383; SecurityChangeLog.java:17-36): {@code event} upstream's
+     * {@code eventAlias}, one of the three below; {@code timeSec} wall seconds; {@code ip} the address the change came
+     * from; {@code message} what happened, which holds no password, hash or answer.
+     */
+    record SecurityChange(String event, long timeSec, String ip, String message) {
+        /** {@code ChangeEvent.PASSWORD_CHANGE} (SecurityChangeLog.java:60). */
+        public static final String PASSWORD = "pass_change";
+        /** {@code ChangeEvent.RECOVERY_QUESTIONS_CHANGE} (SecurityChangeLog.java:61). */
+        public static final String RECOVERY = "recovery_change";
+        /** {@code ChangeEvent.CONTACT_DETAILS_CHANGE} (SecurityChangeLog.java:62). */
+        public static final String CONTACT = "contact_change";
+    }
+
+    /** {@code SecurityChangeLog}'s insert (SecurityChangeLog.java:46-55): one more of the account's security changes. */
+    @CheckResult
+    default CompletableFuture<Void> addSecurityChange(String username, SecurityChange change) {
+        return unreachable("keeps security rows");
+    }
+
+    /** The account's security changes, oldest first. */
+    @CheckResult
+    default CompletableFuture<java.util.List<SecurityChange>> securityChanges(String username) {
+        return unreachable("keeps security rows");
+    }
+
+    /**
+     * What a recovery attempt reads of an account (RecoveryAttemptRequest.java:102-112): its {@link LoginData}, its
+     * recovery questions (empty for none) and whether a world that is up holds its session.
+     */
+    record ForRecovery(LoginData data, Optional<Recovery> recovery, boolean online) {}
+
+    /** The account's {@link ForRecovery}, or empty without an account. */
+    @CheckResult
+    default CompletableFuture<Optional<ForRecovery>> forRecovery(String username) {
+        return unreachable("keeps security rows");
+    }
+
+    /**
+     * {@code newRecoveryAttempt} (RecoveryAttemptRequest.java:135, MySqlQueries.java:149): the attempt kept, by the
+     * account, the name it was asked with, wall seconds and the address. Upstream's {@code saveLastRecoveryTryId}, which
+     * nothing reads, is the account's newest attempt.
+     */
+    @CheckResult
+    default CompletableFuture<Void> addRecoveryAttempt(String username, long timeSec, String ip) {
         return unreachable("keeps security rows");
     }
 

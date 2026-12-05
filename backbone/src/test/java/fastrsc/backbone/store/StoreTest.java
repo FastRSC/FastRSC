@@ -87,6 +87,95 @@ class StoreTest {
     }
 
     /**
+     * The account's recovery rows (account_recovery on): a second insert of either kind refused; a password change
+     * shifting the questions' previous passwords; a pending change's time on the login's read, and its cancel; a recovery
+     * attempt's read and its row; contact details inserted once and updated.
+     */
+    @Test
+    void the_store_keeps_the_recovery_rows() throws Exception {
+        CharacterRow made = store.create(Fixtures.registration("Alice", "pw")).join();
+        CharacterStore s = store;
+        assertEquals(java.util.Optional.empty(), s.recovery("alice", false).join());
+        assertEquals(java.util.Optional.empty(), s.recovery("nobody", false).join());
+        assertEquals(java.util.Optional.empty(), s.forRecovery("nobody").join());
+        s.changePassword("alice", "h1", "pw").join();
+        CharacterStore.Recovery r = new CharacterStore.Recovery(List.of("q1", "q2", "q3", "q4", "q5"), List.of("a1", "a2", "a3", "a4", "a5"),
+                1000, "10.0.0.1", null, null);
+        s.addRecovery("alice", r, false).join();
+        assertThrows(CompletionException.class, () -> s.addRecovery("alice", r, false).join());
+        assertEquals(0, store.load("alice").join().orElseThrow().recoveryChangeSet());
+        s.addRecovery("alice", new CharacterStore.Recovery(r.questions(), r.answers(), 1500, "10.0.0.1", null, null), true).join();
+        assertThrows(CompletionException.class, () -> s.addRecovery("alice", r, true).join());
+        assertEquals(1500, store.load("alice").join().orElseThrow().recoveryChangeSet());
+        s.changePassword("alice", "h2", "h1").join();
+        s.changePassword("alice", "h3", "h2").join();
+        assertEquals("h3", s.loginData("Alice").join().orElseThrow().password());
+        CharacterStore.Recovery kept = s.recovery("alice", false).join().orElseThrow();
+        assertEquals(List.of(r.questions(), r.answers(), 1000L, "10.0.0.1", "h2", "h1"),
+                List.of(kept.questions(), kept.answers(), kept.dateSet(), kept.ipSet(), kept.previous(), kept.earlier()));
+        assertEquals(null, s.recovery("alice", true).join().orElseThrow().previous());
+        s.changePassword("alice", "h4").join();
+        assertEquals("h2", s.recovery("alice", false).join().orElseThrow().previous(), "a change with no previous keeps them");
+        s.cancelRecoveryChange("alice").join();
+        assertEquals(java.util.Optional.empty(), s.recovery("alice", true).join());
+        assertEquals(0, store.load("alice").join().orElseThrow().recoveryChangeSet());
+
+        CharacterStore.ForRecovery read = s.forRecovery("ALICE").join().orElseThrow();
+        assertEquals(List.of("h4", "", 0L, false, "h2"), List.of(read.data().password(), read.data().salt(), read.data().banned(),
+                read.online(), read.recovery().orElseThrow().previous()));
+        store.claim(made).join().orElseThrow();
+        assertTrue(s.forRecovery("alice").join().orElseThrow().online(), "a session this world holds is online");
+        s.addRecoveryAttempt("alice", 2000, "10.0.0.1").join();
+        s.addRecoveryAttempt("Alice", 2001, "10.0.0.2").join();
+        assertEquals("alice 2000 10.0.0.1|Alice 2001 10.0.0.2", Pg.text(url, "SELECT string_agg(username || ' ' || at_ws || ' ' || ip,"
+                + " '|' ORDER BY id) FROM account_recovery_attempts"));
+
+        assertEquals(java.util.Optional.empty(), s.contactDetails("alice").join());
+        CharacterStore.ContactDetails d = new CharacterStore.ContactDetails("Alice A", "AB1", "Land", "a@example.com", 3000, "10.0.0.1");
+        s.putContactDetails("alice", d, false).join();
+        assertEquals(java.util.Optional.empty(), s.contactDetails("alice").join(), "an update with no row touches nothing");
+        s.putContactDetails("alice", d, true).join();
+        assertThrows(CompletionException.class, () -> s.putContactDetails("alice", d, true).join());
+        CharacterStore.ContactDetails e = new CharacterStore.ContactDetails("Alice B", "AB2", "Land", "b@example.com", 3100, "10.0.0.2");
+        s.putContactDetails("Alice", e, false).join();
+        assertEquals(java.util.Optional.of(e), s.contactDetails("alice").join());
+    }
+
+    /**
+     * The security changes: each row loads back with its event, wall seconds, IP and message, oldest first, under its
+     * account and the world that wrote it; and no column of the table holds a password, a hash or an answer, a
+     * deliberate deviation (design §2, U113): upstream's message is the old and new hashes (PasswordChangeRequest.java:105-106).
+     */
+    @Test
+    void the_security_changes_hold_no_hash_or_answer() throws Exception {
+        store.create(Fixtures.registration("Alice", "secretpw")).join();
+        store.create(Fixtures.registration("Bob", "pw")).join();
+        CharacterStore s = store;
+        assertEquals(List.of(), s.securityChanges("alice").join());
+        List<CharacterStore.SecurityChange> made = List.of(
+                new CharacterStore.SecurityChange("pass_change", 1000, "10.0.0.1", "Password changed"),
+                new CharacterStore.SecurityChange("recovery_change", 1001, "10.0.0.2", "Added questions/answers {Alice}"),
+                new CharacterStore.SecurityChange("recovery_change", 1002, "10.0.0.2", "Player canceled pending request"),
+                new CharacterStore.SecurityChange("contact_change", 1003, "10.0.0.3", ""),
+                new CharacterStore.SecurityChange("pass_change", 1004, "10.0.0.4", "(@Recovery) Password changed"));
+        for (CharacterStore.SecurityChange change : made) {
+            s.addSecurityChange("alice", change).join();
+        }
+        assertEquals(made, s.securityChanges("Alice").join());
+        assertEquals(List.of(), s.securityChanges("bob").join(), "another account's are its own");
+        assertThrows(CompletionException.class, () -> s.addSecurityChange("nobody", made.getFirst()).join());
+        assertThrows(CompletionException.class, () -> s.addSecurityChange("alice",
+                new CharacterStore.SecurityChange("other", 1005, "10.0.0.1", "")).join());
+        assertEquals("1|pass_change|1000|10.0.0.1|Password changed|Alice"
+                + " 1|recovery_change|1001|10.0.0.2|Added questions/answers {Alice}|Alice"
+                + " 1|recovery_change|1002|10.0.0.2|Player canceled pending request|Alice"
+                + " 1|contact_change|1003|10.0.0.3||Alice"
+                + " 1|pass_change|1004|10.0.0.4|(@Recovery) Password changed|Alice",
+                Pg.text(url, "SELECT string_agg(c.world || '|' || c.event || '|' || c.at_ws || '|' || c.ip || '|' || c.message || '|'"
+                        + " || a.username, ' ' ORDER BY c.id) FROM account_security_changes c JOIN accounts a ON a.id = c.account_id"));
+    }
+
+    /**
      * A save rewrites the character's one row, and of its other rows only those that changed since the last one (here a
      * preset's): the bank's and the others keep the transaction that wrote them.
      */

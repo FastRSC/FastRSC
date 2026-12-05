@@ -45,7 +45,8 @@ import org.junit.jupiter.api.io.TempDir;
  * every connection not marked custom takes, LoginPacketHandler.java:746-951) the same, with the bytes its branch writes
  * before; and the
  * contact details answered as for an account with none and not kept, the account bans, the legacy salt and an IP mute at a login (SecuritySettingsHandler.java:75-84,
- * :105-172; LoginRequest.java:150-156, :254-268). Needs {@code -Dfastrsc.dataRoot}.
+ * :105-172; LoginRequest.java:150-156, :254-268). Each on a world with {@code account_recovery} off;
+ * {@link AccountRecoveryLiveTest} has it on. Needs {@code -Dfastrsc.dataRoot}.
  */
 class SecurityLaneTest {
 
@@ -68,6 +69,8 @@ class SecurityLaneTest {
         }
         Map<String, String> overrides = new TreeMap<>(Map.of("store_host", TestPostgres.host(), "store_database", TestPostgres.name(database), "server_port", "0",
                 "server_name", "security", "session_id_sender_timer", "0"));
+        // Recovery questions and contact details kept by none, no password recovered (D-security-details-unkept, D-no-recovery).
+        overrides.put("account_recovery", "false");
         // The lane's answers in turn, each change asked as the last is answered: no interval between them (D-change-password-rate).
         overrides.put("security_change_interval_seconds", "0");
         RsaKeys keys = RsaKeys.load(dataRoot);
@@ -232,6 +235,8 @@ class SecurityLaneTest {
         }
         Map<String, String> overrides = new TreeMap<>(Map.of("store_host", TestPostgres.host(), "store_database", TestPostgres.name(database), "server_port", "0",
                 "server_name", "security", "session_id_sender_timer", "0"));
+        // Recovery questions and contact details kept by none, no password recovered (D-security-details-unkept, D-no-recovery).
+        overrides.put("account_recovery", "false");
         RsaKeys keys = RsaKeys.load(dataRoot);
         GameServer server = GameServer.boot(WorldHost.onItsOwn(), dataRoot, conf, overrides, dir.resolve("logs"));
         try {

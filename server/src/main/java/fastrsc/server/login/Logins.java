@@ -42,6 +42,14 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * a deliberate deviation (design §2, D-password-logins). On unless set, as upstream.
      */
     public boolean passwordLogins = true;
+    /**
+     * {@code account_recovery}: whether accounts keep recovery questions and contact details and a forgotten password is
+     * recovered by them, as upstream. Off, none is kept and no password is recovered, each request answered as for an
+     * account that never set them, a deliberate deviation (design §2, D-security-details-unkept), and every forgotten
+     * password and recovery attempt as for one without questions, a deliberate deviation (design §2, D-no-recovery).
+     * On unless set, as upstream.
+     */
+    public boolean accountRecovery = true;
 
     /** {@code LoginResponse} codes (LoginResponse.java). */
     static final int INVALID_CREDENTIALS = 3;
@@ -212,9 +220,11 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         boolean custom = s.connection.client() == fastrsc.server.net.FrameDecoder.Client.CUSTOM;
         // A packet whose RSA block would be decrypted past the host's read rate is not read: the connection closes
         // unanswered, a deliberate deviation (design §2, D-login-read-rate). A bot channel's login is the transport's own
-        // frame, a token and no RSA block, its opens bounded by the transport's token buckets instead.
+        // frame, a token and no RSA block, its opens bounded by the transport's token buckets instead. An authentic
+        // recovery attempt's blocks are decrypted only with account_recovery on.
         boolean decrypts = !s.connection.botChannel()
-                && (f.opcode() == LOGIN || !custom && (f.opcode() == RELOGIN || f.opcode() == REGISTER_ACCOUNT));
+                && (f.opcode() == LOGIN || !custom && (f.opcode() == RELOGIN || f.opcode() == REGISTER_ACCOUNT
+                        || f.opcode() == RECOVERY_ATTEMPT && accountRecovery));
         if (decrypts && !filter.loginReadAllowed(s.connection.hostAddress())) {
             log.accept("login reads from " + s.connection.hostAddress() + " past login_reads_per_second: closing the connection");
             s.connection.close();
@@ -293,8 +303,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     /**
      * A bot channel's login: the transport's own frame, the custom login's plain layout whatever the family, its version
      * the channel's and its password the link's session token (docs/bot-transport.md §12.3). A version of no family is
-     * refused as a client to update. Any other frame closes the channel, so a link registers no account and asks for no
-     * recovery whatever {@code want_packet_register} says. A deliberate deviation (design §2, D-bot-transport).
+     * refused as a client to update. Any other frame closes the channel, so a link registers no account, asks for no
+     * forgotten password's questions and recovers no password, whatever {@code want_packet_register} and {@code
+     * account_recovery} say: it logs in by its token alone. A deliberate deviation (design §2, D-bot-transport).
      */
     private void submitBot(Session s, fastrsc.server.net.Frame f, long arrival) {
         LoginRequest r = f.opcode() == LOGIN ? LoginRequest.parse(s, f.payload(), null, arrival) : null;
@@ -316,15 +327,15 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * the connection's exception handler closes it (RSCConnectionHandler.java:202-221). Below 178 the handler writes its
      * {@code 00} (93 to 177) or {@code 00 00} (below 93) once the packet is read, before the request is queued
      * (LoginPacketHandler.java:361, :429); a block of 93 to 177 that failed is answered 100 and closed there (:398-401).
-     * Its registration is read the same way ({@link #authenticRegistration}). A
-     * forgotten password and a recovery are answered as for an account without recovery questions.
+     * Its registration is read the same way ({@link #authenticRegistration}), and its recovery attempt
+     * ({@link #authenticRecoveryAttempt}).
      */
     private void submitAuthentic(Session s, fastrsc.server.net.Frame f, RsaKeys keys, long arrival) {
         if (f.opcode() != LOGIN && f.opcode() != RELOGIN) {
             if (f.opcode() == FORGOT_PASSWORD) {
                 authenticForgotPassword(s, f.payload());
             } else if (f.opcode() == RECOVERY_ATTEMPT) {
-                authenticRecoveryAttempt(s, f.payload());
+                authenticRecoveryAttempt(s, f.payload(), keys, arrival);
             } else if (f.opcode() == REGISTER_ACCOUNT) {
                 authenticRegistration(s, f, keys, arrival);
             }
@@ -1519,9 +1530,11 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
 
     /**
      * An inauthentic client's FORGOT_PASSWORD (LoginPacketHandler.java:801-856), between ticks: past the packet filter
-     * (else the connection closes), answered as an account without recovery questions is, a 0 and the close
-     * (:836-838, :845), which the client shows as "Sorry, the recovery questions for this user have not been set"
-     * (Client_Base mudclient.java:12661-12669). Password recovery is off, a
+     * (else the connection closes), the account's recovery questions read; for an account with none, or no account, a 0
+     * and the close (:818-822, :844-845), which the client shows as "Sorry, the recovery questions for this user have not
+     * been set" (Client_Base mudclient.java:12661-12669); else a 1, then the five questions, each a byte of its length and
+     * one more and the question with its newline (:846-848), and the close. A store failure is answered as the handler's
+     * catch answers it, a 0 and the close (:851-854). With {@code account_recovery} off password recovery is off, a
      * deliberate deviation (design §2, D-no-recovery): no account is read and no questions are sent.
      */
     private void forgotPassword(Session s, byte[] payload) {
@@ -1529,37 +1542,175 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             s.connection.close();
             return;
         }
-        log.accept("Forgot password attempt from: " + s.connection.hostAddress() + " for " + sanitize(line(payload, new int[] {0}))
-                + ": password recovery is off");
-        reply(s, 0);
+        String user = sanitize(line(payload, new int[] {0}));
+        if (!accountRecovery) {
+            log.accept("Forgot password attempt from: " + s.connection.hostAddress() + " for " + user + ": password recovery is off");
+            reply(s, 0);
+            return;
+        }
+        log.accept("Forgot password attempt from: " + s.connection.hostAddress() + " for " + user);
+        handoff.then(store.recovery(user, false), (questions, e) -> {
+            if (e != null) {
+                log.accept("Exception during inauthentic client forgot password: " + cause(e));
+                reply(s, 0);
+            } else if (questions.isEmpty()) {
+                reply(s, 0);
+            } else {
+                s.connection.write(new byte[] {1});
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                for (String q : questions.get().questions()) {
+                    out.write(q.length() + 1);
+                    out.writeBytes(q.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.write(10);
+                }
+                s.connection.write(out.toByteArray());
+                s.connection.close();
+            }
+        });
     }
 
     /**
-     * {@code RecoveryAttemptRequest.processInternal} (RecoveryAttemptRequest.java:90-174) as it answers an account without
-     * recovery questions. Its IP is the channel's {@code remoteAddress().toString()}, "/host:port", so its password guess
-     * and its login attempt count under a key no login's IP ever is (:91-97); then the 0 and the close (:122-131), which
-     * the client shows as "Sorry, recovery failed. You may try again in 1 hour" (Client_Base mudclient.java:12756-12785).
-     * Password recovery is off, a deliberate deviation (design §2, D-no-recovery): nothing is read, checked, kept or set.
+     * {@code RecoveryAttemptRequest.processInternal} (RecoveryAttemptRequest.java:90-174). Its IP is the channel's
+     * {@code remoteAddress().toString()}, "/host:port", whose login attempt is counted and tested (:91-97). Then, with
+     * {@code account_recovery} on, the account read: one online, or without recovery questions, is answered 0 and closed
+     * (:112-122); else the old password checked against the two before the current one, and the five answers against
+     * theirs, off the game thread (:127-133), the attempt kept (:135), and for four right of six a new password of 4 to 20
+     * characters hashed with the account's legacy salt and a salt drawn on ({@code bcrypt-salt}, the account's hash),
+     * written, and answered 1 (:138-158); anything else is answered 0 (:139-143, :160-167). A store failure is answered
+     * as the catch answers it, a 0 and the close (:169-173).
+     * <ul>
+     *   <li>An attempt for a name with no account is answered as one without questions, where upstream's read of its
+     *       login data throws (:102-103) and the catch answers the same 0: a deliberate deviation (design §2, U151).</li>
+     *   <li>Online is the account's session held by a world that is up, or its player on this world, where upstream asks
+     *       the world list for the slot numbered as the account's database id (:112, World.java:263-265): a
+     *       deliberate deviation (design §2, U153).</li>
+     *   <li>The guess is counted under the connection's host, not "/host:port", and a host past
+     *       {@code max_password_guesses_per_five_minutes} is answered 0 and closed before anything is read, as its
+     *       logins are refused (LoginRequest.java:208-210): a deliberate deviation (design §2, U252).</li>
+     *   <li>The server log holds no password hash, where upstream's success line holds both: a
+     *       deliberate deviation (design §2, U113).</li>
+     * </ul>
+     * The client shows 0 as "Sorry, recovery failed. You may try again in 1 hour" and 1 as "Your pass has been reset"
+     * (Client_Base mudclient.java:12756-12785). With {@code account_recovery} off password recovery is off, a
+     * deliberate deviation (design §2, D-no-recovery): after the IP's counts, nothing is read, checked, kept or set.
      */
     private void recoveryAttempt(GenericRequest.RecoveryAttempt r, Runnable done) {
         Session s = r.session;
-        String ip = "/" + s.connection.hostAddress() + ":" + s.connection.clientPort();
-        filter.addPasswordAttempt(ip);
-        if (filter.shouldAllowLogin(ip, false)) {
-            log.accept("Recovery attempt for " + r.username + " aborted: password recovery is off");
+        String host = s.connection.hostAddress();
+        String ip = "/" + host + ":" + s.connection.clientPort();
+        if (!accountRecovery) {
+            filter.addPasswordAttempt(ip);
+            if (filter.shouldAllowLogin(ip, false)) {
+                log.accept("Recovery attempt for " + r.username + " aborted: password recovery is off");
+            }
+            reply(s, 0);
+            processed(r, done);
+            return;
         }
-        reply(s, 0);
-        processed(r, done);
+        if (!filter.shouldAllowLogin(ip, false)) {
+            reply(s, 0);
+            processed(r, done);
+            return;
+        }
+        if (filter.guessesExceeded(host, filter.isHostAdmin(host))) {
+            log.accept("Recovery attempt for " + r.username + " refused: " + host + " is past its password guesses");
+            reply(s, 0);
+            processed(r, done);
+            return;
+        }
+        filter.addPasswordAttempt(host);
+        long hash = usernameToHash(sanitize(r.username));
+        handoff.then(store.forRecovery(r.username), (read, e) -> {
+            if (e != null) {
+                log.accept("could not read " + r.username + " for a recovery attempt: " + cause(e));
+                reply(s, 0);
+                processed(r, done);
+                return;
+            }
+            boolean held = read.isPresent() && (read.get().online() || online.online(hash) || fence.holds(hash));
+            if (read.isEmpty() || read.get().recovery().isEmpty() || held) {
+                log.accept("Recovery attempt for " + r.username + " aborted due to "
+                        + (held ? "player logged in." : "not having recovery."));
+                reply(s, 0);
+                processed(r, done);
+                return;
+            }
+            String salt = read.get().data().salt();
+            String current = read.get().data().password();
+            CharacterStore.Recovery q = read.get().recovery().get();
+            handoff.then(Hashing.run(() -> {
+                int correct = checkPassword(r.oldPassword, salt, q.previous()) || checkPassword(r.oldPassword, salt, q.earlier()) ? 1 : 0;
+                for (int j = 0; j < 5; j++) {
+                    correct += checkPassword(r.answers[j], salt, q.answers().get(j)) ? 1 : 0;
+                }
+                return correct;
+            }), (correct, e2) -> {
+                if (e2 != null) {
+                    log.accept("could not check " + r.username + "'s recovery answers: " + cause(e2));
+                    reply(s, 0);
+                    processed(r, done);
+                    return;
+                }
+                handoff.then(store.addRecoveryAttempt(r.username, world.wallTime() / 1000, recorded(host)), (v, e3) -> {
+                    if (e3 != null) {
+                        log.accept("could not keep " + r.username + "'s recovery attempt: " + cause(e3));
+                        reply(s, 0);
+                        processed(r, done);
+                    } else if (correct < 4) {
+                        log.accept("Recovery attempt for " + r.username + " is NOT successful with " + correct + " correct guesses.");
+                        reply(s, 0);
+                        processed(r, done);
+                    } else if (r.newPassword.length() < 4 || r.newPassword.length() > 20) {
+                        log.accept("Recover attempt for " + r.username
+                                + " is not successful. Password is either too long or too short");
+                        reply(s, 0);
+                        processed(r, done);
+                    } else {
+                        recover(r, hash, host, current, salt, correct, done);
+                    }
+                });
+            });
+        });
+    }
+
+    /** A recovery's new password hashed and written (RecoveryAttemptRequest.java:145-158), its row with no hash (U113). */
+    private void recover(GenericRequest.RecoveryAttempt r, long hash, String host, String current, String legacy, int correct,
+            Runnable done) {
+        Session s = r.session;
+        String bcryptSalt = BCrypt.gensalt(BCRYPT_WORK_FACTOR, world.streams.stream(Purpose.BCRYPT_SALT, hash));
+        handoff.then(Hashing.run(() -> hashPassword(r.newPassword, legacy, bcryptSalt)), (hashed, e) -> {
+            if (e != null) {
+                log.accept("could not hash " + r.username + "'s recovered password: " + cause(e));
+                reply(s, 0);
+                processed(r, done);
+                return;
+            }
+            handoff.then(store.changePassword(r.username, hashed), (v, e2) -> {
+                if (e2 != null) {
+                    log.accept("could not recover " + r.username + "'s password: " + cause(e2));
+                    reply(s, 0);
+                } else {
+                    VerifiedPasswords.PROCESS.forget(current);
+                    securityChange(r.username, host, CharacterStore.SecurityChange.PASSWORD, "(@Recovery) Password changed");
+                    log.accept("Recovery attempt for " + r.username + " is successful with " + correct + " correct guesses");
+                    reply(s, 1);
+                }
+                processed(r, done);
+            });
+        });
     }
 
     /**
      * An authentic client's FORGOT_PASSWORD (LoginPacketHandler.java:749-800), the branch every connection not marked
      * custom takes (:83-91): the name's hash read (a packet too short for it throws, and the connection's exception
-     * handler closes it unanswered, RSCConnectionHandler.java:154-173), a short 0 (:776), the IP's login counted (:778),
-     * then the unsuccessful 0 (ForgotPasswordResponse.java:4) and the close (:797-799), as for an account without
-     * questions. The 177 client reads the short, then shows the 0 as "Sorry, the recovery questions for this user have
-     * not been set" (mudclient177-deob mudclient.java:2510-2519). Password recovery is off, a
-     * deliberate deviation (design §2, D-no-recovery).
+     * handler closes it unanswered, RSCConnectionHandler.java:154-173), a short 0 (:776), the IP's login counted (:778);
+     * then, with the login rate allowing it and recovery questions kept for the account, the successful 1
+     * (ForgotPasswordResponse.java:3), the five questions each a byte of its length and its bytes, and the close
+     * (:779-796); else the unsuccessful 0 (ForgotPasswordResponse.java:4) and the close (:797-799), a store failure as
+     * well (:758-772). The account is read only once the rate allows, where upstream reads it first: the answer is the
+     * same. The 177 client reads the short, then shows the 0 as "Sorry, the recovery questions for this user have not been
+     * set" (mudclient177-deob mudclient.java:2510-2519). With {@code account_recovery} off password recovery is off, a
+     * deliberate deviation (design §2, D-no-recovery): every one is answered 0.
      */
     private void authenticForgotPassword(Session s, byte[] payload) {
         if (payload.length < 8) {
@@ -1567,24 +1718,74 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             return;
         }
         String ip = s.connection.hostAddress();
-        log.accept("Forgot password attempt from: " + ip + ": password recovery is off");
+        if (!accountRecovery) {
+            log.accept("Forgot password attempt from: " + ip + ": password recovery is off");
+            s.connection.write(new byte[] {0, 0});
+            filter.shouldAllowLogin(ip, true);
+            reply(s, 0);
+            return;
+        }
+        log.accept("Forgot password attempt from: " + ip);
+        String username = sanitize(hashToUsername(java.nio.ByteBuffer.wrap(payload).getLong()));
         s.connection.write(new byte[] {0, 0});
-        filter.shouldAllowLogin(ip, true);
-        reply(s, 0);
+        if (!filter.shouldAllowLogin(ip, true)) {
+            reply(s, 0);
+            return;
+        }
+        handoff.then(store.recovery(username, false), (questions, e) -> {
+            if (e != null || questions.isEmpty()) {
+                if (e != null) {
+                    log.accept("error - trying to recover " + username + ": " + cause(e));
+                }
+                reply(s, 0);
+                return;
+            }
+            s.connection.write(new byte[] {1});
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (String q : questions.get().questions()) {
+                out.write(q.length());
+                out.writeBytes(q.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            s.connection.write(out.toByteArray());
+            s.connection.close();
+        });
     }
 
     /**
      * An authentic client's RECOVERY_ATTEMPT (LoginPacketHandler.java:863-951): the name's hash, the random.dat int, six
      * password blocks and five answers, each a length byte and that many RSA blocks of seven characters, each block a
      * length byte and its bytes; a read past the packet's end throws, and the connection closes unanswered
-     * (RSCConnectionHandler.java:154-173). Then the 0 written after the read (:941), the IP's login counted (:943), and
-     * the unsuccessful 0 (RecoverResponse.java:4) with the close, which upstream sends at once for a block that fails
-     * (:946-947) and from the login executor for an account without recovery questions (RecoveryAttemptRequest.java:
-     * 122-131). The 177 client reads the first byte, then shows the 0 as "Sorry, recovery failed. You may try again in 1
-     * hour" (mudclient177-deob mudclient.java:2594-2623). Password recovery is off, a
-     * deliberate deviation (design §2, D-no-recovery): no block is decrypted.
+     * (RSCConnectionHandler.java:154-173). Then the 0 written after the read (:940) and the IP's login counted (:942).
+     * With {@code account_recovery} on, the blocks are decrypted off the game thread as a login's are
+     * ({@link AuthenticRecovery}), and the attempt queued as a custom client's ({@link #recoveryAttempt}) unless the
+     * login rate refuses it or a block failed, which is answered with the unsuccessful 0 (RecoverResponse.java:4) and the
+     * close (:946-947). The 177 client reads the first byte, then shows the 0 as "Sorry, recovery failed. You may try again
+     * in 1 hour" (mudclient177-deob mudclient.java:2594-2623). With {@code account_recovery} off password recovery is off,
+     * a deliberate deviation (design §2, D-no-recovery): no block is decrypted, and every one is answered as a failed
+     * attempt, the 0 then 0.
      */
-    private void authenticRecoveryAttempt(Session s, byte[] payload) {
+    private void authenticRecoveryAttempt(Session s, byte[] payload, RsaKeys keys, long arrival) {
+        String ip = s.connection.hostAddress();
+        if (accountRecovery) {
+            int sessionId = s.sessionId;
+            handoff.then(handoff.compute(() -> AuthenticRecovery.read(payload, keys::decrypt, sessionId)), (read, e) -> {
+                if (e != null || read == null) {
+                    log.accept("could not read a recovery attempt from " + ip + ": "
+                            + (e != null ? cause(e) : "an answer longer than a client sends") + ": closing the connection");
+                    s.connection.close();
+                    return;
+                }
+                log.accept("Recovery attempt from: " + ip);
+                s.connection.write(new byte[] {0});
+                if (filter.shouldAllowLogin(ip, true) && !read.errored()) {
+                    generic.add(new GenericRequest.RecoveryAttempt(s, read.username(), read.oldPassword(), read.newPassword(),
+                            read.answers(), arrival));
+                } else {
+                    reply(s, 0);
+                }
+            });
+            return;
+        }
         int at = 12;
         for (int i = 0; i < 6 && at >= 0; i++) {
             at = block(payload, at);
@@ -1603,7 +1804,6 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             s.connection.close();
             return;
         }
-        String ip = s.connection.hostAddress();
         log.accept("Recovery attempt from: " + ip + ": password recovery is off");
         s.connection.write(new byte[] {0});
         filter.shouldAllowLogin(ip, true);
@@ -1619,6 +1819,11 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         return end <= b.length ? end : -1;
     }
 
+    /** The days between wall time now and {@code dateSet} seconds (reference DataConversions.getDaysSinceTime). */
+    private long daysSince(long dateSet) {
+        return (world.wallTime() / 1000 - dateSet) / 86400;
+    }
+
     /**
      * A security-settings packet whose store call failed: upstream's query throws its {@code GameDatabaseException} out of
      * the handler (SecuritySettingsHandler.java:50, :55, :66, :76, :136, :147, :165), the packet fails
@@ -1630,56 +1835,147 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
-     * CANCEL_RECOVERY_REQUEST (SecuritySettingsHandler.java:43-60) as for an account with no pending change of its recovery
-     * questions: logged, nothing sent. No questions are kept, so none is ever pending: a
+     * CANCEL_RECOVERY_REQUEST (SecuritySettingsHandler.java:43-60): a pending change of the recovery questions younger than
+     * fourteen days removed, its security change row written, "You no longer have pending recovery question changes.";
+     * else logged and nothing sent. With {@code account_recovery} off no questions are kept, so none is ever pending: a
      * deliberate deviation (design §2, D-security-details-unkept).
      */
     @Override
     public void cancelRecoveryChange(Player p) {
         log.accept("Cancel recovery request from: " + p.loginIp);
-        log.accept(p.loginIp + " - Cancel recovery failed: Recovery questions not set or they are not recent");
+        if (!accountRecovery) {
+            log.accept(p.loginIp + " - Cancel recovery failed: Recovery questions not set or they are not recent");
+            return;
+        }
+        handoff.then(store.recovery(p.username, true), (pending, e) -> {
+            if (e != null) {
+                log.accept("could not read " + p.username + "'s recovery questions: " + cause(e));
+                packetFailed(p);
+            } else if (pending.isEmpty() || daysSince(pending.get().dateSet()) >= 14) {
+                log.accept(p.loginIp + " - Cancel recovery failed: Recovery questions not set or they are not recent");
+            } else {
+                handoff.then(store.cancelRecoveryChange(p.username), (v, e2) -> {
+                    if (e2 != null) {
+                        log.accept("could not cancel " + p.username + "'s recovery change: " + cause(e2));
+                        packetFailed(p);
+                        return;
+                    }
+                    // SecuritySettingsHandler.java:56.
+                    securityChange(p, CharacterStore.SecurityChange.RECOVERY, "Player canceled pending request");
+                    message(p, "You no longer have pending recovery question changes.");
+                    log.accept(p.loginIp + " - Cancel recovery request successful");
+                });
+            }
+        });
     }
 
     /**
-     * CHANGE_RECOVERY_REQUEST's test (SecuritySettingsHandler.java:66-72) as for an account with no pending change: the
-     * screen. No questions are kept, so none is ever pending: a deliberate deviation (design §2, D-security-details-unkept).
+     * CHANGE_RECOVERY_REQUEST's test (SecuritySettingsHandler.java:66-72): with no pending change, or one fourteen days
+     * old, the screen; else "You have pending recovery questions to get applied". With {@code account_recovery} off no
+     * questions are kept, so none is ever pending: a deliberate deviation (design §2, D-security-details-unkept).
      */
     @Override
     public void recoveryScreen(Player p, Runnable screen) {
-        screen.run();
+        if (!accountRecovery) {
+            screen.run();
+            return;
+        }
+        handoff.then(store.recovery(p.username, true), (pending, e) -> {
+            if (e != null) {
+                log.accept("could not read " + p.username + "'s recovery questions: " + cause(e));
+                packetFailed(p);
+            } else if (pending.isEmpty() || daysSince(pending.get().dateSet()) >= 14) {
+                screen.run();
+            } else {
+                message(p, "You have pending recovery questions to get applied");
+            }
+        });
     }
 
     /**
-     * CHANGE_DETAILS_REQUEST's test (SecuritySettingsHandler.java:75-84) as for an account that never set its contact
-     * details: the screen. None are kept: a deliberate deviation (design §2, D-security-details-unkept).
+     * CHANGE_DETAILS_REQUEST's test (SecuritySettingsHandler.java:75-84): with no contact details, or details a day old,
+     * the screen; else "You have modified your details within 24 hours". With {@code account_recovery} off none are kept:
+     * a deliberate deviation (design §2, D-security-details-unkept).
      */
     @Override
     public void detailsScreen(Player p, Runnable screen) {
-        screen.run();
+        if (!accountRecovery) {
+            screen.run();
+            return;
+        }
+        handoff.then(store.contactDetails(p.username), (details, e) -> {
+            if (e != null) {
+                log.accept("could not read " + p.username + "'s contact details: " + cause(e));
+                packetFailed(p);
+            } else if (details.isEmpty() || daysSince(details.get().dateModified()) >= 1) {
+                screen.run();
+            } else {
+                message(p, "You have modified your details within 24 hours");
+            }
+        });
     }
 
     /**
-     * SET_DETAILS (SecuritySettingsHandler.java:111-172) as for an account that never set its contact details: the email
-     * cut to 255 and, unless blank, checked; then each field as the insert would cut it, and "Your contact details were
-     * successfully set!". A field that is null fails the packet as upstream's {@code maxLenString} throwing on it does
-     * (DataConversions.java:198-205, PayloadProcessorManager.java:166-168). Nothing is kept, so a second set is answered
-     * as the first, where upstream's says "updated": a deliberate deviation (design §2, D-security-details-unkept).
+     * SET_DETAILS (SecuritySettingsHandler.java:111-172): the email cut to 255 and, unless blank, checked; then the row
+     * inserted (each field trimmed and cut, the email trimmed, wall seconds and the player's IP), "Your contact details were
+     * successfully set!", or, where one stands, each field shorter than two characters taken from it
+     * (DataConversions.updateIfEmpty) and the row updated, "Your contact details were successfully updated!"; then its
+     * security change row. A store failure fails the packet as upstream's exception does ({@link #packetFailed}); so does a
+     * field that is null, which {@code maxLenString} or {@code email.trim()} throws on (DataConversions.java:198-205,
+     * SecuritySettingsHandler.java:151-161). With {@code account_recovery} off nothing is kept, so a second set is
+     * answered as the first, where upstream's says "updated": a deliberate deviation (design §2, D-security-details-unkept).
      */
     @Override
     public void setDetails(Player p, String[] details) {
+        String fullName = details[0];
+        String zipCode = details[1];
+        String country = details[2];
         String email = maxLen(details[3], 255, false);
         if (!email.trim().isEmpty() && !email.trim().matches(EMAIL)) {
             message(p, "Could not set details, invalid email!");
             log.accept(p.loginIp + " - Set contact details failed: invalid email supplied.");
             return;
         }
-        if (details[0] == null || details[1] == null || details[2] == null) {
-            log.accept("could not set " + p.username + "'s contact details: a field is null");
-            packetFailed(p);
+        if (!accountRecovery) {
+            if (fullName == null || zipCode == null || country == null) {
+                log.accept("could not set " + p.username + "'s contact details: a field is null");
+                packetFailed(p);
+                return;
+            }
+            message(p, "Your contact details were successfully set!");
+            log.accept(p.loginIp + " - Contact details change successful");
             return;
         }
-        message(p, "Your contact details were successfully set!");
-        log.accept(p.loginIp + " - Contact details change successful");
+        handoff.then(store.contactDetails(p.username), (stored, e) -> {
+            if (e != null) {
+                log.accept("could not read " + p.username + "'s contact details: " + cause(e));
+                packetFailed(p);
+                return;
+            }
+            boolean insert = stored.isEmpty();
+            String name = insert ? fullName : updateIfEmpty(fullName, stored.get().fullName());
+            String zip = insert ? zipCode : updateIfEmpty(zipCode, stored.get().zipCode());
+            String land = insert ? country : updateIfEmpty(country, stored.get().country());
+            String mail = insert ? email : updateIfEmpty(email, stored.get().email());
+            if (name == null || zip == null || land == null || mail == null) {
+                log.accept("could not set " + p.username + "'s contact details: a kept field is null");
+                packetFailed(p);
+                return;
+            }
+            CharacterStore.ContactDetails made = new CharacterStore.ContactDetails(maxLen(name, 100, true), maxLen(zip, 10, true),
+                    maxLen(land, 100, true), mail.trim(), world.wallTime() / 1000, recorded(p.loginIp));
+            handoff.then(store.putContactDetails(p.username, made, insert), (v, e2) -> {
+                if (e2 != null) {
+                    log.accept("could not keep " + p.username + "'s contact details: " + cause(e2));
+                    packetFailed(p);
+                    return;
+                }
+                message(p, insert ? "Your contact details were successfully set!" : "Your contact details were successfully updated!");
+                // SecuritySettingsHandler.java:169, whose message is empty.
+                securityChange(p, CharacterStore.SecurityChange.CONTACT, "");
+                log.accept(p.loginIp + " - Contact details change successful");
+            });
+        });
     }
 
     /** {@code DataConversions.isValidEmailAddress}'s stricter filter (DataConversions.java:173-181). */
@@ -1691,19 +1987,44 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         return res.length() > len ? res.substring(0, len) : res;
     }
 
+    /** {@code DataConversions.updateIfEmpty} (DataConversions.java:183-185). */
+    private static String updateIfEmpty(String checked, String other) {
+        return checked == null || checked.length() < 2 ? other : checked;
+    }
+
     private static void message(Player p, String text) {
         p.send(new fastrsc.server.protocol.Outbound.ServerMessage(0, 0, text));
+    }
+
+    /** {@link #securityChange(String, String, String, String)} of the player's, from its IP. */
+    private void securityChange(Player p, String event, String message) {
+        securityChange(p.username, p.loginIp, event, message);
+    }
+
+    /**
+     * A {@code SecurityChangeLog} (SecurityChangeLog.java:27-35): the account's row from {@code host} at wall seconds now.
+     * Upstream queues it for its logger thread, apart from the change it records (MySqlGameLogger.java:93-120); so a row
+     * the store fails to keep is logged, and the change stands.
+     */
+    private void securityChange(String username, String host, String event, String message) {
+        CharacterStore.SecurityChange row = new CharacterStore.SecurityChange(event, world.wallTime() / 1000, recorded(host), message);
+        handoff.then(store.addSecurityChange(username, row), (v, e) -> {
+            if (e != null) {
+                log.accept("could not keep " + username + "'s security change (" + event + "): " + cause(e));
+            }
+        });
     }
 
     /**
      * {@code PasswordChangeRequest.processInternal} (PasswordChangeRequest.java:69-113): the current password as stored now
      * checked first (a client from 93 on), then the new one's length (4 to 20); then the new one hashed with a salt drawn
      * on ({@code bcrypt-salt}, the player's hash; reference LoginExecutorProcess.java:37-42) off the game thread live,
-     * and written. A failure in the store sends nothing, as upstream's catch logs it. Both the check and the hash take the
-     * account's legacy salt (PasswordChangeRequest.java:75, :92). The two passwords before, which upstream keeps on the
-     * recovery questions' row (:95-103), are not kept, as no questions are (D-security-details-unkept); and no security
-     * change row is written, where upstream's holds both hashes, "From: <old hash>, To: <new hash>" (:105-106), a
-     * deliberate deviation (design §2, U113).
+     * and written, the old one kept as the previous of the recovery questions, the previous as the earlier (:95-103), and
+     * its security change row written. A failure in the store sends nothing, as upstream's catch logs it. Both the check
+     * and the hash take the account's legacy salt (PasswordChangeRequest.java:75, :92). The row holds no hash, where
+     * upstream's holds both, "From: <old hash>, To: <new hash>" (:105-106): a deliberate deviation (design §2, U113).
+     * With {@code account_recovery} off no questions are kept, so neither are the passwords before, and no row is
+     * written: a deliberate deviation (design §2, D-security-details-unkept).
      */
     private void changePassword(GenericRequest.PasswordChange r, Runnable done) {
         Player p = r.player;
@@ -1736,11 +2057,14 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                             processed(r, done);
                             return;
                         }
-                        handoff.then(store.changePassword(p.username, hash), (v, e4) -> {
+                        handoff.then(store.changePassword(p.username, hash, accountRecovery ? current : null), (v, e4) -> {
                             if (e4 != null) {
                                 log.accept("could not change " + p.username + "'s password: " + cause(e4));
                             } else {
                                 VerifiedPasswords.PROCESS.forget(current);
+                                if (accountRecovery) {
+                                    securityChange(p, CharacterStore.SecurityChange.PASSWORD, "Password changed");
+                                }
                                 message(p, "Your password was successfully changed!");
                                 log.accept(p.loginIp + " - Password change successful");
                             }
@@ -1753,35 +2077,122 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
-     * {@code RecoveryChangeRequest.processInternal} (RecoveryChangeRequest.java:69-158) as for an account that has never
-     * set its recovery questions: every field filled ("Could not set recovery questions, one or more fields empty"), then
-     * "Recovery questions set successfully!". The five salts its answers would be hashed with are drawn in order on
-     * ({@code bcrypt-salt}, the player's hash), as a set that kept them draws them, so the stream moves as the recorded
-     * server's. Nothing is kept, so a second set is answered as the first, where upstream's submits a change of them or
-     * refuses one while a change is pending: a deliberate deviation (design §2, D-security-details-unkept).
+     * {@code RecoveryChangeRequest.processInternal} (RecoveryChangeRequest.java:69-158): with questions already set, a
+     * change only once no pending one younger than fourteen days stands ("You have pending recovery questions to get
+     * applied"); every field filled ("Could not set recovery questions, one or more fields empty"); each question cut to
+     * 50, each answer hashed as a password with the account's legacy salt, the five salts drawn in order on
+     * ({@code bcrypt-salt}, the player's hash), then the questions inserted, "Recovery questions set successfully!", or
+     * the change, "Your request to change recovery has been submitted", and the security change row. Upstream's insert of
+     * a change where an old one stands fails on its primary key, and its catch sends nothing: so here. Nothing ever applies
+     * a pending change, as upstream.
+     * <p>
+     * With {@code account_recovery} off it is answered as for an account that has never set its questions: every field
+     * filled, then "Recovery questions set successfully!", the five salts drawn as a set that kept them draws them, so the
+     * stream moves as the recorded server's. Nothing is kept, so a second set is answered as the first, where upstream's
+     * submits a change of them or refuses one while a change is pending: a
+     * deliberate deviation (design §2, D-security-details-unkept).
      */
     private void changeRecovery(GenericRequest.RecoveryChange r, Runnable done) {
         Player p = r.player;
         log.accept("Recovery questions change from: " + p.loginIp);
-        boolean containsAllInfo = true;
+        boolean all = true;
         for (String[] fields : List.of(r.questions, r.answers)) {
             for (String f : fields) {
                 if (f == null || f.trim().isEmpty()) {
-                    containsAllInfo = false;
+                    all = false;
                 }
             }
         }
+        boolean containsAllInfo = all;
+        if (!accountRecovery) {
+            if (!containsAllInfo) {
+                message(p, "Could not set recovery questions, one or more fields empty");
+                log.accept(p.loginIp + " - Set recovery questions failed: One or more fields are empty.");
+                processed(r, done);
+                return;
+            }
+            for (int i = 0; i < 5; i++) {
+                var _ = BCrypt.gensalt(BCRYPT_WORK_FACTOR, world.streams.stream(Purpose.BCRYPT_SALT, p.usernameHash));
+            }
+            message(p, "Recovery questions set successfully!");
+            processed(r, done);
+            return;
+        }
+        handoff.then(store.recovery(p.username, false), (set, e) -> {
+            if (e != null) {
+                log.accept("could not read " + p.username + "'s recovery questions: " + cause(e));
+                processed(r, done);
+            } else if (set.isEmpty()) {
+                changeRecovery(r, false, containsAllInfo, done);
+            } else {
+                handoff.then(store.recovery(p.username, true), (pending, e2) -> {
+                    if (e2 != null) {
+                        log.accept("could not read " + p.username + "'s recovery questions: " + cause(e2));
+                        processed(r, done);
+                    } else if (pending.isEmpty() || daysSince(pending.get().dateSet()) >= 14) {
+                        changeRecovery(r, true, containsAllInfo, done);
+                    } else {
+                        message(p, "You have pending recovery questions to get applied");
+                        log.accept(p.loginIp + " - Set recovery questions failed: There is a pending request to be applied.");
+                        processed(r, done);
+                    }
+                });
+            }
+        });
+    }
+
+    private void changeRecovery(GenericRequest.RecoveryChange r, boolean recoverySet, boolean containsAllInfo, Runnable done) {
+        Player p = r.player;
         if (!containsAllInfo) {
             message(p, "Could not set recovery questions, one or more fields empty");
             log.accept(p.loginIp + " - Set recovery questions failed: One or more fields are empty.");
             processed(r, done);
             return;
         }
+        // The account's legacy salt, read as each answer is hashed with it (RecoveryChangeRequest.java:115-119).
+        handoff.then(store.loginData(p.username), (data, e0) -> {
+            if (e0 != null || data.isEmpty()) {
+                log.accept("could not read " + p.username + "'s password: " + (e0 == null ? "no account" : cause(e0)));
+                processed(r, done);
+                return;
+            }
+            hashRecovery(r, recoverySet, data.get().salt(), done);
+        });
+    }
+
+    private void hashRecovery(GenericRequest.RecoveryChange r, boolean recoverySet, String legacy, Runnable done) {
+        Player p = r.player;
+        List<String> questions = new ArrayList<>();
+        List<String> salts = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
-            var _ = BCrypt.gensalt(BCRYPT_WORK_FACTOR, world.streams.stream(Purpose.BCRYPT_SALT, p.usernameHash));
+            questions.add(maxLen(r.questions[i], 50, true));
+            salts.add(BCrypt.gensalt(BCRYPT_WORK_FACTOR, world.streams.stream(Purpose.BCRYPT_SALT, p.usernameHash)));
         }
-        message(p, "Recovery questions set successfully!");
-        processed(r, done);
+        handoff.then(Hashing.run(() -> {
+            List<String> hashed = new ArrayList<>();
+            for (int i = 0; i < 5; i++) {
+                hashed.add(hashPassword(r.answers[i], legacy, salts.get(i)));
+            }
+            return hashed;
+        }), (answers, e) -> {
+            if (e != null) {
+                log.accept("could not hash " + p.username + "'s recovery answers: " + cause(e));
+                processed(r, done);
+                return;
+            }
+            CharacterStore.Recovery made = new CharacterStore.Recovery(questions, answers, world.wallTime() / 1000, recorded(p.loginIp),
+                    null, null);
+            handoff.then(store.addRecovery(p.username, made, recoverySet), (v, e2) -> {
+                if (e2 != null) {
+                    log.accept("could not keep " + p.username + "'s recovery questions: " + cause(e2));
+                } else {
+                    // RecoveryChangeRequest.java:147-148: the name in the braces, no question or answer.
+                    securityChange(p, CharacterStore.SecurityChange.RECOVERY, "Added questions/answers {" + p.username + "}");
+                    message(p, recoverySet ? "Your request to change recovery has been submitted" : "Recovery questions set successfully!");
+                }
+                processed(r, done);
+            });
+        });
     }
 
     /**
@@ -2993,7 +3404,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         p.accountRank = row.groupId();
         p.accountFlags = row.userFlags();
         p.accountVersion = row.accountVersion();
-        // PlayerService.loadPlayerLastRecoveryChangeRequest (PlayerService.java:388-395).
+        // PlayerService.loadPlayerLastRecoveryChangeRequest (PlayerService.java:388-395); none kept with account_recovery off.
+        p.lastRecoveryChangeRequest = accountRecovery ? row.recoveryChangeSet() : 0;
         // PlayerService.loadPlayerLastSpellCast: the stored timer, else the load's own time (reference PlayerService.java:376-382).
         p.lastSpellCast = p.cache.get("last_spell_cast") instanceof Long l ? l : world.wallTime();
         p.resetWornItems();

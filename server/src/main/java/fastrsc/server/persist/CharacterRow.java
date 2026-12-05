@@ -20,6 +20,8 @@ import java.util.Map;
  * @param accountBanned the account's ban as the row read it, on the deployment's clock (0 none, -1 for good, else its
  *     end); no save writes it
  * @param userFlags the user's mutes and map opt-out as the row read them; no save writes them
+ * @param recoveryChangeSet the wall second the account's pending change of its recovery questions was asked at, as the
+ *     row read it, 0 for none ({@code loadPlayerLastRecoveryChangeRequest}, PlayerService.java:388-395); no save writes it
  */
 public record CharacterRow(
         long id,
@@ -53,7 +55,19 @@ public record CharacterRow(
         long[] expCaps,
         long accountVersion,
         long accountBanned,
-        CharacterStore.UserFlags userFlags) {
+        CharacterStore.UserFlags userFlags,
+        long recoveryChangeSet) {
+
+    /** A row of an account whose pending recovery change is not known: none. */
+    public CharacterRow(long id, String username, String password, int groupId, int x, int y, long createdAt, long lastLogin,
+            String lastIp, int fatigue, int combatStyle, int questPoints, int[] level, int[] maxLevel, long[] xp, List<Slot> inventory,
+            List<Slot> equipment, List<Slot> bank, Map<String, Object> cache, Map<Integer, Integer> quests, Map<Integer, Integer> kills,
+            Appearance appearance, Counts counts, Settings settings, IronMan ironMan, List<Friend> friends, List<Ignore> ignores,
+            List<Preset> presets, long[] expCaps, long accountVersion, long accountBanned, CharacterStore.UserFlags userFlags) {
+        this(id, username, password, groupId, x, y, createdAt, lastLogin, lastIp, fatigue, combatStyle, questPoints, level, maxLevel, xp,
+                inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan, friends, ignores, presets, expCaps,
+                accountVersion, accountBanned, userFlags, 0);
+    }
 
     /** A row of a user whose flags are not known: none. */
     public CharacterRow(long id, String username, String password, int groupId, int x, int y, long createdAt, long lastLogin,

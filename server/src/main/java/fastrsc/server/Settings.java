@@ -84,6 +84,10 @@ import java.util.Optional;
  * @param passwordChanges {@code password_changes}: whether a player may change its game password in game; false for a
  *     deployment whose players never log in by it. A player on a fastrsc link changes none whatever this is
  *     (D-password-changes). True, upstream's, unless set
+ * @param accountRecovery {@code account_recovery}: whether accounts keep recovery questions and contact details and a
+ *     forgotten password is recovered by them, as upstream; false for a deployment that recovers accounts some other
+ *     way, which keeps none of them and recovers no password (D-security-details-unkept, D-no-recovery). True,
+ *     upstream's, unless set
  */
 public record Settings(boolean testCapability, boolean lockstep, Optional<Long> bootSeed, Optional<Long> clockOrigin, int durationTick,
         boolean autoCreate, int autoCreateGroup, int autoCreateX, int autoCreateY, Optional<Store> store, NotBuilt.Mode notBuilt,
@@ -94,7 +98,7 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
         int securityChangeSeconds, fastrsc.server.net.ClientAddresses clientAddresses, String wsServerPath,
         java.util.List<String> wsOrigins, int auctionMaxListings, int auctionMaxListingsPerItem, int loginReadsPerSecond,
         fastrsc.server.net.BotSettings botTransport, Optional<java.net.InetAddress> bindAddress, boolean passwordLogins,
-        boolean passwordChanges) {
+        boolean passwordChanges, boolean accountRecovery) {
 
     /**
      * Where a live world keeps its crash reports ({@link fastrsc.server.ops.CrashReports}).
@@ -232,7 +236,8 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
                 strictBool(raw, "uncapped_experience"), crash(raw), inbound(raw), securityChangeSeconds,
                 fastrsc.server.net.ClientAddresses.read(raw), wsServerPath(raw), wsOrigins(raw), auctionMaxListings,
                 auctionMaxListingsPerItem, loginReadsPerSecond, fastrsc.server.net.BotSettings.read(raw), bindAddress(raw),
-                strictBool(raw, "password_logins", true), strictBool(raw, "password_changes", true));
+                strictBool(raw, "password_logins", true), strictBool(raw, "password_changes", true),
+                strictBool(raw, "account_recovery", true));
     }
 
     private static Optional<java.net.InetAddress> bindAddress(ConfSettings raw) {

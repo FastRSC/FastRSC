@@ -18,8 +18,9 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 
 /**
- * The security-settings packets answered on the game thread with no store call (the contact details and recovery
- * questions are not kept, a deliberate deviation (design §2, D-security-details-unkept)): each screen opens, a cancel
+ * The security-settings packets answered on the game thread with no store call under {@code account_recovery} off (the
+ * contact details and recovery questions are not kept, a deliberate deviation (design §2, D-security-details-unkept)):
+ * each screen opens, a cancel
  * sends nothing, and a contact detail of null fails the packet as upstream's {@code maxLenString} throwing on it does
  * (DataConversions.java:198-205): the player is asked to leave once any fight ends, "Malformed packet!"
  * (PayloadProcessorManager.java:166-168, Player.java:2515-2525). Needs {@code -Dfastrsc.dataRoot}.
@@ -112,6 +113,7 @@ class SecurityStoreFailureTest {
                     }
                 });
         logins.log = line -> {};
+        logins.accountRecovery = false;
         Player p = TestWorld.player(world, "security", 1, 120, 648);
         p.loginIp = "10.0.0.1";
         packet.handle(logins, p);

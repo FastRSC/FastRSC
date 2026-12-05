@@ -173,6 +173,8 @@ class HomePageBrowserTest {
                 + " return document.documentElement.scrollHeight <= innerHeight && f.bottom <= innerHeight + 1"
                 + " && document.querySelector('.ch-table').getBoundingClientRect().bottom <= f.top; })()").asBoolean(),
                 "the page one screen high, the footer on it");
+        assertEquals(IN_CARD, browser.eval(scroller(".ch-thead", ".ch-rows")).asString(),
+                "the rows scroll in the card, their gutter kept, the head as wide");
         browser.screenshot(SHOTS.resolve("characters.png"));
         assertTrue(browser.eval("document.querySelector('.ch-allow') == null").asBoolean(), "no count of accounts beside Create");
         // The user's creation bucket empty, its next account due in 9 minutes: Create is off and the line under it says when.
@@ -221,6 +223,9 @@ class HomePageBrowserTest {
         browser.waitFor("location.search === '?skill=fishing' && document.querySelectorAll('.hs-row').length === 1");
         assertFalse(browser.eval("window.__emptied").asBoolean(), "the rows never emptied between the tables");
         assertFalse(browser.eval("window.__moved").asBoolean(), "the table's box never changed");
+        assertTrue(browser.eval("document.documentElement.scrollHeight <= innerHeight").asBoolean(), "the hiscores one screen high");
+        assertEquals(IN_CARD, browser.eval(scroller(".hs-thead", ".hs-rows")).asString(),
+                "the rows scroll in the card, their gutter kept, the head as wide");
         browser.screenshot(SHOTS.resolve("hiscores.png"));
 
         browser.eval("document.querySelector('a.hm-user').click()");
@@ -248,6 +253,13 @@ class HomePageBrowserTest {
             assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), path + ": no sideways scroll");
         }
         browser.screenshot(SHOTS.resolve("account-phone.png"));
+        // On a touch screen the page scrolls, never a table inside it.
+        for (String[] table : new String[][] {{"/characters", ".ch-page .ch-rows"}, {"/hiscores", ".hs-rows"}}) {
+            browser.navigate(site + table[0]);
+            browser.waitFor("document.querySelector('" + table[1] + " :not([aria-hidden])') != null");
+            assertEquals("visible", browser.eval("getComputedStyle(document.querySelector('" + table[1] + "')).overflowY")
+                    .asString(), table[0] + ": the rows in the page, no scroller of their own");
+        }
     }
 
     @Test
@@ -402,6 +414,15 @@ class HomePageBrowserTest {
         assertEquals("700 500", browser.eval("document.documentElement.scrollHeight + ' ' + document.documentElement.scrollWidth")
                 .asString(), "the narrow page never scrolls");
     }
+
+    /** A table's rows as they scroll inside its card: overflow, their gutter, the head's, and whether the head is as wide. */
+    private static String scroller(String head, String rows) {
+        return "(() => { const h = document.querySelector('" + head + "'), r = document.querySelector('" + rows + "');"
+                + " const s = getComputedStyle(r); return [s.overflowY, s.scrollbarGutter, getComputedStyle(h).scrollbarGutter,"
+                + " h.clientWidth === r.clientWidth].join(' '); })()";
+    }
+
+    private static final String IN_CARD = "auto stable stable true";
 
     /** The client page's top bar: what it shows side by side, none over another, the last inside the screen. */
     private static final String BAR_FITS = "(() => { const els = [...document.querySelector('.cl-top').children]"

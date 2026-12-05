@@ -164,7 +164,8 @@ class DeployExamplesTest {
             Map.entry("respawn_population", "1000"), Map.entry("item_respawn_percent", "100"),
             Map.entry("uncapped_experience", "true"), Map.entry("auction_max_listings_per_item", "5"),
             Map.entry("public_clients_only", "true"), Map.entry("fastrsc_websocket", "true"),
-            Map.entry("upstream_websocket", "false"), Map.entry("password_changes", "false"), Map.entry("password_logins", "true"));
+            Map.entry("upstream_websocket", "false"), Map.entry("password_changes", "false"), Map.entry("password_logins", "true"),
+            Map.entry("account_recovery", "false"));
 
     /**
      * Each realm's conf reads, with {@code connections.conf} before it, as upstream's conf of the realm reads (a copy at

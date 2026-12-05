@@ -254,14 +254,25 @@ public final class WorldEntry {
     }
 
     /**
-     * {@code sendLoginBox} (ActionSender.java:1111-1123): the days since the last login on wall time, and since a pending
-     * recovery change -1, as {@code daysSinceRecoveryChange} gives for an account with none (ActionSender.java:1115-1117,
-     * Player.java:1261-1264). No recovery questions are kept, so none is ever pending: a
-     * deliberate deviation (design §2, D-security-details-unkept).
+     * {@code sendLoginBox} (ActionSender.java:1111-1123): the days since the last login and since a pending recovery
+     * change, on wall time. With {@code account_recovery} off no change is kept, so the load gives none (0) and every
+     * login is sent -1, a deliberate deviation (design §2, D-security-details-unkept).
      */
     private Outbound.WelcomeInfo welcomeInfo(Player p) {
         long now = world.wallTime();
-        return new Outbound.WelcomeInfo(p.lastIp, (int) ((now / 1000 - p.lastLogin) / 86400), -1);
+        return new Outbound.WelcomeInfo(p.lastIp, (int) ((now / 1000 - p.lastLogin) / 86400), daysSinceRecoveryChange(now,
+                p.lastRecoveryChangeRequest));
+    }
+
+    /**
+     * {@code daysSinceRecoveryChange} as {@code sendLoginBox} works it out (ActionSender.java:1115-1117,
+     * Player.java:1261-1264): the whole days since {@code changeSet}, or -1 when they are as many as the days since the
+     * epoch, which a change never asked (0) gives.
+     */
+    static int daysSinceRecoveryChange(long nowMs, long changeSet) {
+        int days = (int) ((nowMs / 1000 - changeSet) / 86400);
+        long currently = nowMs / (1000 * 86400);
+        return days - currently == 0 ? -1 : days;
     }
 
     /** {@code PlayerSettings.BLOCK_ALL_CACHES} (PlayerSettings.java:23-29). */

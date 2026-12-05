@@ -31,7 +31,8 @@ html:has(.ov.home.client) {
 }
 /*
  * Off a phone, the play and hiscores pages one screen high with the footer on it: their tables take what the rest
- * leaves and scroll inside; on a screen too short for a table's floor the page scrolls.
+ * leaves and scroll inside, the gutter kept, under a head that keeps the same gutter so its columns stay over the
+ * rows'; on a screen too short for a table's floor the page scrolls. On a phone the page scrolls, never a table.
  */
 @media (min-width: 720px) {
     .ov.home.worlds,
@@ -48,11 +49,24 @@ html:has(.ov.home.client) {
         flex: none;
         width: 100%;
     }
+    /* The floor: the filters, the head, three rows and the count. */
     .ov.home.worlds > .ch-page,
     .ov.home.play > .ch-page {
         flex: 1 1 0;
         height: auto;
-        min-height: 320px;
+        min-height: 260px;
+    }
+    .ch-page .ch-rows,
+    .ch-page .ch-thead,
+    .ov.home.hiscores .hs-rows,
+    .ov.home.hiscores .hs-thead {
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+    }
+    .ch-page .ch-thead,
+    .ov.home.hiscores .hs-thead {
+        flex: none;
+        overflow: hidden;
     }
     .ov.home.hiscores > .hs-page {
         flex: 1 1 0;
@@ -73,7 +87,6 @@ html:has(.ov.home.client) {
         flex: 1;
         min-height: 0;
         overflow: auto;
-        scrollbar-width: thin;
     }
 }
 .ov.boot {
@@ -592,6 +605,11 @@ html:has(.ov.home.client) {
     padding: 6px;
     overflow: auto;
     scrollbar-width: thin;
+}
+/* Each at its height in the card's column, which scrolls rather than squeezing them. */
+.hs-choice,
+.hs-sep {
+    flex: none;
 }
 .hs-choice {
     display: flex;
@@ -1826,8 +1844,10 @@ html:has(.ov.home.client) {
         width: auto;
         min-width: 0;
     }
-    .ch-table {
-        height: calc(100dvh - var(--ov-top-h) - 64px - 24px - var(--ov-ctl-h) - 12px);
+    /* Every row in the page, which scrolls: no scroller inside it for a finger to be caught in. */
+    .ch-page .ch-rows {
+        flex: 1 0 auto;
+        overflow: visible;
     }
     /* The name on a row of its own, Online and the sort sharing the next. */
     .cf-find {

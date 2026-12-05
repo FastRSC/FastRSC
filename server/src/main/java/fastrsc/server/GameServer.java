@@ -494,6 +494,7 @@ public final class GameServer implements AutoCloseable {
         logins.filter = filter;
         logins.addresses = settings.clientAddresses();
         logins.passwordLogins = settings.passwordLogins();
+        logins.accountRecovery = settings.accountRecovery();
         filter.publicOnly = settings.clientAddresses().publicOnly();
         world.publicClientsOnly = settings.clientAddresses().publicOnly();
         this.playersPerIp = host.playersPerIp(config.game().maxPlayersPerIp(), filter::playersCount);

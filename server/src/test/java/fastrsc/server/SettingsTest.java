@@ -94,6 +94,19 @@ class SettingsTest {
         assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "password_changes", "no")));
     }
 
+    /**
+     * On unless set, and a value other than true or false refused; off, recovery questions and contact details are not
+     * kept and no password is recovered, a deliberate deviation (design §2, D-security-details-unkept, D-no-recovery).
+     */
+    @Test
+    void recovery_questions_and_contact_details_are_kept_unless_account_recovery_is_off() {
+        Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");
+        assertEquals(true, read(live).accountRecovery());
+        assertEquals(false, read(Map.of("store_host", HOST, "store_database", "fastrsc", "account_recovery", "false")).accountRecovery());
+        assertEquals(true, read(Map.of("store_host", HOST, "store_database", "fastrsc", "account_recovery", "true")).accountRecovery());
+        assertThrows(ConfigException.class, () -> read(Map.of("store_host", HOST, "store_database", "fastrsc", "account_recovery", "no")));
+    }
+
     @Test
     void a_taken_spawn_stays_gone_its_whole_time_unless_item_respawn_percent_says_otherwise() {
         Map<String, String> live = Map.of("store_host", HOST, "store_database", "fastrsc");

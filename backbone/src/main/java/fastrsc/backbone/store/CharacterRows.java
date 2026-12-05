@@ -107,10 +107,11 @@ public final class CharacterRows {
 
     /**
      * The character's columns of a read from {@code at} ({@link #COLUMNS}), with its account's {@code account} fields and
-     * socials: the row a load returns, its group the account's rank and its user's flags with it.
+     * socials: the row a load returns, its group the account's rank and its user's flags with it, and when the account's
+     * pending recovery change was asked ({@code recoveryChangeSet}, 0 for none).
      */
     static Stored character(Connection c, ResultSet rs, int at, Account account, List<CharacterRow.Friend> friends,
-            List<CharacterRow.Ignore> ignores, int presetsAt, CacheKeys keys) throws SQLException {
+            List<CharacterRow.Ignore> ignores, int presetsAt, long recoveryChangeSet, CacheKeys keys) throws SQLException {
         long id = rs.getLong(at);
         CharacterRow.Appearance appearance = new CharacterRow.Appearance(rs.getInt(at + 4), rs.getInt(at + 5), rs.getInt(at + 6),
                 rs.getInt(at + 7), rs.getInt(at + 8), rs.getInt(at + 9), rs.getBoolean(at + 10));
@@ -145,7 +146,7 @@ public final class CharacterRows {
         CharacterRow row = new CharacterRow(id, account.username(), account.password(), account.rank(), rs.getInt(at + 47),
                 rs.getInt(at + 48), rs.getLong(at + 1), rs.getLong(at + 2), rs.getString(at + 3), rs.getInt(at + 46), rs.getInt(at + 45),
                 rs.getInt(at + 41), level, max, xp, inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan,
-                friends, ignores, presets, expCaps, account.version(), account.banned(), account.flags());
+                friends, ignores, presets, expCaps, account.version(), account.banned(), account.flags(), recoveryChangeSet);
         return new Stored(row, seq);
     }
 

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  * still the session's, onto the session; the sessions, the login history and the tokens renamed with every row; a
  * character's creation time and address left to its account; the former names as they were; a website session a
  * password login made ended, with the token it minted, and one a provider's sign-in made kept; the recovery, contact
- * and security change tables gone.
+ * and security change tables gone, until V25 makes them anew.
  */
 class IdentityCleanupMigrationTest {
 
@@ -109,9 +109,12 @@ class IdentityCleanupMigrationTest {
             assertEquals("login_id YES", Pg.text(url, "SELECT string_agg(column_name || ' ' || is_nullable, ' ') FROM"
                     + " information_schema.columns WHERE table_name = 'website_sessions' AND column_name IN ('account_id',"
                     + " 'password_sha256', 'login_id')"));
+            // V25 makes the account's recovery tables anew, empty, and the security change rows' under their role's name.
             assertEquals("", Pg.text(url, "SELECT coalesce(string_agg(table_name, ' '), '') FROM information_schema.tables"
-                    + " WHERE table_name IN ('account_recovery', 'account_recovery_attempts', 'account_contact_details',"
-                    + " 'security_events')"));
+                    + " WHERE table_name = 'security_events'"));
+            assertEquals("0", Pg.text(url, "SELECT (SELECT count(*) FROM account_recovery) + (SELECT count(*) FROM"
+                    + " account_recovery_attempts) + (SELECT count(*) FROM account_contact_details) + (SELECT count(*) FROM"
+                    + " account_security_changes)"));
             assertEquals("0", Pg.text(url, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'accounts'"
                     + " AND column_name = 'last_recovery_try'"));
 

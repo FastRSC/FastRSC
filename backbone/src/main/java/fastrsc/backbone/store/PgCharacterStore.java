@@ -697,12 +697,13 @@ public final class PgCharacterStore implements WorldStore {
 
     /**
      * Every row of an account in one statement, one snapshot: the account, its session, its character in the realm with
-     * its bank and presets, its friends and ignores gathered into arrays in the order a login puts them back, and whether
-     * the login token its first parameter is the SHA-256 of opens it here ({@link SessionTokenRows#OPENS}; null asks for none).
+     * its bank and presets, its friends and ignores gathered into arrays in the order a login puts them back, when its
+     * pending recovery change was asked (its primary key's row), and whether the login token its first parameter is the
+     * SHA-256 of opens it here ({@link SessionTokenRows#OPENS}; null asks for none).
      */
     private static final String READ = "SELECT " + CharacterRows.ACCOUNT_COLUMNS + ", se.epoch, se.world IS NULL, " + CharacterRows.COLUMNS
             + ", fr.h, fr.n, fr.f, ig.h, ig.f, ps.ps, ps.ct, ps.sl, ps.id, ps.am, ps.nt"
-            + ", " + SessionTokenRows.OPENS
+            + ", (SELECT r.set_ws FROM account_recovery r WHERE r.account_id = a.id AND r.pending), " + SessionTokenRows.OPENS
             + " FROM " + CharacterRows.ACCOUNTS + " LEFT JOIN game_sessions se ON se.account_id = a.id"
             + " LEFT JOIN characters c ON c.account_id = a.id AND c.realm = ?"
             + " LEFT JOIN character_banks b ON b.character_id = c.id " + CharacterRows.SOCIALS + " " + CharacterRows.PRESETS
@@ -717,7 +718,8 @@ public final class PgCharacterStore implements WorldStore {
     private static final int READ_FRIENDS = READ_CHARACTER + CharacterRows.COLUMN_COUNT;
     private static final int READ_IGNORES = READ_FRIENDS + 3;
     private static final int READ_PRESETS = READ_IGNORES + 2;
-    private static final int READ_TOKEN = READ_PRESETS + 6;
+    private static final int READ_RECOVERY_CHANGE = READ_PRESETS + 6;
+    private static final int READ_TOKEN = READ_RECOVERY_CHANGE + 1;
 
     /** The account named {@code username}, null without one. */
     private Read read(Connection c, String username) throws SQLException {
@@ -773,7 +775,8 @@ public final class PgCharacterStore implements WorldStore {
             List<CharacterRow.Friend> friends = CharacterRows.friends(rs, READ_FRIENDS);
             List<CharacterRow.Ignore> ignores = CharacterRows.ignores(rs, READ_IGNORES);
             CharacterRows.Stored stored = rs.getObject(READ_CHARACTER) == null ? null
-                    : CharacterRows.character(c, rs, READ_CHARACTER, account, friends, ignores, READ_PRESETS, keys);
+                    : CharacterRows.character(c, rs, READ_CHARACTER, account, friends, ignores, READ_PRESETS,
+                            rs.getLong(READ_RECOVERY_CHANGE), keys);
             return new Read(account, epoch, free, friends, ignores, stored, rs.getBoolean(READ_TOKEN));
         }
     }
@@ -1364,7 +1367,7 @@ public final class PgCharacterStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), container == INVENTORY ? slots : r.inventory(),
                 container == EQUIPMENT ? slots : r.equipment(), container == BANK ? slots : r.bank(), r.cache(), r.quests(), r.kills(),
-                r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags());
+                r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     /** The world's game log rows, a batch in one transaction, each tagged with this world's number ({@link GameLogs}). */
@@ -1417,7 +1420,7 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     @Override
-    public CompletableFuture<Void> changePassword(String username, String hash) {
+    public CompletableFuture<Void> changePassword(String username, String hash, String previous) {
         List<Message> after = new ArrayList<>();
         return on("call", hash(username), () -> {
             db.tx(c -> {
@@ -1434,16 +1437,192 @@ public final class PgCharacterStore implements WorldStore {
                 }
                 AccountRows.logOutTokenLogins(c, user, username, username, node.number(), m -> post(c, after, m));
                 // The game password is the user's, every account of theirs: a deliberate deviation (design §2, D-user-state).
-                try (PreparedStatement p = c.prepareStatement("UPDATE users SET password = ? WHERE id = (SELECT user_id FROM accounts WHERE id = ?)")) {
+                try (PreparedStatement p = c.prepareStatement("UPDATE users SET password = ? WHERE id = ?")) {
                     p.setString(1, hash);
-                    p.setLong(2, id);
+                    p.setLong(2, user);
                     p.executeUpdate();
+                }
+                if (previous != null) {
+                    // savePreviousPasswords (PasswordChangeRequest.java:95-103) on every account the password was.
+                    try (PreparedStatement p = c.prepareStatement("UPDATE account_recovery SET earlier_pass = previous_pass,"
+                            + " previous_pass = ? WHERE NOT pending AND account_id IN (SELECT id FROM accounts WHERE user_id = ?)")) {
+                        p.setString(1, previous);
+                        p.setLong(2, user);
+                        p.executeUpdate();
+                    }
                 }
                 return null;
             });
             after.forEach(node.endpoint()::post);
             return null;
         });
+    }
+
+    @Override
+    public CompletableFuture<Optional<ContactDetails>> contactDetails(String username) {
+        return on("call", hash(username), () -> db.snapshot(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement("SELECT full_name, zip_code, country, email, modified_ws, ip"
+                    + " FROM account_contact_details WHERE account_id = ?")) {
+                p.setLong(1, id);
+                try (ResultSet rs = p.executeQuery()) {
+                    return rs.next() ? Optional.of(new ContactDetails(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                            rs.getLong(5), rs.getString(6))) : Optional.<ContactDetails>empty();
+                }
+            }
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Void> putContactDetails(String username, ContactDetails d, boolean insert) {
+        return on("call", hash(username), () -> db.tx(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement(insert
+                    ? "INSERT INTO account_contact_details (full_name, zip_code, country, email, modified_ws, ip, account_id)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?)"
+                    : "UPDATE account_contact_details SET full_name = ?, zip_code = ?, country = ?, email = ?, modified_ws = ?,"
+                            + " ip = ? WHERE account_id = ?")) {
+                p.setString(1, d.fullName());
+                p.setString(2, d.zipCode());
+                p.setString(3, d.country());
+                p.setString(4, d.email());
+                p.setLong(5, d.dateModified());
+                p.setString(6, d.ip());
+                p.setLong(7, id);
+                p.executeUpdate();
+            }
+            return null;
+        }));
+    }
+
+    /** The recovery questions' columns, from {@code at}: questions, answers, set_ws, set_ip, previous_pass, earlier_pass. */
+    private static Recovery recovery(ResultSet rs, int at, boolean pending) throws SQLException {
+        return new Recovery(List.of(CharacterRows.strings(rs, at)), List.of(CharacterRows.strings(rs, at + 1)), rs.getLong(at + 2),
+                rs.getString(at + 3), pending ? null : rs.getString(at + 4), pending ? null : rs.getString(at + 5));
+    }
+
+    @Override
+    public CompletableFuture<Optional<Recovery>> recovery(String username, boolean pending) {
+        return on("call", hash(username), () -> db.snapshot(c -> {
+            try (PreparedStatement p = c.prepareStatement("SELECT r.questions, r.answers, r.set_ws, r.set_ip, r.previous_pass,"
+                    + " r.earlier_pass FROM accounts a JOIN account_recovery r ON r.account_id = a.id AND r.pending = ?"
+                    + " WHERE lower(a.username) = lower(?)")) {
+                p.setBoolean(1, pending);
+                p.setString(2, username);
+                try (ResultSet rs = p.executeQuery()) {
+                    return rs.next() ? Optional.of(recovery(rs, 1, pending)) : Optional.<Recovery>empty();
+                }
+            }
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Void> addRecovery(String username, Recovery r, boolean pending) {
+        return on("call", hash(username), () -> db.tx(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO account_recovery (account_id, pending, questions, answers, set_ws,"
+                    + " set_ip) VALUES (?, ?, ?, ?, ?, ?)")) {
+                p.setLong(1, id);
+                p.setBoolean(2, pending);
+                p.setArray(3, c.createArrayOf("text", r.questions().toArray()));
+                p.setArray(4, c.createArrayOf("text", r.answers().toArray()));
+                p.setLong(5, r.dateSet());
+                p.setString(6, r.ipSet());
+                p.executeUpdate();
+            }
+            return null;
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Void> cancelRecoveryChange(String username) {
+        return on("call", hash(username), () -> db.tx(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement("DELETE FROM account_recovery WHERE account_id = ? AND pending")) {
+                p.setLong(1, id);
+                p.executeUpdate();
+            }
+            return null;
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Void> addSecurityChange(String username, SecurityChange change) {
+        return on("call", hash(username), () -> db.tx(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement(
+                    "INSERT INTO account_security_changes (account_id, world, event, at_ws, ip, message) VALUES (?, ?, ?, ?, ?, ?)")) {
+                p.setLong(1, id);
+                p.setInt(2, node.number());
+                p.setString(3, change.event());
+                p.setLong(4, change.timeSec());
+                p.setString(5, change.ip());
+                p.setString(6, change.message());
+                p.executeUpdate();
+            }
+            return null;
+        }));
+    }
+
+    @Override
+    public CompletableFuture<List<SecurityChange>> securityChanges(String username) {
+        return on("call", hash(username), () -> db.snapshot(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement(
+                    "SELECT event, at_ws, ip, message FROM account_security_changes WHERE account_id = ? ORDER BY id")) {
+                p.setLong(1, id);
+                try (ResultSet rs = p.executeQuery()) {
+                    List<SecurityChange> out = new ArrayList<>();
+                    while (rs.next()) {
+                        out.add(new SecurityChange(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getString(4)));
+                    }
+                    return out;
+                }
+            }
+        }));
+    }
+
+    /**
+     * The account's password, legacy salt and ban, its recovery questions, and whether a world instance that is up and
+     * whose heartbeat is within the deployment's expiry holds its session, as a claim tests its holder (the account is
+     * online somewhere in the deployment), in one statement.
+     */
+    @Override
+    public CompletableFuture<Optional<ForRecovery>> forRecovery(String username) {
+        return on("call", hash(username), () -> db.snapshot(c -> {
+            try (PreparedStatement p = c.prepareStatement("SELECT u.password, u.password_salt, u.banned_until_ms, r.questions,"
+                    + " r.answers, r.set_ws, r.set_ip, r.previous_pass, r.earlier_pass, EXISTS (SELECT 1 FROM game_sessions s"
+                    + " JOIN worlds w ON w.number = s.world AND w.instance = s.instance AND w.up"
+                    + " AND w.heartbeat > now() - make_interval(secs => ?) WHERE s.account_id = a.id) FROM " + CharacterRows.ACCOUNTS
+                    + " LEFT JOIN account_recovery r ON r.account_id = a.id AND NOT r.pending WHERE lower(a.username) = lower(?)")) {
+                p.setDouble(1, node.deployment().expiry().toMillis() / 1000.0);
+                p.setString(2, username);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        return Optional.<ForRecovery>empty();
+                    }
+                    Optional<Recovery> questions = rs.getObject(4) == null ? Optional.empty() : Optional.of(recovery(rs, 4, false));
+                    return Optional.of(new ForRecovery(new LoginData(rs.getString(1), rs.getString(2), rs.getLong(3)), questions,
+                            rs.getBoolean(10)));
+                }
+            }
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Void> addRecoveryAttempt(String username, long timeSec, String ip) {
+        return on("call", hash(username), () -> db.tx(c -> {
+            long id = accountId(c, username);
+            try (PreparedStatement p = c.prepareStatement(
+                    "INSERT INTO account_recovery_attempts (account_id, username, at_ws, ip) VALUES (?, ?, ?, ?)")) {
+                p.setLong(1, id);
+                p.setString(2, username);
+                p.setLong(3, timeSec);
+                p.setString(4, ip);
+                p.executeUpdate();
+            }
+            return null;
+        }));
     }
 
     @Override
@@ -2946,7 +3125,7 @@ public final class PgCharacterStore implements WorldStore {
                 List.copyOf(row.bank()), cache, new LinkedHashMap<>(row.quests()), new LinkedHashMap<>(row.kills()), row.appearance(),
                 row.counts(), row.settings(), row.ironMan(), List.copyOf(row.friends()), List.copyOf(row.ignores()),
                 row.presets() == null ? null : List.copyOf(row.presets()), row.expCaps() == null ? null : row.expCaps().clone(),
-                row.accountVersion(), row.accountBanned(), row.userFlags());
+                row.accountVersion(), row.accountBanned(), row.userFlags(), row.recoveryChangeSet());
     }
 
     /** {@code r} with the account's state {@code a}: its rank, ban, version and its user's flags. */
@@ -2954,28 +3133,28 @@ public final class PgCharacterStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), a.rank(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), r.expCaps(), a.version(), a.banned(), a.flags());
+                r.presets(), r.expCaps(), a.version(), a.banned(), a.flags(), r.recoveryChangeSet());
     }
 
     private static CharacterRow withLogin(CharacterRow r, long lastLogin, String lastIp) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), lastLogin, lastIp,
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags());
+                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     private static CharacterRow withPresets(CharacterRow r, List<CharacterRow.Preset> presets) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                presets, r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags());
+                presets, r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     private static CharacterRow withExpCaps(CharacterRow r, long[] expCaps) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), expCaps, r.accountVersion(), r.accountBanned(), r.userFlags());
+                r.presets(), expCaps, r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     private static CharacterRow withCache(CharacterRow r, Map<String, Object> next) {
@@ -2987,14 +3166,14 @@ public final class PgCharacterStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(),
                 r.equipment(), r.bank(), cache, r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(),
-                r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags());
+                r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     private static CharacterRow withMax(CharacterRow r, int[] max) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), max, r.xp(), r.inventory(), r.equipment(),
                 r.bank(), r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(),
-                r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags());
+                r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     /**

@@ -21,8 +21,40 @@ import java.util.TreeMap;
  * @param conf what {@code start} is given: that file's absolute path, or {@code conf.base}
  * @param confsSha256 this boot's, from the confs and overrides it is given (§10.5); null without confs
  * @param refusal why the recording cannot boot as recorded, or null
+ * @param switches fastrsc's world switches as the recording's reference behaves ({@link #switches(Meta)}), laid on at
+ *     the start and not hashed: no recorded conf names them
  */
-public record Boot(String conf, Map<String, String> overrides, String confsSha256, List<String> notes, String refusal) {
+public record Boot(String conf, Map<String, String> overrides, String confsSha256, List<String> notes, String refusal,
+        Map<String, String> switches) {
+
+    /**
+     * The fastrsc-reference commits whose lockstep patch answers every forgotten password and recovery attempt as for an
+     * account without recovery questions (fastrsc-reference fa23818b6, "Lockstep: no password recovery"), the recording
+     * branches it is on: their recordings hold fastrsc's {@code account_recovery: false} (D-no-recovery). Every other
+     * reference commit recovers as upstream does, fastrsc's {@code account_recovery: true}.
+     */
+    static final Set<String> NO_RECOVERY_REFERENCES = Set.of(
+            "3a9b6f5ddb60db18f993a0ae0055650a54b62262",
+            "5cb66a7cec81b5be410d41e47f85f375e486f3e3",
+            "671c33bf374c02302beecc003fcea889fd8ac21b",
+            "ac30adb1064d5fb46b966555154f0e6aed606c53",
+            "d66c9ff28cde77183a515ad7b2adaa3fedd9056c",
+            "f2f862dbd96b407cf445149d4e1a3260dc50fd42");
+
+    /**
+     * The switches for a recording of a fastrsc-reference commit (META's {@code reference.git}, forty hex digits), each
+     * set whatever its default: {@code account_recovery} false for {@link #NO_RECOVERY_REFERENCES}, else true. None for
+     * any other recording (fastrsc's own, whose confs say what it ran with), nor for a key META's overrides set.
+     */
+    static Map<String, String> switches(Meta meta) {
+        String git = meta.referenceSha();
+        Map<String, String> s = new TreeMap<>();
+        if (git != null && git.matches("[0-9a-f]{40}")) {
+            s.put("account_recovery", Boolean.toString(!NO_RECOVERY_REFERENCES.contains(git)));
+        }
+        s.keySet().removeAll(meta.overrides().keySet());
+        return s;
+    }
 
     /** The overrides §10.5 leaves out of {@code confsSha256}: a replay gives its own. */
     static final Set<String> UNHASHED = Set.of("boot_seed", "clock_origin", "server_port");
@@ -38,6 +70,7 @@ public record Boot(String conf, Map<String, String> overrides, String confsSha25
     public Map<String, String> started() {
         Map<String, String> o = new TreeMap<>(overrides);
         o.put("monitor_online", "false");
+        o.putAll(switches);
         return o;
     }
 
@@ -51,6 +84,7 @@ public record Boot(String conf, Map<String, String> overrides, String confsSha25
 
     public Boot {
         notes = List.copyOf(notes);
+        switches = Map.copyOf(switches);
     }
 
     /**
@@ -85,7 +119,7 @@ public record Boot(String conf, Map<String, String> overrides, String confsSha25
     }
 
     private static Boot refused(String why) {
-        return new Boot(null, Map.of(), null, List.of(), why);
+        return new Boot(null, Map.of(), null, List.of(), why, Map.of());
     }
 
     /**
@@ -112,7 +146,7 @@ public record Boot(String conf, Map<String, String> overrides, String confsSha25
                 notes.add("conf.base " + meta.baseConf() + " is not here: booted the same path under this home, " + conf);
             }
             notes.add("META carries no confs: booted " + conf + " from disk under the recorded settings, so the conf is not covered");
-            return new Boot(conf, overrides, null, notes, null);
+            return new Boot(conf, overrides, null, notes, null, switches(meta));
         }
         Meta.Conf base = null;
         for (Meta.Conf c : confs) {
@@ -159,7 +193,7 @@ public record Boot(String conf, Map<String, String> overrides, String confsSha25
         }
         Path file = Files.createDirectories(confDir).resolve(Path.of(base.name()).getFileName().toString());
         Files.write(file, text);
-        return new Boot(file.toAbsolutePath().toString(), overrides, digest, notes, null);
+        return new Boot(file.toAbsolutePath().toString(), overrides, digest, notes, null, switches(meta));
     }
 
     /** {@code boot_seed} and {@code clock_origin} from META, where the overrides lack them. */

@@ -97,6 +97,11 @@ public final class Player extends fastrsc.server.model.Mob {
     public int accountRank;
     public fastrsc.server.persist.CharacterStore.UserFlags accountFlags = fastrsc.server.persist.CharacterStore.UserFlags.NONE;
     public long accountVersion;
+    /**
+     * {@code lastRecoveryChangeRequest} (Player.java:248): the wall second of the account's pending recovery change as the
+     * load read it, 0 for none; the welcome box counts the days since it.
+     */
+    public long lastRecoveryChangeRequest;
     /** The account changes of this player's play not yet committed: while any is, a later state waits in {@link #accountLater}. */
     public int accountPending;
     public fastrsc.server.persist.CharacterStore.AccountState accountLater;
