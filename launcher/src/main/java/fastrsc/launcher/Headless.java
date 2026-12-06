@@ -267,14 +267,7 @@ final class Headless {
     private void checkRelease(boolean update) {
         Release r;
         try {
-            Release.Seen seen = Release.Seen.read(places.seenFile());
-            byte[] manifest = api.download(Release.FILE, Release.MAX_BYTES);
-            String sig = new String(api.download(Release.SIGNATURE, 4096), StandardCharsets.US_ASCII);
-            r = Release.verify(manifest, sig, trusted, seen);
-            Release.Seen.of(r, manifest).write(places.seenFile());
-            Files.createDirectories(places.data());
-            Files.write(places.releaseFile(), manifest);
-            Files.writeString(places.data().resolve(Release.SIGNATURE), sig, StandardCharsets.US_ASCII);
+            r = Updater.take(api, trusted, places);
         } catch (IOException | Release.Refused e) {
             err.println("No release checked: " + e.getMessage());
             return;

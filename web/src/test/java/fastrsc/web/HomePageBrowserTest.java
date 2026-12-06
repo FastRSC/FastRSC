@@ -31,6 +31,10 @@ class HomePageBrowserTest {
 
     private static final Path SHOTS =
             Path.of(System.getProperty("fastrsc.browserShots", "build/browser")).resolve("home");
+    /** The play page's three cards' titles as they are seen: across, then down. */
+    private static final String CARDS_AS_SEEN = "[...document.querySelectorAll('.pl-cards > .pl-big')]"
+            + ".map(c => [c.getBoundingClientRect(), c.querySelector('.pl-big-head b').innerText.trim()])"
+            + ".sort(([a], [b]) => Math.round(a.top - b.top) || a.left - b.left).map(([, t]) => t).join('|')";
 
     @TempDir
     Path dir;
@@ -98,9 +102,18 @@ class HomePageBrowserTest {
                 + ".getAttribute('href')").asString(), "the page's realm switch, its realm filled");
         assertTrue(browser.eval("document.querySelector('.wl-row.on') != null").asBoolean(), "a world picked");
         assertTrue(browser.eval("document.querySelector('.pl-big.off') != null").asBoolean(), "no browser client here");
-        assertEquals("https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
-                browser.eval("[...document.querySelectorAll('.pl-big a.btn')].find(a => a.innerText.includes('Download for'))"
-                        + ".getAttribute('href')").asString(), "this system's launcher, from the latest GitHub release");
+        assertEquals("Flatpak https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak|"
+                + "tar.gz https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
+                browser.eval("[...document.querySelectorAll('.pl-big .pl-downloads a.btn')]"
+                        + ".map(a => a.innerText.trim() + ' ' + a.getAttribute('href')).join('|')").asString(),
+                "this system's launcher, Linux's as a Flatpak or a tar.gz, from the latest GitHub release");
+        assertEquals("Windows|macOS|Headless https://github.com/FastRSC/FastRSC#headless _blank noopener",
+                browser.eval("[...document.querySelectorAll('.pl-other > *')].map(e => e.localName === 'a'"
+                        + " ? [e.innerText.trim(), e.getAttribute('href'), e.target, e.rel].join(' ') : e.innerText.trim()).join('|')")
+                        .asString(),
+                "the other systems, then Headless, a link to the README's section in a new tab");
+        assertEquals("Launcher|Map|Play in browser", browser.eval(CARDS_AS_SEEN).asString(),
+                "the launcher first, then the map, then Play in browser");
         assertEquals("/map?world=1", browser.eval("document.querySelector('a.pl-big').getAttribute('href')").asString());
         browser.eval("document.querySelector('.wl-row').click()");
         browser.waitFor("location.pathname === '/play/1' && document.querySelectorAll('.pl-big').length === 3");
@@ -147,6 +160,9 @@ class HomePageBrowserTest {
                 .asString(), "a world by its number alone");
         assertEquals("/map?world=1", browser.eval("document.querySelector('[data-control=worlds] .wl-row')"
                 + ".getAttribute('href')").asString());
+        assertEquals("World|Players", browser.eval("[...document.querySelectorAll('[data-control=worlds] .wl-head .sort-h')]"
+                + ".map(b => b.textContent.trim()).join('|')").asString(), "the play page's sortable headings, no load");
+        assertTrue(browser.eval("document.querySelector('[data-control=worlds] input') == null").asBoolean(), "no search");
         assertTrue(browser.eval("(() => { const b = document.querySelector('[data-control=world-button]').getBoundingClientRect();"
                 + " const p = document.querySelector('[data-control=worlds]').getBoundingClientRect();"
                 + " return Math.abs(p.left - b.left) < 1 && p.top >= b.bottom"
@@ -198,14 +214,17 @@ class HomePageBrowserTest {
                 browser.eval("document.querySelector('.ch-play').getAttribute('href')").asString(),
                 "the browser client, as the character, on the page's world");
         browser.eval("document.querySelector('.ch-open').click()");
+        // The character's panes, faded in over their placeholder.
+        String panes = "document.querySelector('.cd-panes > .swap-layer:not([inert])')";
         browser.waitFor("location.pathname === '/worlds/radium' && location.search === '?c=Wren'"
-                + " && document.querySelectorAll('.cd .stats-panel .stats-skill').length === 18");
-        String stats = browser.eval("document.querySelector('.cd .stats-panel').innerText").asString();
+                + " && " + panes + "?.querySelectorAll('.stats-panel .stats-skill').length === 18"
+                + " && getComputedStyle(" + panes + ").opacity === '1'");
+        String stats = browser.eval(panes + ".querySelector('.stats-panel').innerText").asString();
         assertTrue(stats.contains("Combat level") && stats.contains("Quest Points"), "the client's stats tab: " + stats);
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(t => t.innerText === 'Inventory').click()");
-        browser.waitFor("document.querySelector('.cd-pane.on .slot-grid') != null");
+        browser.waitFor(panes + ".querySelector('.cd-pane.on .slot-grid') != null");
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(t => t.innerText === 'Bank').click()");
-        browser.waitFor("document.querySelector('.cd-pane.on.insp-bank') != null");
+        browser.waitFor(panes + ".querySelector('.cd-pane.on.insp-bank') != null");
         browser.screenshot(SHOTS.resolve("character.png"));
 
         browser.navigate(site + "/hiscores");
@@ -253,6 +272,14 @@ class HomePageBrowserTest {
             assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), path + ": no sideways scroll");
         }
         browser.screenshot(SHOTS.resolve("account-phone.png"));
+        for (int width : new int[] {390, 1100}) {
+            browser.viewport(width, 844, width < 720);
+            browser.navigate(site + "/play/1");
+            browser.waitFor("document.querySelectorAll('.pl-big').length === 3");
+            assertEquals("Launcher|Map|Play in browser", browser.eval(CARDS_AS_SEEN).asString(), width + ": the same order");
+            browser.screenshot(SHOTS.resolve("play-" + width + ".png"));
+        }
+        browser.viewport(390, 844, true);
         // On a touch screen the page scrolls, never a table inside it.
         for (String[] table : new String[][] {{"/characters", ".ch-page .ch-rows"}, {"/hiscores", ".hs-rows"}}) {
             browser.navigate(site + table[0]);
@@ -279,9 +306,10 @@ class HomePageBrowserTest {
 
         browser.navigate(site + "/worlds/radium");
         browser.waitFor("document.querySelector('a.pl-big.primary') != null");
-        assertTrue(browser.eval("document.querySelector('.pl-cards > .pl-big:first-child').matches('a.primary')"
-                + " && document.querySelector('.pl-cards > .pl-big:nth-child(2)').getAttribute('href') === '/map?world=1'")
-                .asBoolean(), "Play in browser first, the map second");
+        assertTrue(browser.eval("document.querySelector('.pl-cards > .pl-big:first-child .pl-downloads') != null"
+                + " && document.querySelector('.pl-cards > .pl-big:nth-child(2)').getAttribute('href') === '/map?world=1'"
+                + " && document.querySelector('.pl-cards > .pl-big:nth-child(3)').matches('a.primary')")
+                .asBoolean(), "the launcher first, the map second, Play in browser third");
         // Signed out, Play in browser is the login page, which comes back to the client's page.
         browser.eval("document.querySelector('a.pl-big.primary').click()");
         browser.waitFor("location.pathname === '/login' && document.querySelector('.lg-card') != null");
@@ -341,8 +369,7 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("client-worlds.png"));
 
         // The character button beside the world button names the character played, the one last played; its panel
-        // lists the realm's characters as the characters page orders them, by when last played, a never-played one by
-        // when its account was made.
+        // lists the realm's characters as the characters page does, by name to start, its headings sorting them.
         f.query("UPDATE signup_policy SET accounts_need_login = false RETURNING 1");
         for (String name : new String[] {"Ash Pine", "Birch", "Cedar"}) {
             assertEquals(201, browser.eval("fetch('/api/accounts', {method: 'POST', headers: {'Content-Type':"
@@ -359,7 +386,7 @@ class HomePageBrowserTest {
                 .asString());
         browser.eval("document.querySelector('[data-control=character-button]').click()");
         browser.waitFor("document.querySelector('.cl-characters .ch-row.on') != null");
-        assertEquals("Birch|Cedar|Ash Pine|Wren", browser.eval("[...document.querySelectorAll('.cl-characters .ch-name')]"
+        assertEquals("Ash Pine|Birch|Cedar|Wren", browser.eval("[...document.querySelectorAll('.cl-characters .ch-name')]"
                 + ".map(n => n.innerText).join('|')").asString());
         assertEquals("Cedar", browser.eval("document.activeElement.querySelector('.ch-name').innerText").asString(),
                 "the one played focused");

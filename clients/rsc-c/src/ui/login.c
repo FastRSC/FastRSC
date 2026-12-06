@@ -47,13 +47,6 @@ void mudclient_create_login_panels(mudclient *mud) {
             panel_add_button(mud->panel_login_welcome, x - 100 + offset_x,
                              login_background_height + offset_y + y, 120, 35);
 
-#ifdef WITH_LAUNCHER /* accounts are made on the website */
-        for (int i = 0; i < 3; i++) {
-            panel_hide(mud->panel_login_welcome,
-                       mud->control_welcome_new_user - i);
-        }
-#endif
-
         panel_add_button_background(
             mud->panel_login_welcome, x + 100 - offset_x,
             login_background_height + offset_y + y, 120, 35);
@@ -65,6 +58,30 @@ void mudclient_create_login_panels(mudclient *mud) {
         mud->control_welcome_existing_user =
             panel_add_button(mud->panel_login_welcome, x + 100 - offset_x,
                              login_background_height + offset_y + y, 120, 35);
+
+#ifdef WITH_LAUNCHER
+        /* accounts are made on the website: in place of New User and Existing
+         * User, one centred button as the members screen below draws it */
+        for (int i = 0; i < 6; i++) {
+            panel_hide(mud->panel_login_welcome,
+                       mud->control_welcome_existing_user - i);
+        }
+
+        int login_width = is_compact ? 180 : 200;
+
+        panel_add_button_background(mud->panel_login_welcome, x,
+                                    login_background_height + offset_y + y,
+                                    login_width, 35);
+
+        panel_add_text_centre(
+            mud->panel_login_welcome, x, login_background_height + offset_y + y,
+            is_touch ? "Tap here to login" : "Click here to login",
+            FONT_BOLD_16, 0);
+
+        mud->control_welcome_existing_user = panel_add_button(
+            mud->panel_login_welcome, x, login_background_height + offset_y + y,
+            login_width, 35);
+#endif
     } else {
         FontStyle font_style = FONT_BOLD_14;
         int button_width = 200;

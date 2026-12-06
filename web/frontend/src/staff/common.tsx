@@ -1,8 +1,10 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {ApiError} from "../home/api";
+import {sortClick, type Sort} from "../home/logic";
 import {follow} from "../home/router";
+import {SortHead} from "../home/SortHead";
 import type {ActionPage, StaffRow} from "./api";
-import {detailText, playerHref} from "./logic";
+import {ACTION_COLUMNS, detailText, playerHref, type ActionSort} from "./logic";
 import {ACTION_COLS, RowsToCome} from "./toCome";
 
 /** A time as the staff pages write it: the viewer's short date and time. */
@@ -34,23 +36,34 @@ export function PlayerLink({name, realm}: {name: string; realm?: string}) {
     );
 }
 
-/** A table's head row: its columns' labels. */
+/** A table's head row that does not sort: its columns' labels. */
 export function Head({className, children}: {className: string; children: ReactNode}) {
     return <div className={`st-thead ${className}`}>{children}</div>;
 }
 
-/** Staff rows, newest first: when, the action, who did it, about whom, where, and what; `toCome`, still to come. */
-export function ActionRows({rows, toCome = false}: {rows: StaffRow[]; toCome?: boolean}) {
+/**
+ * Staff rows in `sort`'s order, its headings sorting them by `onSort`: when, the action, who did it, about whom, where,
+ * and what, which does not sort; `toCome`, still to come.
+ */
+export function ActionRows({
+    rows,
+    sort,
+    onSort,
+    toCome = false,
+}: {
+    rows: StaffRow[];
+    sort: Sort<ActionSort>;
+    onSort: (sort: Sort<ActionSort>) => void;
+    toCome?: boolean;
+}) {
     return (
         <>
-            <Head className="st-act">
-                <span>When</span>
-                <span>Action</span>
-                <span>By</span>
-                <span>Account</span>
-                <span className="r">World</span>
-                <span className="st-act-detail">Detail</span>
-            </Head>
+            <SortHead
+                className="st-thead st-act"
+                columns={ACTION_COLUMNS}
+                sort={sort}
+                onSort={(c) => onSort(sortClick(sort, c.key, c.desc ?? false))}
+            />
             {toCome && <RowsToCome cls="st-act" cols={ACTION_COLS} />}
             {rows.map((r, i) => (
                 // The rows only grow at their end, a page at a time, so a row's place is its key.

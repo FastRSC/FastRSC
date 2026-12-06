@@ -43,7 +43,10 @@ public interface LauncherApi {
 	/** The machine token, read at each call so a regenerated one is used; null when there is none. */
 	String token();
 
-	/** {@code GET /worlds} on {@code port}, with {@code ?character=} when {@code character} is not null. */
+	/**
+	 * {@code GET /worlds} on {@code port}, with {@code ?character=} when {@code character} is not null. Throws with a
+	 * short reason, the one rsc-c's client shows: "No launcher", "Not the launcher", "HTTP n" or "Bad answer".
+	 */
 	Worlds worlds(int port, String token, String character) throws IOException;
 
 	/**

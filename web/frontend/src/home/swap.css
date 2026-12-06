@@ -1,0 +1,17 @@
+/*
+ * A Swap's layers, one over the other in the one box: the placeholder under them, each as tall as the tallest. Each is
+ * drawn whole, in order (isolate): else, once a layer is wholly in, the placeholder's text and inline blocks under it
+ * would be drawn over its background.
+ */
+.swap {
+    display: grid;
+}
+.swap > .swap-under,
+.swap > .swap-layer {
+    grid-area: 1 / 1;
+    min-width: 0;
+    isolation: isolate;
+}
+.swap > .swap-layer {
+    opacity: 0;
+}

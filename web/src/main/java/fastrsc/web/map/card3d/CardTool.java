@@ -72,7 +72,7 @@ public final class CardTool {
                     renders.put(size, r);
                 }
                 CardCamera cam = scene.camera(r, CardAngle.ALL, c.zoom());
-                out.put(name(c), r.draw(cam, CardAngle.named(c.angle()), scene.mobs(), scene.scenery(), scene.frameCounter()));
+                out.put(name(c), r.draw(cam, CardAngle.named(c.angle()), scene.mobs(), scene.scenery(), scene.shots(), scene.bubbles(), scene.frameCounter()));
             }
         } finally {
             renders.values().forEach(CardRender::close);
@@ -103,7 +103,7 @@ public final class CardTool {
             // A first round of the angles, untimed: the JIT's, as a website that has drawn a few frames has it.
             c0 = threads.getCurrentThreadCpuTime();
             for (CardAngle a : angles) {
-                CardEncoder.jpeg(r.draw(cam, a, scene.mobs(), scene.scenery(), scene.frameCounter()), 0.85f);
+                CardEncoder.jpeg(r.draw(cam, a, scene.mobs(), scene.scenery(), scene.shots(), scene.bubbles(), scene.frameCounter()), 0.85f);
             }
             long firstRoundCpu = threads.getCurrentThreadCpuTime() - c0;
             long drawNs = 0;
@@ -117,7 +117,7 @@ public final class CardTool {
                 long a0 = threads.getThreadAllocatedBytes(tid);
                 long cc = threads.getCurrentThreadCpuTime();
                 long d0 = System.nanoTime();
-                BufferedImage im = r.draw(cam, a, scene.mobs(), scene.scenery(), scene.frameCounter());
+                BufferedImage im = r.draw(cam, a, scene.mobs(), scene.scenery(), scene.shots(), scene.bubbles(), scene.frameCounter());
                 long e0 = System.nanoTime();
                 long ec = threads.getCurrentThreadCpuTime();
                 byte[] jpg = CardEncoder.jpeg(im, 0.85f);
@@ -199,7 +199,7 @@ public final class CardTool {
         CardAngle angle = CardAngle.named(angleId);
         try (CardRender r = new CardRender(in, in.defs(), w, h)) {
             CardCamera cam = scene.camera(r, CardAngle.ALL, 0);
-            Files.write(out, CardEncoder.png(r.draw(cam, angle, scene.mobs(), scene.scenery(), scene.frameCounter())));
+            Files.write(out, CardEncoder.png(r.draw(cam, angle, scene.mobs(), scene.scenery(), scene.shots(), scene.bubbles(), scene.frameCounter())));
             double[] v = cam.mapView(angle, h, h);
             System.out.printf("x=%.1f&z=%.1f&zoom=%.2f&yaw=%.1f&pitch=%.1f%n", v[0], v[1], v[2], angle.yaw(),
                     angle.pitch());

@@ -5,6 +5,12 @@ pluginManagement {
         .takeIf { it.isDirectory }?.let { includeBuild(it) }
 }
 
+// Where Gradle downloads a JDK that no installed one matches: the modules' Java 27 toolchain, IdleRSC's Java 21, and the
+// daemon's own Java 27 (gradle/gradle-daemon-jvm.properties). An installed JDK of the version asked for is used first.
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {

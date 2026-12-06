@@ -451,6 +451,59 @@ public final class WorldHub {
         }
     }
 
+    /**
+     * A player of a world watched for a page of the website's own (the staff character page), beside the viewers': its
+     * details asked of the feed while it is open, and {@code changed} run after each frame of its world is applied.
+     */
+    public final class Probe implements AutoCloseable {
+        private final FeedWorld world;
+        private final long key;
+        private final Runnable changed;
+
+        private Probe(FeedWorld world, long key, Runnable changed) {
+            this.world = world;
+            this.key = key;
+            this.changed = changed;
+        }
+
+        public FeedWorld world() {
+            return world;
+        }
+
+        /** The feed's key of the player watched. */
+        public long key() {
+            return key;
+        }
+
+        @Override
+        public void close() {
+            synchronized (world) {
+                List<Probe> of = probes.get(world);
+                if (of != null && of.remove(this)) {
+                    rewatch(world);
+                }
+            }
+        }
+    }
+
+    /** The probes open, by world. */
+    private final Map<FeedWorld, List<Probe>> probes = new ConcurrentHashMap<>();
+
+    /**
+     * Watches the player at feed key {@code key} of {@code world} until the probe is closed: the feed is asked for its
+     * details, and {@code changed} is run, on the feed's thread, after each frame of the world is applied.
+     */
+    public Probe probe(FeedWorld world, long key, Runnable changed) {
+        Probe p = new Probe(world, key, changed);
+        synchronized (world) {
+            probes.computeIfAbsent(world, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(p);
+            if (audiences.containsKey(world)) {
+                rewatch(world);
+            }
+        }
+        return p;
+    }
+
     /** The most players a feed takes in one watch (fastrsc's {@code WorldFeed.WATCH_MAX}). */
     static final int WATCH_MAX = 64;
 
@@ -461,6 +514,11 @@ public final class WorldHub {
     private void rewatch(FeedWorld world) {
         java.util.Set<Long> keys = new java.util.TreeSet<>();
         java.util.Set<Long> peeks = new java.util.TreeSet<>();
+        for (Probe p : probes.getOrDefault(world, List.of())) {
+            if (keys.size() < WATCH_MAX) {
+                keys.add(p.key);
+            }
+        }
         for (Audience a : audiences.get(world).values()) {
             for (Watcher w : a.watchers()) {
                 synchronized (w) {
@@ -620,6 +678,20 @@ public final class WorldHub {
         if (change.empty()) {
             return;
         }
+        try {
+            published(world, change);
+        } finally {
+            for (Probe p : probes.getOrDefault(world, List.of())) {
+                try {
+                    p.changed.run();
+                } catch (RuntimeException e) {
+                    LOG.warn("world {}: a probe's listener failed", world.number(), e);
+                }
+            }
+        }
+    }
+
+    private void published(FeedWorld world, FeedWorld.Change change) {
         synchronized (world) {
             forgetWithheld(world);
             if (!change.details().isEmpty()) {

@@ -4,7 +4,7 @@ import {type Me, type Realm, type World} from "./api";
 import {FULL, PLAY} from "./content";
 import {RealmSwitch} from "./RealmSwitch";
 import {PageIcon} from "./icons";
-import {SYSTEMS, defaultWorld, detectOs, launcherFor, type Os} from "./logic";
+import {SYSTEMS, busiestUnknown, defaultWorld, detectOs, launcherFor, type Os} from "./logic";
 import {num} from "./numbers";
 import {follow, plainClick} from "./router";
 import {Sk} from "./Skeleton";
@@ -12,10 +12,12 @@ import {WorldList} from "./WorldList";
 
 /**
  * A realm's play page: its worlds to pick from, the busiest picked first, and three big cards for the world picked:
- * the browser client, the map, and the launcher (for the browser's own system, the others a click away), downloaded from
- * the latest GitHub release; a browser whose system it cannot tell is offered the others. The browser client's card
+ * the launcher (for the browser's own system, the others a click away, then a link to running it headless; Linux's as a
+ * Flatpak or a tar.gz, macOS's for Apple silicon or Intel), downloaded from the latest GitHub release, the map, and the
+ * browser client; a browser whose system it cannot tell is offered the others. The browser client's card
  * brings the characters under the page to the front (`onPlay`), whose rows' Play start it as that character; signed out, it opens the client's page, which signs in first. Signed in, a new
- * account's row under the worlds.
+ * account's row under the worlds. The realm switch keeps the character open (`character`), the same account's in the
+ * other realm. While the realm's busiest world is still to be known, its count is to come, not another world's.
  */
 export function Play({
     realm: realmKey,
@@ -23,6 +25,7 @@ export function Play({
     worlds,
     realms,
     me,
+    character = null,
     newAccount = null,
     onPlay,
 }: {
@@ -32,6 +35,8 @@ export function Play({
     worlds: World[] | null;
     realms: Realm[];
     me: Me | null;
+    /** The account whose character is open below, by name. */
+    character?: string | null;
     newAccount?: ReactNode;
     onPlay?: () => void;
 }) {
@@ -41,6 +46,10 @@ export function Play({
         realms.find((r) => r.key === realmKey) ?? realms.find((r) => asked != null && r.worlds.includes(asked)) ?? null;
     const world = asked ?? (realm ? defaultWorld(realm.worlds, worlds) : null);
     const w = worlds?.find((x) => x.world === world) ?? null;
+    const countToCome =
+        worlds == null ||
+        w?.pending === true ||
+        (asked == null && realm != null && busiestUnknown(realm.worlds, worlds));
     const launcher = launcherFor(os);
     const osName = SYSTEMS.find((s) => s.key === os)?.name ?? "";
     if (realm == null || world == null) {
@@ -58,15 +67,22 @@ export function Play({
                 <a className="btn ghost icon" href="/" onClick={follow} aria-label="Home">
                     <Icon name="back" />
                 </a>
-                <RealmSwitch realms={realms} shown={realm.key} href={(r) => `/worlds/${encodeURIComponent(r)}`} />
+                <RealmSwitch
+                    realms={realms}
+                    shown={realm.key}
+                    href={(r) =>
+                        `/worlds/${encodeURIComponent(r)}` +
+                        (character != null ? `?c=${encodeURIComponent(character)}` : "")
+                    }
+                />
                 <h1 className="num">World {world}</h1>
                 <span className="spacer" />
-                {worlds == null && (
+                {countToCome && (
                     <span className="chip" aria-hidden>
                         <Sk w={36} />
                     </span>
                 )}
-                {w?.players != null && (
+                {!countToCome && w?.players != null && (
                     <span className="chip">
                         <span className="dot" />
                         <b className="num">{w.full ? FULL : num(w.players)}</b>
@@ -79,6 +95,48 @@ export function Play({
                 </section>
                 {newAccount != null && <div className="pl-new">{newAccount}</div>}
                 <div className="pl-cards">
+                    <div className="card pl-big">
+                        <span className="pl-big-head">
+                            <PageIcon name="download" size={24} />
+                            <b>{PLAY.launcher.title}</b>
+                        </span>
+                        <span className="muted">{PLAY.launcher.line}</span>
+                        {launcher?.length === 1 ? (
+                            <a className="btn primary lg" href={launcher[0].url}>
+                                {PLAY.launcher.button(osName)}
+                            </a>
+                        ) : launcher ? (
+                            <div className="pl-downloads">
+                                {launcher.map((d, i) => (
+                                    <a key={d.url} className={"btn lg" + (i === 0 ? " primary" : "")} href={d.url}>
+                                        {d.name}
+                                    </a>
+                                ))}
+                            </div>
+                        ) : (
+                            <button type="button" className="btn lg" disabled>
+                                {PLAY.launcher.other}
+                            </button>
+                        )}
+                        <div className="pl-other" role="group" aria-label={PLAY.launcher.other}>
+                            {SYSTEMS.filter((s) => s.key !== os).map((s) => (
+                                <button type="button" key={s.key} onClick={() => setOs(s.key)}>
+                                    {s.name}
+                                </button>
+                            ))}
+                            <a href={PLAY.launcher.headless.href} target="_blank" rel="noopener">
+                                {PLAY.launcher.headless.name}
+                            </a>
+                        </div>
+                    </div>
+                    <a className="card pl-big" href={`/map?world=${world}`}>
+                        <span className="pl-big-head">
+                            <PageIcon name="map" size={24} />
+                            <b>{PLAY.map.title}</b>
+                        </span>
+                        <span className="muted">{PLAY.map.line}</span>
+                        <span className="btn lg">{PLAY.map.button}</span>
+                    </a>
                     {worlds == null ? (
                         <div className="card pl-big" aria-busy>
                             <span className="pl-big-head">
@@ -125,37 +183,6 @@ export function Play({
                             </span>
                         </div>
                     )}
-                    <a className="card pl-big" href={`/map?world=${world}`}>
-                        <span className="pl-big-head">
-                            <PageIcon name="map" size={24} />
-                            <b>{PLAY.map.title}</b>
-                        </span>
-                        <span className="muted">{PLAY.map.line}</span>
-                        <span className="btn lg">{PLAY.map.button}</span>
-                    </a>
-                    <div className="card pl-big">
-                        <span className="pl-big-head">
-                            <PageIcon name="download" size={24} />
-                            <b>{PLAY.launcher.title}</b>
-                        </span>
-                        <span className="muted">{PLAY.launcher.line}</span>
-                        {launcher ? (
-                            <a className="btn primary lg" href={launcher}>
-                                {PLAY.launcher.button(osName)}
-                            </a>
-                        ) : (
-                            <button type="button" className="btn lg" disabled>
-                                {PLAY.launcher.other}
-                            </button>
-                        )}
-                        <div className="pl-other" role="group" aria-label={PLAY.launcher.other}>
-                            {SYSTEMS.filter((s) => s.key !== os).map((s) => (
-                                <button type="button" key={s.key} onClick={() => setOs(s.key)}>
-                                    {s.name}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
                 </div>
             </div>
         </main>

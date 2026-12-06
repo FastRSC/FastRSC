@@ -4,4 +4,4 @@ clients/idlersc	https://gitlab.com/openrsc/idlersc.git	main	5155f0d7ba173269ffd4
 clients/apos	https://gitlab.com/openrsc/APOS.git	master	4721b10602dff875b163436328906d59d59e9866	GPL-3.0
 clients/rsc-c	https://gitlab.com/openrsc/rsc-c.git	master	717c0dc93ec076dcf3ed7cd6b36b8f2abfdc86a3	AGPL-3.0; bundled SDL2, SDL_image, glew, cglm under their own (zlib, BSD, MIT), SDL 1.2 LGPL-2.1
 clients/plutonium	https://gitlab.com/openrsc/plutonium.git	main	82b307502311a9eca28fdb3ad0811439c1c22e86	MIT
-rsc-map-renderer	-	main	6e1b6b42a0510bc36acf02d7200470c80993dbcd	AGPL-3.0
+rsc-map-renderer	-	main	228ae30470a14c818a112ce18f4a425aa8ac5b83	AGPL-3.0

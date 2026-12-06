@@ -166,16 +166,48 @@ final class ClientConfigs {
         }
     }
 
-    /** The token in every client's account files of {@code release}'s, in their folders under {@code folders}: a Regenerate. */
+    /**
+     * The token in every client's account files of {@code release}'s, in their folders in each realm's folder under
+     * {@code folders} ({@link Places#folders(String)}): a Regenerate. A folder there that is no realm's holds no
+     * client's folder, so is left alone.
+     */
     static void tokenEverywhere(Release release, Path folders, String token) throws IOException {
-        if (release == null) {
+        if (release == null || !Files.isDirectory(folders)) {
             return;
         }
-        for (Release.Client c : release.clients()) {
-            if (c.folder() != null) {
-                token(c.accounts(), folders.resolve(c.folder()), token);
+        try (DirectoryStream<Path> realms = Files.newDirectoryStream(folders, Files::isDirectory)) {
+            for (Path realm : realms) {
+                for (Release.Client c : release.clients()) {
+                    if (c.folder() != null) {
+                        token(c.accounts(), realm.resolve(c.folder()), token);
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * The name of {@code name}'s account file in {@code folder}'s {@code accounts}, without its {@code ext}, as the
+     * folder has it: the file of that name whatever its case; null for none.
+     */
+    static String accountFile(Path folder, String name, String ext) throws IOException {
+        Path dir = folder.resolve("accounts");
+        if (!Characters.nameable(name) || !Files.isDirectory(dir)) {
+            return null;
+        }
+        if (Files.isRegularFile(dir.resolve(name + ext))) {
+            return name;
+        }
+        try (DirectoryStream<Path> d = Files.newDirectoryStream(dir, "*" + ext)) {
+            for (Path f : d) {
+                String file = f.getFileName().toString();
+                String stem = file.substring(0, file.length() - ext.length());
+                if (stem.equalsIgnoreCase(name) && Files.isRegularFile(f)) {
+                    return stem;
+                }
+            }
+        }
+        return null;
     }
 
     /** {@code accounts/<name><ext>}, written with {@code text} when missing; null for a name no file takes. */

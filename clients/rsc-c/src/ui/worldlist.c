@@ -1,6 +1,8 @@
 #include "worldlist.h"
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #ifdef EMSCRIPTEN
 #define USE_WEBSOCKS 1
@@ -30,6 +32,8 @@ static struct server_type list[256] = {0};
 static struct worlds_api_list api_list;
 /* the world a login asks for: -1 none, 0 Default, else its number */
 static int api_chosen = -1;
+/* the world Default goes to, as the launcher last named it: -1 while unknown */
+static int api_default = -1;
 static LOGIN_STAGE api_back = LOGIN_STAGE_WELCOME;
 
 static void worldlist_relabel(mudclient *mud);
@@ -172,18 +176,17 @@ static void worldlist_select(mudclient *mud, int index) {
 }
 
 #ifdef WITH_LAUNCHER
+/* The world the next login goes to: the one chosen, or the one Default goes
+ * to; "World" while it is unknown. */
 char *worldlist_label(void) {
-    static char label[16];
+    static char label[24];
+    int world = api_chosen == 0 ? api_default : api_chosen;
 
-    if (api_chosen < 0) {
-        return "Worlds";
+    if (world <= 0) {
+        return "World";
     }
 
-    if (api_chosen == 0) {
-        return "Default";
-    }
-
-    snprintf(label, sizeof(label), "World %d", api_chosen);
+    snprintf(label, sizeof(label), "World (%d)", world);
     return label;
 }
 
@@ -197,6 +200,40 @@ static void worldlist_relabel(mudclient *mud) {
                           mud->control_welcome_worlds - 1, worldlist_label());
     }
 }
+
+static int launch_login_taken = 0;
+static int launched = 0;
+
+int worldlist_launch_login(mudclient *mud) {
+    if (launch_login_taken) {
+        return 0;
+    }
+
+    launch_login_taken = 1;
+
+    const char *signal = getenv("FASTRSC_AUTOLOGIN");
+    const char *name = worldlist_started();
+
+    if (signal == NULL || strcmp(signal, "1") != 0 || name[0] == '\0' ||
+        mud->options->password[0] == '\0') {
+        return 0;
+    }
+
+    launched = 1;
+    mud->login_screen = LOGIN_STAGE_EXISTING;
+
+    panel_update_text(mud->panel_login_existing_user,
+                      mud->control_login_username, (char *)name);
+
+    snprintf(mud->login_username, sizeof(mud->login_username), "%s", name);
+    snprintf(mud->login_pass, sizeof(mud->login_pass), "%s",
+             mud->options->password);
+
+    mudclient_login(mud, mud->login_username, mud->login_pass, 0);
+    return 1;
+}
+
+int worldlist_launched(void) { return launched; }
 
 const char *worldlist_started(void) {
     static char name[21];
@@ -249,12 +286,16 @@ static void worldlist_load(mudclient *mud) {
     if (name[0] == '\0' ||
         worlds_api_get(mud->port, mud->options->password,
                        name, &started, error,
-                       sizeof(error)) < 0 ||
-        started.current < 0 || api_chosen >= 0) {
+                       sizeof(error)) < 0) {
         return;
     }
 
-    api_chosen = started.current;
+    api_default = started.default_world;
+
+    if (started.current >= 0 && api_chosen < 0) {
+        api_chosen = started.current;
+    }
+
     worldlist_relabel(mud);
 }
 
@@ -268,10 +309,12 @@ void worldlist_open(mudclient *mud, LOGIN_STAGE back) {
     if (worlds_api_get(mud->port, mud->options->password, NULL, &api_list,
                        error, sizeof(error)) < 0) {
         api_list.count = -1;
+        api_default = -1;
         snprintf(entry, sizeof(entry), "@red@%s", error);
         panel_add_list_entry(mud->panel_login_worldlist,
                              mud->control_list_worlds, 0, entry);
     } else {
+        api_default = api_list.default_world;
         snprintf(entry, sizeof(entry), "%sDefault (%d)",
                  api_chosen == 0 ? "@gre@" : "", api_list.default_world);
         panel_add_list_entry(mud->panel_login_worldlist,
@@ -288,6 +331,7 @@ void worldlist_open(mudclient *mud, LOGIN_STAGE back) {
         }
     }
 
+    worldlist_relabel(mud);
     mud->login_screen = LOGIN_STAGE_WORLD;
 }
 

@@ -524,13 +524,74 @@ public final class Users {
 
     /**
      * A page of a hiscores table: its rows, how many rows the table has (those whose name holds the search, with one),
-     * the page shown (1 up) and how many there are, and the rank of the name searched for when a row is it exactly
+     * the page shown (1 up), how many there are and the rows a page, and the rank of the name searched for when a row is it exactly
      * (null otherwise).
      */
-    public record HiscorePage(List<HiscoreRow> rows, int total, int page, int pages, Integer found) {}
+    public record HiscorePage(List<HiscoreRow> rows, int total, int page, int pages, int perPage, Integer found) {}
 
-    /** A hiscores page's rows (rsc.vet's, HiscoresController.php:161, paginate(21)). */
+    /** A hiscores page's rows at the fewest (rsc.vet's, HiscoresController.php:161, paginate(21)). */
     public static final int HISCORE_PAGE = 21;
+
+    /** A hiscores page's rows at the most: a tall window's table filled. */
+    public static final int HISCORE_PAGE_MAX = 100;
+
+    /**
+     * A hiscores table's terms over the eligible characters {@code e}: its level, value and cap, who is in it, and how it
+     * orders its rows ({@link #order}).
+     */
+    private record TableSql(String level, String value, String cap, String where, Order by) {
+
+        enum Order {
+            /** By level, then value, the highest first. */
+            LEVEL,
+            /** By the cap, the earliest first and none last, then value, the highest first. */
+            CAP,
+            /** By value, the highest first. */
+            VALUE
+        }
+
+        /**
+         * The table's order as terms ascending over the columns named {@code level}, {@code value} and {@code cap}; ties
+         * are the caller's (by the character made first).
+         */
+        List<String> order(String level, String value, String cap) {
+            return switch (by) {
+                case LEVEL -> List.of("-" + level, "-" + value);
+                case CAP -> List.of("coalesce(" + cap + ", 9223372036854775807)", "-" + value);
+                case VALUE -> List.of("-" + value);
+            };
+        }
+    }
+
+    private static TableSql tableSql(HiscoreTable table) {
+        return switch (table) {
+            case HiscoreTable.Overall _ -> new TableSql("(SELECT coalesce(sum(m), 0) FROM unnest(e.skill_max) m)",
+                    "(SELECT least(div(coalesce(sum(v), 0), 4), 9223372036854775807)::bigint FROM unnest(e.skill_xp) v)",
+                    "NULL::bigint", "true", TableSql.Order.LEVEL);
+            case HiscoreTable.Skill k -> {
+                int i = k.index() + 1;
+                yield new TableSql("coalesce(e.skill_max[" + i + "], 0)", "coalesce(e.skill_xp[" + i + "], 0) / 4",
+                        "CASE WHEN coalesce(e.exp_capped[" + i + "], 0) > 0 THEN e.exp_capped[" + i + "] END",
+                        "(e.skill_xp[" + i + "] >= 53452 OR coalesce(e.exp_capped[" + i + "], 0) > 0)", TableSql.Order.CAP);
+            }
+            case HiscoreTable.Npc n -> {
+                String value = "coalesce(e.kill_count[array_position(e.kill_npc, " + n.id() + ")], 0)";
+                yield new TableSql("0", value, "NULL::bigint", value + " > 0", TableSql.Order.VALUE);
+            }
+            case HiscoreTable.NpcOverall _ -> new TableSql("0", "e.npc_kills", "NULL::bigint", "e.npc_kills > 0", TableSql.Order.VALUE);
+        };
+    }
+
+    /**
+     * The characters a realm's hiscores list, as {@code e} (bound: the realm, now, the mode twice): those that have
+     * logged in, whose user's ban is not in force and who has not hidden their account from the map, of no Transfer
+     * iron man mode, of iron man mode {@code ?} unless it is 0 ({@link #hiscores}).
+     */
+    private static final String ELIGIBLE = "WITH e AS (SELECT ch.*, a.username FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+            + " JOIN users u ON u.id = a.user_id JOIN realms r ON r.id = ch.realm"
+            + " WHERE r.name = ? AND ch.last_login_ws > 0 AND (u.banned_until_ms = 0 OR u.banned_until_ms BETWEEN 1 AND ?)"
+            + " AND coalesce(ch.iron_mode, 0) <> " + IRON_TRANSFER + " AND (? = 0 OR ch.iron_mode = ?)"
+            + " AND NOT u.map_hidden)";
 
     /**
      * A page of the realm's hiscores {@code table}, for iron man {@code mode} (0 for every character), as rsc.vet's
@@ -547,50 +608,17 @@ public final class Users {
      *   <li>ties by the character made first.</li>
      * </ul>
      * Experience is whole points, the stored quarter points over 4. With {@code name}, only the rows whose name holds it
-     * (any case), each keeping its rank in the whole table, 21 a page.
+     * (any case), each keeping its rank in the whole table. {@code per} rows a page, held to {@link #HISCORE_PAGE} to
+     * {@link #HISCORE_PAGE_MAX}: page {@code page} the rows after {@code (page - 1) * per}.
      */
-    public HiscorePage hiscores(String realm, HiscoreTable table, int mode, int page, String name) {
-        String level;
-        String value;
-        String cap = "NULL::bigint";
-        String where;
-        String order;
-        switch (table) {
-            case HiscoreTable.Overall _ -> {
-                level = "(SELECT coalesce(sum(m), 0) FROM unnest(e.skill_max) m)";
-                value = "(SELECT least(div(coalesce(sum(v), 0), 4), 9223372036854775807)::bigint FROM unnest(e.skill_xp) v)";
-                where = "true";
-                order = "level DESC, value DESC";
-            }
-            case HiscoreTable.Skill k -> {
-                int i = k.index() + 1;
-                level = "coalesce(e.skill_max[" + i + "], 0)";
-                value = "coalesce(e.skill_xp[" + i + "], 0) / 4";
-                where = "(e.skill_xp[" + i + "] >= 53452 OR coalesce(e.exp_capped[" + i + "], 0) > 0)";
-                cap = "CASE WHEN coalesce(e.exp_capped[" + i + "], 0) > 0 THEN e.exp_capped[" + i + "] END";
-                order = "cap ASC NULLS LAST, value DESC";
-            }
-            case HiscoreTable.Npc n -> {
-                level = "0";
-                value = "coalesce(e.kill_count[array_position(e.kill_npc, " + n.id() + ")], 0)";
-                where = value + " > 0";
-                order = "value DESC";
-            }
-            case HiscoreTable.NpcOverall _ -> {
-                level = "0";
-                value = "e.npc_kills";
-                where = "e.npc_kills > 0";
-                order = "value DESC";
-            }
-        }
-        String ranked = "WITH e AS (SELECT ch.*, a.username FROM characters ch JOIN accounts a ON a.id = ch.account_id"
-                + " JOIN users u ON u.id = a.user_id JOIN realms r ON r.id = ch.realm"
-                + " WHERE r.name = ? AND ch.last_login_ws > 0 AND (u.banned_until_ms = 0 OR u.banned_until_ms BETWEEN 1 AND ?)"
-                + " AND coalesce(ch.iron_mode, 0) <> " + IRON_TRANSFER + " AND (? = 0 OR ch.iron_mode = ?)"
-                + " AND NOT u.map_hidden),"
-                + " s AS (SELECT e.id, e.username, coalesce(e.iron_mode, 0) iron, " + level + " level, " + value + " value, " + cap + " cap"
-                + " FROM e WHERE " + where + "),"
-                + " ranked AS (SELECT s.*, row_number() OVER (ORDER BY " + order + ", s.id) rank FROM s),"
+    public HiscorePage hiscores(String realm, HiscoreTable table, int mode, int page, int per, String name) {
+        TableSql t = tableSql(table);
+        int size = Math.clamp(per, HISCORE_PAGE, HISCORE_PAGE_MAX);
+        String ranked = ELIGIBLE + ","
+                + " s AS (SELECT e.id, e.username, coalesce(e.iron_mode, 0) iron, " + t.level() + " level, " + t.value() + " value, "
+                + t.cap() + " cap FROM e WHERE " + t.where() + "),"
+                + " ranked AS (SELECT s.*, row_number() OVER (ORDER BY " + String.join(", ", t.order("level", "value", "cap"))
+                + ", s.id) rank FROM s),"
                 + " shown AS (SELECT ranked.*, row_number() OVER (ORDER BY rank) at, count(*) OVER () total FROM ranked"
                 + " WHERE ?::text IS NULL OR strpos(lower(username), lower(?::text)) > 0) ";
         String held = name == null || name.isBlank() ? null : name.strip();
@@ -603,8 +631,8 @@ public final class Users {
             try (PreparedStatement p = c.prepareStatement(ranked + "SELECT rank, username, level, value, iron, total FROM shown"
                     + " WHERE at > ? AND at <= ? ORDER BY at")) {
                 int n = bind(p, realm, now, mode, held);
-                p.setLong(n, (long) (at - 1) * HISCORE_PAGE);
-                p.setLong(n + 1, (long) at * HISCORE_PAGE);
+                p.setLong(n, (long) (at - 1) * size);
+                p.setLong(n + 1, (long) at * size);
                 try (ResultSet rs = p.executeQuery()) {
                     while (rs.next()) {
                         HiscoreRow row = new HiscoreRow((int) rs.getLong(1), rs.getString(2), (int) rs.getLong(3), rs.getLong(4), rs.getInt(5));
@@ -625,19 +653,97 @@ public final class Users {
                     }
                 }
             }
-            int pages = Math.max(1, (total + HISCORE_PAGE - 1) / HISCORE_PAGE);
-            return new HiscorePage(List.copyOf(rows), total, at, pages, found);
+            int pages = Math.max(1, (total + size - 1) / size);
+            return new HiscorePage(List.copyOf(rows), total, at, pages, size, found);
         });
     }
 
     private static int bind(PreparedStatement p, String realm, long now, int mode, String name) throws SQLException {
+        int n = bindEligible(p, realm, now, mode);
+        p.setString(n, name);
+        p.setString(n + 1, name);
+        return n + 2;
+    }
+
+    private static int bindEligible(PreparedStatement p, String realm, long now, int mode) throws SQLException {
         p.setString(1, realm);
         p.setLong(2, now);
         p.setInt(3, mode);
         p.setInt(4, mode);
-        p.setString(5, name);
-        p.setString(6, name);
-        return 7;
+        return 5;
+    }
+
+    /** A character's place in one hiscores table: its rank (null while the table does not list it), level and value. */
+    public record HiscoreStanding(Integer rank, int level, long value) {}
+
+    /**
+     * A character on the hiscores ({@link #hiscoreCharacter}): its account's name, its iron man mode, its place in
+     * Overall, and in each skill's table in the world's skill order.
+     */
+    public record HiscoreCharacter(String account, int ironMode, HiscoreStanding overall, List<HiscoreStanding> skills) {}
+
+    /**
+     * The realm's character of account {@code name} (any case) as the hiscores of every mode list it ({@link
+     * #hiscores}, mode 0): its rank, level and experience in Overall and in each skill's table, the rank each table's
+     * row for it would have; null for a character the hiscores do not list, or none.
+     */
+    public HiscoreCharacter hiscoreCharacter(String realm, String name) {
+        long now = clock.getAsLong();
+        return db.snapshot(c -> {
+            long id;
+            String account;
+            int iron;
+            int skills;
+            try (PreparedStatement p = c.prepareStatement(ELIGIBLE + " SELECT e.id, e.username, coalesce(e.iron_mode, 0),"
+                    + " coalesce(cardinality(e.skill_xp), 0) FROM e WHERE lower(e.username) = lower(?)")) {
+                int n = bindEligible(p, realm, now, 0);
+                p.setString(n, name);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        return null;
+                    }
+                    id = rs.getLong(1);
+                    account = rs.getString(2);
+                    iron = rs.getInt(3);
+                    skills = rs.getInt(4);
+                }
+            }
+            List<TableSql> tables = new ArrayList<>();
+            tables.add(tableSql(new HiscoreTable.Overall()));
+            for (int i = 0; i < skills; i++) {
+                tables.add(tableSql(new HiscoreTable.Skill(i)));
+            }
+            // Each table's rank of the character: one more than the rows its order puts first, as #hiscores ranks them.
+            List<String> terms = new ArrayList<>();
+            List<String> counts = new ArrayList<>();
+            List<String> shown = new ArrayList<>();
+            for (int k = 0; k < tables.size(); k++) {
+                TableSql t = tables.get(k);
+                terms.add(t.level() + " l" + k + ", " + t.value() + " v" + k + ", " + t.cap() + " c" + k + ", " + t.where() + " in" + k);
+                String before = "(" + String.join(", ", t.order("s.l" + k, "s.v" + k, "s.c" + k)) + ", s.id) < ("
+                        + String.join(", ", t.order("m.l" + k, "m.v" + k, "m.c" + k)) + ", m.id)";
+                counts.add("count(*) FILTER (WHERE s.in" + k + " AND " + before + ") r" + k);
+                shown.add("CASE WHEN m.in" + k + " THEN n.r" + k + " + 1 END, m.l" + k + ", m.v" + k);
+            }
+            String sql = ELIGIBLE + ", s AS (SELECT e.id, " + String.join(", ", terms) + " FROM e), m AS (SELECT * FROM s WHERE id = ?),"
+                    + " n AS (SELECT " + String.join(", ", counts) + " FROM s, m) SELECT " + String.join(", ", shown) + " FROM m, n";
+            List<HiscoreStanding> standings = new ArrayList<>();
+            try (PreparedStatement p = c.prepareStatement(sql)) {
+                int n = bindEligible(p, realm, now, 0);
+                p.setLong(n, id);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        return null;
+                    }
+                    for (int k = 0; k < tables.size(); k++) {
+                        long rank = rs.getLong(3 * k + 1);
+                        Integer ranked = rs.wasNull() ? null : (int) rank;
+                        standings.add(new HiscoreStanding(ranked, (int) rs.getLong(3 * k + 2), rs.getLong(3 * k + 3)));
+                    }
+                }
+            }
+            return new HiscoreCharacter(account, iron, standings.getFirst(), List.copyOf(standings.subList(1, standings.size())));
+        });
     }
 
     /**
@@ -686,10 +792,36 @@ public final class Users {
         });
     }
 
-    /** The combat level of max levels {@code max} in {@code realm}, as its worlds count it (ViewUpdater.combatLevel). */
+    /**
+     * The combat level of max levels {@code max} in {@code realm}, as its worlds count it (ViewUpdater.combatLevel); in
+     * SQL, {@link #combatLevelSql}, which must give the same.
+     */
     int combatLevel(String realm, int[] max) {
-        int mask = accounts.rules(realm).combatMask();
+        return combatLevel(max, accounts.rules(realm).combatMask());
+    }
+
+    /** {@link #combatLevel(String, int[])} under a realm's mask: 0 where it is negative (no combat level) or the levels are too few. */
+    static int combatLevel(int[] max, int mask) {
         return mask < 0 || max.length < 7 ? 0 : fastrsc.server.view.ViewUpdater.combatLevel(max, mask);
+    }
+
+    /**
+     * {@link #combatLevel(int[], int)} as a SQL expression over the {@code integer[]} of max levels {@code skillMax}, under
+     * the realm's {@code mask}, for an order by combat level. ViewUpdater.combatLevel's arithmetic in eighths, every
+     * figure there a whole number of eighths, so its doubles are exact and these integers equal them. {@code
+     * CombatLevelSqlTest} holds the two equal.
+     */
+    static String combatLevelSql(String skillMax, int mask) {
+        if (mask < 0) {
+            return "0";
+        }
+        String attack = "(" + skillMax + "[1] + " + skillMax + "[3])";
+        String defense = "(" + skillMax + "[2] + " + skillMax + "[4])";
+        String range = (mask & 1) == 0 ? "0" : skillMax + "[5]";
+        String mage = "(" + ((mask & 4) == 0 ? "0" : skillMax + "[6]") + " + " + ((mask & 2) == 0 ? "0" : skillMax + "[7]") + ")";
+        return "CASE WHEN cardinality(" + skillMax + ") < 7 THEN 0 ELSE floor((CASE WHEN 2 * " + attack + " < 3 * " + range
+                + " THEN 2 * " + defense + " + 3 * " + range + " ELSE 2 * (" + attack + " + " + defense + ") END + " + mage
+                + ") / 8.0)::integer END";
     }
 
     static int[] ints(Array a) throws SQLException {

@@ -18,6 +18,7 @@ const site = (world: number, realm: string, players: number | null): World => ({
     tickMs: 430,
     tick: {p50Ms: 43, p95Ms: 80},
     browser: true,
+    pending: false,
 });
 
 void test("the list is the realms' worlds in their order, the website's figures until the socket sends its own", () => {
@@ -51,7 +52,7 @@ void test("the socket's live state and count win, the website's tick kept for th
     );
 });
 
-void test("before the website answers, the socket's worlds are listed without a load", () => {
+void test("before the website answers, the socket's worlds are listed without a tick, none pending", () => {
     const [first] = listedWorlds(realms, [{world: 1001, name: "kimchi-1001", live: true, players: 2}], null);
     assert.deepEqual(first, {
         world: 1001,
@@ -63,6 +64,7 @@ void test("before the website answers, the socket's worlds are listed without a 
         tickMs: null,
         tick: null,
         browser: false,
+        pending: false,
     });
 });
 

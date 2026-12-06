@@ -6,6 +6,7 @@ import com.aposbot._default.IScript;
 import com.aposbot._default.IScriptListener;
 import com.aposbot.Constants;
 import com.aposbot.utility.ScriptClassLoader;
+import com.aposbot.utility.UserScripts;
 import com.aposbot.StandardCloseHandler;
 
 import javax.script.Invocable;
@@ -42,6 +43,9 @@ public final class ScriptFrame extends Frame {
 	private ScriptEngineManager manager;
 
 	private int lastSelectedIndex;
+
+	/** The user's sources as they last compiled ({@link UserScripts}), listed beside their compiled scripts. */
+	private Path compiled;
 
 	public ScriptFrame(final IClient client, final IClientInit clientInit) {
 		super("Scripts");
@@ -170,32 +174,8 @@ public final class ScriptFrame extends Frame {
 		final Button compileScriptsButton = new Button("Compile Scripts");
 		compileScriptsButton.setFont(Constants.UI_FONT);
 		compileScriptsButton.addActionListener(e -> {
-			try {
-				final ProcessBuilder pb = new ProcessBuilder("cmd", "/c", "compile_scripts.cmd");
-        // Check if the OS is non-Windows
-        if (!System.getProperty("os.name").toLowerCase().contains("windows")) {
-            pb.command("sh", "-c", "chmod +x compile_scripts-linux.sh && ./compile_scripts-linux.sh");
-        }
-				// execute
-				final Process p = pb.start();
-				// get both the output and the error stream
-				final SequenceInputStream merged = new SequenceInputStream(p.getInputStream(), p.getErrorStream());
-				final BufferedReader br = new BufferedReader(new InputStreamReader(merged));
-				// read the output
-				br.lines().forEach(System.out::println);
-				// wait for the process to finish
-				p.waitFor();
-				// get the exit code
-				final int exitCode = p.exitValue();
-				// Close the streams
-				br.close();
-				System.out.println("Exit code: " + exitCode);
-
-				// Close the frame
-				setVisible(false);
-			} catch (final Exception ex) {
-				ex.printStackTrace();
-			}
+			compileScriptsButton.setEnabled(false);
+			compile(true, () -> compileScriptsButton.setEnabled(true));
 		});
 		openCompileScriptsPanel.add(compileScriptsButton);
 
@@ -220,8 +200,32 @@ public final class ScriptFrame extends Frame {
 			update();
 			toFront();
 			requestFocus();
+			compile(false, () -> {
+			});
 		}
 		super.setVisible(visible);
+	}
+
+	/**
+	 * The user's sources compiled ({@link UserScripts#compiled(boolean)}) off the event thread, then the list shown
+	 * again, the selection kept, and {@code then} run on the event thread.
+	 */
+	private void compile(final boolean report, final Runnable then) {
+		new Thread(() -> {
+			final Path p = UserScripts.compiled(report);
+			EventQueue.invokeLater(() -> {
+				compiled = p;
+				final String selected = displayed_list.getSelectedItem();
+				update();
+				for (int i = 0; selected != null && i < displayed_list.getItemCount(); i++) {
+					if (displayed_list.getItem(i).equals(selected)) {
+						displayed_list.select(i);
+						break;
+					}
+				}
+				then.run();
+			});
+		}, "CompileScripts").start();
 	}
 
 	public IScript initJavaScript(final String name) {
@@ -338,17 +342,7 @@ public final class ScriptFrame extends Frame {
 	}
 
 	private void update() {
-		final java.util.Set<String> files = new java.util.TreeSet<>();
-		final Path compiled = com.aposbot.utility.UserScripts.compiled();
-		for (final Path dir : new Path[]{compiled, Constants.PATH_SCRIPT, Constants.PATH_SCRIPT_INSTALLED}) {
-			if (dir == null) {
-				continue;
-			}
-			final String[] names = dir.toFile().list();
-			if (names != null) {
-				files.addAll(java.util.Arrays.asList(names));
-			}
-		}
+		final java.util.Set<String> files = names(compiled);
 
 		if (files.isEmpty()) {
 			return;
@@ -370,6 +364,21 @@ public final class ScriptFrame extends Frame {
 
 		if (lastSelectedIndex > 0 && lastSelectedIndex < displayed_list.getItemCount())
 			displayed_list.select(lastSelectedIndex);
+	}
+
+	/** The files of the user's compiled sources ({@code compiled}, null for none), their scripts and the installed ones. */
+	static java.util.Set<String> names(final Path compiled) {
+		final java.util.Set<String> files = new java.util.TreeSet<>();
+		for (final Path dir : new Path[]{compiled, Constants.PATH_SCRIPT, Constants.PATH_SCRIPT_INSTALLED}) {
+			if (dir == null) {
+				continue;
+			}
+			final String[] names = dir.toFile().list();
+			if (names != null) {
+				files.addAll(java.util.Arrays.asList(names));
+			}
+		}
+		return files;
 	}
 
 	private void process(final String fileName, final List<String> list) {

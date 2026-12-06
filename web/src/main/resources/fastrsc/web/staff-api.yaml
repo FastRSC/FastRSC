@@ -44,6 +44,8 @@ paths:
       summary: The staff rows about the user or any of its accounts, newest first; staff lookups left out.
       parameters:
         - $ref: "#/components/parameters/User"
+        - $ref: "#/components/parameters/ActionSort"
+        - $ref: "#/components/parameters/Desc"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -65,6 +67,8 @@ paths:
       summary: The user's game sessions (game_session_log), every account's, newest first.
       parameters:
         - $ref: "#/components/parameters/User"
+        - $ref: "#/components/parameters/SessionSort"
+        - $ref: "#/components/parameters/Desc"
         - $ref: "#/components/parameters/Cursor"
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
       responses:
@@ -121,11 +125,20 @@ paths:
             The start of an account's name or of one of its former names, or (for an Admin) an IP address the account was
             made from or one of its characters last logged in from, in any form; every character when absent.
           schema: {type: string, maxLength: 64}
+        - name: sort
+          in: query
+          description: >-
+            The column the characters are in order of: account (by name), user (by label), rank, combat (the most
+            first), created (the newest first), login (the latest first), world (those online by their world, then
+            those offline by the world each was last on, then those never on one; each by name), ip (Admin; by
+            address, text that is none last). Then by row, the same way round.
+          schema: {type: string, enum: [account, user, rank, combat, created, login, world, ip], default: created}
+        - $ref: "#/components/parameters/Desc"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: A page of characters, by when each was made and then by row, and the cursor of the next.
+          description: A page of characters in the order asked for, and the cursor of the next.
           content:
             application/json:
               schema:
@@ -141,6 +154,180 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters/{realm}/{name}:
+    parameters:
+      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
+    get:
+      operationId: characterPage
+      x-rank: player_moderator
+      x-capability: account
+      summary: A character's page, the staff character page's head and panels.
+      responses:
+        "200":
+          description: >-
+            Who the character is; what its last save stored for those holding character (Moderator), else null. Its
+            addresses only with see_private.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CharacterPage"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters/{realm}/{name}/staff:
+    parameters:
+      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
+    get:
+      operationId: characterStaff
+      x-rank: player_moderator
+      x-capability: history
+      summary: The staff rows about the character's account, newest first; staff reads left out.
+      parameters:
+        - $ref: "#/components/parameters/ActionSort"
+        - $ref: "#/components/parameters/Desc"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of rows.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionPage"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters/{realm}/{name}/sessions:
+    parameters:
+      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
+    get:
+      operationId: characterSessions
+      x-rank: moderator
+      x-capability: sessions
+      summary: The character's game sessions (game_session_log), newest first.
+      parameters:
+        - $ref: "#/components/parameters/SessionSort"
+        - $ref: "#/components/parameters/Desc"
+        - $ref: "#/components/parameters/Cursor"
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
+      responses:
+        "200":
+          description: A page of sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessions, cursor]
+                properties:
+                  sessions:
+                    type: array
+                    items: {$ref: "#/components/schemas/GameSession"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters/{realm}/{name}/handovers:
+    parameters:
+      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
+    get:
+      operationId: characterHandovers
+      x-rank: moderator
+      x-capability: logs_play
+      summary: The items the character gave to or took from other characters (handovers), newest first.
+      parameters:
+        - name: sort
+          in: query
+          description: >-
+            The column the hand-overs are in order of: when (the newest first), gave (those given first), with (the other
+            character's account), item (by its id), amount (the most first), cause, world. Then by row, the same way
+            round; one with no other character last the column's first way.
+          schema: {type: string, enum: [when, gave, with, item, amount, cause, world], default: when}
+        - $ref: "#/components/parameters/Desc"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of hand-overs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handovers, cursor]
+                properties:
+                  handovers:
+                    type: array
+                    items: {$ref: "#/components/schemas/Handover"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters/{realm}/{name}/log:
+    parameters:
+      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
+    get:
+      operationId: characterLog
+      x-rank: player_moderator
+      x-capability: logs_chat
+      summary: >-
+        The game log's lines the character is party to, newest first, from its making (at most 400 days back). A kind
+        below the caller's rank is refused, as the log search's: trade, generic and drop need logs_play, private
+        see_private.
+      parameters:
+        - {name: kinds, in: query, description: Comma-separated; every kind the caller may read when absent., schema: {type: string}}
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of lines; the cursor continues, also where a day's search ran out of time.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lines, cursor]
+                properties:
+                  lines:
+                    type: array
+                    items: {$ref: "#/components/schemas/CharacterLogLine"}
+                  cursor: {$ref: "#/components/schemas/CursorValue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/characters/{realm}/{name}/live:
+    parameters:
+      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
+      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
+    get:
+      operationId: characterLive
+      x-rank: moderator
+      x-capability: character
+      summary: The character as its world's feed shows it while it is online, as server-sent events, for 30 minutes.
+      responses:
+        "200":
+          description: >-
+            Events: live (CharacterLive) each time what the feed shows changes, unseen while the feed does not show it,
+            offline alone when the character is online nowhere, gone once it has been unseen some ten seconds; either ends
+            the stream.
+          content:
+            text/event-stream:
+              schema: {$ref: "#/components/schemas/CharacterLive"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
   /api/staff/logins:
     get:
       operationId: logins
@@ -149,11 +336,18 @@ paths:
       summary: Every user's provider logins (user_logins), newest linked first; no search needed.
       parameters:
         - {name: q, in: query, description: "The start of a login's username or display name, or of its user's label; every login when absent.", schema: {type: string, maxLength: 64}}
+        - name: sort
+          in: query
+          description: >-
+            The column the logins are in order of: provider, login (its display name, else its username), user (by
+            label), created (the newest linked first), used (the latest first). Then by row, the same way round.
+          schema: {type: string, enum: [provider, login, user, created, used], default: created}
+        - $ref: "#/components/parameters/Desc"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: A page of logins, by when each was linked and then by row, and the cursor of the next.
+          description: A page of logins in the order asked for, and the cursor of the next.
           content:
             application/json:
               schema:
@@ -182,6 +376,8 @@ paths:
         - {name: action, in: query, description: "staff_actions.action, e.g. ban, staff_command, staff_read.", schema: {type: string}}
         - {name: from, in: query, description: "Epoch ms, inclusive.", schema: {type: integer}}
         - {name: to, in: query, description: "Epoch ms, exclusive.", schema: {type: integer}}
+        - $ref: "#/components/parameters/ActionSort"
+        - $ref: "#/components/parameters/Desc"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -342,8 +538,30 @@ components:
     Cursor:
       name: cursor
       in: query
-      description: The cursor of the page before; the newest page when absent.
+      description: >-
+        The cursor of the page before, in the same order and way round (another's is refused); the first page when
+        absent.
       schema: {$ref: "#/components/schemas/CursorValue"}
+    ActionSort:
+      name: sort
+      in: query
+      description: >-
+        The column the rows are in order of: when (the newest first), action, by (the issuer), account (by name), world
+        (the website's and the tools' last). Then by row, the same way round; empty values last the column's first way.
+      schema: {type: string, enum: [when, action, by, account, world], default: when}
+    SessionSort:
+      name: sort
+      in: query
+      description: >-
+        The column the sessions are in order of: login (newest first), account (by name), world, lasted (open ones first,
+        then the longest), end (its reason, an open one's "online"), client (family, then version), ip (Admin; by
+        address). Then by session, the same way round; empty values last the column's first way.
+      schema: {type: string, enum: [login, account, world, lasted, end, client, ip], default: login}
+    Desc:
+      name: desc
+      in: query
+      description: The most first (true) or the least (false); the column's own first way when absent.
+      schema: {type: boolean}
     Limit:
       name: limit
       in: query
@@ -474,6 +692,7 @@ components:
         createdMs: {type: integer}
         lastLoginMs: {type: integer, description: 0 never.}
         online: {$ref: "#/components/schemas/Online"}
+        lastWorld: {type: [integer, "null"], description: The world of its last session; null for none.}
         lastIp: {type: [string, "null"], x-rank: admin}
         formerName: {type: [string, "null"], description: "The former name q matched, where the account's name does not start with q."}
     ListedLogin:
@@ -566,6 +785,114 @@ components:
         actor: {type: string}
         target: {type: [string, "null"]}
         message: {type: string, description: As said, RSC colour codes kept.}
+    CharacterPage:
+      type: object
+      required: [identity, state]
+      properties:
+        identity:
+          type: object
+          description: StaffReads.CharacterIdentity.
+          required: [account, realm, rank, groupName, createdMs, lastLoginMs, lastLogoutMs, online, combatLevel, totalLevel]
+          properties:
+            account: {type: string}
+            realm: {type: string}
+            user: {oneOf: [{$ref: "#/components/schemas/Handle"}, {type: "null"}]}
+            label: {type: [string, "null"]}
+            rank: {type: integer}
+            groupName: {type: string}
+            ironMode: {type: [integer, "null"], description: 0 none, 1 Ironman, 2 Ultimate, 3 Hardcore.}
+            ironRestriction: {type: [integer, "null"]}
+            ironHcDeath: {type: [integer, "null"]}
+            createdMs: {type: integer}
+            lastLoginMs: {type: integer}
+            lastLogoutMs: {type: integer, description: 0 for none recorded.}
+            online: {$ref: "#/components/schemas/Online"}
+            lastWorld: {type: [integer, "null"]}
+            combatLevel: {type: integer}
+            totalLevel: {type: integer}
+            creationIp: {type: [string, "null"], x-rank: admin}
+            lastIp: {type: [string, "null"], x-rank: admin}
+        state:
+          type: [object, "null"]
+          description: StaffReads.CharacterState, the last save; only with character (Moderator).
+          x-rank: moderator
+          properties:
+            x: {type: integer}
+            y: {type: integer}
+            fatigue: {type: integer}
+            questPoints: {type: integer}
+            combatStyle: {type: integer}
+            inventory: {type: array, items: {type: object}}
+            equipment: {type: array, items: {type: object}}
+            bank: {type: array, items: {type: object}}
+            presets: {type: array, items: {type: object}}
+            skills: {type: array, items: {type: object}}
+            quests: {type: array, items: {type: object}}
+            kills: {type: array, items: {type: object}}
+            pkKills: {type: integer}
+            pkDeaths: {type: integer}
+            npcKills: {type: integer}
+            cache:
+              type: array
+              items:
+                type: object
+                required: [key, type, value]
+                properties:
+                  key: {type: string}
+                  type: {type: string, enum: [int, string, boolean, long]}
+                  value: {type: string}
+            privacy: {type: object}
+            savedAtMs: {type: integer}
+        questList:
+          type: array
+          description: Every quest the worlds may have, custom ones among them, in the game's order; with state alone.
+          items:
+            type: object
+            required: [quest, name, members, questPoints]
+            properties:
+              quest: {type: integer}
+              name: {type: string}
+              members: {type: boolean}
+              questPoints: {type: integer}
+    Handover:
+      type: object
+      required: [atMs, world, gave, other, item, noted, amount, cause]
+      properties:
+        atMs: {type: integer}
+        world: {type: integer}
+        gave: {type: boolean, description: Whether the character gave it; else it took it.}
+        other: {type: [string, "null"], description: The other character's account's name.}
+        item: {type: integer}
+        noted: {type: boolean}
+        amount: {type: integer}
+        cause: {type: string}
+    CharacterLogLine:
+      type: object
+      required: [atMs, world, kind, actor, target, message]
+      properties:
+        atMs: {type: integer}
+        world: {type: integer}
+        kind: {type: string, enum: [chat, private, global, trade, generic, drop, live_feed]}
+        actor: {type: [string, "null"]}
+        target: {type: [string, "null"]}
+        message: {type: [string, "null"]}
+        detail: {type: [object, "null"]}
+        actorItems: {type: [array, "null"], items: {type: object}}
+        targetItems: {type: [array, "null"], items: {type: object}}
+    CharacterLive:
+      type: object
+      required: [world, x, y, floor, hp, maxHp, combat, inCombat, inventory, bank]
+      properties:
+        world: {type: integer}
+        x: {type: integer}
+        y: {type: integer}
+        floor: {type: integer}
+        hp: {type: integer}
+        maxHp: {type: integer}
+        combat: {type: integer}
+        inCombat: {type: boolean}
+        inventory: {type: [array, "null"], items: {type: object}}
+        bank: {type: [array, "null"], items: {type: object}}
     Report:
       type: object
       required: [id, at, reporter, reported, reason]

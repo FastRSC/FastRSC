@@ -39,7 +39,7 @@ public final class Constants {
 	public static final Path PATH_SCREENSHOT = PATH_USER.resolve("screenshots");
 	public static final Path PATH_SCRIPT = PATH_USER.resolve(Paths.get("script", "out"));
 	public static final Path PATH_SCRIPT_INSTALLED = PATH_INSTALL.resolve(Paths.get("script", "out"));
-	public static final Path PATH_SCRIPT_SOURCE = PATH_USER.resolve(Paths.get("script", "src", "main", "java"));
+	public static final Path PATH_SCRIPT_SOURCE = PATH_USER.resolve("script");
 
 	public static final Image ICON_16 = readImage("icon16.png");
 	public static final Image ICON_22 = readImage("icon22.png");

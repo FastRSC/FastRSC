@@ -292,22 +292,21 @@ class SiteEndpoints {
     /**
      * A page of a realm's hiscores ({@link Users#hiscores}), for anyone: {@code table} {@code overall}, {@code
      * skill:<index>}, {@code npc:<id>} or {@code npcs} (every NPC's kills); {@code mode} 0 (every character), or the
-     * iron man mode 1, 2 or 3; {@code page} from 1; {@code name} the page that name is on. {@code {"rows": [{"rank",
+     * iron man mode 1, 2 or 3; {@code page} from 1, {@code per} rows a page ({@link Users#HISCORE_PAGE} to {@link
+     * Users#HISCORE_PAGE_MAX}, held to them); {@code name} narrows the rows to the names holding it. {@code {"rows": [{"rank",
      * "account", "level", "value", "iron"}], "total", "page", "pages", "perPage", "found"}}, {@code
      * value} whole experience or kills. 404 for a realm the map does not serve, 400 for a table or mode it cannot read.
      */
     @GetMapping("/api/hiscores/{realm}")
     ResponseEntity<Map<String, Object>> hiscores(@PathVariable String realm, @RequestParam(defaultValue = "overall") String table,
             @RequestParam(defaultValue = "0") int mode, @RequestParam(defaultValue = "1") int page,
-            @RequestParam(required = false) @Nullable String name) {
-        if (map.realms().stream().noneMatch(r -> r.key().equals(realm))) {
-            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no realm " + realm);
-        }
+            @RequestParam(defaultValue = "" + Users.HISCORE_PAGE) int per, @RequestParam(required = false) @Nullable String name) {
+        hiscoreRealm(realm);
         Users.HiscoreTable t = table(table);
         if (mode < 0 || mode > 3) {
             throw new Accounts.Refused(Accounts.Refusal.RULES, "mode is 0 to 3, not " + mode);
         }
-        Users.HiscorePage h = backend.call(op -> op.accounts().users().hiscores(realm, t, mode, page, name));
+        Users.HiscorePage h = backend.call(op -> op.accounts().users().hiscores(realm, t, mode, page, per, name));
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Users.HiscoreRow r : h.rows()) {
             rows.add(Map.of("rank", r.rank(), "account", r.account(), "level", r.level(), "value", r.value(), "iron", r.ironMode()));
@@ -317,9 +316,48 @@ class SiteEndpoints {
         o.put("total", h.total());
         o.put("page", h.page());
         o.put("pages", h.pages());
-        o.put("perPage", Users.HISCORE_PAGE);
+        o.put("perPage", h.perPage());
         o.put("found", h.found());
         return shared(o, HISCORES_SHARED_S);
+    }
+
+    /**
+     * A character on a realm's hiscores, by its account's name in any case ({@link Users#hiscoreCharacter}), for anyone:
+     * {@code {"account", "iron", "overall": {"rank", "level", "value"}, "skills": [{"rank", "level", "value"}]}}, the
+     * skills in the world's order, a rank null where the skill's table does not list it. 404 for a realm the map does
+     * not serve, and for a name the hiscores do not list, as for none.
+     */
+    @GetMapping("/api/hiscores/{realm}/{name}")
+    ResponseEntity<Map<String, Object>> hiscoreCharacter(@PathVariable String realm, @PathVariable String name) {
+        hiscoreRealm(realm);
+        Users.HiscoreCharacter h = backend.call(op -> op.accounts().users().hiscoreCharacter(realm, name));
+        if (h == null) {
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no character " + name + " on the hiscores of " + realm);
+        }
+        List<Map<String, Object>> skills = new ArrayList<>();
+        for (Users.HiscoreStanding st : h.skills()) {
+            skills.add(standing(st));
+        }
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("account", h.account());
+        o.put("iron", h.ironMode());
+        o.put("overall", standing(h.overall()));
+        o.put("skills", skills);
+        return shared(o, HISCORES_SHARED_S);
+    }
+
+    private static Map<String, Object> standing(Users.HiscoreStanding st) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("rank", st.rank());
+        o.put("level", st.level());
+        o.put("value", st.value());
+        return o;
+    }
+
+    private void hiscoreRealm(String realm) {
+        if (map.realms().stream().noneMatch(r -> r.key().equals(realm))) {
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no realm " + realm);
+        }
     }
 
     private static Users.HiscoreTable table(String table) {

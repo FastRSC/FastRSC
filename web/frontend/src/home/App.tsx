@@ -4,12 +4,22 @@ import {Account} from "./Account";
 import {Characters, NewAccount} from "./Characters";
 import {ClientPage} from "./ClientPage";
 import {Hiscores} from "./Hiscores";
+import {HiscorePlayer} from "./HiscorePlayer";
 import {LinkApprove} from "./LinkApprove";
 import {Home} from "./Home";
 import {Footer, InfoPageView} from "./InfoPage";
 import {News} from "./News";
 import {Login} from "./Login";
-import {defaultWorld, nameParam, playRealm as lastPlayRealm, rows, safeReturn, sameName, sawRealm} from "./logic";
+import {
+    CHARACTERS_EVERY_MS,
+    defaultWorld,
+    nameParam,
+    playRealm as lastPlayRealm,
+    rows,
+    safeReturn,
+    sameName,
+    sawRealm,
+} from "./logic";
 import {Play} from "./Play";
 import {navigate, parse, showHash, useLocation, type Route} from "./router";
 import {boot, useMe} from "./boot";
@@ -31,6 +41,7 @@ function tabOf(r: Route): SiteTab {
         case "welcome":
             return "me";
         case "hiscores":
+        case "player":
             return "hiscores";
         case "info":
             return r.path === "/rules" ? "rules" : "faq";
@@ -50,7 +61,9 @@ export function App({realms}: {realms: Realm[]}) {
     const parsed = parse(path.split("?")[0]);
     const query = new URLSearchParams(path.includes("?") ? path.slice(path.indexOf("?")) : "");
     const worlds = usePoll(fetchWorlds, WORLDS_EVERY_MS, "", boot()?.worlds ?? null);
-    const me = useMe();
+    // The play page's characters are live: who is online, and when each last played.
+    const charactersShown = ["worlds", "lastWorlds", "play", "characters"].includes(parsed.page);
+    const me = useMe(charactersShown ? CHARACTERS_EVERY_MS : null);
     const signedOut = me.signedOut;
     const user = me.data;
     // The characters are the play page's lower half: /characters is the play page of the realm of the character it names,
@@ -184,6 +197,7 @@ export function App({realms}: {realms: Realm[]}) {
                     worlds={worlds}
                     realms={realms}
                     me={user}
+                    character={user != null ? openName : null}
                     onPlay={() => {
                         const from = document.getElementById("characters")?.getBoundingClientRect();
                         if (from) setPicking({at: path.split("?")[0], from});
@@ -222,6 +236,10 @@ export function App({realms}: {realms: Realm[]}) {
                 realm={route.realm}
                 search={path.includes("?") ? path.slice(path.indexOf("?")) : ""}
             />
+        );
+    } else if (route.page === "player") {
+        page = (
+            <HiscorePlayer key={`${route.realm}|${route.name}`} realms={realms} realm={route.realm} name={route.name} />
         );
     } else if (route.page === "news") {
         page = <News />;

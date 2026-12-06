@@ -214,6 +214,7 @@ export class EntityLayer {
     private readonly platesUsed = new Set<string>();
     private readonly bars = new Map<string, HTMLDivElement>();
     private readonly splatDivs = new Map<string, HTMLDivElement>();
+    private readonly skullDivs = new Map<string, HTMLDivElement>();
     private readonly splats = new Map<string, {dmg: number; until: number; seq: number}>();
     private splatSeq = 0;
     private readonly splatSeen = new Map<string, number>();
@@ -492,7 +493,7 @@ export class EntityLayer {
         for (const key of [...this.tracked.keys()]) {
             if (!seen.has(key)) {
                 this.tracked.delete(key);
-                for (const pool of [this.plates, this.bars, this.splatDivs]) {
+                for (const pool of [this.plates, this.bars, this.splatDivs, this.skullDivs]) {
                     const d = pool.get(key);
                     if (d) {
                         d.remove();
@@ -570,6 +571,8 @@ export class EntityLayer {
                 if (bar) setStyle(bar, "display", "none");
                 const sd = this.splatDivs.get(t.key);
                 if (sd) setStyle(sd, "display", "none");
+                const kd = this.skullDivs.get(t.key);
+                if (kd) setStyle(kd, "display", "none");
                 continue;
             }
             const ringed = !t.ghost && i < CAP;
@@ -637,11 +640,9 @@ export class EntityLayer {
                     (!this.showPlates || zoomTiles > plateZoomMax || (this.plateFor != null && !this.plateFor(t))))
                     ? null
                     : t.kind === "player"
-                      ? (t.skulled ? "☠ " : "") +
-                        (t.name ?? (this.plainPlates ? "Player" : "player")) +
-                        (t.combatLvl ? ` (${t.combatLvl})` : "")
+                      ? (t.name ?? (this.plainPlates ? "Player" : "player")) + (t.combatLvl ? ` (${t.combatLvl})` : "")
                       : t.kind === "bot"
-                        ? (t.skulled ? "☠ " : "") + (t.name ?? "player") + (t.offline ? " · off" : "")
+                        ? (t.name ?? "player") + (t.offline ? " · off" : "")
                         : t.npcId != null && this.plainPlates
                           ? (t.name ?? "NPC")
                           : t.npcId != null
@@ -867,6 +868,40 @@ export class EntityLayer {
             } else if (sd) {
                 sd.remove();
                 this.splatDivs.delete(t.key);
+            }
+
+            // The client's skull over a skulled player's head while no action bubble shows: 16% of 256 units square,
+            // its middle 10% of 256 above the sprite's top, moved 20% to the side in a fight.
+            // https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6822-L6853
+            const actionShown = t.kind !== "npc" && now <= (this.actionBubbles.get(t.key)?.until ?? -Infinity);
+            let kd = this.skullDivs.get(t.key);
+            if (t.skulled && t.kind !== "npc" && !actionShown && !offView) {
+                const side = 0.16 * 256 * pxPerUnit;
+                if (!kd) {
+                    kd = document.createElement("div");
+                    kd.style.cssText = "position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none;";
+                    this.bands.low.appendChild(kd);
+                    this.skullDivs.set(t.key, kd);
+                }
+                this.askSheet();
+                const sheet = this.spriteSheet;
+                const box = sheet?.sprites.skull;
+                if (sheet && box && kd.dataset.side !== String(side)) {
+                    kd.dataset.side = String(side);
+                    const kx = side / box.w;
+                    const ky = side / box.h;
+                    kd.style.width = `${side}px`;
+                    kd.style.height = `${side}px`;
+                    kd.style.backgroundImage = `url(${sheet.url})`;
+                    kd.style.backgroundSize = `${sheet.width * kx}px ${sheet.height * ky}px`;
+                    kd.style.backgroundPosition = `${-box.x * kx}px ${-box.y * ky}px`;
+                }
+                const shift = t.dir === 8 ? -51.2 : t.dir === 9 ? 51.2 : 0;
+                setStyle(kd, "display", "");
+                place(kd, feetX + shift * pxPerUnit, feetY - (spriteH + 25.6) * pxPerUnit, "translate(-50%,-50%)");
+            } else if (kd) {
+                kd.remove();
+                this.skullDivs.delete(t.key);
             }
 
             const bubble = this.bubbles.get(t.key);
@@ -1103,7 +1138,7 @@ export class EntityLayer {
         this.revision++;
         this.hoverKey = null;
         this.selectedEntityKey = null;
-        for (const pool of [this.plates, this.bars, this.splatDivs]) {
+        for (const pool of [this.plates, this.bars, this.splatDivs, this.skullDivs]) {
             for (const [, div] of pool) div.remove();
             pool.clear();
         }

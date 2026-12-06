@@ -22,6 +22,27 @@ public final class LoginListener implements ILoginListener {
 
 	private long nextAttempt;
 
+	/*
+	 * The launcher's Play: APOS started to play the account's character (FASTRSC_AUTOLOGIN=1) logs in as it once, at its
+	 * start, and never on its own after: Autologin stays off, and a lost connection goes to the login screen, as a logout
+	 * does (java/apos's RemapApplet). The variable is read once.
+	 */
+	private boolean launchLoginTaken;
+	private static volatile boolean launchedSession;
+
+	/** Whether this process logged in at its start for the launcher's Play, so never logs in again on its own. */
+	public static boolean launchedSession() {
+		return launchedSession;
+	}
+
+	/**
+	 * The logout timeout as the client's lost connection reads it (java/apos's RemapApplet): never 0 in a launched
+	 * session, whose lost connection then goes to the login screen, as one during a logout does.
+	 */
+	static int lostConnectionLogoutTimeout(final int timeout) {
+		return launchedSession && timeout == 0 ? 1 : timeout;
+	}
+
 	private LoginListener() {
 		client = Extension.getInstance();
 	}
@@ -49,6 +70,15 @@ public final class LoginListener implements ILoginListener {
 		}
 
 		LoginWorlds.inputHook();
+
+		if (!launchLoginTaken && username != null) {
+			launchLoginTaken = true;
+			if ("1".equals(System.getenv("FASTRSC_AUTOLOGIN"))) {
+				launchedSession = true;
+				client.login(username, password);
+				return;
+			}
+		}
 
 		if (!autoLogin || username == null || System.currentTimeMillis() < nextAttempt) return;
 

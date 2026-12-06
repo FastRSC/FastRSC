@@ -22,8 +22,10 @@ import org.junit.jupiter.api.Test;
  * building the crowd stands in open and the others roofed; the first two of them on its Uranium realm, whose client
  * draws from the authentic sprites; a door opened and a fire lit on the Coleslaw realm (scenery.json); and players and
  * NPCs walking between tiles in their walk-cycle frames, fighting in their combat frames, under a line, an action bubble,
- * hits bars and hit splats (motion.json), the first card of them on the Uranium realm too. Each card is compared pixel
- * for pixel with its golden image (golden/, golden/uranium/, golden/scenery/, golden/motion/ and golden/motion/uranium/).
+ * hits bars and hit splats (motion.json), the first card of them on the Uranium realm too; and players' skulls,
+ * projectiles in flight between players and NPCs and teleport bubbles (events.json), the first card of them on the
+ * Uranium realm too. Each card is compared pixel for pixel with its golden image (golden/, golden/uranium/,
+ * golden/scenery/, golden/motion/, golden/motion/uranium/, golden/events/ and golden/events/uranium/).
  * Any pixel that differs fails it; the cards drawn are left in build/card3d-golden/ to look at.
  *
  * <p>A change meant to alter the cards draws them again ({@code ./gradlew :web:cardTool --args="cards ROOT CONF
@@ -52,8 +54,7 @@ class CardGoldenTest {
     @Test
     void anAuthenticRealmsCardsMatchTheirGoldenImages() throws IOException, URISyntaxException {
         CardScene all = CardScene.read(fixture().resolve("scene.json"));
-        CardScene scene = new CardScene(
-                all.floor(), all.camera(), all.mobs(), all.scenery(), all.cards().subList(0, 2), all.frameCounter());
+        CardScene scene = all.withCards(all.cards().subList(0, 2));
         assertEquals(List.of(), unlike(AUTHENTIC_CONF, scene, "golden/uranium", "uranium-"),
                 "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
     }
@@ -71,9 +72,20 @@ class CardGoldenTest {
         CardScene scene = CardScene.read(fixture().resolve("motion.json"));
         assertEquals(List.of(), unlike(CONF, scene, "golden/motion", "motion-"),
                 "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
-        CardScene first = new CardScene(scene.floor(), scene.camera(), scene.mobs(), scene.scenery(),
-                scene.cards().subList(0, 1), scene.frameCounter());
+        CardScene first = scene.withCards(scene.cards().subList(0, 1));
         assertEquals(List.of(), unlike(AUTHENTIC_CONF, first, "golden/motion/uranium", "motion-uranium-"),
+                "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
+    }
+
+    @Test
+    void aCardDrawsSkullsProjectilesAndTeleportBubbles() throws IOException, URISyntaxException {
+        CardScene scene = CardScene.read(fixture().resolve("events.json"));
+        assertEquals(3, scene.shots().size(), "an arrow at an NPC, a spell back and a spell at a player");
+        assertEquals(2, scene.bubbles().size(), "a teleport and a telegrab");
+        assertEquals(List.of(), unlike(CONF, scene, "golden/events", "events-"),
+                "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
+        assertEquals(List.of(), unlike(AUTHENTIC_CONF, scene.withCards(scene.cards().subList(0, 1)),
+                "golden/events/uranium", "events-uranium-"),
                 "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
     }
 

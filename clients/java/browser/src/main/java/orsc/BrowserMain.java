@@ -102,6 +102,7 @@ public final class BrowserMain {
     client.packetHandler = new PacketHandler(client);
     clientPort.attach(client);
     askBeforeLeaving(client::inGame);
+    tellPlaying(() -> client.inGame() && client.localPlayer.accountName != null ? client.localPlayer.accountName : "");
     if (user != null && !user.isEmpty() && (BrowserLink.active() || pass != null && !pass.isEmpty())) {
       client.pendingAutoLoginUser = user;
       client.pendingAutoLoginPass = pass != null ? pass : "";
@@ -121,6 +122,21 @@ public final class BrowserMain {
   @JSBody(params = {"f"}, script = "window.addEventListener('beforeunload', function (e) {"
       + " if (f()) { e.preventDefault(); e.returnValue = ''; } });")
   private static native void askBeforeLeaving(Playing f);
+
+  @JSFunctor
+  interface PlayingName extends JSObject {
+    String name();
+  }
+
+  /**
+   * Tells the page the client is framed in which character {@code f} says is logged in, its name as the game shows it,
+   * or "" for none, each time that changes ({@code {rscPlaying}}, to the page's own origin alone): the page titles
+   * itself by it.
+   */
+  @JSBody(params = {"f"}, script = "if (!window.parent || window.parent === window) return; var last = '';"
+      + " setInterval(function () { var n = String(f()); if (n === last) return; last = n;"
+      + " try { window.parent.postMessage({rscPlaying: n}, window.location.origin); } catch (e) {} }, 250);")
+  private static native void tellPlaying(PlayingName f);
 
   /** A field of the page's {@code window.OPENRSC} config object (set by index.html), or null. */
   @JSBody(params = {"key"}, script =

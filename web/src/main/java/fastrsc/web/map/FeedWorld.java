@@ -233,6 +233,8 @@ public final class FeedWorld {
     private final Deque<WorldWire.Memory> memoryKept = new ArrayDeque<>();
     private long seq;
     private boolean live;
+    /** Whether the feed has carried a full snapshot or been lost since the world was made: its state known either way. */
+    private boolean heard;
     /** The last few seconds' tick frames: each one's tick and when it was read, oldest first. */
     private final Deque<long[]> arrivals = new ArrayDeque<>();
     private final Deque<Seen<WorldWire.Bubble>> recentBubbles = new ArrayDeque<>();
@@ -253,19 +255,26 @@ public final class FeedWorld {
         long since;
         @Nullable Long hitTick;
         int hitBar = -1;
+        int x;
+        int z;
+        /** When the frame that last sent it to another tile was read; {@link Long#MIN_VALUE} for none. */
+        long movedMs = Long.MIN_VALUE;
 
-        Walk(MobGait gait, long since) {
+        Walk(MobGait gait, long since, int x, int z) {
             this.gait = gait;
             this.since = since;
+            this.x = x;
+            this.z = z;
         }
     }
 
     /**
      * A player's or NPC's walk as the public's game client has it at a moment ({@link #gait}): {@code gait} stepped to
      * then, {@code since} the tick from which the client was sent the mob's hits, lines and bubbles, and {@code hitBar}
-     * its hits bar's steps of 30 as of its last hit, -1 for none.
+     * its hits bar's steps of 30 as of its last hit, -1 for none, and {@code movedMs} when the frame that last sent it
+     * to another tile was read, {@link Long#MIN_VALUE} for none.
      */
-    public record Walked(MobGait gait, long since, int hitBar) {}
+    public record Walked(MobGait gait, long since, int hitBar, long movedMs) {}
 
     /** Who asks the feed for the details of the players {@link #watch} names; null asks nobody. */
     private volatile java.util.function.@Nullable Consumer<Set<Long>> asker;
@@ -577,6 +586,7 @@ public final class FeedWorld {
         }
         validate(t);
         live = true;
+        heard = true;
         tick = t.tick();
         keepTimes(t);
         // Never before the last frame's, should the clock step back.
@@ -669,10 +679,10 @@ public final class FeedWorld {
             }
         }
         for (WorldWire.Bubble b : t.bubbles()) {
-            recentBubbles.addLast(new Seen<>(b, read));
+            recentBubbles.addLast(new Seen<>(b, t.tick(), read));
         }
         for (WorldWire.Projectile p : t.projectiles()) {
-            recentShots.addLast(new Seen<>(p, read));
+            recentShots.addLast(new Seen<>(p, t.tick(), read));
         }
         while (!recentBubbles.isEmpty() && read - recentBubbles.getFirst().readMs() > EVENTS_KEPT_MS) {
             recentBubbles.removeFirst();
@@ -704,8 +714,8 @@ public final class FeedWorld {
      */
     static final long EVENTS_KEPT_MS = 1_100;
 
-    /** A one-off event of a frame, {@code event}, and when its frame was read. */
-    public record Seen<T>(T event, long readMs) {}
+    /** A one-off event of a frame, {@code event}, the frame's tick and when it was read. */
+    public record Seen<T>(T event, long tick, long readMs) {}
 
     /** The teleport bubbles of the frames read in the last {@link #EVENTS_KEPT_MS}, oldest first. */
     public synchronized List<Seen<WorldWire.Bubble>> recentBubbles() {
@@ -750,10 +760,15 @@ public final class FeedWorld {
             int npc = cls.equals("npcs") && at(row, WorldWire.ID) instanceof Long id ? id.intValue() : -1;
             Walk w = walks.get(key);
             if (w == null) {
-                w = new Walk(MobGait.placed(x, z, dir, npc, read), tick);
+                w = new Walk(MobGait.placed(x, z, dir, npc, read), tick, x, z);
                 walks.put(key, w);
             } else {
                 w.gait.sent(x, z, dir, npc, read);
+                if (x != w.x || z != w.z) {
+                    w.x = x;
+                    w.z = z;
+                    w.movedMs = read;
+                }
                 List<@Nullable Object> was = before.get(key);
                 if (full && was != null && newEvents(was, row)) {
                     w.since = tick;
@@ -793,7 +808,7 @@ public final class FeedWorld {
         }
         MobGait now = w.gait.copy();
         now.stepTo(nowMs);
-        return new Walked(now, w.since, w.hitBar);
+        return new Walked(now, w.since, w.hitBar, w.movedMs);
     }
 
     /**
@@ -878,6 +893,7 @@ public final class FeedWorld {
      */
     public synchronized Change lost() {
         live = false;
+        heard = true;
         name = null;
         details.clear();
         held.clear();
@@ -921,6 +937,17 @@ public final class FeedWorld {
     public synchronized @Nullable List<@Nullable Object> row(String cls, long key) {
         List<@Nullable Object> r = rows.get(cls).get(key);
         return r == null ? null : Collections.unmodifiableList(r);
+    }
+
+    /** The key of the player row named {@code name}, ignoring case; -1 for none. */
+    public synchronized long playerNamed(String name) {
+        for (Map.Entry<Long, List<@Nullable Object>> e : rows.get("players").entrySet()) {
+            List<@Nullable Object> r = e.getValue();
+            if (WorldWire.NAME < r.size() && r.get(WorldWire.NAME) instanceof String n && n.equalsIgnoreCase(name)) {
+                return e.getKey();
+            }
+        }
+        return -1;
     }
 
     /** Every key of the class, in the order the rows came. */
@@ -979,6 +1006,14 @@ public final class FeedWorld {
     /** Whether a full snapshot has come since the feed was last lost. */
     public synchronized boolean live() {
         return live;
+    }
+
+    /**
+     * Whether the feed has been heard from since the world was made: a full snapshot read, or the feed lost (unreachable,
+     * ended). Until then the world's players are unknown, live or not.
+     */
+    public synchronized boolean heard() {
+        return heard;
     }
 
     /** The last tick a frame named; -1 before any. */

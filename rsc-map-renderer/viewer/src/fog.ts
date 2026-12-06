@@ -5,8 +5,7 @@
  *   `layerGap` higher; each covers `coverage` of the sky (0 to 1) in billows of `scale` tiles, `softness` the
  *   billows' edge (0 sharp to 0.5 a haze) and `density` the opacity where it is thickest. `color` is the cloud lit
  *   evenly; `light` brightens the sides facing the light and the top sheets, `shadow` darkens the bellies, and in 2D the
- *   shade cast on the ground. Each sheet drifts `drift` tiles a second, its own way, unless the reader asks for
- *   reduced motion.
+ *   shade cast on the ground. Each sheet drifts `drift` tiles a second, its own way.
  * - It thins and parts over each own character's view of the ground ({@link fogClearings}), `partTiles` past it, over
  *   `partSoftTiles`; fades in over `edgeTiles` across its outer edge, half outside; and fades into anything it meets,
  *   the ground, trees or scenery, over `depthSoft` engine units.

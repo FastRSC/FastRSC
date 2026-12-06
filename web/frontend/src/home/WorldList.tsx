@@ -1,27 +1,24 @@
 import {useState, type MouseEvent} from "react";
 import {Icon} from "@world3d/ui/icons";
-import {ClearableInput} from "@world3d/ui/ClearableInput";
 import type {Realm, World} from "./api";
-import {useSite} from "./boot";
 import {FULL} from "./content";
-import {loadText, sortWorlds, tickHealth, worldLoad, worldNameExtra, type WorldSort} from "./logic";
+import {WORLDS_FIRST, sortClick, sortWorlds, worldNameExtra, type Sort, type SortColumn, type WorldSort} from "./logic";
 import {num} from "./numbers";
 import {follow, plainClick} from "./router";
 import {Sk, skRows} from "./Skeleton";
+import {SortHead} from "./SortHead";
 import "./worldlist.css";
 
-/** The columns, in their order: each heading sorts the list by its column. */
-const COLUMNS: {key: WorldSort; label: string}[] = [
+const COLUMNS: SortColumn<WorldSort>[] = [
     {key: "world", label: "World"},
-    {key: "players", label: "Players"},
-    {key: "load", label: "Load"},
+    {key: "players", label: "Players", desc: true},
 ];
 
 const playHref = (world: number) => `/play/${world}`;
 
 /**
- * A realm's worlds, dense, sorted by the column whose heading was clicked (players to start), each a link to `href` (its play page unless given); `selected` the one shown.
- * With `onPick`, a plain click picks the world in place instead.
+ * A realm's worlds, dense, each row the whole of it a link to `href` (its play page unless given); `selected` the one
+ * shown. The headings sort it (the busiest first to start). With `onPick`, a plain click picks the world in place instead.
  */
 export function WorldList({
     realm,
@@ -37,16 +34,10 @@ export function WorldList({
     href?: (world: number) => string;
     onPick?: (world: number) => void;
 }) {
-    const [by, setBy] = useState<WorldSort>("players");
-    const [q, setQ] = useState("");
+    const [sort, setSort] = useState<Sort<WorldSort>>(WORLDS_FIRST);
     const all = (worlds ?? []).filter((w) => w.realm === realm.key);
     const max = Math.max(1, ...all.map((w) => w.players ?? 0));
-    const needle = q.trim().toLowerCase();
-    // The realm's tick, for a world whose feed does not say its own.
-    const realmTickMs = useSite()?.realms.find((r) => r.realm === realm.key)?.tickMs ?? null;
-    const list = sortWorlds(all, by, realmTickMs).filter(
-        (w) => needle === "" || String(w.world).includes(needle) || w.name.toLowerCase().includes(needle),
-    );
+    const list = sortWorlds(all, sort);
     const click = (world: number) =>
         onPick
             ? (e: MouseEvent<HTMLAnchorElement>) => {
@@ -57,25 +48,12 @@ export function WorldList({
             : follow;
     return (
         <div className="wl">
-            <div className="wl-tools">
-                <label className="field wl-find">
-                    <Icon name="search" />
-                    <ClearableInput value={q} placeholder="World" onChange={(e) => setQ(e.target.value)} />
-                </label>
-            </div>
-            <div className="wl-head">
-                {COLUMNS.map((c) => (
-                    <button
-                        type="button"
-                        key={c.key}
-                        className={by === c.key ? "on" : undefined}
-                        aria-pressed={by === c.key}
-                        onClick={() => setBy(c.key)}
-                    >
-                        {c.label}
-                    </button>
-                ))}
-            </div>
+            <SortHead
+                className="wl-head"
+                columns={COLUMNS}
+                sort={sort}
+                onSort={(c) => setSort((s) => sortClick(s, c.key, c.desc ?? false))}
+            />
             <div className="wl-rows" aria-busy={worlds == null || undefined}>
                 {worlds == null &&
                     skRows(Math.max(1, realm.worlds?.length ?? 3)).map((i) => (
@@ -86,16 +64,13 @@ export function WorldList({
                             <span className="wl-pl">
                                 <Sk w={28} />
                             </span>
-                            <span className="wl-t">
-                                <Sk w={32} />
-                            </span>
                             <span />
                         </div>
                     ))}
                 {list.map((w) => (
                     <a
                         key={w.world}
-                        className={"wl-row" + (w.live ? "" : " off") + (w.world === selected ? " on" : "")}
+                        className={"wl-row" + (w.live || w.pending ? "" : " off") + (w.world === selected ? " on" : "")}
                         aria-current={w.world === selected ? "page" : undefined}
                         href={href(w.world)}
                         onClick={click(w.world)}
@@ -108,12 +83,13 @@ export function WorldList({
                         </span>
                         <span className="wl-pl">
                             {w.players != null && <i style={{width: `${(w.players / max) * 100}%`}} />}
-                            <span className="num">
-                                {w.full ? FULL : w.players != null ? num(w.players) : w.live ? "—" : "off"}
-                            </span>
-                        </span>
-                        <span className={`num wl-t ${tickHealth(w, realmTickMs)}`}>
-                            {loadText(worldLoad(w, realmTickMs))}
+                            {w.pending ? (
+                                <Sk w={28} />
+                            ) : (
+                                <span className="num">
+                                    {w.full ? FULL : w.players != null ? num(w.players) : w.live ? "—" : "off"}
+                                </span>
+                            )}
                         </span>
                         <Icon name="chev" />
                     </a>

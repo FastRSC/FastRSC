@@ -35,9 +35,6 @@ const DRIFT_REPEATS: readonly (readonly [number, number])[] = [
 ];
 const DRIFT_SPEEDS = [1, 1.35, 0.8, 1.6, 1.1, 1.9];
 
-const reducedMotion = (): boolean =>
-    typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** The overlay's box on the map: the hidden tiles and {@link OUTER_TILES} about them, as the map draws x mirrored. */
 function boxOf(width: number, tiles: HiddenTiles): {box: HiddenTiles; bounds: L.LatLngBounds} {
     const box = {
@@ -159,9 +156,9 @@ function boxLayer(el: HTMLElement, bounds: L.LatLngBounds, pane: string): L.SVGO
 
 /**
  * Low cloud ({@link FogLook}) over `tiles` on the 2D map, seen from straight above: the 3D view's sheets as images,
- * each drifting its own way (on the compositor, still for a reader asking for reduced motion) over its shade cast a
- * little east and south on the ground, the deck fading in across the hidden tiles' edge and parting over the view of
- * the ground of each character of `sight` on the floor shown (absolute tiles), with a soft edge.
+ * each drifting its own way (on the compositor) over its shade cast a little east and south on the ground, the deck
+ * fading in across the hidden tiles' edge and parting over the view of the ground of each character of `sight` on the
+ * floor shown (absolute tiles), with a soft edge.
  */
 export function WildernessFog({
     width,
@@ -213,7 +210,6 @@ export function WildernessFog({
             animations.length = 0;
             el.replaceChildren();
             const px = map.getZoomScale(map.getZoom(), 0);
-            const still = reducedMotion();
             for (let i = 0; i < layers; i++) {
                 const img = sheetImages(look, i, layers);
                 const period = look.scale * (1 + 0.31 * i) * px;
@@ -235,7 +231,7 @@ export function WildernessFog({
                         backgroundSize: `${period}px ${period}px`,
                     });
                     el.append(sheet);
-                    if (!still && look.drift > 0) {
+                    if (look.drift > 0) {
                         animations.push(
                             sheet.animate(
                                 [

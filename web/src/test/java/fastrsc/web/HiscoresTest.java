@@ -16,8 +16,9 @@ import tools.jackson.databind.JsonNode;
  * A realm's hiscores ({@code /api/hiscores/{realm}}) over a real database ({@link WebFixture}), ranked as rsc.vet's
  * are, but staff too: no ban in force, no account hidden from the map, no Transfer iron man;
  * Overall by total level then experience; a skill by who reached the limit first, then experience, level 30 up; an
- * NPC by its kills; a mode by the iron man mode; 21 a page, a name narrowing the rows. And how many played a realm lately
- * ({@code /api/activity}).
+ * NPC by its kills; a mode by the iron man mode; 21 a page, or as many as asked up to 100, a name narrowing the rows. A
+ * character's page ({@code /api/hiscores/{realm}/{name}}): its rank in each table, the table's own, and none for a
+ * character the hiscores leave out. And how many played a realm lately ({@code /api/activity}).
  */
 class HiscoresTest {
 
@@ -192,6 +193,94 @@ class HiscoresTest {
         assertEquals(0, none.path("rows").size());
         assertEquals(0, none.path("total").asInt());
         assertEquals(1, none.path("page").asInt());
+    }
+
+    @Test
+    void aPageHoldsTheRowsAskedForFrom21To100() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        for (int i = 0; i < 24; i++) {
+            String n = "Rank" + (char) ('A' + i);
+            account(n);
+            plain(n, 30 + i, 20_000L + i);
+        }
+        JsonNode ten = get("?per=10");
+        assertEquals(21, ten.path("rows").size(), "21 at the fewest");
+        assertEquals(21, ten.path("perPage").asInt());
+        JsonNode five = get("?per=5&page=2");
+        assertEquals(List.of("RankC", "RankB", "RankA"), names(five));
+        JsonNode all = get("?per=30");
+        assertEquals(24, all.path("rows").size());
+        assertEquals(30, all.path("perPage").asInt());
+        assertEquals(1, all.path("pages").asInt());
+        JsonNode eleven = get("?per=22&page=2");
+        assertEquals(List.of("RankB", "RankA"), names(eleven));
+        assertEquals(23, eleven.path("rows").get(0).path("rank").asInt());
+        assertEquals(100, get("?per=1000").path("perPage").asInt(), "100 at the most");
+    }
+
+    private JsonNode standing(String name) throws Exception {
+        HttpResponse<String> r = f.get("/api/hiscores/radium/" + name.replace(" ", "%20"));
+        assertEquals(200, r.statusCode(), name + ": " + r.body());
+        assertEquals("public, max-age=30", r.headers().firstValue("CDN-Cache-Control").orElse(""));
+        return WebFixture.MAPPER.readTree(r.body());
+    }
+
+    @Test
+    void aCharactersPageGivesItsRankInEachTableAsTheTablesDo() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        for (String n : List.of("Early", "Late", "Low", "Iron", "Hidden", "Banned", "Transfer", "Fresh", "Big Wren")) {
+            account(n);
+        }
+        f.query("UPDATE users SET map_hidden = true FROM accounts a WHERE a.user_id = users.id AND a.username = 'Hidden' RETURNING users.id");
+        f.query("UPDATE users SET banned_until_ms = -1 FROM accounts a WHERE a.user_id = users.id AND a.username = 'Banned'"
+                + " RETURNING users.id");
+        plain("Wren", 80, 2_000_000);
+        plain("Big Wren", 80, 2_000_000);
+        character("Late", 99, 200_000_000, "NULL", "array_fill(900::bigint, ARRAY[18])", "{}", "{}", 0);
+        character("Early", 99, 200_000_000, "NULL", "array_fill(500::bigint, ARRAY[18])", "{}", "{}", 0);
+        plain("Low", 29, 13_000);
+        character("Iron", 85, 3_000_000, "1", "NULL", "{}", "{}", 0);
+        plain("Hidden", 99, 13_034_431);
+        plain("Banned", 99, 13_034_431);
+        character("Transfer", 99, 13_034_431, "4", "NULL", "{}", "{}", 0);
+        long fresh = plain("Fresh", 99, 13_034_431);
+        f.query("UPDATE characters SET last_login_ws = 0 WHERE id = " + fresh + " RETURNING id");
+
+        for (String name : List.of("Early", "Late", "Wren", "Big Wren", "Low", "Iron")) {
+            JsonNode c = standing(name);
+            assertEquals(name, c.path("account").asString());
+            for (String table : List.of("overall", "skill:3", "skill:10")) {
+                JsonNode st = table.equals("overall") ? c.path("overall") : c.path("skills").get(Integer.parseInt(table.substring(6)));
+                List<JsonNode> rows = new ArrayList<>();
+                get("?table=" + table + "&per=100").path("rows").forEach(rows::add);
+                JsonNode row = rows.stream().filter(r -> r.path("account").asString().equals(name)).findFirst().orElse(null);
+                if (row == null) {
+                    assertTrue(st.path("rank").isNull(), name + " " + table + ": not listed, no rank");
+                } else {
+                    assertEquals(row.path("rank").asInt(), st.path("rank").asInt(), name + " " + table + ": the table's rank");
+                    assertEquals(row.path("level").asInt(), st.path("level").asInt(), name + " " + table);
+                    assertEquals(row.path("value").asLong(), st.path("value").asLong(), name + " " + table);
+                }
+            }
+            assertEquals(18, c.path("skills").size(), "every skill, in the world's order");
+        }
+        assertEquals(List.of(4, 5), List.of(standing("Wren").path("overall").path("rank").asInt(),
+                standing("Big Wren").path("overall").path("rank").asInt()), "a tie by the character made first");
+        assertEquals(1, standing("early").path("skills").get(10).path("rank").asInt(), "any case; the limit reached first");
+        assertEquals(1, standing("Iron").path("iron").asInt());
+        JsonNode low = standing("Low");
+        assertTrue(low.path("skills").get(10).path("rank").isNull(), "under level 30, not on the skill's table");
+        assertEquals(29, low.path("skills").get(10).path("level").asInt());
+        assertEquals(13_000, low.path("skills").get(10).path("value").asLong());
+        for (String none : List.of("Hidden", "Banned", "Transfer", "Fresh", "Nobody", "Kestrel")) {
+            HttpResponse<String> r = f.get("/api/hiscores/radium/" + none);
+            assertEquals(404, r.statusCode(), none + ": not on the hiscores, no page");
+            assertEquals("not_found", WebFixture.MAPPER.readTree(r.body()).path("error").asString());
+            assertTrue(r.headers().firstValue("CDN-Cache-Control").isEmpty(), none);
+        }
+        assertEquals(404, f.get("/api/hiscores/nowhere/Wren").statusCode());
     }
 
     @Test

@@ -659,3 +659,8 @@ body,
     min-height: 0;
     max-height: 100%;
 }
+
+/* Inside another page (embed=1): the view alone. */
+.world-app.embedded > .ov {
+    display: none;
+}

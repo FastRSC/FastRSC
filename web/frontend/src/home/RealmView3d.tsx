@@ -2,10 +2,6 @@ import {useEffect, useRef, useState} from "react";
 import {type CardView, FADE_MS, joinCards, offerFrame} from "./cardSync";
 import {SkFill} from "./Skeleton";
 
-/** The decorative motions of the map follow the reader's setting (live-map-web Clouds2D.tsx:38). */
-const reducedMotion = (): boolean =>
-    typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** Frame `frame` of the realm's 3D card, the same image for every viewer (RealmCard3d.java). */
 export const frameUrl = (realm: string, frame: number): string =>
     `/api/realms/${encodeURIComponent(realm)}/card3d/${frame}.jpg`;
@@ -14,8 +10,7 @@ export const frameUrl = (realm: string, frame: number): string =>
  * A realm's crowd in 3D: its card's frames as the website draws them, a new angle or a new crowd each frame (`frame`,
  * the card's poll). Two slots stand one over the other: the next frame is loaded and decoded in an image of its own,
  * put in the hidden slot, and faded in over the shown one, which stays whole under it until the fade is over; the
- * page's cards change together ({@link joinCards}), and the frame after is loaded while this one shows. Under reduced
- * motion the first frame is held.
+ * page's cards change together ({@link joinCards}), and the frame after is loaded while this one shows.
  */
 export default function RealmView3d({realm, frame}: {realm: string; frame: number}) {
     const rootRef = useRef<HTMLDivElement>(null);
@@ -109,8 +104,7 @@ export default function RealmView3d({realm, frame}: {realm: string; frame: numbe
     useEffect(() => {
         const view = viewRef.current;
         if (!view) return;
-        if (view.shown() != null && reducedMotion()) return;
-        offerFrame(view, frameUrl(realm, frame), reducedMotion() ? null : frameUrl(realm, frame + 1));
+        offerFrame(view, frameUrl(realm, frame), frameUrl(realm, frame + 1));
     }, [realm, frame]);
 
     return (

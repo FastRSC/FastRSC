@@ -17,6 +17,7 @@ import {
     applyWorldFrame,
     UnknownFormat,
     type WireBubble,
+    type WireProjectile,
     type WireChat,
     type WireMemory,
     type WireTickTime,
@@ -37,6 +38,8 @@ export interface LiveStreamOptions {
     onWorldChat?: (world: number, tick: number, lines: WireChat[]) => void;
     /** A binary world frame's teleport bubbles: world `world`'s, shown on tick `tick`, as the frame lands. */
     onWorldBubbles?: (world: number, tick: number, bubbles: WireBubble[]) => void;
+    /** A binary world frame's projectiles: world `world`'s, fired on tick `tick`, as the frame lands. */
+    onWorldProjectiles?: (world: number, tick: number, projectiles: WireProjectile[]) => void;
     /**
      * A binary world frame's live ticks timed and memory read, world `world`'s, whose tick the socket's hello named as
      * `tickMs` (null when it did not say); `full` for a seed or full snapshot, whose records are the world's recent
@@ -354,6 +357,9 @@ export function useLiveStream(reconnectKey?: unknown, options: LiveStreamOptions
                             }
                             if (t.bubbles.length > 0 && wire.world !== null) {
                                 optionsRef.current.onWorldBubbles?.(wire.world, t.tick, t.bubbles);
+                            }
+                            if (t.projectiles.length > 0 && wire.world !== null) {
+                                optionsRef.current.onWorldProjectiles?.(wire.world, t.tick, t.projectiles);
                             }
                             if ((t.full || t.ticks.length > 0 || t.memory.length > 0) && wire.world !== null) {
                                 optionsRef.current.onWorldTimes?.(wire.world, wire.tickMs, t.full, t.ticks, t.memory);

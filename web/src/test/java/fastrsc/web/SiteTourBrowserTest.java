@@ -156,6 +156,7 @@ class SiteTourBrowserTest {
         page(w, "out-hiscores-kimchi", "/hiscores/kimchi", "document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
         page(w, "out-hiscores-none", "/hiscores?name=Nobodyhere", "document.querySelector('.hs-empty') != null"
                 + " || document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
+        page(w, "out-player", "/hiscores/radium/Zezima", "document.querySelectorAll('.hp-table .hp-row .num').length > 0");
         page(w, "out-rules", "/rules", "document.body.innerText.includes('Welcome. You may play')");
         page(w, "out-faq", "/faq", "document.body.innerText.includes('How many characters can I play?')");
         page(w, "out-news", "/news", "document.querySelector('.news-list li') != null");
@@ -174,7 +175,8 @@ class SiteTourBrowserTest {
         page(w, "in-worlds-kimchi", "/worlds/kimchi", "document.querySelectorAll('.pl-big').length === 3"
                 + " && document.querySelectorAll('.ch-row').length === 12");
         page(w, "in-character", "/characters/" + detail,
-                "document.querySelectorAll('.cd .stats-panel .stats-skill').length === 18");
+                "document.querySelectorAll('.cd .stats-panel .stats-skill').length === 18"
+                        + " && getComputedStyle(document.querySelector('.cd-panes > .swap-layer')).opacity === '1'");
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(t => t.innerText.trim() === 'Bank')?.click()");
         browser.waitFor("getComputedStyle(document.querySelector('.cd-tabs')).display === 'none'"
                 + " || document.querySelector('.cd-pane.on.insp-bank') != null");

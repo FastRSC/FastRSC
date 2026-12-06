@@ -25,6 +25,8 @@ export interface World {
     tick: {p50Ms: number; p95Ms: number} | null;
     /** Whether the browser client may play it. */
     browser: boolean;
+    /** Whether the website has yet to hear from its feed since it started: live or not, its count still to come. */
+    pending: boolean;
 }
 
 /** A character of an account's: the account's name and its realm name it. */
@@ -164,6 +166,24 @@ export interface HiscorePage {
     found: number | null;
 }
 
+/** A character's place in one hiscores table: its rank, null where the table does not list it. */
+export interface HiscoreStanding {
+    rank: number | null;
+    level: number;
+    value: number;
+}
+
+/** A character on a realm's hiscores (`/api/hiscores/{realm}/{name}`): Overall, and each skill in the world's order. */
+export interface HiscoreCharacter {
+    account: string;
+    iron: number;
+    overall: HiscoreStanding;
+    skills: HiscoreStanding[];
+}
+
+export const fetchHiscoreCharacter = (realm: string, name: string) =>
+    json<HiscoreCharacter>(`/api/hiscores/${encodeURIComponent(realm)}/${encodeURIComponent(name)}`);
+
 /** A hiscores table, as `/api/hiscores/{realm}` takes it. */
 export type HiscoreTable = "overall" | "npcs" | `skill:${number}` | `npc:${number}`;
 
@@ -240,9 +260,9 @@ export const fetchRealmShots = (init?: RequestInit) => json<Record<string, Realm
 export const fetchFloors = (root: string) => json<Floors>(`${root}/api/map/floors`);
 export function fetchHiscores(
     realm: string,
-    q: {table: HiscoreTable; mode: number; page: number; name: string | null},
+    q: {table: HiscoreTable; mode: number; page: number; per: number; name: string | null},
 ): Promise<HiscorePage> {
-    const p = new URLSearchParams({table: q.table, mode: String(q.mode), page: String(q.page)});
+    const p = new URLSearchParams({table: q.table, mode: String(q.mode), page: String(q.page), per: String(q.per)});
     if (q.name) p.set("name", q.name);
     return json<HiscorePage>(`/api/hiscores/${encodeURIComponent(realm)}?${p.toString()}`);
 }

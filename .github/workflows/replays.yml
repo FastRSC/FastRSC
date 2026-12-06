@@ -190,6 +190,25 @@ jobs:
       # Not for a lab branch: its build would write the Gradle cache, which a fork's pull request can restore.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         if: ${{ !inputs.source }}
+      # For a lab branch, ci.yml's dependencies of the public tree, restored and never saved, as checks.yml's.
+      - name: Dependencies (ci.yml's)
+        if: ${{ inputs.source }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
+      # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
+      - name: Gradle's retries
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       - name: Build
         working-directory: ${{ env.TREE }}
         env:
@@ -437,6 +456,24 @@ jobs:
         with:
           distribution: temurin
           java-version-file: ${{ env.TREE }}/.tool-versions
+      # ci.yml's dependencies of the public tree, restored and never saved, as checks.yml's.
+      - name: Dependencies (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+            ~/.npm/_cacache
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
+      # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling.
+      - name: Gradle's retries
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       # The two archives at the commits docs/authentic-replays.md §1 names. Only read, never run.
       - name: The rscplus archives
         run: |

@@ -7,8 +7,9 @@ import java.util.Map;
 /**
  * Where the launcher keeps things on this machine (docs/launcher.md §5.1), and which system and processor it is on.
  * {@code config} holds the machine token and the settings; {@code data} the installed clients, the last verified release
- * and the logs; {@code folders}, {@code ~/FastRSC}, a folder for each client the user runs and edits the files of
- * ({@link Release.Client#folder}). A home given on the command line holds all three, for a test.
+ * and the logs; {@code folders}, {@code ~/FastRSC}, the machine token's file, the characters' files and a folder a realm
+ * ({@link #folders(String)}), in which each client the user runs and edits the files of has its own ({@link
+ * Release.Client#folder}). A home given on the command line holds all three, for a test.
  */
 record Places(Path config, Path data, Path folders, String os, String arch) {
 
@@ -78,6 +79,30 @@ record Places(Path config, Path data, Path folders, String os, String arch) {
     /** The folders of the clients that run in one of their own per account. */
     Path instances() {
         return data.resolve("instances");
+    }
+
+    /**
+     * The folder of {@code realm}'s clients' folders: {@code ~/FastRSC/<Realm>}, the realm's key as the launcher shows
+     * it ({@link #realmFolder}).
+     */
+    Path folders(String realm) {
+        return folders.resolve(realmFolder(realm));
+    }
+
+    private static final java.util.regex.Pattern RESERVED = java.util.regex.Pattern.compile(
+            "(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\..*)?|characters");
+
+    /**
+     * The name of {@code realm}'s folder, the same on every system: its key with its first letter capital, as the
+     * launcher's tabs show it ({@code Kimchi}). So that Windows, macOS and Linux all take it, each character but a
+     * letter, a digit, a space, {@code .}, {@code _} or {@code -} is made {@code _} and the dots and spaces it starts or
+     * ends with dropped first, and {@code _} is put before a name left empty, one Windows keeps for a device ({@code
+     * Con}, {@code Com1}) or the characters' folder's, which a system that ignores case takes for it.
+     */
+    static String realmFolder(String realm) {
+        String name = realm.replaceAll("[^A-Za-z0-9 ._-]", "_").replaceAll("^[. ]+|[. ]+$", "");
+        name = name.isEmpty() ? name : name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+        return name.isEmpty() || RESERVED.matcher(name).matches() ? "_" + name : name;
     }
 
     /** A file a character, its world in each realm (docs/launcher-tunnel.md §5), beside the clients' folders. */

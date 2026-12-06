@@ -23,6 +23,9 @@ final class Updater {
     /** Set in the environment of a launcher handed over to, so it never hands over again. */
     static final String HANDED_OVER = "FASTRSC_LAUNCHER_HANDED_OVER";
 
+    /** Set in the environment of a launcher handed over to: the file its splash goes on from ({@link Splash#handOver}). */
+    static final String SPLASH = "FASTRSC_LAUNCHER_SPLASH";
+
     private Updater() {}
 
     /** Whether dotted version {@code a} is newer than {@code b}; a version that is not one is never newer. */
@@ -58,15 +61,90 @@ final class Updater {
     }
 
     /**
+     * The version of {@code release}'s launcher that a launcher of version {@code own} updates to before its window
+     * opens: a newer one built for {@code os} and {@code arch}; null for none. A build numbered above every release (a
+     * developer's) never updates.
+     */
+    static String updateAtStart(Release release, String own, String os, String arch) {
+        Release.Launcher l = release.launcher();
+        return l != null && newer(l.version(), own) && l.artifact().fits(os, arch) ? l.version() : null;
+    }
+
+    /**
+     * Whether a window open on release {@code shown} offers to restart for {@code latest}, a later release. An open
+     * window never restarts by itself: its restart is the user's, and the start it makes updates.
+     */
+    static boolean offersRestart(Release shown, Release latest) {
+        return shown != null && latest != null && latest.serial() > shown.serial();
+    }
+
+    /**
+     * The latest release fetched and checked against {@code trusted} and the newest taken before ({@link Release.Seen});
+     * neither recorded nor saved.
+     */
+    static Release fetch(SiteApi api, List<byte[]> trusted, Places places) throws IOException, Release.Refused {
+        return fetched(api, trusted, places).release();
+    }
+
+    /**
+     * The latest release fetched and checked as {@link #fetch} does, then taken: recorded as the newest seen before it is
+     * used, and saved with its signature in the data folder.
+     */
+    static Release take(SiteApi api, List<byte[]> trusted, Places places) throws IOException, Release.Refused {
+        Fetched f = fetched(api, trusted, places);
+        Release r = f.release();
+        try {
+            Release.Seen.of(r, f.manifest()).write(places.seenFile());
+        } catch (IOException e) {
+            throw new IOException("The release " + r.serial() + " is not taken: its record could not be written (" + places.seenFile()
+                    + "): " + e.getMessage(), e);
+        }
+        Files.createDirectories(places.data());
+        Files.write(places.releaseFile(), f.manifest());
+        Files.writeString(places.data().resolve(Release.SIGNATURE), f.signature(), StandardCharsets.US_ASCII);
+        return r;
+    }
+
+    private record Fetched(Release release, byte[] manifest, String signature) {}
+
+    private static Fetched fetched(SiteApi api, List<byte[]> trusted, Places places) throws IOException, Release.Refused {
+        Release.Seen seen = Release.Seen.read(places.seenFile());
+        byte[] manifest = api.download(Release.FILE, Release.MAX_BYTES);
+        String sig = new String(api.download(Release.SIGNATURE, 4096), StandardCharsets.US_ASCII);
+        return new Fetched(Release.verify(manifest, sig, trusted, seen), manifest, sig);
+    }
+
+    /** What {@link #install} downloads: the newer launcher's jar and its runtime, each unless installed. */
+    static List<Release.Artifact> downloads(Release release, String own, Places places) {
+        List<Release.Artifact> out = new ArrayList<>();
+        Release.Launcher l = release.launcher();
+        if (updateAtStart(release, own, places.os(), places.arch()) == null) {
+            return out;
+        }
+        if (!Installer.installed(launcherDir(places, l), l.artifact())) {
+            out.add(l.artifact());
+        }
+        Release.Runtime rt = l.runtime() == null ? null : release.runtime(l.runtime(), places.os(), places.arch());
+        if (rt != null && !Installer.installed(Installer.runtimeDir(rt, places.data().resolve("runtimes")), rt.artifact())) {
+            out.add(rt.artifact());
+        }
+        return out;
+    }
+
+    private static Path launcherDir(Places places, Release.Launcher l) {
+        return places.data().resolve("launcher").resolve(l.version());
+    }
+
+    /**
      * {@code release}'s launcher installed when it is newer than {@code own}: its jar, and its runtime for this system;
      * true when one is ready for the next start.
      */
     static boolean install(Release release, String own, Places places, Installer installer) throws IOException {
         Release.Launcher l = release.launcher();
-        if (l == null || !newer(l.version(), own) || !l.artifact().fits(places.os(), places.arch())) {
+        if (updateAtStart(release, own, places.os(), places.arch()) == null) {
             return false;
         }
-        Path dir = installer.install(places.data().resolve("launcher").resolve(l.version()), "fastrsc-launcher.jar", l.artifact());
+        Path dir = installer.install(launcherDir(places, l), "fastrsc-launcher.jar", l.artifact());
         Path java = null;
         if (l.runtime() != null) {
             Release.Runtime rt = release.runtime(l.runtime(), places.os(), places.arch());
@@ -101,22 +179,47 @@ final class Updater {
 
     /**
      * A running launcher's restart into the newer one it has just installed: started, with this launcher's arguments, as
-     * a handed-over launcher; true when it started, and this launcher should end. Its clients run on: each is a process
-     * of its own, its login written and its input closed at its start, its output in a file (Launch.start).
+     * a handed-over launcher, {@code env} added to its environment; its process when it started, and this launcher should
+     * end, else null. Its clients run on: each is a process of its own, its login written and its input closed at its
+     * start, its output in a file (Launch.start).
      */
-    static boolean restart(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args) {
+    static Process restart(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args, java.util.Map<String, String> env) {
         List<String> cmd = newerLauncher(places, own, trusted, ownJava, args);
         if (cmd == null) {
-            return false;
+            return null;
         }
         try {
             ProcessBuilder b = new ProcessBuilder(cmd).inheritIO();
+            b.environment().remove(SPLASH);
             b.environment().put(HANDED_OVER, own);
+            b.environment().putAll(env);
+            return b.start();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * This launcher started again, as a fresh start, with {@code args}: its classes on {@code ownJava}. True when it
+     * started, and this one should end.
+     */
+    static boolean relaunch(Path ownJava, String[] args) {
+        try {
+            ProcessBuilder b = new ProcessBuilder(again(ownJava, System.getProperty("java.class.path"), args)).inheritIO();
+            b.environment().remove(HANDED_OVER);
+            b.environment().remove(SPLASH);
             b.start();
             return true;
         } catch (IOException e) {
             return false;
         }
+    }
+
+    /** The command that starts the launcher on {@code java} from {@code classPath} with {@code args}. */
+    static List<String> again(Path java, String classPath, String[] args) {
+        List<String> cmd = new ArrayList<>(List.of(java.toString(), "-cp", classPath, Main.class.getName()));
+        cmd.addAll(List.of(args));
+        return cmd;
     }
 
     /** The command that runs the newer launcher installed and checked, as {@link #handOver} describes; null for none. */

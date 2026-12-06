@@ -560,7 +560,10 @@ public final class WorldRenderer {
         itemHeights.clear();
     }
 
-    /** Drops the players, NPCs and ground items {@link #addPlayer}, {@link #addNpc} and {@link #addItem} added. */
+    /**
+     * Drops the players, NPCs, ground items, projectiles and teleport bubbles {@link #addPlayer}, {@link #addNpc},
+     * {@link #addItem}, {@link #addProjectile} and {@link #addTeleportBubble} added.
+     */
     public void clearEntities() {
         scene.reduceSprites((byte) 67, scene.spriteCount());
         sprites.clear();
@@ -629,6 +632,55 @@ public final class WorldRenderer {
         }
         int lift = itemHeights.getOrDefault(tileKey(tileX, tileZ), 0);
         standing(EntitySprites.ITEM + id, tileX * TILE + TILE / 2, tileZ * TILE + TILE / 2, lift, 96, 64);
+    }
+
+    /** The frames a projectile flies, {@code mudclient.projectileMaxRange} (mudclient.java:203). */
+    public static final int PROJECTILE_FRAMES = 40;
+
+    /**
+     * Adds projectile sprite {@code sprite} flying from local world units {@code fromX, fromZ} to {@code toX, toZ} with
+     * {@code range} of its {@value #PROJECTILE_FRAMES} frames left, as the client places it: from 110 up at its caster to
+     * half the height of NPC {@code casterNpcId} (0 for a player, as the client's players have) at its victim, along a
+     * line (mudclient.java:5050-5116).
+     */
+    public void addProjectile(int fromX, int fromZ, int toX, int toZ, int casterNpcId, int sprite, int range) {
+        var def = defs.getNpcDef(casterNpcId);
+        if (sprite < 0
+                || sprite >= EntitySprites.PROJECTILES
+                || range <= 0
+                || range > PROJECTILE_FRAMES
+                || def == null
+                || scene.spriteCount() >= SPRITES) {
+            return;
+        }
+        int max = PROJECTILE_FRAMES;
+        int fromY = -world.getElevation(fromX, fromZ) - 110;
+        int toY = -world.getElevation(toX, toZ) - def.getCamera2() / 2;
+        int x = (toX * (max - range) + fromX * range) / max;
+        int y = (fromY * range + toY * (max - range)) / max;
+        int z = ((max - range) * toZ + fromZ * range) / max;
+        scene.drawSprite(EntitySprites.PROJECTILE + sprite, z, 0, x, y, 32, 32);
+    }
+
+    /**
+     * Adds a teleport bubble of {@code kind} (0 a teleport, 1 a telegrab) on local tile {@code tileX, tileZ}, {@code
+     * time} of its 51 frames in, as the client places it (mudclient.java:5160-5175, 12329-12341).
+     */
+    public void addTeleportBubble(int tileX, int tileZ, int kind, int time) {
+        if ((kind != 0 && kind != 1) || time < 0 || time > 50 || scene.spriteCount() >= SPRITES) {
+            return;
+        }
+        int x = 64 + TILE * tileX;
+        int z = tileZ * TILE + 64;
+        sprites.teleports.add(new int[] {kind, time});
+        scene.drawSprite(
+                EntitySprites.TELEPORT + sprites.teleports.size() - 1,
+                z,
+                0,
+                x,
+                -world.getElevation(x, z),
+                128,
+                kind == 0 ? 256 : 64);
     }
 
     /** A scene sprite standing at local world units {@code x, z}, on the ground there as the client stands it. */

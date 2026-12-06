@@ -523,6 +523,8 @@ public final class mudclient implements Runnable {
 	private volatile String worldsError;
 	/** The world asked for at the next login: -1 none, 0 Default, else its number. */
 	private volatile int worldChosen = -1;
+	/** The world Default goes to, as the launcher last named it: -1 while unknown. */
+	private volatile int worldsDefault = -1;
 	private boolean worldChoiceLoaded;
 	private int controlButtonAppearanceHair1;
 	private int appearanceHairColour = 2;
@@ -1112,6 +1114,7 @@ public final class mudclient implements Runnable {
 						continue;
 					}
 					this.draw();
+					this.drawn = true;
 					currentFPS++;
 					long time = System.currentTimeMillis();
 					if (time - lastFPSUpdate >= 1000) {
@@ -2178,18 +2181,19 @@ public final class mudclient implements Runnable {
 				loginButtonNewUser = panelLoginWelcome.addButton(halfGameWidth() - 100, halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
 				loginButtonExistingUser = panelLoginWelcome.addButton(halfGameWidth() + 100, halfGameHeight() + 83 + yOffsetWelcome, 120, 35);
 			}
-			if (F_BROWSER_CLIENT) {
-				// In place of New User and Existing User, one Log in that asks the page for a fresh login.
+			if (websiteAccount()) {
+				// Accounts are made on the website: in place of New User and Existing User, one centred button as the
+				// authentic members client draws it, which in the browser client asks the page for a fresh login.
 				this.panelLoginWelcome.hideFrom(welcomeButtons);
 				int y = halfGameHeight() + (wantMembers() ? 83 : 73) + yOffsetWelcome;
-				this.panelLoginWelcome.addButtonBackground(halfGameWidth(), y, 120, 35);
-				this.panelLoginWelcome.addCenteredText(halfGameWidth(), y, "Log in", 5, false);
-				this.loginButtonRelogin = this.panelLoginWelcome.addButton(halfGameWidth(), y, 120, 35);
-			}
-			if (websiteAccount()) { // accounts are made on the website
-				this.panelLoginWelcome.hide(welcomeButtons);
-				this.panelLoginWelcome.hide(welcomeButtons + 2);
-				this.panelLoginWelcome.hide(this.loginButtonNewUser);
+				this.panelLoginWelcome.addButtonBackground(halfGameWidth(), y, 200, 35);
+				this.panelLoginWelcome.addCenteredText(halfGameWidth(), y, "Click here to login", 5, false);
+				int logIn = this.panelLoginWelcome.addButton(halfGameWidth(), y, 200, 35);
+				if (F_BROWSER_CLIENT) {
+					this.loginButtonRelogin = logIn;
+				} else {
+					this.loginButtonExistingUser = logIn;
+				}
 			}
 
 			// A resize rebuilds the panels: the login screen keeps its status lines and what is in its fields.
@@ -12699,6 +12703,14 @@ public final class mudclient implements Runnable {
 				--this.m_Zb;
 			}
 
+			if (!launchLoginTaken && this.drawn && launcherLogin()) {
+				String character = takeLaunchLogin();
+				String token = character == null ? "" : this.launcherToken();
+				if (!token.isEmpty()) {
+					this.loginAnswered(character, token);
+				}
+			}
+
 			// The browser client's auto-login, from whichever login screen is up. Fires once. It first opens the
 			// existing-user screen, as its button does, so a refusal's status lines are shown there; the pass, empty when
 			// the page's link is signed in, is never put in the password field.
@@ -14441,6 +14453,35 @@ public final class mudclient implements Runnable {
 	 * chosen is asked for on the login's own connection (LauncherApi#play); with none the character's file decides.
 	 */
 
+	/*
+	 * The launcher's Play: a client it starts to play a character (FASTRSC_AUTOLOGIN=1, the character FASTRSC_CHARACTER)
+	 * logs in as it once, at its start, and never on its own after: a lost connection goes to the login screens, as a
+	 * logout does, rather than logging in again. The variables are read once a process.
+	 */
+	private static boolean launchLoginTaken;
+	private static boolean launchedSession;
+	/** Whether a frame was drawn: the launch's login waits for the screen it shows its status on. */
+	private boolean drawn;
+
+	/** The character to log in as at the client's start, once a process; null after, and for a client not started so. */
+	public static synchronized String takeLaunchLogin() {
+		if (launchLoginTaken) {
+			return null;
+		}
+		launchLoginTaken = true;
+		String character = System.getenv("FASTRSC_CHARACTER");
+		if (!"1".equals(System.getenv("FASTRSC_AUTOLOGIN")) || character == null || character.trim().isEmpty()) {
+			return null;
+		}
+		launchedSession = true;
+		return character.trim();
+	}
+
+	/** Whether this process logged in at its start for the launcher's Play, so never logs in again on its own. */
+	public static boolean launchedSession() {
+		return launchedSession;
+	}
+
 	private static boolean launcherLogin() {
 		return !F_BROWSER_CLIENT && LauncherApi.Holder.get() != null;
 	}
@@ -14501,8 +14542,14 @@ public final class mudclient implements Runnable {
 	private static final int WORLDS_ROW = 14;
 	private static final int WORLDS_WIDTH = 150;
 
+	/** The world the next login goes to: the one chosen, or the one Default goes to; "World" while it is unknown. */
 	private String worldsLabel() {
-		return this.worldChosen < 0 ? "Worlds" : this.worldChosen == 0 ? "Default" : "World " + this.worldChosen;
+		int world = this.worldChosen == 0 ? this.worldsDefault : this.worldChosen;
+		return world > 0 ? "World (" + world + ")" : "World";
+	}
+
+	private void showWorldsLabel() {
+		this.panelLogin.setText(this.loginButtonWorlds - 1, this.worldsLabel());
 	}
 
 	/** The game port: the launcher's API is on the same one. */
@@ -14535,10 +14582,11 @@ public final class mudclient implements Runnable {
 		Thread t = new Thread(() -> {
 			try {
 				LauncherApi.Worlds w = api.worlds(port, token, name);
+				this.worldsDefault = w.defaultWorld;
 				if (w.current >= 0 && this.worldChosen < 0) {
 					this.worldChosen = w.current;
-					this.panelLogin.setText(this.loginButtonWorlds - 1, this.worldsLabel());
 				}
+				this.showWorldsLabel();
 			} catch (IOException | RuntimeException e) {
 				// no choice: the character's file decides
 			}
@@ -14566,13 +14614,18 @@ public final class mudclient implements Runnable {
 			} else {
 				try {
 					w = api.worlds(port, token, null);
-				} catch (IOException | RuntimeException e) {
-					error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+				} catch (IOException e) {
+					error = e.getMessage();
+				} catch (RuntimeException e) {
+					System.out.println("Worlds: " + e);
+					error = "Bad answer";
 				}
 			}
 			if (request == this.worldsRequest) {
 				this.worldsError = error;
 				this.worldsShown = w;
+				this.worldsDefault = w == null ? -1 : w.defaultWorld;
+				this.showWorldsLabel();
 			}
 		}, "Worlds");
 		t.setDaemon(true);
@@ -14585,8 +14638,30 @@ public final class mudclient implements Runnable {
 		return Math.min(rows, Math.max(1, (this.worldsBottom - 4) / WORLDS_ROW));
 	}
 
+	private static String worldsCount(LauncherApi.World world) {
+		return world.full ? world.population + " full" : String.valueOf(world.population);
+	}
+
+	/** At least WORLDS_WIDTH, wider for a wider line, at most the screen. */
+	private int worldsWidth() {
+		LauncherApi.Worlds w = this.worldsShown;
+		String error = this.worldsError;
+		int widest;
+		if (w == null) {
+			widest = this.getSurface().stringWidth(1, error != null ? error : "Loading...");
+		} else {
+			widest = this.getSurface().stringWidth(1, "Default (" + w.defaultWorld + ")");
+			for (LauncherApi.World world : w.worlds) {
+				widest = Math.max(widest, this.getSurface().stringWidth(1, "World " + world.number) + 10
+					+ this.getSurface().stringWidth(1, worldsCount(world)));
+			}
+		}
+		return Math.min(Math.max(WORLDS_WIDTH, widest + 10), this.getGameWidth());
+	}
+
+	/** Its right edge fixed, the list grows leftwards, and stays on the screen. */
 	private int worldsX() {
-		return halfGameWidth() + 214 - WORLDS_WIDTH;
+		return Math.max(0, halfGameWidth() + 214 - this.worldsWidth());
 	}
 
 	private int worldsTop() {
@@ -14595,7 +14670,7 @@ public final class mudclient implements Runnable {
 
 	/** The row under the pointer, -1 for none: 0 is Default, then each world. */
 	private int worldsRowAt(int x, int y) {
-		if (this.worldsShown == null || x < this.worldsX() || x >= this.worldsX() + WORLDS_WIDTH) {
+		if (this.worldsShown == null || x < this.worldsX() || x >= this.worldsX() + this.worldsWidth()) {
 			return -1;
 		}
 		int row = (y - this.worldsTop() - 2) / WORLDS_ROW;
@@ -14610,7 +14685,7 @@ public final class mudclient implements Runnable {
 		int row = this.worldsRowAt(this.mouseX, this.mouseY);
 		if (row >= 0) {
 			this.worldChosen = row == 0 ? 0 : this.worldsShown.worlds.get(row - 1).number;
-			this.panelLogin.setText(this.loginButtonWorlds - 1, this.worldsLabel());
+			this.showWorldsLabel();
 		}
 		this.worldsOpen = false;
 		return true;
@@ -14620,10 +14695,11 @@ public final class mudclient implements Runnable {
 		LauncherApi.Worlds w = this.worldsShown;
 		String error = this.worldsError;
 		int x = this.worldsX();
+		int width = this.worldsWidth();
 		int top = this.worldsTop();
 		int rows = this.worldsRows();
-		this.getSurface().drawBoxAlpha(x, top, WORLDS_WIDTH, rows * WORLDS_ROW + 4, 0, 220);
-		this.getSurface().drawBoxBorder(x, WORLDS_WIDTH, top, rows * WORLDS_ROW + 4, 0xFFFFFF);
+		this.getSurface().drawBoxAlpha(x, top, width, rows * WORLDS_ROW + 4, 0, 220);
+		this.getSurface().drawBoxBorder(x, width, top, rows * WORLDS_ROW + 4, 0xFFFFFF);
 		int hover = this.worldsRowAt(this.mouseX, this.mouseY);
 		for (int row = 0; row < rows; ++row) {
 			int y = top + 2 + row * WORLDS_ROW + 11;
@@ -14639,8 +14715,8 @@ public final class mudclient implements Runnable {
 			}
 			LauncherApi.World world = w.worlds.get(row - 1);
 			this.getSurface().drawString("World " + world.number, x + 5, y, colour, 1);
-			String count = world.full ? world.population + " full" : String.valueOf(world.population);
-			this.getSurface().drawString(count, x + WORLDS_WIDTH - 5 - this.getSurface().stringWidth(1, count), y,
+			String count = worldsCount(world);
+			this.getSurface().drawString(count, x + width - 5 - this.getSurface().stringWidth(1, count), y,
 				world.full ? 0xFF0000 : colour, 1);
 		}
 	}
@@ -15501,7 +15577,7 @@ public final class mudclient implements Runnable {
 				this.drawDialogOptionsMenu(-85);
 			}
 
-			if (this.logoutTimeout != 0) {
+			if (this.logoutTimeout != 0 || launchedSession) {
 				this.jumpToLogin();
 			} else {
 				System.out.println("Lost connection");

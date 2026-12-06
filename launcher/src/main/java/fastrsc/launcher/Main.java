@@ -91,7 +91,8 @@ public final class Main {
         }
         // Swing is reached through Window alone, so the headless commands' classes load none of it.
         Window.open(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel(false), token,
-                () -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given));
+                env -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, env),
+                () -> Updater.relaunch(Launch.ownJava(), given));
     }
 
     /**

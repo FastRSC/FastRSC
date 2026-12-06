@@ -30,6 +30,7 @@ import {componentsOverlay} from "./World3DComponents";
 import {WildernessLayer, wildernessStrideFor} from "./World3DWilderness";
 import {fogLook} from "./fog";
 import {ProjectileLayer, ProjectileFlight, PROJECTILE_FLIGHT_MS} from "./World3DProjectiles";
+import {type WorldProjectiles} from "./worldProjectiles";
 import {CompassGizmo, dragPad, pointerLockTrusted} from "./World3DCompass";
 import type {SceneryPlacement, UsedItem} from "./api";
 import {
@@ -712,6 +713,8 @@ export interface World3DViewProps {
     onPickEntity: (pick: PickedEntity | null) => void;
     /** Decoration from the host: stable implementations with this render's data, keyed by id. */
     overlays?: readonly OverlayEntry[];
+    /** Projectiles the host was sent, flown between the players and NPCs of {@link world} as the observers' are. */
+    projectiles?: WorldProjectiles;
     /** Everything the observers see, deduplicated; omitted, only the observers and the spawn ghosts show. */
     world?: WorldEntities;
     /**
@@ -3340,6 +3343,13 @@ export function World3DView(props: World3DViewProps) {
         loadChatFont();
         const groundItems = new GroundItemLayer(scene);
         const projectileLayer = new ProjectileLayer(scene);
+        // The projectiles the last frame drew: while any is, the view keeps drawing.
+        let projectilesDrawn = 0;
+        // The observers' flights and the host's.
+        const flightsAt = (now: number): ProjectileFlight[] => {
+            const sent = propsRef.current.projectiles?.live(now, PROJECTILE_FLIGHT_MS) ?? [];
+            return sent.length === 0 ? projFlightsRef.current : projFlightsRef.current.concat(sent);
+        };
         let npcAtlasLoading = false;
         // While the low atlas stands in: what the full one needs to know, and whether it is on its way.
         let npcLowAtlas: {texelsPerUnit: number; baked: number; fetching: boolean} | null = null;
@@ -5927,28 +5937,48 @@ export function World3DView(props: World3DViewProps) {
                 // The client scrolls the water texture a row per frame, https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L12308
                 // and a frame is 20 ms, so its 64 rows loop in 1280 ms. https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L397
                 vScrollU.value = -((t / 1280) % 1);
-                if (projFlightsRef.current.length > 0) {
+                const flights = flightsAt(t);
+                if (flights.length > 0) {
+                    // Live mobs only, mid-glide: a spawn's marker is no projectile's end. A live NPC drawn apart from
+                    // the spawn whose index it holds (`npc:<index>:<id>`) answers for its index too.
                     const posByKey = new Map<string, {x: number; z: number}>();
-                    const hByKey = new Map<string, number>();
+                    const npcByKey = new Map<string, number>();
+                    const aliases: [string, string][] = [];
                     for (const c of entityLayer.current()) {
-                        posByKey.set(c.key, {x: c.x, z: c.z});
-                        const dims = c.kind === "npc" && c.npcId != null ? npcSprites.dims(c.npcId) : null;
-                        hByKey.set(c.key, (dims ? dims.h : c.appearance ? 220 : 130) / 2);
+                        const at = entityLayer.at(c.key, t);
+                        if (!at) continue;
+                        posByKey.set(c.key, {x: at.x, z: at.z});
+                        if (c.kind === "npc" && c.npcId != null) npcByKey.set(c.key, c.npcId);
+                        const own = /^(npc:\d+):\d+$/.exec(c.key);
+                        if (own) aliases.push([own[1], c.key]);
                     }
-                    projectileLayer.frame(
+                    for (const [k, live] of aliases) {
+                        if (posByKey.has(k)) continue;
+                        const p = posByKey.get(live);
+                        if (p) posByKey.set(k, p);
+                        const id = npcByKey.get(live);
+                        if (id != null) npcByKey.set(k, id);
+                    }
+                    projectilesDrawn = projectileLayer.frame(
                         t,
-                        projFlightsRef.current,
+                        flights,
                         (k) => posByKey.get(k) ?? null,
                         toWorld,
-                        (k) => hByKey.get(k) ?? 60,
+                        (k) => {
+                            // A player casts at the height of NPC 0, its character's npcId (mudclient.java:5069); an
+                            // NPC no longer drawn keeps the height it had.
+                            const id = k.startsWith("npc:") ? npcByKey.get(k) : 0;
+                            const h = id == null ? null : npcSprites.dims(id)?.h;
+                            return h == null ? null : h / 2;
+                        },
                     );
                 } else {
-                    projectileLayer.frame(
+                    projectilesDrawn = projectileLayer.frame(
                         t,
                         [],
                         () => null,
                         toWorld,
-                        () => 60,
+                        () => null,
                     );
                 }
                 const millAngle = (t / WINDMILL_PERIOD_MS) * Math.PI * 2;
@@ -6215,6 +6245,7 @@ export function World3DView(props: World3DViewProps) {
                 viewHeightUnits !== steppedZoom ||
                 cameraEases.size > 0 ||
                 flightRef.current != null ||
+                projectilesDrawn > 0 ||
                 projFlightsRef.current.some((f) => performance.now() - f.start < PROJECTILE_FLIGHT_MS + 200) ||
                 overlayDueAt <= t + 8 ||
                 entityLayer.overheadsPending ||

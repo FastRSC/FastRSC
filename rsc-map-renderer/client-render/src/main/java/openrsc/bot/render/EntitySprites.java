@@ -14,20 +14,28 @@ import orsc.graphics.two.HeadlessSurface;
  * The players, NPCs and ground items of one frame, painted as the client paints its scene sprites: a player's or NPC's
  * worn layers in the order its facing asks for, recoloured, in the walk-cycle frame its step frame picks, a fighter in
  * the frame of its combat stance the client's frame counter picks, an item's picture; and what the client draws over
- * them ({@link Overhead}): a hit splat with the sprite, then, once the scene is drawn ({@link #drawOverlay}), the lines
- * over heads, the action bubbles and the hits bars. Ids follow the client's: players from 5000, NPCs from 20000, items
- * from 40000 plus the item id.
+ * them ({@link Overhead}): a hit splat with the sprite and a player's skull, then, once the scene is drawn ({@link
+ * #drawOverlay}), the lines over heads, the action bubbles and the hits bars; and the projectiles in flight, each its
+ * sprite, and the teleport bubbles, each a disc. Ids follow the client's: projectiles from 3160 plus the sprite, players
+ * from 5000, NPCs from 20000, items from 40000 plus the item id, teleport bubbles from 50000.
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6632">mudclient.drawPlayer</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6381">mudclient.drawNPC</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6116">mudclient.drawItemAt</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L2750">mudclient.drawCharacterOverlay</a>
+ * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/graphics/two/MudClientGraphics.java#L18-L45">MudClientGraphics.drawEntity</a>
+ * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L7086">mudclient.drawTeleportBubble</a>
  */
 final class EntitySprites implements HeadlessSurface.EntityPainter {
 
+    /** The client's projectile sprites, {@code mudclient.spriteProjectile} (mudclient.java:64): seven of them. */
+    static final int PROJECTILE = 3160;
+
+    static final int PROJECTILES = 7;
     static final int PLAYER = 5000;
     static final int NPC = 20000;
     static final int ITEM = 40000;
+    static final int TELEPORT = 50000;
 
     /**
      * A player's look: the 12 worn layers' animation ids plus one (0 for none), and its colours' indices; its facing,
@@ -48,6 +56,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     private static final int CLIPPING = SPRITE_MEDIA + 9;
     private static final int DAMAGE_GIVEN = SPRITE_MEDIA + 11;
     private static final int DAMAGE_TAKEN = SPRITE_MEDIA + 12;
+    private static final int SKULL = SPRITE_MEDIA + 13;
 
     private static final int[][] LAYER_ORDER = {
         {11, 2, 9, 7, 1, 6, 10, 0, 5, 8, 3, 4},
@@ -76,6 +85,8 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     private final EntityHandler defs;
     final List<Player> players = new ArrayList<>();
     final List<Npc> npcs = new ArrayList<>();
+    /** The teleport bubbles: each one's kind (0 a teleport, 1 a telegrab) and its frames shown so far, 0 to 50. */
+    final List<int[]> teleports = new ArrayList<>();
     /** The camera's yaw in 256ths of a turn, which turns the sprites' facings. */
     int cameraRotation;
     /** The client's frame counter, which picks a fighter's frame of its stance. */
@@ -139,6 +150,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
         load(surface, SPRITE_ITEM, pictures);
         load(surface, CLIPPING, 1);
         load(surface, DAMAGE_GIVEN, 3);
+        load(surface, PROJECTILE, PROJECTILES);
         this.firstFrame = first;
     }
 
@@ -172,6 +184,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     void clear() {
         players.clear();
         npcs.clear();
+        teleports.clear();
         beginFrame();
     }
 
@@ -193,12 +206,57 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     @Override
     public void drawEntity(
             HeadlessSurface surface, int id, int x, int y, int width, int height, int overlayMovement, int skew) {
-        if (id >= ITEM) {
+        if (id >= TELEPORT) {
+            teleport(surface, teleports.get(id - TELEPORT), x, y, width, height);
+        } else if (id >= ITEM) {
             item(surface, id - ITEM, x, y, width, height);
         } else if (id >= NPC) {
             npc(surface, npcs.get(id - NPC), x, y, width, height, overlayMovement, skew);
         } else if (id >= PLAYER) {
             player(surface, players.get(id - PLAYER), x, y, width, height, overlayMovement, skew);
+        } else if (id >= PROJECTILE && id < PROJECTILE + PROJECTILES) {
+            Sprite sprite = gui(surface, id, "projectiles:" + (id - PROJECTILE));
+            if (sprite != null && width > 0 && height > 0) {
+                surface.drawSprite(sprite, x, y, width, height, 5924);
+            }
+        }
+    }
+
+    /**
+     * A teleport bubble, a disc fading as it grows: a teleport's blue to white, 20 px and 2 more a frame, a telegrab's
+     * red to white, 10 px and 1 more a frame (mudclient.java:7086-7111). A pixel no polygon drew
+     * ({@link WorldRenderer#SENTINEL}) stays undrawn: the renderer's inpainting fills a gap from the disc round it, and
+     * its backdrop the void.
+     */
+    private static void teleport(HeadlessSurface surface, int[] bubble, int x, int y, int width, int height) {
+        int type = bubble[0];
+        int time = bubble[1];
+        int alpha = 255 - time * 5;
+        int cx = x + width / 2;
+        int cy = y + height / 2;
+        int radius = type == 0 ? 20 + time * 2 : time + 10;
+        int[] px = surface.pixelData;
+        int w = surface.width2;
+        int x0 = Math.max(0, cx - radius);
+        int x1 = Math.min(w - 1, cx + radius);
+        int y0 = Math.max(0, cy - radius);
+        int y1 = Math.min(px.length / w - 1, cy + radius);
+        java.util.BitSet undrawn = new java.util.BitSet();
+        for (int py = y0; py <= y1; py++) {
+            for (int col = x0; col <= x1; col++) {
+                if (px[py * w + col] == WorldRenderer.SENTINEL) {
+                    undrawn.set(py * w + col);
+                }
+            }
+        }
+        if (type == 0) {
+            surface.drawCircle(x + width / 2, height / 2 + y, 20 + time * 2, 255 + time * 1280, alpha);
+        }
+        if (type == 1) {
+            surface.drawCircle(x + width / 2, y + height / 2, time + 10, 0xFF0000 + time * 1280, alpha);
+        }
+        for (int i = undrawn.nextSetBit(0); i >= 0; i = undrawn.nextSetBit(i + 1)) {
+            px[i] = WorldRenderer.SENTINEL;
         }
     }
 
@@ -382,6 +440,34 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                     over.damage(),
                     width / 2 + (at - 1),
                     height / 2 + y + 5);
+        }
+        if (over.skull() != 0 && over.bubbleItem() < 0) {
+            skull(
+                    surface,
+                    over.skull(),
+                    skew + x + width / 2 + fighting * overlayMovement * 20 / 100,
+                    y,
+                    overlayMovement);
+        }
+    }
+
+    /**
+     * A player's skull over its head, sized to the player and moved with it in a fight; a skull of 2 in red
+     * (mudclient.java:6822-6853).
+     */
+    private void skull(HeadlessSurface surface, int skull, int skullX, int y, int overlayMovement) {
+        Sprite sprite = gui(surface, SKULL, "GUI:10");
+        int destWidth = overlayMovement * 16 / 100;
+        int destHeight = overlayMovement * 16 / 100;
+        if (sprite == null || destWidth <= 0 || destHeight <= 0) {
+            return;
+        }
+        int at = y - destHeight / 2 - overlayMovement * 10 / 100;
+        if (skull == 1) {
+            surface.drawSprite(sprite, skullX - destWidth / 2, at, destWidth, destHeight, 5924);
+        } else if (skull == 2) {
+            surface.drawSpriteClipping(
+                    sprite, skullX - destWidth / 2, at, destWidth, destHeight, 0xFF0000, 0, 0, false, 0, 0);
         }
     }
 

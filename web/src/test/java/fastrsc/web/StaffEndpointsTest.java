@@ -84,7 +84,7 @@ class StaffEndpointsTest {
     }
 
     /** The ids a staff answer may carry: a quest's, in the stored character, which is game data, not a row. */
-    private static final java.util.Set<String> GAME_IDS = java.util.Set.of("quests[].id");
+    private static final java.util.Set<String> GAME_IDS = java.util.Set.of("quests[].id", "state.quests[].id");
 
     /** The handle of the user of account {@code account}. */
     private String handle(String account) throws Exception {
@@ -159,7 +159,13 @@ class StaffEndpointsTest {
                 Map.entry("/api/staff/ips", "/api/staff/ips"),
                 Map.entry("/api/staff/logs", "/api/staff/logs"),
                 Map.entry("/api/staff/reports", "/api/staff/reports"),
-                Map.entry("/api/staff/reports/{id}", "/api/staff/reports/1"));
+                Map.entry("/api/staff/reports/{id}", "/api/staff/reports/1"),
+                Map.entry("/api/staff/characters/{realm}/{name}", "/api/staff/characters/radium/wren"),
+                Map.entry("/api/staff/characters/{realm}/{name}/staff", "/api/staff/characters/radium/wren/staff"),
+                Map.entry("/api/staff/characters/{realm}/{name}/sessions", "/api/staff/characters/radium/wren/sessions"),
+                Map.entry("/api/staff/characters/{realm}/{name}/handovers", "/api/staff/characters/radium/wren/handovers"),
+                Map.entry("/api/staff/characters/{realm}/{name}/log", "/api/staff/characters/radium/wren/log"),
+                Map.entry("/api/staff/characters/{realm}/{name}/live", "/api/staff/characters/radium/wren/live"));
         for (Map.Entry<String, Map<String, Object>> op : operations().entrySet()) {
             String path = asked.get(op.getKey());
             assertNotNull(path, op.getKey() + " is asked by this test");
@@ -176,7 +182,14 @@ class StaffEndpointsTest {
                 default -> "?";
             }, op.getKey() + ": its rank is its capability's");
             long before = readRows();
-            read(path, StaffRules.DEFAULT.minGroup(needs) < StaffRules.MOD ? superMod : mod, 200);
+            String caller = StaffRules.DEFAULT.minGroup(needs) < StaffRules.MOD ? superMod : mod;
+            if (path.endsWith("/live")) {
+                HttpResponse<String> live = f.get(path, "Cookie", caller);
+                assertEquals(200, live.statusCode(), path + ": " + live.body());
+                assertTrue(live.body().contains("event:offline"), "a character online nowhere: " + live.body());
+            } else {
+                read(path, caller, 200);
+            }
             assertEquals(before + 1, readRows(), path + ": one staff row");
             JsonNode refused = read(path, player, 403);
             assertEquals("forbidden", refused.path("error").asString());

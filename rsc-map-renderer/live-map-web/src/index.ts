@@ -49,6 +49,7 @@ export * from "./SidebarParts";
 export * from "./SidebarToggle";
 export * from "./StatsPanel";
 export * from "./statsLayout";
+export * from "./Projectiles2D";
 export * from "./TeleportBubbles2D";
 export * from "./TileClickProbe";
 export * from "./Toasts";

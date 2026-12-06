@@ -130,7 +130,7 @@ class PublicRandomWalkTest {
                     for (JsonNode w : listed) {
                         RandomFeed feed = feeds.get(w.get("world").asInt());
                         assertEquals("W" + w.get("world").asInt(), w.get("name").asString());
-                        assertEquals(feed.onlineCount(), w.get("players").asInt(), "the world's ::online count");
+                        assertEquals(feed.onlineCount(), w.get("players").asInt(), "every player online but the invisible");
                     }
                 }
             }

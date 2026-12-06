@@ -1,4 +1,4 @@
-import {type CSSProperties, useEffect, useState} from "react";
+import {type CSSProperties, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {NpcIcon} from "@world3d/NpcIcon";
 import {SkillIcon} from "@world3d/SkillIcon";
 import {Icon} from "@world3d/ui/icons";
@@ -9,7 +9,15 @@ import {NPC_TABLES} from "./content";
 import {RealmSwitch} from "./RealmSwitch";
 import {PageIcon} from "./icons";
 import {nameWidth, Sk, skRows} from "./Skeleton";
-import {hiscoreTableOf, hiscoreTableParam, hiscoreTables, IRON_MODES, pageLinks, type HiscoreChoice} from "./logic";
+import {
+    hiscoreTableOf,
+    hiscoreTableParam,
+    hiscoreTables,
+    IRON_MODES,
+    pageLinks,
+    repaged,
+    type HiscoreChoice,
+} from "./logic";
 import {num} from "./numbers";
 import {follow, navigate} from "./router";
 import {useOnce} from "./useData";
@@ -52,8 +60,12 @@ const NPC_CHOICES: HiscoreChoice[] = [
     ...NPC_TABLES.map((n) => ({key: `npc:${n.id}`, label: n.name, skill: null})),
 ];
 
+/** The address of the hiscores page of `realm`'s character of account `name`. */
+export const playerHref = (realm: string, name: string) =>
+    `/hiscores/${encodeURIComponent(realm)}/${encodeURIComponent(name)}`;
+
 /** A table's icon: its skill's, its NPC's portrait, or a stack for Overall and every NPC. */
-function TableIcon({choice, box}: {choice: HiscoreChoice; box: number}) {
+export function TableIcon({choice, box}: {choice: HiscoreChoice; box: number}) {
     if (choice.skill) return <SkillIcon skill={choice.skill} box={box} />;
     const npc = /^npc:(\d+)$/.exec(choice.key);
     if (npc) return <NpcIcon id={Number(npc[1])} box={box} />;
@@ -62,12 +74,27 @@ function TableIcon({choice, box}: {choice: HiscoreChoice; box: number}) {
 
 const isNpcTable = (t: HiscoreTable) => t === "npcs" || t.startsWith("npc:");
 
-/** The rows a page holds, which the table keeps room for. */
+/** The rows a page holds at the fewest (Users.HISCORE_PAGE), which the table keeps room for, and at the most. */
 const PER_PAGE = 21;
+const PER_PAGE_MAX = 100;
+
+/** How long a resize rests before the rows a page are counted again. */
+const FIT_WAIT_MS = 150;
+
+/**
+ * The rows a page holds: as many as the table's rows fill off a phone, where the page is one screen high and the rows
+ * take what the rest leaves (home.css), at least {@link PER_PAGE}; on a phone, where the page scrolls, {@link PER_PAGE}.
+ */
+function rowsThatFit(rows: HTMLElement): number {
+    if (!matchMedia("(min-width: 720px)").matches) return PER_PAGE;
+    const row = parseFloat(getComputedStyle(rows).getPropertyValue("--hs-row"));
+    if (!(row > 0)) return PER_PAGE;
+    return Math.max(PER_PAGE, Math.min(PER_PAGE_MAX, Math.floor(rows.clientHeight / row)));
+}
 
 /** The table's rows while its first page is still to come: a page of them, each column's value a block. */
-function RowsToCome({npc}: {npc: boolean}) {
-    return skRows(PER_PAGE).map((i) => (
+function RowsToCome({npc, count}: {npc: boolean; count: number}) {
+    return skRows(count).map((i) => (
         <div key={i} className="hs-row" aria-hidden>
             <span className="r">
                 <Sk w={22} />
@@ -88,8 +115,10 @@ const FILTER_WAIT_MS = 250;
 
 /**
  * A realm's hiscores, as rsc.vet offers them: a mode (every character, or an iron man mode the realm has), a table
- * (Overall, Fighting and each skill by experience, or an NPC's kills), 21 rows a page with page links, and a name
- * that narrows the rows to those holding it as it is typed, each keeping its rank. Each choice is in the address.
+ * (Overall, Fighting and each skill by experience, or an NPC's kills), a page of rows with page links, and a name
+ * that narrows the rows to those holding it as it is typed, each keeping its rank. Each choice is in the address. Off a
+ * phone a page holds the rows the table's height fills (21 at the fewest), counted again as the window is resized: the
+ * page then the one holding the first row shown, the address moved to it. Each name leads to its character's page.
  */
 export function Hiscores({realms, realm, search}: {realms: Realm[]; realm: string | null; search: string}) {
     const key = realm ?? realms.at(0)?.key ?? "";
@@ -97,7 +126,36 @@ export function Hiscores({realms, realm, search}: {realms: Realm[]; realm: strin
     const [typed, setTyped] = useState(q.name ?? "");
     const wanted = typed.trim() || null;
     const go = (next: Partial<Query>) => navigate(hiscoresHref(key, {...q, page: 1, name: wanted, ...next}), true);
-    const data = useOnce(() => fetchHiscores(key, q), `${key}|${search}`);
+    // The rows a page holds, counted once laid out, and again as the window is resized: the address then moved to the
+    // page holding the first row shown, in the same task, so the rows are asked once.
+    const rowsRef = useRef<HTMLDivElement>(null);
+    const [per, setPer] = useState<number | null>(null);
+    useLayoutEffect(() => {
+        const rows = rowsRef.current;
+        if (rows == null) return;
+        let shown = rowsThatFit(rows);
+        setPer(shown);
+        let t: ReturnType<typeof setTimeout> | undefined;
+        const resized = new ResizeObserver(() => {
+            clearTimeout(t);
+            t = setTimeout(() => {
+                const next = rowsThatFit(rows);
+                if (next === shown) return;
+                navigate(repaged(location.pathname, location.search, shown, next), true);
+                shown = next;
+                setPer(next);
+            }, FIT_WAIT_MS);
+        });
+        resized.observe(rows);
+        return () => {
+            clearTimeout(t);
+            resized.disconnect();
+        };
+    }, []);
+    const data = useOnce(
+        () => fetchHiscores(key, {...q, per: per ?? PER_PAGE}),
+        per == null ? null : `${key}|${search}|${per}`,
+    );
     useEffect(() => {
         if (wanted === q.name) return;
         const t = setTimeout(() => go({table: q.table, mode: q.mode, name: wanted}), FILTER_WAIT_MS);
@@ -221,15 +279,15 @@ export function Hiscores({realms, realm, search}: {realms: Realm[]; realm: strin
                         <span className="r">{npc ? "" : "Level"}</span>
                         <span className="r">{npc ? "Kills" : "XP"}</span>
                     </div>
-                    <div className="hs-rows" aria-busy={coming || undefined}>
-                        {coming && <RowsToCome npc={npc} />}
+                    <div className="hs-rows" ref={rowsRef} aria-busy={coming || undefined}>
+                        {coming && <RowsToCome npc={npc} count={per ?? PER_PAGE} />}
                         {page?.rows.map((r) => (
                             <div key={r.rank} className={"hs-row" + (page.found === r.rank ? " found" : "")}>
                                 <span className="num r muted">{num(r.rank)}</span>
-                                <span className="hs-name">
+                                <a className="hs-name" href={playerHref(key, r.account)} onClick={follow}>
                                     {r.account}
                                     {r.iron > 0 && <span className="hs-iron">{IRON_MODES[r.iron]?.tag ?? ""}</span>}
-                                </span>
+                                </a>
                                 <span className="num r">{npc ? "" : num(r.level)}</span>
                                 <span className="num r">{num(r.value)}</span>
                             </div>

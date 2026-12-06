@@ -61,6 +61,11 @@ final class LocalPort implements AutoCloseable {
         return realm;
     }
 
+    /** The game connections open on the port now. */
+    int games() {
+        return sessions.size();
+    }
+
     /** A connection before the game sees it: HTTP answered here, a {@code /play} upgrade's world kept for its login. */
     private SocketTransport.Opened open(Socket c) throws IOException {
         byte[] first = sniff(c);

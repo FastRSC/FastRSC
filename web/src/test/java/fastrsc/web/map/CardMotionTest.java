@@ -86,6 +86,89 @@ class CardMotionTest {
         assertEquals(40, on.stepFrame());
     }
 
+    /**
+     * A crowd of players setting out together, the feed sending each a tile on at every frame, the frames read at the
+     * live feeds' gaps (a 640 ms tick's and a 430 ms tick's, each with its jitter): each is drawn between tiles at nearly
+     * every client frame of its walk and in a stride at every one of them, never the standing frame, and the crowd's
+     * strides are spread, where the client has them all in the same frame at once.
+     */
+    @Test
+    void aCrowdSentATileEveryFrameAtTheLiveGapsIsDrawnMidStrideOutOfStep() {
+        int crowd = 8;
+        for (long[] gaps : new long[][] {{620, 660, 600, 700, 580, 640}, {420, 440, 400, 460, 430}}) {
+            FeedWorld w = new FeedWorld(1);
+            w.apply(MAPPER.readTree("{\"e\":\"hello\",\"d\":{\"world\":1,\"realm\":\"r\",\"name\":\"W1\",\"interval\":1,"
+                    + "\"columns\":" + MAPPER.writeValueAsString(FeedWorld.COLUMNS) + "}}"), READ);
+            StringBuilder rows = new StringBuilder();
+            for (int k = 0; k < crowd; k++) {
+                rows.append(k == 0 ? "" : ",").append(player(k, 130, 652 + k, 2, 0));
+            }
+            w.apply(MAPPER.readTree(tick(100, true, "\"u\":[" + rows + "]", "")), READ);
+            long read = READ;
+            int frames = 0;
+            int between = 0;
+            int standing = 0;
+            int inStep = 0;
+            int instants = 0;
+            for (int i = 1; i <= 30; i++) {
+                long next = read + gaps[i % gaps.length];
+                for (long at = read; at < next; at += MobGait.FRAME_MS) {
+                    if (i < 3) {
+                        continue;
+                    }
+                    java.util.Set<Integer> drawn = new java.util.HashSet<>();
+                    for (CardRender.Mob p : RealmCard3d.mobs(w, at)) {
+                        if (p.kind() != CardRender.Kind.PLAYER) {
+                            continue;
+                        }
+                        int step = CardRender.drawnStep(p.stepFrame(), CardRender.PLAYER_QUARTER, p.phase(), p.walking());
+                        int frame = WALK[step / CardRender.PLAYER_QUARTER % 4];
+                        drawn.add(frame);
+                        frames++;
+                        if (p.unitX() != centre(p.x())) {
+                            between++;
+                            if (frame == 0) {
+                                standing++;
+                            }
+                        }
+                    }
+                    instants++;
+                    if (drawn.size() == 1) {
+                        inStep++;
+                    }
+                }
+                read = next;
+                StringBuilder steps = new StringBuilder();
+                for (int k = 0; k < crowd; k++) {
+                    steps.append(k == 0 ? "" : ",").append("[").append(k).append(",2,").append(130 + i).append("]");
+                }
+                w.apply(MAPPER.readTree(tick(100 + i, false, "\"p\":[" + steps + "]", "")), read);
+            }
+            String at = gaps[0] + " ms gaps: ";
+            assertTrue(between >= frames * 9 / 10, at + between + " of " + frames + " drawn between tiles");
+            assertEquals(0, standing, at + "drawn in the standing frame between tiles");
+            assertTrue(inStep < instants / 2, at + "the crowd all in one frame at " + inStep + " of " + instants);
+        }
+    }
+
+    /** The walk cycle's frames by quarter (mudclient.java:398). */
+    private static final int[] WALK = {0, 1, 2, 1};
+
+    @Test
+    void aMobThatStoppedStandsInItsShiftedStrideAndOneThatNeverWalkedIsNotWalking() {
+        start(player(0, 130, 652, 4, 0), npc(0, 140, 652, 4));
+        CardRender.Mob still = mob(CardRender.Kind.PLAYER, READ + 5_000);
+        assertEquals(false, still.walking(), "never sent another tile");
+        apply(READ + 640, tick(101, false, "\"p\":[[0,2,131]]", ""));
+        CardRender.Mob stopped = mob(CardRender.Kind.PLAYER, READ + 640 + 2 * RealmCard3d.TILE_WALK_MS);
+        assertEquals(false, stopped.walking(), "a tile's walk after it was sent on");
+        assertEquals(32, stopped.stepFrame(), "the client's step frame, kept");
+        assertEquals(RealmCard3d.phase("players", 0), stopped.phase());
+        assertEquals(Math.floorMod(32 / 6 + stopped.phase(), 4) * 6,
+                CardRender.drawnStep(32, CardRender.PLAYER_QUARTER, stopped.phase(), false),
+                "a stopped mob keeps its stride, moved on by its phase");
+    }
+
     @Test
     void aMobThePublicIsNotSentIsPlacedAfreshWhenItShowsAgain() {
         start(player(0, 130, 652, 4, 0), npc(0, 140, 652, 4));

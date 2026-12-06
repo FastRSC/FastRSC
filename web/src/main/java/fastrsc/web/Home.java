@@ -29,6 +29,7 @@ class Home {
             "/login",
             "/hiscores",
             "/hiscores/{realm}",
+            "/hiscores/{realm}/{name}",
             "/news",
             "/welcome",
             "/faq",
@@ -39,7 +40,8 @@ class Home {
             "/staff/characters",
             "/staff/logins",
             "/staff/audit",
-            "/staff/ips");
+            "/staff/ips",
+            "/staff/c/{realm}/{name}");
 
     @GetMapping("/")
     ModelAndView root(HttpServletRequest request) {

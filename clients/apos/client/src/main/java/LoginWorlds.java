@@ -37,6 +37,8 @@ final class LoginWorlds {
 	private static volatile String error;
 	/** The world a login asks for: -1 none, 0 Default, else its number. */
 	private static volatile int chosen = -1;
+	/** The world Default goes to, as the launcher last named it: -1 while unknown. */
+	private static volatile int defaultWorld = -1;
 	private static boolean choiceLoaded;
 	/** The login panel's username box, its control (RemapApplet hands it over); -1 before. */
 	private static int usernameControl = -1;
@@ -71,9 +73,11 @@ final class LoginWorlds {
 	private LoginWorlds() {
 	}
 
+	/** The world the next login goes to: the one chosen, or the one Default goes to; "World" while it is unknown. */
 	private static String label() {
 		final int c = chosen;
-		return c < 0 ? "Worlds" : c == 0 ? "Default" : "World " + c;
+		final int world = c == 0 ? defaultWorld : c;
+		return world > 0 ? "World (" + world + ")" : "World";
 	}
 
 	/** Each login screen frame, before the panel's input: the button added to a new login panel, its click read. */
@@ -156,10 +160,11 @@ final class LoginWorlds {
 		final Thread t = new Thread(() -> {
 			try {
 				final LauncherApi.Worlds w = API.worlds(port, token, name.trim());
+				defaultWorld = w.defaultWorld;
 				if (w.current >= 0 && chosen < 0) {
 					chosen = w.current;
-					labelStale = true;
 				}
+				labelStale = true;
 			} catch (final IOException | RuntimeException e) {
 				// no choice: the character's file decides
 			}
@@ -207,13 +212,18 @@ final class LoginWorlds {
 			} else {
 				try {
 					w = API.worlds(port, token, null);
-				} catch (final IOException | RuntimeException x) {
-					e = x.getMessage() != null ? x.getMessage() : x.getClass().getSimpleName();
+				} catch (final IOException x) {
+					e = x.getMessage();
+				} catch (final RuntimeException x) {
+					System.out.println("Worlds: " + x);
+					e = "Bad answer";
 				}
 			}
 			if (r == request) {
 				error = e;
 				shown = w;
+				defaultWorld = w == null ? -1 : w.defaultWorld;
+				labelStale = true;
 			}
 		}, "Worlds");
 		t.setDaemon(true);
@@ -226,8 +236,30 @@ final class LoginWorlds {
 		return Math.min(rows, Math.max(1, (BOTTOM - 4) / ROW));
 	}
 
+	private static String count(final LauncherApi.World world) {
+		return world.full ? world.population + " full" : String.valueOf(world.population);
+	}
+
+	/** At least WIDTH, wider for a wider line, at most the screen. */
+	private static int width() {
+		final Extension c = Extension.getInstance();
+		final LauncherApi.Worlds w = shown;
+		final String e = error;
+		int widest;
+		if (w == null) {
+			widest = c.stringWidth(e != null ? e : "Loading...", 1);
+		} else {
+			widest = c.stringWidth("Default (" + w.defaultWorld + ")", 1);
+			for (final LauncherApi.World world : w.worlds) {
+				widest = Math.max(widest, c.stringWidth("World " + world.number, 1) + 10 + c.stringWidth(count(world), 1));
+			}
+		}
+		return Math.min(Math.max(WIDTH, widest + 10), c.getGameWidth());
+	}
+
+	/** Its right edge fixed, the list grows leftwards, and stays on the screen. */
 	private static int left() {
-		return X + 60 - WIDTH;
+		return Math.max(0, X + 60 - width());
 	}
 
 	private static int top() {
@@ -235,7 +267,7 @@ final class LoginWorlds {
 	}
 
 	private static int rowAt(final int x, final int y) {
-		if (shown == null || x < left() || x >= left() + WIDTH || y < top() + 2) {
+		if (shown == null || x < left() || x >= left() + width() || y < top() + 2) {
 			return -1;
 		}
 		final int row = (y - top() - 2) / ROW;
@@ -255,14 +287,15 @@ final class LoginWorlds {
 		final LauncherApi.Worlds worlds = shown;
 		final String e = error;
 		final int x = left();
+		final int width = width();
 		final int top = top();
 		final int rows = rows();
 		final int height = rows * ROW + 4;
-		RasterOps.fillRectAlpha(pixels, w, h, x, top, WIDTH, height, 220, 0);
-		RasterOps.fillRect(pixels, w, h, x, top, WIDTH, 1, 0xFFFFFF);
-		RasterOps.fillRect(pixels, w, h, x, top + height - 1, WIDTH, 1, 0xFFFFFF);
+		RasterOps.fillRectAlpha(pixels, w, h, x, top, width, height, 220, 0);
+		RasterOps.fillRect(pixels, w, h, x, top, width, 1, 0xFFFFFF);
+		RasterOps.fillRect(pixels, w, h, x, top + height - 1, width, 1, 0xFFFFFF);
 		RasterOps.fillRect(pixels, w, h, x, top, 1, height, 0xFFFFFF);
-		RasterOps.fillRect(pixels, w, h, x + WIDTH - 1, top, 1, height, 0xFFFFFF);
+		RasterOps.fillRect(pixels, w, h, x + width - 1, top, 1, height, 0xFFFFFF);
 		final int hover = rowAt(mouseX, mouseY);
 		for (int row = 0; row < rows; ++row) {
 			final int y = top + 2 + row * ROW + 11;
@@ -278,8 +311,8 @@ final class LoginWorlds {
 			}
 			final LauncherApi.World world = worlds.worlds.get(row - 1);
 			c.drawString("World " + world.number, x + 5, y, 1, colour);
-			final String count = world.full ? world.population + " full" : String.valueOf(world.population);
-			c.drawString(count, x + WIDTH - 5 - c.stringWidth(count, 1), y, 1, world.full ? 0xFF0000 : colour);
+			final String count = count(world);
+			c.drawString(count, x + width - 5 - c.stringWidth(count, 1), y, 1, world.full ? 0xFF0000 : colour);
 		}
 	}
 

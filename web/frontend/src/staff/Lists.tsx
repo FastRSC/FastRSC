@@ -2,11 +2,22 @@ import {useState} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {ClearableInput} from "@world3d/ui/ClearableInput";
 import type {Realm} from "../home/api";
+import {sortClick} from "../home/logic";
 import {RealmSwitch} from "../home/RealmSwitch";
 import {follow, navigate} from "../home/router";
+import {PhoneSort, SortHead} from "../home/SortHead";
 import {fetchCharacters, fetchLogins, type ListedCharacter, type ListedLogin} from "./api";
-import {Failed, firstToCome, Head, More, PlayerLink, usePages, when} from "./common";
-import {charactersHref, loginsHref} from "./logic";
+import {Failed, firstToCome, More, usePages, when} from "./common";
+import {
+    characterColumns,
+    characterHref,
+    charactersHref,
+    CHARACTERS_FIRST,
+    LOGIN_COLUMNS,
+    LOGINS_FIRST,
+    loginsHref,
+    readSort,
+} from "./logic";
 import {LISTED_CHARACTER_COLS, LISTED_LOGIN_COLS, RowsToCome} from "./toCome";
 
 /** A list's name filter: the start of a name, applied on Enter, and cleared at once. */
@@ -54,7 +65,9 @@ function CharacterRow({c, realm, ips}: {c: ListedCharacter; realm: string; ips: 
     return (
         <div className={"st-row st-clist" + (ips ? " ips" : "")}>
             <span className="grow">
-                <PlayerLink name={c.account} realm={realm} />
+                <a className="st-link" href={characterHref(realm, c.account)} onClick={follow}>
+                    {c.account}
+                </a>
                 {c.formerName != null && <span className="muted"> was {c.formerName}</span>}
             </span>
             <UserCell handle={c.user} label={c.label} />
@@ -69,7 +82,7 @@ function CharacterRow({c, realm, ips}: {c: ListedCharacter; realm: string; ips: 
                         {c.online.world}
                     </span>
                 ) : (
-                    <span className="muted">—</span>
+                    <span className="num muted">{c.lastWorld ?? "—"}</span>
                 )}
             </span>
             {ips && <span className="num muted r st-ip">{c.lastIp ?? "—"}</span>}
@@ -78,9 +91,10 @@ function CharacterRow({c, realm, ips}: {c: ListedCharacter; realm: string; ips: 
 }
 
 /**
- * A realm's characters, newest made first, with no search needed: the realm chosen (the first while none is), and the
- * start of an account's name or a former name narrowing them, or for those who see addresses an address; addresses for
- * those who see addresses. An account opens on its player's page in the same realm.
+ * A realm's characters, newest made first until a heading sorts them (`?sort=`, `?desc=`), with no search needed: the
+ * realm chosen (the first while none is), and the start of an account's name or a former name narrowing them, or for
+ * those who see addresses an address; addresses for those who see addresses; the world an offline character was last
+ * on, muted. An account opens its character's page, a user its player's.
  */
 export function Characters({
     realms,
@@ -97,32 +111,33 @@ export function Characters({
     const q = query.get("q")?.trim() ?? "";
     const ips = capabilities.includes("see_private");
     const cls = "st-clist" + (ips ? " ips" : "");
+    const columns = characterColumns(ips);
+    const sort = readSort(search, columns, CHARACTERS_FIRST);
+    const sortTo = (next: typeof sort) => navigate(charactersHref(realm, q, next), true);
     const pages = usePages(
-        (cursor) => fetchCharacters({realm, q, cursor}).then((p) => ({rows: p.characters, cursor: p.cursor})),
-        `${realm}\n${q}`,
+        (cursor) => fetchCharacters({realm, q, sort, cursor}).then((p) => ({rows: p.characters, cursor: p.cursor})),
+        `${realm}\n${q}\n${sort.by}\n${sort.desc}`,
     );
     return (
         <section className="card st-card">
             <div className="st-tools">
-                <RealmSwitch realms={realms} shown={realm} href={(r) => charactersHref(r, q)} />
+                <RealmSwitch realms={realms} shown={realm} href={(r) => charactersHref(r, q, sort)} />
                 <NameFilter
                     key={realm}
                     applied={q}
                     label="Account"
-                    go={(next) => navigate(charactersHref(realm, next), true)}
+                    go={(next) => navigate(charactersHref(realm, next, sort), true)}
                 />
+                <PhoneSort columns={columns} sort={sort} onSort={sortTo} />
             </div>
             {pages.error != null && <Failed error={pages.error} />}
-            <Head className={cls}>
-                <span>Account</span>
-                <span>User</span>
-                <span>Rank</span>
-                <span className="r">Combat</span>
-                <span>Created</span>
-                <span>Last login</span>
-                <span className="r">World</span>
-                {ips && <span className="r">IP</span>}
-            </Head>
+            <SortHead
+                className={`st-thead ${cls}`}
+                columns={columns}
+                sort={sort}
+                rest={0}
+                onSort={(c) => sortTo(sortClick(sort, c.key, c.desc ?? false))}
+            />
             {firstToCome(pages) && <RowsToCome cls={cls} cols={LISTED_CHARACTER_COLS(ips)} />}
             {pages.rows.map((c, i) => (
                 // The rows only grow at their end, a page at a time, so a row's place is its key.
@@ -149,25 +164,31 @@ function LoginRow({l}: {l: ListedLogin}) {
 }
 
 /**
- * Every user's provider logins, newest linked first, with no search needed; the start of a login's name or its user's
- * label narrowing them.
+ * Every user's provider logins, newest linked first until a heading sorts them (`?sort=`, `?desc=`), with no search
+ * needed; the start of a login's name or its user's label narrowing them.
  */
 export function Logins({search}: {search: string}) {
     const q = new URLSearchParams(search).get("q")?.trim() ?? "";
-    const pages = usePages((cursor) => fetchLogins({q, cursor}).then((p) => ({rows: p.logins, cursor: p.cursor})), q);
+    const sort = readSort(search, LOGIN_COLUMNS, LOGINS_FIRST);
+    const sortTo = (next: typeof sort) => navigate(loginsHref(q, next), true);
+    const pages = usePages(
+        (cursor) => fetchLogins({q, sort, cursor}).then((p) => ({rows: p.logins, cursor: p.cursor})),
+        `${q}\n${sort.by}\n${sort.desc}`,
+    );
     return (
         <section className="card st-card">
             <div className="st-tools">
-                <NameFilter applied={q} label="Login" go={(next) => navigate(loginsHref(next), true)} />
+                <NameFilter applied={q} label="Login" go={(next) => navigate(loginsHref(next, sort), true)} />
+                <PhoneSort columns={LOGIN_COLUMNS} sort={sort} onSort={sortTo} />
             </div>
             {pages.error != null && <Failed error={pages.error} />}
-            <Head className="st-llist">
-                <span>Provider</span>
-                <span>Login</span>
-                <span>User</span>
-                <span>Created</span>
-                <span>Last used</span>
-            </Head>
+            <SortHead
+                className="st-thead st-llist"
+                columns={LOGIN_COLUMNS}
+                sort={sort}
+                rest={0}
+                onSort={(c) => sortTo(sortClick(sort, c.key, c.desc ?? false))}
+            />
             {firstToCome(pages) && <RowsToCome cls="st-llist" cols={LISTED_LOGIN_COLS} />}
             {pages.rows.map((l, i) => (
                 // The rows only grow at their end, a page at a time, so a row's place is its key.

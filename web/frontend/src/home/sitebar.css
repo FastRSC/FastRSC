@@ -54,8 +54,12 @@ a.hm-user {
 .hm-login .ov-i {
     color: #8b95ff;
 }
+/* The user's link takes the room the bar has left; their name is cut only where there is none. */
 .hm-user {
     color: var(--ov-text-2);
+}
+.ov .hm-user .avatar {
+    flex: none;
 }
 .hm-user:hover,
 .hm-user.on {
@@ -66,7 +70,7 @@ a.hm-user {
     width: 92px;
 }
 .hm-me {
-    max-width: 160px;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }

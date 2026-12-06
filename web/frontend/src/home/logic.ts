@@ -2,37 +2,44 @@ import type {Account, Character, Floors, World} from "./api";
 
 /** The home page's rules, apart from its components: sorting, filtering, health, availability and placing. */
 
-export type WorldSort = "players" | "load" | "world";
+export type WorldSort = "world" | "players";
+
+/** A table's order: the column it is sorted by, and whether the other way round from the lowest first. */
+export interface Sort<K extends string> {
+    by: K;
+    desc: boolean;
+}
+
+/** A sortable column: its key, its heading, whether its cells are right-aligned, and its first way when clicked. */
+export interface SortColumn<K extends string> {
+    key: K;
+    label: string;
+    right?: boolean;
+    /** The most first (a count, a time) rather than the lowest first (a name, a number). */
+    desc?: boolean;
+}
 
 /**
- * A live world's load: its median tick's work as a share of its tick's length, the realm's (`realmTickMs`) where the
- * world does not say its own; null while either is not known.
+ * The order after a click on column `key`'s heading: the same column the other way round, else the column, its first
+ * way `desc` (the most first for a count, A to Z for a name).
  */
-export function worldLoad(w: World, realmTickMs: number | null = null): number | null {
-    const tickMs = w.tickMs ?? realmTickMs;
-    return !w.live || w.tick == null || tickMs == null || tickMs <= 0 ? null : w.tick.p50Ms / tickMs;
+export function sortClick<K extends string>(now: Sort<K>, key: K, desc: boolean): Sort<K> {
+    return now.by === key ? {by: key, desc: !now.desc} : {by: key, desc};
 }
 
-/** A load as the world list writes it: a whole percentage, "26%"; "—" for none. */
-export const loadText = (load: number | null): string => (load == null ? "—" : `${Math.round(load * 100)}%`);
+/** The world list's order until a heading is clicked: the busiest first. */
+export const WORLDS_FIRST: Sort<WorldSort> = {by: "players", desc: true};
 
-/** Worlds in `by`'s order, the ones not live last; a tie by number. `realmTickMs` as for {@link worldLoad}. */
-export function sortWorlds(worlds: readonly World[], by: WorldSort, realmTickMs: number | null = null): World[] {
+/** Worlds in `sort`'s order, the ones not live last either way; a tie by number. */
+export function sortWorlds(worlds: readonly World[], sort: Sort<WorldSort>): World[] {
     const key: Record<WorldSort, (w: World) => number> = {
-        players: (w) => -(w.players ?? -1),
-        load: (w) => worldLoad(w, realmTickMs) ?? Number.MAX_VALUE,
+        players: (w) => w.players ?? -1,
         world: (w) => w.world,
     };
+    const way = sort.desc ? -1 : 1;
     return [...worlds].sort(
-        (a, b) => Number(!a.live) - Number(!b.live) || key[by](a) - key[by](b) || a.world - b.world,
+        (a, b) => Number(!a.live) - Number(!b.live) || way * (key[sort.by](a) - key[sort.by](b)) || a.world - b.world,
     );
-}
-
-/** A world's health by its load ({@link worldLoad}): under a quarter good, under a half slow, else bad. */
-export function tickHealth(w: World, realmTickMs: number | null = null): "good" | "slow" | "bad" | "none" {
-    const share = worldLoad(w, realmTickMs);
-    if (share == null) return "none";
-    return share < 0.25 ? "good" : share < 0.5 ? "slow" : "bad";
 }
 
 /** A character of the user's, with its account's name: a row of the characters' table. */
@@ -85,22 +92,43 @@ export function rows(accounts: readonly Account[]): Row[] {
     );
 }
 
-export type CharSort = "seen" | "level" | "name";
+export type CharSort = "name" | "combat" | "total" | "seen";
 
-/** The rows a search, online-only and a sort leave, in that sort: online first when by last seen. */
-export function filterRows(all: readonly Row[], q: string, onlineOnly: boolean, by: CharSort): Row[] {
+/** The characters' columns, each heading sorting by it: the play page's table's and the browser client's panel's. */
+export const CHARACTER_COLUMNS: SortColumn<CharSort>[] = [
+    {key: "name", label: "Name"},
+    {key: "combat", label: "Cb", right: true, desc: true},
+    {key: "total", label: "Total", right: true, desc: true},
+    {key: "seen", label: "Last played", right: true, desc: true},
+];
+
+/** How often a character's "4 m" moves on, and the user's characters are asked for again while the table is shown. */
+export const CHARACTERS_EVERY_MS = 5000;
+
+/** The characters' order until a heading is clicked: by name, A to Z. */
+export const CHARACTERS_FIRST: Sort<CharSort> = {by: "name", desc: false};
+
+/**
+ * The rows a search and online-only leave, in `sort`'s order, a tie by name A to Z; by last played, the ones online
+ * count as the latest.
+ */
+export function filterRows(all: readonly Row[], q: string, onlineOnly: boolean, sort: Sort<CharSort>): Row[] {
     const needle = q.trim().toLowerCase();
     const out = all.filter(
         (c) => (!onlineOnly || c.online != null) && (needle === "" || c.account.toLowerCase().includes(needle)),
     );
     const name = (a: Row, b: Row) => a.account.localeCompare(b.account) || a.realm.localeCompare(b.realm);
-    const cmp: Record<CharSort, (a: Row, b: Row) => number> = {
-        name,
-        level: (a, b) => b.totalLevel - a.totalLevel || name(a, b),
-        seen: (a, b) =>
-            Number(b.online != null) - Number(a.online != null) || seenOrMade(b) - seenOrMade(a) || name(a, b),
+    const seen = (r: Row) => (r.online != null ? Number.MAX_VALUE : seenOrMade(r));
+    const key: Record<Exclude<CharSort, "name">, (r: Row) => number> = {
+        combat: (r) => r.combatLevel,
+        total: (r) => r.totalLevel,
+        seen,
     };
-    return out.sort(cmp[by]);
+    const way = sort.desc ? -1 : 1;
+    const by = sort.by;
+    return out.sort((a, b) =>
+        by === "name" ? way * name(a, b) : way * Math.sign(key[by](a) - key[by](b)) || name(a, b),
+    );
 }
 
 /** When a row was last seen; for a character never logged in, when its account was made. */
@@ -209,18 +237,32 @@ export function detectOs(ua: string): Os | null {
     return null;
 }
 
+/** A launcher's download: its address, and its format's name where its system has more than one. */
+export interface Download {
+    url: string;
+    name?: string;
+}
+
+const RELEASE = "https://github.com/FastRSC/FastRSC/releases/latest/download";
+
 /**
- * The launcher's download for each system: the latest GitHub release's asset of that name (docs/launcher.md §6.1), which
- * GitHub serves; the website serves no binary.
+ * The launcher's downloads for each system: the latest GitHub release's assets of those names (docs/launcher.md §6.1),
+ * which GitHub serves; the website serves no binary. Linux has the Flatpak and the tar.gz, macOS a build for each processor.
  */
-export const LAUNCHERS: Record<Os, string> = {
-    linux: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
-    windows: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe",
-    macos: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip",
+export const LAUNCHERS: Record<Os, Download[]> = {
+    linux: [
+        {url: `${RELEASE}/fastrsc-launcher-linux-x64.flatpak`, name: "Flatpak"},
+        {url: `${RELEASE}/fastrsc-launcher-linux-x64.tar.gz`, name: "tar.gz"},
+    ],
+    windows: [{url: `${RELEASE}/fastrsc-launcher-windows-x64.exe`}],
+    macos: [
+        {url: `${RELEASE}/fastrsc-launcher-macos-arm64.zip`, name: "Apple silicon"},
+        {url: `${RELEASE}/fastrsc-launcher-macos-x64.zip`, name: "Intel"},
+    ],
 };
 
-/** The launcher's download for `os`; null for none. */
-export function launcherFor(os: Os | null): string | null {
+/** The launcher's downloads for `os`; null for none. */
+export function launcherFor(os: Os | null): Download[] | null {
     return os == null ? null : LAUNCHERS[os];
 }
 
@@ -244,6 +286,14 @@ export function sawRealm(realm: string): void {
     } catch {
         // Without storage Play opens the first realm's page.
     }
+}
+
+/**
+ * Whether a realm's busiest world is still to be known: the worlds not in yet, or one of the realm's whose feed the
+ * website has not heard from since it started (`pending`), whose count may be the largest.
+ */
+export function busiestUnknown(realmWorlds: readonly number[], worlds: readonly World[] | null): boolean {
+    return worlds == null || worlds.some((w) => realmWorlds.includes(w.world) && w.pending);
 }
 
 /** The world a realm's play page opens on: its busiest live one, else its first. */
@@ -373,6 +423,18 @@ export function hiscoreTableParam(table: string, npcs: readonly {id: number; nam
         return found ? ["npc", npcParam(found.name)] : null;
     }
     return null;
+}
+
+/** The address `path` + `search` with its page, of `from` rows a page, moved to the page of `to` rows holding its first row. */
+export function repaged(path: string, search: string, from: number, to: number): string {
+    const q = new URLSearchParams(search);
+    const page = Number(q.get("page") ?? 1);
+    const first = (Number.isInteger(page) && page >= 1 ? page - 1 : 0) * from;
+    const next = Math.floor(first / to) + 1;
+    if (next === 1) q.delete("page");
+    else q.set("page", String(next));
+    const s = q.toString();
+    return path + (s ? `?${s}` : "");
 }
 
 /** The iron man modes by number, as the hiscores name them (IronmanMode.java:4-7). */

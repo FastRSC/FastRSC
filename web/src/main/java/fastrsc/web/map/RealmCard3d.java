@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import openrsc.bot.render.MobGait;
 import openrsc.bot.render.Overhead;
+import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.world.CollisionMap;
 import openrsc.livemap.live.WorldWire;
 import openrsc.maprender.bake.RealmScene;
@@ -220,10 +221,22 @@ public class RealmCard3d {
                 CardAngle angle = angles.get(Math.floorMod(n, ANGLES_PER_CROWD));
                 FeedWorld w = c.world() == null ? null : worlds.feed(c.world());
                 long now = System.currentTimeMillis();
-                List<CardRender.Mob> mobs = w == null ? List.of() : mobs(w, now);
-                List<RealmScene.Change> scenery = w == null ? List.of() : scenery(w);
+                List<CardRender.Mob> mobs = List.of();
+                List<RealmScene.Change> scenery = List.of();
+                List<CardRender.Shot> shots = List.of();
+                List<CardRender.Bubble> bubbles = List.of();
+                if (w != null) {
+                    // One reading of the world, so a projectile's ends are where its mobs are drawn.
+                    synchronized (w) {
+                        mobs = mobs(w, now);
+                        scenery = scenery(w);
+                        shots = shots(w, now);
+                        bubbles = bubbles(w, now);
+                    }
+                }
                 int frameCounter = Math.floorMod(Math.floorDiv(now, MobGait.FRAME_MS), Integer.MAX_VALUE);
-                return CardEncoder.jpeg(r.draw(c.camera(), angle, mobs, scenery, frameCounter), QUALITY);
+                return CardEncoder.jpeg(
+                        r.draw(c.camera(), angle, mobs, scenery, shots, bubbles, frameCounter), QUALITY);
             }
         }
 
@@ -408,12 +421,27 @@ public class RealmCard3d {
                     MobGait g = walked.gait();
                     int tx = Math.floorDiv(g.x(), FeedWorld.TILE_UNITS);
                     int tz = Math.floorDiv(g.z(), FeedWorld.TILE_UNITS);
+                    boolean walking = g.x() != tx * FeedWorld.TILE_UNITS + FeedWorld.TILE_UNITS / 2
+                            || g.z() != tz * FeedWorld.TILE_UNITS + FeedWorld.TILE_UNITS / 2
+                            || (walked.movedMs() != Long.MIN_VALUE && nowMs - walked.movedMs() < TILE_WALK_MS);
                     out.add(new CardRender.Mob(kind, id, tx, tz, g.direction(), look, g.x(), g.z(), g.stepFrame(),
-                            overhead(w, kind, v, walked, nowMs)));
+                            overhead(w, kind, v, walked, nowMs), phase(cls, k), walking));
                 }
             }
         }
         return out;
+    }
+
+    /** How long the client takes to walk a tile: 32 frames of 4 units (Config.java:58). */
+    static final long TILE_WALK_MS = FeedWorld.TILE_UNITS / 4 * MobGait.FRAME_MS;
+
+    /**
+     * The quarter of the walk cycle the cards move the mob of {@code cls} at {@code key} on ({@link CardRender#drawnStep}):
+     * the same at every frame, and spread over the four for a crowd.
+     */
+    static int phase(String cls, long key) {
+        long h = (key + cls.hashCode()) * 0x9E3779B97F4A7C15L;
+        return (int) (h >>> 62);
     }
 
     /**
@@ -430,7 +458,7 @@ public class RealmCard3d {
      * What the public's game client still draws over the mob of public row {@code v}, walking as {@code walked}, at
      * wall-clock {@code nowMs}: its line over its head and its action bubble while their timers run, its hits bar as of
      * its last hit for a while after it and that hit's splat for the first of it, each timed from when the frame of its
-     * tick was read; none from before the client held the mob.
+     * tick was read, none from before the client held the mob; and a player's skull.
      */
     static Overhead overhead(
             FeedWorld w, CardRender.Kind kind, List<@Nullable Object> v, FeedWorld.Walked walked, long nowMs) {
@@ -452,7 +480,85 @@ public class RealmCard3d {
                 damage = d.intValue();
             }
         }
-        return new Overhead(message, bubble, bar, damage);
+        int skull = kind == CardRender.Kind.PLAYER && at(v, WorldWire.SKULLED) instanceof Long k && k > 0 ? k.intValue() : 0;
+        return new Overhead(message, bubble, bar, damage, skull);
+    }
+
+    /**
+     * The projectiles of {@code w} in flight at wall-clock {@code nowMs}, as the public's game client flies them: each
+     * between a caster and a victim the public map shows, from where each's walk has brought it, with the frames left of
+     * its flight from when the frame of its tick was read; none from or at a mob the client did not yet hold then.
+     */
+    static List<CardRender.Shot> shots(FeedWorld w, long nowMs) {
+        List<CardRender.Shot> out = new ArrayList<>();
+        synchronized (w) {
+            // The client holds one projectile a caster, a new one replacing it (PacketHandler.java:1919-1936, 2688-2705).
+            Map<List<Object>, FeedWorld.Seen<WorldWire.Projectile>> latest = new java.util.LinkedHashMap<>();
+            for (FeedWorld.Seen<WorldWire.Projectile> s : w.recentProjectiles()) {
+                latest.remove(List.of(s.event().fromNpc(), s.event().from()));
+                latest.put(List.of(s.event().fromNpc(), s.event().from()), s);
+            }
+            for (FeedWorld.Seen<WorldWire.Projectile> s : latest.values()) {
+                long flown = Math.floorDiv(nowMs, MobGait.FRAME_MS) - Math.floorDiv(s.readMs(), MobGait.FRAME_MS);
+                if (flown < 0 || flown >= WorldRenderer.PROJECTILE_FRAMES) {
+                    continue;
+                }
+                WorldWire.Projectile p = s.event();
+                int[] from = end(w, p.fromNpc(), p.from(), s.tick(), nowMs);
+                int[] to = end(w, p.toNpc(), p.to(), s.tick(), nowMs);
+                if (from != null && to != null) {
+                    out.add(new CardRender.Shot(from[0], from[1], to[0], to[1], p.fromNpc() ? from[2] : 0,
+                            (int) p.type(), WorldRenderer.PROJECTILE_FRAMES - (int) flown));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Where the mob of {@code key} stands at {@code nowMs}, in world units, and its id: null where the public map does
+     * not show it, or showed it only after {@code tick}.
+     */
+    private static int @Nullable [] end(FeedWorld w, boolean npc, long key, long tick, long nowMs) {
+        String cls = npc ? "npcs" : "players";
+        List<@Nullable Object> row = w.row(cls, key);
+        List<@Nullable Object> v = row == null ? null : ViewScope.PUBLIC.row(cls, row);
+        FeedWorld.Walked walked = v == null ? null : w.gait(cls, key, nowMs);
+        if (walked == null || tick < walked.since()) {
+            return null;
+        }
+        int id = at(v, WorldWire.ID) instanceof Long i ? i.intValue() : 0;
+        return new int[] {walked.gait().x(), walked.gait().z(), id};
+    }
+
+    /** The frames the game's client shows a teleport bubble: from 0 to 50 (mudclient.java:12329-12341). */
+    static final int BUBBLE_FRAMES = 51;
+
+    /**
+     * The teleport bubbles of {@code w} still shown at wall-clock {@code nowMs}, as the public map is sent them ({@link
+     * ViewScope#bubble}, a bubble's records of one tick, tile and kind together), each with its frames shown from when
+     * the frame of its tick was read.
+     */
+    static List<CardRender.Bubble> bubbles(FeedWorld w, long nowMs) {
+        Map<List<Long>, List<WorldWire.Bubble>> records = new java.util.LinkedHashMap<>();
+        Map<List<Long>, Long> read = new java.util.HashMap<>();
+        synchronized (w) {
+            for (FeedWorld.Seen<WorldWire.Bubble> s : w.recentBubbles()) {
+                WorldWire.Bubble b = s.event();
+                List<Long> k = List.of(s.tick(), b.x(), b.z(), b.kind());
+                records.computeIfAbsent(k, x -> new ArrayList<>()).add(b);
+                read.putIfAbsent(k, s.readMs());
+            }
+        }
+        List<CardRender.Bubble> out = new ArrayList<>();
+        for (Map.Entry<List<Long>, List<WorldWire.Bubble>> e : records.entrySet()) {
+            long shown = Math.floorDiv(nowMs, MobGait.FRAME_MS) - Math.floorDiv(read.get(e.getKey()), MobGait.FRAME_MS);
+            WorldWire.Bubble b = shown < 0 || shown >= BUBBLE_FRAMES ? null : ViewScope.PUBLIC.bubble(e.getValue());
+            if (b != null) {
+                out.add(new CardRender.Bubble((int) b.x(), (int) b.z(), (int) b.kind(), (int) shown));
+            }
+        }
+        return out;
     }
 
     /**

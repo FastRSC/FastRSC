@@ -53,6 +53,25 @@ MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localed
 
 say() { printf '%s\n' "$*" >&2; }
 
+# Every archive is the same bytes for the same files: each file stamped with this time (UTC, touch -t), mode 755 or 644,
+# owned by no one, in byte order. A runtime unchanged from one release to the next keeps its SHA-256, so the launcher,
+# which installs a runtime once per SHA-256, does not download it again.
+STAMP=198001010000
+export TZ=UTC
+
+# The tree $1's times and modes made the archive's: a directory or a program 755, any other file 644.
+normalize() {
+  find "$1" -type d -exec chmod 755 {} +
+  find "$1" -type f -perm -u+x -exec chmod 755 {} +
+  find "$1" -type f ! -perm -u+x -exec chmod 644 {} +
+  find "$1" -exec touch -h -t "$STAMP" {} +
+}
+
+# The zip $1 of the tree $3 under the folder $2: its folders, files and links, sorted, with no extra fields.
+zip_tree() {
+  (cd "$2" && find "$3" | sed 's|^\./||' | grep -vx '\.' | LC_ALL=C sort | zip -q -X -y -@ "$1")
+}
+
 fetch() {
   mkdir -p "$CACHE"
   for row in "${DOWNLOADS[@]}"; do
@@ -248,10 +267,13 @@ build() {
       ;;
   esac
   rm -f "$OUT/runtime-$target.zip" "$OUT/fastrsc-launcher-$target".*
-  (cd "$runtime" && zip -qr -X "$OUT/runtime-$target.zip" .)
+  normalize "$runtime"
+  normalize "$image"
+  zip_tree "$OUT/runtime-$target.zip" "$runtime" .
   case $target in
-    linux-*) tar -czf "$OUT/fastrsc-launcher-$target.tar.gz" -C "$work" "$NAME" ;;
-    *) (cd "$work" && zip -qr -X -y "$OUT/fastrsc-launcher-$target.zip" "$(basename "$image")") ;;
+    linux-*) tar --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -C "$work" "$NAME" | gzip -n \
+               >"$OUT/fastrsc-launcher-$target.tar.gz" ;;
+    *) zip_tree "$OUT/fastrsc-launcher-$target.zip" "$work" "$(basename "$image")" ;;
   esac
   say "$target: $(du -h "$OUT/fastrsc-launcher-$target".* | cut -f1) package, $(du -h "$OUT/runtime-$target.zip" | cut -f1) runtime"
 }

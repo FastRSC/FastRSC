@@ -18,7 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
  * signed out, {@code /staff} goes to the login page; a player has no Staff link, and {@code /staff} sends them home. A
  * Moderator has the top bar's Staff link, which opens the first realm's characters under the site's top bar with the
  * worlds (the fixture's worlds down); an old search link ({@code /staff?q=}) lands on them filtered; finds a player by
- * name and opens their page in that realm: the user, its accounts' characters in one realm at a time by the realm
+ * name and opens its character's page (its stored panels, its save's quests, its logs), and from there their player's
+ * page in that realm: the user, its accounts' characters in one realm at a time by the realm
  * switch, the activity and the sessions, no address, no rank to set; the audit, their own rows alone, filtered by
  * action; a realm's characters and the logins, each newest first with no search, the characters a page at a time and
  * narrowed by a name or a former name, never by an address, no address, no row's id in the page; then mutes the player
@@ -99,8 +100,12 @@ class StaffPageBrowserTest {
                 + " && document.querySelector('.st-find input').value === 'wre'");
         assertEquals("Wren", browser.eval(listed + "[0].querySelector('a.st-link').textContent").asString(), "an old search link, filtered");
         browser.eval(listed + "[0].querySelector('a.st-link').click()");
+        character();
+        browser.eval("[...document.querySelectorAll('.st-who a.btn')].find(a => a.textContent === 'Player').click()");
         browser.waitFor("location.pathname === '/staff/p/Wren' && location.search === '?realm=radium'"
                 + " && document.querySelectorAll('.st-chars.st-row').length === 1");
+        assertEquals("/staff/c/radium/Wren", browser.eval("document.querySelector('.st-chars.st-row a.st-link').getAttribute('href')").asString(),
+                "an account's character in the realm shown");
         browser.waitFor("document.querySelector('.st-act.st-row:not([aria-hidden]), .st-card .st-empty') != null");
         String page = browser.eval("document.querySelector('.st-page').innerText").asString();
         assertTrue(page.contains("Wren") && page.contains("Accounts"), page);
@@ -185,6 +190,10 @@ class StaffPageBrowserTest {
         browser.waitFor("document.querySelectorAll('.st-clist.st-row:not([aria-hidden])').length === 100");
         assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
         browser.screenshot(SHOTS.resolve("staff-characters-phone.png"));
+        browser.navigate(site + "/staff/c/radium/Wren");
+        browser.waitFor("document.querySelector('.st-who h1')?.textContent === 'Wren' && document.querySelector('.stats-panel') != null");
+        assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
+        browser.screenshot(SHOTS.resolve("staff-character-phone.png"));
 
         assertFalse(browser.eval("document.querySelector('.st-rank') != null").asBoolean(), "no rank to set for a Moderator");
         assertFalse(browser.eval("[...document.querySelectorAll('.st-nav a')].some(a => a.textContent === 'IPs')").asBoolean(),
@@ -213,6 +222,8 @@ class StaffPageBrowserTest {
             }
         }, 10_000, "Wren a Moderator");
         browser.waitFor("document.querySelector('.st-rank select').value === '3' && document.querySelector('.st-rank button').disabled");
+        browser.navigate(site + "/staff/c/radium/Wren");
+        browser.waitFor("[...document.querySelectorAll('.st-facts small')].some(s => s.textContent === 'Last IP')");
         browser.navigate(site + "/staff/characters");
         browser.waitFor("document.querySelector('.st-clist.ips.st-row:not([aria-hidden]) .st-ip') != null");
         assertEquals("IP", browser.eval("document.querySelector('.st-clist.ips.st-thead').lastElementChild.textContent").asString());
@@ -298,7 +309,7 @@ class StaffPageBrowserTest {
         assertTrue(browser.eval("[..." + rows + "].some(r => r.querySelector('a.st-link').textContent === 'Wren')").asBoolean(),
                 "every character, Wren among them");
         assertEquals("[]", browser.eval("JSON.stringify([...document.querySelectorAll('*')].flatMap(e => [...e.attributes])"
-                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world'))").asString(),
+                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-sort'))").asString(),
                 "no row's id in the page");
 
         f.query("INSERT INTO account_former_names (account_id, ord, former_name, change_type, changed_ws, changed_by, reason)"
@@ -317,8 +328,7 @@ class StaffPageBrowserTest {
         assertEquals("Lister105,Lister104,Lister103,Lister102,Lister101,Lister100,Lister10", browser.eval("[..." + rows
                 + "].map(r => r.querySelector('a.st-link').textContent).join(',')").asString());
         browser.eval(rows + "[6].querySelector('a.st-link').click()");
-        browser.waitFor("location.pathname === '/staff/p/Lister10' && location.search === '?realm=radium'"
-                + " && document.querySelectorAll('.st-chars.st-row').length === 1");
+        browser.waitFor("location.pathname === '/staff/c/radium/Lister10' && document.querySelector('.st-who h1')?.textContent === 'Lister10'");
 
         String logins = "document.querySelectorAll('.st-llist.st-row:not([aria-hidden])')";
         browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Logins').click()");
@@ -329,6 +339,38 @@ class StaffPageBrowserTest {
                 browser.eval(logins + "[1].querySelector('a.st-link').getAttribute('href')").asString(), "its user by handle");
         assertFalse(browser.eval("document.querySelector('.st-page').innerText.includes('subject-')").asBoolean(), "no subject");
         browser.screenshot(SHOTS.resolve("staff-logins.png"));
+    }
+
+    /**
+     * Wren's character page, as a Moderator, from the characters' list: who it is, its stored panels by tab, its save's
+     * quests and cache, its logs by tab, no address, the lookup's staff row naming the account, and no row's id in the
+     * page or its address.
+     */
+    private void character() throws Exception {
+        browser.waitFor("location.pathname === '/staff/c/radium/Wren' && document.querySelector('.st-who h1')?.textContent === 'Wren'"
+                + " && document.querySelector('.stats-panel') != null");
+        assertTrue(browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Characters')"
+                + ".getAttribute('aria-current') === 'page'").asBoolean());
+        String facts = browser.eval("[...document.querySelectorAll('.st-facts small')].map(s => s.textContent).join(',')").asString();
+        assertTrue(facts.contains("Saved tile") && facts.contains("Fatigue") && !facts.contains("IP"), facts);
+        assertEquals("Stats,Inventory,Equipment,Bank", browser.eval("[...document.querySelectorAll('.cd-tab')].map(b => b.textContent).join(',')")
+                .asString());
+        browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Bank').click()");
+        browser.waitFor("document.querySelector('.cd-pane.insp-bank.on') != null");
+        browser.waitFor("document.querySelectorAll('.st-quests.st-row').length > 40");
+        assertTrue(browser.eval("[...document.querySelectorAll('.st-quests.st-row')].some(r => r.textContent.startsWith(\"Cook's assistant\"))")
+                .asBoolean(), "the quests by name");
+        assertEquals("Game log,Hand-overs,Staff,Sessions", browser.eval("[...[...document.querySelectorAll('.st-tabs')].at(-1).children]"
+                + ".map(b => b.textContent).join(',')").asString());
+        browser.eval("[...document.querySelectorAll('.st-tabs button')].find(b => b.textContent === 'Sessions').click()");
+        browser.waitFor("document.querySelector('.st-sess.st-thead') != null");
+        assertEquals(java.util.List.of("character_page"), f.query("SELECT s.detail ->> 'op' FROM staff_actions s JOIN accounts a ON a.id = s.account_id"
+                + " WHERE s.action = 'staff_read' AND a.username = 'Wren' AND s.detail ->> 'op' = 'character_page' LIMIT 1"),
+                "the lookup's staff row");
+        assertEquals("[]", browser.eval("JSON.stringify([...document.querySelectorAll('*')].flatMap(e => [...e.attributes])"
+                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-tip' && n !== 'data-sort'))")
+                .asString(), "no row's id in the page");
+        browser.screenshot(SHOTS.resolve("staff-character.png"));
     }
 
     /** The player page's ban or mute: {@code minutes} chosen, {@code reason} typed, the button labelled {@code act} pressed. */

@@ -5,9 +5,25 @@ import {ApiError, checkName, createAccount, type Me, type Realm} from "./api";
 import {CharacterDetail} from "./CharacterDetail";
 import {NAME_REASONS, NO_PUBLIC_ADDRESS} from "./content";
 import {PageIcon} from "./icons";
-import {ago, filterRows, nextAccount, playHref, rows, sameName, sanction, type CharSort, type Row} from "./logic";
+import {
+    CHARACTERS_EVERY_MS,
+    CHARACTERS_FIRST,
+    CHARACTER_COLUMNS,
+    ago,
+    filterRows,
+    nextAccount,
+    playHref,
+    rows,
+    sameName,
+    sanction,
+    sortClick,
+    type CharSort,
+    type Row,
+    type Sort,
+} from "./logic";
 import {num} from "./numbers";
 import {follow, navigate} from "./router";
+import {PhoneSort, SortHead} from "./SortHead";
 import {useNow} from "./useData";
 
 interface NameState {
@@ -131,12 +147,8 @@ export function NewAccount({me, onMade}: {me: Me; onMade: (name: string) => void
 
 const MOVE_MS = 320;
 
-/**
- * Moves `el` from `from` to where it now stands, as a transform eased away (it is laid out at its end already); not
- * under reduced motion.
- */
+/** Moves `el` from `from` to where it now stands, as a transform eased away (it is laid out at its end already). */
 function slide(el: HTMLElement, from: DOMRect): void {
-    if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const to = el.getBoundingClientRect();
     if (to.width === 0 || to.height === 0 || typeof el.animate !== "function") return;
     const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
@@ -149,16 +161,12 @@ function slide(el: HTMLElement, from: DOMRect): void {
     );
 }
 
-const SORTS: {key: CharSort; label: string}[] = [
-    {key: "seen", label: "Last played"},
-    {key: "level", label: "Level"},
-    {key: "name", label: "Name"},
-];
-
 /**
  * The user's characters in the play page's realm, the page's lower half (`#characters`): one table of every account's
- * character there, searched, filtered by online and sorted; a character's detail beside it (`?c=<account name>`
- * on the play page, `base`), or in its place on a phone.
+ * character there, searched, filtered by online and sorted by its headings (by name to start; on a phone, by a sort
+ * control), each row the whole of it a link; a character's detail beside it (`?c=<account name>` on the play page,
+ * `base`), or in its place on a phone. Brought to the front (Play in browser), a row plays its character at once
+ * instead, and no detail is shown.
  */
 export function Characters({
     me,
@@ -219,21 +227,21 @@ export function Characters({
             html.style.overflow = was;
         };
     });
-    const now = useNow(30_000);
+    const now = useNow(CHARACTERS_EVERY_MS);
     const [q, setQ] = useState("");
     const [online, setOnline] = useState(false);
-    const [by, setBy] = useState<CharSort>("seen");
+    const [sort, setSort] = useState<Sort<CharSort>>(CHARACTERS_FIRST);
     const [fresh, setFresh] = useState<string | null>(made);
     if (made !== fresh && made != null) {
         setQ("");
         setOnline(false);
-        setBy("seen");
+        setSort(CHARACTERS_FIRST);
         setFresh(made);
     }
     const all = rows(me.user.accounts);
     const here = all.filter((c) => c.realm === realm);
-    const list = filterRows(here, q, online, by);
-    const selected = open == null ? null : (here.find((c) => sameName(c.account, open)) ?? null);
+    const list = filterRows(here, q, online, sort);
+    const selected = open == null || shown ? null : (here.find((c) => sameName(c.account, open)) ?? null);
     useEffect(() => {
         if (fresh == null) return;
         document.querySelector(".ch-row.fresh")?.scrollIntoView({block: "nearest"});
@@ -282,28 +290,14 @@ export function Characters({
                                 <span className="dot" />
                                 Online
                             </button>
-                            <label className="field cf-sort">
-                                <select
-                                    value={by}
-                                    aria-label="Sort"
-                                    onChange={(e) => setBy(e.target.value as CharSort)}
-                                >
-                                    {SORTS.map((x) => (
-                                        <option key={x.key} value={x.key}>
-                                            {x.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <Icon name="chev" />
-                            </label>
+                            <PhoneSort columns={CHARACTER_COLUMNS} sort={sort} onSort={setSort} />
                         </div>
-                        <div className="ch-thead">
-                            <span>Name</span>
-                            <span className="r">Cb</span>
-                            <span className="r">Total</span>
-                            <span className="r">Last played</span>
-                            <span />
-                        </div>
+                        <SortHead
+                            className="ch-thead"
+                            columns={CHARACTER_COLUMNS}
+                            sort={sort}
+                            onSort={(c) => setSort((x) => sortClick(x, c.key, c.desc ?? false))}
+                        />
                         <div className="ch-rows">
                             {list.map((c: Row) => (
                                 <div
@@ -316,7 +310,11 @@ export function Characters({
                                 >
                                     <a
                                         className="ch-open"
-                                        href={`${base}?c=${encodeURIComponent(c.account)}#characters`}
+                                        href={
+                                            shown
+                                                ? playHref(world, c.account)
+                                                : `${base}?c=${encodeURIComponent(c.account)}#characters`
+                                        }
                                         onClick={follow}
                                     >
                                         <span className="ch-name">{c.account}</span>
@@ -335,6 +333,7 @@ export function Characters({
                                     </a>
                                     <a
                                         className="btn sm icon primary ch-play"
+                                        tabIndex={shown ? -1 : undefined}
                                         href={playHref(world, c.account)}
                                         onClick={follow}
                                         aria-label={`Play ${c.account}`}

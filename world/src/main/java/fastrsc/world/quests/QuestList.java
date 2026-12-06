@@ -49,6 +49,11 @@ public record QuestList(List<Quest> quests) {
         return new QuestList(kept);
     }
 
+    /** Every quest plugin, custom quests among them, in load order: the names a page shows a stored stage under. */
+    public static List<Quest> plugins() {
+        return PLUGINS;
+    }
+
     /** {@code World.getQuest}: the first quest with {@code id} ({@code World.java:352-359}). */
     public Quest get(int id) {
         for (Quest quest : quests) {

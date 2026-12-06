@@ -48,9 +48,17 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     compileOnly(rsclassic)
     "remapImplementation"("org.ow2.asm:asm-commons:9.8")
+
+    testImplementation(platform("org.junit:junit-bom:5.11.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.named<JavaCompile>("compileRemapJava") {
+    options.release = 17
+}
+
+tasks.named<JavaCompile>("compileTestJava") {
     options.release = 17
 }
 
@@ -63,15 +71,29 @@ tasks.jar {
     isReproducibleFileOrder = true
 }
 
-// A jar off java.applet: `RemapApplet <in> <out>` on this build's Java.
+/** RemapApplet's arguments, its jar in and its jar out: the jar in keyed on its content alone, not where it is. */
+abstract class RemapFiles : CommandLineArgumentProvider {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val input: RegularFileProperty
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    override fun asArguments() = listOf(input.get().asFile.path, output.get().asFile.path)
+}
+
+// A jar off java.applet: `RemapApplet <in> <out>` on this build's Java. Restored from the build cache when the jar in
+// and RemapApplet's classes are the same: it reads nothing else, and keeps each entry's time from the jar in.
 fun remap(name: String, input: Provider<RegularFile>, output: String) = tasks.register<JavaExec>(name) {
     description = "$output with fastrsc.applet in place of java.applet."
     classpath = sourceSets["remap"].runtimeClasspath
     mainClass = "fastrsc.applet.RemapApplet"
-    val out = layout.buildDirectory.file("remapped/$output")
-    inputs.file(input)
-    outputs.file(out)
-    argumentProviders.add(CommandLineArgumentProvider { listOf(input.get().asFile.path, out.get().asFile.path) })
+    argumentProviders.add(objects.newInstance<RemapFiles>().apply {
+        this.input = input
+        this.output = layout.buildDirectory.file("remapped/$output")
+    })
+    outputs.cacheIf { true }
 }
 
 val remapBot = remap("remapBot", tasks.jar.flatMap { it.archiveFile }, "bot.jar")
@@ -93,3 +115,14 @@ val dist = tasks.register<Sync>("dist") {
 }
 
 tasks.assemble { dependsOn(dist) }
+
+// The tests run APOS as `dist` lays it out, bot.jar in place of the classes, so that it finds its install (bot.jar's
+// folder) and compiles a user's scripts against it; the user's folder the task's own.
+tasks.test {
+    useJUnitPlatform()
+    val apos = layout.buildDirectory.dir("apos")
+    dependsOn(dist)
+    classpath = files(apos.map { it.file("bot.jar") }, apos.map { it.file("lib/rsclassic.jar") }) +
+        sourceSets.test.get().output + configurations.testRuntimeClasspath.get()
+    systemProperty("fastrsc.folder", temporaryDir.resolve("user").absolutePath)
+}

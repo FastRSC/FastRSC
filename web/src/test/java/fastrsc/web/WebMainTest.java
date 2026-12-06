@@ -125,6 +125,7 @@ class WebMainTest {
         assertFalse(w.path("full").asBoolean(), "nor is full");
         assertTrue(w.path("tick").isNull());
         assertFalse(w.path("browser").asBoolean());
+        assertTrue(w.has("pending"), "whether its feed is still to be heard from: " + r.body());
         HttpResponse<String> shot = f.get("/api/realms/players");
         assertEquals("no-store", shot.headers().firstValue("Cache-Control").orElse(""),
                 "kept by no browser, whose cache would hold each poll on the one before");

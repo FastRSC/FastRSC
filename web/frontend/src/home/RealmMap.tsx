@@ -17,11 +17,16 @@ function floorsOf(root: string): Promise<Floors> {
     return p;
 }
 
+/** `then` once `img`, loaded, is decoded too: ready to paint with no wait. */
+function decoded(img: HTMLImageElement, then: () => void): void {
+    img.decode().then(then, then);
+}
+
 /**
  * A window on a realm's ground floor, centred on `center` (shares of the floor's width and height) at `scale` of the
  * image's own size; `pins` lie over it, placed by tile. A `focus` tile centres it in place of `center`; a tile above or
- * below the ground floor is placed where it lies on the ground floor's grid. Until the floor and its image are in, the
- * window is still to come.
+ * below the ground floor is placed where it lies on the ground floor's grid. Until the floor and its images are in
+ * (decoded, or failed), the window is still to come; `onReady` once they are.
  */
 export function RealmMap({
     root,
@@ -29,6 +34,7 @@ export function RealmMap({
     scale,
     focus,
     pins,
+    onReady,
     children,
 }: {
     root: string;
@@ -36,12 +42,14 @@ export function RealmMap({
     scale: number;
     focus?: {x: number; z: number};
     pins?: {x: number; z: number; node: ReactNode}[];
+    onReady?: () => void;
     children?: ReactNode;
 }) {
     const boxRef = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState<{w: number; h: number} | null>(null);
     const [floors, setFloors] = useState<Floors | null>(null);
     const [floorIn, setFloorIn] = useState<string | null>(null);
+    const [wallsIn, setWallsIn] = useState<string | null>(null);
     const [failed, setFailed] = useState<string | null>(null);
 
     useEffect(() => {
@@ -54,6 +62,15 @@ export function RealmMap({
             alive = false;
         };
     }, [root]);
+
+    const ready = floors != null && floorIn === root && wallsIn === root;
+    const onReadyRef = useRef(onReady);
+    useEffect(() => {
+        onReadyRef.current = onReady;
+    });
+    useEffect(() => {
+        if (ready) onReadyRef.current?.();
+    }, [ready]);
 
     useEffect(() => {
         const el = boxRef.current;
@@ -84,10 +101,17 @@ export function RealmMap({
                     src={floorImage(root)}
                     alt=""
                     draggable={false}
-                    onLoad={() => setFloorIn(root)}
+                    onLoad={(e) => decoded(e.currentTarget, () => setFloorIn(root))}
                     onError={() => setFloorIn(root)}
                 />
-                <img src={floorWalls(root)} alt="" draggable={false} className="walls" />
+                <img
+                    src={floorWalls(root)}
+                    alt=""
+                    draggable={false}
+                    className="walls"
+                    onLoad={(e) => decoded(e.currentTarget, () => setWallsIn(root))}
+                    onError={() => setWallsIn(root)}
+                />
                 {floors &&
                     pins?.map((p, i) => {
                         const pin = floorPoint(p.x, p.z % floors.floorHeight, floors);

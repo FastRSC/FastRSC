@@ -38,9 +38,6 @@ const SMOOTH_STEPS = 4;
 const DRIFT_TURN = 0.9;
 const DRIFT_SPEEDS = [1, 1.35, 0.8, 1.6, 1.1, 1.9];
 
-const reducedMotion = (): boolean =>
-    typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /**
  * The `tiles` on the floor in view under low cloud ({@link fogLook}): up to {@link FOG_MAX_LAYERS} translucent sheets
  * of drifting billows over the ground smoothed, lit from above, drawn over the scene (`ctx.post`), each fading softly
@@ -159,7 +156,7 @@ export function wildernessBlankOverlay(
                 clearedFor = key;
                 setClearings(shared, clearings);
             }
-            const seconds = reducedMotion() ? 0 : (performance.now() - start) / 1000;
+            const seconds = (performance.now() - start) / 1000;
             sheets.forEach((m, i) => {
                 const u = (m.material as THREE.ShaderMaterial).uniforms;
                 const angle = 0.7 + i * DRIFT_TURN;

@@ -2,6 +2,7 @@ import type {Me, Realm, World} from "../home/api";
 import type {StaffRoute} from "../home/router";
 import {follow} from "../home/router";
 import {Audit} from "./Audit";
+import {Character} from "./Character";
 import {Ips} from "./Ips";
 import {Characters, Logins} from "./Lists";
 import {Player} from "./Player";
@@ -13,7 +14,11 @@ import {WorldsStrip} from "./Worlds";
  */
 function StaffNav({route, capabilities}: {route: StaffRoute; capabilities: readonly string[]}) {
     const links = [
-        {href: "/staff/characters", label: "Characters", on: ["characters", "player", "user"].includes(route.view)},
+        {
+            href: "/staff/characters",
+            label: "Characters",
+            on: ["characters", "player", "user", "character"].includes(route.view),
+        },
         {href: "/staff/logins", label: "Logins", on: route.view === "logins"},
         {href: "/staff/audit", label: "Audit", on: route.view === "audit"},
     ];
@@ -70,6 +75,17 @@ export default function StaffPage({
                     capabilities={capabilities}
                     viewerRank={me.user.rank}
                     viewerUser={me.user.handle ?? null}
+                />
+            );
+            break;
+        case "character":
+            page = (
+                <Character
+                    key={`${route.realm}/${route.name}`}
+                    realm={route.realm}
+                    name={route.name}
+                    realms={realms}
+                    capabilities={capabilities}
                 />
             );
             break;

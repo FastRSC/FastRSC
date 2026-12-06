@@ -49,9 +49,10 @@ tasks.register('buildPatchedClient', JavaExec) {
   classpath = files(patcherJar)
   args clientJar, patchedClientJar
 
-  outputs.upToDateWhen {
-    patchedClientJar.exists()
-  }
+  // The client's jar is what the patcher reads (its patches are its own classes, on the classpath): a changed client
+  // is patched again, never left to the patched jar of the last.
+  inputs.file(clientJar)
+  outputs.file(patchedClientJar)
 }
 
 tasks.register('createClientCache', Zip) {

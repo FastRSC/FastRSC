@@ -12,6 +12,15 @@ val idlersc = layout.projectDirectory.dir("../../idlersc")
 val java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     .map { it.metadata.installationPath.asFile.path }
 
+val java21Version = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    .map { "${it.metadata.vendor} ${it.metadata.javaRuntimeVersion}" }
+
+/** What a git command prints in clients/idlersc, as IdleRSC's git-metadata.gradle reads it for its jar's manifest. */
+fun git(vararg args: String) = providers.exec {
+    workingDir(idlersc)
+    commandLine("git", *args)
+}.standardOutput.asText.map { it.trim() }
+
 val idlerscBuild = tasks.register<Exec>("idlersc") {
     description = "IdleRSC's own `gradlew assemble`, in clients/idlersc."
     group = "build"
@@ -20,6 +29,20 @@ val idlerscBuild = tasks.register<Exec>("idlersc") {
     // Looked up as the task runs, so a build without a Java 21 fails only when it builds IdleRSC.
     val javaHome = java21
     doFirst { environment("JAVA_HOME", javaHome.get()) }
+    // Restored from the build cache when nothing it reads has changed: IdleRSC's own files, by their paths inside it,
+    // without what its build writes there (its build folders and its copies of the cache and the sleep words); the Java
+    // its build runs on; and the commit its manifest names (git-metadata.gradle: the hash, the date and the count of the
+    // checkout's HEAD), so a jar is never restored under another commit's name.
+    inputs.files(fileTree(idlersc) {
+        exclude("**/build/**", "**/.gradle/**", "app/src/main/resources/cache/**",
+            "app/src/main/resources/assets/sleep/hashes.properties")
+    }).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("java", java21Version)
+    inputs.property("commit", git("rev-parse", "--short", "HEAD"))
+    inputs.property("commitDate", git("show", "--no-patch", "--format=%cd", "--date=format:%Y.%m.%d"))
+    inputs.property("commitCount", git("rev-list", "--count", "HEAD"))
+    outputs.file(idlersc.file("app/build/libs/app.jar")).withPropertyName("jar")
+    outputs.cacheIf { true }
 }
 
 tasks.register<Zip>("dist") {

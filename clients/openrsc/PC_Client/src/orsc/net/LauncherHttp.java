@@ -40,17 +40,27 @@ public final class LauncherHttp implements LauncherApi {
 	@Override
 	public Worlds worlds(int port, String token, String character) throws IOException {
 		String path = character == null ? "/worlds" : "/worlds?character=" + URLEncoder.encode(character, "UTF-8");
-		Object body = Json.parse(request(port, token, "GET", path, null));
-		Map<?, ?> o = Json.object(body);
-		List<World> list = new ArrayList<>();
-		for (Object w : Json.array(o.get("worlds"))) {
-			Map<?, ?> m = Json.object(w);
-			list.add(new World(Json.integer(m.get("world")), Json.integer(m.get("population")),
-				Boolean.TRUE.equals(m.get("full"))));
+		String text = request(port, token, "GET", path, null);
+		try {
+			Map<?, ?> o = Json.object(Json.parse(text));
+			List<World> list = new ArrayList<>();
+			for (Object w : Json.array(o.get("worlds"))) {
+				Map<?, ?> m = Json.object(w);
+				list.add(new World(Json.integer(m.get("world")), Json.integer(m.get("population")),
+					Boolean.TRUE.equals(m.get("full"))));
+			}
+			Object current = o.get("current");
+			return new Worlds(Json.integer(o.get("default")), list,
+				current == null ? -1 : "default".equals(current) ? 0 : Json.integer(current));
+		} catch (IOException | RuntimeException e) {
+			throw failure("Bad answer", e);
 		}
-		Object current = o.get("current");
-		return new Worlds(Json.integer(o.get("default")), list,
-			current == null ? -1 : "default".equals(current) ? 0 : Json.integer(current));
+	}
+
+	/** A failure shown by its short reason, the words rsc-c's client shows; its cause to the log. */
+	private static IOException failure(String reason, Exception cause) {
+		System.out.println("Launcher: " + reason + ": " + cause);
+		return new IOException(reason, cause);
 	}
 
 	@Override
@@ -60,21 +70,30 @@ public final class LauncherHttp implements LauncherApi {
 		String head = "POST /play HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\nAuthorization: Bearer " + token
 			+ "\r\nConnection: Upgrade\r\nUpgrade: fastrsc-game\r\nContent-Type: application/json\r\nContent-Length: "
 			+ body.length + "\r\n\r\n";
-		OutputStream out = socket.getOutputStream();
-		out.write(head.getBytes(StandardCharsets.US_ASCII));
-		out.write(body);
-		out.flush();
+		try {
+			OutputStream out = socket.getOutputStream();
+			out.write(head.getBytes(StandardCharsets.US_ASCII));
+			out.write(body);
+			out.flush();
+		} catch (IOException e) {
+			throw failure("No launcher", e);
+		}
 		// One byte at a time, so nothing after the blank line, the game's first bytes, is read here.
-		InputStream in = socket.getInputStream();
+		InputStream in;
 		ByteArrayOutputStream h = new ByteArrayOutputStream();
-		int last4 = 0;
-		while (last4 != 0x0D0A0D0A) {
-			int b = in.read();
-			if (b < 0 || h.size() > 16384) {
-				throw new IOException("No answer");
+		try {
+			in = socket.getInputStream();
+			int last4 = 0;
+			while (last4 != 0x0D0A0D0A) {
+				int b = in.read();
+				if (b < 0 || h.size() > 16384) {
+					throw new IOException("No answer");
+				}
+				h.write(b);
+				last4 = (last4 << 8) | b;
 			}
-			h.write(b);
-			last4 = (last4 << 8) | b;
+		} catch (IOException e) {
+			throw failure("No answer", e);
 		}
 		String[] lines = new String(h.toByteArray(), StandardCharsets.ISO_8859_1).split("\r\n");
 		String[] status = lines[0].split(" ");
@@ -99,8 +118,12 @@ public final class LauncherHttp implements LauncherApi {
 		}
 		byte[] b = new byte[Math.max(length, 0)];
 		int n = 0;
-		for (int r; n < b.length && (r = in.read(b, n, b.length - n)) > 0; ) {
-			n += r;
+		try {
+			for (int r; n < b.length && (r = in.read(b, n, b.length - n)) > 0; ) {
+				n += r;
+			}
+		} catch (IOException e) {
+			System.out.println("Launcher: the refusal's body: " + e);
 		}
 		throw new IOException(reason(code, new String(b, 0, n, StandardCharsets.UTF_8)));
 	}
@@ -127,18 +150,33 @@ public final class LauncherHttp implements LauncherApi {
 			c.setRequestMethod(method);
 			c.setRequestProperty("Authorization", "Bearer " + token);
 			c.setRequestProperty("Accept", "application/json");
-			if (json != null) {
-				byte[] b = json.getBytes(StandardCharsets.UTF_8);
-				c.setDoOutput(true);
-				c.setRequestProperty("Content-Type", "application/json");
-				c.setFixedLengthStreamingMode(b.length);
-				try (OutputStream out = c.getOutputStream()) {
-					out.write(b);
+			try {
+				if (json != null) {
+					byte[] b = json.getBytes(StandardCharsets.UTF_8);
+					c.setDoOutput(true);
+					c.setRequestProperty("Content-Type", "application/json");
+					c.setFixedLengthStreamingMode(b.length);
+					try (OutputStream out = c.getOutputStream()) {
+						out.write(b);
+					}
+				} else {
+					c.connect();
 				}
+			} catch (IOException e) {
+				throw failure("No launcher", e);
 			}
-			int code = c.getResponseCode();
-			InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-			String text = in == null ? "" : read(in);
+			int code;
+			String text;
+			try {
+				code = c.getResponseCode();
+				InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+				text = in == null ? "" : read(in);
+			} catch (IOException e) {
+				throw failure("Not the launcher", e);
+			}
+			if (code < 0) {
+				throw new IOException("Not the launcher");
+			}
 			if (code / 100 != 2) {
 				throw new IOException("HTTP " + code);
 			}

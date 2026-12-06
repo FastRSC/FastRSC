@@ -1,7 +1,7 @@
 /*
  * What is still to come (`Skeleton.tsx`): a muted block in the place and at the size of its content, shown at once and
  * faint enough that a fast answer's frame of it passes unseen, breathing as the map's empty item slots do while theirs
- * come (live-map-web slots.css); still under reduced motion.
+ * come (live-map-web slots.css).
  */
 .sk {
     display: inline-block;
@@ -40,10 +40,5 @@
 @keyframes sk-breathe {
     50% {
         opacity: 0.55;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .sk {
-        animation: none;
     }
 }

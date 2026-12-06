@@ -28,31 +28,19 @@ import org.jspecify.annotations.Nullable;
  * where a row would be sent: never on a tile of the {@link HiddenArea}, nor one any of whose records gives away a player
  * the public is not sent (flagged in the wilderness, opted out or invisible, or standing in the hidden area); and
  * without its flags or that player's tile. Each live tick's time on the game thread, how late it started and what it
- * allocated, and the JVM's memory, but not the players online the feed counts with each tick: that count holds invisible
- * staff, whom the public's count leaves out. The world picker lists
- * each world's name and how many players it has, counted as the game's own {@code ::online} counts them: accounts of
- * the default group only.
- *
- * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/plugins/com/openrsc/server/plugins/authentic/commands/RegularPlayer.java#L746-L754">RegularPlayer.queryOnlinePlayerCount</a>
+ * allocated, and the JVM's memory, but not the players online the feed counts with each tick. The world picker lists
+ * each world's name and how many players it has: every player online, staff included, but for those gone invisible.
  */
 final class PublicScope implements ViewScope {
 
     /** The flags column's bits: in the wilderness, opted out, invisible staff. A row with any of them is not sent. */
     static final long HIDING_FLAGS = 1 | 2 | 4;
 
-    /**
-     * The group of an account that is not staff.
-     *
-     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/model/entity/player/Group.java#L16-L18">Group.DEFAULT_GROUP</a>
-     */
-    static final long DEFAULT_GROUP = 10;
-
     private static final int X = FeedWorld.COLUMNS.indexOf("x");
     private static final int Z = FeedWorld.COLUMNS.indexOf("z");
     private static final int FLAGS = FeedWorld.COLUMNS.indexOf("flags");
     private static final int MSG = FeedWorld.COLUMNS.indexOf("msg");
     private static final int MSG_TICK = FeedWorld.COLUMNS.indexOf("msgTick");
-    private static final int GROUP = FeedWorld.COLUMNS.indexOf("group|amount");
     private static final int HP = FeedWorld.COLUMNS.indexOf("hp");
     private static final int MAX_HP = FeedWorld.COLUMNS.indexOf("maxHp");
 
@@ -186,6 +174,11 @@ final class PublicScope implements ViewScope {
         return (flags & (FeedWorld.OPTED_OUT | FeedWorld.HIDDEN_STAFF)) != 0;
     }
 
+    /** Whether a row is a player gone invisible ({@code ::invisible}). */
+    static boolean invisible(List<@Nullable Object> row) {
+        return at(row, FLAGS) instanceof Long f && (f & FeedWorld.HIDDEN_STAFF) != 0;
+    }
+
     /** Whether the tile {@code x}, {@code z} is one the public is sent nothing on. */
     static boolean hiddenTile(long x, long z) {
         return x < 0 || x != (int) x || z < 0 || z != (int) z || HiddenArea.hidden((int) x, (int) z);
@@ -244,7 +237,7 @@ final class PublicScope implements ViewScope {
             o.put("world", world.number());
             o.put("name", world.name() != null ? world.name() : String.valueOf(world.number()));
             o.put("live", world.live());
-            o.put("players", world.count("players", r -> at(r, GROUP) instanceof Long g && g == DEFAULT_GROUP));
+            o.put("players", world.count("players", r -> !invisible(r)));
             // World-wide totals, the wilderness's included: a count places nothing.
             o.put("npcs", world.count("npcs"));
             o.put("ground", world.count("ground"));

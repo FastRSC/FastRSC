@@ -18,6 +18,7 @@ import {
     hiscoreTableParam,
     hiscoreTables,
     launcherFor,
+    repaged,
     pageLinks,
     playAs,
     playHref,
@@ -25,10 +26,9 @@ import {
     safeReturn,
     sanction,
     skillNames,
+    sortClick,
     sortWorlds,
-    tickHealth,
-    loadText,
-    worldLoad,
+    busiestUnknown,
     worldNameExtra,
 } from "./logic.ts";
 
@@ -43,6 +43,7 @@ function world(n: number, players: number | null, p50: number | null, live = tru
         tickMs: 640,
         tick: p50 == null ? null : {p50Ms: p50, p95Ms: p50 * 2},
         browser: false,
+        pending: false,
     };
 }
 
@@ -54,28 +55,27 @@ void test("a sign-in's request is just now, then minutes ago", () => {
     assert.equal(requestedAgo(-3), "just now", "a clock behind is now");
 });
 
-void test("worlds sort by players, load or number, the ones down last", () => {
+void test("worlds sort by players or number, either way round, the ones down last", () => {
     const ws = [world(1, 5, 40), world(2, 300, 200), world(3, null, null, false), world(4, 300, 90)];
-    assert.deepEqual(
-        sortWorlds(ws, "players").map((w) => w.world),
-        [2, 4, 1, 3],
-    );
-    assert.deepEqual(
-        sortWorlds(ws, "load").map((w) => w.world),
-        [1, 4, 2, 3],
-    );
-    assert.deepEqual(
-        sortWorlds(ws, "world").map((w) => w.world),
-        [1, 2, 4, 3],
-    );
+    const order = (by: "players" | "world", desc: boolean) => sortWorlds(ws, {by, desc}).map((w) => w.world);
+    assert.deepEqual(order("players", true), [2, 4, 1, 3], "a tie by number");
+    assert.deepEqual(order("players", false), [1, 2, 4, 3]);
+    assert.deepEqual(order("world", false), [1, 2, 4, 3]);
+    assert.deepEqual(order("world", true), [4, 2, 1, 3], "down last either way");
 });
 
-void test("a tick's health is its median's share of the tick", () => {
-    assert.equal(tickHealth(world(1, 1, 100)), "good");
-    assert.equal(tickHealth(world(1, 1, 200)), "slow");
-    assert.equal(tickHealth(world(1, 1, 400)), "bad");
-    assert.equal(tickHealth(world(1, 1, null)), "none");
-    assert.equal(tickHealth(world(1, null, 10, false)), "none");
+void test("a heading's click sorts by its column its first way, again the other way round", () => {
+    const s = sortClick({by: "name", desc: false}, "total", true);
+    assert.deepEqual(s, {by: "total", desc: true});
+    assert.deepEqual(sortClick(s, "total", true), {by: "total", desc: false});
+    assert.deepEqual(sortClick({by: "name", desc: false}, "name", false), {by: "name", desc: true});
+});
+
+void test("a realm's busiest world is unknown while the worlds are to come or one of its feeds is unheard", () => {
+    const ws = [world(1, 0, 4), {...world(2, null, null, false), pending: true}, world(3, 0, 4)];
+    assert.equal(busiestUnknown([1, 2], null), true);
+    assert.equal(busiestUnknown([1, 2], ws), true);
+    assert.equal(busiestUnknown([1, 3], ws), false, "another realm's pending world");
 });
 
 const NOW = 1_800_000_000_000;
@@ -96,36 +96,33 @@ function account(name: string, chars: [string, number, number | null, number][])
     };
 }
 
-void test("characters filter by name and online, and sort online first by last seen", () => {
+void test("characters filter by name and online, and sort by any column either way, a tie by name", () => {
     const all = rows([
         account("Mossy", [["radium", 1204, 2, NOW]]),
         account("Pebble", [["radium", 140, null, NOW - 60_000]]),
         account("Moss", [["radium", 612, null, NOW - 7_200_000]]),
         account("Pebbles", [["radium", 0, null, 0]]),
     ]);
+    const names = (q: string, online: boolean, by: "name" | "combat" | "total" | "seen", desc: boolean) =>
+        filterRows(all, q, online, {by, desc}).map((c) => c.account);
+    assert.deepEqual(names("", false, "name", false), ["Moss", "Mossy", "Pebble", "Pebbles"]);
+    assert.deepEqual(names("", false, "name", true), ["Pebbles", "Pebble", "Mossy", "Moss"]);
+    assert.deepEqual(names("", false, "seen", true), ["Mossy", "Pebble", "Moss", "Pebbles"], "online first");
+    assert.deepEqual(names("", false, "seen", false), ["Pebbles", "Moss", "Pebble", "Mossy"]);
+    assert.deepEqual(names("peb", false, "name", false), ["Pebble", "Pebbles"]);
+    assert.deepEqual(names("", true, "total", true), ["Mossy"]);
     assert.deepEqual(
-        filterRows(all, "", false, "seen").map((c) => c.account),
-        ["Mossy", "Pebble", "Moss", "Pebbles"],
-    );
-    assert.deepEqual(
-        filterRows(all, "peb", false, "name").map((c) => c.account),
-        ["Pebble", "Pebbles"],
-    );
-    assert.deepEqual(
-        filterRows(all, "", true, "level").map((c) => c.account),
-        ["Mossy"],
-    );
-    assert.deepEqual(
-        filterRows(all, "", false, "level").map((c) => c.totalLevel),
+        filterRows(all, "", false, {by: "total", desc: true}).map((c) => c.totalLevel),
         [1204, 612, 140, 0],
     );
+    assert.deepEqual(names("", false, "combat", true), ["Moss", "Mossy", "Pebble", "Pebbles"], "all level 3: by name");
 });
 
 void test("by last seen, a character never logged in sorts by when its account was made", () => {
     const fresh = {...account("Fresh", [["radium", 0, null, 0]]), createdMs: NOW - 1000};
     const all = rows([account("Mossy", [["radium", 1204, null, NOW - 60_000]]), fresh]);
     assert.deepEqual(
-        filterRows(all, "", false, "seen").map((c) => c.account),
+        filterRows(all, "", false, {by: "seen", desc: true}).map((c) => c.account),
         ["Fresh", "Mossy"],
     );
 });
@@ -155,14 +152,29 @@ void test("the system a browser says it is", () => {
 });
 
 void test("a system's launcher, and the world a realm's page opens on", () => {
-    assert.equal(
-        launcherFor("linux"),
-        "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
-    );
-    assert.equal(
-        launcherFor("windows"),
-        "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe",
-    );
+    assert.deepEqual(launcherFor("linux"), [
+        {
+            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak",
+            name: "Flatpak",
+        },
+        {
+            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
+            name: "tar.gz",
+        },
+    ]);
+    assert.deepEqual(launcherFor("windows"), [
+        {url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe"},
+    ]);
+    assert.deepEqual(launcherFor("macos"), [
+        {
+            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip",
+            name: "Apple silicon",
+        },
+        {
+            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.zip",
+            name: "Intel",
+        },
+    ]);
     assert.equal(launcherFor(null), null);
     const ws = [world(1, 5, 40), world(2, 300, 200), world(3, null, null, false)];
     assert.equal(defaultWorld([1, 2, 3], ws), 2);
@@ -223,15 +235,6 @@ void test("page links: the first, the last, and two either side, gaps marked", (
 void test("a row's Play: the browser client on the world given, as the character", () => {
     assert.equal(playHref(1002, "Wren"), "/play/web?world=1002&character=Wren");
     assert.equal(playHref(null, "Big Wren"), "/play/web?character=Big%20Wren", "a space encoded");
-});
-
-void test("a world's load: its median tick's share of its tick, else the realm's; a whole percentage", () => {
-    const w = world(1, 1, 166.4);
-    assert.equal(loadText(worldLoad(w)), "26%");
-    assert.equal(loadText(worldLoad({...w, tickMs: null}, 430)), "39%", "the realm's tick where the world says none");
-    assert.equal(loadText(worldLoad({...w, tickMs: null})), "—");
-    assert.equal(loadText(worldLoad({...w, tick: null})), "—");
-    assert.equal(tickHealth({...w, tickMs: null}, 320), "bad");
 });
 
 void test("a world's name says only what its realm and number do not", () => {
@@ -353,4 +356,25 @@ void test("a code pasted or typed loosely is its eight characters in capitals", 
     assert.deepEqual(codeChars(" TKPP ZRTS "), ["T", "K", "P", "P", "Z", "R", "T", "S"]);
     assert.deepEqual(codeChars("k"), ["K"]);
     assert.deepEqual(codeChars("– "), []);
+});
+
+void test("a resize's page: the one of the new size holding the first row shown, the rest of the address kept", () => {
+    assert.equal(repaged("/hiscores/kimchi", "?skill=fishing&page=3", 21, 30), "/hiscores/kimchi?skill=fishing&page=2");
+    assert.equal(repaged("/hiscores/kimchi", "?page=3", 30, 21), "/hiscores/kimchi?page=3", "row 61 on page 3 of 21");
+    assert.equal(repaged("/hiscores/kimchi", "?page=2&name=wr", 21, 50), "/hiscores/kimchi?name=wr");
+    assert.equal(repaged("/hiscores/kimchi", "", 21, 40), "/hiscores/kimchi");
+    assert.equal(repaged("/hiscores/kimchi", "?page=x", 21, 40), "/hiscores/kimchi");
+    for (const [from, to] of [
+        [21, 37],
+        [37, 21],
+        [55, 100],
+    ]) {
+        for (let page = 1; page < 40; page++) {
+            const next = Number(
+                new URLSearchParams(repaged("/h", `?page=${page}`, from, to).split("?")[1]).get("page") ?? 1,
+            );
+            const first = (page - 1) * from + 1;
+            assert.ok((next - 1) * to < first && first <= next * to, `row ${first} on page ${next} of ${to}`);
+        }
+    }
 });

@@ -18,7 +18,7 @@ import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaForkOptions;
 
 /**
- * What the tests read from outside the checkout (README.md, "Building"): each a file or directory a Gradle property names
+ * What the tests read from outside the checkout (BUILDING.md): each a file or directory a Gradle property names
  * ({@code -P<key>=<path>}), else the path {@value #DEFAULTS_FILE} gives it under the home directory, which only the
  * maintainers' repository has, and a check's runner gets as its inputs table says. With neither, the input is missing.
  * The JVM gets it as {@code -D<key>=<absolute path>} ({@code -D<key>=} for none), and the test reads it through the

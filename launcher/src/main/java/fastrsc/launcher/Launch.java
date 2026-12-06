@@ -64,18 +64,22 @@ final class Launch {
 
     /**
      * {@code client} installed in {@code dir} started in {@code workdir}, told its user's {@code folder} (null for none),
-     * the machine token's file and the {@code character} played ({@link #CHARACTER}), its output appended to {@code log}.
+     * the machine token's file and the {@code character} played ({@link #CHARACTER}, {@link #played}), to log in as at
+     * once ({@link #AUTOLOGIN}), its output appended to {@code log}.
      */
     static Process start(Release.Client client, Path dir, Path workdir, Path java, Path folder, Path tokenFile,
             String character, Path log) throws IOException {
         Files.createDirectories(log.getParent());
-        ProcessBuilder b = new ProcessBuilder(command(client, dir, java, folder))
+        List<String> cmd = new ArrayList<>(command(client, dir, java, folder));
+        cmd.addAll(played(client, folder != null ? folder : workdir, character));
+        ProcessBuilder b = new ProcessBuilder(cmd)
                 .directory(workdir.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
         b.environment().put(MachineToken.ENV, tokenFile.toAbsolutePath().toString());
         if (character != null) {
             b.environment().put(CHARACTER, character);
+            b.environment().put(AUTOLOGIN, "1");
         }
         Process p = b.start();
         p.getOutputStream().close();
@@ -83,10 +87,41 @@ final class Launch {
     }
 
     /**
+     * The arguments that start {@code client} for {@code character}'s account file in {@code folder}, past the account
+     * selector it shows at its start: IdleRSC's {@code --auto-start --account <file>} and APOS's {@code
+     * --username=<file>}, each then logging in as {@link #AUTOLOGIN} has it. None for a client of no selector or a
+     * character of no file there, as APOS stops at once on a {@code --username} that names none ({@code BotLoader}).
+     */
+    static List<String> played(Release.Client client, Path folder, String character) throws IOException {
+        if (character == null || folder == null || client.accounts() == null) {
+            return List.of();
+        }
+        return switch (client.accounts()) {
+            case "idlersc" -> {
+                String account = ClientConfigs.accountFile(folder, character, ".properties");
+                yield account == null ? List.of() : List.of("--auto-start", "--account", account);
+            }
+            case "apos" -> {
+                String account = ClientConfigs.accountFile(folder, character, ".properties");
+                yield account == null ? List.of() : List.of("--username=" + account);
+            }
+            default -> List.of();
+        };
+    }
+
+    /**
      * The environment variable that names the character a client was started for: the Java client and IdleRSC fill
      * their username box with it and start their Worlds choice from its file ({@code GET /worlds?character=}).
      */
     static final String CHARACTER = "FASTRSC_CHARACTER";
+
+    /**
+     * The environment variable, {@code 1}, that has a client log in as the {@link #CHARACTER} once, at its start, set by
+     * Play alone: the Java client, IdleRSC, APOS and rsc-c then never log in again on their own, their auto-login and
+     * their reconnect after a lost connection off for the process, so a logout or a dropped connection leaves the login
+     * screen. A client started by hand, or from its run script, is not given it.
+     */
+    static final String AUTOLOGIN = "FASTRSC_AUTOLOGIN";
 
     /** The system property that tells a Java client the folder of its user's own files. */
     static final String FOLDER_PROPERTY = "fastrsc.folder";
@@ -98,11 +133,12 @@ final class Launch {
 
     /**
      * The folder of the user's own files of {@code client}, installed in {@code dir} and run on {@code java} (a jar's),
-     * made if it is not there: {@code folders/<folder>}, with the script that runs the install from it ({@link
-     * #runScript}), the script's own folder its user's; the game data a client reads from its working folder, laid out as
-     * the examples are; its account files and settings ({@link ClientConfigs}), the token as every password and the
-     * realm's port as the server; and its stock scripts' sources in {@code examples/} ({@link #examples}). Nothing else in
-     * it is touched, so a copy of it elsewhere runs as its own.
+     * made if it is not there: {@code folders/<folder>}, {@code folders} a realm's ({@link Places#folders(String)}), so
+     * that the sessions of a realm share it and those of two never do; with the script that runs the install from it
+     * ({@link #runScript}), the script's own folder its user's; the game data a client reads from its working folder,
+     * laid out as the examples are; its account files and settings ({@link ClientConfigs}), the token as every password
+     * and the realm's port as the server; and its stock scripts' sources in {@code examples/} ({@link #examples}).
+     * Nothing else in it is touched, so a copy of it elsewhere runs as its own.
      */
     static Path folder(Release.Client client, Path dir, Path java, Path folders, ClientConfigs.Setup setup, boolean windows)
             throws IOException {

@@ -2,15 +2,28 @@ import {useEffect, useRef, useState, type MouseEvent} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {ClearableInput} from "@world3d/ui/ClearableInput";
 import type {Account} from "./api";
-import {ago, filterRows, rows, sameName} from "./logic";
+import {
+    CHARACTERS_EVERY_MS,
+    CHARACTERS_FIRST,
+    CHARACTER_COLUMNS,
+    ago,
+    filterRows,
+    rows,
+    sameName,
+    sortClick,
+    type CharSort,
+    type Sort,
+} from "./logic";
 import {num} from "./numbers";
 import {plainClick} from "./router";
+import {SortHead} from "./SortHead";
 import {useNow} from "./useData";
 import {rowKeys} from "./WorldPanel";
 
 /**
- * The browser client's character button's panel: the user's characters in the world's realm, searched by name and in
- * the characters page's order, each a link to `href`, a plain click picks it in place; the keys are the world panel's.
+ * The browser client's character button's panel: the user's characters in the world's realm, searched by name and
+ * sorted by the characters page's headings (by name to start), each row a link to `href`, a plain click picks it in
+ * place; the keys are the world panel's.
  * A character is its account's name.
  */
 export function CharacterPanel({
@@ -30,10 +43,11 @@ export function CharacterPanel({
     onClose: () => void;
     className?: string;
 }) {
-    const now = useNow(30_000);
+    const now = useNow(CHARACTERS_EVERY_MS);
     const [q, setQ] = useState("");
+    const [sort, setSort] = useState<Sort<CharSort>>(CHARACTERS_FIRST);
     const here = rows(accounts).filter((c) => c.realm === realm);
-    const list = filterRows(here, q, false, "seen");
+    const list = filterRows(here, q, false, sort);
     const on = (account: string) => playing != null && sameName(account, playing);
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -60,13 +74,12 @@ export function CharacterPanel({
                     <ClearableInput value={q} placeholder="Name" onChange={(e) => setQ(e.target.value)} />
                 </label>
             </div>
-            <div className="ch-thead">
-                <span>Name</span>
-                <span className="r">Cb</span>
-                <span className="r">Total</span>
-                <span className="r">Last played</span>
-                <span />
-            </div>
+            <SortHead
+                className="ch-thead"
+                columns={CHARACTER_COLUMNS}
+                sort={sort}
+                onSort={(c) => setSort((x) => sortClick(x, c.key, c.desc ?? false))}
+            />
             <div className="ch-rows">
                 {list.map((c) => (
                     <a

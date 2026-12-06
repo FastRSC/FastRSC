@@ -149,7 +149,7 @@ export type {
     SceneryAtlasEntry,
 } from "./api";
 export {fetchSpriteSheet} from "./api";
-export type {SpriteSheet} from "./api";
+export type {SpriteBox, SpriteSheet} from "./api";
 export {spriteCss} from "./spriteCss";
 export {boundaryCentre, covers as footprintCovers, footCentre, footprint} from "./footprint";
 export type {Footprint} from "./footprint";
@@ -163,6 +163,8 @@ export {
     teleportBubblesOverlay,
     TILE_UNITS,
 } from "./teleportBubbles";
+export {mobKey, WorldProjectiles, type WorldShot} from "./worldProjectiles";
+export {PROJECTILE_FLIGHT_MS, type ProjectileFlight} from "./World3DProjectiles";
 export {lockPageZoom, usePageLock} from "./ui/pageLock";
 export {viewportHeight} from "./viewportHeight";
 export {groundItemHover, groundItemName, nameGroundItems} from "./groundItemText";

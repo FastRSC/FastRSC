@@ -1,7 +1,15 @@
 import {useEffect, useRef} from "react";
 import L from "leaflet";
 import {useMap} from "react-leaflet";
-import {asset, getItemAtlas, OVERHEAD_MS, shownUntil, type ItemAtlasIndex} from "@world3d";
+import {
+    asset,
+    fetchSpriteSheet,
+    getItemAtlas,
+    OVERHEAD_MS,
+    shownUntil,
+    type ItemAtlasIndex,
+    type SpriteSheet,
+} from "@world3d";
 import type {MapEntity} from "./api";
 import type {Glide} from "./GlidingDots";
 import {Glider} from "./glide";
@@ -28,7 +36,10 @@ export function iconBox(px: number, py: number, r: number, w: number, h: number)
     return {x: px - iw / 2, y: py - r - GAP_PX - ih, w: iw, h: ih};
 }
 
-/** The players' action bubbles on one canvas over their dots, each following its dot's glide. */
+/**
+ * The players' action bubbles on one canvas over their dots, each following its dot's glide, and a skulled player's
+ * skull while it shows none, as the game's client draws it over the head (mudclient.java:6822-6853).
+ */
 class ActionBubbleLayer extends L.Layer {
     private readonly canvas = document.createElement("canvas");
     private readonly glider = new Glider(640);
@@ -39,6 +50,9 @@ class ActionBubbleLayer extends L.Layer {
     private frame = 0;
     private timer = 0;
     private sheet: {atlas: ItemAtlasIndex; img: HTMLImageElement} | null = null;
+    private sprites: {index: SpriteSheet; img: HTMLImageElement} | null = null;
+    /** The skulled players' keys. */
+    private skulled = new Set<number>();
     floor = 0;
     width = 0;
     floorHeight = 944;
@@ -57,6 +71,22 @@ class ActionBubbleLayer extends L.Layer {
             };
             img.src = asset(`/api/world3d/item-atlas.png?v=${atlas.baked}`);
         });
+        this.askSprites();
+    }
+
+    /** Fetches the sprite sheet the skull is in, again 5 s after a failure. */
+    private askSprites() {
+        fetchSpriteSheet().then(
+            (index) => {
+                const img = new Image();
+                img.onload = () => {
+                    this.sprites = {index, img};
+                    this.schedule();
+                };
+                img.src = index.url;
+            },
+            () => window.setTimeout(() => this.askSprites(), 5000),
+        );
     }
 
     override onAdd(map: L.Map): this {
@@ -85,6 +115,7 @@ class ActionBubbleLayer extends L.Layer {
         this.glider.reset();
         this.shown.clear();
         this.seen.clear();
+        this.skulled.clear();
     }
 
     /** The players now, at `now` (performance time, ms); `ageMs` gives how long ago a tick was. */
@@ -98,6 +129,7 @@ class ActionBubbleLayer extends L.Layer {
         this.glider.tickMs = tickMs;
         this.glider.update(players, now, stepTiles);
         const here = new Set<number>();
+        this.skulled = new Set(players.filter((p) => p.skulled).map((p) => p.serverIndex));
         for (const p of players) {
             here.add(p.serverIndex);
             if (p.bubble == null || p.bubbleTick == null || this.seen.get(p.serverIndex) === p.bubbleTick) continue;
@@ -146,7 +178,8 @@ class ActionBubbleLayer extends L.Layer {
             if (now > b.until) this.shown.delete(k);
         }
         const sheet = this.sheet;
-        if (!sheet || this.shown.size === 0) return;
+        const skull = this.sprites?.index.sprites.skull;
+        if ((!sheet || this.shown.size === 0) && (!skull || this.skulled.size === 0)) return;
         // The map's projection is affine; read across many tiles, Leaflet's rounding to whole pixels is lost.
         const o = map.latLngToContainerPoint([0, 0]);
         const far = map.latLngToContainerPoint([SCALE_SPAN, SCALE_SPAN]);
@@ -154,22 +187,34 @@ class ActionBubbleLayer extends L.Layer {
         const sy = (far.y - o.y) / SCALE_SPAN;
         let next = Infinity;
         for (const b of this.shown.values()) next = Math.min(next, b.until);
-        this.timer = window.setTimeout(this.schedule, Math.max(0, next - now) + 1);
+        if (next < Infinity) this.timer = window.setTimeout(this.schedule, Math.max(0, next - now) + 1);
         if (size.y / Math.abs(sy) > MAX_VIEW_TILES) return;
         const r = this.radius(map.getZoom()) + 1;
         const zBase = this.floor * this.floorHeight;
         let gliding = false;
         ctx.imageSmoothingEnabled = false;
-        for (const [k, b] of this.shown) {
+        const sprites = this.sprites;
+        for (const k of skull && sprites ? this.skulled : []) {
             const m = this.glider.mobs.get(k);
-            const f = sheet.atlas.frames.get(b.id);
+            if (!skull || !sprites || !m || this.shown.has(k) || Math.floor(m.toZ / this.floorHeight) !== this.floor) {
+                continue;
+            }
+            const [x, z, u] = this.glider.at(m, now);
+            if (u < 1) gliding = true;
+            const box = iconBox(o.x + sx * (this.width - x - 0.5), o.y + sy * (z - zBase + 0.5), r, skull.w, skull.h);
+            if (box.x + box.w < 0 || box.y + box.h < 0 || box.x > size.x || box.y > size.y) continue;
+            ctx.drawImage(sprites.img, skull.x, skull.y, skull.w, skull.h, box.x, box.y, box.w, box.h);
+        }
+        for (const [k, b] of sheet ? this.shown : []) {
+            const m = this.glider.mobs.get(k);
+            const f = sheet?.atlas.frames.get(b.id);
             if (!m || !f || Math.floor(m.toZ / this.floorHeight) !== this.floor) continue;
             const [x, z, u] = this.glider.at(m, now);
             if (u < 1) gliding = true;
             // A tile x spans [width - x - 1, width - x] east to west, a floor-local z [z, z + 1]: its centre.
             const box = iconBox(o.x + sx * (this.width - x - 0.5), o.y + sy * (z - zBase + 0.5), r, f.w, f.h);
             if (box.x + box.w < 0 || box.y + box.h < 0 || box.x > size.x || box.y > size.y) continue;
-            ctx.drawImage(sheet.img, f.x, f.y, f.w, f.h, box.x, box.y, box.w, box.h);
+            if (sheet) ctx.drawImage(sheet.img, f.x, f.y, f.w, f.h, box.x, box.y, box.w, box.h);
         }
         if (gliding) this.schedule();
     };
@@ -177,7 +222,8 @@ class ActionBubbleLayer extends L.Layer {
 
 /**
  * The players' action bubbles on the 2D map: the item each shows over its head, as the 3D view's name tag shows it,
- * centred over its dot for as long as the game's client shows it, while the map shows at most a name tag's span.
+ * centred over its dot for as long as the game's client shows it, and a skulled player's skull while it shows none,
+ * while the map shows at most a name tag's span.
  */
 export function ActionBubbles2D({
     players,

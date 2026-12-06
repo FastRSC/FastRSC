@@ -1351,6 +1351,52 @@ public class GraphicsController {
         }
     }
 
+    /**
+     * A disc of {@code radius} round {@code x, y}, {@code color} blended over what is there at {@code alpha} of 256, as
+     * the client draws a teleport bubble (GraphicsController.java:1430-1482 at 273e630b6).
+     */
+    public final void drawCircle(int x, int y, int radius, int color, int alpha) {
+        int destAlpha = 256 - alpha;
+        int srcR = alpha * (255 & color >> 16);
+        int srcB = (255 & color >> 8) * alpha;
+        int srcG = alpha * (color & 255);
+        int startY = y - radius;
+        if (startY < 0) {
+            startY = 0;
+        }
+        int endY = y + radius;
+        if (this.height2 <= endY) {
+            endY = this.height2 - 1;
+        }
+        int yStep = 1;
+        if (this.interlace) {
+            if ((1 & startY) != 0) {
+                ++startY;
+            }
+            yStep = 2;
+        }
+        for (int py = startY; endY >= py; py += yStep) {
+            int dy = py - y;
+            int horizHalf = (int) Math.sqrt((double) (radius * radius - dy * dy));
+            int startX = x - horizHalf;
+            if (startX < 0) {
+                startX = 0;
+            }
+            int endX = x + horizHalf;
+            if (this.width2 <= endX) {
+                endX = this.width2 - 1;
+            }
+            int rowStart = startX + this.width2 * py;
+            for (int px = startX; endX >= px; ++px) {
+                int destG = (this.pixelData[rowStart] & 255) * destAlpha;
+                int destB = destAlpha * ((0xFF00 & this.pixelData[rowStart]) >> 8);
+                int destR = destAlpha * ((this.pixelData[rowStart] & 0xFF0000) >> 16);
+                int finalColor = ((destG + srcG) >> 8) + (((srcB + destB) >> 8) << 8) + (((srcR + destR) >> 8) << 16);
+                this.pixelData[rowStart++] = finalColor;
+            }
+        }
+    }
+
     /** A box of {@code color} at {@code alpha} of 256 over what is drawn, clipped (GraphicsController.java:1360-1414). */
     public final void drawBoxAlpha(int x, int y, int width, int height, int color, int alpha) {
         if (y < this.clipTop) {

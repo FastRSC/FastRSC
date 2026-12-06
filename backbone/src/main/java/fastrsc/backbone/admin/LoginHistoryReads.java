@@ -110,8 +110,9 @@ public final class LoginHistoryReads {
             + " s.client_family, s.client_version, s.android, s.client_uid, s.client_hash, s.reconnect, s.response, s.login_x,"
             + " s.login_y, s.login_combat, s.login_total, s.login_coins, s.login_wealth, s.login_played_ms, s.logout_ms,"
             + " s.logout_reason, s.logout_detail, s.logout_estimated, s.logout_x, s.logout_y, s.logout_combat, s.logout_total,"
-            + " s.logout_coins, s.logout_wealth, s.logout_played_ms, s.user_id"
-            + " FROM game_session_log s LEFT JOIN accounts a ON a.id = s.account_id LEFT JOIN realms r ON r.id = s.realm";
+            + " s.logout_coins, s.logout_wealth, s.logout_played_ms, s.user_id";
+    private static final String SESSION_FROM = " FROM game_session_log s LEFT JOIN accounts a ON a.id = s.account_id"
+            + " LEFT JOIN realms r ON r.id = s.realm";
     private static final String ORDER = " ORDER BY s.login_ms DESC, s.instance DESC, s.seq DESC LIMIT ?";
 
     /** Sessions as {@code f} filters them, a page of {@code limit} from {@code before}. */
@@ -142,9 +143,66 @@ public final class LoginHistoryReads {
                 and(where, "s.login_ms < ?", args, f.to());
             }
             sessionCursor(where, args, cursor);
-            return sessionPage(c, SESSION + where + ORDER, args, limit, admin);
+            return sessionPage(c, SESSION + SESSION_FROM + where + ORDER, args, limit, admin);
         });
     }
+
+    /**
+     * The staff page's orders of a user's sessions: by login, newest first, until another is asked for; by how long each
+     * lasted, the open ones the longest, the earliest login first among them; by its end as the page names it, an open
+     * one's {@code online}; by address (for those who see addresses alone) as {@code inet} orders them.
+     */
+    public static final Order.Columns USER_SESSIONS = Order.Columns.of("login",
+            List.of(Order.key("s.login_ms", Order.Type.LONG), Order.key("s.instance", Order.Type.LONG), Order.key("s.seq", Order.Type.LONG)),
+            Order.column("login", true, Order.key("s.login_ms", Order.Type.LONG)),
+            Order.column("account", false, Order.key("lower(coalesce(a.username, s.username))", Order.Type.TEXT)),
+            Order.column("world", false, Order.key("s.world", Order.Type.LONG)),
+            Order.column("lasted", true, Order.key("s.logout_ms IS NULL", Order.Type.BOOL),
+                    Order.key("CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END", Order.Type.LONG)),
+            Order.column("end", false,
+                    Order.orEmpty("CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END", Order.Type.TEXT)),
+            Order.column("client", false, Order.orEmpty("lower(s.client_family)", Order.Type.TEXT),
+                    Order.key("s.client_version", Order.Type.LONG)),
+            Order.column("ip", false, Order.orEmpty("s.net", Order.Type.INET)));
+
+    /** The user's sessions in {@code sort}'s order, a page after {@code cursor} (the last page's, of the same order). */
+    Page userSessions(long user, Order.Sorted sort, String cursor, int limit, boolean admin) {
+        return sorted("s.user_id", user, sort, cursor, limit, admin);
+    }
+
+    /** The character's sessions in {@code sort}'s order, as {@link #userSessions}. */
+    Page characterSessions(long character, Order.Sorted sort, String cursor, int limit, boolean admin) {
+        return sorted("s.character_id", character, sort, cursor, limit, admin);
+    }
+
+    private Page sorted(String column, long id, Order.Sorted sort, String cursor, int limit, boolean admin) {
+        Object[] after = cursor == null ? null : sort.open(cursor);
+        return db.snapshot(c -> {
+            List<Map<String, Object>> items = new ArrayList<>();
+            String next = null;
+            try (PreparedStatement p = c.prepareStatement(SESSION + sort.select() + SESSION_FROM + " WHERE " + column + " = ?"
+                    + (after == null ? "" : " AND " + sort.after()) + sort.orderBy() + " LIMIT ?")) {
+                p.setLong(1, id);
+                int k = after == null ? 2 : sort.bind(p, 2, after);
+                p.setInt(k, limit + 1);
+                Object[] last = null;
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        if (items.size() == limit) {
+                            next = sort.cursor(last);
+                            break;
+                        }
+                        last = sort.read(rs, SESSION_COLUMNS + 1);
+                        items.add(session(rs, admin));
+                    }
+                }
+            }
+            return new Page(items, next);
+        });
+    }
+
+    /** How many columns {@link #SESSION} selects. */
+    private static final int SESSION_COLUMNS = 42;
 
     /** The sessions open at wall ms {@code at}, on {@code world} or every world, a page from {@code before}. */
     Page online(long at, Integer world, String before, int limit, boolean admin) {
@@ -159,7 +217,7 @@ public final class LoginHistoryReads {
                 and(where, "s.world = ?", args, world);
             }
             sessionCursor(where, args, cursor);
-            return sessionPage(c, SESSION + where + ORDER, args, limit, admin);
+            return sessionPage(c, SESSION + SESSION_FROM + where + ORDER, args, limit, admin);
         });
     }
 

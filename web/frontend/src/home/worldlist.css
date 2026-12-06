@@ -15,23 +15,10 @@
 .wl .muted {
     color: var(--ov-text-3);
 }
-.wl-tools {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-}
-.wl-find {
-    background: var(--ov-surface-solid);
-}
-.wl-find .clearable {
-    flex: 1;
-    min-width: 0;
-}
 .wl-head,
 .wl-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 64px 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 16px;
     align-items: center;
     gap: 12px;
     padding: 0 14px;
@@ -46,23 +33,9 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
-.wl-head button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-    text-align: left;
-    text-transform: inherit;
-    cursor: pointer;
-}
-.wl-head button:hover,
-.wl-head button.on {
-    color: var(--ov-text);
-}
-.wl-head button:nth-child(3) {
-    text-align: right;
+/* The count's heading over the count, which stands in from its bar's start. */
+.wl-head .sort-h:nth-child(2) {
+    padding-left: 8px;
 }
 .wl-rows {
     flex: 1;
@@ -114,27 +87,11 @@
     position: relative;
     font-weight: 600;
 }
-.wl-t {
-    font-size: var(--ov-fs-meta);
-    text-align: right;
-}
-.wl-t.good {
-    color: var(--ov-live);
-}
-.wl-t.slow {
-    color: var(--ov-warn);
-}
-.wl-t.bad {
-    color: var(--ov-danger);
-}
-.wl-t.none {
-    color: var(--ov-text-3);
-}
 
 /* A world button's panel (`WorldPanel`): the realm switch across the top, over the list. */
 .ov .world-panel .realm-switch {
     display: flex;
-    margin: 12px 12px 0;
+    margin: 12px;
 }
 .ov .world-panel .realm-switch > * {
     flex: 1;
@@ -144,7 +101,7 @@
 @media (max-width: 719px) {
     .wl-head,
     .wl-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 52px 12px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 12px;
         gap: 8px;
         padding: 0 12px;
     }

@@ -1,5 +1,6 @@
 package fastrsc.launcher;
 
+import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
@@ -12,7 +13,10 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Toolkit;
+import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.Transferable;
+import java.awt.event.KeyEvent;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -22,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,37 +34,46 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import javax.swing.AbstractCellEditor;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JPopupMenu;
-import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.TransferHandler;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 
 /**
- * The launcher's window (docs/launcher-tunnel.md §3.1, its layout the user's): a tab a realm, the characters under it,
- * each with its world for that realm (its file's line, written at once when chosen) and where it is online, the client,
- * its Folder and Play; the account menu with the settings (the machine token, each realm's port). Every call to the
- * website and every install runs on one worker thread; the window is changed on Swing's.
+ * The launcher's window (docs/launcher-tunnel.md §3.1, its layout the user's): a tab a realm and a search by name, the
+ * characters under it, each with its world for that realm (its file's line, written at once when chosen) and where it is
+ * online, a world set for all of them shown or the selected ones at once, the client, its Folder and Play; the account
+ * menu with the settings (the machine token, each realm's port). Every call to the website and every install runs on one
+ * worker thread; the window is changed on Swing's.
  */
 final class Window {
 
@@ -81,40 +95,64 @@ final class Window {
 
     private final JFrame frame = new JFrame("FastRSC");
     private final JButton account = new JButton("Sign in");
+    private final JButton update = new JButton("Restart to update");
     private final JPanel tabs = Theme.segments(new GridLayout(1, 0, 2, 0));
     private final ButtonGroup tabGroup = new ButtonGroup();
     private final Rows rows = new Rows();
     private final JTable table = new JTable(rows);
     private final JComboBox<Release.Client> clientBox = new JComboBox<>();
+    /** The realm's characters whose name holds it, the only ones the table shows. */
+    private final JTextField search = new JTextField();
+    /** The world Set all and Set selected write. */
+    private final JComboBox<Choice> worldBox = new JComboBox<>();
+    private final JButton setAll = new JButton("Set all");
+    private final JButton setSelected = new JButton("Set selected");
     private final JButton play = new JButton("Play");
     private final JButton folderButton = new JButton("Folder");
     private final JLabel status = new JLabel(" ");
     /** What a client of the user's own connects with, shown while Custom is the client. */
     private final JPanel custom = Theme.clear(new JPanel(new GridBagLayout()));
-    private final Map<String, JLabel> customValues = new LinkedHashMap<>();
+    private final Map<String, JComponent> customValues = new LinkedHashMap<>();
     private final Map<String, String> customFull = new java.util.concurrent.ConcurrentHashMap<>();
-    private final JProgressBar bar = new JProgressBar();
+    /** An install's bar, at the status line's right; hidden, it keeps its room. */
+    private final Bar bar = new Bar(BarMotion.hidden(System.currentTimeMillis()));
     /** The characters, or, while a sign-in waits, the code to type and where. */
     private final JPanel center = new JPanel(new CardLayout());
     private final JLabel codeWhere = new JLabel(" ", javax.swing.SwingConstants.CENTER);
     private final JLabel code = new JLabel(" ", javax.swing.SwingConstants.CENTER);
 
-    /** The bar's value last handed to Swing, in thousandths; -1 hidden. */
-    private volatile int shownPermille = -1;
     private volatile MachineStore.Machine machine;
+    /** The timer's poll is queued or running: it adds none while one rides out a restart of the website. */
+    private final AtomicBoolean refreshing = new AtomicBoolean();
+    /** What the status line says of the last read of the website that failed; null while they succeed. */
+    private volatile String siteFailure;
     private String realm;
     private Release release;
     private final Properties settings = new Properties();
-    private final BooleanSupplier restart;
+    private final Remembered remembered = new Remembered(settings);
+    /** The table's selection is being put back after its rows changed, which no click asked for. */
+    private boolean restoring;
+    /** The client list is being filled, which no click asked for. */
+    private boolean fillingClients;
+    /**
+     * The first row is selected only for want of the remembered character (the search hides it, or it is gone): the
+     * remembered one is selected again once it shows.
+     */
+    private boolean firstRowStandsIn = true;
+    private final Function<Map<String, String>, Process> restart;
+    private final BooleanSupplier relaunch;
+    /** What the start has to say once the window shows; null for nothing. */
+    private volatile String note;
 
     /**
-     * {@code restart} starts the newer launcher just installed, true when it did, and this one then ends
-     * ({@link Updater#restart}).
+     * {@code restart} starts the newer launcher just installed, the environment given added to its own, its process when
+     * it did, and this one then ends ({@link Updater#restart}); {@code relaunch} starts this launcher again, as a fresh start ({@link Updater#relaunch}).
      */
     Window(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, MachineToken token,
-            BooleanSupplier restart) {
+            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch) {
         this.api = api;
         this.restart = restart;
+        this.relaunch = relaunch;
         this.places = places;
         this.trusted = trusted;
         this.clientJava = clientJava;
@@ -123,11 +161,16 @@ final class Window {
         this.store = new MachineStore(places.machineFile());
         this.characters = new Characters(places.characters());
         this.tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token, characters, line -> {});
+        loadSettings();
+        realm = remembered.realm();
     }
 
-    /** The look installed and the window shown, on Swing's thread. */
+    /**
+     * The look installed and the splash shown, on Swing's thread; the window shown once the start is done ({@link
+     * #prepare}).
+     */
     static void open(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, MachineToken token,
-            BooleanSupplier restart) {
+            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch) {
         SwingUtilities.invokeLater(() -> {
             if (!Theme.install()) {
                 try {
@@ -136,13 +179,15 @@ final class Window {
                     // the default look stays
                 }
             }
-            new Window(api, places, trusted, clientJava, label, token, restart).show();
+            Window w = new Window(api, places, trusted, clientJava, label, token, restart, relaunch);
+            Splash[] splash = new Splash[1];
+            splash[0] = new Splash(() -> w.work.submit(() -> w.prepare(splash[0])), System.getenv(Updater.SPLASH));
+            splash[0].show();
+            w.work.submit(() -> w.prepare(splash[0]));
         });
     }
 
     void show() {
-        loadSettings();
-        realm = settings.getProperty("realm");
         JPanel top = new JPanel(new BorderLayout(12, 0));
         top.setBackground(Theme.SURFACE);
         top.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
@@ -153,6 +198,11 @@ final class Window {
         // The website account's name, the server's text: never Swing's HTML.
         account.putClientProperty("html.disable", Boolean.TRUE);
         JPanel accountRow = Theme.clear(new JPanel(new GridBagLayout()));
+        update.setVisible(false);
+        update.addActionListener(e -> restartToUpdate());
+        GridBagConstraints gap = new GridBagConstraints();
+        gap.insets = new Insets(0, 0, 0, 8);
+        accountRow.add(update, gap);
         accountRow.add(account);
         top.add(accountRow, BorderLayout.EAST);
 
@@ -160,11 +210,12 @@ final class Window {
         table.setShowGrid(false);
         table.setShowHorizontalLines(true);
         table.setIntercellSpacing(new Dimension(0, 1));
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setResizingAllowed(false);
         table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
+        table.setTransferHandler(namesOnCopy());
         table.getColumnModel().getColumn(1).setCellEditor(new WorldEditor());
         table.getColumnModel().getColumn(1).setCellRenderer(new WorldRenderer());
         table.getColumnModel().getColumn(1).setPreferredWidth(200);
@@ -195,12 +246,29 @@ final class Window {
         JPanel codeCard = Theme.clear(new JPanel(new GridBagLayout()));
         codeCard.add(codeBox);
         JPanel list = Theme.clear(new JPanel(new BorderLayout(0, 12)));
-        JPanel tabRow = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
-        tabRow.add(tabs);
+        JPanel tabRow = Theme.clear(new JPanel(new BorderLayout(12, 0)));
+        JPanel tabHolder = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
+        tabHolder.add(tabs);
+        tabRow.add(tabHolder, BorderLayout.WEST);
+        search.putClientProperty("JTextField.placeholderText", "Search");
+        search.setPreferredSize(new Dimension(180, 30));
+        JPanel searchHolder = Theme.clear(new JPanel(new GridBagLayout()));
+        searchHolder.add(search);
+        tabRow.add(searchHolder, BorderLayout.EAST);
         list.add(tabRow, BorderLayout.NORTH);
         list.add(new JScrollPane(table), BorderLayout.CENTER);
-        buildCustom();
-        list.add(custom, BorderLayout.SOUTH);
+        JPanel worlds = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)));
+        worldBox.setPreferredSize(new Dimension(180, 32));
+        setAll.setPreferredSize(new Dimension(setAll.getPreferredSize().width, 32));
+        setSelected.setPreferredSize(new Dimension(setSelected.getPreferredSize().width, 32));
+        worlds.add(worldBox);
+        worlds.add(clickOnly(setSelected));
+        worlds.add(clickOnly(setAll));
+        buildCustom(custom, customValues, customFull, Toolkit.getDefaultToolkit()::getSystemClipboard);
+        JPanel under = Theme.clear(new JPanel(new BorderLayout()));
+        under.add(worlds, BorderLayout.NORTH);
+        under.add(custom, BorderLayout.CENTER);
+        list.add(under, BorderLayout.SOUTH);
         center.setOpaque(false);
         center.add(list, "list");
         center.add(codeCard, "code");
@@ -214,18 +282,17 @@ final class Window {
         play.setPreferredSize(new Dimension(96, 32));
         left.add(clientLabel);
         left.add(clientBox);
-        left.add(folderButton);
+        left.add(clickOnly(folderButton));
         actions.add(left, BorderLayout.WEST);
-        actions.add(play, BorderLayout.EAST);
+        actions.add(clickOnly(play), BorderLayout.EAST);
         status.setForeground(Theme.TEXT_2);
-        bar.setMaximum(1000);
-        bar.setVisible(false);
-        bar.setPreferredSize(new Dimension(0, 4));
-        JPanel state = Theme.clear(new JPanel(new GridLayout(2, 1, 0, 6)));
+        JPanel state = Theme.clear(new JPanel(new StatusRow(status, bar)));
         state.add(status);
-        JPanel barHolder = Theme.clear(new JPanel(new BorderLayout()));
-        barHolder.add(bar, BorderLayout.NORTH);
-        state.add(barHolder);
+        state.add(bar);
+        bar.onShown(() -> {
+            state.revalidate();
+            state.repaint();
+        });
         JPanel foot = Theme.clear(new JPanel(new BorderLayout(0, 10)));
         foot.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
         foot.add(actions, BorderLayout.NORTH);
@@ -256,47 +323,218 @@ final class Window {
             }
         });
         play.addActionListener(e -> play());
-        clientBox.addActionListener(e -> showCustom());
-        table.getSelectionModel().addListSelectionListener(e -> showCustom());
+        clientBox.addActionListener(e -> {
+            if (!fillingClients && realm != null && clientBox.getSelectedItem() instanceof Release.Client c
+                    && remembered.client(realm, c.id())) {
+                saveSettings();
+            }
+            showCustom();
+        });
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!restoring && !e.getValueIsAdjusting()) {
+                firstRowStandsIn = false;
+                if (current() >= 0 && remembered.character(rows.name(current()))) {
+                    saveSettings();
+                }
+            }
+            showCustom();
+        });
+        enableOnSelection(table, setSelected, () -> restoring);
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                showDirectory();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                showDirectory();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                showDirectory();
+            }
+        });
+        worldBox.setRenderer(text(c -> c == null ? "" : c.shown()));
+        setAll.addActionListener(e -> {
+            if (worldBox.getSelectedItem() instanceof Choice c) {
+                setAllIfConfirmed(rows.getRowCount(), c, this::confirm, () -> setWorlds(IntStream.range(0, table.getRowCount()).toArray()));
+            }
+        });
+        setSelected.addActionListener(e -> setWorlds(table.getSelectedRows()));
         folderButton.addActionListener(e -> openFolder());
+        showSignedIn();
+        showDirectory();
+        showClients();
         frame.setVisible(true);
         // Nothing focused until the keyboard is used, as on the site: no ring on the first control.
         frame.getRootPane().setFocusable(true);
         frame.getRootPane().requestFocusInWindow();
-        showSignedIn();
+        if (note != null) {
+            fail(note);
+        }
 
         tunnel.onChange(() -> SwingUtilities.invokeLater(this::showDirectory));
-        work.submit(this::start);
-        new Timer(5000, e -> work.submit(this::refresh)).start();
+        new Timer(5000, e -> {
+            update.setEnabled(tunnel.games() == 0);
+            if (refreshing.compareAndSet(false, true)) {
+                work.submit(() -> {
+                    try {
+                        refresh();
+                    } finally {
+                        refreshing.set(false);
+                    }
+                });
+            }
+        }).start();
+        new Timer(RELEASE_CHECK_MS, e -> work.submit(this::checkForUpdate)).start();
         watchFiles();
     }
 
+    /** How often an open window looks for a later release. */
+    static final int RELEASE_CHECK_MS = Integer.getInteger("fastrsc.launcher.releaseCheckSeconds", 600) * 1000;
+
     // ---- on the worker ----
 
-    private void start() {
+    /**
+     * The start, behind the splash: the sign-in read; the latest release taken, and a newer launcher installed and handed
+     * over to; the runtimes the release's clients run on installed; the website read; the realms' ports bound. Then the
+     * window, with all of it shown. What fails stays on the splash with Retry: a launcher that cannot check its release
+     * goes no further, since an older one is never played.
+     */
+    private void prepare(Splash splash) {
+        note = null;
         try {
             machine = store.load(api.site.toString());
         } catch (IOException e) {
-            fail("Your sign-in could not be read: " + e.getMessage());
+            note = "Your sign-in could not be read: " + e.getMessage();
         }
-        loadRelease();
-        refresh();
-        listen();
+        Release r;
+        try {
+            r = Updater.take(api, trusted, places);
+        } catch (IOException | Release.Refused e) {
+            splash.fail("No release of the launcher could be read: " + e.getMessage());
+            return;
+        }
+        String newer = Updater.updateAtStart(r, Main.VERSION, places.os(), places.arch());
+        if (newer != null) {
+            Installer.Progress bar = splash.task("Updating to " + newer + "…", Updater.downloads(r, Main.VERSION, places));
+            try {
+                if (Updater.install(r, Main.VERSION, places, new Installer(api, places.clients(), bar)) && handOver(splash)) {
+                    System.exit(0);
+                }
+                splash.fail("The launcher " + newer + " could not be started.");
+            } catch (IOException e) {
+                splash.fail("The launcher " + newer + " could not be installed: " + e.getMessage());
+            }
+            return;
+        }
+        try {
+            installRuntimes(r, splash);
+        } catch (IOException e) {
+            splash.fail("The runtime could not be installed: " + e.getMessage());
+            return;
+        }
+        splash.busy();
+        release = r;
+        while (true) {
+            try {
+                tunnel.refresh();
+                break;
+            } catch (SiteApi.Failed e) {
+                if (e.status != 401 || machine == null) {
+                    splash.fail(e.getMessage());
+                    return;
+                }
+                forget();
+                note = "Signed out: sign in again.";
+            } catch (IOException e) {
+                splash.fail("The website cannot be reached: " + e.getMessage());
+                return;
+            }
+        }
+        Map<String, String> failed = tunnel.listen(ports());
+        if (!failed.isEmpty()) {
+            note = String.join("; ", failed.values());
+        }
+        splash.settle(400);
+        SwingUtilities.invokeLater(() -> {
+            splash.close();
+            show();
+        });
     }
 
-    /** The website read again; signed out at its word that the session is gone. */
+    /**
+     * The newer launcher just installed started, its splash going on from this one's, which stays until it is shown
+     * ({@link Splash#handOver}); true when it started.
+     */
+    private boolean handOver(Splash splash) {
+        Path state = splash.handOver(places.data().resolve("launcher"));
+        Process next = restart.apply(state == null ? Map.of() : Map.of(Updater.SPLASH, state.toString()));
+        if (next == null) {
+            try {
+                if (state != null) {
+                    Files.deleteIfExists(state);
+                }
+            } catch (IOException e) {
+                // a dot-file in the data folder, which nothing reads
+            }
+            return false;
+        }
+        Splash.awaitTaken(state, next);
+        return true;
+    }
+
+    /** The runtime each of {@code r}'s clients runs on, for this system, installed: none with {@code --client-java}. */
+    private void installRuntimes(Release r, Splash splash) throws IOException {
+        if (clientJava != null) {
+            return;
+        }
+        Path runtimes = places.data().resolve("runtimes");
+        java.util.Map<String, Release.Runtime> needed = new java.util.LinkedHashMap<>();
+        for (Release.Client c : r.clients()) {
+            Release.Runtime rt = c.runtime() == null ? null : r.runtime(c.runtime(), places.os(), places.arch());
+            if (rt != null) {
+                needed.putIfAbsent(rt.id(), rt);
+            }
+        }
+        List<Release.Artifact> downloads = needed.values().stream()
+                .filter(rt -> !Installer.installed(Installer.runtimeDir(rt, runtimes), rt.artifact())).map(Release.Runtime::artifact).toList();
+        Installer installer = new Installer(api, places.clients(),
+                downloads.isEmpty() ? Installer.Progress.NONE : splash.task("Installing the runtime…", downloads));
+        for (Release.Runtime rt : needed.values()) {
+            installer.installRuntime(rt, runtimes);
+        }
+    }
+
+    /**
+     * The website read again; signed out at its word that the session is gone. What it could not read is said until a
+     * read succeeds.
+     */
     private void refresh() {
         try {
             tunnel.refresh();
+            String was = siteFailure;
+            siteFailure = null;
+            if (was != null) {
+                SwingUtilities.invokeLater(() -> {
+                    if (status.getText().equals(was)) {
+                        status.setText(" ");
+                    }
+                });
+            }
         } catch (SiteApi.Failed e) {
             if (e.status == 401) {
                 forget();
                 say("Signed out: sign in again.");
             } else {
-                fail(e.getMessage());
+                siteFailure = e.getMessage();
+                fail(siteFailure);
             }
         } catch (IOException e) {
-            fail("The website cannot be reached: " + e.getMessage());
+            siteFailure = "The website cannot be reached: " + e.getMessage();
+            fail(siteFailure);
         }
     }
 
@@ -314,77 +552,37 @@ final class Window {
         return Headless.ports(settings, tunnel.directory().realms());
     }
 
-    /**
-     * The latest release, taken when it is signed and not older than the newest taken before ({@link Release.Seen}),
-     * which is recorded before it is used; else the one taken last. With that record unreadable, no release is taken
-     * and the launcher does not update itself: the one taken last serves, and the status line says why.
-     */
-    private void loadRelease() {
-        Release.Seen seen;
+    /** A later release looked for: Restart to update shown when there is one. The window never restarts by itself. */
+    private void checkForUpdate() {
         try {
-            seen = Release.Seen.read(places.seenFile());
-        } catch (IOException e) {
-            fail(e.getMessage());
-            useRelease(cachedRelease(Release.Seen.NONE), false);
+            Release latest = Updater.fetch(api, trusted, places);
+            if (Updater.offersRestart(release, latest)) {
+                SwingUtilities.invokeLater(() -> update.setVisible(true));
+            }
+        } catch (IOException | Release.Refused e) {
+            // the next check
+        }
+    }
+
+    /**
+     * This launcher started again, its ports let go first so the new one binds them, and this one ended; its start
+     * installs the update. Pressed only while no game is connected through it, as its end cuts each.
+     */
+    private void restartToUpdate() {
+        if (tunnel.games() > 0) {
+            update.setEnabled(false);
             return;
         }
-        try {
-            byte[] manifest = api.download(Release.FILE, Release.MAX_BYTES);
-            String sig = new String(api.download(Release.SIGNATURE, 4096), StandardCharsets.US_ASCII);
-            Release r = Release.verify(manifest, sig, trusted, seen);
-            try {
-                Release.Seen.of(r, manifest).write(places.seenFile());
-            } catch (IOException e) {
-                fail("The release " + r.serial() + " is not taken: its record could not be written (" + places.seenFile() + "): "
-                        + e.getMessage());
-                useRelease(cachedRelease(seen), false);
-                return;
+        update.setEnabled(false);
+        work.submit(() -> {
+            tunnel.close();
+            if (relaunch.getAsBoolean()) {
+                System.exit(0);
             }
-            Files.createDirectories(places.data());
-            Files.write(places.releaseFile(), manifest);
-            Files.writeString(places.data().resolve(Release.SIGNATURE), sig, StandardCharsets.US_ASCII);
-            useRelease(r, true);
-        } catch (Release.Refused e) {
-            fail(e.getMessage());
-            useRelease(cachedRelease(seen), true);
-        } catch (IOException e) {
-            useRelease(cachedRelease(seen), true);
-            if (release == null) {
-                fail("No release of the clients could be read: " + e.getMessage());
-            }
-        }
-    }
-
-    /** The release taken last, verified again against {@code seen}; null for none. */
-    private Release cachedRelease(Release.Seen seen) {
-        try {
-            byte[] manifest = Files.readAllBytes(places.releaseFile());
-            String sig = Files.readString(places.data().resolve(Release.SIGNATURE), StandardCharsets.US_ASCII);
-            return Release.verify(manifest, sig, trusted, seen);
-        } catch (IOException | Release.Refused e) {
-            return null;
-        }
-    }
-
-    private void useRelease(Release r, boolean update) {
-        SwingUtilities.invokeLater(() -> {
-            release = r;
-            showClients();
+            listen();
+            fail("The launcher could not be started again.");
+            SwingUtilities.invokeLater(() -> update.setEnabled(true));
         });
-        if (r != null && update) {
-            work.submit(() -> {
-                try {
-                    if (Updater.install(r, Main.VERSION, places, new Installer(api, places.clients()))) {
-                        if (restart.getAsBoolean()) {
-                            System.exit(0);
-                        }
-                        say("Updated to " + r.launcher().version() + ": start the launcher again to use it.");
-                    }
-                } catch (IOException e) {
-                    fail("The launcher's update could not be installed: " + e.getMessage());
-                }
-            });
-        }
     }
 
     /**
@@ -402,12 +600,32 @@ final class Window {
         if (rt == null) {
             return Launch.ownJava();
         }
+        Installer installer = new Installer(api, places.clients());
+        Path runtimes = places.data().resolve("runtimes");
+        if (installer.installed(rt, runtimes)) {
+            return installer.installRuntime(rt, runtimes);
+        }
+        String before = shown();
         say("Installing the runtime…");
         try {
-            return new Installer(api, places.clients(), this::progress).installRuntime(rt, places.data().resolve("runtimes"));
+            return new Installer(api, places.clients(), bar.task(List.of(rt.artifact()))).installRuntime(rt, runtimes);
         } finally {
-            progress(0, 0);
+            bar.idle();
+            say(before);
         }
+    }
+
+    /** The status line's text, once what was said before is shown. */
+    private String shown() {
+        String[] text = {" "};
+        try {
+            SwingUtilities.invokeAndWait(() -> text[0] = status.getText());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw new IllegalStateException(e.getCause());
+        }
+        return text[0];
     }
 
     /**
@@ -493,7 +711,7 @@ final class Window {
     }
 
     private void play() {
-        int row = table.getSelectedRow();
+        int row = current();
         String name = row < 0 ? null : rows.name(row);
         Release.Client client = (Release.Client) clientBox.getSelectedItem();
         Release r = release;
@@ -510,27 +728,23 @@ final class Window {
             fail(cap(at) + " has no port: see Settings.");
             return;
         }
-        settings.setProperty("realm", at);
-        settings.setProperty("character", name);
-        settings.setProperty("client", client.id());
         play.setEnabled(false);
         say("Starting " + client.name() + "…");
         work.submit(() -> {
             try {
-                saveSettings();
                 Path dir = install(client);
                 if (dir == null) {
                     return;
                 }
                 Path java = runtimeFor(client, r);
                 boolean windows = places.os().equals("windows");
-                Path folder = Launch.folder(client, dir, java, places.folders(), setup(client, port, name), windows);
+                Path folder = Launch.folder(client, dir, java, places.folders(at), setup(client, port, name), windows);
                 if (client.byHand()) {
                     say(client.name() + " is ready in " + folder + ": run " + Launch.runScript(client, windows) + " there.");
                     browse(folder.toUri());
                     return;
                 }
-                Path log = places.logs().resolve(client.id() + "-" + name + ".log");
+                Path log = places.logs().resolve(client.id() + "-" + at + "-" + name + ".log");
                 Launch.start(client, dir, folder, java, folder, token.file(), name, log);
                 say(client.name() + ": " + name + ".");
             } catch (IOException | RuntimeException e) {
@@ -548,11 +762,17 @@ final class Window {
             fail(client.name() + " has no build for this system.");
             return null;
         }
+        Installer installer = new Installer(api, places.clients());
+        if (installer.installed(client, a)) {
+            return installer.install(client, a);
+        }
+        String before = shown();
         say("Installing " + client.name() + "…");
         try {
-            return new Installer(api, places.clients(), this::progress).install(client, a);
+            return new Installer(api, places.clients(), bar.task(List.of(a))).install(client, a);
         } finally {
-            progress(0, 0);
+            bar.idle();
+            say(before);
         }
     }
 
@@ -563,10 +783,14 @@ final class Window {
         return new ClientConfigs.Setup(token.token(), port, names, played, rsa.exponent(), rsa.modulus());
     }
 
-    /** The client's folder in {@code ~/FastRSC}, readied as Play readies it, opened. */
+    /**
+     * The client's folder in the realm's in {@code ~/FastRSC}, readied as Play readies it, opened; {@code ~/FastRSC} for
+     * Custom or no realm.
+     */
     private void openFolder() {
         Release.Client client = (Release.Client) clientBox.getSelectedItem();
-        if (client == CUSTOM) {
+        String at = realm;
+        if (client == CUSTOM || at == null) {
             work.submit(() -> {
                 try {
                     browse(Files.createDirectories(places.folders()).toUri());
@@ -577,7 +801,6 @@ final class Window {
             return;
         }
         Release r = release;
-        String at = realm;
         if (client == null || client.folder() == null || r == null) {
             return;
         }
@@ -588,8 +811,8 @@ final class Window {
                 if (dir == null) {
                     return;
                 }
-                Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(),
-                        setup(client, at == null ? 0 : tunnel.port(at), null), places.os().equals("windows"));
+                Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(at),
+                        setup(client, tunnel.port(at), null), places.os().equals("windows"));
                 say(client.name() + "'s folder: " + folder);
                 browse(folder.toUri());
             } catch (IOException | RuntimeException e) {
@@ -614,21 +837,11 @@ final class Window {
         });
     }
 
-    /** The characters' folder watched: a file changed by anything shows at once. */
+    /** The characters' folder watched: files changed by anything else show once the changes settle. */
     private void watchFiles() {
         Thread t = new Thread(() -> {
             try {
-                Files.createDirectories(characters.folder());
-                try (var w = characters.folder().getFileSystem().newWatchService()) {
-                    characters.folder().register(w, java.nio.file.StandardWatchEventKinds.ENTRY_CREATE,
-                            java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY, java.nio.file.StandardWatchEventKinds.ENTRY_DELETE);
-                    while (true) {
-                        var key = w.take();
-                        key.pollEvents();
-                        key.reset();
-                        SwingUtilities.invokeLater(this::showDirectory);
-                    }
-                }
+                characters.watch(() -> SwingUtilities.invokeLater(this::showDirectory));
             } catch (IOException | InterruptedException | RuntimeException e) {
                 // the poll shows the files every 5 s still
             }
@@ -725,8 +938,8 @@ final class Window {
         for (SiteApi.Realm r : d.realms()) {
             keys.add(r.key().toLowerCase(Locale.ROOT));
         }
-        if (realm == null || !keys.contains(realm)) {
-            realm = keys.isEmpty() ? null : keys.get(0);
+        if (!keys.isEmpty() && !keys.contains(realm)) {
+            realm = Remembered.pick(keys, remembered.realm());
         }
         if (tabs.getComponentCount() != keys.size()) {
             tabs.removeAll();
@@ -736,6 +949,9 @@ final class Window {
                 b.setSelected(k.equals(realm));
                 b.addActionListener(e -> {
                     realm = k;
+                    if (remembered.realm(k)) {
+                        saveSettings();
+                    }
                     showDirectory();
                     showClients();
                 });
@@ -748,16 +964,7 @@ final class Window {
         if (table.isEditing()) {
             return;
         }
-        String selected = table.getSelectedRow() < 0 ? settings.getProperty("character") : rows.name(table.getSelectedRow());
-        rows.show(d, realm);
-        for (int i = 0; i < rows.getRowCount(); i++) {
-            if (rows.name(i).equalsIgnoreCase(String.valueOf(selected))) {
-                table.setRowSelectionInterval(i, i);
-            }
-        }
-        if (table.getSelectedRow() < 0 && rows.getRowCount() > 0) {
-            table.setRowSelectionInterval(0, 0);
-        }
+        showRows();
     }
 
     /**
@@ -771,20 +978,22 @@ final class Window {
                 authentic = r.authentic();
             }
         }
-        Release.Client was = (Release.Client) clientBox.getSelectedItem();
-        String keep = was != null ? was.id() : settings.getProperty("client");
-        clientBox.removeAllItems();
+        List<Release.Client> offered = new ArrayList<>();
         for (Release.Client c : release == null ? List.<Release.Client>of() : release.clients()) {
             if (c.realms().isEmpty() || authentic && c.realms().contains("authentic")) {
-                clientBox.addItem(c);
-                if (c.id().equals(keep)) {
-                    clientBox.setSelectedItem(c);
-                }
+                offered.add(c);
             }
         }
-        clientBox.addItem(CUSTOM);
-        if (CUSTOM.id().equals(keep)) {
-            clientBox.setSelectedItem(CUSTOM);
+        offered.add(CUSTOM);
+        int kept = Remembered.index(offered.stream().map(Release.Client::id).toList(),
+                realm == null ? null : remembered.client(realm));
+        fillingClients = true;
+        try {
+            clientBox.removeAllItems();
+            offered.forEach(clientBox::addItem);
+            clientBox.setSelectedIndex(Math.max(0, kept));
+        } finally {
+            fillingClients = false;
         }
         showCustom();
     }
@@ -793,8 +1002,169 @@ final class Window {
     static final Release.Client CUSTOM = new Release.Client("custom", "Custom", "", null, "", List.of(), List.of(),
             Release.Client.INSTALL, null, false, null, null, null);
 
-    /** Custom's details, two to a row, each a label, its value and, for what is copied, Copy; text on one baseline. */
-    private void buildCustom() {
+    /** The table's rows from the directory and the search: the realm's characters whose name holds it, any case. */
+    private void showRows() {
+        Directory d = tunnel.directory();
+        boolean chosen = !firstRowStandsIn && current() >= 0;
+        String lead = chosen ? rows.name(current()) : remembered.character();
+        List<String> picked = new ArrayList<>();
+        for (int r : chosen ? table.getSelectedRows() : new int[0]) {
+            picked.add(rows.name(r));
+        }
+        ListSelectionModel s = table.getSelectionModel();
+        boolean restored;
+        restoring = true;
+        try {
+            rows.show(d, realm, search.getText());
+            s.setValueIsAdjusting(true);
+            for (String p : picked) {
+                int i = Remembered.index(rows.names(), p);
+                if (i >= 0) {
+                    s.addSelectionInterval(i, i);
+                }
+            }
+            int at = Remembered.index(rows.names(), lead);
+            if (at >= 0) {
+                s.addSelectionInterval(at, at);
+            }
+            restored = !chosen && at >= 0;
+            if (table.getSelectedRow() >= 0) {
+                firstRowStandsIn = false;
+            } else if (rows.getRowCount() > 0) {
+                s.setSelectionInterval(0, 0);
+                firstRowStandsIn = true;
+            }
+            s.setValueIsAdjusting(false);
+        } finally {
+            restoring = false;
+        }
+        if (restored) {
+            table.scrollRectToVisible(table.getCellRect(current(), 0, true));
+        }
+        if (!worldBox.isPopupVisible()) {
+            Choice was = (Choice) worldBox.getSelectedItem();
+            worldBox.setModel(new DefaultComboBoxModel<>(rows.choices().toArray(new Choice[0])));
+            for (int i = 0; i < worldBox.getItemCount(); i++) {
+                if (was != null && worldBox.getItemAt(i).value().equals(was.value())) {
+                    worldBox.setSelectedIndex(i);
+                }
+            }
+        }
+        setAll.setEnabled(rows.getRowCount() > 0);
+        setSelected.setEnabled(table.getSelectedRowCount() > 0);
+    }
+
+    /**
+     * {@code b} left out of the focus by a click, as nothing is focused until the keyboard is used: a button a click
+     * disables (Play, Folder) or a refresh disables for a moment (Set selected) would otherwise hand its focus to the next
+     * control, the client list. Tab still reaches it.
+     */
+    static <T extends JButton> T clickOnly(T b) {
+        b.setRequestFocusEnabled(false);
+        return b;
+    }
+
+    /**
+     * {@code button} enabled while {@code table} has a row selected, left as it is while the rows are being put back
+     * ({@code restoring}), whose end sets it: a refresh never disables it for a moment.
+     */
+    static void enableOnSelection(JTable table, JButton button, BooleanSupplier restoring) {
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!restoring.getAsBoolean()) {
+                button.setEnabled(table.getSelectedRowCount() > 0);
+            }
+        });
+    }
+
+    /** The row whose details show and which Play starts: the selection's lead, else its first row; -1 for none. */
+    private int current() {
+        int lead = table.getSelectionModel().getLeadSelectionIndex();
+        return lead >= 0 && lead < table.getRowCount() && table.isRowSelected(lead) ? lead : table.getSelectedRow();
+    }
+
+    /** The world box's choice written for {@code tableRows}. */
+    private void setWorlds(int[] tableRows) {
+        if (table.isEditing()) {
+            table.getCellEditor().cancelCellEditing();
+        }
+        if (worldBox.getSelectedItem() instanceof Choice c) {
+            rows.set(tableRows, c);
+        }
+    }
+
+    /** Set all's question: how many characters, and the world as the list names it. */
+    static String setAllQuestion(int count, Choice c) {
+        String world = c.value().equals(Characters.DEFAULT) ? c.shown() : "World " + c.value();
+        String who = count == 1 ? "the 1 character" : "all " + String.format(Locale.ROOT, "%,d", count) + " characters";
+        return "Set the world of " + who + " shown to " + world + "?";
+    }
+
+    /** {@code write} run once {@code ask} says yes to Set all's question; true when it was. */
+    static boolean setAllIfConfirmed(int count, Choice c, Predicate<String> ask, Runnable write) {
+        if (!ask.test(setAllQuestion(count, c))) {
+            return false;
+        }
+        write.run();
+        return true;
+    }
+
+    /** {@code question} asked in a small dialog: true for its yes, Set all; Cancel, the default, and Esc say no. */
+    private boolean confirm(String question) {
+        JDialog d = new JDialog(frame, "Set all", true);
+        JPanel p = Theme.card(new BorderLayout(0, 16));
+        p.setBorder(BorderFactory.createEmptyBorder(20, 20, 16, 20));
+        JLabel q = new JLabel(question);
+        q.putClientProperty("html.disable", Boolean.TRUE);
+        p.add(q, BorderLayout.CENTER);
+        boolean[] yes = {false};
+        JButton cancel = new JButton("Cancel");
+        cancel.addActionListener(e -> d.dispose());
+        JButton set = new JButton("Set all");
+        set.addActionListener(e -> {
+            yes[0] = true;
+            d.dispose();
+        });
+        JPanel buttons = Theme.clear(new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0)));
+        buttons.add(cancel);
+        buttons.add(set);
+        p.add(buttons, BorderLayout.SOUTH);
+        d.getRootPane().setDefaultButton(cancel);
+        d.getRootPane().registerKeyboardAction(e -> d.dispose(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        d.getContentPane().add(p);
+        d.pack();
+        d.setResizable(false);
+        d.setLocationRelativeTo(frame);
+        d.setVisible(true);
+        return yes[0];
+    }
+
+    /** {@code names} whose name holds {@code query}, any case, in their order; all of them for a blank one. */
+    static List<String> shown(List<String> names, String query) {
+        String q = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (String n : names) {
+            if (n.toLowerCase(Locale.ROOT).contains(q)) {
+                out.add(n);
+            }
+        }
+        return out;
+    }
+
+    /** What the status line says of worlds not written ({@link Characters#writeEach}): each character's, and why. */
+    static String notWritten(Map<String, String> failed) {
+        List<String> each = new ArrayList<>();
+        failed.forEach((name, why) -> each.add(name + "'s world could not be written: " + why));
+        return String.join("; ", each);
+    }
+
+    /**
+     * Custom's details in {@code custom}, two to a row, each a label, its value and Copy, which copies its {@code full}
+     * value; text on one baseline. Each value's component goes in {@code values}: the password's a field hidden until its
+     * eye shows it.
+     */
+    static void buildCustom(JPanel custom, Map<String, JComponent> values, Map<String, String> full,
+            Supplier<Clipboard> clipboard) {
         custom.setBorder(BorderFactory.createEmptyBorder(10, 4, 0, 0));
         String[][] layout = {{"Host", "Port"}, {"Username", "Password"}, {"RSA exponent", "RSA modulus"}};
         JButton measure = new JButton("Copy");
@@ -814,34 +1184,79 @@ final class Window {
                 c.weightx = 0;
                 custom.add(l, c);
                 c.gridx++;
-                JLabel v = new JLabel();
+                JComponent v;
+                if (name.equals("Password")) {
+                    JPasswordField f = new JPasswordField(24);
+                    f.setEditable(false);
+                    f.putClientProperty(FlatClientProperties.STYLE, "showRevealButton: true");
+                    v = f;
+                } else {
+                    v = new JLabel();
+                    v.putClientProperty("html.disable", Boolean.TRUE);
+                }
                 v.setFont(Theme.mono(12f));
-                v.putClientProperty("html.disable", Boolean.TRUE);
-                customValues.put(name, v);
+                values.put(name, v);
                 custom.add(v, c);
                 c.gridx++;
-                if (name.equals("Password") || name.startsWith("RSA")) {
-                    JButton b = new JButton("Copy");
-                    b.putClientProperty("JButton.buttonType", "borderless");
-                    b.addActionListener(e -> Toolkit.getDefaultToolkit().getSystemClipboard()
-                            .setContents(new StringSelection(customFull.getOrDefault(name, v.getText())), null));
-                    c.weightx = row[row.length - 1].equals(name) ? 1 : 0;
-                    custom.add(b, c);
-                } else if (row[row.length - 1].equals(name)) {
-                    c.weightx = 1;
-                    custom.add(javax.swing.Box.createHorizontalGlue(), c);
-                }
+                c.weightx = row[row.length - 1].equals(name) ? 1 : 0;
+                custom.add(copyButton(() -> full.getOrDefault(name, ""), clipboard), c);
                 c.gridx++;
             }
         }
         custom.setVisible(false);
     }
 
-    /** A value shown in full, or, past {@code max} characters, its ends; Copy copies it whole. */
+    /** How long a Copy button says Copied. */
+    static final int COPIED_MS = 1000;
+
+    /** A borderless Copy: {@code text} put on the clipboard, then Copied said for a moment, the button's width kept. */
+    static JButton copyButton(Supplier<String> text, Supplier<Clipboard> clipboard) {
+        JButton b = new JButton("Copied");
+        b.putClientProperty("JButton.buttonType", "borderless");
+        int wide = b.getPreferredSize().width;
+        b.setText("Copy");
+        Dimension size = b.getPreferredSize();
+        b.setPreferredSize(new Dimension(Math.max(wide, size.width), size.height));
+        Timer back = new Timer(COPIED_MS, e -> b.setText("Copy"));
+        back.setRepeats(false);
+        b.addActionListener(e -> {
+            clipboard.get().setContents(new StringSelection(text.get()), null);
+            b.setText("Copied");
+            back.restart();
+        });
+        return b;
+    }
+
+    /** Copy in the table: the selected characters' names, one a line, in the table's order. */
+    static TransferHandler namesOnCopy() {
+        return new TransferHandler() {
+            @Override
+            public int getSourceActions(JComponent c) {
+                return COPY;
+            }
+
+            @Override
+            protected Transferable createTransferable(JComponent c) {
+                JTable t = (JTable) c;
+                List<String> names = new ArrayList<>();
+                for (int r : t.getSelectedRows()) {
+                    names.add(String.valueOf(t.getModel().getValueAt(t.convertRowIndexToModel(r), 0)));
+                }
+                return names.isEmpty() ? null : new StringSelection(String.join("\n", names));
+            }
+        };
+    }
+
+    /** A value shown in full, or, past {@code max} characters, its ends; the password whole. Copy copies it whole. */
     private void showValue(String name, String value, int max) {
         customFull.put(name, value);
-        customValues.get(name).setText(value.length() <= max ? value
-                : value.substring(0, max / 2 - 1) + "…" + value.substring(value.length() - (max / 2 - 1)));
+        if (customValues.get(name) instanceof JPasswordField f) {
+            f.setText(value);
+            f.setCaretPosition(0);
+        } else if (customValues.get(name) instanceof JLabel l) {
+            l.setText(value.length() <= max ? value
+                    : value.substring(0, max / 2 - 1) + "…" + value.substring(value.length() - (max / 2 - 1)));
+        }
     }
 
     /**
@@ -852,7 +1267,7 @@ final class Window {
         boolean on = clientBox.getSelectedItem() == CUSTOM;
         play.setEnabled(!on);
         if (on) {
-            int row = table.getSelectedRow();
+            int row = current();
             int port = realm == null ? 0 : tunnel.port(realm);
             showValue("Host", ClientConfigs.HOST, 40);
             showValue("Port", port == 0 ? "—" : String.valueOf(port), 40);
@@ -882,21 +1297,6 @@ final class Window {
         });
     }
 
-    /** The card's slim bar: {@code done} of {@code total} bytes; hidden for {@code total} 0. */
-    private void progress(long done, long total) {
-        int permille = total > 0 ? (int) Math.min(1000, done * 1000 / total) : -1;
-        if (permille == shownPermille) {
-            return;
-        }
-        shownPermille = permille;
-        SwingUtilities.invokeLater(() -> {
-            bar.setVisible(total > 0);
-            if (total > 0) {
-                bar.setValue(permille);
-            }
-        });
-    }
-
     private void loadSettings() {
         Path f = places.settingsFile();
         if (Files.isRegularFile(f)) {
@@ -908,7 +1308,7 @@ final class Window {
         }
     }
 
-    private void saveSettings() {
+    private synchronized void saveSettings() {
         try {
             Files.createDirectories(places.config());
             try (Writer w = Files.newBufferedWriter(places.settingsFile(), StandardCharsets.UTF_8)) {
@@ -959,13 +1359,13 @@ final class Window {
         private final List<String> online = new ArrayList<>();
         private List<Choice> choices = List.of();
 
-        void show(Directory d, String at) {
+        void show(Directory d, String at, String query) {
             names.clear();
             worlds.clear();
             online.clear();
             choices = at == null ? List.of() : Window.choices(d, at);
             if (at != null) {
-                for (String n : d.characterNames()) {
+                for (String n : shown(d.characterNames(), query)) {
                     names.add(n);
                     String w;
                     try {
@@ -983,6 +1383,10 @@ final class Window {
 
         String name(int row) {
             return names.get(row);
+        }
+
+        List<String> names() {
+            return names;
         }
 
         Choice choice(int row) {
@@ -1035,18 +1439,26 @@ final class Window {
 
         @Override
         public void setValueAt(Object value, int row, int column) {
-            if (!(value instanceof Choice c) || realm == null) {
+            if (value instanceof Choice c) {
+                set(new int[] {row}, c);
+            }
+        }
+
+        /** {@code c} written to each of {@code rows}' files, every one tried, the ones that failed said. */
+        void set(int[] rows, Choice c) {
+            if (realm == null || rows.length == 0) {
                 return;
             }
-            worlds.set(row, c.value());
-            String name = names.get(row);
-            String at = realm;
-            try {
-                characters.write(name, at, c.value());
-            } catch (IOException | IllegalArgumentException e) {
-                fail(name + "'s world could not be written: " + e.getMessage());
+            List<String> picked = new ArrayList<>();
+            for (int r : rows) {
+                worlds.set(r, c.value());
+                picked.add(names.get(r));
             }
-            fireTableRowsUpdated(row, row);
+            Map<String, String> failed = characters.writeEach(picked, realm, c.value());
+            if (!failed.isEmpty()) {
+                fail(notWritten(failed));
+            }
+            fireTableRowsUpdated(Arrays.stream(rows).min().getAsInt(), Arrays.stream(rows).max().getAsInt());
         }
 
         List<Choice> choices() {
@@ -1119,6 +1531,52 @@ final class Window {
             }
             SwingUtilities.invokeLater(box::showPopup);
             return box;
+        }
+    }
+
+    /**
+     * The status line's row: the line at the left, at its own width, and an install's bar, while shown, taking the rest
+     * up to the right edge, centred on the line; the line cut short before the bar is narrower than {@link #MIN_BAR}. The
+     * row is always the line's height.
+     */
+    static final class StatusRow implements java.awt.LayoutManager {
+        static final int MIN_BAR = 120;
+        static final int GAP = 16;
+        static final int BAR_HEIGHT = 4;
+        private final JLabel line;
+        private final Bar bar;
+
+        StatusRow(JLabel line, Bar bar) {
+            this.line = line;
+            this.bar = bar;
+        }
+
+        @Override
+        public void addLayoutComponent(String name, Component comp) {}
+
+        @Override
+        public void removeLayoutComponent(Component comp) {}
+
+        @Override
+        public Dimension preferredLayoutSize(java.awt.Container parent) {
+            Insets in = parent.getInsets();
+            return new Dimension(line.getPreferredSize().width + in.left + in.right, line.getPreferredSize().height + in.top + in.bottom);
+        }
+
+        @Override
+        public Dimension minimumLayoutSize(java.awt.Container parent) {
+            Insets in = parent.getInsets();
+            return new Dimension(in.left + in.right, line.getPreferredSize().height + in.top + in.bottom);
+        }
+
+        @Override
+        public void layoutContainer(java.awt.Container parent) {
+            Insets in = parent.getInsets();
+            int w = parent.getWidth() - in.left - in.right;
+            int h = parent.getHeight() - in.top - in.bottom;
+            int barWidth = Math.min(w, Math.max(MIN_BAR, w - line.getPreferredSize().width - GAP));
+            line.setBounds(in.left, in.top, bar.shown() ? Math.max(0, w - barWidth - GAP) : w, h);
+            bar.setBounds(in.left + w - barWidth, in.top + (h - BAR_HEIGHT) / 2, barWidth, BAR_HEIGHT);
         }
     }
 }

@@ -195,9 +195,11 @@ public final class EmbeddedDeployment implements AutoCloseable {
     private static final List<String> LINE_COLUMNS = List.of("at_ws", "world", "kind", "actor", "target", "message", "detail");
     /**
      * The login history's tables, left out: staff's record of sessions and refused logins, which its writer drains on a
-     * thread of its own a second at a time, holding nothing a player sees or a save writes.
+     * thread of its own a second at a time, holding nothing a player sees or a save writes, and each character's last
+     * world, which the sessions' rows keep.
      */
-    private static final java.util.Set<String> UNDIGESTED = java.util.Set.of("game_session_log", "login_refusals");
+    private static final java.util.Set<String> UNDIGESTED = java.util.Set.of("game_session_log", "login_refusals",
+            "character_last_world");
     /**
      * The website's public handles, by table: random draws of the database's (V21), as unguessable as a website session's
      * id, which only the website shows and no world reads, so no player's bytes or save depend on them. Unique and not

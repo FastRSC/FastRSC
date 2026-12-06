@@ -1,9 +1,11 @@
 import {useState} from "react";
 import {Icon} from "@world3d/ui/icons";
+import {sortClick} from "../home/logic";
+import {PhoneSort, SortHead} from "../home/SortHead";
 import {useNow, useOnce} from "../home/useData";
 import {fetchIps, setIp, type IpHeld} from "./api";
-import {Failed, Head, when} from "./common";
-import {customMinutes, forGood, ipDurations, isAdmin, until} from "./logic";
+import {Failed, when} from "./common";
+import {customMinutes, forGood, HELD_COLUMNS, HELD_FIRST, ipDurations, isAdmin, sortHeld, until} from "./logic";
 import {Problem} from "./Player";
 
 type Kind = "ban" | "mute";
@@ -126,7 +128,7 @@ function Give({viewer, onSet}: {viewer: number; onSet: () => void}) {
     );
 }
 
-/** One kind's hosts held, each with its end and, for Admins, Lift. */
+/** One kind's hosts held, by address until a heading sorts them, each with its end and, for Admins, Lift. */
 function Held({
     kind,
     title,
@@ -143,6 +145,7 @@ function Held({
     onSet: () => void;
 }) {
     const [state, setState] = useState<{busy: boolean; error: unknown}>({busy: false, error: null});
+    const [sort, setSort] = useState(HELD_FIRST);
     const lift = (host: string) => {
         setState({busy: true, error: null});
         setIp(kind, host, 0, "").then(
@@ -153,15 +156,22 @@ function Held({
             (err: unknown) => setState({busy: false, error: err}),
         );
     };
-    const held = rows.filter((r) => until(r.until, now) != null);
+    const held = sortHeld(
+        rows.filter((r) => until(r.until, now) != null),
+        sort,
+    );
     return (
         <section className="card st-card">
-            <h2 className="card-title">{title}</h2>
-            <Head className="st-ips">
-                <span>IP</span>
-                <span>Until</span>
-                <span />
-            </Head>
+            <div className="st-titled">
+                <h2 className="card-title">{title}</h2>
+                <PhoneSort columns={HELD_COLUMNS} sort={sort} onSort={setSort} />
+            </div>
+            <SortHead
+                className="st-thead st-ips"
+                columns={HELD_COLUMNS}
+                sort={sort}
+                onSort={(c) => setSort((x) => sortClick(x, c.key, c.desc ?? false))}
+            />
             {held.map(({host, until: end}, i) => (
                 <div key={host ?? i} className="st-row st-ips">
                     <span className={host == null ? "num grow muted" : "num grow"}>{host ?? "—"}</span>

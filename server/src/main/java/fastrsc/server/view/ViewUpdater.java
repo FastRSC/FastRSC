@@ -784,7 +784,9 @@ public final class ViewUpdater {
 
     /**
      * {@code Formulae.getCombatlevel} on max levels {@code s} in the authentic skill order, not special, with the
-     * conf's {@code combat_level_non_melee_mask} (ranged 1, magic 2, prayer 4) (Formulae.java:400-443).
+     * conf's {@code combat_level_non_melee_mask} (ranged 1, magic 2, prayer 4) (Formulae.java:400-443). The staff
+     * pages sort by it in SQL (backbone's {@code Users.combatLevelSql}, held equal to this by its {@code
+     * CombatLevelSqlTest}): a change here is made there too.
      */
     public static int combatLevel(int[] s, int mask) {
         int ranged = mask & 1;

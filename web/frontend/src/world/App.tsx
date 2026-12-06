@@ -38,6 +38,7 @@ import {
     type SharedCamera,
     TeleportBubbles,
     teleportBubblesOverlay,
+    WorldProjectiles,
     type ViewLoading,
     type HiddenTiles,
     inHiddenTiles,
@@ -98,6 +99,7 @@ import {
     Switches,
     type SwitchRow,
     TeleportBubbles2D,
+    Projectiles2D,
     Toasts,
     type TransportLayer2D,
     Transports2D,
@@ -112,6 +114,7 @@ import {
     WildernessLabel,
     WildernessLevels,
     type WireBubble,
+    type WireProjectile,
     type WireChat,
     type WireMemory,
     type WireTickTime,
@@ -229,6 +232,13 @@ function initialSelection(): Selection | null {
     return thing ? {thing} : null;
 }
 
+/** The player the URL names by name (`player=`), lower-cased, and whether it asks to follow it. */
+function namedPlayer(): {name: string; follow: boolean} | null {
+    const q = new URLSearchParams(location.search);
+    const name = q.get(PLAYER_NAME_PARAM);
+    return name ? {name: name.toLowerCase(), follow: q.get(FOLLOW_PARAM) === "1"} : null;
+}
+
 // The room between the chat box or the tick graph and the panels above them, px.
 const BOTTOM_MARGIN = 8;
 
@@ -238,6 +248,10 @@ const BOTTOM_MARGIN = 8;
  */
 const PLAYER_PARAM = "pl";
 const FOLLOW_PARAM = "follow";
+/** A player named by its name, for staff, who see names: picked, and followed with `follow`, once its world shows it. */
+const PLAYER_NAME_PARAM = "player";
+/** The map shown inside another page (the staff character page, `embed=1`): the view alone, without the site's bars or panels. */
+const embedded = new URLSearchParams(location.search).get("embed") === "1";
 
 function initialView(): View {
     return new URLSearchParams(location.search).get("tab") === "map" ? "map" : "world";
@@ -489,6 +503,23 @@ export default function App({
         },
         [teleportBubbles],
     );
+    const projectiles = useMemo(() => new WorldProjectiles(), []);
+    const onWorldProjectiles = useCallback(
+        (n: number, _tick: number, shots: WireProjectile[]) => {
+            if (n !== watchingRef.current) return;
+            projectiles.add(
+                shots.map((p) => ({
+                    fromNpc: p.fromPool === "npcs",
+                    from: p.from,
+                    toNpc: p.toPool === "npcs",
+                    to: p.to,
+                    type: p.type,
+                })),
+                performance.now(),
+            );
+        },
+        [projectiles],
+    );
     const tickTimes = useMemo(() => new TickTimes(), []);
     // The watched world's tick, as its hello names it: a step is drawn over it, and an overhead's age is counted in it.
     const [tickMs, setTickMs] = useState(DEFAULT_TICK_MS);
@@ -508,8 +539,9 @@ export default function App({
     const onDisconnect = useCallback(() => {
         chat.clear();
         teleportBubbles.clear();
+        projectiles.clear();
         tickTimes.clear();
-    }, [chat, teleportBubbles, tickTimes]);
+    }, [chat, teleportBubbles, projectiles, tickTimes]);
     // A new socket starts on the world picked, so a reconnect never shows another first.
     const socketQuery = useCallback(
         () => new URLSearchParams(watchingRef.current != null ? {world: String(watchingRef.current)} : {}),
@@ -521,13 +553,14 @@ export default function App({
         (n: number | null) => {
             setEpoch((e) => e + 1);
             teleportBubbles.clear();
+            projectiles.clear();
             // The world the socket watches, as its hello names it: the realm's first when the page asked for none.
             if (n != null && watchingRef.current == null) {
                 watchingRef.current = n;
                 setWatching(n);
             }
         },
-        [teleportBubbles],
+        [teleportBubbles, projectiles],
     );
     // The epoch a switch of world waits past: until the new world's seed, the views are handed nothing of the old.
     const [seedAfter, setSeedAfter] = useState(0);
@@ -541,6 +574,7 @@ export default function App({
         onDisconnect,
         onWorldChat,
         onWorldBubbles,
+        onWorldProjectiles,
         onWorldTimes,
         onFullWorld,
         socketQuery,
@@ -647,6 +681,7 @@ export default function App({
         setWatching(n);
         chat.clear();
         teleportBubbles.clear();
+        projectiles.clear();
         setSelection(null);
         setHoverText("");
         setSeedAfter(epoch);
@@ -1119,6 +1154,26 @@ export default function App({
         },
         [following, pickedIndex, pick, panTo],
     );
+    // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
+    const namedRef = useRef(namedPlayer());
+    useEffect(() => {
+        const named = namedRef.current;
+        if (named == null || !isStaff) return;
+        const p = liveWorld.players.find((e) => e.name?.toLowerCase() === named.name);
+        if (!p) return;
+        namedRef.current = null;
+        afterPaint(() => {
+            const sel = pick({
+                kind: "player",
+                name: p.name,
+                npcId: null,
+                serverIndex: p.serverIndex,
+                inCombat: p.inCombat,
+            });
+            if (named.follow) setFollowFor(sel);
+            panTo({x: p.x, z: p.z, floor: Math.floor(p.z / FLOOR_HEIGHT)});
+        });
+    }, [isStaff, liveWorld.players, pick, panTo]);
     // What a card's portrait, inventory and bank draw with, fetched once a login may open one: its first open waits for
     // no sprite.
     const mayHold = isStaff || ownKey !== "";
@@ -1254,6 +1309,18 @@ export default function App({
             following={following}
             onFollow={() => setFollowFor(following ? null : selection)}
             onCopyLink={copyLink}
+            actions={
+                isStaff && picked.kind === "player" && picked.name && watchedRow ? (
+                    <a
+                        className="btn"
+                        href={`/staff/c/${encodeURIComponent(watchedRow.realm.key)}/${encodeURIComponent(picked.name)}`}
+                        data-control="staff-character"
+                    >
+                        <Icon name="user" />
+                        Staff page
+                    </a>
+                ) : undefined
+            }
             onClose={() => setSelection(null)}
         />
     ) : null;
@@ -1398,7 +1465,7 @@ export default function App({
     };
 
     return (
-        <div className="world-app" ref={pageRef}>
+        <div className={"world-app" + (embedded ? " embedded" : "")} ref={pageRef}>
             <div id="stage" ref={stageRef}>
                 {cameraReady && (
                     <RealmViews
@@ -1432,6 +1499,7 @@ export default function App({
                         onCompassDoubleClick={resetCamera}
                         overlays3d={overlays3d}
                         teleportBubbles={teleportBubbles}
+                        projectiles={projectiles}
                         marks={shownMarks}
                         selectedKey={selectedKey}
                         selectedFoot={selectedFoot}
@@ -1733,6 +1801,7 @@ function RealmViews({
     onCompassDoubleClick,
     overlays3d,
     teleportBubbles,
+    projectiles,
     marks,
     selectedKey,
     selectedFoot,
@@ -1778,6 +1847,8 @@ function RealmViews({
     overlays3d: ReturnType<typeof overlay>[];
     /** The teleport bubbles both views draw; the 3D view's through `overlays3d`. */
     teleportBubbles: TeleportBubbles;
+    /** The projectiles both views fly. */
+    projectiles: WorldProjectiles;
     marks: SearchMarks;
     /** What both views draw selected: `npc:<index>` or `pl:<index>`. */
     selectedKey: string | null;
@@ -1917,6 +1988,15 @@ function RealmViews({
                                     floorHeight={ctx.floorHeight}
                                     floor={ctx.floor}
                                 />
+                                <Projectiles2D
+                                    store={projectiles}
+                                    players={ctx.players}
+                                    npcs={ctx.npcs}
+                                    width={ctx.width}
+                                    floorHeight={ctx.floorHeight}
+                                    floor={ctx.floor}
+                                    glide={glide}
+                                />
                                 <SelectionRing2D
                                     selectedKey={selectedKey}
                                     foot={selectedFoot}
@@ -1957,6 +2037,7 @@ function RealmViews({
                             stepTiles={glide.stepTiles}
                             entitiesEpoch={epoch}
                             overlays={overlays3d}
+                            projectiles={projectiles}
                             onLoading={onLoading}
                             onHoverText={onHoverText}
                             onHoverPick={onHoverPick}

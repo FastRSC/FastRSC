@@ -1,6 +1,7 @@
 package fastrsc.web.map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -108,6 +109,7 @@ class FeedClientTest {
         CountDownLatch release = new CountDownLatch(1);
         serve(true, release, binary);
         FeedWorld w = new FeedWorld(1);
+        assertFalse(w.heard(), "a world made is unheard from, its players unknown");
         WorldHub hub =
                 new WorldHub(List.of(w), ViewScope.NOTHING, JsonMapper.builder().build());
         Viewer staff = new Viewer(true);
@@ -123,6 +125,7 @@ class FeedClientTest {
         assertEquals(4, chat.get("lines").size(), "every frame was read and published");
         assertEquals(List.of(0L, 2L, 3L, 4L, 1L), w.keys("players"));
         assertTrue(w.live());
+        assertTrue(w.heard(), "heard from once its full snapshot is read");
 
         release.countDown();
         JsonNode gone = staff.next("world");
@@ -220,6 +223,7 @@ class FeedClientTest {
         assertTrue(auths.poll(5, TimeUnit.SECONDS) != null, "asked again after its wait");
         assertEquals("the feed refused the token (401)", client.lastError());
         assertEquals(0, w.count("players"));
+        assertTrue(w.heard(), "a feed lost is heard from: the world down, no players");
     }
 
     /**

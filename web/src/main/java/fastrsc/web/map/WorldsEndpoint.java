@@ -24,12 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <ul>
  *   <li>{@code GET /api/worlds}: {@code [{"world", "realm", "name", "live", "players", "full", "tickMs", "tick",
- *       "link", "browser"}]} in the realms' order, {@code players} the public's count, {@code full} whether every player the
+ *       "link", "browser", "pending"}]} in the realms' order, {@code players} the public's count, {@code full} whether every player the
  *       feed counts, hidden staff too, fills it ({@link WorldCapacity}), {@code tickMs} the game tick's length (null
  *       when the feed does not say), {@code tick} the live ticks timed over the last {@link FeedWorld#TIMES_KEPT_MS} as
  *       {@code {"p50Ms", "p95Ms"}} (null without one), {@code link} the URL of the link of the JVM serving it ({@link
  *       WorldLinks}; null for none), which a client keeps one of for every world sharing it, and {@code browser}
- *       whether the browser client may play it ({@link MapSettings.Play}, over that link). A world whose feed is not read is {@code live: false} with no players and no tick,
+ *       whether the browser client may play it ({@link MapSettings.Play}, over that link), and {@code pending} whether
+ *       its feed is still to be heard from since the service started ({@link FeedWorld#heard}), its players unknown
+ *       rather than none. A world whose feed is not read is {@code live: false} with no players and no tick,
  *       and not full. Kept by no browser ({@code no-store}), and by a shared cache for {@link #SHARED_S} s ({@link
  *       SharedCache});
  *   <li>{@code GET /api/realms/players}: every realm's home card's shot by the realm's key, in the realms' order, one
@@ -135,6 +137,7 @@ public class WorldsEndpoint {
                 String link = link(a.world());
                 o.put("link", link);
                 o.put("browser", play != null && link != null);
+                o.put("pending", w != null && !w.heard());
                 out.add(o);
             }
         }

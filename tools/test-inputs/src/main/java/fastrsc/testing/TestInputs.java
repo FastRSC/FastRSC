@@ -6,8 +6,8 @@ import org.opentest4j.AssertionFailedError;
 
 /**
  * The files and directories outside the checkout that a test reads, each named by a key the build hands the test JVM as
- * {@code -D<key>=<path>}: the path given with {@code -P<key>}, else the input's default (buildSrc's TestInputs, README.md
- * "Building"), else none ({@code -D<key>=}). One that is missing fails the test, naming it; with
+ * {@code -D<key>=<path>}: the path given with {@code -P<key>}, else the input's default (buildSrc's TestInputs, BUILDING.md),
+ * else none ({@code -D<key>=}). One that is missing fails the test, naming it; with
  * {@code -Pfastrsc.public} (GitHub's CI, a clone without the lab's data) it skips the test instead, and the build lists
  * it at its end ({@link MissingInputsListener}).
  *
@@ -97,7 +97,7 @@ public final class TestInputs {
     }
 
     private static void missing(String key, String detail) {
-        fail(key, detail + ": give -P" + key + "=<path> (README.md, \"Building\")");
+        fail(key, detail + ": give -P" + key + "=<path> (BUILDING.md)");
     }
 
     private static void fail(String input, String detail) {

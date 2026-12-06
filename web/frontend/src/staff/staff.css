@@ -308,6 +308,84 @@
     background: var(--ov-surface-solid);
 }
 
+/* A character: its map beside the game's panels, then its save's tables and its logs. */
+.st-coming {
+    position: relative;
+    min-height: 160px;
+    overflow: hidden;
+}
+.st-cgrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 12px;
+}
+.st-map {
+    position: relative;
+    min-height: 460px;
+    overflow: hidden;
+    padding: 0;
+    background: #0d1420;
+}
+.st-map iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.st-panels {
+    padding: 0 12px 12px;
+}
+.st-panes {
+    padding-top: 12px;
+}
+.st-quests {
+    grid-template-columns: minmax(0, 1fr) 48px 120px;
+}
+.st-cache {
+    grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
+}
+.st-kills {
+    grid-template-columns: minmax(0, 1fr) 96px;
+}
+.st-log {
+    grid-template-columns: 136px 72px 140px 48px minmax(0, 1fr);
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+.st-thead.st-log {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.st-hand {
+    grid-template-columns: 136px 44px 140px minmax(0, 1fr) 88px 80px 48px;
+}
+.st-quests > *,
+.st-cache > *,
+.st-hand > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.st-gave {
+    color: var(--ov-warn);
+}
+.st-subtools {
+    padding-top: 0;
+}
+.st-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 12px 16px;
+}
+.st-preset {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
 /* A phone: one column of facts, the tables' least columns. */
 @media (max-width: 719px) {
     .st-page {
@@ -322,6 +400,18 @@
     .st-row {
         gap: 8px;
         padding: 0 12px;
+    }
+    /* Sorting headings give way to the sort's column and way round, on a row of their own. */
+    .st-thead:has(> .sort-h) {
+        display: none;
+    }
+    .st-page .cf-sort {
+        display: flex;
+        flex: 1 1 100%;
+    }
+    .st-titled > .cf-sort {
+        order: 1;
+        padding: 0 0 10px 16px;
     }
     .st-find {
         max-width: none;
@@ -344,8 +434,7 @@
     .st-llist > :nth-child(n + 4) {
         display: none;
     }
-    .st-act,
-    .st-thead.st-act {
+    .st-act {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
     }
     .st-act > :nth-child(3),
@@ -354,9 +443,6 @@
     }
     .st-act > .st-act-detail {
         grid-column: 1 / -1;
-    }
-    .st-thead.st-act > .st-act-detail {
-        display: none;
     }
     .st-chars,
     .st-chars.tiles,
@@ -375,7 +461,7 @@
     }
     .st-sess,
     .st-sess.ips {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 48px;
+        grid-template-columns: max-content minmax(0, 1fr) 40px 48px;
     }
     .st-sess > :nth-child(n + 5) {
         display: none;
@@ -386,5 +472,31 @@
     }
     .st-who h1 {
         font-size: 20px;
+    }
+    .st-cgrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .st-map {
+        min-height: 320px;
+    }
+    .st-log,
+    .st-thead.st-log {
+        grid-template-columns: minmax(0, 1fr) 64px 40px;
+    }
+    .st-log > :nth-child(3) {
+        display: none;
+    }
+    .st-log > .st-act-detail {
+        grid-column: 1 / -1;
+    }
+    .st-thead.st-log > :last-child {
+        display: none;
+    }
+    .st-hand {
+        grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 72px;
+    }
+    .st-hand > :nth-child(1),
+    .st-hand > :nth-child(n + 6) {
+        display: none;
     }
 }

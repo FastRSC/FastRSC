@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.junit.jupiter.api.AfterEach;
@@ -123,12 +124,17 @@ class PlaceholdersBrowserTest {
             held("/characters/" + mine, "/api/me/characters/");
             browser.waitFor("document.querySelector('.cd-map .sk-fill') != null"
                     + " && document.querySelectorAll('.cd .stats-panel .stats-line .sk').length > 0");
-            String[] panel = {".cd-panes", ".cd .stats-panel", ".cd .stats-overall", ".cd-map", ".cd-tabs"};
-            Map<String, String> character = boxes(panel);
+            Map<String, String> character = boxes(".cd-panes", ".cd-panes > .swap-under .stats-panel",
+                    ".cd-panes > .swap-under .stats-overall", ".cd-map", ".cd-tabs");
             shot(width + "-character-loading");
-            release("document.querySelectorAll('.cd .stats-panel .stats-skill').length === 18"
-                    + " && document.querySelector('.cd .stats-panel .sk') == null");
-            assertEquals(character, boxes(panel), "the character's stats tab lands where its placeholder stood");
+            // The character's panes fade in over their placeholder, which stays under them.
+            String shown = ".cd-panes > .swap-layer:not([inert])";
+            release("(l => l != null && getComputedStyle(l).opacity === '1'"
+                    + " && l.querySelectorAll('.stats-panel .stats-skill').length === 18"
+                    + " && l.querySelector('.stats-panel .sk') == null)(document.querySelector('" + shown + "'))");
+            assertEquals(List.copyOf(character.values()), List.copyOf(boxes(".cd-panes", shown + " .stats-panel",
+                    shown + " .stats-overall", ".cd-map", ".cd-tabs").values()),
+                    "the character's stats tab lands where its placeholder stood");
             shot(width + "-character-loaded");
 
             held("/", "/api/realms/players");

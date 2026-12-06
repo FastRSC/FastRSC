@@ -305,6 +305,7 @@ public class Main {
     OpenRSC client = reflector.createClient(); // start up our client jar
     mudclient mud = reflector.getMud(client); // grab the mud from the client
     mud.setLoginToken(config::getPassword);
+    String launched = mudclient.takeLaunchLogin();
 
     controller = new Controller(reflector, client, mud); // start up our controller
     debugger = new Debugger(reflector, client, mud, controller);
@@ -366,7 +367,11 @@ public class Main {
     // give everything a nice synchronization break juuuuuuuuuuuuuust in case...
     Thread.sleep(1000);
 
-    if (BottomPanel.autoLoginSelected()) controller.login();
+    // Started by the launcher's Play: logged in once, its auto-login off, so it never logs in again on its own.
+    if (launched != null) {
+      BottomPanel.setAutoLogin(false);
+      controller.login();
+    } else if (BottomPanel.autoLoginSelected()) controller.login();
     // start up our listener threads
     log("Initializing LoginListener...");
     loginListener = new Thread(new LoginListener(controller), "IdleRSC - Login Listener");

@@ -1,14 +1,16 @@
 import * as THREE from "three";
 import {fetchSpriteSheet, type SpriteSheet} from "./api";
 
-// The client flies a projectile over 40 of its frames.
-// https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L203
+// The client flies a projectile over 40 of its 20 ms frames.
+// https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L203
 export const PROJECTILE_FLIGHT_MS = 800;
+/** The client's projectile sprite, world units square (mudclient.java:5116). */
+export const PROJECTILE_UNITS = 32;
 
 /**
  * One projectile in flight, `start` on the frame clock. `fromKey` and `toKey` name the shooter and
  * the target ("npc:12", "pl:34", "bot:name"); the tile fields hold their last known positions,
- * kept when either leaves view.
+ * kept when either leaves view, NaN before either was seen.
  */
 export interface ProjectileFlight {
     key: string;
@@ -26,6 +28,8 @@ export interface ProjectileFlight {
 export class ProjectileLayer {
     private readonly scene: THREE.Scene;
     private readonly sprites = new Map<string, THREE.Sprite>();
+    /** By flight: half its caster's height, kept for when the caster is no longer drawn. */
+    private readonly heights = new Map<string, number>();
     private readonly textures = new Map<number, THREE.Texture>();
     // The sprite sheet's image, which each projectile's texture views a box of.
     private sheet: {index: SpriteSheet; image: THREE.Texture} | null = null;
@@ -74,17 +78,17 @@ export class ProjectileLayer {
     }
 
     /**
-     * Places every flight still in the air at `now`, removing the rest. `resolve` gives an entity's
-     * current tile or null, `toWorld` a tile's ground position, and `halfH` an entity's half height in
-     * world units.
+     * Places every flight still in the air at `now`, removing the rest, and returns how many it drew. `resolve` gives
+     * an entity's current tile or null, `toWorld` a tile's ground position, and `casterHalfH` half the height of the
+     * caster's NPC in world units, null while unknown: a flight keeps the last its caster had.
      */
     frame(
         now: number,
         flights: ProjectileFlight[],
         resolve: (key: string) => {x: number; z: number} | null,
         toWorld: (x: number, z: number) => THREE.Vector3,
-        halfH: (key: string) => number,
-    ) {
+        casterHalfH: (key: string) => number | null,
+    ): number {
         const used = new Set<string>();
         for (const f of flights) {
             const t = (now - f.start) / PROJECTILE_FLIGHT_MS;
@@ -99,11 +103,14 @@ export class ProjectileLayer {
                 f.tx = to.x;
                 f.tz = to.z;
             }
+            const halfH = casterHalfH(f.fromKey) ?? this.heights.get(f.key) ?? null;
+            if (Number.isNaN(f.fx) || Number.isNaN(f.tx) || halfH == null) continue;
+            this.heights.set(f.key, halfH);
             const wp = toWorld(f.fx + (f.tx - f.fx) * t, f.fz + (f.tz - f.fz) * t);
-            // From 110 units above the shooter's ground to the target's middle, as the client draws it.
-            // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L5065
+            // From 110 units above the shooter's ground to half the caster's NPC height above the target's, as the
+            // client draws it. https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L5050-L5116
             const y0 = toWorld(f.fx, f.fz).y + 110;
-            const y1 = toWorld(f.tx, f.tz).y + halfH(f.toKey);
+            const y1 = toWorld(f.tx, f.tz).y + halfH;
             wp.y = y0 + (y1 - y0) * t;
             let s = this.sprites.get(f.key);
             if (!s) {
@@ -117,7 +124,7 @@ export class ProjectileLayer {
                         depthWrite: false,
                     }),
                 );
-                s.scale.set(44, 44, 1);
+                s.scale.set(PROJECTILE_UNITS, PROJECTILE_UNITS, 1);
                 s.renderOrder = 14;
                 s.userData.noPick = true;
                 this.scene.add(s);
@@ -133,7 +140,11 @@ export class ProjectileLayer {
                 this.sprites.delete(k);
             }
         }
+        for (const k of this.heights.keys()) {
+            if (!used.has(k)) this.heights.delete(k);
+        }
         window.__projectiles = {fed: flights.length, live: this.sprites.size};
+        return this.sprites.size;
     }
 
     dispose() {

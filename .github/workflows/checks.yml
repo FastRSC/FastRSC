@@ -1,5 +1,5 @@
-# A lab branch's build and tests on GitHub's runners, strict: every input the tests read is there (README.md,
-# "Building"), so nothing skips. Started and read with tools/checks/gh-check.
+# A lab branch's build and tests on GitHub's runners, strict: every input the tests read is there (BUILDING.md),
+# so nothing skips. Started and read with tools/checks/gh-check.
 #
 # The branch is not public. Its tree is age-encrypted on src/<id> of the private scratch repository (gh-check run,
 # which deletes it once it has fetched the run), cloned with SCRATCH_DEPLOY_KEY; the Gradle arguments are age-encrypted
@@ -186,7 +186,7 @@ jobs:
             ~/.gradle/caches/*/generated-gradle-jars
             ~/.gradle/caches/*/kotlin-dsl
             ~/.npm/_cacache
-          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json') }}
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: checks-deps-
       - name: Build cache (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -194,6 +194,12 @@ jobs:
           path: ~/.gradle/caches/build-cache-1
           key: checks-build-cache-${{ github.sha }}
           restore-keys: checks-build-cache-
+      # As ci.yml's: six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling; IdleRSC's build too.
+      - name: Gradle's retries
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       # Maven Central answers many shards at once with 429 now and then: each waits and tries again.
       - name: JaCoCo
         if: ${{ inputs.coverage }}

@@ -347,6 +347,7 @@ body {
     background: linear-gradient(to top, rgb(13 17 23 / 0.92) 40%, rgb(13 17 23 / 0));
 }
 .hm-realm-name {
+    --hm-name-size: 34px;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -354,7 +355,7 @@ body {
 /* The name's box trimmed to its capitals, so the label beside it centres on them, not on the line's leading. */
 .hm-realm-name .realm-tag {
     color: var(--ov-text);
-    font-size: 34px;
+    font-size: var(--hm-name-size);
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1;
@@ -422,7 +423,13 @@ body {
     color: var(--ov-text-2);
     font-size: var(--ov-fs-meta);
 }
+/* Under the number, not under the dot and the number: the label kept clear of the dot's width and gap. */
+.fig.live small {
+    padding-left: 14px;
+}
+/* Lowered to the middle of the name's letters, whose small ones sit under its capitals' middle. */
 .hm-realm-name .chip {
+    translate: 0 calc(var(--hm-name-size) * 0.075);
     height: 28px;
     border: 1px solid var(--ov-line);
     color: var(--ov-text);
@@ -566,8 +573,10 @@ body {
     text-decoration: underline;
 }
 
-/* The hiscores: the tables at the side, one table of 21 rows, its page links. */
+/* The hiscores: the tables at the side, one table of a page's rows (21 at the fewest), its page links. */
+/* A row's height (`--hs-row`), by which the page counts the rows the table's height fills (Hiscores.tsx). */
 .hs-page {
+    --hs-row: 34px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -707,7 +716,7 @@ body {
     text-transform: uppercase;
 }
 .hs-row {
-    height: 34px;
+    height: var(--hs-row);
     border-bottom: 1px solid var(--ov-line);
 }
 .hs-row.found {
@@ -721,6 +730,9 @@ body {
     font-weight: 600;
     white-space: nowrap;
 }
+.ov a.hs-name:hover {
+    text-decoration: underline;
+}
 .hs-iron {
     padding: 0 5px;
     border: 1px solid var(--ov-line-strong);
@@ -730,7 +742,7 @@ body {
     font-weight: 600;
 }
 .hs-rows {
-    min-height: calc(21 * 34px);
+    min-height: calc(21 * var(--hs-row));
 }
 .hs-empty {
     padding: 16px;
@@ -761,6 +773,29 @@ body {
 .ov .hs-pager .btn.on {
     border-color: var(--ov-accent);
     color: var(--ov-accent-text);
+}
+
+/* A character's hiscores: a row for Overall and each skill's table, its rank, level and experience. */
+.hs-thead.hp-row,
+.hs-row.hp-row {
+    grid-template-columns: minmax(0, 1fr) 96px 64px 132px;
+}
+.hp-table .hs-thead {
+    border-top: 0;
+}
+.hp-table .hs-row:last-child {
+    border-bottom: 0;
+}
+.hp-skill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ov a.hp-skill:hover {
+    text-decoration: underline;
 }
 
 /* A page: a head row with a way back, then its card. */
@@ -831,7 +866,10 @@ body {
     max-width: calc(100% - 2 * var(--ov-edge));
     max-height: calc(100% - 2 * var(--ov-gap));
 }
-/* The character's name gives way before anything else in the bar. */
+/* The character's name gives way before anything else in the bar, the user's name too. */
+.ov .cl-top .hm-user {
+    flex: none;
+}
 .ov .cl-top .character-btn {
     flex: 0 1 auto;
     min-width: 0;
@@ -1054,11 +1092,6 @@ body {
 .lk-code.shake {
     animation: lk-shake 320ms var(--ov-ease-out);
 }
-@media (prefers-reduced-motion: reduce) {
-    .lk-code.shake {
-        animation: none;
-    }
-}
 @media (max-width: 719px) {
     .lk-code {
         gap: 4px;
@@ -1114,12 +1147,23 @@ body {
 .pl-big.off {
     opacity: 0.6;
 }
+/* A system's downloads side by side where it has more than one, in the button's place. */
+.pl-downloads {
+    display: flex;
+    align-self: stretch;
+    gap: 8px;
+}
+.ov .pl-big .pl-downloads .btn {
+    flex: 1;
+    min-width: 0;
+}
 .pl-other {
     display: flex;
     align-self: center;
     gap: 14px;
 }
-.pl-other button {
+.pl-other button,
+.pl-other a {
     padding: 0;
     border: 0;
     background: none;
@@ -1283,11 +1327,6 @@ body {
         opacity: 0;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .ch-backdrop {
-        animation: none;
-    }
-}
 .ch-held {
     flex: none;
 }
@@ -1309,26 +1348,6 @@ body {
 .ov .cf-online.on {
     border-color: var(--ov-live);
     background: color-mix(in srgb, var(--ov-live) 14%, transparent);
-}
-.cf-sort {
-    position: relative;
-    padding: 0;
-    background: var(--ov-surface-solid);
-}
-.cf-sort select {
-    height: 100%;
-    padding: 0 30px 0 10px;
-    border: 0;
-    background: none;
-    color: var(--ov-text);
-    font: inherit;
-    appearance: none;
-}
-.cf-sort .ov-i {
-    position: absolute;
-    right: 8px;
-    color: var(--ov-text-3);
-    pointer-events: none;
 }
 .ch-thead,
 .ch-row {
@@ -1358,6 +1377,7 @@ body {
     scrollbar-width: thin;
 }
 .ch-row {
+    position: relative;
     height: 36px;
     border-bottom: 1px solid var(--ov-line);
 }
@@ -1371,13 +1391,27 @@ body {
     box-shadow: inset 3px 0 0 var(--ov-accent);
     background: color-mix(in srgb, var(--ov-accent) 10%, transparent);
 }
-/* The open link's cells are the row's own, so the row keeps one grid with the Play button in its last column. */
+/*
+ * The open link's cells are the row's own, so the row keeps one grid with the Play button in its last column; the link
+ * reaches over the whole row, under the Play button.
+ */
 .ch-open {
     display: contents;
     color: inherit;
     text-decoration: none;
 }
+.ch-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.ch-open:focus-visible::after {
+    outline: 2px solid var(--ov-accent);
+    outline-offset: -2px;
+}
 .ov .ch-play {
+    position: relative;
+    z-index: 1;
     justify-self: end;
     width: 28px;
     height: 24px;
@@ -1463,6 +1497,17 @@ body {
     border-radius: var(--ov-r-panel);
     background: #0d1420;
 }
+.cd-map > .swap,
+.cd-map > .swap > * {
+    position: absolute;
+    inset: 0;
+}
+.cd-map > .swap > .swap-layer {
+    background: #0d1420;
+}
+.cd-panes > .swap-layer {
+    background: var(--ov-raised);
+}
 .cd-open {
     position: absolute;
     right: 8px;
@@ -1510,6 +1555,11 @@ body {
 }
 .cd-equipment {
     align-items: center;
+}
+/* The paper doll's slots are the inventory's (a fifth of the pane's width), worn or empty, the figure centred. */
+.ov .cd-equipment .insp-equipment {
+    align-self: stretch;
+    justify-content: center;
 }
 .cd-equipment .cd-pane-title {
     align-self: stretch;
@@ -1660,6 +1710,12 @@ body {
         align-self: center;
         min-width: 150px;
     }
+    .pl-big > .pl-downloads {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        min-width: 220px;
+    }
     .pl-big > .pl-other {
         grid-column: 2;
         justify-self: center;
@@ -1722,8 +1778,8 @@ body {
     .hm-realm-text {
         padding: 16px;
     }
-    .hm-realm-name .realm-tag {
-        font-size: 26px;
+    .hm-realm-name {
+        --hm-name-size: 26px;
     }
     .hm-realm p {
         font-size: var(--ov-fs-body);
@@ -1791,6 +1847,10 @@ body {
         gap: 8px;
         padding: 0 12px;
     }
+    .hs-thead.hp-row,
+    .hs-row.hp-row {
+        grid-template-columns: minmax(0, 1fr) 56px 36px 92px;
+    }
     .pl-split {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1846,6 +1906,7 @@ body {
     }
     .cf-online,
     .cf-sort {
+        display: flex;
         flex: 1;
     }
     .ch-thead {

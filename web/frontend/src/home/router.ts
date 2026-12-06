@@ -15,6 +15,7 @@ export type Route =
     | {page: "account"}
     | {page: "login"}
     | {page: "hiscores"; realm: string | null}
+    | {page: "player"; realm: string; name: string}
     | {page: "news"}
     | {page: "welcome"}
     | {page: "link"}
@@ -22,12 +23,13 @@ export type Route =
     | {page: "staff"; staff: StaffRoute};
 
 /**
- * A staff page: a player by an account's name or its user's handle, a realm's characters (`/staff` too, whose address
+ * A staff page: a player by an account's name or its user's handle, a character by its realm and name, a realm's characters (`/staff` too, whose address
  * the page moves to `/staff/characters`), the logins, the staff rows, the IP bans and mutes.
  */
 export type StaffRoute =
     | {view: "player"; account: string}
     | {view: "user"; user: string}
+    | {view: "character"; realm: string; name: string}
     | {view: "characters"}
     | {view: "logins"}
     | {view: "audit"}
@@ -38,6 +40,8 @@ function parseStaff(rest: string): StaffRoute | null {
     if (rest === "/logins" || rest === "/logins/") return {view: "logins"};
     if (rest === "/audit" || rest === "/audit/") return {view: "audit"};
     if (rest === "/ips" || rest === "/ips/") return {view: "ips"};
+    const c = /^\/c\/([^/]+)\/([^/]+)\/?$/.exec(rest);
+    if (c) return {view: "character", realm: decodeURIComponent(c[1]), name: decodeURIComponent(c[2])};
     const m = /^\/(p|u)\/([^/]+)\/?$/.exec(rest);
     if (!m) return null;
     if (m[1] === "p") return {view: "player", account: decodeURIComponent(m[2])};
@@ -54,6 +58,8 @@ export function parse(path: string): Route {
     if (path === "/link") return {page: "link"};
     const named = /^\/characters\/([^/]+)\/([^/]+)\/?$/.exec(path);
     if (named) return {page: "characters", realm: decodeURIComponent(named[1]), name: decodeURIComponent(named[2])};
+    const player = /^\/hiscores\/([^/]+)\/([^/]+)\/?$/.exec(path);
+    if (player) return {page: "player", realm: decodeURIComponent(player[1]), name: decodeURIComponent(player[2])};
     const m = /^\/(worlds|play|characters|account|login|hiscores|news|welcome)(?:\/([^/]+))?\/?$/.exec(path);
     if (!m) return {page: "home"};
     const [, page, arg] = m;

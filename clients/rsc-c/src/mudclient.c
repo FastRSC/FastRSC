@@ -3106,7 +3106,13 @@ void mudclient_lost_connection(mudclient *mud) {
     mud->system_update = 0;
 #endif
 
-    if (mud->logout_timeout != 0) {
+#ifdef WITH_LAUNCHER
+    int launched = worldlist_launched();
+#else
+    int launched = 0;
+#endif
+
+    if (mud->logout_timeout != 0 || launched) {
         mudclient_reset_login_screen(mud);
     } else {
         mud->auto_login_attempts = 10;
@@ -3600,6 +3606,13 @@ void mudclient_handle_inputs(mudclient *mud) {
 
     if (mud->logged_in == 0) {
         mud->mouse_action_timeout = 0;
+
+#ifdef WITH_LAUNCHER
+        if (worldlist_launch_login(mud)) {
+            return;
+        }
+#endif
+
         mudclient_handle_login_screen_input(mud);
     } else if (mud->logged_in == 1) {
         mud->mouse_action_timeout++;

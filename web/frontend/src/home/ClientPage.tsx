@@ -18,7 +18,9 @@ import {WorldPanel} from "./WorldPanel";
  * pick, else the one playAs picks in the world's realm; a user with none there, by the latest answer asked for, is sent
  * to the realm's page (`/worlds/<realm>`), where a character is made. The frame
  * is not drawn until the user is known, so its first load already names the character. The site's links load their
- * pages afresh, so leaving the page while a character plays asks first (the frame's `beforeunload`).
+ * pages afresh, so leaving the page while a character plays asks first (the frame's `beforeunload`). The page's title is
+ * the world's, `World <n>`, and while the client has a character logged in (its `rscPlaying` message) `<name> - World
+ * <n>`, the name as the game shows it.
  */
 export function ClientPage({
     realms,
@@ -92,14 +94,26 @@ export function ClientPage({
         document.addEventListener("fullscreenchange", changed);
         return () => document.removeEventListener("fullscreenchange", changed);
     }, []);
+    // Who the frame's client has logged in, by the frame's key: its name as the game shows it, "" for none.
+    const [inGame, setInGame] = useState<{key: string; name: string} | null>(null);
+    useEffect(() => {
+        const heard = (e: MessageEvent) => {
+            const name: unknown = (e.data as {rscPlaying?: unknown} | null)?.rscPlaying;
+            if (e.origin !== location.origin || e.source !== frameRef.current?.contentWindow) return;
+            if (typeof name === "string") setInGame({key: frameKey, name});
+        };
+        window.addEventListener("message", heard);
+        return () => window.removeEventListener("message", heard);
+    }, [frameKey]);
+    const playingName = inGame?.key === frameKey ? inGame.name : "";
     useEffect(() => {
         if (world == null) return;
         const was = document.title;
-        document.title = `World ${world}`;
+        document.title = playingName !== "" ? `${playingName} - World ${world}` : `World ${world}`;
         return () => {
             document.title = was;
         };
-    }, [world]);
+    }, [world, playingName]);
     const pick = (n: number) => {
         setOpen(null);
         navigate(hrefOf(n), true);

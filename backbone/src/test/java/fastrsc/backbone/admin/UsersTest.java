@@ -507,12 +507,12 @@ class UsersTest {
         accounts.setGroup("Boss", "Admin", false);
         StaffActor admin = accounts.staffActor(SignIns.of(accounts, "Boss", "10.0.0.2", "", Accounts.MapPolicy.of(true)).token(),
                 "10.0.0.2", Accounts.MapPolicy.of(true));
-        StaffReads.StaffRow deleted = accounts.staffReads().actions(admin, null, null, "user_deleted", null, null, null, 10).rows()
+        StaffReads.StaffRow deleted = accounts.staffReads().actions(admin, null, null, "user_deleted", null, null, null, null, null, 10).rows()
                 .getFirst();
         assertEquals(StaffReads.DELETED, deleted.user());
         assertEquals("operator", deleted.issuer());
         assertEquals(handle, deleted.detail().get("handle"));
-        assertEquals(StaffReads.DELETED, accounts.staffReads().actions(admin, null, null, "user_made", null, null, null, 50).rows()
+        assertEquals(StaffReads.DELETED, accounts.staffReads().actions(admin, null, null, "user_made", null, null, null, null, null, 50).rows()
                 .stream().filter(r -> Long.valueOf(old.user()).equals(r.userId())).findFirst().orElseThrow().user());
     }
 

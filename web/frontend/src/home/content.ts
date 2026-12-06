@@ -34,6 +34,8 @@ export const PLAY = {
         line: "Sets up the game and bot clients for you.",
         button: (os: string) => `Download for ${os}`,
         other: "Other systems",
+        /** After the systems, a link to the README's headless section: the launcher with no window, on any system. */
+        headless: {name: "Headless", href: "https://github.com/FastRSC/FastRSC#headless"},
     },
 };
 

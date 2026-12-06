@@ -2,8 +2,10 @@ package fastrsc.launcher;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +18,41 @@ import java.util.Map;
  * The website's routes the launcher calls (docs/launcher.md §4.5): its sign-in (a device code and its polls), the user's characters and the
  * worlds' addresses, its sign-out, the public facts it shows, and the release's files. The session's token goes in the
  * {@code Authorization} header, never a URL; nothing here logs a token.
+ *
+ * <p>A call rides out a restart of the website: one answered 502, 503 or 504, or whose connection failed, is sent again
+ * after 0.5 s, doubling to 4 s, for up to {@link #PATIENCE_MS} in all, and only then fails. A call that is not safe to
+ * repeat (a device code issued, a device code's poll, which spends it once approved) is sent again only when its
+ * connection was never made, so the website never saw it.
  */
 final class SiteApi {
+
+    static final long FIRST_PAUSE_MS = 500;
+    static final long LONGEST_PAUSE_MS = 4000;
+    static final long PATIENCE_MS = 30_000;
+
+    /** How a request goes out: the HTTP client's, or a test's. */
+    interface Transport {
+        HttpResponse<InputStream> send(HttpRequest request) throws IOException, InterruptedException;
+    }
+
+    /** The time the retries wait on: the system's, or a test's. */
+    interface Clock {
+        Clock SYSTEM = new Clock() {
+            @Override
+            public long millis() {
+                return System.nanoTime() / 1_000_000;
+            }
+
+            @Override
+            public void sleep(long millis) throws InterruptedException {
+                Thread.sleep(millis);
+            }
+        };
+
+        long millis();
+
+        void sleep(long millis) throws InterruptedException;
+    }
 
     /** A route's refusal: its status, and the website's error code and message. */
     static final class Failed extends IOException {
@@ -67,11 +102,20 @@ final class SiteApi {
     /** The folder the release's manifest is read from (docs/launcher.md §6.1). */
     final URI release;
     private final HttpClient http;
+    private final Transport transport;
+    private final Clock clock;
 
     SiteApi(URI site, URI release) {
+        this(site, release, null, Clock.SYSTEM);
+    }
+
+    /** {@code transport} null for the HTTP client's own. */
+    SiteApi(URI site, URI release, Transport transport, Clock clock) {
         this.site = site;
         this.release = release;
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+        this.transport = transport != null ? transport : r -> http.send(r, HttpResponse.BodyHandlers.ofInputStream());
+        this.clock = clock;
     }
 
     URI at(String path) {
@@ -84,7 +128,7 @@ final class SiteApi {
 
     /** A device code for this launcher's sign-in, its machine called {@code label}. */
     Device device(String label) throws IOException {
-        Map<String, Object> o = post("/api/launcher/device", null, Map.of("label", label, "kind", "launcher"));
+        Map<String, Object> o = post("/api/launcher/device", null, Map.of("label", label, "kind", "launcher"), false);
         return new Device(Json.string(o, "deviceCode"), Json.string(o, "userCode"), Json.number(o, "interval"),
                 Json.number(o, "expiresIn"));
     }
@@ -94,7 +138,7 @@ final class SiteApi {
      * Failed} whose code is {@code authorization_pending}, {@code slow_down} or {@code expired_token}.
      */
     MachineStore.Machine poll(String deviceCode) throws IOException {
-        Map<String, Object> o = post("/api/launcher/token", null, Map.of("deviceCode", deviceCode));
+        Map<String, Object> o = post("/api/launcher/token", null, Map.of("deviceCode", deviceCode), false);
         Map<String, Object> m = Json.map(o, "session");
         return new MachineStore.Machine(site.toString(), Json.string(o, "token"), Json.string(m, "label"));
     }
@@ -117,11 +161,11 @@ final class SiteApi {
     }
 
     void signOut(String token) throws IOException {
-        post("/api/launcher/signout", token, Map.of());
+        post("/api/launcher/signout", token, Map.of(), true);
     }
 
     List<World> worlds() throws IOException {
-        Object v = Json.parse(text(send(HttpRequest.newBuilder(at("/api/worlds")).GET(), null)));
+        Object v = Json.parse(text(send(HttpRequest.newBuilder(at("/api/worlds")).GET(), null, true)));
         List<World> out = new java.util.ArrayList<>();
         if (v instanceof List<?> l) {
             for (Object o : l) {
@@ -149,7 +193,7 @@ final class SiteApi {
 
     /** A file beside the manifest (the manifest, its signature) by its name, its bytes; at most {@code max}. */
     byte[] download(String path, long max) throws IOException {
-        HttpResponse<InputStream> r = send(HttpRequest.newBuilder(release.resolve(path)).GET(), null);
+        HttpResponse<InputStream> r = send(HttpRequest.newBuilder(release.resolve(path)).GET(), null, true);
         try (InputStream in = r.body()) {
             byte[] b = in.readNBytes((int) Math.min(Integer.MAX_VALUE - 8, max + 1));
             if (b.length > max) {
@@ -217,43 +261,76 @@ final class SiteApi {
     }
 
     private Map<String, Object> get(String path, String token) throws IOException {
-        return Json.object(text(send(HttpRequest.newBuilder(at(path)).GET(), token)));
+        return Json.object(text(send(HttpRequest.newBuilder(at(path)).GET(), token, true)));
     }
 
-    private Map<String, Object> post(String path, String token, Map<String, Object> body) throws IOException {
+    private Map<String, Object> post(String path, String token, Map<String, Object> body, boolean repeatable)
+            throws IOException {
         return Json.object(text(send(HttpRequest.newBuilder(at(path)).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(Json.write(body))), token)));
+                .POST(HttpRequest.BodyPublishers.ofString(Json.write(body))), token, repeatable)));
     }
 
-    private HttpResponse<InputStream> send(HttpRequest.Builder b, String token) throws IOException {
+    /**
+     * The request's 2xx answer, sent again as the class says through a restart; else its last failure. {@code repeatable}
+     * says whether the website may see it twice.
+     */
+    private HttpResponse<InputStream> send(HttpRequest.Builder b, String token, boolean repeatable) throws IOException {
         b.timeout(Duration.ofSeconds(30)).header("Accept", "application/json");
         if (token != null) {
             b.header("Authorization", "Bearer " + token);
         }
-        HttpResponse<InputStream> r;
-        try {
-            r = http.send(b.build(), HttpResponse.BodyHandlers.ofInputStream());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("interrupted", e);
-        }
-        if (r.statusCode() / 100 != 2) {
-            String body;
-            try (InputStream in = r.body()) {
-                body = new String(in.readNBytes(64 * 1024), StandardCharsets.UTF_8);
-            }
-            String code = "http_" + r.statusCode();
-            String message = "HTTP " + r.statusCode();
+        HttpRequest request = b.build();
+        long start = clock.millis();
+        long pause = FIRST_PAUSE_MS;
+        while (true) {
+            IOException failure;
+            boolean again;
             try {
-                Map<String, Object> e = Json.object(body);
-                code = Json.stringOr(e, "error", code);
-                message = Json.stringOr(e, "message", message);
-            } catch (IllegalArgumentException e) {
-                // not the website's JSON error: the status says it
+                HttpResponse<InputStream> r = transport.send(request);
+                if (r.statusCode() / 100 == 2) {
+                    return r;
+                }
+                failure = failed(r);
+                again = repeatable && (r.statusCode() == 502 || r.statusCode() == 503 || r.statusCode() == 504);
+            } catch (ConnectException | HttpConnectTimeoutException e) {
+                failure = e;
+                again = true;
+            } catch (IOException e) {
+                failure = e;
+                again = repeatable;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
             }
-            throw new Failed(r.statusCode(), code, message);
+            if (!again || clock.millis() - start + pause > PATIENCE_MS) {
+                throw failure;
+            }
+            try {
+                clock.sleep(pause);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted", e);
+            }
+            pause = Math.min(pause * 2, LONGEST_PAUSE_MS);
         }
-        return r;
+    }
+
+    /** A refusal's status and the website's error code and message, or the status alone. */
+    private static Failed failed(HttpResponse<InputStream> r) throws IOException {
+        String body;
+        try (InputStream in = r.body()) {
+            body = new String(in.readNBytes(64 * 1024), StandardCharsets.UTF_8);
+        }
+        String code = "http_" + r.statusCode();
+        String message = "HTTP " + r.statusCode();
+        try {
+            Map<String, Object> e = Json.object(body);
+            code = Json.stringOr(e, "error", code);
+            message = Json.stringOr(e, "message", message);
+        } catch (IllegalArgumentException e) {
+            // not the website's JSON error: the status says it
+        }
+        return new Failed(r.statusCode(), code, message);
     }
 
     private static String text(HttpResponse<InputStream> r) throws IOException {

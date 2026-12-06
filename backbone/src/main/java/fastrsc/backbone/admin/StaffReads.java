@@ -135,6 +135,38 @@ public final class StaffReads {
             long savedAtMs, long lastLoginWs, String lastIp) {}
 
     /**
+     * Who a character is: its account, realm, user (handle, label, rank), iron man row (null where none is kept), when
+     * made, last logged in and last logged out (epoch ms, 0 never), the world it is online on or null and the last it
+     * was on, its levels, and its creation and last addresses for those who see addresses (null otherwise).
+     */
+    public record CharacterIdentity(String account, String realm, String user, String label, int rank, String groupName, Integer ironMode,
+            Integer ironRestriction, Integer ironHcDeath, long createdMs, long lastLoginMs, long lastLogoutMs, Online online, Integer lastWorld,
+            int combatLevel, int totalLevel, String creationIp, String lastIp) {}
+
+    /** A cache key, its value's type ({@code int}, {@code string}, {@code boolean}, {@code long}) and its value as stored. */
+    public record CacheEntry(String key, String type, String value) {}
+
+    /** A bank preset: its inventory and its equipment. */
+    public record Preset(int preset, List<Slot> inventory, List<Equipped> equipment) {}
+
+    /** The four privacy settings as the client sends them (0 off). */
+    public record Privacy(int blockChat, int blockPrivate, int blockTrade, int blockDuel) {}
+
+    /** What a character's last save stored, at {@code savedAtMs} (0 never saved). */
+    public record CharacterState(int x, int y, int fatigue, int questPoints, int combatStyle, List<Slot> inventory, List<Equipped> equipment,
+            List<Slot> bank, List<Preset> presets, List<Skill> skills, List<Quest> quests, List<Kills> kills, int pkKills, int pkDeaths,
+            int npcKills, List<CacheEntry> cache, Privacy privacy, long savedAtMs) {}
+
+    /** A character's page: who it is, and what it holds for those who read characters (null otherwise). */
+    public record CharacterPage(CharacterIdentity identity, CharacterState state) {}
+
+    /**
+     * An item passed between two characters ({@code handovers}): when, on which world, whether this character gave it
+     * or took it, the other character by its account's name, the item, and why ({@code trade}, {@code take} and so on).
+     */
+    public record Handover(long atMs, int world, boolean gave, String other, int item, boolean noted, long amount, String cause) {}
+
+    /**
      * A staff row, the account it is about by its name now, its detail as the reader may see it, a user's id in it given
      * as the user's handle and a character's left out ({@link #named}), and the handles of the user it is about and of its
      * issuer's user.
@@ -147,12 +179,13 @@ public final class StaffReads {
 
     /**
      * A character of a realm's list: its account, its user by handle and label and the user's rank, its combat level,
-     * when it was made and last logged in (epoch ms; 0 never), the world it is online on, or null, its last address
+     * when it was made and last logged in (epoch ms; 0 never), the world it is online on, or null, the world of its last
+     * session (null for none), its last address
      * for those who see addresses (null otherwise), and the former name the filter matched where its name did not (null
      * otherwise).
      */
     public record ListedCharacter(String account, String user, String label, int rank, String groupName, int combatLevel, long createdMs,
-            long lastLoginMs, Online online, String lastIp, String formerName) {}
+            long lastLoginMs, Online online, Integer lastWorld, String lastIp, String formerName) {}
 
     /** A provider login of the logins' list: its provider and names, its user by handle and label, when linked and last used. */
     public record ListedLogin(String provider, String username, String displayName, String user, String label, long linkedMs,
@@ -278,25 +311,40 @@ public final class StaffReads {
      * The staff rows about the user or any of its accounts, newest first: its sanctions, account changes and staff
      * commands; staff lookups ({@link #ACTION}, {@code user_lookup}) left out.
      */
-    public Page<StaffRow> activity(StaffActor a, String handle, String cursor, int limit) {
+    public Page<StaffRow> activity(StaffActor a, String handle, String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        return read(a, "player_activity", Capability.HISTORY, args("by_handle", handle, "cursor", cursor, "limit", n), (c, v, audit) -> {
+        Map<String, Object> args = args("by_handle", handle, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
+        return read(a, "player_activity", Capability.HISTORY, args, (c, v, audit) -> {
+            Order.Sorted order = STAFF_ROWS.pick(sort, desc);
             long user = userByHandle(c, handle);
             audit.user(user);
-            Page<StaffRow> page = staffRows(c, v, "(s.user_id = ? OR s.account_id IN (SELECT id FROM accounts WHERE user_id = ?))"
-                    + " AND s.action NOT IN ('" + ACTION + "', 'user_lookup')", List.of(user, user), cursor, n);
+            // The accounts bound as values, so each side of the OR is an index's and the planner sees how few rows match.
+            List<Long> owned = new ArrayList<>();
+            try (PreparedStatement p = c.prepareStatement("SELECT id FROM accounts WHERE user_id = ?")) {
+                p.setLong(1, user);
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        owned.add(rs.getLong(1));
+                    }
+                }
+            }
+            Page<StaffRow> page = staffRows(c, v, "(s.user_id = ? OR s.account_id = ANY (?)) AND s.action NOT IN ('" + ACTION + "', 'user_lookup')",
+                    List.of(user, c.createArrayOf("bigint", owned.toArray())), order, cursor, n);
             audit.rows(page.rows().size());
             return page;
         });
     }
 
-    /** The user's game sessions, every account's, newest first: the player page's tab. */
-    public LoginHistoryReads.Page userSessions(StaffActor a, String handle, String before, int limit) {
-        return call(a, "player_sessions", args("by_handle", handle, "before", before, "limit", limit), (v, audit) -> {
+    /**
+     * The user's game sessions, every account's, newest first until another order is asked for ({@link
+     * LoginHistoryReads#USER_SESSIONS}; by address for those who see addresses alone): the player page's tab.
+     */
+    public LoginHistoryReads.Page userSessions(StaffActor a, String handle, String sort, Boolean desc, String cursor, int limit) {
+        return call(a, "player_sessions", args("by_handle", handle, "sort", sort, "desc", desc, "before", cursor, "limit", limit), (v, audit) -> {
+            Order.Sorted order = LoginHistoryReads.USER_SESSIONS.pick(sort, desc, c -> v.ips() || !c.equals("ip"));
             long user = db.snapshot(c -> userByHandle(c, handle));
             audit.user(user);
-            return page(audit, v, accounts.loginHistory().sessions(new LoginHistoryReads.Filter(null, null, null, null, null, null, user),
-                    before, limit, v.ips()));
+            return page(audit, v, accounts.loginHistory().userSessions(user, order, cursor, limit, v.ips()));
         }, Capability.SESSIONS);
     }
 
@@ -399,13 +447,335 @@ public final class StaffReads {
         });
     }
 
-    /** The account's staff rows but staff reads, newest first: its sanctions and account changes. */
-    public Page<StaffRow> history(StaffActor a, String name, String cursor, int limit) {
+    /**
+     * A character's page, by its account's name and its realm: who it is ({@link CharacterIdentity}, for those who hold
+     * {@link Capability#ACCOUNT}), and for those who hold {@link Capability#CHARACTER} what its last save stored
+     * ({@link CharacterState}), else null.
+     */
+    public CharacterPage characterPage(StaffActor a, String name, String realm) {
+        return read(a, "character_page", Capability.ACCOUNT, args("name", name, "realm", realm), (c, v, audit) -> {
+            CharacterIdentity who;
+            long character;
+            try (PreparedStatement p = c.prepareStatement("SELECT a.id, a.username, r.name, ch.id, u.id, u.handle, u.label, u.rank,"
+                    + " ch.iron_mode, ch.iron_restriction, ch.iron_hc_death, a.created_ws, a.creation_ip, ch.last_login_ws, ch.last_ip,"
+                    + " w.number, w.name, l.logout_ms, l.world, ch.skill_max"
+                    + " FROM accounts a JOIN characters ch ON ch.account_id = a.id JOIN realms r ON r.id = ch.realm"
+                    + " LEFT JOIN users u ON u.id = a.user_id"
+                    + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
+                    + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
+                    + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
+                    + " LEFT JOIN LATERAL (SELECT h.logout_ms, h.world FROM game_session_log h WHERE h.character_id = ch.id"
+                    + " ORDER BY h.login_ms DESC LIMIT 1) l ON true"
+                    + " WHERE lower(a.username) = lower(?) AND r.name = ?")) {
+                p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
+                p.setString(2, arg("name", name));
+                p.setString(3, arg("realm", realm));
+                try (ResultSet rs = p.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no character of " + name + " in " + realm);
+                    }
+                    audit.account(rs.getLong(1));
+                    if (rs.getObject(5) != null) {
+                        audit.user(rs.getLong(5));
+                    }
+                    character = rs.getLong(4);
+                    int world = rs.getInt(16);
+                    Online online = rs.wasNull() ? null : new Online(world, rs.getString(17));
+                    Long logout = (Long) rs.getObject(18);
+                    int last = rs.getInt(19);
+                    Integer lastWorld = online != null ? Integer.valueOf(online.world()) : rs.wasNull() ? null : Integer.valueOf(last);
+                    int[] max = Users.ints(rs.getArray(20));
+                    int total = 0;
+                    for (int m : max) {
+                        total += m;
+                    }
+                    int rank = rs.getObject(8) == null ? StaffRules.USER : rs.getInt(8);
+                    who = new CharacterIdentity(rs.getString(2), rs.getString(3), rs.getString(6), rs.getString(7), rank, group(rank),
+                            (Integer) rs.getObject(9), (Integer) rs.getObject(10), (Integer) rs.getObject(11), rs.getLong(12) * 1000,
+                            rs.getLong(14) * 1000, logout == null ? 0 : logout, online, lastWorld,
+                            accounts.users().combatLevel(rs.getString(3), max), total, v.ip(rs.getString(13)), v.ip(rs.getString(15)));
+                }
+            }
+            CharacterState state = v.allows(Capability.CHARACTER) ? state(c, character) : null;
+            audit.rows(1);
+            return new CharacterPage(who, state);
+        });
+    }
+
+    /** What the character's last save stored. */
+    private static CharacterState state(Connection c, long character) throws SQLException {
+        Map<Integer, String> keyNames = new HashMap<>();
+        CharacterState out;
+        try (PreparedStatement p = c.prepareStatement("SELECT ch.x, ch.y, ch.fatigue, ch.quest_points, ch.combat_style, ch.inv_item,"
+                + " ch.inv_amount, ch.inv_noted, ch.inv_worn, ch.eq_slot, ch.eq_item, ch.eq_amount, ch.eq_noted, ch.skill_cur, ch.skill_max,"
+                + " ch.skill_xp, ch.quest_id, ch.quest_stage, ch.kill_npc, ch.kill_count, ch.pk_kills, ch.pk_deaths, ch.npc_kills,"
+                + " ch.cache_key, ch.cache_type, ch.cache_value, coalesce((extract(epoch FROM ch.saved_at) * 1000)::bigint, 0),"
+                + " ch.block_chat, ch.block_private, ch.block_trade, ch.block_duel, b.item, b.amount, b.noted"
+                + " FROM characters ch LEFT JOIN character_banks b ON b.character_id = ch.id WHERE ch.id = ?")) {
+            p.setLong(1, character);
+            try (ResultSet rs = p.executeQuery()) {
+                rs.next();
+                Integer[] invItem = ints(rs, 6);
+                Integer[] invAmount = ints(rs, 7);
+                Boolean[] invNoted = bools(rs, 8);
+                Boolean[] invWorn = bools(rs, 9);
+                List<Slot> inventory = new ArrayList<>();
+                for (int i = 0; i < invItem.length; i++) {
+                    inventory.add(new Slot(invItem[i], invAmount[i], invNoted[i], invWorn[i]));
+                }
+                Integer[] eqSlot = ints(rs, 10);
+                Integer[] eqItem = ints(rs, 11);
+                Integer[] eqAmount = ints(rs, 12);
+                Boolean[] eqNoted = bools(rs, 13);
+                List<Equipped> equipment = new ArrayList<>();
+                for (int i = 0; i < eqSlot.length; i++) {
+                    equipment.add(new Equipped(eqSlot[i], eqItem[i], eqAmount[i], eqNoted[i]));
+                }
+                Integer[] cur = ints(rs, 14);
+                Integer[] max = ints(rs, 15);
+                Number[] xp = (Number[]) rs.getArray(16).getArray();
+                List<Skill> skills = new ArrayList<>();
+                for (int i = 0; i < cur.length; i++) {
+                    skills.add(new Skill(cur[i], max[i], xp[i].longValue()));
+                }
+                Integer[] qid = ints(rs, 17);
+                Integer[] qstage = ints(rs, 18);
+                List<Quest> quests = new ArrayList<>();
+                for (int i = 0; i < qid.length; i++) {
+                    quests.add(new Quest(qid[i], qstage[i]));
+                }
+                Integer[] npc = ints(rs, 19);
+                Integer[] count = ints(rs, 20);
+                List<Kills> kills = new ArrayList<>();
+                for (int i = 0; i < npc.length; i++) {
+                    kills.add(new Kills(npc[i], count[i]));
+                }
+                Number[] keys = rs.getArray(24) == null ? new Number[0] : (Number[]) rs.getArray(24).getArray();
+                Number[] types = rs.getArray(25) == null ? new Number[0] : (Number[]) rs.getArray(25).getArray();
+                String[] values = rs.getArray(26) == null ? new String[0] : (String[]) rs.getArray(26).getArray();
+                List<CacheEntry> cache = new ArrayList<>();
+                for (int i = 0; i < keys.length; i++) {
+                    keyNames.put(keys[i].intValue(), null);
+                    cache.add(new CacheEntry(String.valueOf(keys[i].intValue()), CACHE_TYPES[Math.clamp(types[i].intValue(), 0, 3)], values[i]));
+                }
+                Integer[] bankItem = ints(rs, 32);
+                Integer[] bankAmount = ints(rs, 33);
+                Boolean[] bankNoted = bools(rs, 34);
+                List<Slot> bank = new ArrayList<>();
+                for (int i = 0; i < bankItem.length; i++) {
+                    bank.add(new Slot(bankItem[i], bankAmount[i], bankNoted[i], null));
+                }
+                out = new CharacterState(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), inventory, equipment, bank,
+                        List.of(), skills, quests, kills, rs.getInt(21), rs.getInt(22), rs.getInt(23), cache,
+                        new Privacy(rs.getInt(28), rs.getInt(29), rs.getInt(30), rs.getInt(31)), rs.getLong(27));
+            }
+        }
+        if (!keyNames.isEmpty()) {
+            try (PreparedStatement p = c.prepareStatement("SELECT id, name FROM cache_keys WHERE id = ANY (?)")) {
+                p.setArray(1, c.createArrayOf("smallint", keyNames.keySet().toArray()));
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        keyNames.put(rs.getInt(1), rs.getString(2));
+                    }
+                }
+            }
+        }
+        List<CacheEntry> cache = new ArrayList<>();
+        for (CacheEntry e : out.cache()) {
+            String key = keyNames.get(Integer.parseInt(e.key()));
+            cache.add(new CacheEntry(key == null ? "#" + e.key() : key, e.type(), e.value()));
+        }
+        cache.sort(java.util.Comparator.comparing(CacheEntry::key));
+        List<Preset> presets = new ArrayList<>();
+        try (PreparedStatement p = c.prepareStatement("SELECT preset, inv_item, inv_amount, inv_noted, eq_slot, eq_item, eq_amount, eq_noted"
+                + " FROM character_presets WHERE character_id = ? ORDER BY preset")) {
+            p.setLong(1, character);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    Integer[] item = ints(rs, 2);
+                    Integer[] amount = ints(rs, 3);
+                    Boolean[] noted = bools(rs, 4);
+                    List<Slot> inv = new ArrayList<>();
+                    for (int i = 0; i < item.length; i++) {
+                        inv.add(new Slot(item[i], amount[i], noted[i], null));
+                    }
+                    Integer[] slot = ints(rs, 5);
+                    Integer[] eqItem = ints(rs, 6);
+                    Integer[] eqAmount = ints(rs, 7);
+                    Boolean[] eqNoted = bools(rs, 8);
+                    List<Equipped> eq = new ArrayList<>();
+                    for (int i = 0; i < slot.length; i++) {
+                        eq.add(new Equipped(slot[i], eqItem[i], eqAmount[i], eqNoted[i]));
+                    }
+                    presets.add(new Preset(rs.getInt(1), inv, eq));
+                }
+            }
+        }
+        return new CharacterState(out.x(), out.y(), out.fatigue(), out.questPoints(), out.combatStyle(), out.inventory(), out.equipment(),
+                out.bank(), presets, out.skills(), out.quests(), out.kills(), out.pkKills(), out.pkDeaths(), out.npcKills(), cache,
+                out.privacy(), out.savedAtMs());
+    }
+
+    /** A cache value's type by its stored number ({@code characters.cache_type}). */
+    private static final String[] CACHE_TYPES = {"int", "string", "boolean", "long"};
+
+    /**
+     * The handovers' orders, over each side's rows ({@code x}): when (its first), which way, the other character's account,
+     * the item (by id), the amount, the cause and the world; then the row's time and its pairing, item and giver.
+     */
+    public static final Order.Columns HANDOVERS = Order.Columns.of("when",
+            List.of(Order.key("x.at", Order.Type.TIME), Order.key("x.pairing", Order.Type.LONG), Order.key("x.item_id", Order.Type.LONG),
+                    Order.key("x.giver", Order.Type.LONG)),
+            Order.column("when", true, Order.key("x.at", Order.Type.TIME)),
+            Order.column("gave", true, Order.key("x.gave", Order.Type.BOOL)),
+            Order.column("with", false, Order.orEmpty("lower(x.other)", Order.Type.TEXT)),
+            Order.column("item", false, Order.key("x.item_id", Order.Type.LONG)),
+            Order.column("amount", true, Order.key("x.amount", Order.Type.LONG)),
+            Order.column("cause", false, Order.key("x.cause", Order.Type.TEXT)),
+            Order.column("world", false, Order.key("x.world", Order.Type.LONG)));
+
+    /**
+     * The items the character handed to or took from another character ({@code handovers}), newest first until another
+     * order is asked for: what, how many, which way, the other character by its account's name, why, where and when.
+     */
+    public Page<Handover> handovers(StaffActor a, String name, String realm, String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        return read(a, "history", Capability.HISTORY, args("name", name, "cursor", cursor, "limit", n), (c, v, audit) -> {
+        Map<String, Object> args = args("name", name, "realm", realm, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
+        return read(a, "handovers", Capability.LOGS_PLAY, args, (c, v, audit) -> {
+            Order.Sorted order = HANDOVERS.pick(sort, desc);
+            long[] ids = characterOf(c, name, realm);
+            audit.account(ids[0]);
+            long character = ids[1];
+            Object[] after = cursor == null ? null : order.open(cursor);
+            String bound = (after == null ? "" : " WHERE " + order.after()) + order.orderBy() + " LIMIT ?";
+            // Each side its own page in the order, the other character's name with it, so that its index serves it; the
+            // two then merged into the page.
+            String side = "SELECT * FROM (SELECT h.at, h.world, h.pairing, h.giver, h.taker, h.item_id, h.noted, h.amount, h.cause,"
+                    + " %s AS gave, oa.username AS other FROM handovers h LEFT JOIN characters oc ON oc.id = h.%s"
+                    + " LEFT JOIN accounts oa ON oa.id = oc.account_id WHERE h.%s = ?) x" + bound;
+            List<Handover> out = new ArrayList<>();
+            String next = null;
+            try (PreparedStatement p = c.prepareStatement("SELECT x.at, x.world, x.item_id, x.noted, x.amount, x.cause, x.gave, x.other"
+                    + order.select() + " FROM ((" + side.formatted("true", "taker", "giver") + ") UNION ALL ("
+                    + side.formatted("false", "giver", "taker") + ")) x" + bound)) {
+                int k = 1;
+                for (int s = 0; s < 3; s++) {
+                    if (s < 2) {
+                        p.setLong(k++, character);
+                    }
+                    if (after != null) {
+                        k = order.bind(p, k, after);
+                    }
+                    p.setInt(k++, n + 1);
+                }
+                Object[] last = null;
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        if (out.size() == n) {
+                            next = order.cursor(last);
+                            break;
+                        }
+                        last = order.read(rs, 9);
+                        out.add(new Handover(rs.getTimestamp(1).getTime(), rs.getInt(2), rs.getBoolean(7), rs.getString(8), rs.getInt(3),
+                                rs.getBoolean(4), rs.getLong(5), rs.getString(6)));
+                    }
+                }
+            }
+            audit.rows(out.size());
+            return new Page<>(List.copyOf(out), next);
+        });
+    }
+
+    /**
+     * The character's game sessions, newest first: when, where and how long, how they ended and with what client; the
+     * address for those who see addresses.
+     */
+    public LoginHistoryReads.Page characterSessions(StaffActor a, String name, String realm, String sort, Boolean desc, String cursor,
+            int limit) {
+        int n = Math.clamp(limit, 1, LoginHistoryReads.MAX_LIMIT);
+        return call(a, "character_sessions", args("name", name, "realm", realm, "sort", sort, "desc", desc, "before", cursor, "limit", n),
+                (v, audit) -> {
+                    Order.Sorted order = LoginHistoryReads.USER_SESSIONS.pick(sort, desc, c -> v.ips() || !c.equals("ip"));
+                    long[] ids = db.snapshot(c -> characterOf(c, name, realm));
+                    audit.account(ids[0]);
+                    return page(audit, v, accounts.loginHistory().characterSessions(ids[1], order, cursor, n, v.ips()));
+                }, Capability.SESSIONS);
+    }
+
+    /**
+     * The game log's lines the character is party to, newest first, of the kinds asked (all the reader may see when none
+     * are), from its making or the oldest day a search may reach, a page at a time.
+     */
+    public Page<LogLine> characterLog(StaffActor a, String name, String realm, Set<String> kinds, String cursor, int limit, long nowWs) {
+        long[] made = db.snapshot(c -> {
+            try (PreparedStatement p = c.prepareStatement("SELECT a.created_ws FROM accounts a JOIN characters ch ON ch.account_id = a.id"
+                    + " JOIN realms r ON r.id = ch.realm WHERE lower(a.username) = lower(?) AND r.name = ?")) {
+                p.setString(1, arg("name", name));
+                p.setString(2, arg("realm", realm));
+                try (ResultSet rs = p.executeQuery()) {
+                    return rs.next() ? new long[] {rs.getLong(1)} : null;
+                }
+            }
+        });
+        if (made == null) {
+            // As a search for no such account answers: refused, with its staff row.
+            logs(a, new LogQuery(nowWs - DAY, nowWs + 1, null, null, name, kinds, Set.of(), realm, null, null, 1), l -> false);
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no character of " + name + " in " + realm);
+        }
+        long from = Math.max(made[0] - DAY, nowWs + 1 - LogQuery.MAX_DAYS * DAY);
+        List<LogLine> lines = new ArrayList<>();
+        int n = Math.clamp(limit, 1, MAX_PAGE);
+        LogResult r = logs(a, new LogQuery(Math.min(from, nowWs), nowWs + 1, null, null, name, kinds, Set.of(), realm, null, cursor, n),
+                lines::add);
+        return new Page<>(List.copyOf(lines), lines.size() < n ? r.timedOut() ? r.cursor() : null : r.cursor());
+    }
+
+    /**
+     * The world the character is online on, for a page that follows it there as it plays (the world's feed then shows what
+     * it holds); null while it is online nowhere.
+     */
+    public Online characterOnline(StaffActor a, String name, String realm) {
+        return read(a, "character_live", Capability.CHARACTER, args("name", name, "realm", realm), (c, v, audit) -> {
+            long[] ids = characterOf(c, name, realm);
+            audit.account(ids[0]);
+            try (PreparedStatement p = c.prepareStatement("SELECT w.number, w.name FROM characters ch JOIN game_sessions s ON s.account_id = ch.account_id"
+                    + " JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
+                    + " AND w.heartbeat > now() - make_interval(secs => ?) WHERE ch.id = ? AND ch.holder <> 0")) {
+                p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
+                p.setLong(2, ids[1]);
+                try (ResultSet rs = p.executeQuery()) {
+                    Online online = rs.next() ? new Online(rs.getInt(1), rs.getString(2)) : null;
+                    audit.rows(online == null ? 0 : 1);
+                    return online;
+                }
+            }
+        });
+    }
+
+    /** The account's id and its character's in {@code realm}; refused when there is none. */
+    private static long[] characterOf(Connection c, String name, String realm) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT a.id, ch.id FROM accounts a JOIN characters ch ON ch.account_id = a.id"
+                + " JOIN realms r ON r.id = ch.realm WHERE lower(a.username) = lower(?) AND r.name = ?")) {
+            p.setString(1, arg("name", name));
+            p.setString(2, arg("realm", realm));
+            try (ResultSet rs = p.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no character of " + name + " in " + realm);
+                }
+                return new long[] {rs.getLong(1), rs.getLong(2)};
+            }
+        }
+    }
+
+    /** The account's staff rows but staff reads, newest first until another order is asked for: its sanctions and account changes. */
+    public Page<StaffRow> history(StaffActor a, String name, String sort, Boolean desc, String cursor, int limit) {
+        int n = Math.clamp(limit, 1, MAX_PAGE);
+        return read(a, "history", Capability.HISTORY, args("name", name, "sort", sort, "desc", desc, "cursor", cursor, "limit", n),
+                (c, v, audit) -> {
+            Order.Sorted order = STAFF_ROWS.pick(sort, desc);
             long account = accountId(c, arg("name", name));
             audit.account(account);
-            Page<StaffRow> page = staffRows(c, v, "s.account_id = ? AND s.action <> '" + ACTION + "'", List.of(account), cursor, n);
+            Page<StaffRow> page = staffRows(c, v, "s.account_id = ? AND s.action <> '" + ACTION + "'", List.of(account), order, cursor, n);
             audit.rows(page.rows().size());
             return page;
         });
@@ -416,10 +786,11 @@ public final class StaffReads {
      * included), each optional. Below {@link Capability#AUDIT_ALL} a staff member sees their own rows alone, and naming
      * another issuer is refused.
      */
-    public Page<StaffRow> actions(StaffActor a, String issuer, String account, String action, Long fromMs, Long toMs, String cursor, int limit) {
+    public Page<StaffRow> actions(StaffActor a, String issuer, String account, String action, Long fromMs, Long toMs, String sort,
+            Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        Map<String, Object> args = args("issuer", issuer, "account", account, "action", action, "from_ms", fromMs, "to_ms", toMs, "cursor",
-                cursor, "limit", n);
+        Map<String, Object> args = args("issuer", issuer, "account", account, "action", action, "from_ms", fromMs, "to_ms", toMs, "sort",
+                sort, "desc", desc, "cursor", cursor, "limit", n);
         return read(a, "actions", Capability.AUDIT_OWN, args, (c, v, audit) -> {
             List<String> where = new ArrayList<>();
             List<Object> binds = new ArrayList<>();
@@ -456,7 +827,8 @@ public final class StaffReads {
                 where.add("s.at < to_timestamp(?::bigint / 1000.0)");
                 binds.add(toMs);
             }
-            Page<StaffRow> page = staffRows(c, v, where.isEmpty() ? "true" : String.join(" AND ", where), binds, cursor, n);
+            Page<StaffRow> page = staffRows(c, v, where.isEmpty() ? "true" : String.join(" AND ", where), binds, STAFF_ROWS.pick(sort, desc),
+                    cursor, n);
             audit.rows(page.rows().size());
             return page;
         });
@@ -467,9 +839,10 @@ public final class StaffReads {
      * or a former name starts with it, and for those who see addresses, of those made from it or with a character last
      * logged in from it, where it is an address. Addresses for those who see addresses alone.
      */
-    public Page<ListedCharacter> characters(StaffActor a, String realm, String name, String cursor, int limit) {
+    public Page<ListedCharacter> characters(StaffActor a, String realm, String name, String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        return read(a, "characters", Capability.SEARCH, args("realm", realm, "q", name, "cursor", cursor, "limit", n), (c, v, audit) -> {
+        Map<String, Object> args = args("realm", realm, "q", name, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
+        return read(a, "characters", Capability.SEARCH, args, (c, v, audit) -> {
             String r = arg("realm", realm);
             short id;
             try (PreparedStatement p = c.prepareStatement("SELECT id FROM realms WHERE name = ?")) {
@@ -486,11 +859,12 @@ public final class StaffReads {
             String ip = starts != null && v.ips() ? fastrsc.server.net.ClientAddresses.canonical(name.strip()) : null;
             List<Long> matched = starts == null ? null : matchedAccounts(c, starts, ip);
             Match match = matched == null ? Match.ALL : matched.size() <= FEW_ACCOUNTS ? Match.FEW : Match.MANY;
-            long[] after = cursor == null ? null : cursor(cursor, 2);
+            Order.Sorted order = characterColumns(accounts.rules(r).combatMask()).pick(sort, desc, col -> v.ips() || !col.equals("ip"));
+            Object[] after = cursor == null ? null : order.open(cursor);
             List<ListedCharacter> rows = new ArrayList<>();
-            String last = null;
+            Object[] last = null;
             boolean more = false;
-            try (PreparedStatement p = c.prepareStatement(characterPage(match, ip != null, after != null))) {
+            try (PreparedStatement p = c.prepareStatement(characterPage(match, ip != null, order, after != null))) {
                 int k = 1;
                 if (match != Match.ALL) {
                     p.setString(k++, starts);
@@ -510,8 +884,7 @@ public final class StaffReads {
                     }
                 }
                 if (after != null) {
-                    p.setLong(k++, after[0]);
-                    p.setLong(k++, after[1]);
+                    k = order.bind(p, k, after);
                 }
                 p.setInt(k, n + 1);
                 try (ResultSet rs = p.executeQuery()) {
@@ -520,17 +893,18 @@ public final class StaffReads {
                             more = true;
                             break;
                         }
-                        last = rs.getLong(2) + ":" + rs.getLong(1);
+                        last = order.read(rs, 14);
                         int world = rs.getInt(10);
                         Online online = rs.wasNull() ? null : new Online(world, rs.getString(11));
+                        int lastWorld = rs.getInt(13);
                         rows.add(new ListedCharacter(rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), group(rs.getInt(6)),
                                 accounts.users().combatLevel(r, Users.ints(rs.getArray(7))), rs.getLong(2) * 1000, rs.getLong(8) * 1000,
-                                online, v.ip(rs.getString(9)), rs.getString(12)));
+                                online, rs.wasNull() ? null : lastWorld, v.ip(rs.getString(9)), rs.getString(12)));
                     }
                 }
             }
             audit.rows(rows.size());
-            return new Page<>(List.copyOf(rows), more ? last : null);
+            return new Page<>(List.copyOf(rows), more ? order.cursor(last) : null);
         });
     }
 
@@ -572,53 +946,79 @@ public final class StaffReads {
     }
 
     /**
-     * The statement of a page of {@link #characters}: its binds, in order, the name's pattern twice unless {@link
-     * Match#ALL} (the former name shown), the accounts matched where {@link Match#FEW}, the session expiry's seconds, the
-     * realm, the name's pattern twice and the address twice where {@code byIp} where {@link Match#MANY}, the cursor's two
-     * numbers where {@code after}, and the rows wanted. A few accounts' characters are taken by {@code characters
-     * (account_id, realm)} and sorted; every character's, or many accounts', are walked from the end of {@code
-     * accounts_created}, each account's character in the realm found by {@code characters (account_id, realm)},
-     * stopping at the page's last. A character was made with its account, so its account's creation time and id order
-     * the list and make the cursor. The planner cannot tell how many accounts a filter matches, so the count picks the
-     * statement. A character is online where its account's session is held by a live world of its realm, as {@link
-     * Users} counts it.
+     * The orders of a realm's characters under its combat level {@code mask}: by when the account was made, newest first,
+     * until another is asked for; by world, those online by the world they are on, then those offline by the world of
+     * their last session, then those never online, each by name; by address (for those who see addresses alone) as {@code
+     * inet} orders them, one that is not an address empty. A character was made with its account, so the account's id
+     * is the tiebreak.
      */
-    static String characterPage(Match match, boolean byIp, boolean after) {
+    static Order.Columns characterColumns(int mask) {
+        return Order.Columns.of("created", List.of(Order.key("a.id", Order.Type.LONG)),
+                Order.column("account", false, Order.key("lower(a.username)", Order.Type.TEXT)),
+                Order.column("user", false, Order.key("lower(u.label)", Order.Type.TEXT)),
+                Order.column("rank", false, Order.key("u.rank", Order.Type.LONG)),
+                Order.column("combat", true, Order.key(Users.combatLevelSql("ch.skill_max", mask), Order.Type.LONG)),
+                Order.column("created", true, Order.key("a.created_ws", Order.Type.LONG)),
+                Order.column("login", true, Order.key("ch.last_login_ws", Order.Type.LONG)),
+                Order.column("world", false,
+                        Order.key("CASE WHEN w.number IS NOT NULL THEN 0 WHEN lw.world IS NOT NULL THEN 1 ELSE 2 END", Order.Type.LONG),
+                        Order.key("coalesce(w.number, lw.world, 0)", Order.Type.LONG), Order.key("lower(a.username)", Order.Type.TEXT)),
+                Order.column("ip", false, Order.orEmpty("CASE WHEN pg_input_is_valid(ch.last_ip, 'inet') THEN ch.last_ip::inet END",
+                        Order.Type.INET)));
+    }
+
+    /**
+     * The statement of a page of {@link #characters} in {@code order}: its binds, in order, the name's pattern twice
+     * unless {@link Match#ALL} (the former name shown), the accounts matched where {@link Match#FEW}, the session expiry's
+     * seconds, the realm, the name's pattern twice and the address twice where {@code byIp} where {@link Match#MANY}, the
+     * cursor's values where {@code after}, and the rows wanted. A few accounts' characters are taken by {@code characters
+     * (account_id, realm)} and sorted. Every character's, or many accounts', by when the account was made are walked from
+     * the end of {@code accounts_created}, each account's character in the realm found by {@code characters (account_id,
+     * realm)}, stopping at the page's last; in another order, all are read and sorted. The planner cannot tell how many
+     * accounts a filter matches, so the count picks the statement. A character is online where its account's session is
+     * held by a live world of its realm, as {@link Users} counts it; its last session's world is {@code
+     * character_last_world}'s.
+     */
+    static String characterPage(Match match, boolean byIp, Order.Sorted order, boolean after) {
         return "SELECT a.id, a.created_ws, a.username, u.handle, u.label, u.rank, ch.skill_max, ch.last_login_ws, ch.last_ip, w.number,"
                 + " w.name, " + (match == Match.ALL ? "NULL" : "CASE WHEN lower(a.username) LIKE ? ESCAPE '\\' THEN NULL ELSE"
                         + " (SELECT f.former_name FROM account_former_names f WHERE f.account_id = a.id AND lower(f.former_name) LIKE ?"
                         + " ESCAPE '\\' ORDER BY f.ord DESC LIMIT 1) END")
+                + ", lw.world" + order.select()
                 + (match == Match.FEW ? " FROM unnest(?::bigint[]) m(id) JOIN characters ch ON ch.account_id = m.id" : " FROM characters ch")
                 + " JOIN accounts a ON a.id = ch.account_id JOIN users u ON u.id = a.user_id"
                 + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
                 + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
+                + " LEFT JOIN character_last_world lw ON lw.character_id = ch.id"
                 + " WHERE ch.realm = ?"
                 + (match == Match.MANY ? " AND (lower(a.username) LIKE ? ESCAPE '\\'"
                         + " OR a.id IN (SELECT account_id FROM account_former_names WHERE lower(former_name) LIKE ? ESCAPE '\\')"
                         + (byIp ? " OR a.creation_ip = ? OR a.id IN (SELECT account_id FROM characters WHERE last_ip = ?)" : "") + ")" : "")
-                + (after ? " AND (a.created_ws, a.id) < (?, ?)" : "")
-                + " ORDER BY a.created_ws DESC, a.id DESC LIMIT ?";
+                + (after ? " AND " + order.after() : "")
+                + order.orderBy() + " LIMIT ?";
     }
 
     /**
      * Every provider login of every user, newest linked first, those whose username or display name, or whose user's
      * label, starts with {@code name} where one is given; no provider's subject.
      */
-    public Page<ListedLogin> userLogins(StaffActor a, String name, String cursor, int limit) {
+    public Page<ListedLogin> userLogins(StaffActor a, String name, String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        return read(a, "user_logins", Capability.SEARCH, args("q", name, "cursor", cursor, "limit", n), (c, v, audit) -> {
+        Map<String, Object> args = args("q", name, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
+        return read(a, "user_logins", Capability.SEARCH, args, (c, v, audit) -> {
             String starts = starts(name);
-            long[] after = cursor == null ? null : cursor(cursor, 2);
+            Order.Sorted order = LOGINS.pick(sort, desc);
+            Object[] after = cursor == null ? null : order.open(cursor);
             List<ListedLogin> rows = new ArrayList<>();
-            String last = null;
+            Object[] last = null;
             boolean more = false;
             try (PreparedStatement p = c.prepareStatement("SELECT l.id, l.linked_ms, l.provider, l.username, l.display_name, l.last_used_ms,"
-                    + " u.handle, u.label FROM user_logins l JOIN users u ON u.id = l.user_id WHERE true"
+                    + " u.handle, u.label" + order.select() + " FROM user_logins l JOIN users u ON u.id = l.user_id WHERE true"
                     + (starts == null ? "" : " AND (lower(l.username) LIKE ? ESCAPE '\\' OR lower(l.display_name) LIKE ? ESCAPE '\\'"
                             + " OR lower(u.label) LIKE ? ESCAPE '\\')")
-                    + (after == null ? "" : " AND (l.linked_ms, l.id) < (?, ?)")
-                    + " ORDER BY l.linked_ms DESC, l.id DESC LIMIT ?")) {
+                    + (after == null ? "" : " AND " + order.after())
+                    + order.orderBy() + " LIMIT ?")) {
                 int k = 1;
                 if (starts != null) {
                     p.setString(k++, starts);
@@ -626,8 +1026,7 @@ public final class StaffReads {
                     p.setString(k++, starts);
                 }
                 if (after != null) {
-                    p.setLong(k++, after[0]);
-                    p.setLong(k++, after[1]);
+                    k = order.bind(p, k, after);
                 }
                 p.setInt(k, n + 1);
                 try (ResultSet rs = p.executeQuery()) {
@@ -636,16 +1035,27 @@ public final class StaffReads {
                             more = true;
                             break;
                         }
-                        last = rs.getLong(2) + ":" + rs.getLong(1);
+                        last = order.read(rs, 9);
                         rows.add(new ListedLogin(rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(7), rs.getString(8), rs.getLong(2),
                                 rs.getLong(6)));
                     }
                 }
             }
             audit.rows(rows.size());
-            return new Page<>(List.copyOf(rows), more ? last : null);
+            return new Page<>(List.copyOf(rows), more ? order.cursor(last) : null);
         });
     }
+
+    /**
+     * The orders of the logins' list: by when each was linked, newest first, until another is asked for; by its name as
+     * the page shows it, the display name or else the username.
+     */
+    public static final Order.Columns LOGINS = Order.Columns.of("created", List.of(Order.key("l.id", Order.Type.LONG)),
+            Order.column("provider", false, Order.key("l.provider", Order.Type.TEXT)),
+            Order.column("login", false, Order.orEmpty("nullif(lower(coalesce(nullif(l.display_name, ''), l.username)), '')", Order.Type.TEXT)),
+            Order.column("user", false, Order.key("lower(u.label)", Order.Type.TEXT)),
+            Order.column("created", true, Order.key("l.linked_ms", Order.Type.LONG)),
+            Order.column("used", true, Order.key("l.last_used_ms", Order.Type.LONG)));
 
     /** The abuse reports, newest first. Every report is open: claiming and closing them is not built. */
     public Page<Report> reports(StaffActor a, String cursor, int limit) {
@@ -701,7 +1111,8 @@ public final class StaffReads {
                 }
                 audit.account(account);
                 return v.allows(Capability.HISTORY)
-                        ? staffRows(c, v, "s.account_id = ? AND s.action <> '" + ACTION + "'", List.of(account), null, MAX_PAGE).rows()
+                        ? staffRows(c, v, "s.account_id = ? AND s.action <> '" + ACTION + "'", List.of(account), STAFF_ROWS.pick(null, null), null,
+                                MAX_PAGE).rows()
                         : List.<StaffRow>of();
             });
             audit.rows(1).put("lines", lines.size()).put("trades", trades.size());
@@ -1029,15 +1440,21 @@ public final class StaffReads {
 
     // ---- staff rows ----
 
-    private static Page<StaffRow> staffRows(Connection c, StaffView v, String where, List<Object> binds, String cursor, int n)
-            throws SQLException {
-        long[] after = cursor == null ? null : cursor(cursor, 2);
+    /** A list of staff rows' orders: by when, newest first, until another is asked for. */
+    public static final Order.Columns STAFF_ROWS = Order.Columns.of("when", List.of(Order.key("s.id", Order.Type.LONG)),
+            Order.column("when", true, Order.key("s.at", Order.Type.TIME)),
+            Order.column("action", false, Order.key("s.action", Order.Type.TEXT)),
+            Order.column("by", false, Order.orEmpty("lower(s.issuer)", Order.Type.TEXT)),
+            Order.column("account", false, Order.orEmpty("lower(a.username)", Order.Type.TEXT)),
+            Order.column("world", false, Order.orEmpty("nullif(s.world, 0)", Order.Type.LONG)));
+
+    private static Page<StaffRow> staffRows(Connection c, StaffView v, String where, List<Object> binds, Order.Sorted sort, String cursor,
+            int n) throws SQLException {
+        Object[] after = cursor == null ? null : sort.open(cursor);
         String sql = "SELECT s.id, (extract(epoch FROM s.at) * 1000000)::bigint, s.world, s.account_id, a.username, s.version, s.issuer,"
-                + " s.issuer_id, s.action, s.detail::text, s.user_id, s.issuer_user_id, u.handle, iu.handle FROM staff_actions s"
-                + " LEFT JOIN accounts a ON a.id = s.account_id LEFT JOIN users u ON u.id = s.user_id LEFT JOIN users iu"
-                + " ON iu.id = s.issuer_user_id WHERE " + where
-                + (after == null ? "" : " AND (s.at, s.id) < (timestamptz 'epoch' + ? * interval '1 microsecond', ?)")
-                + " ORDER BY s.at DESC, s.id DESC LIMIT ?";
+                + " s.issuer_id, s.action, s.detail::text, s.user_id, s.issuer_user_id, u.handle, iu.handle" + sort.select()
+                + " FROM staff_actions s LEFT JOIN accounts a ON a.id = s.account_id LEFT JOIN users u ON u.id = s.user_id LEFT JOIN users iu"
+                + " ON iu.id = s.issuer_user_id WHERE " + where + (after == null ? "" : " AND " + sort.after()) + sort.orderBy() + " LIMIT ?";
         List<StaffRow> rows = new ArrayList<>();
         List<Map<String, Object>> details = new ArrayList<>();
         try (PreparedStatement p = c.prepareStatement(sql)) {
@@ -1046,8 +1463,7 @@ public final class StaffReads {
                 p.setObject(k++, b);
             }
             if (after != null) {
-                p.setLong(k++, after[0]);
-                p.setLong(k++, after[1]);
+                k = sort.bind(p, k, after);
             }
             p.setInt(k, n + 1);
             try (ResultSet rs = p.executeQuery()) {
@@ -1058,7 +1474,7 @@ public final class StaffReads {
                     Long issuerUser = (Long) rs.getObject(12);
                     rows.add(new StaffRow(rs.getLong(1), Math.floorDiv(micros, 1000), rs.getInt(3), (Long) rs.getObject(4), rs.getString(5),
                             (Long) rs.getObject(6), rs.getString(7), (Long) rs.getObject(8), rs.getString(9), null,
-                            micros + ":" + rs.getLong(1), user, issuerUser, handle(user, rs.getString(13)), handle(issuerUser, rs.getString(14))));
+                            sort.cursor(sort.read(rs, 15)), user, issuerUser, handle(user, rs.getString(13)), handle(issuerUser, rs.getString(14))));
                 }
             }
         }

@@ -36,7 +36,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * the username box, logs in with the account's password, {@code LoginWorlds.password()} (APOS's); the login panel, once
  * drawn, calls {@code LoginWorlds.drawHook()}, which draws the Worlds button's list over it; and its game connection,
  * {@code new Socket(InetAddress, int)}, is {@code LoginWorlds.socket} ({@link #gameSocket}), which asks for the world
- * chosen on it.
+ * chosen on it. Its lost connection reads its logout timeout through {@code LoginListener.lostConnectionLogoutTimeout}
+ * ({@link #lostConnection}), so a session the launcher's Play logged in goes to the login screen rather than logging in
+ * again.
  */
 public final class RemapApplet {
 
@@ -68,7 +70,7 @@ public final class RemapApplet {
                     changed++;
                 }
                 if (e.getName().equals(GAME_CLASS + ".class")) {
-                    bytes = loginScreen(gameSocket(bytes));
+                    bytes = lostConnection(loginScreen(gameSocket(bytes)));
                 }
                 ZipEntry copy = new ZipEntry(e.getName());
                 copy.setTime(e.getTime());
@@ -267,6 +269,57 @@ public final class RemapApplet {
         c.accept(w);
         System.out.println(GAME_CLASS + ": the login screen's password box removed, its Worlds list drawn");
         return w.toByteArray();
+    }
+
+    /**
+     * {@code bytes}, the game class, its lost connection's read of the logout timeout passed through {@code
+     * LoginListener.lostConnectionLogoutTimeout(int)}: the method that logs in again with the reconnect flag ({@code
+     * a(-12, password, username, true)}) unless that timeout is set, when it goes to the login screen. A value replaced in
+     * line, so no branch or frame is added.
+     */
+    static byte[] lostConnection(byte[] bytes) {
+        ClassNode c = new ClassNode();
+        new ClassReader(bytes).accept(c, 0);
+        int patched = 0;
+        for (MethodNode m : c.methods) {
+            if (!m.desc.equals("(I)V") || !reconnects(m)) {
+                continue;
+            }
+            AbstractInsnNode read = m.instructions.getFirst();
+            while (read != null && !(read.getOpcode() == Opcodes.GETFIELD && ((FieldInsnNode) read).owner.equals(GAME_CLASS)
+                    && ((FieldInsnNode) read).desc.equals("I"))) {
+                read = read.getNext();
+            }
+            AbstractInsnNode branch = read;
+            while (branch != null && !(branch instanceof org.objectweb.asm.tree.JumpInsnNode)) {
+                branch = branch.getNext();
+            }
+            if (read == null || branch == null || branch.getOpcode() != Opcodes.IF_ICMPEQ) {
+                throw new IllegalStateException(GAME_CLASS + "'s lost connection is not as expected");
+            }
+            m.instructions.insert(read, new MethodInsnNode(Opcodes.INVOKESTATIC, "LoginListener", "lostConnectionLogoutTimeout",
+                    "(I)I", false));
+            patched++;
+        }
+        if (patched != 1) {
+            throw new IllegalStateException(GAME_CLASS + " has " + patched + " lost connections, not one");
+        }
+        ClassWriter w = new ClassWriter(0);
+        c.accept(w);
+        System.out.println(GAME_CLASS + ": a lost connection of a launched session goes to the login screen");
+        return w.toByteArray();
+    }
+
+    /** Whether {@code m} logs in with the reconnect flag: {@code a(int, String, String, true)} on the game class. */
+    private static boolean reconnects(MethodNode m) {
+        for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+            if (i instanceof MethodInsnNode call && call.owner.equals(GAME_CLASS)
+                    && call.desc.equals("(ILjava/lang/String;Ljava/lang/String;Z)V") && call.getPrevious() != null
+                    && call.getPrevious().getOpcode() == Opcodes.ICONST_1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isField(AbstractInsnNode i, FieldInsnNode field) {

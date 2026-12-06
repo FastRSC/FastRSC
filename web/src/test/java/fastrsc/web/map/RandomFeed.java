@@ -397,11 +397,11 @@ final class RandomFeed {
         return out;
     }
 
-    /** How many players of the default group are online, as {@code ::online} counts them. */
+    /** How many players are online, staff included, but for those gone invisible. */
     int onlineCount() {
         int n = 0;
         for (Player p : players) {
-            if (p != null && p.group == 10) {
+            if (p != null && !p.hidden) {
                 n++;
             }
         }

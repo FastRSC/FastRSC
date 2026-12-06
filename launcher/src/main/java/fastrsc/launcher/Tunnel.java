@@ -317,8 +317,17 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
         return out;
     }
 
+    /** The game connections open on the realms' ports now: each is cut when this launcher ends. */
+    int games() {
+        int n = 0;
+        for (LocalPort p : new ArrayList<>(ports.values())) {
+            n += p.games();
+        }
+        return n;
+    }
+
     @Override
-    public void close() {
+    public synchronized void close() {
         ports.values().forEach(LocalPort::close);
         ports.clear();
         closeLinks();

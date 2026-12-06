@@ -16,7 +16,8 @@ export function worldRows(realms: readonly Realm[], worlds: readonly WorldInfo[]
 
 /**
  * The worlds as the world list shows them: the website's (`/api/worlds`, for each world's tick and load), each one's
- * live state and count the map's socket's, the world button's, once it has sent them; full by the website's, while live.
+ * live state and count the map's socket's, the world button's, once it has sent them; full by the website's, while live;
+ * pending by the website's.
  */
 export function listedWorlds(
     realms: readonly Realm[],
@@ -37,6 +38,7 @@ export function listedWorlds(
             tickMs: s?.tickMs ?? null,
             tick: s?.tick ?? null,
             browser: s?.browser ?? false,
+            pending: s?.pending ?? false,
         };
     });
 }

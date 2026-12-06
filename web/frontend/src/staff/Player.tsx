@@ -1,13 +1,15 @@
 import {useState} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {Tooltip} from "@world3d";
-import {ago, lasted} from "../home/logic";
+import {ago, lasted, sortClick, type Sort} from "../home/logic";
+import {PhoneSort, SortHead} from "../home/SortHead";
 import {num} from "../home/numbers";
 import {PageIcon} from "../home/icons";
 import {boot} from "../home/boot";
 import {useNow, useOnce} from "../home/useData";
 import {ApiError, type Realm} from "../home/api";
 import {RealmSwitch} from "../home/RealmSwitch";
+import {follow} from "../home/router";
 import {LOG_IN_WITH} from "../home/content";
 import {
     ban,
@@ -21,10 +23,30 @@ import {
     setRank,
     type Player as PlayerData,
     type PlayerAccount,
+    type SessionPage,
 } from "./api";
-import {ActionRows, actionPage, Failed, firstToCome, Head, More, usePages, when} from "./common";
+import {ActionRows, actionPage, Failed, firstToCome, More, usePages, when} from "./common";
 import {CHARACTER_COLS, HeaderToCome, RowsToCome, sanctionsOf, SESSION_COLS} from "./toCome";
-import {customMinutes, durations, forGood, givableGroups, isMod, maySanction, playerHref, until} from "./logic";
+import {
+    accountColumns,
+    ACCOUNTS_FIRST,
+    ACTION_COLUMNS,
+    ACTIONS_FIRST,
+    characterHref,
+    customMinutes,
+    durations,
+    forGood,
+    givableGroups,
+    isMod,
+    maySanction,
+    playerHref,
+    sessionColumns,
+    SESSIONS_FIRST,
+    sortAccounts,
+    until,
+    type ActionSort,
+    type SessionSort,
+} from "./logic";
 
 /** What the viewer may do to the user: ban, mute, lift a ban, kick their characters online, and ban those related. */
 interface Powers {
@@ -434,7 +456,7 @@ function Header({
 
 /**
  * Each account's character in the realm shown (`realm`, switched by its address): levels, where it is or when last seen,
- * its tile and address where shown; null still to come.
+ * its tile and address where shown, by name until a heading sorts them; null still to come.
  */
 function Accounts({
     accounts,
@@ -449,31 +471,38 @@ function Accounts({
     href: (realm: string) => string;
     now: number;
 }) {
-    const rows = (accounts ?? []).map((a) => ({a, c: a.characters.find((c) => c.realm === realm) ?? null}));
-    const tiles = rows.some((r) => r.c?.x != null);
-    const ips = rows.some((r) => r.c?.lastIp != null);
+    const [sort, setSort] = useState(ACCOUNTS_FIRST);
+    const all = (accounts ?? []).map((a) => ({a, c: a.characters.find((c) => c.realm === realm) ?? null}));
+    const tiles = all.some((r) => r.c?.x != null);
+    const ips = all.some((r) => r.c?.lastIp != null);
+    const columns = accountColumns(tiles, ips);
+    const rows = sortAccounts(all, columns.some((c) => c.key === sort.by) ? sort : ACCOUNTS_FIRST);
     const cls = "st-chars" + (tiles ? " tiles" : "") + (ips ? " ips" : "");
     return (
         <section className="card st-card">
             <div className="st-titled">
                 <h2 className="card-title">Accounts</h2>
+                <PhoneSort columns={columns} sort={sort} onSort={setSort} />
                 <RealmSwitch realms={realms} shown={realm} href={href} />
             </div>
-            <Head className={cls}>
-                <span>Account</span>
-                <span className="r">Combat</span>
-                <span className="r">Total</span>
-                <span className="r">QP</span>
-                <span className="r">World</span>
-                <span className="r">Seen</span>
-                {tiles && <span className="r">Tile</span>}
-                {ips && <span className="r">IP</span>}
-            </Head>
+            <SortHead
+                className={`st-thead ${cls}`}
+                columns={columns}
+                sort={sort}
+                rest={0}
+                onSort={(c) => setSort((x) => sortClick(x, c.key, c.desc ?? false))}
+            />
             {accounts == null && <RowsToCome cls={cls} cols={CHARACTER_COLS} n={2} />}
             {rows.map(({a, c}) => (
                 <div key={a.name} className={`st-row ${cls}`} id={`account-${a.name}`}>
                     <span className="grow">
-                        <b>{a.name}</b>
+                        {c ? (
+                            <a className="st-link" href={characterHref(realm, a.name)} onClick={follow}>
+                                {a.name}
+                            </a>
+                        ) : (
+                            <b>{a.name}</b>
+                        )}
                         {a.formerNames.length > 0 && (
                             <span className="muted"> was {a.formerNames.map((f) => f.name).join(", ")}</span>
                         )}
@@ -501,43 +530,94 @@ function Accounts({
     );
 }
 
-function Activity({user}: {user: string}) {
-    const pages = usePages((cursor) => fetchActivity(user, cursor).then(actionPage), user);
+function Activity({
+    user,
+    sort,
+    onSort,
+}: {
+    user: string;
+    sort: Sort<ActionSort>;
+    onSort: (sort: Sort<ActionSort>) => void;
+}) {
+    const pages = usePages(
+        (cursor) => fetchActivity(user, sort, cursor).then(actionPage),
+        `${user}\n${sort.by}\n${sort.desc}`,
+    );
     return (
         <>
             {pages.error != null && <Failed error={pages.error} />}
-            <ActionRows rows={pages.rows} toCome={firstToCome(pages)} />
+            <ActionRows rows={pages.rows} sort={sort} onSort={onSort} toCome={firstToCome(pages)} />
             <More count={pages.rows.length} done={pages.done} loading={pages.loading} more={pages.more} />
         </>
     );
 }
 
-function SessionsHead({cls, ips}: {cls: string; ips: boolean}) {
+function SessionsHead({
+    cls,
+    ips,
+    sort,
+    onSort,
+}: {
+    cls: string;
+    ips: boolean;
+    sort: Sort<SessionSort>;
+    onSort: (sort: Sort<SessionSort>) => void;
+}) {
     return (
-        <Head className={cls}>
-            <span>Login</span>
-            <span>Account</span>
-            <span className="r">World</span>
-            <span className="r">Lasted</span>
-            <span>End</span>
-            <span>Client</span>
-            {ips && <span className="r">IP</span>}
-        </Head>
+        <SortHead
+            className={`st-thead ${cls}`}
+            columns={sessionColumns(ips)}
+            sort={sort}
+            rest={0}
+            onSort={(c) => onSort(sortClick(sort, c.key, c.desc ?? false))}
+        />
     );
 }
 
-function Sessions({user}: {user: string}) {
-    const now = useNow(60_000);
-    const pages = usePages(
-        (cursor) => fetchSessions(user, cursor).then((p) => ({rows: p.sessions, cursor: p.cursor})),
-        user,
+/** The user's sessions in `sort`'s order; by address for those who see addresses alone. */
+function Sessions({
+    user,
+    ips,
+    sort,
+    onSort,
+}: {
+    user: string;
+    ips: boolean;
+    sort: Sort<SessionSort>;
+    onSort: (sort: Sort<SessionSort>) => void;
+}) {
+    return (
+        <SessionList
+            load={(cursor) => fetchSessions(user, sort, cursor)}
+            pageKey={`${user}\n${sort.by}\n${sort.desc}`}
+            ips={ips}
+            sort={sort}
+            onSort={onSort}
+        />
     );
-    const ips = pages.rows.some((s) => s.ip != null);
+}
+
+/** Game sessions in `sort`'s order, a page at a time; their addresses for those who see addresses. */
+export function SessionList({
+    load,
+    pageKey,
+    ips,
+    sort,
+    onSort,
+}: {
+    load: (cursor: string | null) => Promise<SessionPage>;
+    pageKey: string;
+    ips: boolean;
+    sort: Sort<SessionSort>;
+    onSort: (sort: Sort<SessionSort>) => void;
+}) {
+    const now = useNow(60_000);
+    const pages = usePages((cursor) => load(cursor).then((p) => ({rows: p.sessions, cursor: p.cursor})), pageKey);
     const cls = "st-sess" + (ips ? " ips" : "");
     return (
         <>
             {pages.error != null && <Failed error={pages.error} />}
-            <SessionsHead cls={cls} ips={ips} />
+            <SessionsHead cls={cls} ips={ips} sort={sort} onSort={onSort} />
             {firstToCome(pages) && <RowsToCome cls={cls} cols={SESSION_COLS} />}
             {pages.rows.map((s, i) => (
                 // The rows only grow at their end, a page at a time, so a row's place is its key.
@@ -590,6 +670,9 @@ export function Player({
     if (capabilities.includes("history")) tabs.push({key: "activity", label: "Activity"});
     if (capabilities.includes("sessions")) tabs.push({key: "sessions", label: "Sessions"});
     const [tabChosen, setTabChosen] = useState<Tab>("activity");
+    const [activitySort, setActivitySort] = useState(ACTIONS_FIRST);
+    const [sessionSort, setSessionSort] = useState(SESSIONS_FIRST);
+    const ips = capabilities.includes("see_private");
     // Bumped by each change made here, so the activity shows its row.
     const [changes, setChanges] = useState(0);
     const tab = tabs.find((t) => t.key === tabChosen)?.key ?? tabs.at(0)?.key ?? null;
@@ -652,18 +735,28 @@ export function Player({
                                 </button>
                             ))}
                         </div>
+                        {tab === "activity" ? (
+                            <PhoneSort columns={ACTION_COLUMNS} sort={activitySort} onSort={setActivitySort} />
+                        ) : (
+                            <PhoneSort columns={sessionColumns(ips)} sort={sessionSort} onSort={setSessionSort} />
+                        )}
                     </div>
                     {!p && tab === "activity" ? (
-                        <ActionRows rows={[]} toCome />
+                        <ActionRows rows={[]} sort={activitySort} onSort={setActivitySort} toCome />
                     ) : !p ? (
                         <>
-                            <SessionsHead cls="st-sess" ips={false} />
-                            <RowsToCome cls="st-sess" cols={SESSION_COLS} />
+                            <SessionsHead
+                                cls={"st-sess" + (ips ? " ips" : "")}
+                                ips={ips}
+                                sort={sessionSort}
+                                onSort={setSessionSort}
+                            />
+                            <RowsToCome cls={"st-sess" + (ips ? " ips" : "")} cols={SESSION_COLS} />
                         </>
                     ) : tab === "activity" ? (
-                        <Activity key={changes} user={p.handle} />
+                        <Activity key={changes} user={p.handle} sort={activitySort} onSort={setActivitySort} />
                     ) : (
-                        <Sessions user={p.handle} />
+                        <Sessions user={p.handle} ips={ips} sort={sessionSort} onSort={setSessionSort} />
                     )}
                 </section>
             )}

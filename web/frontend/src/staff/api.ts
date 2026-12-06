@@ -1,4 +1,13 @@
 import {json} from "../home/api";
+import type {Sort} from "../home/logic";
+import {
+    sortParams,
+    type ActionSort,
+    type CharacterSort,
+    type HandoverSort,
+    type LoginSort,
+    type SessionSort,
+} from "./logic";
 
 /** The staff routes the staff pages read (`/api/staff/*`, docs/staff-pages.md); every call is a staff row. */
 
@@ -208,11 +217,11 @@ export const kick = (user: string) =>
         body: "{}",
     });
 
-export const fetchActivity = (user: string, cursor: string | null) =>
-    json<ActionPage>(query("/api/staff/players/activity", {user, cursor}));
+export const fetchActivity = (user: string, sort: Sort<ActionSort>, cursor: string | null) =>
+    json<ActionPage>(query("/api/staff/players/activity", {user, ...sortParams(sort), cursor}));
 
-export const fetchSessions = (user: string, cursor: string | null) =>
-    json<SessionPage>(query("/api/staff/players/sessions", {user, cursor}));
+export const fetchSessions = (user: string, sort: Sort<SessionSort>, cursor: string | null) =>
+    json<SessionPage>(query("/api/staff/players/sessions", {user, ...sortParams(sort), cursor}));
 
 /** The audit's filters, as the page's address and the route take them. */
 export interface AuditFilter {
@@ -230,6 +239,7 @@ export const fetchActions = (f: {
     action: string;
     fromMs: number | null;
     toMs: number | null;
+    sort: Sort<ActionSort>;
     cursor: string | null;
 }) =>
     json<ActionPage>(
@@ -239,6 +249,7 @@ export const fetchActions = (f: {
             action: f.action,
             from: f.fromMs,
             to: f.toMs,
+            ...sortParams(f.sort),
             cursor: f.cursor,
         }),
     );
@@ -255,18 +266,20 @@ export interface ListedCharacter {
     /** 0 for never. */
     lastLoginMs: number;
     online: Online | null;
+    /** The world of its last session; null for none. */
+    lastWorld: number | null;
     lastIp: string | null;
     /** The former name `q` matched, where the account's name does not start with it. */
     formerName: string | null;
 }
 
 /**
- * Every character of `realm`, newest made first; where `q` is given, those of the accounts whose name or a former name
+ * Every character of `realm`, in `sort`'s order; where `q` is given, those of the accounts whose name or a former name
  * starts with it, or (for those who see addresses) an address the account was made from or last logged in from.
  */
-export const fetchCharacters = (f: {realm: string; q: string; cursor: string | null}) =>
+export const fetchCharacters = (f: {realm: string; q: string; sort: Sort<CharacterSort>; cursor: string | null}) =>
     json<{characters: ListedCharacter[]; cursor: string | null}>(
-        query("/api/staff/characters", {realm: f.realm, q: f.q, cursor: f.cursor}),
+        query("/api/staff/characters", {realm: f.realm, q: f.q, ...sortParams(f.sort), cursor: f.cursor}),
     );
 
 /** A user's provider login, its user by handle and label; no subject. */
@@ -281,6 +294,140 @@ export interface ListedLogin {
     lastUsedMs: number;
 }
 
-/** Every user's provider logins, newest linked first, those whose username, display name or user's label starts with `q`. */
-export const fetchLogins = (f: {q: string; cursor: string | null}) =>
-    json<{logins: ListedLogin[]; cursor: string | null}>(query("/api/staff/logins", {q: f.q, cursor: f.cursor}));
+/** Every user's provider logins in `sort`'s order, those whose username, display name or user's label starts with `q`. */
+export const fetchLogins = (f: {q: string; sort: Sort<LoginSort>; cursor: string | null}) =>
+    json<{logins: ListedLogin[]; cursor: string | null}>(
+        query("/api/staff/logins", {q: f.q, ...sortParams(f.sort), cursor: f.cursor}),
+    );
+
+/** A container's stack as the last save stored it; `worn` where the inventory says. */
+export interface StoredSlot {
+    item: number;
+    amount: number;
+    noted: boolean | null;
+    worn: boolean | null;
+}
+
+export interface StoredEquipped {
+    slot: number;
+    item: number;
+    amount: number;
+    noted: boolean;
+}
+
+/** Who a character is: its addresses only for those who see addresses. */
+export interface CharacterIdentity {
+    account: string;
+    realm: string;
+    user: string | null;
+    label: string | null;
+    rank: number;
+    groupName: string;
+    /** 0 none, 1 Ironman, 2 Ultimate, 3 Hardcore; null where the world keeps no iron man row. */
+    ironMode: number | null;
+    ironRestriction: number | null;
+    ironHcDeath: number | null;
+    createdMs: number;
+    lastLoginMs: number;
+    /** 0 for none recorded. */
+    lastLogoutMs: number;
+    online: Online | null;
+    lastWorld: number | null;
+    combatLevel: number;
+    totalLevel: number;
+    creationIp: string | null;
+    lastIp: string | null;
+}
+
+/** What the character's last save stored. */
+export interface CharacterState {
+    x: number;
+    y: number;
+    fatigue: number;
+    questPoints: number;
+    combatStyle: number;
+    inventory: StoredSlot[];
+    equipment: StoredEquipped[];
+    bank: StoredSlot[];
+    presets: {preset: number; inventory: StoredSlot[]; equipment: StoredEquipped[]}[];
+    skills: {current: number; max: number; experience: number}[];
+    quests: {id: number; stage: number}[];
+    kills: {npc: number; count: number}[];
+    pkKills: number;
+    pkDeaths: number;
+    npcKills: number;
+    cache: {key: string; type: "int" | "string" | "boolean" | "long"; value: string}[];
+    privacy: {blockChat: number; blockPrivate: number; blockTrade: number; blockDuel: number};
+    /** 0 never saved. */
+    savedAtMs: number;
+}
+
+export interface CharacterPage {
+    identity: CharacterIdentity;
+    /** Null below the character capability. */
+    state: CharacterState | null;
+    questList?: {quest: number; name: string; members: boolean; questPoints: number}[];
+}
+
+/** An item passed between characters: whether this one gave it, the other by its account's name. */
+export interface Handover {
+    atMs: number;
+    world: number;
+    gave: boolean;
+    other: string | null;
+    item: number;
+    noted: boolean;
+    amount: number;
+    cause: string;
+}
+
+/** A game log line the character is party to; a trade's items each way. */
+export interface CharacterLogLine {
+    atMs: number;
+    world: number;
+    kind: "chat" | "private" | "global" | "trade" | "generic" | "drop" | "live_feed";
+    actor: string | null;
+    target: string | null;
+    message: string | null;
+    detail: Record<string, unknown> | null;
+    actorItems: {item: number; amount: number}[] | null;
+    targetItems: {item: number; amount: number}[] | null;
+}
+
+/** What the character's world shows of it now, while it is online; a list null until its world has sent it. */
+export interface CharacterLive {
+    world: number;
+    x: number;
+    y: number;
+    floor: number;
+    hp: number;
+    maxHp: number;
+    combat: number;
+    inCombat: boolean;
+    inventory: {item: number; amount: number; noted: boolean; worn: boolean}[] | null;
+    bank: {item: number; amount: number; noted: boolean; worn: boolean}[] | null;
+}
+
+const characterPath = (realm: string, name: string) =>
+    `/api/staff/characters/${encodeURIComponent(realm)}/${encodeURIComponent(name)}`;
+
+export const fetchCharacterPage = (realm: string, name: string) => json<CharacterPage>(characterPath(realm, name));
+
+export const fetchCharacterStaff = (realm: string, name: string, sort: Sort<ActionSort>, cursor: string | null) =>
+    json<ActionPage>(query(`${characterPath(realm, name)}/staff`, {...sortParams(sort), cursor}));
+
+export const fetchCharacterSessions = (realm: string, name: string, sort: Sort<SessionSort>, cursor: string | null) =>
+    json<SessionPage>(query(`${characterPath(realm, name)}/sessions`, {...sortParams(sort), cursor}));
+
+export const fetchHandovers = (realm: string, name: string, sort: Sort<HandoverSort>, cursor: string | null) =>
+    json<{handovers: Handover[]; cursor: string | null}>(
+        query(`${characterPath(realm, name)}/handovers`, {...sortParams(sort), cursor}),
+    );
+
+export const fetchCharacterLog = (realm: string, name: string, kinds: string, cursor: string | null) =>
+    json<{lines: CharacterLogLine[]; cursor: string | null}>(
+        query(`${characterPath(realm, name)}/log`, {kinds, cursor}),
+    );
+
+/** The live stream's address: server-sent `live`, `unseen`, `gone` and `offline` events. */
+export const characterLiveUrl = (realm: string, name: string) => `${characterPath(realm, name)}/live`;

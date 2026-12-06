@@ -62,7 +62,8 @@ class StaffApiContractTest {
                 ops.add((String) o.get("operationId"));
             }
         }
-        assertEquals(List.of("player", "playerActivity", "playerSessions", "character", "characters", "logins", "actions",
+        assertEquals(List.of("player", "playerActivity", "playerSessions", "character", "characters", "characterPage", "characterStaff",
+                "characterSessions", "characterHandovers", "characterLog", "characterLive", "logins", "actions",
                 "ips", "logs", "reports", "report"), ops);
     }
 

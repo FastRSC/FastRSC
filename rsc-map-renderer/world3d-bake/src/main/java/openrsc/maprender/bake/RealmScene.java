@@ -23,7 +23,7 @@ import orsc.graphics.three.RSModel;
 /**
  * A realm as the client draws it, {@value #SPAN} by {@value #SPAN} sectors at a time: the land, walls and roofs of its
  * landscape, the scenery and boundaries of its locs as a caller says they stand now ({@link #change}), and the
- * players, NPCs and ground items a caller adds. Positions are the server's
+ * players, NPCs, ground items, projectiles and teleport bubbles a caller adds. Positions are the server's
  * tiles, {@code z} within its floor ({@code 0} to {@code 943}); world units are 128 a tile, {@code y} up.
  *
  * <p>A building with a player or NPC indoors is drawn open, as the client draws it for a player inside
@@ -303,6 +303,35 @@ public final class RealmScene implements AutoCloseable {
         if (holds(tx, tz) && renderer.defs().getNpcDef(id) != null) {
             renderer.addNpc(x - originX * TILE, z - originZ * TILE, dir, stepFrame, id, over);
             occupy(tx - originX, tz - originZ);
+        }
+    }
+
+    /**
+     * Adds projectile sprite {@code sprite} flying from world units {@code fromX, fromZ} to {@code toX, toZ}, {@code
+     * range} of its frames left, cast by NPC {@code casterNpcId} or a player (0), as {@link WorldRenderer#addProjectile}
+     * does, when both ends' tiles are held.
+     */
+    public void addProjectile(int fromX, int fromZ, int toX, int toZ, int casterNpcId, int sprite, int range) {
+        if (holds(Math.floorDiv(fromX, TILE), Math.floorDiv(fromZ, TILE))
+                && holds(Math.floorDiv(toX, TILE), Math.floorDiv(toZ, TILE))) {
+            renderer.addProjectile(
+                    fromX - originX * TILE,
+                    fromZ - originZ * TILE,
+                    toX - originX * TILE,
+                    toZ - originZ * TILE,
+                    casterNpcId,
+                    sprite,
+                    range);
+        }
+    }
+
+    /**
+     * Adds a teleport bubble of {@code kind} on tile {@code x, z}, {@code time} frames in, as {@link
+     * WorldRenderer#addTeleportBubble} does, when its tile is held.
+     */
+    public void addTeleportBubble(int x, int z, int kind, int time) {
+        if (holds(x, z)) {
+            renderer.addTeleportBubble(x - originX, z - originZ, kind, time);
         }
     }
 

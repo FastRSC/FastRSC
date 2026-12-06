@@ -46,6 +46,9 @@ val dist = tasks.register("dist") {
     group = "build"
 }
 
+// The Go toolchain's version, read when a build runs: with the sources, the target and -trimpath, all a binary depends on.
+val goVersion = providers.exec { commandLine("go", "env", "GOVERSION") }.standardOutput.asText.map { it.trim() }
+
 for ((system, goos) in systems) {
     val exe = if (goos.first == "windows") "plutonium.exe" else "plutonium"
     val binary = layout.buildDirectory.file("cross/$system/$exe")
@@ -56,8 +59,14 @@ for ((system, goos) in systems) {
         environment("GOARCH", goos.second)
         environment("CGO_ENABLED", "0")
         inputs.files(fileTree(plutonium) { include("*.go", "go.mod", "go.sum") })
-        outputs.file(binary)
-        commandLine("go", "build", "-trimpath", "-o", binary.get().asFile.path, ".")
+            .withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.property("go", goVersion)
+        inputs.property("target", "${goos.first}/${goos.second} CGO_ENABLED=0 -trimpath")
+        outputs.file(binary).withPropertyName("binary")
+        // The binary named relative to the working directory: the command's arguments are part of the cache key, so an
+        // absolute path would give every checkout a key of its own. -trimpath keeps every path out of the binary.
+        commandLine("go", "build", "-trimpath", "-o", binary.get().asFile.relativeTo(plutonium.asFile).path, ".")
+        outputs.cacheIf { true }
     }
     val zip = tasks.register<Zip>("plutoniumZip-$system") {
         archiveFileName = "plutonium-$system.zip"

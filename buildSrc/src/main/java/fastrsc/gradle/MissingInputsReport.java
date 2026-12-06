@@ -74,7 +74,7 @@ public abstract class MissingInputsReport implements BuildService<MissingInputsR
             return;
         }
         List<String> out = new ArrayList<>();
-        out.add("-Pfastrsc.public: tests skipped for a missing input (README.md, \"Building\"):");
+        out.add("-Pfastrsc.public: tests skipped for a missing input (BUILDING.md):");
         skipped.forEach((input, byTask) -> {
             int n = byTask.values().stream().mapToInt(Set::size).sum();
             out.add("  " + input + ": " + n + (n == 1 ? " test or class" : " tests or classes"));

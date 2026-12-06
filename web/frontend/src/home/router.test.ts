@@ -19,6 +19,9 @@ void test("the page's routes, as the website serves them, and home for any other
     assert.deepEqual(parse("/login"), {page: "login"});
     assert.deepEqual(parse("/hiscores"), {page: "hiscores", realm: null});
     assert.deepEqual(parse("/hiscores/radium"), {page: "hiscores", realm: "radium"});
+    assert.deepEqual(parse("/hiscores/kimchi/O%20N%20I%20O%20N"), {page: "player", realm: "kimchi", name: "O N I O N"});
+    assert.deepEqual(parse("/hiscores/kimchi/Wren/"), {page: "player", realm: "kimchi", name: "Wren"});
+    assert.deepEqual(parse("/hiscores/kimchi/Wren/x"), {page: "home"});
     assert.deepEqual(parse("/news"), {page: "news"});
     assert.deepEqual(parse("/welcome"), {page: "welcome"});
     assert.deepEqual(parse("/faq"), {page: "info", path: "/faq"});
@@ -35,6 +38,11 @@ void test("the page's routes, as the website serves them, and home for any other
     assert.deepEqual(parse("/staff/logins/"), {page: "staff", staff: {view: "logins"}});
     assert.deepEqual(parse("/staff/audit"), {page: "staff", staff: {view: "audit"}});
     assert.deepEqual(parse("/staff/ips"), {page: "staff", staff: {view: "ips"}});
+    assert.deepEqual(parse("/staff/c/radium/Big%20Wren"), {
+        page: "staff",
+        staff: {view: "character", realm: "radium", name: "Big Wren"},
+    });
+    assert.deepEqual(parse("/staff/c/radium"), {page: "home"});
     assert.deepEqual(parse("/staffing"), {page: "home"});
     assert.deepEqual(parse("/staff/elsewhere"), {page: "home"});
     assert.deepEqual(parse("/how-to-play"), {page: "home"});

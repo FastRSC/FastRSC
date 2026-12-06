@@ -16,5 +16,13 @@ void worldlist_open(mudclient *mud, LOGIN_STAGE back);
 /* On the login's new game connection, the chosen world asked for: 0, or -1
  * with the login screen's status set. */
 int worldlist_play(mudclient *mud);
+/* The launcher's Play: a client it starts to play a character
+ * (FASTRSC_AUTOLOGIN=1, the character FASTRSC_CHARACTER) logs in as it once,
+ * from the existing-user screen with options.ini's password, at the login
+ * screens' first input; 1 when it tried. The variables are read once. */
+int worldlist_launch_login(mudclient *mud);
+/* Whether the client logged in at its start for the launcher's Play, so never
+ * logs in again on its own: a lost connection goes to the login screens. */
+int worldlist_launched(void);
 #endif
 #endif

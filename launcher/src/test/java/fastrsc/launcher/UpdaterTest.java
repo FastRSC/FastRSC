@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -57,10 +58,41 @@ class UpdaterTest {
         List<String> cmd = Updater.handOver(places, "1.0.0", List.of(pub), java, new String[] {"--site", "x"});
         assertEquals(List.of("/j/bin/java", "-cp", jar.toString(), Main.class.getName(), "--site", "x"), cmd);
         assertNull(Updater.handOver(places, "2.0.0", List.of(pub), java, new String[0]), "not newer");
-        assertFalse(Updater.restart(places, "2.0.0", List.of(pub), java, new String[0]), "nothing newer: no restart");
+        assertNull(Updater.restart(places, "2.0.0", List.of(pub), java, new String[0], Map.of()), "nothing newer: no restart");
         assertNull(Updater.handOver(places, "1.0.0", List.of(ReleaseTool.keygen(dir.resolve("other.ed25519"))), java, new String[0]),
                 "a release its keys do not trust");
         Files.writeString(jar, "a changed launcher");
         assertNull(Updater.handOver(places, "1.0.0", List.of(pub), java, new String[0]), "a jar not the one signed");
+    }
+
+    private static Release release(long serial, String launcherVersion, String os) {
+        Release.Launcher l = launcherVersion == null ? null
+                : new Release.Launcher(launcherVersion, new Release.Artifact(os, "any", "v" + serial, "fastrsc-launcher.jar", "ab", 1), null);
+        return new Release(1, serial, "v" + serial, l, List.of(), List.of());
+    }
+
+    @Test
+    void a_start_updates_to_a_newer_launcher_built_for_this_system_and_a_developers_build_never() {
+        assertEquals("0.3.0", Updater.updateAtStart(release(5, "0.3.0", "any"), "0.2.0", "linux", "x64"));
+        assertNull(Updater.updateAtStart(release(5, "0.2.0", "any"), "0.2.0", "linux", "x64"), "the latest already");
+        assertNull(Updater.updateAtStart(release(5, "0.1.0", "any"), "0.2.0", "linux", "x64"), "older");
+        assertNull(Updater.updateAtStart(release(5, "0.3.0", "windows"), "0.2.0", "linux", "x64"), "not for this system");
+        assertNull(Updater.updateAtStart(release(5, null, "any"), "0.2.0", "linux", "x64"), "no launcher in the release");
+        assertNull(Updater.updateAtStart(release(5, "0.3.0", "any"), "9999", "linux", "x64"), "a developer's build");
+    }
+
+    @Test
+    void an_open_window_offers_a_restart_for_a_later_release_and_never_restarts_by_itself() {
+        Release shown = release(5, "0.2.0", "any");
+        assertTrue(Updater.offersRestart(shown, release(6, "0.3.0", "any")), "a newer launcher");
+        assertTrue(Updater.offersRestart(shown, release(6, "0.2.0", "any")), "the same launcher, newer clients or runtime");
+        assertFalse(Updater.offersRestart(shown, release(5, "0.2.0", "any")), "the same release");
+        assertFalse(Updater.offersRestart(shown, null), "none read");
+    }
+
+    @Test
+    void a_relaunch_starts_the_same_classes_with_the_same_arguments() {
+        assertEquals(List.of("/j/bin/java", "-cp", "/a/fastrsc-launcher.jar", Main.class.getName(), "--site", "x"),
+                Updater.again(Path.of("/j/bin/java"), "/a/fastrsc-launcher.jar", new String[] {"--site", "x"}));
     }
 }

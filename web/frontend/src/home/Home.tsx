@@ -34,7 +34,7 @@ function Figure({
     size?: string;
 }) {
     return (
-        <span className="fig">
+        <span className={"fig" + (live ? " live" : "")}>
             <b className="num">
                 {live && <span className="dot" />}
                 <span className="fig-v">
