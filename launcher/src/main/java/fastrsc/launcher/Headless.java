@@ -18,9 +18,10 @@ import java.util.function.Supplier;
 
 /**
  * The launcher with no window (docs/launcher-tunnel.md §3.2), for a machine with no display: no class of AWT, Swing or
- * FlatLaf is loaded on its paths. {@code tunnel} updates the launcher as the window's start does, then signs in by the
- * device code it prints and holds the realms' ports and the links in the foreground until it is stopped; the rest do
- * what the window's controls do, on the same files.
+ * FlatLaf is loaded on its paths. {@code tunnel} is the one command to run: it updates the launcher as the window's
+ * start does, signs in by the device codes it prints when not signed in, waiting until one is approved, prints what a
+ * client connects with once the realms' ports are bound, and holds the ports and the links in the foreground until it is
+ * stopped; the rest do what the window's controls do, on the same files.
  *
  * <pre>
  * tunnel [--no-update]                    run, updating first (--no-update: only says a newer launcher is out)
@@ -31,7 +32,8 @@ import java.util.function.Supplier;
  * connection &lt;realm&gt; [&lt;character&gt;]      what a client of the user's own connects with: host, port, the token, the key
  * </pre>
  *
- * Standard output carries what it says, standard error what went wrong; neither ever a token but {@code token}'s own.
+ * Standard output carries what it says, standard error what went wrong; neither ever a token but the machine token, from
+ * {@code token}, {@code connection} and {@code tunnel}'s connection block.
  */
 final class Headless {
 
@@ -46,6 +48,8 @@ final class Headless {
     private final List<byte[]> trusted;
     private final MachineToken token;
     private final String label;
+    /** This launcher's version: {@link Main#VERSION}, or a test's. */
+    private final String version;
     private final PrintStream out = System.out;
     private final PrintStream err = System.err;
     private volatile MachineStore.Machine machine;
@@ -53,16 +57,20 @@ final class Headless {
     /** The newer launcher just installed, run in this one's place: its exit status; empty when it did not start. */
     private final Supplier<OptionalInt> successor;
 
+    /** The wait between sign-ins that failed: a sleep, or a test's. */
+    private SignIn.Sleep signInWait = Thread::sleep;
+
     /** The links' options: the launcher's, or a test's. */
     private final openrsc.botlink.BotLink.Options linkOptions;
 
-    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label,
+    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label, String version,
             Supplier<OptionalInt> successor) {
-        this(api, places, trusted, token, label, Tunnel.linkOptions(), successor);
+        this(api, places, trusted, token, label, version, Tunnel.linkOptions(), successor);
     }
 
-    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label,
+    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label, String version,
             openrsc.botlink.BotLink.Options linkOptions, Supplier<OptionalInt> successor) {
+        this.version = version;
         this.linkOptions = linkOptions;
         this.successor = successor;
         this.api = api;
@@ -70,6 +78,12 @@ final class Headless {
         this.trusted = trusted;
         this.token = token;
         this.label = label;
+    }
+
+    /** {@code wait} in place of the sleep between sign-ins that failed: a test's. */
+    Headless signInWait(SignIn.Sleep wait) {
+        signInWait = wait;
+        return this;
     }
 
     /** {@code command} with its {@code words}: the exit status. */
@@ -214,9 +228,10 @@ final class Headless {
     }
 
     /**
-     * The release checked, a newer launcher run in this one's place, else signed in, then the ports and the links held
-     * until the process is stopped: SIGTERM lets every client go, each channel closed as a client's leaving closes it,
-     * then the links.
+     * The release checked, a newer launcher run in this one's place, else signed in (a sign-in the website no longer
+     * knows forgotten and made again), the ports bound and what a client connects with printed, then the ports and the
+     * links held until the process is stopped: SIGTERM lets every client go, each channel closed as a client's leaving
+     * closes it, then the links.
      */
     private int tunnel(boolean update) throws IOException {
         OptionalInt handedOver = checkRelease(update);
@@ -224,27 +239,10 @@ final class Headless {
             return handedOver.getAsInt();
         }
         MachineStore store = new MachineStore(places.machineFile());
-        machine = store.load(api.site.toString());
-        if (machine == null) {
-            try {
-                machine = SignIn.run(api, label, c -> out.println("Enter " + c + " at " + api.at("/link")), uri -> {},
-                        Duration.ofMinutes(10));
-            } catch (SignIn.Denied e) {
-                err.println("The sign-in was refused.");
-                return 1;
-            }
-            store.save(machine);
-            out.println("Signed in.");
-        }
-        Tunnel tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token,
-                new Characters(places.folders()), out::println, linkOptions);
-        tunnel.refresh();
-        Map<String, String> failed = tunnel.listen(ports(settings(), tunnel.directory().realms()));
-        if (tunnel.ports().isEmpty()) {
-            err.println("No realm's port could be bound: " + failed);
+        Tunnel tunnel = open(store);
+        if (tunnel == null) {
             return 1;
         }
-        out.println("Token file: " + token.file());
         CountDownLatch stopped = new CountDownLatch(1);
         CountDownLatch closed = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean();
@@ -287,9 +285,89 @@ final class Headless {
     }
 
     /**
+     * Signed in (a sign-in the website no longer knows forgotten and made again), the website read, the ports bound and
+     * what a client connects with printed: the tunnel; null when a sign-in was stopped or no port could be bound.
+     */
+    Tunnel open(MachineStore store) throws IOException {
+        machine = store.load(api.site.toString());
+        Tunnel tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token,
+                new Characters(places.folders()), out::println, linkOptions);
+        while (true) {
+            if (machine == null) {
+                try {
+                    machine = signIn(store);
+                } catch (InterruptedException e) {
+                    return null;
+                }
+            }
+            try {
+                tunnel.refresh();
+                break;
+            } catch (SiteApi.Failed e) {
+                if (e.status != 401) {
+                    throw e;
+                }
+                out.println("Signed out by the website.");
+                store.clear();
+                machine = null;
+            }
+        }
+        Map<String, String> failed = tunnel.listen(ports(settings(), tunnel.directory().realms()));
+        if (tunnel.ports().isEmpty()) {
+            err.println("No realm's port could be bound: " + failed);
+            tunnel.close();
+            return null;
+        }
+        connectWith(tunnel);
+        return tunnel;
+    }
+
+    /**
+     * Sign-ins one after another until one is approved ({@link SignIn#untilApproved}), as the window's: each code printed
+     * with the page to enter it on, a lapsed or refused one replaced at once, a failure said and tried again. It waits as
+     * long with no terminal, so a service's log shows the code.
+     */
+    private MachineStore.Machine signIn(MachineStore store) throws InterruptedException {
+        MachineStore.Machine m = SignIn.untilApproved(code -> {
+            MachineStore.Machine signed = SignIn.run(api, label, code, uri -> {}, Duration.ofMinutes(10));
+            store.save(signed);
+            return signed;
+        }, c -> out.println("Sign in: open " + api.at("/link") + " and enter " + c), () -> {}, err::println, signInWait);
+        out.println("Signed in.");
+        return m;
+    }
+
+    /**
+     * What a client connects with, once the ports are bound: each realm's address, the username, the password (the
+     * machine token), the launcher's RSA key, and the folder's files that say it all.
+     */
+    private void connectWith(Tunnel tunnel) {
+        Map<String, Integer> bound = tunnel.ports();
+        Map<String, Integer> ports = new LinkedHashMap<>();
+        for (SiteApi.Realm r : tunnel.directory().realms()) {
+            String key = r.key().toLowerCase(Locale.ROOT);
+            if (bound.containsKey(key)) {
+                ports.put(key, bound.get(key));
+            }
+        }
+        for (Map.Entry<String, Integer> e : ports.entrySet()) {
+            out.println(String.format("%-14s127.0.0.1:%d", e.getKey(), e.getValue()));
+        }
+        var rsa = Tunnel.launcherKeys();
+        java.nio.file.Path folders = places.folders();
+        out.println("username      the character's name");
+        out.println("password      " + token.token());
+        out.println("rsa-exponent  " + rsa.exponent());
+        out.println("rsa-modulus   " + rsa.modulus());
+        out.println("values        " + folders.resolve(Places.LAUNCHER_FILE));
+        out.println("readme        " + folders.resolve(Places.README_FILE));
+    }
+
+    /**
      * The latest release, checked and recorded as the window checks it. A newer launcher in it installed and run in this
      * one's place before anything is bound, as the window's start does: its exit status. With {@code update} false only
-     * reported. A check, an install or a start that fails is said, and this launcher runs on: empty.
+     * reported. A check, an install or a start that fails is said, and this launcher runs on: empty. A source
+     * build ({@link Main#isSourceBuild}) only says the latest release.
      */
     private OptionalInt checkRelease(boolean update) {
         Release r;
@@ -299,18 +377,22 @@ final class Headless {
             err.println("No release checked: " + e.getMessage());
             return OptionalInt.empty();
         }
-        String newer = Updater.updateAtStart(r, Main.VERSION, places.os(), places.arch());
+        if (Main.isSourceBuild(version)) {
+            out.println(Updater.sourceBuildLine(r));
+            return OptionalInt.empty();
+        }
+        String newer = Updater.updateAtStart(r, version, places.os(), places.arch());
         if (newer == null) {
-            out.println("Launcher " + Main.VERSION + ": the latest.");
+            out.println("Launcher " + version + ": the latest.");
             return OptionalInt.empty();
         }
         if (!update) {
-            out.println("Launcher " + newer + " is out (this is " + Main.VERSION + ").");
+            out.println("Launcher " + newer + " is out (this is " + version + ").");
             return OptionalInt.empty();
         }
-        out.println("Launcher " + newer + " is out (this is " + Main.VERSION + "): updating.");
+        out.println("Launcher " + newer + " is out (this is " + version + "): updating.");
         try {
-            if (Updater.install(r, Main.VERSION, places, new Installer(api, places.clients()))) {
+            if (Updater.install(r, version, places, new Installer(api, places.clients()))) {
                 OptionalInt status = successor.get();
                 if (status.isPresent()) {
                     return status;

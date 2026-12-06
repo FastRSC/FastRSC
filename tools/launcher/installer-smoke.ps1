@@ -2,10 +2,15 @@
 # (windows-installer) as a player runs it, with no arguments, on this desktop, which must be this user's interactive
 # one. A first install; a reinstall over the running FastRSC; an uninstall; then, when the latest published release is
 # older, an upgrade from its installer while it runs, and an uninstall. Each install exits 0 (no reboot asked for), ends
-# the FastRSC that ran before it, has this build's jar in place and leaves exactly one FastRSC running from the
-# installed folder, as this user, its window on this desktop. Each install puts the installed folder on the user's PATH
-# once, where a new console finds fastrsc-cli, the console command: typed by its name and by its full path, its output
-# and exit status reach the console. An uninstall starts nothing, removes the folder and takes it off the PATH.
+# the FastRSC that ran before it, has this build's jar in place in %LOCALAPPDATA%\fastrsc-launcher and leaves exactly
+# one FastRSC running from there, as this user, its window on this desktop. Each install puts that folder on the user's
+# PATH once, where a new console finds fastrsc-cli, the console command: typed by its name and by its full path, its
+# output and exit status reach the console. Each install has one Start menu entry and one desktop shortcut, both to the
+# installed FastRSC.exe, and the uninstall entry names the folder. An uninstall starts nothing, removes the folder, the
+# shortcuts and the PATH entry. The upgrade removes the earlier version's program, PATH entry and shortcuts, wherever it
+# was installed: where that is the launcher's data folder (%LOCALAPPDATA%\FastRSC), the folder stays with the data. No
+# install or uninstall touches the launcher's data folder, %LOCALAPPDATA%\fastrsc, which holds files of the test's own
+# from the start.
 # Windows Installer's logs go into -Logs, one per run; a failure prints their lines about the install's own actions.
 # GH_TOKEN and REPO (owner/name) name the releases. release.yml runs it on each release's installer, checks.yml on a lab
 # tree's (gh-check run --installer).
@@ -18,19 +23,25 @@ param(
 $ErrorActionPreference = 'Stop'
 $Installer = (Resolve-Path $Installer).Path
 $Jar = (Resolve-Path $Jar).Path
-$dir = Join-Path $env:LOCALAPPDATA 'FastRSC'
+$dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
 $app = Join-Path $dir 'FastRSC.exe'
 $cli = Join-Path $dir 'fastrsc-cli.exe'
+# The launcher's data folder on Windows (Places.java).
+$data = Join-Path $env:LOCALAPPDATA 'fastrsc'
+$kept = @((Join-Path $data 'installer-smoke.txt'), (Join-Path $data 'installer-smoke\nested\kept.txt'))
+$programs = [Environment]::GetFolderPath('Programs')
+$desktop = [Environment]::GetFolderPath('Desktop')
+$upgradeCode = '{' + (Select-String -Path (Join-Path $PSScriptRoot 'windows-installer') -Pattern '^UPGRADE_UUID=(.+)$').Matches[0].Groups[1].Value.ToUpper() + '}'
 New-Item -ItemType Directory -Force $Logs | Out-Null
 $session = (Get-Process -Id $PID).SessionId
 
-# FastRSC's processes from the installed folder. jpackage's program starts itself again as its child, which runs Java:
-# an instance is a process whose parent is none of them.
-function Launchers {
-  @(Get-CimInstance Win32_Process -Filter "Name = 'FastRSC.exe'" | Where-Object { $_.ExecutablePath -eq $app })
+# FastRSC's processes from an installed folder, this build's by default. jpackage's program starts itself again as its
+# child, which runs Java: an instance is a process whose parent is none of them.
+function Launchers([string] $exe = $app) {
+  @(Get-CimInstance Win32_Process -Filter "Name = 'FastRSC.exe'" | Where-Object { $_.ExecutablePath -eq $exe })
 }
-function Instances {
-  $all = Launchers
+function Instances([string] $exe = $app) {
+  $all = Launchers $exe
   $ids = @($all.ProcessId)
   @($all | Where-Object { $ids -notcontains $_.ParentProcessId })
 }
@@ -43,32 +54,32 @@ function Run([string] $exe, [string] $what, [string[]] $more = @()) {
   if ($p.ExitCode -ne 0) { throw "${what}: the installer exited with $($p.ExitCode)" }
 }
 
-function Assert-Started([string] $what, [int[]] $before = @()) {
+function Assert-Started([string] $what, [int[]] $before = @(), [string] $exe = $app) {
   $deadline = (Get-Date).AddSeconds(90)
-  while (-not (Instances | Where-Object { $before -notcontains $_.ProcessId })) {
-    if ((Get-Date) -gt $deadline) { throw "${what}: FastRSC did not start from $app within 90 s" }
+  while (-not (Instances $exe | Where-Object { $before -notcontains $_.ProcessId })) {
+    if ((Get-Date) -gt $deadline) { throw "${what}: FastRSC did not start from $exe within 90 s" }
     Start-Sleep -Seconds 1
   }
   # Process.MainWindowHandle finds a visible top-level window on the caller's desktop only.
   $deadline = (Get-Date).AddSeconds(60)
-  while (-not (Launchers | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } |
+  while (-not (Launchers $exe | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } |
       Where-Object { $_.MainWindowHandle -ne 0 })) {
     if ((Get-Date) -gt $deadline) {
-      $sessions = (Launchers | ForEach-Object { $_.SessionId }) -join ', '
+      $sessions = (Launchers $exe | ForEach-Object { $_.SessionId }) -join ', '
       throw "${what}: FastRSC runs (session $sessions; this one $session) but shows no window on this desktop"
     }
     Start-Sleep -Seconds 1
   }
   Start-Sleep -Seconds 10
-  $i = Instances
+  $i = Instances $exe
   if ($i.Count -ne 1) { throw "${what}: $($i.Count) FastRSC instances run 10 s after the start, not 1" }
   $owner = $i[0] | Invoke-CimMethod -MethodName GetOwner
   if ($owner.User -ne $env:USERNAME) { throw "${what}: FastRSC runs as $($owner.User), not $env:USERNAME" }
-  Write-Host "${what}: FastRSC runs from $app as $($owner.User), its window on this desktop"
+  Write-Host "${what}: FastRSC runs from $exe as $($owner.User), its window on this desktop"
 }
 
 function Assert-Ended([string] $what, [int[]] $before) {
-  $left = @(Launchers | Where-Object { $before -contains $_.ProcessId })
+  $left = @(Get-CimInstance Win32_Process -Filter "Name = 'FastRSC.exe'" | Where-Object { $before -contains $_.ProcessId })
   if ($left) { throw "${what}: the FastRSC that ran before it still runs ($($left.ProcessId -join ', '))" }
 }
 
@@ -78,9 +89,51 @@ function Assert-ThisBuild([string] $what) {
   }
 }
 
-# The user's PATH entries naming the installed folder, as the registry holds them for a new console.
-function PathEntries {
-  @(([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') | Where-Object { $_ -and $_.TrimEnd('\') -eq $dir })
+# The user's PATH entries naming a folder, the installed one by default, as the registry holds them for a new console.
+function PathEntries([string] $folder = $dir) {
+  @(([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') | Where-Object { $_ -and $_.TrimEnd('\') -eq $folder })
+}
+
+# The installed products of the installer's upgrade code, each with its folder as Windows Installer records it (the
+# uninstall entry's install location).
+function Installed {
+  $msi = New-Object -ComObject WindowsInstaller.Installer
+  @(foreach ($code in $msi.RelatedProducts($upgradeCode)) {
+    [pscustomobject]@{ Code = $code; Folder = ([string]$msi.ProductInfo($code, 'InstallLocation')).TrimEnd('\') }
+  })
+}
+
+# The shortcuts in the user's Start menu and on the desktop, with their targets.
+function Shortcuts {
+  $shell = New-Object -ComObject WScript.Shell
+  @(Get-ChildItem -Path $programs, $desktop -Filter '*.lnk' -Recurse -ErrorAction Ignore | ForEach-Object {
+    [pscustomobject]@{ Path = $_.FullName; Target = $shell.CreateShortcut($_.FullName).TargetPath }
+  })
+}
+
+# One Start menu entry and one desktop shortcut, FastRSC.lnk, both to the installed FastRSC.exe, and no other FastRSC.lnk;
+# the one installed product, its uninstall entry naming the installed folder.
+function Assert-Installed([string] $what) {
+  $ours = @(Shortcuts | Where-Object { (Split-Path $_.Path -Leaf) -eq 'FastRSC.lnk' })
+  $want = @((Join-Path $programs 'FastRSC\FastRSC.lnk'), (Join-Path $desktop 'FastRSC.lnk'))
+  $listed = ($ours | ForEach-Object { "$($_.Path) -> $($_.Target)" }) -join '; '
+  if ($ours.Count -ne 2 -or @($ours | Where-Object { $want -contains $_.Path -and $_.Target -eq $app }).Count -ne 2) {
+    throw "${what}: the shortcuts are not one Start menu entry and one desktop shortcut to ${app}: $listed"
+  }
+  $products = Installed
+  if ($products.Count -ne 1 -or $products[0].Folder -ne $dir) {
+    throw "${what}: the installed products are '$(($products | ForEach-Object { "$($_.Code) in $($_.Folder)" }) -join ', ')', not one in $dir"
+  }
+  Write-Host "${what}: shortcuts $listed; installed in $($products[0].Folder)"
+}
+
+# The data folder's files the test put there at its start, unchanged.
+function Assert-DataKept([string] $what) {
+  foreach ($f in $kept) {
+    if (-not (Test-Path -LiteralPath $f -PathType Leaf) -or (Get-Content -Raw -LiteralPath $f) -ne "kept`n") {
+      throw "${what}: $f, in the launcher's data folder, is gone or changed"
+    }
+  }
 }
 
 # fastrsc-cli run as a new console runs it, with PATH as a new console gets it (the system's, then the user's): by its
@@ -127,21 +180,35 @@ function Uninstall([string] $what) {
   Run $Installer $what @('uninstall')
   Start-Sleep -Seconds 20
   if (Get-Process -Name FastRSC -ErrorAction SilentlyContinue) { throw "${what}: FastRSC started" }
-  if (Test-Path $app) { throw "${what}: $app is still there" }
+  if (Test-Path $dir) { throw "${what}: $dir is still there" }
   if (PathEntries) { throw "${what}: the user's PATH still names $dir" }
+  $left = @(Shortcuts | Where-Object { (Split-Path $_.Path -Leaf) -eq 'FastRSC.lnk' -or $_.Target -eq $app })
+  if ($left) { throw "${what}: shortcuts are left: $(($left | ForEach-Object { $_.Path }) -join ', ')" }
+  if (Installed) { throw "${what}: Windows Installer still lists FastRSC" }
+  Assert-DataKept $what
 }
 
 function Test-Installer {
+  if ($dir -eq $data) { throw "the install folder $dir is the launcher's data folder" }
+  foreach ($f in $kept) {
+    New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+    Set-Content -NoNewline -LiteralPath $f -Value "kept`n"
+  }
+
   Run $Installer 'install'
   Assert-ThisBuild 'install'
   Assert-Started 'install'
   Assert-Cli 'install'
+  Assert-Installed 'install'
+  Assert-DataKept 'install'
 
   $before = @((Launchers).ProcessId)
   Run $Installer 'reinstall'
   Assert-Ended 'reinstall' $before
   Assert-Started 'reinstall' $before
   Assert-Cli 'reinstall'
+  Assert-Installed 'reinstall'
+  Assert-DataKept 'reinstall'
 
   Uninstall 'uninstall'
 
@@ -155,15 +222,35 @@ function Test-Installer {
   gh release download $latest -R $env:REPO -p fastrsc-launcher-windows-x64.exe -D $previous --clobber
   if ($LASTEXITCODE -ne 0) { throw "$latest's installer cannot be downloaded" }
   Run (Join-Path $previous 'fastrsc-launcher-windows-x64.exe') "previous-$latest"
-  if (-not (Launchers)) { Start-Process $app }
-  Assert-Started "previous-$latest"
+  $products = Installed
+  if ($products.Count -ne 1) { throw "previous-${latest}: $($products.Count) installed products, not 1" }
+  $old = $products[0].Folder
+  $oldApp = Join-Path $old 'FastRSC.exe'
+  if (-not (Launchers $oldApp)) { Start-Process $oldApp }
+  Assert-Started "previous-$latest" @() $oldApp
+  $n = (PathEntries $old).Count
+  if ($n -ne 1) { throw "previous-${latest}: the user's PATH names $old $n times, not once" }
+  Write-Host "previous-${latest}: installed in $old"
 
-  $before = @((Launchers).ProcessId)
+  $before = @((Launchers $oldApp).ProcessId)
   Run $Installer 'upgrade'
   Assert-Ended 'upgrade' $before
   Assert-ThisBuild 'upgrade'
   Assert-Started 'upgrade' $before
   Assert-Cli 'upgrade'
+  Assert-Installed 'upgrade'
+  Assert-DataKept 'upgrade'
+  if ($old -ne $dir) {
+    if (PathEntries $old) { throw "upgrade: the user's PATH still names $old" }
+    if ($old -eq $data) {
+      # The program's files, the same names in each version's folder.
+      $left = @(Get-ChildItem -LiteralPath $dir | Where-Object { Test-Path -LiteralPath (Join-Path $old $_.Name) } | ForEach-Object { $_.Name })
+      if ($left) { throw "upgrade: $latest's $($left -join ', ') are still in $old" }
+    } elseif (Test-Path $old) {
+      throw "upgrade: $old, where $latest was installed, is still there"
+    }
+    Write-Host "upgrade: $latest's program and PATH entry are gone from $old; the data folder's files are kept"
+  }
 
   Uninstall 'uninstall-after-upgrade'
   Write-Host "FastRSC $Version's installer: install, reinstall, uninstall and the upgrade from $latest pass"
@@ -175,7 +262,7 @@ try {
   # The install's own actions, as Windows Installer logged them.
   Get-ChildItem $Logs -Filter '*.log' | ForEach-Object {
     Write-Host "--- $($_.Name)"
-    Select-String -Path $_.FullName -Pattern 'StopRunningApp|LaunchApp|WriteEnvironmentStrings|RemoveEnvironmentStrings|WixQuietExec|WixShellExec|RemoveExistingProducts|Return value 3|in use|Product: FastRSC' |
+    Select-String -Path $_.FullName -Pattern 'StopRunningApp|LaunchApp|WriteEnvironmentStrings|RemoveEnvironmentStrings|WixQuietExec|WixShellExec|WixRemoveFoldersEx|Recursing path|RemoveExistingProducts|Return value 3|in use|Product: FastRSC' |
       ForEach-Object { $_.Line }
   }
   throw

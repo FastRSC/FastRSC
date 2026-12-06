@@ -47,7 +47,7 @@ void test("a staff read's line: its operation and arguments, then its counts; no
 
 void test("the audit's filters through its address, unknown and malformed ones dropped", () => {
     assert.deepEqual(readAudit(""), NO_FILTER);
-    const f = {issuer: "Kestrel", account: "", actions: ["staff_read"], from: "2026-11-30", to: ""};
+    const f = {issuer: "Kestrel", account: "", actions: ["staff_read"], routine: false, from: "2026-11-30", to: ""};
     assert.equal(auditHref(f), "/staff/audit?issuer=Kestrel&from=2026-11-30&action=staff_read");
     assert.deepEqual(readAudit("?issuer=Kestrel&action=staff_read&from=2026-11-30"), f);
     const two = {...NO_FILTER, actions: ["ban", "staff_log 3"]};
@@ -56,6 +56,10 @@ void test("the audit's filters through its address, unknown and malformed ones d
     assert.deepEqual(readAudit("?action=a%2Cb").actions, ["a,b"], "a value is never split");
     assert.deepEqual(readAudit("?from=yesterday&x=1"), NO_FILTER);
     assert.equal(auditHref(NO_FILTER), "/staff/audit");
+    const routine = {...NO_FILTER, routine: true};
+    assert.equal(auditHref(routine), "/staff/audit?routine=1", "views and sign-ins asked for");
+    assert.deepEqual(readAudit("?routine=1"), routine);
+    assert.deepEqual(readAudit("?routine=yes"), NO_FILTER);
 });
 
 void test("a day's bounds are UTC, the end the next day's start", () => {

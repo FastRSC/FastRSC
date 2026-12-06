@@ -58,6 +58,8 @@ class UpdaterTest {
         List<String> cmd = Updater.handOver(places, "1.0.0", List.of(pub), java, new String[] {"--site", "x"});
         assertEquals(List.of("/j/bin/java", "-cp", jar.toString(), Main.class.getName(), "--site", "x"), cmd);
         assertNull(Updater.handOver(places, "2.0.0", List.of(pub), java, new String[0]), "not newer");
+        assertNull(Updater.handOver(places, Main.SOURCE, List.of(pub), java, new String[0]), "a source build runs itself");
+        assertNull(Updater.restart(places, Main.SOURCE, List.of(pub), java, new String[0], Map.of()), "and never restarts into it");
         assertNull(Updater.restart(places, "2.0.0", List.of(pub), java, new String[0], Map.of()), "nothing newer: no restart");
         assertNull(Updater.handOver(places, "1.0.0", List.of(ReleaseTool.keygen(dir.resolve("other.ed25519"))), java, new String[0]),
                 "a release its keys do not trust");
@@ -78,7 +80,29 @@ class UpdaterTest {
         assertNull(Updater.updateAtStart(release(5, "0.1.0", "any"), "0.2.0", "linux", "x64"), "older");
         assertNull(Updater.updateAtStart(release(5, "0.3.0", "windows"), "0.2.0", "linux", "x64"), "not for this system");
         assertNull(Updater.updateAtStart(release(5, null, "any"), "0.2.0", "linux", "x64"), "no launcher in the release");
-        assertNull(Updater.updateAtStart(release(5, "0.3.0", "any"), "9999", "linux", "x64"), "a developer's build");
+        assertNull(Updater.updateAtStart(release(5, "0.3.0", "any"), "9999", "linux", "x64"), "numbered above every release");
+        assertNull(Updater.updateAtStart(release(5, "0.3.0", "any"), Main.SOURCE, "linux", "x64"), "a source build");
+    }
+
+    @Test
+    void a_source_build_is_any_version_that_is_not_a_releases() {
+        assertTrue(Main.isSourceBuild(Main.SOURCE));
+        assertTrue(Main.isSourceBuild("0-source+abc1234"));
+        assertTrue(Main.isSourceBuild(null), "classes not from a jar");
+        assertFalse(Main.isSourceBuild("0.2.6"));
+        assertFalse(Main.isSourceBuild("0"));
+        assertTrue(Main.isSourceBuild(), "the test's classes are not from a jar");
+    }
+
+    @Test
+    void the_windows_start_never_updates_a_source_build() throws Exception {
+        Places places = Places.of(Map.of(), "Linux", "amd64", "/h/u", dir.resolve("home"));
+        Release r = release(5, "0.3.0", "any");
+        assertEquals(List.of(), Updater.downloads(r, Main.SOURCE, places), "nothing downloaded");
+        assertFalse(Updater.install(r, Main.SOURCE, places, null), "nothing installed, nothing handed over to");
+        assertEquals("Source build; the latest release is 0.3.0.", Updater.sourceBuildLine(r));
+        assertEquals("Source build; the latest release is v6.", Updater.sourceBuildLine(release(6, null, "any")));
+        assertEquals(1, Updater.downloads(r, "0.2.0", places).size(), "a release's launcher downloads the newer jar");
     }
 
     @Test

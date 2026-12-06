@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
@@ -28,7 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The headless {@code tunnel} updating at its start (docs/launcher-tunnel.md §10): a newer launcher in the signed release
  * installed and run in its place before anything else; with {@code --no-update} only reported; {@code --update} refused.
- * A release on a local server, signed with a key of the test's own; this launcher's classes are version 0.
+ * A release on a local server, signed with a key of the test's own; this launcher is version 0, older than every release,
+ * unless a test makes it a source build. A sign-in that fails ends the tunnel here, where it would wait and try again.
  */
 class HeadlessUpdateTest {
 
@@ -45,6 +47,7 @@ class HeadlessUpdateTest {
     private byte[] key;
     private Path downloads;
     private Places places;
+    private String version = "0";
 
     @BeforeEach
     void release() throws Exception {
@@ -83,9 +86,11 @@ class HeadlessUpdateTest {
     private int tunnel(String... words) throws Exception {
         URI at = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
         MachineToken token = MachineToken.load(dir.resolve(".token"));
-        Headless h = new Headless(new SiteApi(at, at), places, List.of(key), token, "Linux launcher (headless)", () -> {
+        Headless h = new Headless(new SiteApi(at, at), places, List.of(key), token, "Linux launcher (headless)", version, () -> {
             handedOver.incrementAndGet();
             return OptionalInt.of(7);
+        }).signInWait(ms -> {
+            throw new InterruptedException();
         });
         return h.run("tunnel", List.of(words));
     }
@@ -130,6 +135,27 @@ class HeadlessUpdateTest {
         assertEquals(0, handedOver.get());
         assertTrue(err.toString(StandardCharsets.UTF_8).startsWith("No release checked: "), err.toString());
         assertTrue(signInTried());
+    }
+
+    @Test
+    void a_source_build_only_says_the_latest_release_and_runs_itself() throws Exception {
+        version = Main.SOURCE;
+        assertEquals(1, tunnel(), "on to the sign-in, which this site refuses");
+        assertEquals(0, handedOver.get(), "nothing run in its place");
+        assertEquals(List.of("Source build; the latest release is 2.0.0."), out.toString(StandardCharsets.UTF_8).lines().toList());
+        assertFalse(Files.exists(places.data().resolve("launcher/next.properties")), "nothing installed");
+        assertFalse(Files.exists(places.data().resolve("launcher/2.0.0")), "nothing downloaded");
+        assertTrue(signInTried());
+    }
+
+    @Test
+    void a_source_build_never_hands_over_to_a_newer_launcher_installed() throws Exception {
+        assertEquals(7, tunnel(), "a release's launcher installs 2.0.0");
+        assertNotNull(Updater.handOver(places, "0", List.of(key), Path.of("/j/bin/java"), new String[] {"tunnel"}));
+        assertNull(Updater.handOver(places, Main.SOURCE, List.of(key), Path.of("/j/bin/java"), new String[] {"tunnel"}),
+                "the start of a source build runs itself");
+        assertNull(Updater.restart(places, Main.SOURCE, List.of(key), Path.of("/j/bin/java"), new String[] {"tunnel"}, Map.of()),
+                "nor restarts into it");
     }
 
     @Test

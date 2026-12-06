@@ -12,8 +12,8 @@ function value(v: unknown): string {
 }
 
 /**
- * A staff row's detail on one line: a staff read's operation and its arguments, then the rest, `key value` each, the
- * session and the address left out.
+ * A staff row's raw detail on one line, behind its plain line's expander: a staff read's operation and its arguments,
+ * then the rest, `key value` each, the session and the address left out.
  */
 export function detailText(row: Pick<StaffRow, "action" | "detail">): string {
     const d = row.detail ?? {};
@@ -49,7 +49,7 @@ export function givableGroups(viewer: number, target: number): {id: number; name
     return viewer < target ? GROUPS.filter((g) => g.id > viewer) : [];
 }
 
-export const NO_FILTER: AuditFilter = {issuer: "", account: "", actions: [], from: "", to: ""};
+export const NO_FILTER: AuditFilter = {issuer: "", account: "", actions: [], routine: false, from: "", to: ""};
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -64,6 +64,7 @@ export function readAudit(search: string): AuditFilter {
         issuer: q.get("issuer") ?? "",
         account: q.get("account") ?? "",
         actions: [...new Set(q.getAll("action").filter((a) => a.trim() !== ""))],
+        routine: q.get("routine") === "1",
         from: day("from"),
         to: day("to"),
     };
@@ -77,6 +78,7 @@ export function auditHref(f: AuditFilter, sort: Sort<ActionSort> = ACTIONS_FIRST
         if (v !== "") q.set(k, v);
     }
     for (const a of f.actions) q.append("action", a);
+    if (f.routine) q.set("routine", "1");
     setSort(q, sort, ACTIONS_FIRST);
     const s = q.toString();
     return `/staff/audit${s ? `?${s}` : ""}`;

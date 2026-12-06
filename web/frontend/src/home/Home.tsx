@@ -1,13 +1,13 @@
-import {useRef, type ReactNode} from "react";
+import {useRef, useState, type ReactNode} from "react";
 import {Icon} from "@world3d/ui/icons";
-import {fetchActivity, type Realm, type RealmFigures, type SiteRealm, type World} from "./api";
+import {type CardMapView, fetchActivity, type Realm, type RealmFigures, type SiteRealm, type World} from "./api";
 import {boot, useSite} from "./boot";
 import {HEADLINE, NEWS, NEWS_ON_HOME, OFFLINE, ONLINE, UNKNOWN} from "./content";
 import {PageIcon} from "./icons";
-import {linkAttrs, xpRate} from "./logic";
+import {cardMapHref, linkAttrs, xpRate} from "./logic";
 import {num} from "./numbers";
 import {NewsList} from "./News";
-import RealmView3d from "./RealmView3d";
+import RealmView3d, {frameUrl} from "./RealmView3d";
 import {useOnScreen, useRealmShot} from "./realmWarm";
 import {follow} from "./router";
 import {Sk, SkFill} from "./Skeleton";
@@ -49,11 +49,14 @@ function Figure({
     );
 }
 
+/** The frames' views a card keeps, the newest: the one it shows is among them. */
+const VIEWS_KEPT = 4;
+
 /**
  * A realm: the whole card one link to its play page but for its label, a link of its own where the site's setting
- * names one, over a live view of its crowd in 3D (a placeholder while it has no
- * frame), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot,
- * asked while it is on screen, brings its online count each time.
+ * names one, over a live view of its crowd in 3D (a placeholder while it has no frame), with a link of its own to the
+ * map on what the frame shown shows, in figures; its label (the site's setting) beside its name, and its tick and XP
+ * rate its conf's. Its shot, asked while it is on screen, brings its online count each time.
  */
 function RealmCard({
     realm,
@@ -71,6 +74,17 @@ function RealmCard({
 }) {
     const cardRef = useRef<HTMLDivElement>(null);
     const shot = useRealmShot(realm.key, useOnScreen(cardRef));
+    // Each shot's frame's view by the frame's address, so the map link names the frame shown, which follows the shot's.
+    const [views] = useState(() => new Map<string, CardMapView>());
+    const [shownFrame, setShownFrame] = useState<string | null>(null);
+    if (shot?.frame != null && shot.view != null) {
+        const url = frameUrl(realm.key, shot.frame);
+        if (!views.has(url)) {
+            views.set(url, shot.view);
+            for (const old of [...views.keys()].slice(0, Math.max(0, views.size - VIEWS_KEPT))) views.delete(old);
+        }
+    }
+    const shownView = shownFrame == null ? undefined : views.get(shownFrame);
     const players = shot ? shot.count : realmPlayers(worlds, realm.key);
     // Down once the worlds are known and none of the realm's is live; until then, as if up.
     const offline = worlds != null && !worlds.some((w) => w.realm === realm.key && w.live);
@@ -85,11 +99,16 @@ function RealmCard({
                 aria-label={`${realm.name}: play`}
             />
             {shot?.frame != null ? (
-                <RealmView3d realm={realm.key} frame={shot.frame} />
+                <RealmView3d realm={realm.key} frame={shot.frame} onShown={setShownFrame} />
             ) : (
                 <div className="rv">
                     <SkFill />
                 </div>
+            )}
+            {shownView && (
+                <a className="btn surface icon hm-realm-map" href={cardMapHref(shownView)} aria-label="Map">
+                    <PageIcon name="map" />
+                </a>
             )}
             <div className="hm-realm-text">
                 <div className="hm-realm-name">

@@ -251,7 +251,7 @@ final class HttpApi {
                 }
             }
             o.put("worlds", all);
-            Integer online = d.online(name);
+            Integer online = d.online(name, realm);
             o.put("online", online == null ? null : (Object) (long) online);
             list.add(o);
         }

@@ -91,6 +91,31 @@ public class RealmCard3d {
         return r == null || r.render() == null ? null : frame(System.currentTimeMillis());
     }
 
+    /**
+     * Where the 3D map shows frame {@code n} of a realm's card: {@code world} the world its crowd is of (the realm's
+     * first while none is live), {@code x, z} the tile the map's camera looks at on floor {@code floor} (z floor-local,
+     * as the map's URL names them), {@code zoom} the tiles the card shows top to bottom, and the card's angle.
+     */
+    public record MapView(int world, double x, double z, int floor, double zoom, double yaw, double pitch) {}
+
+    /** The 3D map's view of frame {@code n} of the realm's card; null while it has no 3D card or no world. */
+    public @Nullable MapView mapView(String key, long n) {
+        Realm r = realm(key);
+        if (r == null || r.render() == null) {
+            return null;
+        }
+        Crowd c = crowd(r, n / ANGLES_PER_CROWD);
+        Integer world = c.world() != null
+                ? c.world()
+                : r.settings.worlds().isEmpty() ? null : r.settings.worlds().getFirst().world();
+        if (world == null) {
+            return null;
+        }
+        CardAngle angle = Realm.angles(n).get(Math.floorMod(n, ANGLES_PER_CROWD));
+        double[] v = c.camera().mapView(angle, HEIGHT, HEIGHT);
+        return new MapView(world, v[0], v[1], c.camera().floor(), v[2], angle.yaw(), angle.pitch());
+    }
+
     /** Whether the realm has a 3D card: its inputs are there and were read. */
     public boolean has(String key) {
         Realm r = realm(key);

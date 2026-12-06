@@ -69,6 +69,13 @@ class HiscoresTest {
         return WebFixture.MAPPER.readTree(r.body());
     }
 
+    private List<String> npcKills(String name) throws Exception {
+        List<String> out = new ArrayList<>();
+        standing(name).path("kills").forEach(k -> out.add(k.path("npc").asInt() + ":" + k.path("rank").asInt() + ":"
+                + k.path("value").asLong()));
+        return out;
+    }
+
     private static List<String> names(JsonNode page) {
         List<String> out = new ArrayList<>();
         page.path("rows").forEach(r -> out.add(r.path("account").asString()));
@@ -160,6 +167,37 @@ class HiscoresTest {
         assertEquals(List.of("Wren"), names(get("?table=npc:3")));
         assertEquals(List.of("Slayer", "Wren"), names(get("?table=npcs")));
         assertEquals(List.of(), names(get("?table=npc:999")));
+
+        // A character's page: its row of every NPC's table, its rank none while it has killed none.
+        List<JsonNode> all = new ArrayList<>();
+        get("?table=npcs").path("rows").forEach(all::add);
+        for (JsonNode row : all) {
+            JsonNode npcs = standing(row.path("account").asString()).path("npcs");
+            assertEquals(row.path("rank").asInt(), npcs.path("rank").asInt(), row + ": the table's rank");
+            assertEquals(row.path("value").asLong(), npcs.path("value").asLong(), row + ": its kills");
+            assertEquals(0, npcs.path("level").asInt());
+        }
+        assertEquals(List.of(1, 5009L), List.of(standing("Slayer").path("npcs").path("rank").asInt(),
+                standing("Slayer").path("npcs").path("value").asLong()));
+        JsonNode none = standing("Kestrel").path("npcs");
+        assertTrue(none.path("rank").isNull(), "no kills, not on the table");
+        assertEquals(0, none.path("value").asLong());
+        assertEquals(18, standing("Kestrel").path("skills").size(), "the skills, without every NPC's table");
+        assertEquals(0, standing("Kestrel").path("kills").size(), "no NPC's table lists it");
+
+        // Each NPC's table that lists it, by NPC id: its rank and kills there.
+        for (String name : List.of("Wren", "Slayer")) {
+            List<String> tables = new ArrayList<>();
+            for (int npc : List.of(3, 6, 477)) {
+                List<JsonNode> rows = new ArrayList<>();
+                get("?table=npc:" + npc).path("rows").forEach(rows::add);
+                rows.stream().filter(r -> r.path("account").asString().equals(name)).findFirst()
+                        .ifPresent(r -> tables.add(npc + ":" + r.path("rank").asInt() + ":" + r.path("value").asLong()));
+            }
+            assertEquals(tables, npcKills(name), name + ": as the NPCs' tables rank it");
+        }
+        assertEquals(List.of("6:1:5000", "477:1:9"), npcKills("Slayer"));
+        assertEquals(List.of("3:1:900", "477:2:2"), npcKills("Wren"));
     }
 
     @Test

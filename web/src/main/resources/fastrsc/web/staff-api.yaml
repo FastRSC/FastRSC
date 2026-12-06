@@ -358,10 +358,12 @@ paths:
           in: query
           description: >-
             staff_actions.action, e.g. ban, staff_command, staff_read; repeated for a row of any of them, each value whole
-            (never split); every action when absent. At most 100.
+            (never split). When absent, every action but the routine ones (staff_read, user_lookup, map_session,
+            operator_session: staff looking and website sessions), which routine adds. At most 100.
           style: form
           explode: true
           schema: {type: array, items: {type: string}}
+        - {name: routine, in: query, description: "true: with no action named, the routine rows too.", schema: {type: boolean}}
         - {name: from, in: query, description: "Epoch ms, inclusive.", schema: {type: integer}}
         - {name: to, in: query, description: "Epoch ms, exclusive.", schema: {type: integer}}
         - $ref: "#/components/parameters/ActionSort"
@@ -385,7 +387,7 @@ paths:
       x-rank: player_moderator
       x-capability: audit_own
       summary: >-
-        The actions the audit holds, each once, in order: what its action filter offers. Below audit_all those of the
+        The actions the audit holds, each once, by label: what its action filter offers. Below audit_all those of the
         caller's own rows alone.
       responses:
         "200":
@@ -396,7 +398,15 @@ paths:
                 type: object
                 required: [actions]
                 properties:
-                  actions: {type: array, items: {type: string}}
+                  actions:
+                    type: array
+                    items:
+                      type: object
+                      required: [action, label, routine]
+                      properties:
+                        action: {type: string}
+                        label: {type: string, description: The action as the pages name it.}
+                        routine: {type: boolean, description: Left out of the audit unless asked for.}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "503": {$ref: "#/components/responses/DatabaseUnavailable"}
@@ -739,9 +749,10 @@ components:
     Action:
       type: object
       description: >-
-        A staff_actions row, its detail as the reader may see it (addresses masked below see_private); the users in the
-        detail by their handles, its rows' ids left out.
-      required: [atMs, world, action, detail]
+        A staff_actions row, its detail as the reader may see it (addresses left out and masked below see_private); the
+        users in the detail by their handles, a provider login by its username, and its rows', requests', sessions' and
+        providers' ids left out.
+      required: [atMs, world, by, action, label, line, detail]
       properties:
         atMs: {type: integer}
         world: {type: integer, description: 0 for the website and the operator's tools.}
@@ -750,7 +761,10 @@ components:
         version: {type: [integer, "null"]}
         issuer: {type: [string, "null"]}
         issuerUser: {oneOf: [{$ref: "#/components/schemas/Handle"}, {type: "null"}]}
+        by: {type: string, description: "Who did it: a person's name, or Operator (box CLI), the player or System."}
         action: {type: string}
+        label: {type: string, description: The action as the pages name it.}
+        line: {type: string, description: "What it did, one plain line from the detail; empty where it holds nothing."}
         detail: {type: [object, "null"]}
     ActionPage:
       type: object

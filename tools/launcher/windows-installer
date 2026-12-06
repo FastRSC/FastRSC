@@ -1,15 +1,16 @@
 #!/bin/bash
 # windows-installer <launcher jar> <installer.exe>: the launcher's Windows installer, made by jpackage on Windows (Git
 # Bash, with JAVA_HOME the JDK 27 the launcher runs on and .NET's SDK for the WiX Toolset). The same app as the zip
-# (tools/launcher/package's modules and jlink options), installed for the user alone (no administrator), with a Start
-# menu entry and a desktop shortcut, and the app's upgrade id for good, so each release's installer replaces the one
-# before. Beside FastRSC.exe, fastrsc-cli.exe: jpackage's console launcher of the same jar, for the headless commands,
-# with no shortcut. jpackage makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX
-# source of wix/ (main.wxs): a running FastRSC or fastrsc-cli is stopped before any file is replaced, FastRSC starts
-# when an install, reinstall, repair or upgrade is done, and the install folder is on the user's PATH while installed,
-# for fastrsc-cli. Unsigned, as the zip: SmartScreen asks once. The version is the jar's
-# Implementation-Version. release.yml makes the release's; checks.yml, a lab tree's for its smoke test
-# (installer-smoke.ps1).
+# (tools/launcher/package's modules and jlink options), installed for the user alone (no administrator) in
+# %LOCALAPPDATA%\fastrsc-launcher, the zip's folder name, with a Start menu entry and a desktop shortcut, and the app's
+# upgrade id for good, so each release's installer replaces the one before. Beside FastRSC.exe, fastrsc-cli.exe:
+# jpackage's console launcher of the same jar, for the headless commands, with no shortcut. jpackage makes it with the
+# WiX Toolset and its UI and Util extensions, pinned, and the main WiX source of wix/ (main.wxs): a running FastRSC or
+# fastrsc-cli is stopped before any file is replaced, an earlier version installed in the launcher's data folder is
+# removed without that folder, FastRSC starts when an install, reinstall, repair or upgrade is done, and the install
+# folder is on the user's PATH while installed, for fastrsc-cli. Unsigned, as the zip: SmartScreen asks once. The
+# version is the jar's Implementation-Version. release.yml makes the release's; checks.yml, a lab tree's for its smoke
+# test (installer-smoke.ps1).
 set -euo pipefail
 here=$(dirname "$0")
 [ $# -eq 2 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
@@ -38,7 +39,7 @@ printf 'win-console=true\nwin-shortcut=false\nwin-menu=false\n' > "$work/cli.pro
   --add-modules "$modules" \
   --jlink-options "--strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6" \
   --add-launcher fastrsc-cli="$(win "$work/cli.properties")" \
-  --win-per-user-install --win-menu --win-menu-group FastRSC --win-shortcut \
+  --win-per-user-install --install-dir fastrsc-launcher --win-menu --win-menu-group FastRSC --win-shortcut \
   --win-upgrade-uuid "$UPGRADE_UUID" \
   --resource-dir "$(win "$here/wix")" \
   --dest "$(win "$work/out")"

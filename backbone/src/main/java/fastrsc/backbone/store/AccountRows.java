@@ -214,7 +214,7 @@ public final class AccountRows {
         long banned = change.banned() != null ? change.banned() : a.banned();
         CharacterStore.UserFlags flags = applied(a.flags(), change.flags());
         Map<Long, Long> versions = write(c, user, rank, banned, flags);
-        String detail = detail(change, h.world());
+        String detail = detail(change, a.rank(), h.world());
         CharacterStore.AccountState state = null;
         for (CharacterRows.Account x : all) {
             long version = versions.get(x.id());
@@ -683,11 +683,13 @@ public final class AccountRows {
         }
     }
 
-    private static String detail(CharacterStore.AccountChange change, int kickWorld) {
+    /** A change's staff row detail: a rank's change with the rank it replaced, {@code fromRank}. */
+    private static String detail(CharacterStore.AccountChange change, int fromRank, int kickWorld) {
         StringBuilder b = new StringBuilder("{");
         List<String> fields = new ArrayList<>();
         if (change.rank() != null) {
             fields.add("\"rank\": " + change.rank());
+            fields.add("\"from_rank\": " + fromRank);
         }
         if (change.banned() != null) {
             fields.add("\"banned_until_ms\": " + change.banned());

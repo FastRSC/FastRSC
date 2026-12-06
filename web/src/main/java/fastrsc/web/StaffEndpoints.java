@@ -96,11 +96,12 @@ class StaffEndpoints {
 
     /**
      * The staff audit; below {@code audit_all} the caller's own rows alone. {@code action} repeated for a row of any of
-     * them, each whole: a value is never split. Times are epoch ms, {@code to} not included.
+     * them, each whole: a value is never split; with none, every action but the routine ones (views and website
+     * sessions), which {@code routine} true adds. Times are epoch ms, {@code to} not included.
      */
     @GetMapping("/api/staff/actions")
     ResponseEntity<Map<String, Object>> actions(@RequestParam(required = false) @Nullable String issuer,
-            @RequestParam(required = false) @Nullable String account,
+            @RequestParam(required = false) @Nullable String account, @RequestParam(required = false) @Nullable String routine,
             @RequestParam(required = false) @Nullable String from, @RequestParam(required = false) @Nullable String to,
             @RequestParam(required = false) @Nullable String sort,
             @RequestParam(required = false) @Nullable String desc, @RequestParam(required = false) @Nullable String cursor, @RequestParam(required = false) @Nullable String limit,
@@ -113,15 +114,25 @@ class StaffEndpoints {
         Boolean way = way(desc);
         String[] named = request.getParameterValues("action");
         List<String> actions = named == null ? List.of() : List.of(named);
-        return ok(actions(backend.call(op -> op.accounts().staffReads().actions(a, blank(issuer), blank(account), actions, fromMs,
+        boolean all = Boolean.TRUE.equals(flag("routine", routine));
+        return ok(actions(backend.call(op -> op.accounts().staffReads().actions(a, blank(issuer), blank(account), actions, all, fromMs,
                 toMs, blank(sort), way, after, n))));
     }
 
-    /** The actions the audit holds, each once, in order, for its filter; below {@code audit_all} those of the caller's own rows. */
+    /**
+     * The actions the audit holds, each once, for its filter, by label: each its label and whether it is routine; below
+     * {@code audit_all} those of the caller's own rows.
+     */
     @GetMapping("/api/staff/actions/kinds")
     ResponseEntity<Map<String, Object>> actionKinds(HttpServletRequest request) {
         StaffActor a = actor(request);
-        return ok(Map.of("actions", backend.call(op -> op.accounts().staffReads().actionKinds(a))));
+        List<Map<String, Object>> kinds = new ArrayList<>();
+        for (String k : backend.call(op -> op.accounts().staffReads().actionKinds(a))) {
+            kinds.add(Map.of("action", k, "label", AuditLines.label(k), "routine", AuditLines.routine(k)));
+        }
+        kinds.sort(java.util.Comparator.comparing((Map<String, Object> k) -> ((String) k.get("label")).toLowerCase(java.util.Locale.ROOT))
+                .thenComparing(k -> (String) k.get("action")));
+        return ok(Map.of("actions", kinds));
     }
 
     /**
@@ -312,8 +323,9 @@ class StaffEndpoints {
     }
 
     /**
-     * A staff row as the pages see it: when, where, the account by its name, its version, the issuer by name, the action
-     * and its detail, and the user it is about and the issuer's user by their handles.
+     * A staff row as the pages see it: when, where, the account by its name, its version, the issuer by name and who did
+     * it as the pages say it ({@link AuditLines#by}), the action, its label and what it did on one line
+     * ({@link AuditLines}), its detail, and the user it is about and the issuer's user by their handles.
      */
     static Map<String, Object> row(StaffReads.StaffRow r) {
         Map<String, Object> o = new LinkedHashMap<>();
@@ -322,7 +334,10 @@ class StaffEndpoints {
         o.put("account", r.account());
         o.put("version", r.version());
         o.put("issuer", r.issuer());
+        o.put("by", AuditLines.by(r));
         o.put("action", r.action());
+        o.put("label", AuditLines.label(r.action()));
+        o.put("line", AuditLines.line(r));
         o.put("detail", r.detail());
         o.put("user", r.user());
         o.put("issuerUser", r.issuerUser());

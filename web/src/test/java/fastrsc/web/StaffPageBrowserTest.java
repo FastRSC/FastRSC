@@ -20,8 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
  * worlds (the fixture's worlds down); an old search link ({@code /staff?q=}) lands on them filtered; finds a player by
  * name and opens its character's page (its stored panels, its save's quests, its logs), and from there their player's
  * page in that realm: the user, its accounts' characters in one realm at a time by the realm
- * switch, the activity and the sessions, no address, no rank to set; the audit, their own rows alone, filtered by
- * actions from its menu; a realm's characters and the logins, each newest first with no search, the characters a page at a time and
+ * switch, the activity and the sessions, no address, no rank to set; the audit, their own rows alone, their views and
+ * sign-ins left out until asked for, filtered by actions from its menu by label, each row a plain line; a realm's characters and the logins, each newest first with no search, the characters a page at a time and
  * narrowed by a name or a former name, never by an address, no address, no row's id in the page; then mutes the player
  * from its page, and shadow mutes them for a custom length; a ban for good waits for its confirmation, then is refused
  * for want of a fresh sign-in; bans the player for an hour and lifts the ban. An Admin sets the player's rank from its
@@ -128,12 +128,11 @@ class StaffPageBrowserTest {
         assertFalse(browser.eval("document.querySelector('.st-sess.ips') != null").asBoolean(), "no address column");
 
         browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Audit').click()");
-        browser.waitFor("location.pathname === '/staff/audit' && document.querySelector('.st-act.st-row:not([aria-hidden])') != null");
+        browser.waitFor("location.pathname === '/staff/audit' && document.querySelector('.st-card .st-empty') != null");
+        assertEquals(0, browser.eval("document.querySelectorAll('.st-act.st-row:not([aria-hidden])').length").asInt(),
+                "the Moderator's views and sign-ins left out until asked for, and no real action yet");
         assertFalse(browser.eval("[...document.querySelectorAll('.st-filter .section-label')].some(l => l.textContent === 'By')")
                 .asBoolean(), "no issuer to choose below Admin");
-        String issuers = browser.eval("[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) > :nth-child(3)')].map(e => e.textContent)"
-                + ".join(',')").asString();
-        assertTrue(issuers.matches("Kestrel(,Kestrel)*"), "a Moderator's own rows: " + issuers);
         actionFilter();
         lists();
 
@@ -170,12 +169,13 @@ class StaffPageBrowserTest {
         sanction("60", "", "Ban");
         waitForQuery("SELECT 1 FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = 'Wren' AND u.banned_until_ms > 0", "Wren banned");
         browser.waitFor("[...document.querySelectorAll('.sanction b')].some(b => b.textContent === 'Banned')");
-        browser.waitFor("[...document.querySelectorAll('.st-act.st-row .st-action')].some(e => e.textContent === 'ban')");
+        browser.waitFor("[...document.querySelectorAll('.st-act.st-row .st-action')].some(e => e.textContent === 'Ban')");
         browser.screenshot(SHOTS.resolve("staff-sanctions.png"));
         browser.eval("[...document.querySelectorAll('.sanction')].find(s => s.querySelector('b').textContent === 'Banned')"
                 + ".querySelector('button').click()");
         waitForQuery("SELECT 1 FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = 'Wren' AND u.banned_until_ms = 0", "the ban lifted");
         browser.waitFor("![...document.querySelectorAll('.sanction b')].some(b => b.textContent === 'Banned')");
+        realActions();
 
         browser.viewport(390, 844, true);
         browser.navigate(site + "/staff/p/Wren");
@@ -383,31 +383,43 @@ class StaffPageBrowserTest {
     }
 
     /**
-     * The audit's action menu, a Moderator's: opened over the page with nothing under it moved; staff_read checked, the
-     * rows that action's alone; map_session checked too, the rows of either, kept by a reload; Escape and a click
+     * The audit's action menu, a Moderator's: opened over the page with nothing under it moved; Views and sign-ins
+     * checked, the Moderator's own views and sign-ins, each by its label, its issuer and its plain line; Viewed checked,
+     * the rows that action's alone; Website session checked too, the rows of either, kept by a reload; Escape and a click
      * outside close it.
      */
     private void actionFilter() throws Exception {
         String menu = "document.querySelector('.st-actions-menu')";
         String item = "[...document.querySelectorAll('.st-actions-menu [role=menuitemcheckbox]')].find(e => e.textContent === '%s')";
         String rows = "[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) .st-action')].map(e => e.textContent)";
+        String lines = "[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) .st-act-detail')].map(e => e.querySelector('summary')"
+                + "?.textContent ?? e.textContent)";
         assertEquals("Action", browser.eval("document.querySelector('.st-actions-btn').textContent").asString());
         String before = browser.eval("JSON.stringify([document.querySelector('.st-filters').getBoundingClientRect(),"
-                + " document.querySelector('.st-act.st-row').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString();
+                + " document.querySelector('.st-card .st-empty').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString();
         clickOn("document.querySelector('.st-actions-btn')");
-        browser.waitFor(menu + " != null && " + String.format(item, "staff_read") + " != null && " + String.format(item, "map_session") + " != null");
+        browser.waitFor(menu + " != null && " + String.format(item, "Views and sign-ins") + " != null");
         assertEquals(before, browser.eval("JSON.stringify([document.querySelector('.st-filters').getBoundingClientRect(),"
-                + " document.querySelector('.st-act.st-row').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString(),
+                + " document.querySelector('.st-card .st-empty').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString(),
                 "nothing moves as the menu opens");
-        clickOn(String.format(item, "staff_read"));
-        browser.waitFor("location.search === '?action=staff_read' && document.querySelector('.st-actions-btn').textContent === '1 action'"
-                + " && document.querySelector('.st-act.st-row:not([aria-hidden])') != null && " + rows + ".every(a => a === 'staff_read')");
+        clickOn(String.format(item, "Views and sign-ins"));
+        browser.waitFor("location.search === '?routine=1' && document.querySelector('.st-actions-btn').textContent === 'Every action'"
+                + " && " + rows + ".includes('Viewed') && " + rows + ".includes('Website session')");
+        String issuers = browser.eval("[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) > :nth-child(3)')].map(e => e.textContent)"
+                + ".join(',')").asString();
+        assertTrue(issuers.matches("Kestrel(,Kestrel)*"), "a Moderator's own rows: " + issuers);
+        assertTrue(browser.eval(lines + ".includes('signed in') && " + lines + ".some(l => l.startsWith('viewed '))").asBoolean(),
+                "plain lines: " + browser.eval(lines + ".join(' | ')").asString());
+        browser.waitFor(menu + " != null && " + String.format(item, "Viewed") + " != null && " + String.format(item, "Website session") + " != null");
+        clickOn(String.format(item, "Viewed"));
+        browser.waitFor("location.search === '?action=staff_read&routine=1' && document.querySelector('.st-actions-btn').textContent === 'Viewed'"
+                + " && document.querySelector('.st-act.st-row:not([aria-hidden])') != null && " + rows + ".every(a => a === 'Viewed')");
         assertTrue(browser.eval(menu + " != null").asBoolean(), "the menu stays open to check another");
-        clickOn(String.format(item, "map_session"));
-        String both = rows + ".every(a => a === 'staff_read' || a === 'map_session') && " + rows + ".includes('staff_read') && " + rows
-                + ".includes('map_session')";
-        browser.waitFor("location.search === '?action=map_session&action=staff_read' && document.querySelector('.st-actions-btn').textContent"
-                + " === '2 actions' && " + both);
+        clickOn(String.format(item, "Website session"));
+        String both = rows + ".every(a => a === 'Viewed' || a === 'Website session') && " + rows + ".includes('Viewed') && " + rows
+                + ".includes('Website session')";
+        browser.waitFor("location.search === '?action=staff_read&action=map_session&routine=1' && document.querySelector('.st-actions-btn')"
+                + ".textContent === '2 actions' && " + both);
         browser.screenshot(SHOTS.resolve("staff-audit.png"));
         key("Escape");
         browser.waitFor(menu + " == null");
@@ -415,11 +427,29 @@ class StaffPageBrowserTest {
         browser.waitFor("document.querySelector('.st-act.st-row:not([aria-hidden])') != null && " + both);
         assertEquals("2 actions", browser.eval("document.querySelector('.st-actions-btn').textContent").asString(), "a reload keeps them");
         clickOn("document.querySelector('.st-actions-btn')");
-        browser.waitFor(menu + " != null && " + String.format(item, "staff_read") + " != null");
-        assertEquals("map_session,staff_read", browser.eval("[...document.querySelectorAll('.st-actions-menu [aria-checked=true]')]"
+        browser.waitFor(menu + " != null && " + String.format(item, "Viewed") + " != null");
+        assertEquals("Viewed,Website session", browser.eval("[...document.querySelectorAll('.st-actions-menu [aria-checked=true]')]"
                 + ".map(e => e.textContent).join(',')").asString());
         clickOn("document.querySelector('.st-act.st-row:not([aria-hidden]) .st-act-detail')");
         browser.waitFor(menu + " == null");
+    }
+
+    /**
+     * The audit as it opens, the Moderator's real actions alone, their views and sign-ins left out: each by its label and
+     * its plain line, the raw detail behind the line.
+     */
+    private void realActions() throws Exception {
+        browser.navigate(site + "/staff/audit");
+        String rows = "[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) .st-action')].map(e => e.textContent)";
+        browser.waitFor(rows + ".includes('Mute') && " + rows + ".includes('Unban')");
+        assertFalse(browser.eval(rows + ".some(a => a === 'Viewed' || a === 'Website session')").asBoolean(), browser.eval(rows + ".join(',')")
+                .asString());
+        String mute = "[...document.querySelectorAll('.st-act.st-row:not([aria-hidden])')].find(r => r.querySelector('.st-action').textContent"
+                + " === 'Mute' && r.querySelector('summary')?.textContent === 'mute for 1 d: \"caps\"')";
+        browser.waitFor(mute + " != null");
+        browser.eval(mute + ".querySelector('summary').click()");
+        browser.waitFor(mute + ".querySelector('details').open && " + mute + ".querySelector('details > .muted').textContent.includes('minutes 1440')");
+        browser.screenshot(SHOTS.resolve("staff-audit-real.png"));
     }
 
     /** A click at the middle of the element {@code element} (an expression) names, as a mouse makes it. */

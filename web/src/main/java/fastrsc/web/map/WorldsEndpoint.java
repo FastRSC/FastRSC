@@ -35,12 +35,13 @@ import org.springframework.web.bind.annotation.RestController;
  *       and not full. Kept by no browser ({@code no-store}), and by a shared cache for {@link #SHARED_S} s ({@link
  *       SharedCache});
  *   <li>{@code GET /api/realms/players}: every realm's home card's shot by the realm's key, in the realms' order, one
- *       answer for every caller, each as {@code {"world", "count", "frame"}}: {@code world} the realm's busiest live
- *       world (the most players the public count shows, the first on a tie; null while none is live), whose crowds the
+ *       answer for every caller, each as {@code {"world", "count", "frame", "view"}}: {@code world} the realm's
+ *       busiest live world (the most players the public count shows, the first on a tie; null while none is live), whose crowds the
  *       3D card shows, kept while the busiest has no more than {@link #SWITCH_MARGIN} times its players and it has
  *       some; {@code count} the public's count over the realm's live worlds, as {@code /api/worlds} gives each (null
  *       while none is live); {@code frame} the realm's 3D card's frame of now ({@link RealmCard3d}), null while it has
- *       no 3D card.
+ *       no 3D card; {@code view} where the 3D map shows that frame ({@link RealmCard3d#mapView}), as {@code {"world",
+ *       "x", "z", "floor", "zoom", "yaw", "pitch"}}, null with no frame.
  *       A realm's answer is made at most once a game tick (the realm's worlds' shortest, {@link
  *       #DEFAULT_TICK_MS} while none says) for every caller, and kept by no browser ({@code no-store}): a browser that
  *       may keep it makes each request for it wait for the one still loading it. A shared cache keeps it {@link
@@ -195,8 +196,28 @@ public class WorldsEndpoint {
         o.put("world", seen.world());
         o.put("count", seen.count());
         RealmCard3d cards = cards3d.getIfAvailable();
-        o.put("frame", cards == null ? null : cards.frameNow(realm.key()));
+        Long frame = cards == null ? null : cards.frameNow(realm.key());
+        o.put("frame", frame);
+        RealmCard3d.MapView v = cards == null || frame == null ? null : cards.mapView(realm.key(), frame);
+        o.put("view", v == null ? null : view(v));
         return Collections.unmodifiableMap(o);
+    }
+
+    /** A frame's {@code view} as the answer gives it: tiles and zoom to a tenth, as the map's URL writes them. */
+    private static Map<String, Object> view(RealmCard3d.MapView v) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("world", v.world());
+        o.put("x", tenth(v.x()));
+        o.put("z", tenth(v.z()));
+        o.put("floor", v.floor());
+        o.put("zoom", tenth(v.zoom()));
+        o.put("yaw", v.yaw());
+        o.put("pitch", v.pitch());
+        return Collections.unmodifiableMap(o);
+    }
+
+    private static double tenth(double d) {
+        return Math.round(d * 10) / 10.0;
     }
 
     /** Where the realm's shot looks now: its busiest live world, as the shot's answer takes it, and that world's players. */

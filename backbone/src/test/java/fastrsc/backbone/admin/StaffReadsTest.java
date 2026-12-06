@@ -132,7 +132,7 @@ class StaffReadsTest {
             needs.put("history", Capability.HISTORY);
             calls.put("history", () -> reads.history(a, "Victim", null, null, null, 10));
             needs.put("actions", Capability.AUDIT_OWN);
-            calls.put("actions", () -> reads.actions(a, null, null, null, null, null, null, null, null, 10));
+            calls.put("actions", () -> reads.actions(a, null, null, null, false, null, null, null, null, null, 10));
             needs.put("action kinds", Capability.AUDIT_OWN);
             calls.put("action kinds", () -> reads.actionKinds(a));
             needs.put("reports", Capability.REPORTS);
@@ -275,7 +275,7 @@ class StaffReadsTest {
         assertEquals(3, Pg.one(url, "SELECT rank FROM users WHERE id = " + user));
         assertEquals(admin.userId(), Pg.one(url, "SELECT issuer_user_id FROM staff_actions WHERE action = 'setgroup' AND user_id = " + user));
         assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE action = 'setgroup' AND detail ->> 'from' = '10'"));
-        assertEquals(List.of("setgroup"), reads.actions(owner, "Grp1", null, List.of("setgroup"), null, null, null, null, null, 10).rows().stream()
+        assertEquals(List.of("setgroup"), reads.actions(owner, "Grp1", null, List.of("setgroup"), false, null, null, null, null, null, 10).rows().stream()
                 .map(StaffReads.StaffRow::action).toList(), "the audit finds it by its issuer");
 
         for (Runnable refused : List.<Runnable>of(
@@ -389,7 +389,7 @@ class StaffReadsTest {
         if (!ips) {
             assertTrue(history.contains("muted IP [ip] for 60 minutes"), history);
         }
-        String own = reads.actions(a, null, null, null, null, null, null, null, null, 50).rows().toString();
+        String own = reads.actions(a, null, null, null, true, null, null, null, null, null, 50).rows().toString();
         assertFalse(own.isEmpty());
         assertEquals(ips, own.contains(PEER), who + ": the staff member's own rows' addresses: " + own);
 
@@ -505,21 +505,21 @@ class StaffReadsTest {
         StaffActor admin = actor(1);
         reads.reports(mod, null, 1);
         reads.reports(admin, null, 1);
-        List<StaffReads.StaffRow> own = reads.actions(mod, null, null, null, null, null, null, null, null, 100).rows();
+        List<StaffReads.StaffRow> own = reads.actions(mod, null, null, null, true, null, null, null, null, null, 100).rows();
         assertFalse(own.isEmpty());
         assertTrue(own.stream().allMatch(s -> s.issuerUserId() != null && s.issuerUserId() == mod.userId()), String.valueOf(own));
         assertTrue(own.stream().anyMatch(s -> s.action().equals("map_session")), "a map session's rows are its staff member's");
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class,
-                () -> reads.actions(mod, "Grp1", null, null, null, null, null, null, null, 10)).kind());
-        List<StaffReads.StaffRow> everyone = reads.actions(admin, null, null, List.of(StaffReads.ACTION), null, null, null, null, null, 100).rows();
+                () -> reads.actions(mod, "Grp1", null, null, true, null, null, null, null, null, 10)).kind());
+        List<StaffReads.StaffRow> everyone = reads.actions(admin, null, null, List.of(StaffReads.ACTION), false, null, null, null, null, null, 100).rows();
         assertTrue(everyone.stream().anyMatch(s -> s.issuerUserId() == mod.userId()));
         assertTrue(everyone.stream().anyMatch(s -> s.issuerUserId() == admin.userId()));
 
-        StaffReads.Page<StaffReads.StaffRow> first = reads.actions(admin, "Grp3", null, null, null, null, null, null, null, 2);
-        StaffReads.Page<StaffReads.StaffRow> second = reads.actions(admin, "Grp3", null, null, null, null, null, null, first.next(), 100);
+        StaffReads.Page<StaffReads.StaffRow> first = reads.actions(admin, "Grp3", null, null, true, null, null, null, null, null, 2);
+        StaffReads.Page<StaffReads.StaffRow> second = reads.actions(admin, "Grp3", null, null, true, null, null, null, null, first.next(), 100);
         List<Long> ids = new ArrayList<>(first.rows().stream().map(StaffReads.StaffRow::id).toList());
         ids.addAll(second.rows().stream().map(StaffReads.StaffRow::id).toList());
-        List<Long> all = reads.actions(admin, "Grp3", null, null, null, null, null, null, null, 100).rows().stream().map(StaffReads.StaffRow::id).toList();
+        List<Long> all = reads.actions(admin, "Grp3", null, null, true, null, null, null, null, null, 100).rows().stream().map(StaffReads.StaffRow::id).toList();
         assertEquals(all.subList(0, ids.size()), ids, "the cursor pages newest first");
     }
 
@@ -554,7 +554,7 @@ class StaffReadsTest {
         List<Long> got = new ArrayList<>();
         String cursor = null;
         do {
-            StaffReads.Page<StaffReads.StaffRow> page = reads.actions(admin, null, null, picked, null, null, null, null, cursor, 3);
+            StaffReads.Page<StaffReads.StaffRow> page = reads.actions(admin, null, null, picked, false, null, null, null, null, cursor, 3);
             page.rows().forEach(r -> {
                 assertTrue(picked.contains(r.action()), r.action());
                 got.add(r.id());
@@ -562,12 +562,12 @@ class StaffReadsTest {
             cursor = page.next();
         } while (cursor != null);
         assertEquals(want, got, "the rows of either action, newest first, a page at a time");
-        assertEquals(kicks, reads.actions(admin, null, null, List.of("kick"), null, null, null, null, null, 10).rows().stream()
+        assertEquals(kicks, reads.actions(admin, null, null, List.of("kick"), false, null, null, null, null, null, 10).rows().stream()
                 .map(StaffReads.StaffRow::id).toList(), "one action alone");
-        assertEquals(List.of(), reads.actions(mod, null, null, picked, null, null, null, null, null, 10).rows(), "a Moderator's own alone");
+        assertEquals(List.of(), reads.actions(mod, null, null, picked, false, null, null, null, null, null, 10).rows(), "a Moderator's own alone");
         List<String> many = java.util.stream.IntStream.rangeClosed(0, StaffReads.MAX_ACTIONS).mapToObj(i -> "a" + i).toList();
         assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class,
-                () -> reads.actions(admin, null, null, many, null, null, null, null, null, 10)).kind());
+                () -> reads.actions(admin, null, null, many, false, null, null, null, null, null, 10)).kind());
 
         List<String> held = new ArrayList<>();
         deployment.db().snapshot(c -> {

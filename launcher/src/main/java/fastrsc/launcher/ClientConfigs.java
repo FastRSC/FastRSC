@@ -32,7 +32,9 @@ import java.util.Locale;
  * </table>
  *
  * Every account file in the folder gets the token at each launch, the user's own included: our builds have no
- * password box.
+ * password box. A folder is a realm's, and its account files are that realm's characters'. Plutonium runs each account
+ * file whose {@code enabled = true}: a file made has it for the character played alone, and a Play sets it in the played
+ * character's file, the line alone, leaving the others as the user has them.
  */
 final class ClientConfigs {
 
@@ -40,8 +42,18 @@ final class ClientConfigs {
 
     static final String HOST = "127.0.0.1";
 
-    /** What a client's folder is made for: the token, the realm's port, the user's characters, the one played (or null). */
-    record Setup(String token, int port, List<String> characters, String played, BigInteger rsaExponent, BigInteger rsaModulus) {}
+    /**
+     * What a client's folder in a realm's is made for: the token, the realm's port, the user's characters in that realm,
+     * the one played (or null).
+     */
+    record Setup(String token, int port, List<String> characters, String played, BigInteger rsaExponent, BigInteger rsaModulus) {
+
+        /** A folder in {@code realm}'s, made for its characters in {@code d}. */
+        static Setup of(Directory d, String realm, String token, int port, String played, BigInteger rsaExponent,
+                BigInteger rsaModulus) {
+            return new Setup(token, port, d.characterNames(realm), played, rsaExponent, rsaModulus);
+        }
+    }
 
     /** The account files and settings of {@code form} in {@code folder}, made where missing and their lines set. */
     static void write(String form, Path folder, Path install, Setup s) throws IOException {
@@ -83,6 +95,10 @@ final class ClientConfigs {
                             + "[script]\nname = \"skip_tutorial.py\"\n");
                     if (f != null) {
                         Lines.set(f, "account", "pass", Lines.toml(s.token()), Lines.Style.TOML);
+                        // Play adds the character played to the accounts Plutonium runs, and takes none away.
+                        if (name.equalsIgnoreCase(String.valueOf(s.played()))) {
+                            Lines.set(f, "account", "enabled", "true", Lines.Style.TOML);
+                        }
                     }
                 }
                 Path settings = folder.resolve("settings.toml");
@@ -238,14 +254,19 @@ final class ClientConfigs {
         /**
          * {@code key}'s line in {@code file} (under {@code [section]} for a TOML file, null for none) made {@code value}:
          * the line it is on rewritten, else one added (at the section's end, the section made at the file's end where it
-         * has none). The file is the owner's alone where the system has modes, as it holds the token.
+         * has none), ending as the file's first line does. Every other byte of the file is kept. The file is the owner's
+         * alone where the system has modes, as it holds the token.
          */
         static void set(Path file, String section, String key, String value, Style style) throws IOException {
             if (value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0) {
                 throw new IllegalArgumentException("a setting's value holds a line break");
             }
-            List<String> lines = Files.isRegularFile(file) ? new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8))
-                    : new ArrayList<>();
+            List<String> lines = new ArrayList<>();
+            List<String> ends = new ArrayList<>();
+            if (Files.isRegularFile(file)) {
+                split(Files.readString(file, StandardCharsets.UTF_8), lines, ends);
+            }
+            String eol = ends.stream().filter(e -> !e.isEmpty()).findFirst().orElse("\n");
             String line = style == Style.PROPERTIES ? key + "=" + value : key + " = " + value;
             String in = null;
             int sectionEnd = section == null ? lines.size() : -1;
@@ -277,19 +298,51 @@ final class ClientConfigs {
             if (!done) {
                 if (section != null && sectionEnd < 0 && !section.equals(in)) {
                     if (!lines.isEmpty() && !lines.get(lines.size() - 1).isBlank()) {
-                        lines.add("");
+                        add(lines, ends, lines.size(), "", eol);
                     }
-                    lines.add("[" + section + "]");
-                    lines.add(line);
+                    add(lines, ends, lines.size(), "[" + section + "]", eol);
+                    add(lines, ends, lines.size(), line, eol);
                 } else {
                     int at = sectionEnd < 0 ? lines.size() : sectionEnd;
                     while (section != null && at > 0 && lines.get(at - 1).isBlank()) {
                         at--;
                     }
-                    lines.add(at, line);
+                    add(lines, ends, at, line, eol);
                 }
             }
-            writePrivate(file, String.join("\n", lines) + "\n");
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < lines.size(); i++) {
+                text.append(lines.get(i)).append(ends.get(i));
+            }
+            writePrivate(file, text.toString());
+        }
+
+        /** {@code text}'s lines into {@code lines}, each one's line break (none for a last without) into {@code ends}. */
+        private static void split(String text, List<String> lines, List<String> ends) {
+            int start = 0;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c == '\n' || c == '\r') {
+                    int end = c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n' ? i + 2 : i + 1;
+                    lines.add(text.substring(start, i));
+                    ends.add(text.substring(i, end));
+                    start = end;
+                    i = end - 1;
+                }
+            }
+            if (start < text.length()) {
+                lines.add(text.substring(start));
+                ends.add("");
+            }
+        }
+
+        /** {@code text} as line {@code at}, ending {@code eol}; the line before it given an ending where it had none. */
+        private static void add(List<String> lines, List<String> ends, int at, String text, String eol) {
+            if (at > 0 && ends.get(at - 1).isEmpty()) {
+                ends.set(at - 1, eol);
+            }
+            lines.add(at, text);
+            ends.add(at, eol);
         }
 
         private static int firstOf(String s, String chars) {

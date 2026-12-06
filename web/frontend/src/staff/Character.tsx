@@ -696,9 +696,16 @@ function GivenRows({
 }) {
     const pages = usePages(
         (cursor) =>
-            fetchActions({issuer: name, account: "", actions: [], fromMs: null, toMs: null, sort, cursor}).then(
-                actionPage,
-            ),
+            fetchActions({
+                issuer: name,
+                account: "",
+                actions: [],
+                routine: true,
+                fromMs: null,
+                toMs: null,
+                sort,
+                cursor,
+            }).then(actionPage),
         `${name}\n${sort.by}\n${sort.desc}`,
     );
     return (

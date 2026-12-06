@@ -87,11 +87,6 @@ record Directory(List<SiteApi.Realm> realms, List<SiteApi.World> worlds, SiteApi
         return null;
     }
 
-    /** The user's characters' names, each once. */
-    List<String> characterNames() {
-        return characterNames(null);
-    }
-
     /** The user's characters' names in {@code realm} (every realm's for null), each once. */
     List<String> characterNames(String realm) {
         List<String> out = new ArrayList<>();
@@ -106,13 +101,13 @@ record Directory(List<SiteApi.Realm> realms, List<SiteApi.World> worlds, SiteApi
         return out;
     }
 
-    /** Where {@code name} is online now: the world, or null. */
-    Integer online(String name) {
+    /** Where {@code name}'s character in {@code realm} is online now: the world of that realm, or null. */
+    Integer online(String name, String realm) {
         if (me == null) {
             return null;
         }
         for (SiteApi.Character c : me.characters()) {
-            if (c.account().equalsIgnoreCase(name) && c.online() != null) {
+            if (c.account().equalsIgnoreCase(name) && c.realm().equalsIgnoreCase(realm) && c.online() != null) {
                 return c.online();
             }
         }

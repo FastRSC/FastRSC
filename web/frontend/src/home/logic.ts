@@ -1,4 +1,4 @@
-import type {Account, AuctionListing, Character, Floors, World} from "./api";
+import type {Account, AuctionListing, CardMapView, Character, Floors, World} from "./api";
 
 /** The home page's rules, apart from its components: sorting, filtering, health, availability and placing. */
 
@@ -547,4 +547,15 @@ export function shownListings(
         return (sort.desc ? -c : c) || a.i - b.i;
     });
     return rows.map((r) => r.l);
+}
+
+/** The map's floors as its address names them, by floor number. */
+export const FLOOR_KEYS = ["ground", "floor1", "floor2", "underground"] as const;
+
+/** The full map in 3D on what a realm card's frame shows: its world, its floor and its camera. */
+export function cardMapHref(view: CardMapView): string {
+    const p = new URLSearchParams({world: String(view.world)});
+    for (const k of ["x", "z", "zoom", "yaw", "pitch"] as const) p.set(k, String(view[k]));
+    p.set("floor", FLOOR_KEYS[view.floor] ?? FLOOR_KEYS[0]);
+    return `/map?${p.toString()}`;
 }

@@ -48,6 +48,11 @@ final class Updater {
         return false;
     }
 
+    /** Whether {@code v} is a release's version: dotted numbers. */
+    static boolean isRelease(String v) {
+        return parse(v) != null;
+    }
+
     private static int[] parse(String v) {
         if (v == null || !v.matches("[0-9]+(\\.[0-9]+){0,3}")) {
             return null;
@@ -62,10 +67,13 @@ final class Updater {
 
     /**
      * The version of {@code release}'s launcher that a launcher of version {@code own} updates to before its window
-     * opens: a newer one built for {@code os} and {@code arch}; null for none. A build numbered above every release (a
-     * developer's) never updates.
+     * opens: a newer one built for {@code os} and {@code arch}; null for none. A source build ({@link Main#isSourceBuild})
+     * never updates, nor does a build numbered above every release.
      */
     static String updateAtStart(Release release, String own, String os, String arch) {
+        if (Main.isSourceBuild(own)) {
+            return null;
+        }
         Release.Launcher l = release.launcher();
         return l != null && newer(l.version(), own) && l.artifact().fits(os, arch) ? l.version() : null;
     }
@@ -258,8 +266,19 @@ final class Updater {
         return cmd;
     }
 
-    /** The command that runs the newer launcher installed and checked, as {@link #handOver} describes; null for none. */
+    /** What a source build says of {@code latest} in place of updating to it. */
+    static String sourceBuildLine(Release latest) {
+        return "Source build; the latest release is " + (latest.launcher() == null ? latest.tag() : latest.launcher().version()) + ".";
+    }
+
+    /**
+     * The command that runs the newer launcher installed and checked, as {@link #handOver} describes; null for none, and
+     * for a source build ({@link Main#isSourceBuild}), which runs itself.
+     */
     private static List<String> newerLauncher(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args) {
+        if (Main.isSourceBuild(own)) {
+            return null;
+        }
         try {
             Path next = places.data().resolve("launcher/next.properties");
             if (!Files.isRegularFile(next)) {

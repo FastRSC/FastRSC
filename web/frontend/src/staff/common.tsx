@@ -41,9 +41,22 @@ export function Head({className, children}: {className: string; children: ReactN
     return <div className={`st-thead ${className}`}>{children}</div>;
 }
 
+/** What a staff row did: its plain line, its raw detail behind it where it has one, the line opening it. */
+function ActionLine({row}: {row: StaffRow}) {
+    const raw = detailText(row);
+    const line = row.line || raw;
+    if (raw === "" || raw === line) return <span className="st-act-detail">{line}</span>;
+    return (
+        <details className="st-act-detail">
+            <summary>{line}</summary>
+            <span className="muted">{raw}</span>
+        </details>
+    );
+}
+
 /**
- * Staff rows in `sort`'s order, its headings sorting them by `onSort`: when, the action, who did it, about whom, where,
- * and what, which does not sort; `toCome`, still to come.
+ * Staff rows in `sort`'s order, its headings sorting them by `onSort`: when, the action by its label, who did it, about
+ * whom (its account, else its user), where, and what on one line, which does not sort; `toCome`, still to come.
  */
 export function ActionRows({
     rows,
@@ -69,11 +82,21 @@ export function ActionRows({
                 // The rows only grow at their end, a page at a time, so a row's place is its key.
                 <div key={i} className="st-row st-act">
                     <span className="num muted">{when(r.atMs)}</span>
-                    <span className="st-action">{r.action}</span>
-                    <span className="grow">{r.issuer ?? "—"}</span>
-                    <span className="grow">{r.account ? <PlayerLink name={r.account} /> : ""}</span>
+                    <span className="st-action">{r.label}</span>
+                    <span className="st-by">{r.by}</span>
+                    <span className="st-by">
+                        {r.account ? (
+                            <PlayerLink name={r.account} />
+                        ) : r.user ? (
+                            <a className="st-link" href={playerHref({user: r.user}, null)} onClick={follow}>
+                                @{r.user}
+                            </a>
+                        ) : (
+                            ""
+                        )}
+                    </span>
                     <span className="num muted r">{r.world || "—"}</span>
-                    <span className="st-act-detail muted">{detailText(r)}</span>
+                    <ActionLine row={r} />
                 </div>
             ))}
         </>

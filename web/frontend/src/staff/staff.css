@@ -131,7 +131,7 @@
     white-space: nowrap;
 }
 .st-act {
-    grid-template-columns: 136px 140px 120px 120px 48px minmax(0, 1fr);
+    grid-template-columns: 136px 140px 140px 120px 48px minmax(0, 1fr);
     padding-top: 6px;
     padding-bottom: 6px;
 }
@@ -145,9 +145,28 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.st-by {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .st-act-detail {
     font-size: var(--ov-fs-meta);
     overflow-wrap: anywhere;
+}
+/* A row's plain line opens its raw detail beneath it. */
+.st-act-detail summary {
+    cursor: pointer;
+    list-style: none;
+}
+.st-act-detail summary::-webkit-details-marker {
+    display: none;
+}
+.st-act-detail[open] summary {
+    margin-bottom: 2px;
+}
+.st-act-detail > .muted {
+    display: block;
 }
 .st-chars {
     grid-template-columns: minmax(0, 1fr) 56px 56px 40px 56px 56px;
@@ -376,6 +395,10 @@
 .ov .st-actions-menu .list-row {
     outline: none;
     user-select: none;
+}
+.ov .st-actions-menu .st-actions-sep {
+    margin: 4px 0;
+    border-top: 1px solid var(--ov-line);
 }
 
 /* A character: its map beside the game's panels, then its save's tables and its logs. */

@@ -594,14 +594,82 @@ class StaffEndpointsTest {
         assertEquals(1, read("/api/staff/actions?action=" + URLEncoder.encode("a,b", StandardCharsets.UTF_8), admin, 200).path("actions").size(),
                 "a value is never split");
         List<String> kinds = new ArrayList<>();
-        read("/api/staff/actions/kinds", admin, 200).path("actions").forEach(k -> kinds.add(k.asString()));
+        read("/api/staff/actions/kinds", admin, 200).path("actions").forEach(k -> kinds.add(k.path("action").asString()));
         assertTrue(kinds.containsAll(List.of("a,b", "staff_read", "user_lookup")), "every action the audit holds: " + kinds);
         assertEquals(kinds.stream().sorted().distinct().count(), kinds.size(), "each once: " + kinds);
         List<String> modKinds = new ArrayList<>();
-        read("/api/staff/actions/kinds", mod, 200).path("actions").forEach(k -> modKinds.add(k.asString()));
+        read("/api/staff/actions/kinds", mod, 200).path("actions").forEach(k -> modKinds.add(k.path("action").asString()));
         assertFalse(modKinds.contains("user_lookup"), "a Moderator's own rows' actions alone: " + modKinds);
 
         String bad = read("/api/staff/actions?cursor=AAAA", admin, 400).toString();
         assertFalse(bad.matches(".*\\d.*"), "a refused cursor's answer echoes none of it: " + bad);
+    }
+
+    /**
+     * The audit's rows as the page reads them: real actions until the routine ones (views, website sessions) are asked
+     * for; an edit's before and its after, and its line from them; a group's change with the group it replaced; who did it
+     * as a person or a labelled system actor; no request's or session's id; and a website sign-in's address kept from a
+     * staff member who may not see addresses, their own row's too, and given to one who may.
+     */
+    @Test
+    void theAuditWordsItsRowsAndKeepsAddressesFromThoseWhoMayNotSeeThem() throws Exception {
+        f = new WebFixture(dir);
+        f.operator.accounts().create("Heron", WebFixture.PASSWORD, "10.3.3.3");
+        f.operator.accounts().setGroup("Heron", "Admin", false);
+        f.start();
+        String mod = cookie("Kestrel");
+        String admin = cookie("Heron");
+        read("/api/staff/characters?realm=radium&q=Wr", mod, 200);
+        f.query("INSERT INTO staff_actions (world, account_id, issuer, issuer_user_id, action, detail) SELECT 0, w.id, 'Heron', h.user_id,"
+                + " 'staff_edit', jsonb_build_object('request', gen_random_uuid(), 'realm', 'radium', 'op', '{\"kind\": \"stat\", \"skill\": 2,"
+                + " \"current\": 120, \"max\": 120}'::jsonb, 'before', '{\"current\": 99, \"max\": 99, \"xp\": 1}'::jsonb, 'after',"
+                + " '{\"current\": 120, \"max\": 120, \"xp\": 2}'::jsonb, 'result', 'set Strength to 120/120')"
+                + " FROM accounts w, accounts h WHERE w.username = 'Wren' AND h.username = 'Heron' RETURNING 1");
+
+        JsonNode real = read("/api/staff/actions", admin, 200).path("actions");
+        List<String> actions = new ArrayList<>();
+        real.forEach(r -> actions.add(r.path("action").asString()));
+        assertTrue(actions.contains("staff_edit") && actions.contains("setgroup"), "the real actions: " + actions);
+        assertFalse(actions.contains("staff_read") || actions.contains("map_session"), "no view or sign-in until asked for: " + actions);
+        List<String> all = new ArrayList<>();
+        read("/api/staff/actions?routine=true", admin, 200).path("actions").forEach(r -> all.add(r.path("action").asString()));
+        assertTrue(all.contains("staff_read") && all.contains("map_session") && all.contains("staff_edit"), "with the routine ones: " + all);
+
+        JsonNode edit = read("/api/staff/actions?action=staff_edit", admin, 200).path("actions").path(0);
+        assertEquals(99, edit.path("detail").path("before").path("max").asInt(), "the edit's before: " + edit);
+        assertEquals(120, edit.path("detail").path("after").path("max").asInt(), edit.toString());
+        assertFalse(edit.path("detail").has("request"), "no request id: " + edit);
+        assertEquals("set Strength 99 → 120", edit.path("line").asString());
+        assertEquals("Character edit", edit.path("label").asString());
+        assertEquals("Heron", edit.path("by").asString());
+
+        JsonNode group = read("/api/staff/actions?action=setgroup", admin, 200).path("actions").path(0);
+        assertEquals(10, group.path("detail").path("from_rank").asInt(), "the group it replaced: " + group);
+        assertEquals("User → Admin", group.path("line").asString());
+        assertEquals("Operator (box CLI)", group.path("by").asString());
+        assertEquals("Group change", group.path("label").asString());
+
+        String peer = f.query("SELECT detail ->> 'peer' FROM staff_actions WHERE action = 'map_session' AND issuer = 'Kestrel' LIMIT 1").getFirst();
+        assertNotNull(peer);
+        for (String path : List.of("/api/staff/actions?action=map_session", "/api/staff/actions?routine=true")) {
+            JsonNode own = read(path, mod, 200);
+            assertTrue(own.path("actions").size() > 0, path);
+            assertFalse(own.toString().contains(peer), "a Moderator sees no address, their own sign-in's either: " + own);
+            own.path("actions").forEach(r -> {
+                assertFalse(r.path("detail").has("peer") || r.path("detail").has("session"), r.toString());
+                assertFalse(r.path("line").asString().isEmpty(), r.toString());
+            });
+        }
+        JsonNode signIn = read("/api/staff/actions?action=map_session&issuer=Kestrel", admin, 200).path("actions").path(0);
+        assertEquals(peer, signIn.path("detail").path("peer").asString(), "an Admin sees the address: " + signIn);
+        assertEquals("signed in", signIn.path("line").asString());
+        assertEquals("Website session", signIn.path("label").asString());
+
+        JsonNode kinds = read("/api/staff/actions/kinds", admin, 200).path("actions");
+        Map<String, JsonNode> byAction = new LinkedHashMap<>();
+        kinds.forEach(k -> byAction.put(k.path("action").asString(), k));
+        assertTrue(byAction.get("map_session").path("routine").asBoolean());
+        assertFalse(byAction.get("staff_edit").path("routine").asBoolean());
+        assertEquals("Character edit", byAction.get("staff_edit").path("label").asString());
     }
 }

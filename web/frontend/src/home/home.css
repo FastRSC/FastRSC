@@ -342,6 +342,13 @@ body {
 .hm-realm-link:focus-visible {
     outline: none;
 }
+/* Over the card's link, so a click on it follows its own. */
+.hm-realm-map {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+}
 .hm-realm .rv::after {
     content: "";
     position: absolute;
@@ -811,10 +818,16 @@ body {
     color: var(--ov-accent-text);
 }
 
-/* A character's hiscores: a row for Overall and each skill's table, its rank, level and experience. */
+/*
+ * A character's hiscores: a row for Overall and each skill's table, its rank, level and experience, then every NPC's
+ * table and each NPC's that lists it under a head of their own; one column no wider than its rows need, as rsc.vet's.
+ */
+.hs-page.hp-page {
+    max-width: 560px;
+}
 .hs-thead.hp-row,
 .hs-row.hp-row {
-    grid-template-columns: minmax(0, 1fr) 96px 64px 132px;
+    grid-template-columns: minmax(0, 1fr) 80px 56px 112px;
 }
 .hp-table .hs-thead {
     border-top: 0;
@@ -1978,6 +1991,15 @@ body {
     .hs-thead.hp-row,
     .hs-row.hp-row {
         grid-template-columns: minmax(0, 1fr) 56px 36px 92px;
+    }
+    /* A long NPC's name on two lines rather than cut. */
+    .hs-row.hp-row {
+        height: auto;
+        min-height: var(--hs-row);
+        padding-block: 4px;
+    }
+    .hp-skill {
+        white-space: normal;
     }
     .pl-split {
         grid-template-columns: minmax(0, 1fr);

@@ -678,14 +678,20 @@ public final class Users {
 
     /**
      * A character on the hiscores ({@link #hiscoreCharacter}): its account's name, its iron man mode, its place in
-     * Overall, and in each skill's table in the world's skill order.
+     * Overall, in each skill's table in the world's skill order, in every NPC's kills' (level 0), and in the table of
+     * each NPC it has killed, by NPC id, the lowest first.
      */
-    public record HiscoreCharacter(String account, int ironMode, HiscoreStanding overall, List<HiscoreStanding> skills) {}
+    public record HiscoreCharacter(String account, int ironMode, HiscoreStanding overall, List<HiscoreStanding> skills,
+            HiscoreStanding npcs, List<NpcStanding> kills) {}
+
+    /** A character's place in one NPC's table ({@link HiscoreTable.Npc}): the NPC's id, its rank and its kills. */
+    public record NpcStanding(int npc, int rank, long kills) {}
 
     /**
      * The realm's character of account {@code name} (any case) as the hiscores of every mode list it ({@link
-     * #hiscores}, mode 0): its rank, level and experience in Overall and in each skill's table, the rank each table's
-     * row for it would have; null for a character the hiscores do not list, or none.
+     * #hiscores}, mode 0): its rank, level and experience in Overall and in each skill's table, and its rank and NPC
+     * kills in every NPC's table and in each NPC's it has killed, the rank each table's row for it would have; null for
+     * a character the hiscores do not list, or none.
      */
     public HiscoreCharacter hiscoreCharacter(String realm, String name) {
         long now = clock.getAsLong();
@@ -713,6 +719,7 @@ public final class Users {
             for (int i = 0; i < skills; i++) {
                 tables.add(tableSql(new HiscoreTable.Skill(i)));
             }
+            tables.add(tableSql(new HiscoreTable.NpcOverall()));
             // Each table's rank of the character: one more than the rows its order puts first, as #hiscores ranks them.
             List<String> terms = new ArrayList<>();
             List<String> counts = new ArrayList<>();
@@ -742,7 +749,26 @@ public final class Users {
                     }
                 }
             }
-            return new HiscoreCharacter(account, iron, standings.getFirst(), List.copyOf(standings.subList(1, standings.size())));
+            // Each NPC's table's rank of the character, as #hiscores ranks it: by kills, then the character made first.
+            List<NpcStanding> kills = new ArrayList<>();
+            try (PreparedStatement p = c.prepareStatement(ELIGIBLE + ", m AS (SELECT k.npc, k.n FROM e,"
+                    + " unnest(e.kill_npc, e.kill_count) WITH ORDINALITY k(npc, n, at)"
+                    + " WHERE e.id = ? AND k.n > 0 AND k.at = array_position(e.kill_npc, k.npc)),"
+                    + " o AS (SELECT e.id, k.npc, k.n FROM e, unnest(e.kill_npc, e.kill_count) WITH ORDINALITY k(npc, n, at)"
+                    + " WHERE k.npc IN (SELECT npc FROM m) AND k.n > 0 AND k.at = array_position(e.kill_npc, k.npc))"
+                    + " SELECT m.npc, 1 + count(o.id) FILTER (WHERE o.n > m.n OR (o.n = m.n AND o.id < ?)), m.n"
+                    + " FROM m LEFT JOIN o ON o.npc = m.npc GROUP BY m.npc, m.n ORDER BY m.npc")) {
+                int n = bindEligible(p, realm, now, 0);
+                p.setLong(n, id);
+                p.setLong(n + 1, id);
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        kills.add(new NpcStanding(rs.getInt(1), (int) rs.getLong(2), rs.getLong(3)));
+                    }
+                }
+            }
+            return new HiscoreCharacter(account, iron, standings.getFirst(),
+                    List.copyOf(standings.subList(1, standings.size() - 1)), standings.getLast(), List.copyOf(kills));
         });
     }
 
@@ -1184,7 +1210,7 @@ public final class Users {
                 p.setLong(1, l.id());
                 p.executeUpdate();
             }
-            audit(c, staff, user, "user_login_unlinked", Map.of("provider", pr, "subject", l.subject()));
+            audit(c, staff, user, "user_login_unlinked", login(pr, l.subject(), l.username()));
             return null;
         });
     }
@@ -1243,7 +1269,9 @@ public final class Users {
                     p.setLong(3, l.id());
                     p.executeUpdate();
                 }
-                audit(c, staff, other, "user_login_moved", Map.of("provider", pr, "subject", sub, "to_user", String.valueOf(user)));
+                Map<String, String> moved = new java.util.HashMap<>(login(pr, sub, l.username()));
+                moved.put("to_user", String.valueOf(user));
+                audit(c, staff, other, "user_login_moved", moved);
                 try (PreparedStatement p = c.prepareStatement("DELETE FROM users WHERE id = ?")) {
                     p.setLong(1, other);
                     p.executeUpdate();
@@ -1307,6 +1335,12 @@ public final class Users {
         }
     }
 
+    /** A staff row's detail of a provider login: its provider, its subject and its username where it has one. */
+    private static Map<String, String> login(String provider, String subject, String username) {
+        return username == null || username.isEmpty() ? Map.of("provider", provider, "subject", subject)
+                : Map.of("provider", provider, "subject", subject, "login", username);
+    }
+
     /** A staff row of a change to the user: by the staff member, or the operator's tools for null. */
     private static void audit(Connection c, StaffActor staff, long user, String action, Map<String, String> fields) throws SQLException {
         Map<String, Object> d = new LinkedHashMap<>(new java.util.TreeMap<>(fields));
@@ -1353,7 +1387,7 @@ public final class Users {
                 throw new Accounts.Refused(Accounts.Refusal.RULES, to <= 0 ? "no one is made an Owner without --owner"
                         : "user #" + user + " is an Owner: their group changes only with --owner");
             }
-            AccountRows.changeUser(c, user, null, null, to, "operator", null, "setgroup", "{\"rank\": " + to + "}",
+            AccountRows.changeUser(c, user, null, null, to, "operator", null, "setgroup", "{\"rank\": " + to + ", \"from\": " + was + "}",
                     m -> accounts.within(c, after, m));
             return was;
         });

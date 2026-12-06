@@ -55,8 +55,12 @@ export function hiscoresHref(realm: string, q: Query): string {
     return `/hiscores/${encodeURIComponent(realm)}${s ? `?${s}` : ""}`;
 }
 
-const NPC_CHOICES: HiscoreChoice[] = [
-    {key: "npcs", label: "All NPCs", skill: null},
+/** The table of every NPC's kills. */
+export const ALL_NPCS: HiscoreChoice = {key: "npcs", label: "All NPCs", skill: null};
+
+/** Every NPC's table, then each NPC's, in the order they are offered. */
+export const NPC_CHOICES: HiscoreChoice[] = [
+    ALL_NPCS,
     ...NPC_TABLES.map((n) => ({key: `npc:${n.id}`, label: n.name, skill: null})),
 ];
 

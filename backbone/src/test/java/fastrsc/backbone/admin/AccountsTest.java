@@ -389,8 +389,9 @@ class AccountsTest {
         assertEquals(List.of("0>0 /Bob//10"), announced());
         assertEquals(List.of("0>-1 /Bob//8/v1/ban 0/was null/kick 0@0", "0>-1 /Bob//1/v2/ban 0/was null/kick 0@0",
                 "0>-1 /Bob//0/v3/ban 0/was null/kick 0@0", "0>-1 /Bob//10/v4/ban 0/was null/kick 0@0"), changes());
-        assertEquals(List.of("0 setgroup operator 1 {\"rank\": 8}", "0 setgroup operator 2 {\"rank\": 1}", "0 setgroup operator 3 {\"rank\": 0}",
-                "0 setgroup operator 4 {\"rank\": 10}"), query("SELECT world, action, issuer, version, detail FROM staff_actions ORDER BY id"));
+        assertEquals(List.of("0 setgroup operator 1 {\"rank\": 8, \"from_rank\": 10}", "0 setgroup operator 2 {\"rank\": 1, \"from_rank\": 8}",
+                "0 setgroup operator 3 {\"rank\": 0, \"from_rank\": 1}", "0 setgroup operator 4 {\"rank\": 10, \"from_rank\": 0}"),
+                query("SELECT world, action, issuer, version, detail FROM staff_actions ORDER BY id"));
         WorldNode node = deployment.register(2, "Two", Fixtures.RADIUM, false);
         try (PgCharacterStore store = new PgCharacterStore(node, Fixtures.defaults(), 1)) {
             accounts.setGroup("Bob", "3", false);

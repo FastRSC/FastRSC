@@ -14,14 +14,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The hiscores in a headless Chromium against the website over a real database ({@link WebFixture}), 90 characters on
  * them and one whose user hid their account from the map: off a phone a page holds the rows the table's height fills, 21
  * at the fewest, the card scrolling them in a short window; a resize moves the address to the page holding the first row
  * shown, and the pages at either height hold every rank once, in order. Each name is a link to its character's page,
- * which gives its rank, level and experience in Overall and each skill's table, each table's name a link to it narrowed
- * to the name; a character the hiscores leave out has no page, as a name of none. Run by {@code :web:browserTest}, which
+ * which gives its rank, level and experience in Overall and each skill's table, then its rank and kills in every NPC's and each NPC's it has killed,
+ * each table's name a link to it narrowed to the name, the figures right-aligned, the table centred and no wider than
+ * 520 px in a wide window; a character the hiscores leave out has no page, as a name of none. Run by {@code :web:browserTest}, which
  * needs a Chromium ({@link Chromium}); each step's capture is in {@code web/build/browser/hiscores/}.
  */
 @Tag("browser")
@@ -55,7 +57,8 @@ class HiscoresBrowserTest {
     void aPageFillsTheTablesHeightAndEachNameHasItsPage() throws Exception {
         f = new WebFixture(dir);
         f.start();
-        // Ranker<g>: level 20 + g % 70 in every skill, 1000 g experience in each; Hidden on no hiscores.
+        // Ranker<g>: level 20 + g % 70 in every skill, 1000 g experience in each, 5 g NPC kills, g of them the King Black
+        // Dragon and no cow; Hidden on no hiscores.
         f.query("WITH u AS (INSERT INTO users (label, created_ms, map_hidden) SELECT 'Ranker ' || g, 0, g > " + CHARACTERS
                 + " FROM generate_series(1, " + (CHARACTERS + 1) + ") g RETURNING id, label, map_hidden),"
                 + " a AS (INSERT INTO accounts (username, username_hash, created_ws, creation_ip, user_id) SELECT"
@@ -67,9 +70,10 @@ class HiscoresBrowserTest {
                 + " camera_auto, one_mouse, sound_off, cache_key, cache_type, cache_value, quest_id, quest_stage, kill_npc, kill_count,"
                 + " eq_slot, eq_item, eq_amount, eq_noted, inv_item, inv_amount, inv_noted, inv_worn, skill_cur, skill_max, skill_xp,"
                 + " quest_points, pk_kills, pk_deaths, npc_kills, combat_style, fatigue, x, y) SELECT a.id, r.id, 1700000000,"
-                + " '0.0.0.0', 2, 8, 14, 0, 1, 2, true, 0, 0, 0, 0, false, false, false, '{}', '{}', '{}', '{}', '{}', '{}', '{}',"
+                + " '0.0.0.0', 2, 8, 14, 0, 1, 2, true, 0, 0, 0, 0, false, false, false, '{}', '{}', '{}', '{}', '{}',"
+                + " ARRAY[477, 6], ARRAY[g, 0],"
                 + " '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', array_fill(20 + g % 70, ARRAY[18]),"
-                + " array_fill(20 + g % 70, ARRAY[18]), array_fill(4000::bigint * g, ARRAY[18]), 0, 0, 0, 0, 0, 0, 122, 648"
+                + " array_fill(20 + g % 70, ARRAY[18]), array_fill(4000::bigint * g, ARRAY[18]), 0, 0, 0, 5 * g, 0, 0, 122, 648"
                 + " FROM a, realms r WHERE r.name = 'radium' RETURNING id");
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
@@ -122,14 +126,14 @@ class HiscoresBrowserTest {
         browser.waitFor("location.pathname === '/hiscores/radium/" + third + "'"
                 + " && document.querySelectorAll('.hp-table .hp-row .num').length > 0");
         assertEquals(third, browser.eval("document.querySelector('.hp-page h1').innerText.trim()").asString());
-        assertEquals("Skill|Rank|Level|XP", browser.eval("[...document.querySelectorAll('.hp-table .hs-thead > *')]"
-                + ".map(c => c.textContent.trim()).join('|')").asString());
+        assertEquals("Skill|Rank|Level|XP", head(0));
+        assertEquals("NPCs|Rank||Kills", head(1), "every NPC's table under a head of its own");
         List<String> tables = new ArrayList<>();
         browser.eval("[...document.querySelectorAll('.hp-table .hs-row .hp-skill')].map(a => a.innerText.trim())")
                 .forEach(t -> tables.add(t.asString()));
         assertEquals(List.of("Overall", "Fighting", "Ranged", "Prayer", "Magic", "Cooking", "Woodcutting", "Fletching",
-                "Fishing", "Firemaking", "Crafting", "Smithing", "Mining", "Herblaw", "Agility", "Thieving"), tables,
-                "rsc.vet's tables, the realm's");
+                "Fishing", "Firemaking", "Crafting", "Smithing", "Mining", "Herblaw", "Agility", "Thieving", "All NPCs",
+                "King Black Dragon"), tables, "rsc.vet's tables, the realm's, then every NPC's and each NPC's killed");
         int g = Integer.parseInt(third.substring("Ranker".length()));
         assertEquals("3|" + grouped(18 * (20 + g % 70)) + "|" + grouped(18 * 1000L * g), row(0),
                 "Overall: its rank on the hiscores, its total level and experience");
@@ -138,9 +142,30 @@ class HiscoresBrowserTest {
         assertEquals("/hiscores/radium?skill=fishing&name=" + third,
                 browser.eval("document.querySelectorAll('.hp-table .hs-row .hp-skill')[8].getAttribute('href')").asString(),
                 "a table's name: the table, narrowed to the name");
+        assertEquals((CHARACTERS - g + 1) + "||" + grouped(5L * g), row(16), "All NPCs: its rank and kills, no level");
+        assertEquals("/hiscores/radium?npc=all&name=" + third,
+                browser.eval("document.querySelectorAll('.hp-table .hs-row .hp-skill')[16].getAttribute('href')").asString());
+        assertEquals((CHARACTERS - g + 1) + "||" + g, row(17), "the King Black Dragon: its rank and kills");
+        assertEquals("/hiscores/radium?npc=King_Black_Dragon&name=" + third,
+                browser.eval("document.querySelectorAll('.hp-table .hs-row .hp-skill')[17].getAttribute('href')").asString());
+        assertEquals("1|1|1", browser.eval("[1, 2, 3].map(k => new Set([...document.querySelectorAll('.hp-table .hs-row')]"
+                + ".map(r => r.children[k]).filter(c => c.innerText.trim() !== '')"
+                + ".map(c => (g => (g.selectNodeContents(c), Math.round(g.getBoundingClientRect().right)))(document.createRange())))"
+                + ".size).join('|')").asString(), "each column's figures end at one edge");
         browser.screenshot(SHOTS.resolve("player.png"));
+
+        // A wide window: the table no wider than its rows need, centred.
+        browser.viewport(1920, 1080, false);
+        browser.waitFor("innerWidth === 1920");
+        JsonNode box = browser.eval("(b => [b.left, innerWidth - b.right, b.width])"
+                + "(document.querySelector('.hp-table').getBoundingClientRect())");
+        assertTrue(box.get(2).asDouble() <= 520, "the table at most 520 px wide, not " + box.get(2));
+        assertEquals(box.get(0).asDouble(), box.get(1).asDouble(), 1.0, "centred");
+        browser.screenshot(SHOTS.resolve("player-1920.png"));
         browser.viewport(390, 844, true);
         browser.waitFor("document.documentElement.scrollWidth <= innerWidth");
+        assertTrue(browser.eval("[...document.querySelectorAll('.hp-table .hp-skill')].every(a => a.scrollWidth <= a.clientWidth)")
+                .asBoolean(), "on a phone, every table's name whole");
         browser.screenshot(SHOTS.resolve("player-phone.png"));
         browser.navigate(site + "/hiscores");
         browser.waitFor(ROWS + ".length === 21");
@@ -189,6 +214,12 @@ class HiscoresBrowserTest {
         }
         assertTrue(browser.eval("document.querySelector('.hs-pager a.hs-step.next') == null").asBoolean(), "the last page");
         return out;
+    }
+
+    /** The player page's head {@code i}: its columns' names. */
+    private String head(int i) throws Exception {
+        return browser.eval("[...document.querySelectorAll('.hp-table .hs-thead')[" + i + "].children]"
+                + ".map(c => c.textContent.trim()).join('|')").asString();
     }
 
     /** The player page's row {@code i}: its rank, level and experience. */

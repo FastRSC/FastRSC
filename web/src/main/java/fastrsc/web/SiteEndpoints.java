@@ -328,9 +328,11 @@ class SiteEndpoints {
 
     /**
      * A character on a realm's hiscores, by its account's name in any case ({@link Users#hiscoreCharacter}), for anyone:
-     * {@code {"account", "iron", "overall": {"rank", "level", "value"}, "skills": [{"rank", "level", "value"}]}}, the
-     * skills in the world's order, a rank null where the skill's table does not list it. 404 for a realm the map does
-     * not serve, and for a name the hiscores do not list, as for none.
+     * {@code {"account", "iron", "overall": {"rank", "level", "value"}, "skills": [{"rank", "level", "value"}], "npcs":
+     * {"rank", "level", "value"}, "kills": [{"npc", "rank", "value"}]}}, the skills in the world's order, {@code npcs}
+     * every NPC's kills (level 0), a rank null where the table does not list it, {@code kills} each NPC's table that
+     * lists it (by NPC id, the lowest first). 404 for a realm the map does not serve, and for a name the hiscores do not
+     * list, as for none.
      */
     @GetMapping("/api/hiscores/{realm}/{name}")
     ResponseEntity<Map<String, Object>> hiscoreCharacter(@PathVariable String realm, @PathVariable String name) {
@@ -348,6 +350,12 @@ class SiteEndpoints {
         o.put("iron", h.ironMode());
         o.put("overall", standing(h.overall()));
         o.put("skills", skills);
+        o.put("npcs", standing(h.npcs()));
+        List<Map<String, Object>> kills = new ArrayList<>();
+        for (Users.NpcStanding k : h.kills()) {
+            kills.add(Map.of("npc", k.npc(), "rank", k.rank(), "value", k.kills()));
+        }
+        o.put("kills", kills);
         return shared(o, HISCORES_SHARED_S);
     }
 

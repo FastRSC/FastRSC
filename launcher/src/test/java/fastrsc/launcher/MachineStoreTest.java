@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -182,6 +183,71 @@ class MachineStoreTest {
         }
         String run = Files.readString(f.resolve("run-plutonium.sh"));
         assertEquals(true, run.endsWith("cd \"$dir\" && exec '" + install.resolve("plutonium") + "' \"$@\"\n"), run);
+    }
+
+    @Test
+    void play_enables_the_played_characters_plutonium_file_and_leaves_the_rest_of_its_bytes_and_the_others() throws Exception {
+        Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
+        Path f = Files.createDirectories(dir.resolve("FastRSC/Kimchi/Plutonium/accounts"));
+        String wren = "# mine\r\n[account]\r\nuser = \"Wren\"\r\npass = \"old\"\r\nenabled = false  # off for now\r\n\r\n"
+                + "[script]\r\nname = \"mine.py\"\r\nenabled = false";
+        String robin = "[account]\nuser = \"Robin\"\npass = \"old\"\nenabled = false\n";
+        String ash = "[account]\nuser = \"Ash\"\npass = \"old\"\nenabled = true\n";
+        Files.writeString(f.resolve("Wren.toml"), wren);
+        Files.writeString(f.resolve("Robin.toml"), robin);
+        Files.writeString(f.resolve("Ash.toml"), ash);
+        ClientConfigs.write("plutonium", f.getParent(), install, setup("abcdefghij0123456789", "wren", "Wren", "Robin", "Ash"));
+        assertEquals(wren.replace("pass = \"old\"", "pass = \"abcdefghij0123456789\"").replace("enabled = false  # off for now",
+                "enabled = true"), Files.readString(f.resolve("Wren.toml")), "the [account] line alone, the file's line breaks kept");
+        assertEquals(robin.replace("old", "abcdefghij0123456789"), Files.readString(f.resolve("Robin.toml")), "still off");
+        assertEquals(ash.replace("old", "abcdefghij0123456789"), Files.readString(f.resolve("Ash.toml")), "still on");
+
+        Path none = f.resolveSibling("x").resolve("accounts");
+        Files.createDirectories(none);
+        Files.writeString(none.resolve("Wren.toml"), "[account]\nuser = \"Wren\"\n\n[script]\nname = \"mine.py\"\n");
+        ClientConfigs.write("plutonium", none.getParent(), install, setup("abcdefghij0123456789", "Wren", "Wren"));
+        assertEquals("[account]\nuser = \"Wren\"\npass = \"abcdefghij0123456789\"\nenabled = true\n\n[script]\nname = \"mine.py\"\n",
+                Files.readString(none.resolve("Wren.toml")), "a file of no enabled line gets one in [account]");
+    }
+
+    @Test
+    void each_realms_client_folder_holds_that_realms_characters_alone() throws Exception {
+        Directory d = new Directory(List.of(), List.of(), new SiteApi.Me("user", "box", List.of(
+                new SiteApi.Character("Wren", "kimchi", 3, 32, null), new SiteApi.Character("Robin", "kimchi", 3, 32, null),
+                new SiteApi.Character("Wren", "radium", 3, 32, 2), new SiteApi.Character("Ash", "radium", 3, 32, null)),
+                List.of()));
+        Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", List.of(), List.of(),
+                Release.Client.ACCOUNT, "Plutonium", true, "scripts", "scripts", "plutonium");
+        Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
+        Places places = Places.of(Map.of(), "Linux", "amd64", "/h/u", dir.resolve("home"));
+        java.math.BigInteger e = java.math.BigInteger.valueOf(65537);
+        java.math.BigInteger m = java.math.BigInteger.valueOf(1234567);
+        Path kimchi = Launch.folder(c, install, null, places.folders("kimchi"),
+                ClientConfigs.Setup.of(d, "kimchi", "abcdefghij0123456789", 43595, "Robin", e, m), false);
+        Path radium = Launch.folder(c, install, null, places.folders("radium"),
+                ClientConfigs.Setup.of(d, "radium", "abcdefghij0123456789", 43596, "Ash", e, m), false);
+        assertEquals(List.of("Robin.toml", "Wren.toml"), accounts(kimchi));
+        assertEquals(List.of("Ash.toml", "Wren.toml"), accounts(radium));
+        assertEquals(true, Files.readString(kimchi.resolve("accounts/Robin.toml")).contains("enabled = true\n"));
+        assertEquals(true, Files.readString(kimchi.resolve("accounts/Wren.toml")).contains("enabled = false\n"));
+        assertEquals(true, Files.readString(radium.resolve("accounts/Wren.toml")).contains("enabled = false\n"),
+                "playing Ash in radium enables nothing in kimchi, and Robin's kimchi Play nothing here");
+        assertEquals(true, Files.readString(kimchi.resolve("settings.toml")).contains("address = \"127.0.0.1:43595\"\n"));
+        assertEquals(true, Files.readString(radium.resolve("settings.toml")).contains("address = \"127.0.0.1:43596\"\n"));
+
+        Release release = new Release(1, 1, "v3", null, List.of(), List.of(c));
+        ClientConfigs.tokenEverywhere(release, places.folders(), "bcdefghij0123456789a");
+        for (Path f : List.of(kimchi.resolve("accounts/Wren.toml"), kimchi.resolve("accounts/Robin.toml"),
+                radium.resolve("accounts/Wren.toml"), radium.resolve("accounts/Ash.toml"))) {
+            assertEquals(true, Files.readString(f).contains("pass = \"bcdefghij0123456789a\"\n"), f.toString());
+        }
+        assertEquals(List.of("Robin.toml", "Wren.toml"), accounts(kimchi), "a Regenerate adds no realm's accounts to another's");
+    }
+
+    private static List<String> accounts(Path folder) throws java.io.IOException {
+        try (var s = Files.list(folder.resolve("accounts"))) {
+            return s.map(p -> p.getFileName().toString()).sorted().toList();
+        }
     }
 
     @Test

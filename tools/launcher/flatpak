@@ -28,8 +28,8 @@ trap 'rm -rf "$work"' EXIT
 build=$work/build
 flatpak build-init "$build" "$APP" "$RUNTIME" "$RUNTIME" "$BRANCH"
 mkdir -p "$build/files/lib" "$build/files/bin" "$build/files/share/applications" "$build/files/share/metainfo"
-cp -a "$image" "$build/files/lib/fastrsc"
-ln -s ../lib/fastrsc/bin/FastRSC "$build/files/bin/fastrsc-launcher"
+cp -a "$image" "$build/files/lib/fastrsc-launcher"
+ln -s ../lib/fastrsc-launcher/bin/FastRSC "$build/files/bin/fastrsc-launcher"
 # StartupWMClass is the class AWT names the launcher's windows by, from its main class, so a desktop shows them under
 # this entry's icon.
 cat >"$build/files/share/applications/$APP.desktop" <<EOF

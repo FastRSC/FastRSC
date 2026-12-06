@@ -2,7 +2,7 @@
 # gh-check: a lab branch's Gradle build and tests on GitHub's runners (.github/workflows/checks.yml), from its checkout.
 # Strict: every input the tests read is there (the inputs table, ops/inputs.tsv), so nothing skips.
 #
-#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--conclusion tests] [--snapshot]
+#   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--conclusion tests]
 #                [--installer] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
@@ -19,9 +19,6 @@
 #                    .exec files come back in shard-<n>/fcov/, <project>-<task>.exec (tools/fcov/tests.sh merges them).
 #       --conclusion tests  the run fails when a shard's Gradle failed (a failed build or test), not only when its
 #                    machinery did, so it shows red on GitHub; its name has `tests` among its options.
-#       --snapshot   the check of a published snapshot's lab commit (publish-fastrsc ship, with --commit): named
-#                    `Checks · snapshot · <sha7> · <tag>`, concluding on the tests, in the workflow's one concurrency
-#                    group for snapshots, where a newer one replaces one still waiting.
 #       --installer  in place of the build and its tests: the tree's Windows installer, built on windows-latest and
 #                    smoke-tested there (tools/launcher/windows-installer, installer-smoke.ps1: install, reinstall over a
 #                    running FastRSC, uninstall, the upgrade from the latest release, fastrsc-cli after each install),
@@ -171,11 +168,11 @@ fetch() {
     echo "$TOOL: the results of $got of the $shards shards came back"
     rc=1
   fi
-  # The run fails when its machinery did (checks.yml), and with `conclusion: tests` (its name's `snapshot` or `tests`)
+  # The run fails when its machinery did (checks.yml), and with `conclusion: tests` (its name's `tests`)
   # when a shard's Gradle failed too: failed tests and builds are the results' to tell.
   if [ "$conclusion" != success ]; then
     case $line in
-      "Checks · snapshot · "* | *" · tests · "*)
+      *" · tests · "*)
         echo "$TOOL: run $run $conclusion: it concludes on the tests, so a failed build or test fails it too" ;;
       *) echo "$TOOL: run $run $conclusion: a step outside the build and its tests failed (GitHub's log names it)" ;;
     esac
@@ -212,7 +209,7 @@ installer_fetch() {
 }
 
 run() {
-  local shards='' fetchp=() installer='' commit='' watch=1 out=() coverage='' conclusion=machinery snapshot='' gradle=()
+  local shards='' fetchp=() installer='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
@@ -221,7 +218,6 @@ run() {
         if [ $# -gt 1 ] && [[ $2 != -* ]]; then commit=$2; shift 2; else commit=HEAD; shift; fi ;;
       --coverage) coverage=1; shift ;;
       --conclusion) conclusion=$2; shift 2 ;;
-      --snapshot) snapshot=1; conclusion=tests; shift ;;
       --installer) installer=1; shift ;;
       --no-watch) watch=0; shift ;;
       --out) out+=(--out "$2"); shift 2 ;;
@@ -231,8 +227,8 @@ run() {
     esac
   done
   if [ -n "$installer" ]; then
-    [ ${#gradle[@]} -eq 0 ] && [ ${#fetchp[@]} -eq 0 ] && [ -z "$coverage$snapshot" ] && [ "$conclusion" = machinery ] ||
-      die "--installer takes no Gradle arguments, --fetch, --coverage, --conclusion or --snapshot"
+    [ ${#gradle[@]} -eq 0 ] && [ ${#fetchp[@]} -eq 0 ] && [ -z "$coverage" ] && [ "$conclusion" = machinery ] ||
+      die "--installer takes no Gradle arguments, --fetch, --coverage or --conclusion"
     shards=1
   fi
   [ ${#gradle[@]} -gt 0 ] || [ -n "$installer" ] || gradle=("${FULL[@]}")
@@ -246,7 +242,6 @@ run() {
   fi
   [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
   [[ $conclusion == machinery || $conclusion == tests ]] || die "--conclusion: machinery or tests"
-  [ -z "$snapshot" ] || [ -n "$commit" ] || die "--snapshot checks a commit: give --commit REF"
   for a in "${gradle[@]}"; do
     case $a in -Pfastrsc.public | -Pfastrsc.public=*) die "-Pfastrsc.public skips the tests whose inputs are missing: a check runs them all" ;; esac
   done
@@ -261,13 +256,12 @@ run() {
   tag=$(new_tag)
   local name sha
   name=$(src_name "$source") sha=$(src_commit "$source")
-  [ -z "$snapshot" ] || name=snapshot
   local options=${coverage:+ · coverage}${installer:+ · installer} extra=()
   [ -z "$coverage" ] || extra+=(-f coverage=true)
   [ -z "$installer" ] || extra+=(-f installer=true)
   # The workflow's default, machinery, is not sent.
   [ "$conclusion" = machinery ] || extra+=(-f "conclusion=$conclusion")
-  [ "$conclusion" = machinery ] || [ -n "$snapshot" ] || options+=" · tests"
+  [ "$conclusion" = machinery ] || options+=" · tests"
   title="Checks · $name · $sha$options · $tag"
   run=$(dispatch "$title" -f "source=$source" -f "branch=$name" -f "commit=$sha" -f "args=$args" -f "shards=$shards" \
     -f "tag=$tag" "${extra[@]}")

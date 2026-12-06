@@ -4,7 +4,7 @@ import {Icon} from "@world3d/ui/icons";
 import {navigate} from "../home/router";
 import {PhoneSort} from "../home/SortHead";
 import {useOnce} from "../home/useData";
-import {fetchActionKinds, fetchActions, type AuditFilter} from "./api";
+import {fetchActionKinds, fetchActions, type ActionKind, type AuditFilter} from "./api";
 import {ActionRows, actionPage, Failed, firstToCome, More, usePages} from "./common";
 import {ACTION_COLUMNS, ACTIONS_FIRST, auditHref, dayMs, readAudit, readSort} from "./logic";
 
@@ -38,45 +38,69 @@ function Field({
 }
 
 /**
- * The actions filtered by: a button saying how many are checked, opening a menu of every action the audit holds
- * (`kinds`, null while to come) to check, `onChange` given the checked ones in the menu's order. A checked action the
- * audit does not hold stays in the menu, to be unchecked.
+ * The actions filtered by: a button saying which are checked, opening a menu of every action the audit holds (`kinds`,
+ * null while to come) by label to check, `onChange` given the checked ones in the menu's order; and first, while none
+ * is checked, the toggle that adds the routine rows (views and website sessions), which the audit leaves out until
+ * then. A checked action the audit does not hold stays in the menu, to be unchecked.
  */
 function ActionPicker({
     kinds,
     checked,
+    routine,
     onChange,
+    onRoutine,
 }: {
-    kinds: readonly string[] | null;
+    kinds: readonly ActionKind[] | null;
     checked: readonly string[];
+    routine: boolean;
     onChange: (next: string[]) => void;
+    onRoutine: (on: boolean) => void;
 }) {
-    const offered = [...(kinds ?? []), ...checked.filter((a) => !kinds?.includes(a))];
+    const known = kinds ?? [];
+    const offered = [
+        ...known,
+        ...checked
+            .filter((a) => !known.some((k) => k.action === a))
+            .map((a) => ({action: a, label: a, routine: false})),
+    ];
     const n = checked.length;
     const toggle = (a: string, on: boolean) => {
         const next = new Set(checked);
         if (on) next.add(a);
         else next.delete(a);
-        onChange(offered.filter((x) => next.has(x)));
+        onChange(offered.map((k) => k.action).filter((x) => next.has(x)));
     };
+    const one = n === 1 ? (offered.find((k) => k.action === checked[0])?.label ?? checked[0]) : null;
     return (
         <Menu.Root modal={false}>
-            <Menu.Trigger className={"btn st-actions-btn" + (n > 0 ? " on" : "")}>
-                {n === 0 ? "Action" : n === 1 ? "1 action" : `${n} actions`}
+            <Menu.Trigger className={"btn st-actions-btn" + (n > 0 || routine ? " on" : "")}>
+                {n === 0 ? (routine ? "Every action" : "Action") : (one ?? `${n} actions`)}
                 <Icon name="chev" size={14} />
             </Menu.Trigger>
             <Menu.Portal className="ov">
                 <Menu.Positioner className="st-actions-at" align="start" sideOffset={4}>
                     <Menu.Popup className="panel surface st-actions-menu">
-                        {offered.map((a) => (
+                        <Menu.CheckboxItem
+                            className={(s) => "list-row" + (s.highlighted ? " cursor" : "") + (n > 0 ? " muted" : "")}
+                            checked={routine}
+                            disabled={n > 0}
+                            onCheckedChange={onRoutine}
+                        >
+                            <span className="tick">{routine && <Icon name="check" size={14} />}</span>
+                            <span className="grow">Views and sign-ins</span>
+                        </Menu.CheckboxItem>
+                        <div className="st-actions-sep" role="separator" />
+                        {offered.map((k) => (
                             <Menu.CheckboxItem
-                                key={a}
+                                key={k.action}
                                 className={(s) => "list-row" + (s.highlighted ? " cursor" : "")}
-                                checked={checked.includes(a)}
-                                onCheckedChange={(on) => toggle(a, on)}
+                                checked={checked.includes(k.action)}
+                                onCheckedChange={(on) => toggle(k.action, on)}
                             >
-                                <span className="tick">{checked.includes(a) && <Icon name="check" size={14} />}</span>
-                                <span className="grow">{a}</span>
+                                <span className="tick">
+                                    {checked.includes(k.action) && <Icon name="check" size={14} />}
+                                </span>
+                                <span className="grow">{k.label}</span>
                             </Menu.CheckboxItem>
                         ))}
                         {offered.length === 0 && <div className="st-empty muted">—</div>}
@@ -89,8 +113,8 @@ function ActionPicker({
 
 /**
  * The staff rows (`staff_actions`), newest first until a heading sorts them (`?sort=`, `?desc=`), by issuer, account,
- * actions (`?action=` each, applied as they are checked) and UTC days; below `audit_all` the viewer's own rows alone, and
- * no issuer to choose.
+ * actions (`?action=` each, applied as they are checked; with none, the real actions, and the views and sign-ins too
+ * with `?routine=1`) and UTC days; below `audit_all` the viewer's own rows alone, and no issuer to choose.
  */
 export function Audit({search, capabilities}: {search: string; capabilities: readonly string[]}) {
     const applied = readAudit(search);
@@ -104,6 +128,7 @@ export function Audit({search, capabilities}: {search: string; capabilities: rea
                 issuer: everyone ? applied.issuer : "",
                 account: applied.account,
                 actions: applied.actions,
+                routine: applied.routine,
                 fromMs: dayMs(applied.from),
                 toMs: dayMs(applied.to, true),
                 sort,
@@ -112,14 +137,15 @@ export function Audit({search, capabilities}: {search: string; capabilities: rea
         search,
     );
     const kinds = useOnce(fetchActionKinds, "action-kinds");
-    const set = (k: Exclude<keyof AuditFilter, "actions">) => (v: string) => setTyped((f) => ({...f, [k]: v}));
+    const set = (k: Exclude<keyof AuditFilter, "actions" | "routine">) => (v: string) =>
+        setTyped((f) => ({...f, [k]: v}));
     return (
         <section className="card st-card">
             <form
                 className="st-filters"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    navigate(auditHref({...typed, actions: applied.actions}, sort), true);
+                    navigate(auditHref({...typed, actions: applied.actions, routine: applied.routine}, sort), true);
                 }}
             >
                 {everyone && <Field label="By" value={typed.issuer} onChange={set("issuer")} />}
@@ -129,7 +155,13 @@ export function Audit({search, capabilities}: {search: string; capabilities: rea
                 <ActionPicker
                     kinds={kinds.data}
                     checked={applied.actions}
-                    onChange={(next) => navigate(auditHref({...typed, actions: next}, sort), true)}
+                    routine={applied.routine}
+                    onChange={(next) =>
+                        navigate(auditHref({...typed, actions: next, routine: applied.routine}, sort), true)
+                    }
+                    onRoutine={(on) =>
+                        navigate(auditHref({...typed, actions: applied.actions, routine: on}, sort), true)
+                    }
                 />
                 <button type="submit" className="btn primary">
                     Filter

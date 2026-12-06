@@ -142,6 +142,7 @@ import {type HoldingsOf, holdingsSource, putHoldings, resetHoldings, wantHolding
 import {WORLDS_EVERY_MS, fetchWorlds} from "../home/api";
 import {useSite} from "../home/boot";
 import {FULL} from "../home/content";
+import {FLOOR_KEYS} from "../home/logic";
 import {PageIcon} from "../home/icons";
 import {usePoll} from "../home/useData";
 import {loginHref, SiteBrand, SiteNav, SiteTabBar, UserLink} from "../home/SiteBar";
@@ -166,7 +167,6 @@ const CLOSE_UP_TILES = 60;
 const FLOOR_HEIGHT = 944;
 /** The world's width in tiles, as every realm's map has it. */
 const WORLD_WIDTH = 1008;
-const FLOOR_KEYS = ["ground", "floor1", "floor2", "underground"] as const;
 
 interface Layers extends MapLayers {
     wilderness: boolean;

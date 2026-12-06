@@ -33,8 +33,24 @@ public final class Main {
     /** The latest release's files (docs/launcher.md §6.1): GitHub answers each with the newest release's asset of that name. */
     static final String RELEASE = "https://github.com/FastRSC/FastRSC/releases/latest/download/";
 
-    /** This launcher's version, its jar's {@code Implementation-Version}; 0 for classes not from the jar. */
-    static final String VERSION = java.util.Objects.requireNonNullElse(Main.class.getPackage().getImplementationVersion(), "0");
+    /** The version of a launcher built from source: a jar built with no release's version, or classes not from a jar. */
+    static final String SOURCE = "source";
+
+    /** This launcher's version, its jar's {@code Implementation-Version}; {@link #SOURCE} for classes not from a jar. */
+    static final String VERSION = java.util.Objects.requireNonNullElse(Main.class.getPackage().getImplementationVersion(), SOURCE);
+
+    /** Whether this launcher is built from source ({@link #isSourceBuild(String)}). */
+    static boolean isSourceBuild() {
+        return isSourceBuild(VERSION);
+    }
+
+    /**
+     * Whether a launcher of version {@code version} is built from source: any version that is not a release's dotted
+     * numbers. It runs its own classes always: it never hands over to an installed launcher and never updates itself.
+     */
+    static boolean isSourceBuild(String version) {
+        return !Updater.isRelease(version);
+    }
 
     /** The options that take a value; after a command, every other word is the command's own. */
     static final List<String> VALUED = List.of("--site", "--release", "--trust-key", "--home", "--client-java");
@@ -106,7 +122,7 @@ public final class Main {
             return p == null ? OptionalInt.empty() : OptionalInt.of(Updater.follow(p));
         };
         String label = MachineLabel.of(true);
-        return new Headless(new SiteApi(o.site(), o.release(), label), places, o.trusted(), token, label, successor)
+        return new Headless(new SiteApi(o.site(), o.release(), label), places, o.trusted(), token, label, VERSION, successor)
                 .run(command, words);
     }
 

@@ -418,6 +418,9 @@ final class Window {
             splash.fail("No release of the launcher could be read: " + e.getMessage());
             return;
         }
+        if (Main.isSourceBuild()) {
+            System.out.println(Updater.sourceBuildLine(r));
+        }
         String newer = Updater.updateAtStart(r, Main.VERSION, places.os(), places.arch());
         if (newer != null) {
             Installer.Progress bar = splash.task("Updating to " + newer + "…", Updater.downloads(r, Main.VERSION, places));
@@ -755,7 +758,7 @@ final class Window {
                 }
                 Path java = runtimeFor(client, r);
                 boolean windows = places.os().equals("windows");
-                Path folder = Launch.folder(client, dir, java, places.folders(at), setup(client, port, name), windows);
+                Path folder = Launch.folder(client, dir, java, places.folders(at), setup(client, at, port, name), windows);
                 if (client.byHand()) {
                     String run = Launch.runScript(client, windows);
                     say(client.name() + " is ready in " + folder + ": run " + run + " there.");
@@ -795,11 +798,13 @@ final class Window {
         }
     }
 
-    /** What {@code client}'s folder is made for: the token, the realm's port, the user's characters, the one played. */
-    private ClientConfigs.Setup setup(Release.Client client, int port, String played) {
-        List<String> names = new ArrayList<>(tunnel.directory().characterNames());
+    /**
+     * What {@code client}'s folder in {@code realm}'s is made for: the token, the realm's port, the user's characters in
+     * that realm, the one played.
+     */
+    private ClientConfigs.Setup setup(Release.Client client, String realm, int port, String played) {
         var rsa = tunnel.rsa();
-        return new ClientConfigs.Setup(token.token(), port, names, played, rsa.exponent(), rsa.modulus());
+        return ClientConfigs.Setup.of(tunnel.directory(), realm, token.token(), port, played, rsa.exponent(), rsa.modulus());
     }
 
     /**
@@ -832,7 +837,7 @@ final class Window {
                     return;
                 }
                 Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(at),
-                        setup(client, tunnel.port(at), null), places.os().equals("windows"));
+                        setup(client, at, tunnel.port(at), null), places.os().equals("windows"));
                 say(client.name() + "'s folder: " + folder);
                 browse(folder.toUri(), "Open " + folder + " in your file manager.");
             } catch (IOException | RuntimeException e) {
@@ -1420,7 +1425,7 @@ final class Window {
                         w = Characters.DEFAULT;
                     }
                     worlds.add(w);
-                    Integer on = d.online(n);
+                    Integer on = d.online(n, at);
                     online.add(on == null ? "—" : "world " + on);
                 }
             }

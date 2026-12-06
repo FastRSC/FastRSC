@@ -4,15 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.testing.TestInputs;
+import fastrsc.web.map.card3d.CardAngle;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.SequencedMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The home page in a headless Chromium against the website over a real database ({@link WebFixture}): signed out, the
@@ -27,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * browser makes their first character, then opens the client as it, which can ask for a new login token, and is sent
  * to the sign-in for one once signed out; with invite codes set, a new user gives one after the provider. Play in
  * browser's characters and the client's character panel make a new account, which plays at once; the field first, lit
- * and focused, for a user with no character in the realm, as the first-character step's is. Signed in, Play in browser scrolls to the characters. Run by {@code :web:browserTest}, which needs a Chromium ({@link Chromium}); each step's capture is in {@code
+ * and focused, for a user with no character in the realm, as the first-character step's is. Signed in, Play in browser scrolls to the characters. A realm's 3D card's map link opens the map on what its frame shows. Run by {@code :web:browserTest}, which needs a Chromium ({@link Chromium}); each step's capture is in {@code
  * web/build/browser/home/}.
  */
 @Tag("browser")
@@ -374,6 +380,87 @@ class HomePageBrowserTest {
         click(tap[0], tap[1]);
         browser.waitFor("location.pathname === '/faq' && document.getElementById('what-custom-content-does-kimchi-have') != null");
         assertAnswerInView();
+    }
+
+    /**
+     * Each realm's 3D card has a map link in its image's top-right corner once a frame shows, to the 3D map on what the
+     * frame shows: its world, its floor, its camera at its angle. A click on it is the map there, not the realm's play page.
+     */
+    @Test
+    void aCardsMapLinkOpensTheMapOnWhatItsFrameShows() throws Exception {
+        SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
+        realms.put("radium", List.of(1));
+        realms.put("kimchi", List.of(1001));
+        String cache = Objects.requireNonNull(System.getProperty("fastrsc.web.clientCache"), "fastrsc.web.clientCache");
+        f = new WebFixture(dir, realms,
+                "map.data_root = " + TestInputs.dataRoot(),
+                "map.client_cache = " + cache,
+                "map.realm.radium.conf = uranium.conf",
+                "map.realm.kimchi.conf = rsccoleslaw.conf");
+        f.start();
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 900, false);
+        browser.navigate(site + "/");
+        browser.waitFor("document.querySelectorAll('.hm-realm .hm-realm-map').length === 2");
+        for (String realm : realms.keySet()) {
+            String card = ".hm-realm[data-realm=" + realm + "]";
+            assertTrue(browser.eval("(() => { const c = document.querySelector('" + card + " .rv').getBoundingClientRect();"
+                    + " const m = document.querySelector('" + card + " .hm-realm-map').getBoundingClientRect();"
+                    + " return m.width > 0 && m.top - c.top < 24 && c.right - m.right < 24; })()").asBoolean(),
+                    realm + ": the link in the image's top-right corner");
+            assertEquals("a|Map|", browser.eval("(() => { const m = document.querySelector('" + card + " .hm-realm-map');"
+                    + " return [m.localName, m.getAttribute('aria-label'), m.getAttribute('title') ?? ''].join('|'); })()")
+                    .asString(), realm + ": a link, labelled, no tooltip");
+            assertMapLinkIsTheShownFrames(realm, realms.get(realm).getFirst());
+        }
+        browser.screenshot(Files.createDirectories(SHOTS).resolve("card-map-link.png"));
+
+        String kimchi = ".hm-realm[data-realm=kimchi] .hm-realm-map";
+        String href = browser.eval("document.querySelector('" + kimchi + "').getAttribute('href')").asString();
+        double[] p = point(kimchi, 0.5);
+        click(p[0], p[1]);
+        browser.waitFor("location.pathname === '/map' && document.querySelector('.r-top [data-control=world-button]') != null");
+        assertEquals(href, browser.eval("(() => { const u = new URL(performance.getEntriesByType('navigation')[0]?.name"
+                + " ?? location.href); return u.pathname + u.search; })()").asString(), "the map, at the link's address");
+        browser.screenshot(SHOTS.resolve("card-map-link-map.png"));
+    }
+
+    /**
+     * The map link of {@code realm}'s card: the map in 3D (no tab named) on {@code world}, at the angle of the frame shown,
+     * and where the shot's view of that frame has it.
+     */
+    private void assertMapLinkIsTheShownFrames(String realm, int world) throws Exception {
+        String card = ".hm-realm[data-realm=" + realm + "]";
+        for (int tries = 0; ; tries++) {
+            String[] shown = browser.eval("(() => { const c = document.querySelector('" + card + "');"
+                    + " return c.querySelector('.rv').dataset.frame + ' ' + c.querySelector('.hm-realm-map').getAttribute('href');"
+                    + " })()").asString().split(" ");
+            long frame = Long.parseLong(shown[0].replaceAll(".*/card3d/(\\d+)\\.jpg$", "$1"));
+            URI link = URI.create(shown[1]);
+            assertEquals("/map", link.getPath(), realm + ": " + link);
+            Map<String, String> q = new LinkedHashMap<>();
+            for (String kv : link.getRawQuery().split("&")) {
+                q.put(kv.substring(0, kv.indexOf('=')), kv.substring(kv.indexOf('=') + 1));
+            }
+            assertEquals(String.valueOf(world), q.get("world"), realm + ": its world: " + link);
+            assertFalse(q.containsKey("tab"), realm + ": the map in 3D: " + link);
+            CardAngle angle = CardAngle.ALL.get(Math.floorMod(frame, CardAngle.ALL.size()));
+            assertEquals(angle.yaw(), Double.parseDouble(q.get("yaw")), realm + ": the shown frame's angle: " + link);
+            assertEquals(angle.pitch(), Double.parseDouble(q.get("pitch")), realm + ": the shown frame's angle: " + link);
+            JsonNode shot = WebFixture.MAPPER.readTree(f.get("/api/realms/players").body()).path(realm);
+            if (shot.path("frame").asLong() == frame) {
+                JsonNode v = shot.path("view");
+                for (String k : List.of("x", "z", "zoom")) {
+                    assertEquals(v.path(k).asDouble(), Double.parseDouble(q.get(k)), realm + ": the view's " + k + ": " + link);
+                }
+                assertEquals(List.of("ground", "floor1", "floor2", "underground").get(v.path("floor").asInt()), q.get("floor"),
+                        realm + ": the view's floor: " + link);
+                return;
+            }
+            assertTrue(tries < 20, realm + ": the shown frame is now's within ten seconds");
+            Thread.sleep(500);
+        }
     }
 
     /** The FAQ's answer on screen, the page scrolled to it, its heading under the top bar. */

@@ -4,6 +4,7 @@ import type {Account, World} from "./api.ts";
 import {
     afterWelcome,
     AUCTIONS_FIRST,
+    cardMapHref,
     each,
     shownListings,
     anchorOf,
@@ -417,4 +418,14 @@ void test("the auction house's listings: an item's name narrows them, a heading 
     assert.deepEqual(handles(AUCTIONS_FIRST, " PICK"), ["c", "a"]);
     assert.equal(each({price: 100, amount: 3}), 33);
     assert.equal(each({price: 0, amount: 3}), 0);
+});
+
+void test("a realm card's map link opens the 3D map on its frame's world, floor and camera", () => {
+    const href = cardMapHref({world: 1001, x: 120.5, z: 648.3, floor: 1, zoom: 24.2, yaw: 135, pitch: 55});
+    assert.equal(href, "/map?world=1001&x=120.5&z=648.3&zoom=24.2&yaw=135&pitch=55&floor=floor1");
+    const q = new URLSearchParams(
+        cardMapHref({world: 2, x: 1, z: 2, floor: 3, zoom: 15.8, yaw: 0, pitch: 45}).split("?")[1],
+    );
+    assert.equal(q.get("floor"), "underground");
+    assert.equal(q.has("tab"), false, "no tab: the map opens in 3D");
 });

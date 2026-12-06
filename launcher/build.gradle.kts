@@ -9,9 +9,9 @@ plugins {
     java
 }
 
-// A release's version, from its tag (.github/workflows/release.yml sets launcherVersion); a build of no release is 0, older
-// than every release, so it takes the newest.
-version = providers.gradleProperty("launcherVersion").getOrElse("0")
+// A release's version, from its tag (.github/workflows/release.yml sets launcherVersion); a build of no release is "source"
+// (Main.isSourceBuild), which runs its own classes always: it never hands over to an installed launcher or updates itself.
+version = providers.gradleProperty("launcherVersion").getOrElse("source")
 
 java {
     toolchain {

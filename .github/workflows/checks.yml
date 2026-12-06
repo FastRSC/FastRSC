@@ -20,12 +20,8 @@
 # A run succeeds when its machinery did: Gradle ran on each shard and its results went into the shard's artifact. A
 # failed build or test is in those results, which gh-check fetch reads (and exits 1 on), not in the run's conclusion,
 # so that GitHub mails no one for it. A step that fails before Gradle (the tree, the inputs, the JDK) or after it (the
-# results), or a shard that never ends, fails the run. With `conclusion: tests` (gh-check run --conclusion tests, and
-# the check publish-fastrsc ship starts of each published snapshot's lab commit, `--snapshot`), a shard whose Gradle
+# results), or a shard that never ends, fails the run. With `conclusion: tests` (gh-check run --conclusion tests), a shard whose Gradle
 # failed fails too, so a failed build or test shows as a failed run; its public log still has only the counts.
-#
-# The snapshots' checks (`branch: snapshot`) share one concurrency group: one runs, and a newer one waits, replacing any
-# that was waiting (GitHub cancels it), as snapshots land every few minutes. Every other run is in a group of its own.
 #
 # With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
 # its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
@@ -40,7 +36,7 @@
 # AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
 name: Checks
 run-name: >-
-  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.conclusion == 'tests' && inputs.branch != 'snapshot' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
+  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.conclusion == 'tests' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -49,7 +45,7 @@ on:
         description: "A lab branch's tree, src/<id> of the scratch repository (gh-check run). It runs beside the inputs: a branch you trust"
         required: true
       branch:
-        description: "Set by gh-check: `lab` for a lab branch (never its name: the run's name is public), `snapshot` for a published snapshot's lab commit (gh-check run --snapshot), for the run's name"
+        description: "Set by gh-check: `lab` for a lab branch (never its name: the run's name is public), for the run's name"
         required: false
         default: ""
       commit:
@@ -68,7 +64,7 @@ on:
         type: boolean
         default: false
       conclusion:
-        description: "What fails the run: `machinery` (a step outside the build and its tests), or `tests`, a failed build or test too (gh-check run --conclusion tests, --snapshot)"
+        description: "What fails the run: `machinery` (a step outside the build and its tests), or `tests`, a failed build or test too (gh-check run --conclusion tests)"
         type: choice
         options:
           - machinery
@@ -87,7 +83,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.branch == 'snapshot' && 'checks-snapshot' || format('checks-{0}', github.run_id) }}
+  group: checks-${{ github.run_id }}
   cancel-in-progress: false
 
 env:

@@ -52,7 +52,7 @@ class RealmCharactersTest {
                 {"user":{"label":"wren","name":"Wren"},"session":{"id":1,"kind":"launcher","label":"pc"},
                  "characters":[{"id":1,"account":"Wren","realm":"kimchi","combatLevel":3,"totalLevel":32,"online":null},
                                {"id":2,"account":"Robin","realm":"kimchi","combatLevel":3,"totalLevel":32,"online":null},
-                               {"id":3,"account":"Wren","realm":"radium","combatLevel":3,"totalLevel":32,"online":null},
+                               {"id":3,"account":"Wren","realm":"radium","combatLevel":3,"totalLevel":32,"online":2},
                                {"id":4,"account":"Ash","realm":"radium","combatLevel":3,"totalLevel":32,"online":2}],
                  "worlds":[{"world":1,"realm":"kimchi","players":3,"full":false,"link":"wss://site.example/ws/k"},
                            {"world":2,"realm":"radium","players":5,"full":false,"link":"wss://site.example/ws/r"}]}""");
@@ -92,7 +92,7 @@ class RealmCharactersTest {
         assertEquals(Characters.DEFAULT, tunnel.characters().world("Wren", "radium"));
 
         assertEquals("{\"realm\":\"radium\",\"characters\":[{\"name\":\"Wren\",\"world\":\"default\",\"worlds\":{\"kimchi\":1,"
-                + "\"radium\":\"default\"},\"online\":null},{\"name\":\"Ash\",\"world\":\"default\",\"worlds\":{\"radium\":\"default\"},"
+                + "\"radium\":\"default\"},\"online\":2},{\"name\":\"Ash\",\"world\":\"default\",\"worlds\":{\"radium\":\"default\"},"
                 + "\"online\":2}]}", body(send("radium", get("/characters"))), "the port's realm's characters");
         assertEquals(200, status(send("radium", post("/characters/wren/world", "{\"world\":2}"))));
         assertEquals("world=2\n", Files.readString(places.folders().resolve("Radium/characters/Wren.properties")));
@@ -101,6 +101,18 @@ class RealmCharactersTest {
         assertEquals(404, status(send("kimchi", post("/characters/Ash/world", "{\"world\":1}"))), "Ash is not in kimchi");
         assertFalse(Files.exists(places.folders().resolve("Kimchi/characters/Ash.properties")));
         assertEquals(true, body(send("kimchi", get("/worlds?character=Ash"))).endsWith(",\"current\":null}"));
+    }
+
+    @Test
+    void a_name_online_in_one_realm_is_online_there_alone() throws Exception {
+        Directory d = tunnel.directory();
+        assertEquals(2, d.online("wren", "RADIUM"));
+        assertEquals(null, d.online("Wren", "kimchi"), "Wren's kimchi character is offline");
+        assertEquals(null, d.online("Ash", "kimchi"), "Ash has no kimchi character");
+        assertEquals(true, body(send("kimchi", get("/characters"))).contains("{\"name\":\"Wren\",\"world\":\"default\","
+                + "\"worlds\":{\"kimchi\":\"default\",\"radium\":\"default\"},\"online\":null}"));
+        assertEquals(true, body(send("radium", get("/characters"))).contains("{\"name\":\"Wren\",\"world\":\"default\","
+                + "\"worlds\":{\"kimchi\":\"default\",\"radium\":\"default\"},\"online\":2}"));
     }
 
     @Test
@@ -120,7 +132,7 @@ class RealmCharactersTest {
         int status;
         try {
             URI at = URI.create("http://127.0.0.1:" + site.getAddress().getPort());
-            status = new Headless(new SiteApi(at, at), places, List.of(), token, "test", OptionalInt::empty)
+            status = new Headless(new SiteApi(at, at), places, List.of(), token, "test", Main.VERSION, OptionalInt::empty)
                     .run(command, List.of(words));
         } finally {
             System.setOut(was);

@@ -51,6 +51,11 @@ public final class StaffReads {
     public static final String ACTION = "staff_read";
     static final long DAY = 86_400;
     private static final int MAX_PAGE = 500;
+    /**
+     * The routine rows: staff looking (a read, a user lookup) and website sessions opened and ended. The audit leaves them
+     * out unless they are asked for.
+     */
+    public static final List<String> ROUTINE = List.of(ACTION, "user_lookup", Accounts.MAP_SESSION, "operator_session");
     /** The most actions the audit is filtered by at once. */
     static final int MAX_ACTIONS = 100;
     /** How long either side of a report its two characters' lines are its evidence. */
@@ -343,7 +348,7 @@ public final class StaffReads {
      * LoginHistoryReads#USER_SESSIONS}; by address for those who see addresses alone): the player page's tab.
      */
     public LoginHistoryReads.Page userSessions(StaffActor a, String handle, String sort, Boolean desc, String cursor, int limit) {
-        return call(a, "player_sessions", args("by_handle", handle, "sort", sort, "desc", desc, "before", cursor, "limit", limit), (v, audit) -> {
+        return call(a, "player_sessions", args("by_handle", handle, "sort", sort, "desc", desc, "cursor", cursor, "limit", limit), (v, audit) -> {
             Order.Sorted order = LoginHistoryReads.USER_SESSIONS.pick(sort, desc, c -> v.ips() || !c.equals("ip"));
             long user = db.snapshot(c -> userByHandle(c, handle));
             audit.user(user);
@@ -699,7 +704,7 @@ public final class StaffReads {
     public LoginHistoryReads.Page characterSessions(StaffActor a, String name, String realm, String sort, Boolean desc, String cursor,
             int limit) {
         int n = Math.clamp(limit, 1, LoginHistoryReads.MAX_LIMIT);
-        return call(a, "character_sessions", args("name", name, "realm", realm, "sort", sort, "desc", desc, "before", cursor, "limit", n),
+        return call(a, "character_sessions", args("name", name, "realm", realm, "sort", sort, "desc", desc, "cursor", cursor, "limit", n),
                 (v, audit) -> {
                     Order.Sorted order = LoginHistoryReads.USER_SESSIONS.pick(sort, desc, c -> v.ips() || !c.equals("ip"));
                     long[] ids = db.snapshot(c -> characterOf(c, name, realm));
@@ -788,19 +793,21 @@ public final class StaffReads {
     }
 
     /**
-     * The staff audit: staff rows, newest first, by issuer, account, actions (a row of any of them; every action when
-     * none) and time (epoch ms, {@code toMs} not included), each optional. Below {@link Capability#AUDIT_ALL} a staff
-     * member sees their own rows alone, and naming another issuer is refused.
+     * The staff audit: staff rows, newest first, by issuer, account, actions (a row of any of them; when none, every action
+     * but the {@link #ROUTINE} ones, which {@code routine} adds) and time (epoch ms, {@code toMs} not included), each
+     * optional. Below {@link Capability#AUDIT_ALL} a staff member sees their own rows alone, and naming another issuer is
+     * refused.
      */
-    public Page<StaffRow> actions(StaffActor a, String issuer, String account, List<String> actions, Long fromMs, Long toMs,
-            String sort, Boolean desc, String cursor, int limit) {
+    public Page<StaffRow> actions(StaffActor a, String issuer, String account, List<String> actions, boolean routine, Long fromMs,
+            Long toMs, String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
         List<String> named = actions == null ? List.of() : actions.stream().filter(x -> x != null && !x.isBlank()).map(String::strip)
                 .distinct().toList();
         if (named.size() > MAX_ACTIONS) {
             throw new Accounts.Refused(Accounts.Refusal.RULES, "at most " + MAX_ACTIONS + " actions");
         }
-        Map<String, Object> args = args("issuer", issuer, "account", account, "action", named.isEmpty() ? null : named, "from_ms", fromMs,
+        Map<String, Object> args = args("issuer", issuer, "account", account, "action", named.isEmpty() ? null : named, "routine",
+                routine ? Boolean.TRUE : null, "from_ms", fromMs,
                 "to_ms", toMs, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
         return read(a, "actions", Capability.AUDIT_OWN, args, (c, v, audit) -> {
             List<String> where = new ArrayList<>();
@@ -829,6 +836,9 @@ public final class StaffReads {
             if (!named.isEmpty()) {
                 where.add("s.action = ANY (?)");
                 binds.add(c.createArrayOf("text", named.toArray()));
+            } else if (!routine) {
+                where.add("s.action <> ALL (?)");
+                binds.add(c.createArrayOf("text", ROUTINE.toArray()));
             }
             if (fromMs != null) {
                 where.add("s.at >= to_timestamp(?::bigint / 1000.0)");
@@ -1203,7 +1213,7 @@ public final class StaffReads {
      */
     public LoginHistoryReads.Page logins(StaffActor a, LoginHistoryReads.Filter f, String before, int limit) {
         Map<String, Object> args = args("character", f.character(), "account", f.account(), "ip", range(f.ip()), "world", f.world(),
-                "from_ms", f.from(), "to_ms", f.to(), "before", before, "limit", limit);
+                "from_ms", f.from(), "to_ms", f.to(), "cursor", before, "limit", limit);
         return call(a, "logins", args, (v, audit) -> {
             account(audit, f.account());
             character(audit, f.character());
@@ -1213,14 +1223,14 @@ public final class StaffReads {
 
     /** Who was online at {@code atMs}, on one world or every world. */
     public LoginHistoryReads.Page online(StaffActor a, long atMs, Integer world, String before, int limit) {
-        return call(a, "logins_online", args("at_ms", atMs, "world", world, "before", before, "limit", limit),
+        return call(a, "logins_online", args("at_ms", atMs, "world", world, "cursor", before, "limit", limit),
                 (v, audit) -> page(audit, v, accounts.loginHistory().online(atMs, world, before, limit, v.ips())), Capability.SESSIONS);
     }
 
     /** The refused logins, by the name typed or the address, newest first; by address for those who see addresses alone. */
     public LoginHistoryReads.Page loginRefusals(StaffActor a, String name, LoginHistoryReads.Range ip, Long fromMs, Long toMs, String before,
             int limit) {
-        Map<String, Object> args = args("name", name, "ip", range(ip), "from_ms", fromMs, "to_ms", toMs, "before", before, "limit", limit);
+        Map<String, Object> args = args("name", name, "ip", range(ip), "from_ms", fromMs, "to_ms", toMs, "cursor", before, "limit", limit);
         return call(a, "login_refusals", args, (v, audit) -> page(audit, v, accounts.loginHistory().refusals(name, ip, fromMs, toMs, before,
                 limit, v.ips())), ip == null ? new Capability[] {Capability.SESSIONS} : new Capability[] {Capability.SESSIONS, Capability.SEE_PRIVATE});
     }
@@ -1531,10 +1541,12 @@ public final class StaffReads {
         }
         Map<Long, String> handles = byId(c, "SELECT id, handle FROM users WHERE id = ANY (?)", users);
         Map<Long, String> names = byId(c, "SELECT id, username FROM accounts WHERE id = ANY (?)", accounts);
+        Map<String, String> logins = loginNames(c, details);
         for (int i = 0; i < rows.size(); i++) {
             StaffRow r = rows.get(i);
             rows.set(i, new StaffRow(r.id(), r.atMs(), r.world(), r.accountId(), r.account(), r.version(), r.issuer(), r.issuerId(),
-                    r.action(), named(details.get(i), handles, names), r.cursor(), r.userId(), r.issuerUserId(), r.user(), r.issuerUser()));
+                    r.action(), named(details.get(i), handles, names, logins), r.cursor(), r.userId(), r.issuerUserId(), r.user(),
+                    r.issuerUser()));
         }
         String next = null;
         if (rows.size() > n) {
@@ -1560,10 +1572,51 @@ public final class StaffReads {
     /** A staff row's detail keys that hold an account's id as a number; as text they hold its name. */
     private static final Set<String> ACCOUNT_KEYS = Set.of("account");
     /**
-     * A staff row's detail keys that hold a character's or another row's id, or a read's cursor, which holds a row's id:
-     * the row names the account and the issuer already.
+     * A staff row's detail keys that hold a character's or another row's id, a read's cursor, which holds a row's id, an
+     * edit's or an auction op's request id, a website session's id, or a provider's id of a person (a Discord user id):
+     * the row names the account and the issuer already, and a login by its username ({@link #loginNames}).
      */
-    private static final Set<String> ROW_KEYS = Set.of("staff_character", "affected_character", "character", "id", "cursor", "before");
+    private static final Set<String> ROW_KEYS = Set.of("staff_character", "affected_character", "character", "id", "cursor", "request",
+            "session", "subject");
+
+    /** A read's cursor as some reads' rows hold it: left out where it holds no object, an edit's {@code before} being one. */
+    private static final String OLD_CURSOR = "before";
+
+    /** The {@code login} a detail is given: its provider login's username, by provider and subject. */
+    private static String loginKey(Object provider, Object subject) {
+        return provider + "\n" + subject;
+    }
+
+    /**
+     * The usernames of the provider logins the details name by provider and subject at their top level, where a detail
+     * holds none as {@code login} itself, by {@link #loginKey}; a login unlinked since is not found.
+     */
+    private static Map<String, String> loginNames(Connection c, List<Map<String, Object>> details) throws SQLException {
+        List<String> providers = new ArrayList<>();
+        List<String> subjects = new ArrayList<>();
+        for (Map<String, Object> d : details) {
+            if (d != null && d.get("provider") instanceof String pr && d.get("subject") instanceof String sub && !(d.get("login") instanceof String)) {
+                providers.add(pr);
+                subjects.add(sub);
+            }
+        }
+        Map<String, String> out = new HashMap<>();
+        if (providers.isEmpty()) {
+            return out;
+        }
+        try (PreparedStatement p = c.prepareStatement("SELECT l.provider, l.subject, l.username FROM user_logins l"
+                + " JOIN unnest(?::text[], ?::text[]) AS w(provider, subject) ON l.provider = w.provider AND l.subject = w.subject"
+                + " WHERE l.username <> ''")) {
+            p.setArray(1, c.createArrayOf("text", providers.toArray()));
+            p.setArray(2, c.createArrayOf("text", subjects.toArray()));
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    out.put(loginKey(rs.getString(1), rs.getString(2)), rs.getString(3));
+                }
+            }
+        }
+        return out;
+    }
 
     /** Whether {@code key} is a user lookup's query by a user's id: {@code q} in a detail with {@code by} {@code id}. */
     private static boolean byId(Map<String, Object> detail, String key) {
@@ -1607,11 +1660,13 @@ public final class StaffReads {
     /**
      * {@code detail} with each user's id under {@link #USER_KEYS} given as that user's handle ({@link #DELETED} for one
      * deleted since) and each account's under {@link #ACCOUNT_KEYS} as its name now ({@code handles}, {@code names}; one
-     * gone since, null), and the keys of
-     * {@link #ROW_KEYS} left out.
+     * gone since, null), a provider login named by its subject given its username as {@code login} ({@code logins}), and
+     * the keys of {@link #ROW_KEYS} left out, with an old read's cursor ({@link #OLD_CURSOR}) and a lookup's query by a
+     * provider's id.
      */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> named(Map<String, Object> detail, Map<Long, String> handles, Map<Long, String> names) {
+    private static Map<String, Object> named(Map<String, Object> detail, Map<Long, String> handles, Map<Long, String> names,
+            Map<String, String> logins) {
         if (detail == null) {
             return null;
         }
@@ -1619,11 +1674,11 @@ public final class StaffReads {
         for (Map.Entry<String, Object> e : detail.entrySet()) {
             String k = e.getKey();
             Object v = e.getValue();
-            if (ROW_KEYS.contains(k)) {
+            if (ROW_KEYS.contains(k) || k.equals(OLD_CURSOR) && !(v instanceof Map) || k.equals("q") && "subject".equals(detail.get("by"))) {
                 continue;
             }
             if (v instanceof Map<?, ?> m) {
-                out.put(k, named((Map<String, Object>) m, handles, names));
+                out.put(k, named((Map<String, Object>) m, handles, names, Map.of()));
             } else if (USER_KEYS.contains(k) && v instanceof List<?> l) {
                 List<Object> h = new ArrayList<>(l.size());
                 for (Object x : l) {
@@ -1640,6 +1695,10 @@ public final class StaffReads {
             } else {
                 out.put(k, v);
             }
+        }
+        String login = logins.get(loginKey(detail.get("provider"), detail.get("subject")));
+        if (login != null) {
+            out.put("login", login);
         }
         return out;
     }

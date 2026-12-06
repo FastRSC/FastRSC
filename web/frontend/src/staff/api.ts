@@ -70,13 +70,19 @@ export interface Player {
     accounts: PlayerAccount[];
 }
 
-/** A `staff_actions` row, its detail as the reader may see it; its user and its issuer's user by their handles. */
+/**
+ * A `staff_actions` row, its detail as the reader may see it; its user and its issuer's user by their handles; who did
+ * it, its action's label and what it did on one line as the server words them (AuditLines).
+ */
 export interface StaffRow {
     atMs: number;
     world: number;
     account: string | null;
     issuer: string | null;
+    by: string;
     action: string;
+    label: string;
+    line: string;
     detail: Record<string, unknown> | null;
     user: string | null;
     issuerUser: string | null;
@@ -228,8 +234,10 @@ export const fetchSessions = (user: string, sort: Sort<SessionSort>, cursor: str
 export interface AuditFilter {
     issuer: string;
     account: string;
-    /** A row of any of them; every action when none. */
+    /** A row of any of them; when none, every action but the routine ones, unless `routine`. */
     actions: readonly string[];
+    /** Views and website sessions too, where no action is checked. */
+    routine: boolean;
     /** `YYYY-MM-DD`, UTC days, `to` included. */
     from: string;
     to: string;
@@ -239,6 +247,7 @@ export const fetchActions = (f: {
     issuer: string;
     account: string;
     actions: readonly string[];
+    routine: boolean;
     fromMs: number | null;
     toMs: number | null;
     sort: Sort<ActionSort>;
@@ -249,6 +258,7 @@ export const fetchActions = (f: {
             issuer: f.issuer,
             account: f.account,
             action: f.actions,
+            routine: f.routine && f.actions.length === 0 ? "true" : null,
             from: f.fromMs,
             to: f.toMs,
             ...sortParams(f.sort),
@@ -256,8 +266,15 @@ export const fetchActions = (f: {
         }),
     );
 
-/** The actions the audit holds, each once, in order: what its action filter offers. */
-export const fetchActionKinds = () => json<{actions: string[]}>("/api/staff/actions/kinds").then((r) => r.actions);
+/** An action the audit holds: its label, and whether the audit leaves it out until asked (views, website sessions). */
+export interface ActionKind {
+    action: string;
+    label: string;
+    routine: boolean;
+}
+
+/** The actions the audit holds, each once, by label: what its action filter offers. */
+export const fetchActionKinds = () => json<{actions: ActionKind[]}>("/api/staff/actions/kinds").then((r) => r.actions);
 
 /** A character of a realm's list: its user by handle and label; its last address only for those who see addresses. */
 export interface ListedCharacter {

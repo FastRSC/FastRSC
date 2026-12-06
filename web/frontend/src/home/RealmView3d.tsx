@@ -12,10 +12,23 @@ export const frameUrl = (realm: string, frame: number): string =>
  * put in the hidden slot, and faded in over the shown one, which stays whole under it until the fade is over; the
  * page's cards change together ({@link joinCards}), and the frame after is loaded while this one shows.
  */
-export default function RealmView3d({realm, frame}: {realm: string; frame: number}) {
+export default function RealmView3d({
+    realm,
+    frame,
+    onShown,
+}: {
+    realm: string;
+    frame: number;
+    /** Called with each frame's address ({@link frameUrl}) as it begins to fade in. */
+    onShown?: (url: string) => void;
+}) {
     const rootRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<CardView | null>(null);
     const [shown, setShown] = useState(false);
+    const onShownRef = useRef(onShown);
+    useEffect(() => {
+        onShownRef.current = onShown;
+    }, [onShown]);
 
     useEffect(() => {
         const root = rootRef.current;
@@ -76,6 +89,7 @@ export default function RealmView3d({realm, frame}: {realm: string; frame: numbe
                 staged = null;
                 root.dataset.frame = showing;
                 setShown(true);
+                onShownRef.current?.(showing);
                 settled = new Promise((done) => {
                     settle = () => {
                         settle = null;

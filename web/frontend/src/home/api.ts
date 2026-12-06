@@ -175,12 +175,24 @@ export interface HiscoreStanding {
     value: number;
 }
 
-/** A character on a realm's hiscores (`/api/hiscores/{realm}/{name}`): Overall, and each skill in the world's order. */
+/** A character's place in one NPC's table: the NPC's id, its rank and its kills. */
+export interface NpcStanding {
+    npc: number;
+    rank: number;
+    value: number;
+}
+
+/**
+ * A character on a realm's hiscores (`/api/hiscores/{realm}/{name}`): Overall, each skill in the world's order, every
+ * NPC's kills (level 0), and each NPC's table that lists it.
+ */
 export interface HiscoreCharacter {
     account: string;
     iron: number;
     overall: HiscoreStanding;
     skills: HiscoreStanding[];
+    npcs: HiscoreStanding;
+    kills: NpcStanding[];
 }
 
 export const fetchHiscoreCharacter = (realm: string, name: string) =>
@@ -257,6 +269,22 @@ export interface RealmShot {
     count: number | null;
     /** The realm's 3D card's frame of now (`/api/realms/<realm>/card3d/<frame>.jpg`); null while it has none. */
     frame: number | null;
+    /** Where the 3D map shows that frame; null with no frame. */
+    view: CardMapView | null;
+}
+/**
+ * Where the 3D map shows a realm card's frame: the world its crowd is of, the tile its camera looks at (`z` the floor's
+ * own, both to a tenth), the floor (0 ground, 1 and 2 upstairs, 3 underground), the tiles it shows top to bottom and
+ * its angle, in degrees.
+ */
+export interface CardMapView {
+    world: number;
+    x: number;
+    z: number;
+    floor: number;
+    zoom: number;
+    yaw: number;
+    pitch: number;
 }
 export const fetchRealmShots = (init?: RequestInit) => json<Record<string, RealmShot>>("/api/realms/players", init);
 export const fetchFloors = (root: string) => json<Floors>(`${root}/api/map/floors`);

@@ -159,7 +159,7 @@ info_plist() {
   <key>CFBundleDevelopmentRegion</key><string>English</string>
   <key>CFBundleExecutable</key><string>$NAME</string>
   <key>CFBundleIconFile</key><string>$NAME.icns</string>
-  <key>CFBundleIdentifier</key><string>io.github.fastrsc.launcher</string>
+  <key>CFBundleIdentifier</key><string>io.github.fastrsc.Launcher</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>

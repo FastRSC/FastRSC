@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.testing.TestInputs;
 import fastrsc.web.map.RealmCard3d;
+import fastrsc.web.map.card3d.CardAngle;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
@@ -67,6 +68,21 @@ class RealmCard3dTest {
         assertTrue(shots.path("radium").path("frame").isNull(), "radium has no inputs: " + shots);
         long frame = shots.path("kimchi").path("frame").asLong(-1);
         assertTrue(frame > 0, "kimchi's frame of now: " + shots);
+        assertTrue(shots.path("radium").path("view").isNull(), "no frame, no view: " + shots);
+        // No world is live: the view is of the realm's first world, the frame's angle, a tile of the map at the card's zoom.
+        JsonNode view = shots.path("kimchi").path("view");
+        assertEquals(1001, view.path("world").asInt(), "the realm's first world: " + view);
+        CardAngle angle = CardAngle.ALL.get(Math.floorMod(frame, CardAngle.ALL.size()));
+        assertEquals(angle.yaw(), view.path("yaw").asDouble(), "the frame's yaw: " + view);
+        assertEquals(angle.pitch(), view.path("pitch").asDouble(), "the frame's pitch: " + view);
+        double x = view.path("x").asDouble(-1);
+        double z = view.path("z").asDouble(-1);
+        int floor = view.path("floor").asInt(-1);
+        assertTrue(x >= 0 && x < 1008 && z >= 0 && z < 944 && floor >= 0 && floor <= 3, "a tile of the map: " + view);
+        double zoom = view.path("zoom").asDouble();
+        assertTrue(zoom >= Math.floor(RealmCard3d.HEIGHT / 40.0) && zoom <= Math.ceil(RealmCard3d.HEIGHT / 14.0),
+                "the card's tiles top to bottom: " + view);
+        assertEquals(x * 10, Math.rint(x * 10), 1e-9, "to a tenth: " + view);
 
         HttpResponse<byte[]> first = bytes("/api/realms/kimchi/card3d/" + frame + ".jpg");
         assertEquals(200, first.statusCode());

@@ -15,7 +15,7 @@ Clients connect to the launcher on `127.0.0.1`, one port per realm. The launcher
 Connect to the realm's port and log in as usual, with:
 
 - username: the character's name;
-- password: the token in `token_file` (never print or share it);
+- password: the token in `token_file` (never share it);
 - the launcher's RSA key from `launcher.json`.
 
 ## Worlds

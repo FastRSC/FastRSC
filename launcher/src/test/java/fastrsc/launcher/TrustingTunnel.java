@@ -22,7 +22,7 @@ final class TrustingTunnel {
         Places places = Places.current(o.home());
         MachineToken token = MachineToken.load(MachineToken.file(System.getenv(), places.folders()));
         BotLink.Options links = Tunnel.linkOptions().trustAnyCertificate(true).compression(BotLink.Compression.ON);
-        System.exit(new Headless(new SiteApi(o.site(), o.release()), places, o.trusted(), token, MachineLabel.of(true), links,
+        System.exit(new Headless(new SiteApi(o.site(), o.release()), places, o.trusted(), token, MachineLabel.of(true), Main.VERSION, links,
                 java.util.OptionalInt::empty).run("tunnel", List.of("--no-update")));
     }
 }

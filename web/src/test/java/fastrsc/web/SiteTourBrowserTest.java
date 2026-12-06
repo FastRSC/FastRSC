@@ -207,7 +207,7 @@ class SiteTourBrowserTest {
                 + " && document.querySelectorAll('.st-clist.st-row:not([aria-hidden])').length > 0");
         page(w, "staff-player", "/staff/p/Wren", strip + " && document.querySelectorAll('.st-chars.st-row').length === 12"
                 + " && document.querySelector('.st-act.st-row:not([aria-hidden]), .st-empty') != null");
-        page(w, "staff-audit", "/staff/audit", strip + " && document.querySelectorAll('.st-act.st-row:not([aria-hidden])').length > 0");
+        page(w, "staff-audit", "/staff/audit?routine=1", strip + " && document.querySelectorAll('.st-act.st-row:not([aria-hidden])').length > 0");
     }
 
     private void map(String w, String who) throws Exception {

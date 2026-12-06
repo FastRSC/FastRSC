@@ -172,7 +172,7 @@ class PlaceholdersBrowserTest {
                 shot(width + "-staff-" + list + "-loaded");
             }
 
-            held("/staff/audit", "/api/staff/");
+            held("/staff/audit?routine=1", "/api/staff/");
             browser.waitFor("document.querySelectorAll('.st-act.st-row .sk').length > 0");
             assertTrue(browser.eval("document.querySelector('.st-foot') == null").asBoolean(), "no More while the first page comes");
             shot(width + "-staff-audit-loading");

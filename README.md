@@ -9,35 +9,16 @@ FastRSC is a free RuneScape Classic server, and bots are welcome. Sign in at
 **[fastrsc.spud.best](https://fastrsc.spud.best)** with Discord, make a character, and play in your browser or with the
 launcher.
 
-- [Realms](#realms)
 - [The launcher](#the-launcher)
 - [Headless](#headless)
 - [Building from source](#building-from-source)
 - [Licence](#licence)
 
-## Realms
-
-Each realm has its own worlds and hiscores.
-
-| Realm | Content | Launcher clients |
-|---|---|---|
-| **Radium** | Authentic | all five |
-| **Kimchi** | Custom | the Java client, IdleRSC |
-
-Pick a world on the website, then play it in the browser, watch it on the map, or start it in the launcher.
-
 ## The launcher
 
-The launcher signs in with your website account, installs the game and bot clients, keeps them and itself up to date,
-and starts the client you pick already logged in.
+The launcher signs in with your website account and installs the game and bot clients.
 
-| Client | |
-|---|---|
-| Java client | OpenRSC's desktop client |
-| rsc-c | a C port of the 204 client |
-| IdleRSC | a bot client built on OpenRSC's client |
-| APOS | a bot for the 234 client |
-| Plutonium | a headless bot in Go, run from its folder |
+It is required to use the launcher to connect to the game server.
 
 ### Download
 
@@ -45,15 +26,13 @@ The latest release:
 
 | System | Download | Then |
 |---|---|---|
-| Windows x64 | [Installer](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe) | Run it. It installs for your user, with a Start menu entry and a desktop shortcut. |
+| Windows x64 | [Installer](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe) | Run it. It installs for your user in `%LOCALAPPDATA%\fastrsc-launcher`, with a Start menu entry and a desktop shortcut. |
 | | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip) | Unzip it and run `fastrsc-launcher\FastRSC.exe`. |
 | macOS, Apple silicon | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip) | Unzip it and move `fastrsc-launcher/FastRSC.app` to Applications. |
 | macOS, Intel | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.zip) | Unzip it and move `fastrsc-launcher/FastRSC.app` to Applications. |
 | Linux x64 | [Flatpak](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak) | `flatpak install --user fastrsc-launcher-linux-x64.flatpak`, then start FastRSC from your menu. |
 | | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz) | `tar -xzf fastrsc-launcher-linux-x64.tar.gz -C ~`, then run `~/fastrsc-launcher/bin/FastRSC`. |
 | Java 26 or later | [Jar](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher.jar) | `java -jar fastrsc-launcher.jar` |
-
-Each download but the jar includes Java.
 
 The first start asks once:
 
@@ -63,36 +42,11 @@ The first start asks once:
 
 ### First start
 
-1. Press **Sign in**. The launcher shows a code and opens the website's link page.
+1. The launcher shows a code and opens the website's link page.
 2. On the website, type the code and press **Approve**.
 3. Pick a realm, a character, a world and a client, and press **Play**.
 
-The launcher is listed under your sessions on the website's account page, where you can sign it out.
-
-### Your files
-
-`~/FastRSC` holds:
-
-- a folder per realm, with its characters' files (`Radium/characters`) and a folder per client (`Radium/APOS`) for its
-  scripts, account files and settings, which updates leave as they are;
-- the machine token, `.token` (`FASTRSC_TOKEN_FILE` names another file);
-- `README.md`, how to run a client, bot or script through the launcher, and `launcher.json`, this machine's ports and
-  paths. The launcher rewrites both.
-
-The launcher's own files:
-
-| | Sign-in and settings | Installed clients, updates, logs |
-|---|---|---|
-| Linux | `$XDG_CONFIG_HOME/fastrsc`, else `~/.config/fastrsc` | `$XDG_DATA_HOME/fastrsc`, else `~/.local/share/fastrsc` |
-| Linux, Flatpak | `~/.var/app/io.github.fastrsc.Launcher/config/fastrsc` | `~/.var/app/io.github.fastrsc.Launcher/data/fastrsc` |
-| Windows | `%APPDATA%\fastrsc` | `%LOCALAPPDATA%\fastrsc` |
-| macOS | `~/Library/Application Support/fastrsc` | `~/Library/Application Support/fastrsc` |
-
 ## Headless
-
-Given a command, the launcher runs without a window: on a server, over SSH, or on a machine with no display.
-
-The program, written `fastrsc-cli` below:
 
 | Download | Program |
 |---|---|
@@ -103,15 +57,10 @@ The program, written `fastrsc-cli` below:
 | Linux Flatpak | `flatpak run io.github.fastrsc.Launcher` |
 | Jar | `java -jar fastrsc-launcher.jar` |
 
-To type `fastrsc-cli` alone on Linux or macOS, link it into a folder on your `PATH`, e.g.
-`ln -s ~/fastrsc-launcher/bin/fastrsc-cli ~/.local/bin/`.
-
-On a Mac reached only over SSH, first run `xattr -dr com.apple.quarantine /Applications/FastRSC.app`.
-
 ### Commands
 
 ```text
-fastrsc-cli tunnel [--no-update]                    sign in, then serve the realms' ports until stopped
+fastrsc-cli tunnel [--no-update]                    sign in if needed, serve the realms' ports, print how to connect
 fastrsc-cli token [--regenerate]                    print the machine token; --regenerate makes a new one
 fastrsc-cli characters                              each realm's characters and their worlds
 fastrsc-cli world <character> <realm> <n|default>   set a character's world in a realm
@@ -122,13 +71,14 @@ fastrsc-cli connection <realm> [<character>]        host, port, username, passwo
 | Option | |
 |---|---|
 | `--home <dir>` | keep everything in `<dir>`: `<dir>/config`, `<dir>/data` and `<dir>/FastRSC` |
-| `--site <url>` | use another website than `https://fastrsc.spud.best` |
 
 ### Signing in
 
-`fastrsc-cli tunnel` prints a code and `https://fastrsc.spud.best/link`. Open that address on any device signed in to the
-website, type the code within 10 minutes and press **Approve**. The launcher prints `Signed in.` and keeps the sign-in
-for later starts. The website's account page lists it as `<system> launcher (headless) on <host name>`.
+`fastrsc-cli tunnel` is the one command to run. When it is not signed in, it prints
+`Sign in: open https://fastrsc.spud.best/link and enter <code>`. Open that address on any device signed in to the website,
+type the code and press **Approve**. A code that lapses is replaced by a new one, printed the same way, and it waits as
+long as it takes, in a terminal or under a service manager. It then prints `Signed in.` and keeps the sign-in for later
+starts. The website's account page lists it as `<system> launcher (headless) on <host name>`.
 
 ### The tunnel
 
@@ -139,50 +89,32 @@ for later starts. The website's account page lists it as `<system> launcher (hea
 | Radium | 43594 |
 | Kimchi | 43595 |
 
-Point a client or bot at `127.0.0.1` and its realm's port, and log in with the character's name and the machine token
-as the password. `fastrsc-cli connection` prints all of it, with the launcher's RSA key for a client that has one compiled
-in. `fastrsc-cli token --regenerate` makes a new token and writes it into the account files of every client the launcher
-set up.
-
-Ctrl+C or SIGTERM lets every client go and exits 0. It exits 1 when it cannot sign in, reach the website or open a port,
-or when the website signs it out.
-
-At each start `tunnel` installs a newer launcher if there is one and runs it in its place; with `--no-update` it only
-says one is out.
+Point a client at `127.0.0.1` and its realm's port, and log in with the character's name and the machine token
+as the password. `tunnel` prints all of it once the ports are open, with the launcher's RSA key for a client that has one
+compiled in; `fastrsc-cli connection` prints the same for one realm. `fastrsc-cli token --regenerate` makes a new token
+and writes it into the account files of every client the launcher set up.
 
 ### Characters' worlds
 
-Each character has a world per realm, `default` (the launcher's choice) or a number, kept in
-`~/FastRSC/<Realm>/characters/<name>.properties` as one line, `world=3` or `world=default`. `fastrsc-cli world` writes it,
-and so may a script.
+Each character has a world per realm, `default` or a number, kept in
+`~/FastRSC/<Realm>/characters/<name>.properties` as one line, `world=3` or `world=default`.
+Switch worlds with `fastrsc-cli world` or by updating the file.
 
-### Running as a service
+### Keeping it running
 
-Sign in once in a terminal, then stop it. For systemd, save as `~/.config/systemd/user/fastrsc-launcher.service`:
-
-```ini
-[Unit]
-Description=FastRSC launcher
-
-[Service]
-ExecStart=%h/fastrsc-launcher/bin/fastrsc-cli tunnel
-Restart=on-failure
-RestartSec=10
-
-[Install]
-WantedBy=default.target
-```
-
-```sh
-systemctl --user enable --now fastrsc-launcher
-loginctl enable-linger "$USER"
-```
-
-For the Flatpak, use `ExecStart=/usr/bin/flatpak run io.github.fastrsc.Launcher tunnel`.
+`fastrsc-cli tunnel` stays in the foreground until Ctrl+C or SIGTERM. Run the same command under your service manager
+to keep it running; signed out, its sign-in code is in the service's log.
 
 ## Building from source
 
-The server, the website, the launcher and every client build from this repository: see [BUILDING.md](BUILDING.md).
+To build the launcher:
+
+```
+./gradlew :launcher:jar
+java -jar launcher/build/libs/fastrsc-launcher.jar tunnel
+```
+
+To build the server, the website, the launcher and every client build from this repository see [BUILDING.md](BUILDING.md).
 
 ## Licence
 

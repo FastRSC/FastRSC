@@ -144,7 +144,6 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
             }
             try {
                 ports.put(e.getKey(), LocalPort.open(e.getValue(), e.getKey(), this, this));
-                log.accept(e.getKey() + " on 127.0.0.1:" + e.getValue());
             } catch (IOException x) {
                 failed.put(e.getKey(), x.getMessage());
                 log.accept(e.getKey() + "'s port: " + x.getMessage());
