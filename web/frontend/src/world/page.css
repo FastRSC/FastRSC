@@ -1,0 +1,12 @@
+/* The `/map` page, which the world map fills (world.css). */
+html,
+body,
+#root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--ov-surface-solid);
+    color: var(--ov-text);
+    font: var(--ov-fs-body) / 1.45 var(--ov-font);
+}

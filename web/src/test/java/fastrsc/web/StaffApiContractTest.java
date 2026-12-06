@@ -63,7 +63,7 @@ class StaffApiContractTest {
             }
         }
         assertEquals(List.of("player", "playerActivity", "playerSessions", "character", "characters", "characterPage", "characterStaff",
-                "characterSessions", "characterHandovers", "characterLog", "characterLive", "logins", "actions",
+                "characterSessions", "characterHandovers", "characterLog", "logins", "actions",
                 "actionKinds", "ips", "logs", "reports", "report"), ops);
     }
 

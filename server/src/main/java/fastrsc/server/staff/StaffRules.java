@@ -127,7 +127,12 @@ public final class StaffRules {
          * A character's cache keys set or removed on the website, as {@code ::setcache} and {@code ::deletecache} do, which
          * are Super Moderator's (SuperModerator.java:37-39).
          */
-        EDIT_CACHE(SUPER_MOD);
+        EDIT_CACHE(SUPER_MOD),
+        /**
+         * A listing of the auction house deleted on the website, as the in-game "[Staff] Delete Item" deletes one, which is
+         * a moderator's ({@code isMod}, ModeratorDeleteAuctionTask.java:28).
+         */
+        AUCTION(MOD);
 
         private final int defaultMin;
 

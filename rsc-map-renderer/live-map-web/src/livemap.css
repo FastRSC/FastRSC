@@ -1,14 +1,3 @@
-html,
-body,
-#root {
-    margin: 0;
-    height: 100%;
-    font: var(--ov-fs-body) / 1.45 var(--ov-font);
-    font-variant-numeric: tabular-nums;
-    background: var(--ov-surface-solid);
-    color: var(--ov-text);
-}
-
 #app {
     position: fixed;
     inset: 0;
@@ -124,38 +113,6 @@ label.row {
     margin: 4px 0;
     cursor: pointer;
     user-select: none;
-}
-
-select,
-button {
-    font: 500 var(--ov-fs-body) / 1.2 var(--ov-font);
-    background: transparent;
-    color: var(--ov-text);
-    border: 1px solid var(--ov-line-strong);
-    border-radius: var(--ov-r-ctl);
-    padding: 4px 10px;
-}
-
-select {
-    background: var(--ov-raised);
-}
-
-button:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-
-:focus-visible {
-    outline: 2px solid var(--ov-focus);
-    outline-offset: 1px;
-}
-
-button {
-    cursor: pointer;
-}
-
-button:hover:where(:not(:disabled)) {
-    background: var(--ov-hover);
 }
 
 #status {
@@ -2133,11 +2090,6 @@ button.slot:hover:not(:disabled) {
  * viewbar's menu button, the inspector is a sheet across the bottom, and the viewbar's tabs scroll sideways.
  */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
-    html,
-    body {
-        overscroll-behavior: none;
-    }
-
     #app {
         display: flex;
         padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);

@@ -309,29 +309,6 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "503": {$ref: "#/components/responses/DatabaseUnavailable"}
-  /api/staff/characters/{realm}/{name}/live:
-    parameters:
-      - {name: realm, in: path, required: true, description: The realm's key., schema: {type: string, maxLength: 64}}
-      - {name: name, in: path, required: true, description: The account's name as it is now; matched without case., schema: {type: string, maxLength: 64}}
-    get:
-      operationId: characterLive
-      x-rank: moderator
-      x-capability: character
-      summary: The character as its world's feed shows it while it is online, as server-sent events, for 30 minutes.
-      responses:
-        "200":
-          description: >-
-            Events: live (CharacterLive) each time what the feed shows changes, unseen while the feed does not show it,
-            offline alone when the character is online nowhere, gone once it has been unseen some ten seconds; either ends
-            the stream.
-          content:
-            text/event-stream:
-              schema: {$ref: "#/components/schemas/CharacterLive"}
-        "400": {$ref: "#/components/responses/BadRequest"}
-        "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/Forbidden"}
-        "404": {$ref: "#/components/responses/NotFound"}
-        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
   /api/staff/logins:
     get:
       operationId: logins
@@ -911,20 +888,6 @@ components:
         detail: {type: [object, "null"]}
         actorItems: {type: [array, "null"], items: {type: object}}
         targetItems: {type: [array, "null"], items: {type: object}}
-    CharacterLive:
-      type: object
-      required: [world, x, y, floor, hp, maxHp, combat, inCombat, inventory, bank]
-      properties:
-        world: {type: integer}
-        x: {type: integer}
-        y: {type: integer}
-        floor: {type: integer}
-        hp: {type: integer}
-        maxHp: {type: integer}
-        combat: {type: integer}
-        inCombat: {type: boolean}
-        inventory: {type: [array, "null"], items: {type: object}}
-        bank: {type: [array, "null"], items: {type: object}}
     Report:
       type: object
       required: [id, at, reporter, reported, reason]

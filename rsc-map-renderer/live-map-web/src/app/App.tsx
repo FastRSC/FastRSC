@@ -72,6 +72,7 @@ import {BakeWarning, OutdatedWarning, ConnectionStatus, describeBot} from "../Si
 import {SidebarToggle} from "../SidebarToggle";
 import {TileClickProbe} from "../TileClickProbe";
 import {topics, useTopicList, useTopicObject} from "../topics";
+import {webSocketTransport} from "../liveTransport";
 import {useLiveStream} from "../useLiveStream";
 import {useChatFeed} from "./useChatFeed";
 import {ViewBoundary} from "../ViewBoundary";
@@ -98,6 +99,9 @@ import {
 const WALK_PATH_STYLE: L.PolylineOptions = {color: "#4da3ff", weight: 3.5, opacity: 0.95};
 const WALK_PLAN_STYLE: L.PolylineOptions = {color: "#ff6ad5", weight: 2.5, opacity: 0.85, dashArray: "2 6"};
 const PLANNED_STYLE: L.PolylineOptions = {color: "#4ec9ff", weight: 3, opacity: 0.9};
+
+/** The page's feed: a socket of its own. */
+const FEED = webSocketTransport();
 
 const NO_ENDS = {start: null, end: null};
 
@@ -231,7 +235,7 @@ export default function App() {
     const w3dRef = useRef<World3DHandle>(null);
 
     const chatFeed = useChatFeed();
-    const {bots, connection, world, watch} = useLiveStream(undefined, {
+    const {bots, connection, world, watch} = useLiveStream(FEED, undefined, {
         onEvent: chatFeed.onEvent,
         onDisconnect: chatFeed.onDisconnect,
     });

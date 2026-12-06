@@ -165,8 +165,7 @@ class StaffEndpointsTest {
                 Map.entry("/api/staff/characters/{realm}/{name}/staff", "/api/staff/characters/radium/wren/staff"),
                 Map.entry("/api/staff/characters/{realm}/{name}/sessions", "/api/staff/characters/radium/wren/sessions"),
                 Map.entry("/api/staff/characters/{realm}/{name}/handovers", "/api/staff/characters/radium/wren/handovers"),
-                Map.entry("/api/staff/characters/{realm}/{name}/log", "/api/staff/characters/radium/wren/log"),
-                Map.entry("/api/staff/characters/{realm}/{name}/live", "/api/staff/characters/radium/wren/live"));
+                Map.entry("/api/staff/characters/{realm}/{name}/log", "/api/staff/characters/radium/wren/log"));
         for (Map.Entry<String, Map<String, Object>> op : operations().entrySet()) {
             String path = asked.get(op.getKey());
             assertNotNull(path, op.getKey() + " is asked by this test");
@@ -184,13 +183,7 @@ class StaffEndpointsTest {
             }, op.getKey() + ": its rank is its capability's");
             long before = readRows();
             String caller = StaffRules.DEFAULT.minGroup(needs) < StaffRules.MOD ? superMod : mod;
-            if (path.endsWith("/live")) {
-                HttpResponse<String> live = f.get(path, "Cookie", caller);
-                assertEquals(200, live.statusCode(), path + ": " + live.body());
-                assertTrue(live.body().contains("event:offline"), "a character online nowhere: " + live.body());
-            } else {
-                read(path, caller, 200);
-            }
+            read(path, caller, 200);
             assertEquals(before + 1, readRows(), path + ": one staff row");
             JsonNode refused = read(path, player, 403);
             assertEquals("forbidden", refused.path("error").asString());

@@ -123,16 +123,19 @@ public final class Deployment implements AutoCloseable {
             for (long[] r : reaped) {
                 down(c, (int) r[0], r[1]);
             }
-            // staff_edits names this instance: a jar that takes the website's staff edits (StaffOrder.CharacterEdit).
+            // staff_edits and staff_auction name this instance: a jar that takes the website's staff edits
+            // (StaffOrder.CharacterEdit) and its auction house requests (StaffOrder.AuctionDelete).
             try (PreparedStatement p = c.prepareStatement("INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at,"
-                    + " staff_edits) VALUES (?, ?, ?, ?, true, now(), now(), ?) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name,"
-                    + " realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(), booted_at = now(),"
-                    + " bus_batch = 0, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits")) {
+                    + " staff_edits, staff_auction) VALUES (?, ?, ?, ?, true, now(), now(), ?, ?) ON CONFLICT (number) DO UPDATE SET"
+                    + " name = EXCLUDED.name, realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(),"
+                    + " booted_at = now(), bus_batch = 0, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits,"
+                    + " staff_auction = EXCLUDED.staff_auction")) {
                 p.setInt(1, number);
                 p.setString(2, name);
                 p.setShort(3, realmId[0]);
                 p.setLong(4, next);
                 p.setLong(5, next);
+                p.setLong(6, next);
                 p.executeUpdate();
             }
             return next;

@@ -238,7 +238,7 @@ jobs:
           runtime=$(sed -n 's/^RUNTIME=//p' tools/launcher/flatpak)//$(sed -n 's/^BRANCH=//p' tools/launcher/flatpak)
           flatpak remote-add --user --if-not-exists flathub "$(sed -n 's/^RUNTIME_REPO=//p' tools/launcher/flatpak)"
           flatpak install --user -y --noninteractive flathub "$runtime"
-          tools/launcher/flatpak "$OUT/linux-x64/FastRSC" dist/fastrsc-launcher-linux-x64.flatpak
+          tools/launcher/flatpak "$OUT/linux-x64/fastrsc-launcher" dist/fastrsc-launcher-linux-x64.flatpak
 
       # The Windows installer (tools/launcher/windows-installer: jpackage and the WiX Toolset, the launcher's own WiX
       # source), then its smoke test (tools/launcher/installer-smoke.ps1): install, reinstall over a running FastRSC,

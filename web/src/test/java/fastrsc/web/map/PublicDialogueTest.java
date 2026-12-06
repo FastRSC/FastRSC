@@ -79,7 +79,7 @@ class PublicDialogueTest {
         AnonymousViewer anon = new AnonymousViewer(f.hub, SECRETS);
         anon.nextWorld();
         Viewer staff = new Viewer(true);
-        f.hub.join(staff.client, "token", WorldHub.FIRST);
+        f.hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         f.full("\"players\":{\"u\":[" + player(7, 200, 650, "Walker", "walker", 0) + ","
                 + player(8, 210, 650, "Talker", "talker", 0) + "]},\"npcs\":{\"u\":[" + npc(3, 211, 650) + ","
                 + npc(4, 199, 650) + "]}");
@@ -130,7 +130,7 @@ class PublicDialogueTest {
         }
         assertEquals(List.of("public Selling lobsters", "private psst"), heard, "staff's chat: the typed lines alone");
         Viewer late = new Viewer(true);
-        f.hub.join(late.client, "token2", WorldHub.FIRST);
+        f.hub.join(Subs.of(late.client), "token2", WorldHub.FIRST);
         late.next("world");
         List<String> history = new ArrayList<>();
         for (JsonNode l : late.next("chat-history").get("lines")) {
@@ -212,7 +212,7 @@ class PublicDialogueTest {
             AnonymousViewer anon = new AnonymousViewer(f.hub, SECRETS);
             anon.nextWorld();
             Viewer staff = new Viewer(true);
-            f.hub.join(staff.client, "s" + age, WorldHub.FIRST);
+            f.hub.join(Subs.of(staff.client), "s" + age, WorldHub.FIRST);
             List<@Nullable Object> pub = anon.rows.get("players").get(anon.keyOf("walker"));
             List<@Nullable Object> all =
                     row(staff.next("world").get("players").get("u").get(0));
@@ -286,7 +286,7 @@ class PublicDialogueTest {
 
         // Another player logged in at the index: nothing of the one before.
         Viewer staff = new Viewer(true);
-        f.hub.join(staff.client, "later", WorldHub.FIRST);
+        f.hub.join(Subs.of(staff.client), "later", WorldHub.FIRST);
         staff.next("world");
         f.tick("\"players\":{\"u\":[" + player(7, 206, 1594, "Talker", "talker", 8) + "]}");
         anon.nextWorld();

@@ -122,10 +122,10 @@ import {
     type WireTickTime,
     WorldMap,
     type WorldPools,
+    type LiveTransport,
 } from "@livemap";
 import {type Realm, realmOf} from "./realms";
-import {gameTile, gameTileText} from "./gameTile";
-import {askTeleport, TELEPORT_PARAM} from "./teleport";
+import {type GameTile, gameTile, gameTileText} from "./gameTile";
 import {readThing, writeThing} from "./thingParam";
 import {TickGraph} from "./TickGraph";
 import {DEFAULT_TICK_MS, TickTimes} from "./tickTimes";
@@ -223,9 +223,8 @@ const NO_SPAWNS: NpcSpawnInfo[] = [];
 const EVERY_TILE: HiddenTiles = {x0: -Infinity, x1: Infinity, z0: -Infinity, z1: Infinity};
 const NO_ENTRIES: SearchEntry[] = [];
 
-/** The selection the URL names: an NPC by `npc=<index>`, else a player by its public id, `pl=<id>`. */
-function initialSelection(): Selection | null {
-    const q = new URLSearchParams(location.search);
+/** The selection the address names: an NPC by `npc=<index>`, else a player by its public id, `pl=<id>`. */
+function initialSelection(q: URLSearchParams): Selection | null {
     const f = readFocus(q);
     if (f) return {npc: f};
     const pl = q.get(PLAYER_PARAM);
@@ -241,13 +240,12 @@ function initialSelection(): Selection | null {
  * `offline=1`, the tile (`x`, `z` absolute) it was last at, where the embedded map draws its ghost, with the look
  * (`look`, the world feed's appearance token) it is drawn with where the URL gives one.
  */
-function namedPlayer(): {
+function namedPlayer(q: URLSearchParams): {
     name: string;
     label: string;
     follow: boolean;
     offlineAt: {x: number; z: number; appearance: string | null} | null;
 } | null {
-    const q = new URLSearchParams(location.search);
     const name = q.get(PLAYER_NAME_PARAM);
     if (!name) return null;
     const x = Number(q.get("x"));
@@ -280,22 +278,17 @@ const OFFLINE_PARAM = "offline";
 const LOOK_PARAM = "look";
 /** An appearance token: twelve sprites, or none, then the four colours. */
 const LOOK_TOKEN = /^(\d+(,\d+){11})?\|\d+(,\d+){3}$/;
-/** The map shown inside another page (the staff character page, `embed=1`): the view alone, without the site's bars or panels. */
-const embedded = new URLSearchParams(location.search).get("embed") === "1";
-/** The embedded map's page may move the character: a ground tile's menu offers "Teleport player" there. */
-const teleportOffered = embedded && new URLSearchParams(location.search).get(TELEPORT_PARAM) === "1";
 
-function initialView(): View {
-    return new URLSearchParams(location.search).get("tab") === "map" ? "map" : "world";
+function initialView(q: URLSearchParams): View {
+    return q.get("tab") === "map" ? "map" : "world";
 }
 
-function initialWorld(): number | null {
-    const w = Number(new URLSearchParams(location.search).get("world"));
+function initialWorld(q: URLSearchParams): number | null {
+    const w = Number(q.get("world"));
     return Number.isInteger(w) && w > 0 ? w : null;
 }
 
-function initialViewOptions(): ViewOptions {
-    const q = new URLSearchParams(location.search);
+function initialViewOptions(q: URLSearchParams): ViewOptions {
     return {roofs: q.get("roofs") === "1", tags: q.get("tags") !== "0", below: q.get("below") === "1"};
 }
 
@@ -310,24 +303,66 @@ const typing = (e: KeyboardEvent) => {
 type StartPanel = "worlds" | "search" | null;
 type EndPanel = "layers" | "players" | null;
 
+declare global {
+    interface Window {
+        __mapTileMenu?: TileMenu | null;
+    }
+}
+
+const LOGGED_OUT: StaffStatus = {authed: false, username: null};
+
 /**
  * The world map of fastrsc's realms: anyone sees the public map, every world's players without their names, its NPCs
  * and ground items outside the blanked wilderness; staff who log in see everything, with each world's chat. A world of
  * another realm switches the page to that realm's map in place. One overlay over both views holds every control.
+ *
+ * It fills the `/map` page, its address the page's URL, which it keeps in step; `embedded`, it is the view alone inside
+ * another page (the staff character page), filling the box it is put in, its address what that page gives, the page's
+ * URL and keys left alone. Its feed comes through `transport`, the login it is served as is `session`.
  */
 export default function App({
     realms: initialRealms,
     initialRealm,
-    initialStaff,
+    initialStaff = LOGGED_OUT,
+    transport,
+    session,
+    address,
+    camera,
+    embedded = false,
+    onTeleport,
 }: {
     realms: readonly Realm[];
     initialRealm: Realm;
     /** Who the page opened logged in as; asked before it, so its first frame lays out what they see. */
-    initialStaff: StaffStatus;
+    initialStaff?: StaffStatus;
+    transport: LiveTransport;
+    /** The page socket's `session` frame, null before the first. */
+    session: unknown;
+    /** What the map opens on: the world, view, floor, selection and named player, as `/map`'s query names them. */
+    address: URLSearchParams;
+    /** The camera it opens on; absent, the address's. */
+    camera?: SharedCamera | null;
+    embedded?: boolean;
+    /** Offered on a ground tile's menu to staff, as "Teleport player", when given: the page may move the character. */
+    onTeleport?: ((to: GameTile) => void) | null;
 }) {
-    const pageRef = usePageLock();
-    // Who the page shows logged in: as each socket's `session` event names the login it is served as.
+    const pageLock = usePageLock();
+    // The root: the page's zoom locked to it on the `/map` page; embedded, where its keys are heard.
+    const [root, setRoot] = useState<HTMLDivElement | null>(null);
+    const rootRef = useCallback(
+        (el: HTMLDivElement | null) => {
+            setRoot(el);
+            if (!embedded) pageLock(el);
+        },
+        [embedded, pageLock],
+    );
+    // Who the page shows logged in: as the socket's `session` frame names the login it is served as.
     const [staffStatus, setStaffStatus] = useState<StaffStatus>(initialStaff);
+    const [sessionSeen, setSessionSeen] = useState<unknown>(null);
+    if (session != null && session !== sessionSeen) {
+        setSessionSeen(session);
+        setStaffStatus((prev) => loginFromSession(prev, session));
+    }
     // The session logged in, staff's or an owner's of characters.
     const staff = staffStatus.authed ? staffStatus : null;
     const isStaff = staff != null && staff.staff !== false;
@@ -356,21 +391,21 @@ export default function App({
         setRealm(r);
     }, []);
 
-    const [view, setView] = useState<View>(initialView);
+    const [view, setView] = useState<View>(() => initialView(address));
     // A 3D view that failed (no WebGL 2) leaves the 2D map, as for a realm with no 3D bake.
     const [failed3d, setFailed3d] = useState(false);
     const has3d = realm.baked && !failed3d;
     const shownView: View = has3d ? view : "map";
     const surface: FloorSurface = shownView === "map" ? "map" : "world";
-    const floorCtl = useFloorController(surface, floorIndexForKey(new URLSearchParams(location.search).get("floor")));
+    const floorCtl = useFloorController(surface, floorIndexForKey(address.get("floor")));
     const floor = floorCtl.floor;
     const [layers, setLayers] = useState<Layers>(DEFAULT_LAYERS);
     // The NPCs' layer draws the spawn layer with it; the wilderness's levels are drawn for everyone, over its fog.
     const shownLayers = useMemo(() => ({...layers, npcSpawns: layers.npcs, wilderness: true}), [layers]);
-    const [viewOptions, setViewOptions] = useState<ViewOptions>(initialViewOptions);
+    const [viewOptions, setViewOptions] = useState<ViewOptions>(() => initialViewOptions(address));
 
     // The camera both views share, and keep through a switch of view, world or realm.
-    const [urlCamera] = useState(cameraFromUrl);
+    const [urlCamera] = useState(() => (camera !== undefined ? camera : cameraFromUrl()));
     const sharedViewRef = useRef<SharedCamera | null>(urlCamera);
     // The camera the page opened on, or the compass's, while the viewer has not moved it: a switch of view reopens it.
     const fittedRef = useRef<SharedCamera | null>(null);
@@ -433,11 +468,11 @@ export default function App({
     }, [fitTo, floorCtl]);
     const [leaflet, setLeaflet] = useState<L.Map | null>(null);
     // The one selection, which every pick sets: the map's, the search's, the URL's. An NPC is held by its focus alone.
-    const [opened] = useState(initialSelection);
+    const [opened] = useState(() => initialSelection(address));
     const [selection, setSelection] = useState<Selection | null>(opened);
     // What the camera follows: the selection it was turned on for, so any other selection, or none, ends it.
     const [followFor, setFollowFor] = useState<Selection | null>(() =>
-        new URLSearchParams(location.search).get(FOLLOW_PARAM) === "1" ? opened : null,
+        address.get(FOLLOW_PARAM) === "1" ? opened : null,
     );
     const following = followFor != null && followFor === selection;
     const selectedPlayer = selectedPlayerKey(selection);
@@ -478,7 +513,9 @@ export default function App({
 
     const [worlds, setWorlds] = useState<WorldInfo[]>([]);
     // The world the URL names, else the one the service starts a socket on: its realm's first, named from the first frame.
-    const [watching, setWatching] = useState<number | null>(() => initialWorld() ?? initialRealm.worlds.at(0) ?? null);
+    const [watching, setWatching] = useState<number | null>(
+        () => initialWorld(address) ?? initialRealm.worlds.at(0) ?? null,
+    );
     const chat = useMemo(() => new ChatFeed(CHAT_CAP), []);
     const watchingRef = useRef(watching);
     useEffect(() => {
@@ -499,10 +536,6 @@ export default function App({
                         watchingRef.current = null;
                         setWatching(null);
                     }
-                    break;
-                }
-                case "session": {
-                    setStaffStatus((prev) => loginFromSession(prev, data));
                     break;
                 }
                 case "details": {
@@ -567,16 +600,15 @@ export default function App({
         },
         [tickTimes],
     );
-    // The server closes a session's sockets when it ends: the socket opened next names the login it is served as.
     const onDisconnect = useCallback(() => {
         chat.clear();
         teleportBubbles.clear();
         projectiles.clear();
         tickTimes.clear();
     }, [chat, teleportBubbles, projectiles, tickTimes]);
-    // A new socket starts on the world picked, so a reconnect never shows another first.
-    const socketQuery = useCallback(
-        () => new URLSearchParams(watchingRef.current != null ? {world: String(watchingRef.current)} : {}),
+    // A new feed starts on the world picked, so a reconnect never shows another first.
+    const feedArgs = useCallback(
+        (): Record<string, string> => (watchingRef.current != null ? {world: String(watchingRef.current)} : {}),
         [],
     );
     // A world's seed, or a full snapshot of it, is a world of its own: nothing drawn of the one before glides on.
@@ -601,7 +633,7 @@ export default function App({
         connection,
         world: liveWorld,
         send,
-    } = useLiveStream(undefined, {
+    } = useLiveStream(transport, undefined, {
         onEvent,
         onDisconnect,
         onWorldChat,
@@ -609,7 +641,7 @@ export default function App({
         onWorldProjectiles,
         onWorldTimes,
         onFullWorld,
-        socketQuery,
+        feedArgs,
     });
     // Ground items arrive as ids: named here from the realm's item definitions, for every view's labels.
     // Held with the realm they are of, so another realm's never name this one's items.
@@ -724,8 +756,9 @@ export default function App({
         [tickMs, epoch, mapShows],
     );
 
-    // One URL for the page: the camera, once moved off the fit, and the page's choices.
+    // One URL for the page: the camera, once moved off the fit, and the page's choices. Embedded, the page's is its own.
     useEffect(() => {
+        if (embedded) return;
         let written = `${location.pathname}${location.search}`;
         const write = () => {
             const p = new URLSearchParams(location.search);
@@ -762,7 +795,7 @@ export default function App({
             clearInterval(timer);
             window.removeEventListener(FLUSH_URL_EVENT, write);
         };
-    }, [shownView, watching, floor, viewOptions, selectedNpc, selectedPlayer, selection, following]);
+    }, [embedded, shownView, watching, floor, viewOptions, selectedNpc, selectedPlayer, selection, following]);
 
     const [filter, setFilter] = useState("");
     const playersShown = end === "players" && isStaff;
@@ -974,7 +1007,7 @@ export default function App({
             onHoverTransports(p, at, tile);
             if (embedded) setEmbedTile(tile);
         },
-        [peek, onHoverTransports],
+        [embedded, peek, onHoverTransports],
     );
     const [marks, setMarks] = useState<SearchMarks>(NO_MARKS);
     const searchMarks3d = useMemo(() => searchOverlay({left: 380, top: 60}), []);
@@ -1125,7 +1158,7 @@ export default function App({
         return null;
     }, [selection, npcNow, picked, world]);
     // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
-    const [named] = useState(namedPlayer);
+    const [named] = useState(() => namedPlayer(address));
     const namedLive = useMemo(
         () => (named && isStaff ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null) : null),
         [named, isStaff, liveWorld.players],
@@ -1263,24 +1296,36 @@ export default function App({
             pickNamed(namedLive, n.follow);
             setNamedPicked(true);
         });
-    }, [namedLive, pickNamed, followGhost]);
+    }, [embedded, namedLive, pickNamed, followGhost]);
     // The named player back (a login) while its ghost is followed: picked again under the index it now has.
     const followedIndex = followsNamed && selection.thing?.kind === "player" ? selection.thing.serverIndex : null;
     useEffect(() => {
         if (!embedded || !followsNamed || namedLive == null || followedIndex === namedLive.serverIndex) return;
         afterPaint(() => pickNamed(namedLive, true));
-    }, [followsNamed, followedIndex, namedLive, pickNamed]);
+    }, [embedded, followsNamed, followedIndex, namedLive, pickNamed]);
     // The embedded map's way back to the named player, or its ghost, once picked, while the camera is off them.
     const recenter = embedded && namedPicked && (namedLive != null || ghostAt != null) && !followsNamed;
     const recenterTo = () => (namedLive ? pickNamed(namedLive, true) : followGhost());
     // A ground tile's "Teleport player", for staff on a page that may move the character: the page stages the move.
+    const teleportRef = useRef(onTeleport);
+    useEffect(() => {
+        teleportRef.current = onTeleport;
+    });
+    const teleportOffered = onTeleport != null;
     const tileMenu = useMemo<TileMenu | undefined>(
         () =>
             teleportOffered && isStaff
-                ? (tile) => [{verb: "Teleport player", run: () => askTeleport(gameTile(tile))}]
+                ? (tile) => [{verb: "Teleport player", run: () => teleportRef.current?.(gameTile(tile))}]
                 : undefined,
-        [isStaff],
+        [teleportOffered, isStaff],
     );
+    // The ground tiles' menu, for a headless check without a 3D view to right-click in.
+    useEffect(() => {
+        window.__mapTileMenu = tileMenu ?? null;
+        return () => {
+            window.__mapTileMenu = null;
+        };
+    }, [tileMenu]);
     // The named player's ghost, drawn as an offline bot is, its last look kept.
     const ghosts = useMemo<Observer[]>(
         () =>
@@ -1338,7 +1383,7 @@ export default function App({
           ? `pl:${pickedLive?.serverIndex ?? picked.serverIndex}`
           : null;
     const copyLink = (button: HTMLElement) => {
-        const p = new URLSearchParams(location.search);
+        const p = new URLSearchParams(embedded ? address : location.search);
         writeFocus(p, selection?.npc ?? null);
         writeThing(p, selection?.thing);
         // Centred on what is selected where it is now: a ghost at its spawn, a still thing where it stands.
@@ -1346,7 +1391,7 @@ export default function App({
         const cam = sharedViewRef.current;
         if (cam) writeCamera(p, at ? {...cam, x: at.x + 0.5, z: (at.z % FLOOR_HEIGHT) + 0.5} : cam);
         if (at) p.set("floor", FLOOR_KEYS[Math.floor(at.z / FLOOR_HEIGHT)] ?? "ground");
-        const url = `${location.origin}${location.pathname}?${p}`;
+        const url = `${location.origin}${embedded ? "/map" : location.pathname}?${p}`;
         copyWithFlash(url, button);
     };
 
@@ -1408,11 +1453,14 @@ export default function App({
             e.preventDefault();
         };
     });
+    // Embedded, the keys pressed in it alone: the rest are the page's.
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => keysRef.current(e);
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, []);
+        const at = embedded ? root : window;
+        if (at == null) return;
+        const onKey = (e: Event) => keysRef.current(e as KeyboardEvent);
+        at.addEventListener("keydown", onKey);
+        return () => at.removeEventListener("keydown", onKey);
+    }, [embedded, root]);
 
     const dotClass =
         connection !== "live" || !seeded ? "dot warn" : watchedRow && !watchedRow.info?.live ? "dot off" : "dot";
@@ -1600,7 +1648,20 @@ export default function App({
     };
 
     return (
-        <div className={"world-app" + (embedded ? " embedded" : "")} ref={pageRef}>
+        <div
+            className={"world-app" + (embedded ? " embedded" : "")}
+            ref={rootRef}
+            tabIndex={embedded ? -1 : undefined}
+            data-follow={
+                embedded
+                    ? followsNamed
+                        ? namedLive != null && followedIndex === namedLive.serverIndex
+                            ? "live"
+                            : "ghost"
+                        : "none"
+                    : undefined
+            }
+        >
             <div id="stage" ref={stageRef}>
                 {cameraReady && (
                     <RealmViews

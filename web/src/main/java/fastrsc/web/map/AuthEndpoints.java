@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Each answer is {@code {"authed", "authEnabled", "username", "staff", "characters", "unchecked"}}, live-map's own
  * shape with the name added, whether the session is staff's, the names of the characters it owns, and, false here,
- * whether a login could not be checked ({@link MapStream}'s first event sets it).
+ * whether a login could not be checked ({@link PageSocket}'s first event sets it).
  */
 @RestController
 @RequestMapping("/api/auth")

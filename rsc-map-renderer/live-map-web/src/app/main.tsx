@@ -2,6 +2,7 @@ import {createRoot} from "react-dom/client";
 import {adoptHostBakeRoot} from "../api";
 import App from "./App";
 import "leaflet/dist/leaflet.css";
+import "../livemap-page.css";
 import "../livemap.css";
 
 const rootElement = document.getElementById("root");

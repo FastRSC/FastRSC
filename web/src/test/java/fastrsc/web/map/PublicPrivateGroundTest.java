@@ -69,7 +69,7 @@ class PublicPrivateGroundTest {
         final Map<Long, List<@Nullable Object>> ground = new LinkedHashMap<>();
 
         Staff(Feed f, String token) throws InterruptedException {
-            f.hub.join(viewer.client, token, WorldHub.FIRST);
+            f.hub.join(Subs.of(viewer.client), token, WorldHub.FIRST);
             next();
         }
 

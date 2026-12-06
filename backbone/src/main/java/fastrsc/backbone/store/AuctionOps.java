@@ -178,10 +178,18 @@ public final class AuctionOps {
         if (a == null || a.soldOut()) {
             throw new AuctionStore.Refused(AuctionStore.Refused.Why.GONE, answer(a));
         }
+        if (r.version() >= 0 && a.version() != r.version()) {
+            throw new AuctionStore.Refused(AuctionStore.Refused.Why.CHANGED, answer(a));
+        }
         AuctionStore.Auction gone = new AuctionStore.Auction(a.id(), a.itemId(), a.amount(), a.amountLeft(), a.price(), a.seller(),
                 a.sellerName(), a.buyers(), true, a.cancelled(), a.time(), a.version() + 1);
         update(c, gone);
         AuctionStore.Claim back = claim(c, a.seller(), a.itemId(), a.amountLeft(), r.nowSec(), r.explanation());
+        // A website's request is made in this transaction or not at all: one already answered (made by an earlier delivery,
+        // or refused meanwhile) refuses the removal, which then writes nothing.
+        if (r.staffRequest() != null && !StaffAuctionRows.made(c, realmId, instance, r.staffRequest(), a, back)) {
+            throw new AuctionStore.Refused(AuctionStore.Refused.Why.GONE, answer(a));
+        }
         return new AuctionStore.Answer(List.of(gone), List.of(back));
     }
 

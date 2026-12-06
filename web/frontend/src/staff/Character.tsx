@@ -1,4 +1,4 @@
-import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
+import {lazy, type ReactNode, Suspense, useEffect, useMemo, useState} from "react";
 import {BankGrid} from "@livemap/BankGrid";
 import {EquipmentDoll} from "@livemap/EquipmentDoll";
 import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
@@ -19,7 +19,6 @@ import {PhoneSort, SortHead} from "../home/SortHead";
 import {useNow, useOnce} from "../home/useData";
 import {
     type Box,
-    characterLiveUrl,
     fetchActions,
     fetchCharacterLog,
     fetchCharacterPage,
@@ -55,19 +54,19 @@ import {
     type Tile,
     TileFact,
 } from "./InPlace";
-import {TELEPORT_PARAM, teleportAsked} from "../world/teleport";
+import {useLiveObject} from "../live/LiveProvider";
 import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
     CACHE_COLUMNS,
     CACHE_FIRST,
     characterHref,
-    followHref,
+    followAddress,
+    followCamera,
     HANDOVER_COLUMNS,
     HANDOVERS_FIRST,
     KILL_COLUMNS,
     KILLS_FIRST,
-    offlineHref,
     playerHref,
     QUEST_COLUMNS,
     QUESTS_FIRST,
@@ -102,35 +101,15 @@ interface Editing {
 /** The players' group: a lesser number is staff's. */
 const USER = 10;
 
+/** The world map, a chunk of its own: loaded as the page first shows a character's world. */
+const EmbeddedMap = lazy(() => import("../world/Embedded"));
+
 /**
- * What the character's world shows of it now, while it is online and the viewer reads characters: null until the world
- * has shown it, and again once it no longer does.
+ * What the character's world shows of it now, while the viewer reads characters: null while no world of the realm
+ * shows it, and again once it no longer does; a login, a logout and a hop show here as they happen.
  */
 function useLive(realm: string, name: string, on: boolean): CharacterLive | null {
-    const [live, setLive] = useState<CharacterLive | null>(null);
-    useEffect(() => {
-        if (!on) return;
-        const es = new EventSource(characterLiveUrl(realm, name));
-        const shown = (e: MessageEvent<string>) => setLive(JSON.parse(e.data) as CharacterLive);
-        const unseen = () => setLive(null);
-        // Not online by the time the stream asked, or gone from its world's feed since: no stream to come back to.
-        const ended = () => {
-            setLive(null);
-            es.close();
-        };
-        es.addEventListener("live", shown);
-        es.addEventListener("unseen", unseen);
-        es.addEventListener("offline", ended);
-        es.addEventListener("gone", ended);
-        return () => {
-            es.removeEventListener("live", shown);
-            es.removeEventListener("unseen", unseen);
-            es.removeEventListener("offline", ended);
-            es.removeEventListener("gone", ended);
-            es.close();
-        };
-    }, [realm, name, on]);
-    return on ? live : null;
+    return useLiveObject("staff/character", on ? {realm, name} : null).data as CharacterLive | null;
 }
 
 const NO_NAMES: ReadonlyMap<number, string> = new Map();
@@ -805,31 +784,39 @@ function Logs({
 }
 
 /**
- * The character's world map, following it, or its ghost where it was last saved while it is offline. The frame keeps the
- * address it opened at while the page shows the character on that world: a newer save would reload it, and the map
- * itself follows the character, a logout to its ghost and a login back. With `onTeleport`, a ground tile's menu in the
- * map offers "Teleport player", which hands the tile to it.
+ * The character's world map, following it, or its ghost where it was last saved while it is offline. The map keeps the
+ * address it opened at while the page shows the character on that world: it follows the character itself, a logout to
+ * its ghost and a login back. With `onTeleport`, a ground tile's menu in the map offers "Teleport player", which hands
+ * the tile to it.
  */
-function Followed({pop, onTeleport}: {pop: string; onTeleport: ((to: Tile) => void) | null}) {
-    const [frame] = useState(`${pop}&embed=1${onTeleport ? `&${TELEPORT_PARAM}=1` : ""}`);
-    const frameRef = useRef<HTMLIFrameElement>(null);
-    const teleportRef = useRef(onTeleport);
-    useEffect(() => {
-        teleportRef.current = onTeleport;
-    });
-    useEffect(() => {
-        const heard = (e: MessageEvent) => {
-            const to = teleportAsked(e, frameRef.current?.contentWindow);
-            if (to) teleportRef.current?.(to);
-        };
-        window.addEventListener("message", heard);
-        return () => window.removeEventListener("message", heard);
-    }, []);
+function Followed({
+    realms,
+    realm,
+    world,
+    account,
+    at,
+    offline,
+    look = null,
+    onTeleport,
+}: {
+    realms: readonly Realm[];
+    realm: Realm;
+    world: number;
+    account: string;
+    at: {x: number; z: number} | null;
+    offline: boolean;
+    /** The look its ghost is drawn with, its save's, while offline. */
+    look?: string | null;
+    onTeleport: ((to: Tile) => void) | null;
+}) {
+    const [address] = useState(() => followAddress(world, account, at, offline, look));
+    const [camera] = useState(() => followCamera(at));
     return (
         <section className="card st-map">
-            {/* eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the map is this origin's own page */}
-            <iframe ref={frameRef} aria-label="Map" src={frame} />
-            <a className="btn surface cd-open" href={pop} target="_blank" rel="noopener">
+            <Suspense fallback={null}>
+                <EmbeddedMap realms={realms} realm={realm} address={address} camera={camera} onTeleport={onTeleport} />
+            </Suspense>
+            <a className="btn surface cd-open" href={`/map?${address.toString()}`} target="_blank" rel="noopener">
                 <PageIcon name="map" />
                 Pop out
             </a>
@@ -844,24 +831,36 @@ function Followed({pop, onTeleport}: {pop: string; onTeleport: ((to: Tile) => vo
  */
 function Where({
     p,
+    realms,
     realm,
+    live,
     onTeleport,
 }: {
     p: CharacterPage;
+    realms: readonly Realm[];
     realm: Realm | null;
+    live: CharacterLive | null;
     onTeleport: ((to: Tile) => void) | null;
 }) {
     const id = p.identity;
     const s = p.state;
     const at = s ? {x: s.x, z: s.y} : null;
-    if (id.online) {
-        return (
+    // Online now, or when the page loaded: a hop to another world opens that world's map.
+    const onWorld = live?.world ?? id.online?.world ?? null;
+    if (onWorld != null) {
+        const of = realms.find((r) => r.worlds.includes(onWorld)) ?? realm;
+        return of ? (
             <Followed
-                key={`${id.online.world}\n${id.account}`}
-                pop={followHref(id.online.world, id.account, at)}
+                key={`${onWorld}\n${id.account}`}
+                realms={realms}
+                realm={of}
+                world={onWorld}
+                account={id.account}
+                at={at}
+                offline={false}
                 onTeleport={onTeleport}
             />
-        );
+        ) : null;
     }
     if (!s || !realm) return null;
     const world = id.lastWorld != null && realm.worlds.includes(id.lastWorld) ? id.lastWorld : realm.worlds.at(0);
@@ -869,7 +868,13 @@ function Where({
         return (
             <Followed
                 key={`${world}\n${id.account}`}
-                pop={offlineHref(world, id.account, {x: s.x, z: s.y}, p.look)}
+                realms={realms}
+                realm={realm}
+                world={world}
+                account={id.account}
+                at={at}
+                offline
+                look={p.look}
                 onTeleport={onTeleport}
             />
         );
@@ -924,7 +929,7 @@ export function Character({
     const facts = useItemFacts(root);
     const npcs = useNpcNames(root);
     const p = page.data;
-    const live = useLive(realm, name, p?.identity.online != null && capabilities.includes("character"));
+    const live = useLive(realm, name, capabilities.includes("character"));
     const powers = useMemo(() => editPowers(capabilities), [capabilities]);
     const [editing, setEditing] = useState(false);
     const editor = useEditor(realm, name, page.reload);
@@ -1091,7 +1096,7 @@ export function Character({
             </section>
             <EditBar editor={editor} />
             <div className="st-cgrid">
-                <Where p={p} realm={realmRow} onTeleport={teleport} />
+                <Where p={p} realms={realms} realm={realmRow} live={live} onTeleport={teleport} />
                 {s && (
                     <Panels s={s} live={live} facts={facts} combatLevel={live?.combat ?? id.combatLevel} edit={edit} />
                 )}

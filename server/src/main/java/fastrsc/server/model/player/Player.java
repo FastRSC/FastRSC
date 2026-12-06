@@ -706,6 +706,11 @@ public final class Player extends fastrsc.server.model.Mob {
 
     /** {@code Player.isMod}: a moderator or above (Player.java:2017-2019, Group.java:8-16). */
     public boolean isMod() {
+        return isMod(groupId);
+    }
+
+    /** {@link #isMod()} of a player of {@code groupId}. */
+    public static boolean isMod(int groupId) {
         return groupId >= 0 && groupId <= 3;
     }
 

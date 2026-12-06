@@ -165,7 +165,7 @@ class OwnerScopeTest {
 
     private Seen owner(String session, String... owns) throws InterruptedException {
         Seen s = new Seen();
-        s.watcher = hub.joinOwner(s.viewer.client, session, Set.of(owns), WorldHub.FIRST);
+        s.watcher = hub.joinOwner(Subs.of(s.viewer.client), session, Set.of(owns), WorldHub.FIRST);
         return s.read(300);
     }
 

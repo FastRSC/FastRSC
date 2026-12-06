@@ -7,6 +7,8 @@ export interface Realm {
     name: string;
     /** Where its assets are served: its floors and sprites. */
     root: string;
+    /** Whether its 3D world is baked. */
+    baked: boolean;
     worlds: number[];
 }
 
@@ -296,6 +298,8 @@ export interface SiteRealm {
     skillingXpRate: number;
     /** Whether the realm's worlds take the authentic clients (its conf has no custom sprites). */
     authenticClients: boolean;
+    /** Whether the realm has the auction house (`spawn_auction_npcs`). */
+    auctionHouse: boolean;
 }
 export interface SiteFacts {
     providers: Provider[];
@@ -304,6 +308,18 @@ export interface SiteFacts {
     realms: SiteRealm[];
 }
 export const fetchSite = () => json<SiteFacts>("/api/site");
+/** A listing of a realm's auction house as players see it: `price` the whole listing's, `handle` its name for staff. */
+export interface AuctionListing {
+    handle: string;
+    item: number;
+    amount: number;
+    price: number;
+    seller: string;
+}
+export const fetchAuctions = (realm: string) =>
+    json<{listings: AuctionListing[]}>(`/api/auctions/${encodeURIComponent(realm)}`);
+/** How often the auction house page reads its listings again while shown. */
+export const AUCTIONS_EVERY_MS = 15_000;
 export const fetchMe = () => json<Me>("/api/me");
 export const fetchHistory = () => json<{sessions: GameSession[]}>("/api/me/history?limit=20");
 export const fetchCharacter = (realm: string, account: string) =>
@@ -332,3 +348,16 @@ export const logoutEverywhere = () => write<{ended: number}>("POST", "/api/me/lo
 /** Where the floor's image is, of the realm whose assets are under `root`. */
 export const floorImage = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.public.png`;
 export const floorWalls = (root: string, floor = 0) => `${root}/api/map/floor/${floor}.walls-lines.public.png`;
+/** A staff member's delete of an auction listing as it stands: pending (202) until a world of the realm makes or refuses it. */
+export interface AuctionDelete {
+    id: string;
+    status: "pending" | "applied" | "refused";
+    line: string | null;
+    world: number | null;
+    issuer: string;
+    atMs: number;
+}
+export const sendAuctionDelete = (realm: string, id: string, listing: string) =>
+    write<AuctionDelete>("POST", `/api/staff/auctions/${encodeURIComponent(realm)}/deletes`, {id, listing});
+export const fetchAuctionDelete = (id: string) =>
+    json<AuctionDelete>(`/api/staff/auctions/deletes/${encodeURIComponent(id)}`);

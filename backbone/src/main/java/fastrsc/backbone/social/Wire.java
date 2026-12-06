@@ -271,6 +271,15 @@ public final class Wire {
                     out.writeBoolean(e.own());
                     e.edit().write(out);
                 }
+                case StaffOrder.AuctionDelete d -> {
+                    out.writeByte(12);
+                    out.writeUTF(d.requestId());
+                    out.writeInt(d.world());
+                    out.writeUTF(d.issuerName());
+                    out.writeInt(d.issuerGroup());
+                    out.writeInt(d.auction());
+                    out.writeInt(d.version());
+                }
             }
         });
     }
@@ -333,6 +342,7 @@ public final class Wire {
                 }
                 case 11 -> new StaffOrder.CharacterEdit(in.readUTF(), in.readInt(), in.readInt(), in.readLong(), in.readLong(), in.readUTF(),
                         in.readUTF(), in.readInt(), in.readBoolean(), fastrsc.server.staff.StaffEdit.read(in));
+                case 12 -> new StaffOrder.AuctionDelete(in.readUTF(), in.readInt(), in.readUTF(), in.readInt(), in.readInt(), in.readInt());
                 default -> throw new IllegalArgumentException("not a staff order");
             });
         });

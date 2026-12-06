@@ -503,26 +503,25 @@ class StaffPageBrowserTest {
     }
 
     /**
-     * An online character's page, a Moderator's: its world's map embedded, following it (Near, a player of the world fed by
-     * {@code e2e/fakes.py}), no Recenter while it does; once the follow ends, Recenter in the embed's corner, which follows
+     * An online character's page, a Moderator's: its world's map in the page, following it (Near, a player of the world fed
+     * by {@code e2e/fakes.py}), no Recenter while it does; once the follow ends, Recenter in the map's corner, which follows
      * the character again and goes; on a phone, Recenter and Pop out apart. Beside the panels, the map stays as it is
      * through the panels' tabs and an edit of the character. A logout leaves the follow on the character's ghost and a
-     * login follows the character again, the frame never loaded again; an offline character's page opens the map on its
+     * login follows the character again, the map never made again; an offline character's page opens the map on its
      * ghost. "Teleport player" on the map's tile menu is the Tile fact's edit, for those who may move characters.
      */
     @Tag("browser")
     static class EmbeddedMap {
 
-        private static final String FRAME = "document.querySelector('.st-map iframe')";
-        private static final String SEARCH = FRAME + ".contentWindow.location.search";
-        private static final String RECENTER = FRAME + ".contentDocument.querySelector('.embed-ctl button')";
-        /**
-         * The map following the ghost of the character it opened offline. The frame's address names {@code follow=1} from
-         * the start, before the map has picked the ghost (an Escape then has nothing to let go of); the address the map
-         * writes itself, which always names the floor, says it follows.
-         */
-        private static final String GHOST_FOLLOWED = FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH
-                + ".includes('floor=')";
+        private static final String MAP = "document.querySelector('.st-map .world-app')";
+        /** What the map follows: {@code live} the character, {@code ghost} its ghost, {@code none} neither. */
+        private static final String FOLLOW = MAP + "?.dataset.follow";
+        private static final String LIVE = FOLLOW + " === 'live'";
+        private static final String RECENTER = "document.querySelector('.st-map .embed-ctl button')";
+        private static final String POP = "document.querySelector('.st-map .cd-open').getAttribute('href')";
+        /** Marks the map's element, so that {@link #SAME_MAP} tells whether the page made it again. */
+        private static final String MARK = "(window.theMap = " + MAP + ") != null";
+        private static final String SAME_MAP = MAP + " === window.theMap";
 
         @TempDir
         Path dir;
@@ -549,23 +548,22 @@ class StaffPageBrowserTest {
         void recenterFollowsTheCharacterAgain() throws Exception {
             String site = nearOnKimchi(true);
             browser.navigate(site + "/staff/c/kimchi/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
+            browser.waitFor(LIVE);
             assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the character");
+            assertTrue(browser.eval(POP + ".includes('player=Near')").asBoolean(), browser.eval(POP).asString());
             endFollow();
             browser.screenshot(SHOTS.resolve("staff-map-recenter.png"));
             browser.eval(RECENTER + ".click()");
-            browser.waitFor(SEARCH + ".includes('follow=1') && " + RECENTER + " == null");
-            assertTrue(browser.eval(SEARCH + ".includes('player=Near')").asBoolean(), browser.eval(SEARCH).asString());
+            browser.waitFor(LIVE + " && " + RECENTER + " == null");
 
             browser.viewport(390, 844, true);
             browser.navigate(site + "/staff/c/kimchi/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
+            browser.waitFor(LIVE);
             endFollow();
-            browser.eval(FRAME + ".scrollIntoView({block: 'center'})");
-            String apart = "(() => { const f = " + FRAME + ".getBoundingClientRect(); const r = " + RECENTER + ".getBoundingClientRect();"
+            browser.eval(MAP + ".scrollIntoView({block: 'center'})");
+            String apart = "(() => { const r = " + RECENTER + ".getBoundingClientRect();"
                     + " const p = document.querySelector('.st-map .cd-open').getBoundingClientRect();"
-                    + " return f.left + r.right <= p.left || p.right <= f.left + r.left"
-                    + " || f.top + r.bottom <= p.top || p.bottom <= f.top + r.top; })()";
+                    + " return r.right <= p.left || p.right <= r.left || r.bottom <= p.top || p.bottom <= r.top; })()";
             assertTrue(browser.eval(apart).asBoolean(), "Recenter and Pop out apart on a phone");
             browser.screenshot(SHOTS.resolve("staff-map-recenter-phone.png"));
         }
@@ -573,61 +571,59 @@ class StaffPageBrowserTest {
         /**
          * Near logging out while the map follows it: the follow kept, on its ghost (Escape lets it go and Recenter, there
          * only for the ghost, follows it again); Near logging in again: followed live, under its index. The frame never
-         * loaded again.
+         * made again.
          */
         @Test
         void aLogoutAndALoginSwitchInPlace() throws Exception {
             String site = nearOnKimchi(true);
             browser.navigate(site + "/staff/c/kimchi/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
-            browser.eval("window.frameLoads = 0; " + FRAME + ".addEventListener('load', () => window.frameLoads++)");
+            browser.waitFor(LIVE);
+            browser.eval(MARK);
 
             away(true);
-            // Five of the feed's ticks for the logout to reach the map.
-            browser.eval("new Promise(r => setTimeout(r, 3200))");
-            assertTrue(browser.eval(SEARCH + ".includes('follow=1')").asBoolean(), "the follow kept: " + browser.eval(SEARCH).asString());
+            browser.waitFor(FOLLOW + " === 'ghost'");
             assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the ghost");
             endFollow();
             browser.screenshot(SHOTS.resolve("staff-map-ghost-recenter.png"));
             browser.eval(RECENTER + ".click()");
-            browser.waitFor(SEARCH + ".includes('follow=1') && " + RECENTER + " == null");
+            browser.waitFor(FOLLOW + " === 'ghost' && " + RECENTER + " == null");
 
             away(false);
-            browser.waitFor(SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=') && " + RECENTER + " == null");
-            assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+            browser.waitFor(LIVE + " && " + RECENTER + " == null");
+            assertTrue(browser.eval(SAME_MAP).asBoolean(), "the map never made again");
         }
 
         /**
          * An offline character's page: the map of the realm's world, its address naming the character offline at its
          * saved tile, following its ghost; Escape lets the ghost go and Recenter follows it again. Near logging in on that
-         * world: followed live, the frame never loaded again.
+         * world: followed live, the map never made again.
          */
         @Test
         void anOfflineCharacterIsAGhostOnItsWorldsMap() throws Exception {
             String site = nearOnKimchi(false);
             away(true);
             browser.navigate(site + "/staff/c/kimchi/Near");
-            browser.waitFor(GHOST_FOLLOWED);
-            String src = browser.eval(FRAME + ".getAttribute('src')").asString();
+            browser.waitFor(FOLLOW + " === 'ghost'");
+            String pop = browser.eval(POP).asString();
             String[] tile = f.query("SELECT ch.x, ch.y FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Near'")
                     .getFirst().split(" ");
-            assertTrue(src.contains("world=2&") && src.contains("player=Near") && src.contains("x=" + tile[0] + "&")
-                    && src.contains("z=" + tile[1] + "&") && src.contains("offline=1") && src.contains("embed=1"), src);
-            browser.eval("window.frameLoads = 0; " + FRAME + ".addEventListener('load', () => window.frameLoads++)");
+            assertTrue(pop.contains("world=2&") && pop.contains("player=Near") && pop.contains("x=" + tile[0] + "&")
+                    && pop.contains("z=" + tile[1] + "&") && pop.contains("offline=1"), pop);
+            browser.eval(MARK);
             assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the ghost");
             endFollow();
             browser.eval(RECENTER + ".click()");
-            browser.waitFor(SEARCH + ".includes('follow=1') && " + RECENTER + " == null");
+            browser.waitFor(FOLLOW + " === 'ghost' && " + RECENTER + " == null");
             browser.screenshot(SHOTS.resolve("staff-map-ghost.png"));
 
             away(false);
-            browser.waitFor(SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=') && " + RECENTER + " == null");
-            assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+            browser.waitFor(LIVE + " && " + RECENTER + " == null");
+            assertTrue(browser.eval(SAME_MAP).asBoolean(), "the map never made again");
         }
 
         /**
          * An offline character's page opened fresh: its ghost has the look its save shows, its stored colours and what its
-         * inventory wields on a realm without the equipment tab, handed to the 3D view from the frame's address. Near
+         * inventory wields on a realm without the equipment tab, handed to the 3D view from the map's address. Near
          * logging in: the ghost gone for the player.
          */
         @Test
@@ -659,10 +655,11 @@ class StaffPageBrowserTest {
             away(true);
 
             browser.navigate(site + "/staff/c/radium/Near");
-            browser.waitFor(GHOST_FOLLOWED);
+            browser.waitFor(FOLLOW + " === 'ghost'");
             String look = "14,2,3,0,0,0,0,0,0,0,0,0|5,3,9,2";
-            assertEquals(look, browser.eval("new URLSearchParams(" + SEARCH + ").get('look')").asString(), "the frame's address");
-            String ghosts = "JSON.stringify(" + FRAME + ".contentWindow.__mapGhosts?.() ?? null)";
+            assertEquals(look, browser.eval("new URLSearchParams(" + POP + ".split('?')[1]).get('look')").asString(),
+                    "the map's address");
+            String ghosts = "JSON.stringify(window.__mapGhosts?.() ?? null)";
             browser.waitFor(ghosts + ".includes('\"appearance\":\"" + look + "\"')");
             String[] tile = f.query("SELECT ch.x, ch.y FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Near'")
                     .getFirst().split(" ");
@@ -671,22 +668,21 @@ class StaffPageBrowserTest {
             browser.screenshot(SHOTS.resolve("staff-map-ghost-look.png"));
 
             away(false);
-            browser.waitFor(SEARCH + ".includes('pl=') && " + ghosts + " === '[]'");
+            browser.waitFor(LIVE + " && " + ghosts + " === '[]'");
         }
 
         /**
          * The map beside the panels, both one height whichever tab is open, nothing below them moving; an edit made while
-         * the map follows the character, which reads the page again with the character saved elsewhere, leaves the map's
-         * frame as it was, never loaded again. The world holding the character is this test's: the edit is posted to it
+         * the map follows the character, which reads the page again with the character saved elsewhere, leaves the map as
+         * it was, never made again. The world holding the character is this test's: the edit is posted to it
          * and made by the test, as the world makes it.
          */
         @Test
         void tabsAndEditsLeaveTheMapAlone() throws Exception {
             String site = nearOnRadium();
             browser.navigate(site + "/staff/c/radium/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')"
-                    + " && document.querySelector('.stats-panel') != null");
-            String rects = "[" + FRAME + ", document.querySelector('.st-panels'), document.querySelector('.st-cgrid').nextElementSibling]"
+            browser.waitFor(LIVE + " && document.querySelector('.stats-panel') != null");
+            String rects = "[" + MAP + ", document.querySelector('.st-panels'), document.querySelector('.st-cgrid').nextElementSibling]"
                     + ".map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].join(','); }).join(' ')";
             String first = browser.eval(rects).asString();
             assertEquals(browser.eval("document.querySelector('.st-map').getBoundingClientRect().height").asDouble(),
@@ -699,8 +695,7 @@ class StaffPageBrowserTest {
             }
             browser.screenshot(SHOTS.resolve("staff-map-panels.png"));
 
-            browser.eval("window.frameLoads = 0; " + FRAME + ".addEventListener('load', () => window.frameLoads++)");
-            String src = browser.eval(FRAME + ".getAttribute('src')").asString();
+            browser.eval(MARK);
             String reads = "performance.getEntriesByType('resource').filter(e => e.name.endsWith('/api/staff/characters/radium/Near')).length";
             int read = browser.eval(reads).asInt();
             browser.eval("[...document.querySelectorAll('.st-who button')].find(b => b.textContent === 'Edit').click()");
@@ -726,32 +721,27 @@ class StaffPageBrowserTest {
                     + " RETURNING ch.id");
             f.query("UPDATE staff_edits SET status = 'applied', result = 'fatigue set to 50%', updated_at = now() RETURNING request_id");
             browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied' && " + reads + " > " + read);
-            // A second for the page read again to be drawn, and a frame given a new address to load it.
+            // A second for the page read again to be drawn.
             browser.eval("new Promise(r => setTimeout(r, 1000))");
-            assertEquals(src, browser.eval(FRAME + ".getAttribute('src')").asString(), "the map's frame at its first address");
-            assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+            assertTrue(browser.eval(SAME_MAP + " && " + LIVE).asBoolean(), "the map as it was, following the character");
         }
 
         /**
-         * "Teleport player" on a tile of the map, for a Moderator, who may move characters: the frame's address offers it,
-         * and the tile it hands the page (as the map does, from the frame, on the page's origin) is the Tile fact's edit,
-         * staged with editing turned on, confirmed and posted to the character's world like a tile typed there. The same
-         * message from another window stages nothing. For a Player Moderator, who may not, the address offers none and the
-         * message stages nothing.
+         * "Teleport player" on a ground tile's menu in the map, for a Moderator, who may move characters: the Tile fact's
+         * edit, staged with editing turned on, confirmed and posted to the character's world like a tile typed there. For
+         * a Player Moderator, who may not, the menu offers none. The stand-in bake has no 3D view to right-click in: the
+         * menu is the one the view would show ({@code window.__mapTileMenu}).
          */
         @Test
         void teleportPlayerIsTheTileEdit() throws Exception {
             String site = nearOnRadium();
             browser.navigate(site + "/staff/c/radium/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('pl=') && document.querySelector('.st-facts') != null");
-            String src = browser.eval(FRAME + ".getAttribute('src')").asString();
-            assertTrue(src.contains("teleport=1"), src);
+            String verbs = "(window.__mapTileMenu?.({x: 130, z: 1584, floor: 1}) ?? []).map(e => e.verb).join()";
+            browser.waitFor(LIVE + " && document.querySelector('.st-facts') != null && " + verbs + " !== ''");
+            assertEquals("Teleport player", browser.eval(verbs).asString());
             String bar = "document.querySelector('.st-editbar')";
-            browser.eval("window.postMessage({teleport: {x: 130, y: 640, floor: 1}}, location.origin)");
-            browser.eval("new Promise(r => setTimeout(r, 500))");
-            assertFalse(browser.eval(bar + " != null").asBoolean(), "the page's own message stages nothing");
-
-            browser.eval(FRAME + ".contentWindow.eval('parent.postMessage({teleport: {x: 130, y: 640, floor: 1}}, location.origin)')");
+            assertFalse(browser.eval(bar + " != null").asBoolean(), "nothing staged before it is chosen");
+            browser.eval("window.__mapTileMenu({x: 130, z: 1584, floor: 1}).find(e => e.verb === 'Teleport player').run()");
             browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Confirm')");
             String staged = browser.eval(bar + ".textContent").asString();
             assertTrue(staged.contains("Tile") && staged.contains("130, 640 · floor 1"), staged);
@@ -773,11 +763,10 @@ class StaffPageBrowserTest {
             browser = Chromium.launch(Files.createDirectories(dir.resolve("profile-pmod")));
             f.signIn(browser, site, "Sable", "/news");
             browser.navigate(site + "/staff/c/radium/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('pl=')");
-            src = browser.eval(FRAME + ".getAttribute('src')").asString();
-            assertFalse(src.contains("teleport"), src);
-            browser.eval(FRAME + ".contentWindow.eval('parent.postMessage({teleport: {x: 130, y: 640, floor: 1}}, location.origin)')");
-            browser.eval("new Promise(r => setTimeout(r, 500))");
+            browser.waitFor(LIVE + " && document.querySelector('.st-facts') != null");
+            // A second for a menu the map would be given to reach it.
+            browser.eval("new Promise(r => setTimeout(r, 1000))");
+            assertEquals("", browser.eval(verbs).asString(), "no Teleport player for a Player Moderator");
             assertFalse(browser.eval(bar + " != null").asBoolean(), "nothing staged for a Player Moderator");
         }
 
@@ -872,10 +861,10 @@ class StaffPageBrowserTest {
             return port;
         }
 
-        /** The follow ended as Escape ends it, by the selection's going: Recenter shown. */
+        /** The follow ended as Escape pressed in the map ends it, by the selection's going: Recenter shown. */
         private void endFollow() throws Exception {
-            browser.eval(FRAME + ".contentWindow.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))");
-            browser.waitFor("!" + SEARCH + ".includes('follow=1') && " + RECENTER + " != null");
+            browser.eval(MAP + ".dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))");
+            browser.waitFor(FOLLOW + " === 'none' && " + RECENTER + " != null");
         }
     }
 }

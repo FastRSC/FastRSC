@@ -22,7 +22,7 @@ final class StaffEditsHub implements AutoCloseable {
 
     synchronized void opened(Operator op) {
         if (bell == null && !closed) {
-            bell = new StaffEditBell(op.staffEdits(), p -> posts.changed(p.issuer(), p.group(), p.text()), log).start();
+            bell = new StaffEditBell(op.staffEdits(), op.staffAuctions(), p -> posts.changed(p.issuer(), p.group(), p.text()), log).start();
         }
     }
 

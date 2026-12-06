@@ -3,6 +3,9 @@ import {test} from "node:test";
 import type {Account, World} from "./api.ts";
 import {
     afterWelcome,
+    AUCTIONS_FIRST,
+    each,
+    shownListings,
     anchorOf,
     linkAttrs,
     ago,
@@ -394,4 +397,24 @@ void test("a link to a path of the site's opens in the page, any other in a new 
         target: "_blank",
         rel: "noopener noreferrer",
     });
+});
+
+void test("the auction house's listings: an item's name narrows them, a heading sorts them, the order listed breaking ties", () => {
+    const names: Record<number, string> = {10: "Coins", 156: "Bronze Pickaxe", 87: "Bronze Axe"};
+    const name = (item: number) => names[item] ?? "";
+    const ls = [
+        {handle: "a", item: 156, amount: 3, price: 100, seller: "Wren"},
+        {handle: "b", item: 87, amount: 1, price: 40, seller: "ann"},
+        {handle: "c", item: 156, amount: 1, price: 40, seller: "Bob"},
+    ];
+    const handles = (s: Parameters<typeof shownListings>[3], typed = "") =>
+        shownListings(ls, name, typed, s).map((l) => l.handle);
+    assert.deepEqual(handles(AUCTIONS_FIRST), ["b", "c", "a"]);
+    assert.deepEqual(handles({by: "price", desc: true}), ["a", "b", "c"]);
+    assert.deepEqual(handles({by: "each", desc: false}), ["a", "b", "c"]);
+    assert.deepEqual(handles({by: "seller", desc: false}), ["b", "c", "a"]);
+    assert.deepEqual(handles({by: "item", desc: false}), ["b", "a", "c"]);
+    assert.deepEqual(handles(AUCTIONS_FIRST, " PICK"), ["c", "a"]);
+    assert.equal(each({price: 100, amount: 3}), 33);
+    assert.equal(each({price: 0, amount: 3}), 0);
 });

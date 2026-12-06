@@ -61,7 +61,7 @@ class PublicSceneryTest {
         Staff(WorldHub hub) throws InterruptedException {
             rows.put("objects", new LinkedHashMap<>());
             rows.put("walls", new LinkedHashMap<>());
-            hub.join(viewer.client, "token", WorldHub.FIRST);
+            hub.join(Subs.of(viewer.client), "token", WorldHub.FIRST);
             next();
         }
 

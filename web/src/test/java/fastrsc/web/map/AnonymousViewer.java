@@ -60,7 +60,7 @@ final class AnonymousViewer {
         for (String cls : FeedWorld.CLASSES) {
             rows.put(cls, new LinkedHashMap<>());
         }
-        watcher = hub.join(viewer.client, null, WorldHub.FIRST);
+        watcher = hub.join(Subs.of(viewer.client), null, WorldHub.FIRST);
     }
 
     /** Reads frames up to the next {@code world} frame and applies it; fails when none comes in 5 s. */

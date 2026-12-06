@@ -35,7 +35,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The map's stream socket and the game client's page, served over HTTP as the service serves them. */
+/** The page's socket with the map's topic, and the game client's page, served over HTTP as the service serves them. */
 class MapWebTest {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
@@ -48,6 +48,9 @@ class MapWebTest {
     private final FeedWorld world1 = new FeedWorld(1);
     private @Nullable WorldHub hub;
     private @Nullable StaffAuth auth;
+    private @Nullable PageSocket socket;
+    /** The pages' versions the socket tells. */
+    private Map<String, String> builds = Map.of();
 
     @AfterEach
     void stop() {
@@ -96,7 +99,9 @@ class MapWebTest {
         hub = new WorldHub(List.of(world1, new FeedWorld(2)), ViewScope.PUBLIC, MAPPER);
         StaffAuth auth = new StaffAuth(logins, System::currentTimeMillis, token -> {});
         this.auth = auth;
-        MapStream stream = new MapStream(hub, auth, MAPPER, settings.clientAddress());
+        PageSocket stream = new PageSocket(auth, MAPPER, settings.clientAddress(), builds);
+        stream.register("map", new MapTopic(hub));
+        this.socket = stream;
         System.setProperty("org.springframework.boot.logging.LoggingSystem", "none");
         SpringApplication app = new SpringApplication(App.class);
         app.setRegisterShutdownHook(false);
@@ -104,7 +109,7 @@ class MapWebTest {
             var beans = ctx.getBeanFactory();
             beans.registerSingleton("mapSettings", settings);
             beans.registerSingleton("worldHub", hub);
-            beans.registerSingleton("mapStream", stream);
+            beans.registerSingleton("pageSocket", stream);
             if (settings.linkOrigin() != null) {
                 beans.registerSingleton("worldLinks", new WorldLinks(settings.linkOrigin(), () -> published, System::nanoTime));
             }
@@ -123,12 +128,17 @@ class MapWebTest {
     @Import({MapWeb.class, WorldsEndpoint.class})
     static class App {}
 
-    /** The world of the first chat history a socket opened on {@code path} is sent: the world it was seeded. */
-    private int seeded(int port, String path) throws Exception {
+    /** Subscribes {@code ws} to the map, as subscription 1, with {@code args}. */
+    static void subscribeMap(WebSocket ws, String args) throws Exception {
+        ws.sendText("{\"op\":\"sub\",\"id\":1,\"topic\":\"map\",\"args\":" + args + "}", true).get(5, TimeUnit.SECONDS);
+    }
+
+    /** The world of the first chat history a map subscription with {@code args} is sent: the world it was seeded. */
+    private int seeded(int port, String args) throws Exception {
         BlockingQueue<String> frames = new LinkedBlockingQueue<>();
         StringBuilder part = new StringBuilder();
         WebSocket ws = http.newWebSocketBuilder()
-                .buildAsync(URI.create("ws://127.0.0.1:" + port + path), new WebSocket.Listener() {
+                .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), new WebSocket.Listener() {
                     @Override
                     public @Nullable CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
                         part.append(data);
@@ -142,11 +152,13 @@ class MapWebTest {
                 })
                 .get(5, TimeUnit.SECONDS);
         try {
+            subscribeMap(ws, args);
             while (true) {
                 String f = frames.poll(5, TimeUnit.SECONDS);
-                assertNotNull(f, "expected a chat history on " + path);
+                assertNotNull(f, "expected a chat history for " + args);
                 JsonNode n = MAPPER.readTree(f);
                 if (n.get("e").asString().equals("chat-history")) {
+                    assertEquals(1, n.get("s").asInt(), "tagged with its subscription");
                     return n.get("d").get("world").asInt();
                 }
             }
@@ -191,6 +203,8 @@ class MapWebTest {
                 .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), anyone)
                 .get(5, TimeUnit.SECONDS);
         try {
+            subscribeMap(a, "{}");
+            subscribeMap(b, "{}");
             for (Socket s : List.of(mine, anyone)) {
                 while (!"chat-history".equals(s.events.poll(5, TimeUnit.SECONDS))) {
                     // Its seed first.
@@ -237,7 +251,7 @@ class MapWebTest {
     }
 
     /**
-     * An account's sockets are capped, over all its sessions: the one past {@link MapStream#MAX_PER_ACCOUNT} is closed as
+     * An account's sockets are capped, over all its sessions: the one past {@link PageSocket#MAX_PER_ACCOUNT} is closed as
      * it opens (1008). Another account's, and the anonymous ones, are counted apart.
      */
     @Test
@@ -250,7 +264,7 @@ class MapWebTest {
         String kite = two.start("kite", "").token();
         List<WebSocket> open = new java.util.ArrayList<>();
         try {
-            for (int i = 0; i < MapStream.MAX_PER_ACCOUNT; i++) {
+            for (int i = 0; i < PageSocket.MAX_PER_ACCOUNT; i++) {
                 Capped c = capped(port, wren[i % 2], open);
                 assertEquals("session", c.events.poll(5, TimeUnit.SECONDS), "socket " + i);
                 assertEquals(1, c.closed.getCount(), "socket " + i + " stays open");
@@ -311,13 +325,84 @@ class MapWebTest {
         return c;
     }
 
+    /**
+     * A socket carries a page's subscriptions: it is told the login it is served as and the pages' builds, and nothing
+     * more until it subscribes. A topic it does not know is refused (404), a second map (409) and an id already open
+     * (400), each as that subscription's own frame, the map going on; an unsubscribed map is sent nothing more.
+     */
     @Test
-    void aSocketWatchesTheWorldItsUrlNamesFromItsFirstFrame() throws Exception {
+    void aSocketCarriesThePagesSubscriptions() throws Exception {
+        builds = Map.of("home", "h1", "world", "w1");
         int port = start(settings());
-        assertEquals(2, seeded(port, "/api/ws?world=2"), "a reconnect names the world picked");
-        assertEquals(1, seeded(port, "/api/ws"));
-        assertEquals(1, seeded(port, "/api/ws?world=9"), "a world the realm has not");
-        assertEquals(1, seeded(port, "/api/ws?world=two"));
+        WorldHub h = java.util.Objects.requireNonNull(hub);
+        String columns = MAPPER.writeValueAsString(FeedWorld.COLUMNS);
+        h.publish(world1, world1.apply(MAPPER.readTree("{\"e\":\"hello\",\"d\":{\"world\":1,\"realm\":\"r\","
+                + "\"name\":\"W1\",\"interval\":1,\"columns\":" + columns + "}}"), 0));
+        Socket s = new Socket();
+        WebSocket ws = http.newWebSocketBuilder()
+                .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), s)
+                .get(5, TimeUnit.SECONDS);
+        try {
+            assertEquals("session", text(s).path("e").asString());
+            assertEquals(MAPPER.readTree("{\"e\":\"build\",\"d\":{\"home\":\"h1\",\"world\":\"w1\"}}"), text(s));
+            assertEquals(null, s.texts.poll(300, TimeUnit.MILLISECONDS), "nothing more before a subscription");
+            assertEquals(0, s.binary.size());
+
+            ws.sendText("{\"op\":\"sub\",\"id\":5,\"topic\":\"chat\",\"args\":{}}", true).get(5, TimeUnit.SECONDS);
+            assertEquals(404, refusal(s, 5));
+            subscribeMap(ws, "{}");
+            JsonNode first = text(s);
+            assertEquals("snapshot", first.path("e").asString(), first.toString());
+            assertEquals(1, first.path("s").asInt());
+            assertNotNull(s.binary.poll(5, TimeUnit.SECONDS), "the map's hello");
+            ws.sendText("{\"op\":\"sub\",\"id\":2,\"topic\":\"map\",\"args\":{}}", true).get(5, TimeUnit.SECONDS);
+            assertEquals(409, refusal(s, 2), "a second map");
+            subscribeMap(ws, "{\"world\":2}");
+            assertEquals(400, refusal(s, 1), "an id open already");
+
+            s.binary.clear();
+            h.publish(world1, world1.apply(MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":1,\"full\":true,"
+                    + "\"players\":{\"u\":[[2,0,120,650,\"Bravo\",2,null,10,10,3,\"look\"]]}}}"), 640));
+            assertNotNull(s.binary.poll(5, TimeUnit.SECONDS), "the map goes on");
+            ws.sendText("{\"op\":\"unsub\",\"id\":1}", true).get(5, TimeUnit.SECONDS);
+            // A socket's messages are handled in order: the refusal after it, the unsubscribe is done.
+            ws.sendText("{\"op\":\"sub\",\"id\":9,\"topic\":\"chat\",\"args\":{}}", true).get(5, TimeUnit.SECONDS);
+            assertEquals(404, refusal(s, 9));
+            s.binary.clear();
+            s.texts.clear();
+            h.publish(world1, world1.apply(MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":2,"
+                    + "\"players\":{\"p\":[[2,2,121]]}}}"), 1280));
+            assertEquals(null, s.binary.poll(500, TimeUnit.MILLISECONDS), "nothing after the unsubscribe");
+            assertEquals(null, s.texts.poll(10, TimeUnit.MILLISECONDS));
+        } finally {
+            ws.abort();
+        }
+    }
+
+    /** {@code s}'s next text frame. */
+    private static JsonNode text(Socket s) throws InterruptedException {
+        String t = s.texts.poll(5, TimeUnit.SECONDS);
+        assertNotNull(t, "a text frame");
+        return MAPPER.readTree(t);
+    }
+
+    /** The code subscription {@code id} of {@code s} is refused with, its frames before the refusal passed over. */
+    private static int refusal(Socket s, int id) throws InterruptedException {
+        while (true) {
+            JsonNode f = text(s);
+            if (f.path("s").asInt() == id && f.path("e").asString().equals("err")) {
+                return f.path("d").path("code").asInt();
+            }
+        }
+    }
+
+    @Test
+    void aMapSubscriptionWatchesTheWorldItsArgsName() throws Exception {
+        int port = start(settings());
+        assertEquals(2, seeded(port, "{\"world\":2}"), "a resubscription names the world picked");
+        assertEquals(1, seeded(port, "{}"));
+        assertEquals(1, seeded(port, "{\"world\":9}"), "a world the realm has not");
+        assertEquals(1, seeded(port, "{\"world\":\"two\"}"));
     }
 
     /** A socket's binary frames, each whole, and its text frames' events. */
@@ -370,9 +455,11 @@ class MapWebTest {
         List<byte[]> hellos = new java.util.ArrayList<>();
         for (int i = 0; i < 4; i++) {
             Socket s = new Socket();
-            open.add(http.newWebSocketBuilder()
-                    .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws?world=1"), s)
-                    .get(5, TimeUnit.SECONDS));
+            WebSocket ws = http.newWebSocketBuilder()
+                    .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), s)
+                    .get(5, TimeUnit.SECONDS);
+            open.add(ws);
+            subscribeMap(ws, "{\"world\":1}");
             sockets.add(s);
             byte[] hello = s.binary.poll(5, TimeUnit.SECONDS);
             assertNotNull(hello);

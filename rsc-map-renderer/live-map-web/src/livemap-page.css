@@ -1,0 +1,53 @@
+/*
+ * The live map's page: the document, its controls and its focus ring. A page that is the map imports it beside
+ * livemap.css; a page that shows the map among its own leaves it out.
+ */
+html,
+body,
+#root {
+    margin: 0;
+    height: 100%;
+    font: var(--ov-fs-body) / 1.45 var(--ov-font);
+    font-variant-numeric: tabular-nums;
+    background: var(--ov-surface-solid);
+    color: var(--ov-text);
+}
+
+select,
+button {
+    font: 500 var(--ov-fs-body) / 1.2 var(--ov-font);
+    background: transparent;
+    color: var(--ov-text);
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    padding: 4px 10px;
+}
+
+select {
+    background: var(--ov-raised);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+:focus-visible {
+    outline: 2px solid var(--ov-focus);
+    outline-offset: 1px;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:hover:where(:not(:disabled)) {
+    background: var(--ov-hover);
+}
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+    html,
+    body {
+        overscroll-behavior: none;
+    }
+}

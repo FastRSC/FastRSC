@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
  * is open; a session the API no longer answers for ends here too, and {@code ended} hears its token, so its sockets
  * close, and a session the API answers for in another scope than before (staff's no more, another group or other reads of
  * staff's, or other characters) has its
- * sockets closed too, to open again in the new one; while the API cannot be reached, a session whose last answer came at most {@link #CHECKED_MS} before the first
+ * sockets served in the new one ({@link #onRescope}); while the API cannot be reached, a session whose last answer came at most {@link #CHECKED_MS} before the first
  * failure (as fresh as an answer is ever believed: every session with a socket open is) is held to that answer for as
  * long as the logins say ({@link StaffLogins#heldWhileUnreachable}), and a session not held is neither logged out nor
  * served. A token reaches it
@@ -104,6 +104,7 @@ public final class StaffAuth {
 
     private final LongSupplier clock;
     private final Consumer<String> ended;
+    private volatile Consumer<String> rescoped = token -> {};
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     /** Tokens no session has here, by token: when the API said so, or when the session ended here. */
     private final Map<String, Long> unknown = new LinkedHashMap<>();
@@ -139,6 +140,14 @@ public final class StaffAuth {
         this.ended = ended;
         this.cookie = cookie;
         this.formerCookies = List.copyOf(formerCookies);
+    }
+
+    /**
+     * Has {@code rescoped} hear the token of a session the logins answered for in another scope ({@link #sameScope}),
+     * whose sockets go on in it.
+     */
+    public void onRescope(Consumer<String> rescoped) {
+        this.rescoped = rescoped;
     }
 
     /** The session cookie's name. */
@@ -255,12 +264,12 @@ public final class StaffAuth {
         }
         StaffLogins.Login was = before[0];
         if (was != null && !sameScope(was, live.login())) {
-            // The session stays, sent another scope: its sockets close, and open again in the new one.
+            // The session stays, sent another scope: its sockets go on in the new one.
             LOG.info(
                     "map session {} of {}: its scope changed",
                     live.login().session(),
                     live.login().username());
-            ended.accept(token);
+            rescoped.accept(token);
         }
         return new Check(s, true);
     }

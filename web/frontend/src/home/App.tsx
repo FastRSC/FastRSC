@@ -1,6 +1,7 @@
 import {lazy, Suspense, useEffect, useState} from "react";
 import {WORLDS_EVERY_MS, fetchWorlds, type Realm} from "./api";
 import {Account} from "./Account";
+import {Auctions} from "./Auctions";
 import {Characters, NewAccount} from "./Characters";
 import {ClientPage} from "./ClientPage";
 import {Hiscores} from "./Hiscores";
@@ -43,6 +44,8 @@ function tabOf(r: Route): SiteTab {
         case "hiscores":
         case "player":
             return "hiscores";
+        case "auctions":
+            return "auctions";
         case "info":
             return r.path === "/rules" ? "rules" : "faq";
         case "worlds":
@@ -244,6 +247,8 @@ export function App({realms}: {realms: Realm[]}) {
         page = (
             <HiscorePlayer key={`${route.realm}|${route.name}`} realms={realms} realm={route.realm} name={route.name} />
         );
+    } else if (route.page === "auctions") {
+        page = <Auctions realms={realms} realm={route.realm} me={user} />;
     } else if (route.page === "news") {
         page = <News />;
     } else if (route.page === "info") {

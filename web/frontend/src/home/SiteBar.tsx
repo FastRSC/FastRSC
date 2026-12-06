@@ -9,16 +9,31 @@ import {Sk} from "./Skeleton";
 import "./sitebar.css";
 
 /** Which of the site's pages is shown: one of the top bar's, the user's own ("me"), the staff pages, or none of them. */
-export type SiteTab = "play" | "map" | "rules" | "hiscores" | "faq" | "me" | "staff" | null;
+export type SiteTab = "play" | "map" | "rules" | "hiscores" | "auctions" | "faq" | "me" | "staff" | null;
+
+interface NavTab {
+    tab: Exclude<SiteTab, "me" | "staff" | null>;
+    href: string;
+    label: string;
+    icon: PageIconName;
+}
 
 /** The top bar's pages, in its order; the phone's tab bar has the same. */
-const NAV: {tab: Exclude<SiteTab, "me" | "staff" | null>; href: string; label: string; icon: PageIconName}[] = [
+const NAV: NavTab[] = [
     {tab: "play", href: "/worlds", label: "Play", icon: "play"},
     {tab: "map", href: "/map", label: "Map", icon: "map"},
     {tab: "rules", href: "/rules", label: "Rules", icon: "book"},
     {tab: "hiscores", href: "/hiscores", label: "Hiscores", icon: "trophy"},
+    {tab: "auctions", href: "/auctions", label: "Auction house", icon: "gavel"},
     {tab: "faq", href: "/faq", label: "FAQ", icon: "info"},
 ];
+
+/** The bar's pages: the auction house's while a realm of the site has one. */
+function useNav(): NavTab[] {
+    const site = useSite();
+    const auctions = site?.realms.some((r) => r.auctionHouse) ?? false;
+    return auctions ? NAV : NAV.filter((n) => n.tab !== "auctions");
+}
 
 /**
  * A link to one of the site's pages: within the home page's app (`inApp`) followed without a reload, the map's page and
@@ -42,9 +57,10 @@ export function SiteBrand({inApp}: {inApp: boolean}) {
 
 /** The top bar's links to the site's pages, the one shown marked. */
 export function SiteNav({tab, inApp}: {tab: SiteTab; inApp: boolean}) {
+    const nav = useNav();
     return (
         <nav className="hm-nav">
-            {NAV.map((n) => (
+            {nav.map((n) => (
                 <a
                     key={n.tab}
                     href={n.href}
@@ -168,9 +184,10 @@ export function SiteTopBar({
 
 /** A phone's tab bar: the top bar's pages at the foot of the screen. */
 export function SiteTabBar({tab, inApp = true}: {tab: SiteTab; inApp?: boolean}) {
+    const nav = useNav();
     return (
         <nav className="hm-tabs surface">
-            {NAV.map((n) => (
+            {nav.map((n) => (
                 <a
                     key={n.tab}
                     href={n.href}

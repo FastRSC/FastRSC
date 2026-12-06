@@ -107,7 +107,8 @@ class WorldMapSocketBench {
         FeedWorld world = new FeedWorld(1);
         WorldHub hub = new WorldHub(List.of(world), ViewScope.PUBLIC, MAPPER);
         StaffAuth auth = new StaffAuth(new FakeSessions(), System::currentTimeMillis, token -> {});
-        MapStream stream = new MapStream(hub, auth, MAPPER, settings.clientAddress());
+        PageSocket stream = new PageSocket(auth, MAPPER, settings.clientAddress(), java.util.Map.of());
+        stream.register("map", new MapTopic(hub));
         System.setProperty("org.springframework.boot.logging.LoggingSystem", "none");
         SpringApplication app = new SpringApplication(MapWebTest.App.class);
         app.setRegisterShutdownHook(false);
@@ -115,7 +116,7 @@ class WorldMapSocketBench {
             var beans = ctx.getBeanFactory();
             beans.registerSingleton("mapSettings", settings);
             beans.registerSingleton("worldHub", hub);
-            beans.registerSingleton("mapStream", stream);
+            beans.registerSingleton("pageSocket", stream);
         });
         HttpClient http = HttpClient.newHttpClient();
         List<WebSocket> sockets = new ArrayList<>();
@@ -138,10 +139,12 @@ class WorldMapSocketBench {
                     if (tick == from - 1 && sockets.isEmpty()) {
                         for (int i = 0; i < viewers; i++) {
                             Counter c = new Counter(i == 0);
-                            sockets.add(http.newWebSocketBuilder()
+                            WebSocket ws = http.newWebSocketBuilder()
                                     .header("X-Forwarded-For", "10.0." + (i / 250) + "." + (i % 250 + 1))
                                     .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), c)
-                                    .get(10, TimeUnit.SECONDS));
+                                    .get(10, TimeUnit.SECONDS);
+                            MapWebTest.subscribeMap(ws, "{}");
+                            sockets.add(ws);
                             counters.add(c);
                         }
                         long until = System.nanoTime() + 20_000_000_000L;

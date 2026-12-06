@@ -77,8 +77,9 @@ class SiteEndpoints {
      * site.realm.<key>.label}, null unset), where a click on it leads ({@code labelHref}, {@code
      * site.realm.<key>.label_href}, null unset) and its conf's facts: {@code tickMs} ({@code game_tick}), {@code skills} (how
      * many its characters have), {@code modes} (the iron man modes its characters may play: 1 Ironman, 2 Ultimate, 3
-     * Hardcore), its experience rates, and {@code authenticClients}: whether its worlds take the authentic clients
-     * (the launcher offers rsc-c and APOS there alone).
+     * Hardcore), its experience rates, {@code authenticClients}: whether its worlds take the authentic clients
+     * (the launcher offers rsc-c and APOS there alone), and {@code auctionHouse}: whether it has the auction house
+     * ({@code spawn_auction_npcs}), whose listings the site shows.
      */
     @GetMapping("/api/site")
     ResponseEntity<Map<String, Object>> site() {
@@ -107,6 +108,7 @@ class SiteEndpoints {
                 f.put("combatXpRate", r.combatXpRate());
                 f.put("skillingXpRate", r.skillingXpRate());
                 f.put("authenticClients", r.authenticClients());
+                f.put("auctionHouse", r.auctionHouse());
                 realms.add(f);
             }
             return op.accounts().users().policy().defaultOnlineLimit();

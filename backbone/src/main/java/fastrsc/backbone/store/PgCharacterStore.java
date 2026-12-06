@@ -2619,6 +2619,11 @@ public final class PgCharacterStore implements WorldStore {
         return on("staff edit", requestId.hashCode(), () -> db.tx(c -> StaffEditRows.notMade(c, requestId, attempt, line))).thenApply(x -> null);
     }
 
+    @Override
+    public CompletableFuture<Void> staffRefused(String request, String line) {
+        return CompletableFuture.runAsync(() -> db.tx(c -> StaffAuctionRows.refused(c, request, line)), market);
+    }
+
     /** One of a held character's writes alone, on its lane; refused at once when this world holds no session for it. */
     private CompletableFuture<Void> write(String kind, long id, java.util.function.UnaryOperator<CharacterRow> change) {
         Held known = held.get(id);

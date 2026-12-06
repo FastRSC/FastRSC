@@ -4,7 +4,7 @@
 #
 #   tools/launcher/flatpak <app folder> <bundle>
 #
-#   <app folder>  the Linux app tools/launcher/package builds: <OUT>/linux-x64/FastRSC (bin/FastRSC, lib/)
+#   <app folder>  the Linux app tools/launcher/package builds: <OUT>/linux-x64/fastrsc-launcher (bin/FastRSC, lib/)
 #   <bundle>      the single-file bundle to write, e.g. fastrsc-launcher-linux-x64.flatpak
 #
 # It needs flatpak and the runtime installed for the user (`flatpak install --user flathub $RUNTIME//$BRANCH`); the bundle

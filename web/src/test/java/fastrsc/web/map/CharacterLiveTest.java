@@ -16,9 +16,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The staff character page's live view of a character ({@link CharacterLive}): found in its world's feed by name, its
- * tile and floor, what it holds once the feed is asked for it, the feed asked only while the view is open, and invisible
- * staff of a senior group not shown.
+ * The staff character page's live view of a character ({@link CharacterLive}): found by name in whichever of its realm's
+ * worlds shows it, its tile and floor, what it holds once the feed is asked for it, the feed asked only while the view
+ * is open, a hop to another of the worlds followed, and invisible staff of a senior group not shown.
  */
 class CharacterLiveTest {
 
@@ -27,7 +27,8 @@ class CharacterLiveTest {
     private static final String LOOK = "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0";
 
     private final FeedWorld world = new FeedWorld(3);
-    private final WorldHub hub = new WorldHub(List.of(world), ViewScope.PUBLIC, MAPPER);
+    private final FeedWorld other = new FeedWorld(4);
+    private final WorldHub hub = new WorldHub(List.of(world, other), ViewScope.PUBLIC, MAPPER);
     private final List<Set<Long>> asked = new CopyOnWriteArrayList<>();
 
     private void publish(String frame) {
@@ -55,7 +56,7 @@ class CharacterLiveTest {
     @Test
     void aCharacterOnlineIsFoundByNameAndWhatItHoldsFollows() {
         start();
-        try (CharacterLive live = new CharacterLive(hub, 3, "WREN", StaffRules.MOD)) {
+        try (CharacterLive live = new CharacterLive(hub, Set.of(3), "WREN", StaffRules.MOD)) {
             Map<String, Object> now = live.now();
             assertNotNull(now);
             assertEquals(3, now.get("world"));
@@ -95,7 +96,7 @@ class CharacterLiveTest {
     @Test
     void theOtherDetailsFollowEachKeptUntilSentAgain() {
         start();
-        try (CharacterLive live = new CharacterLive(hub, 3, "Wren", StaffRules.MOD)) {
+        try (CharacterLive live = new CharacterLive(hub, Set.of(3), "Wren", StaffRules.MOD)) {
             assertNull(live.now().get("skills"), "nothing until the feed has sent it");
             Map<String, Object> cache = new java.util.LinkedHashMap<>();
             cache.put("ticket", 5);
@@ -137,16 +138,39 @@ class CharacterLiveTest {
     @Test
     void invisibleSeniorStaffAreNotShown() {
         start();
-        try (CharacterLive mod = new CharacterLive(hub, 3, "Owl", StaffRules.MOD)) {
+        try (CharacterLive mod = new CharacterLive(hub, Set.of(3), "Owl", StaffRules.MOD)) {
             assertNull(mod.now());
         }
-        try (CharacterLive owner = new CharacterLive(hub, 3, "Owl", StaffRules.OWNER)) {
+        try (CharacterLive owner = new CharacterLive(hub, Set.of(3), "Owl", StaffRules.OWNER)) {
             Map<String, Object> now = owner.now();
             assertNotNull(now);
             assertEquals(1L, now.get("floor"));
         }
-        try (CharacterLive elsewhere = new CharacterLive(hub, 4, "Wren", StaffRules.OWNER)) {
+        try (CharacterLive elsewhere = new CharacterLive(hub, Set.of(5), "Wren", StaffRules.OWNER)) {
             assertNull(elsewhere.now(), "a world the hub has not");
         }
+    }
+
+    @Test
+    void aHopToAnotherWorldOfTheRealmIsFollowed() {
+        start();
+        other.askWith(asked::add);
+        hub.publish(other, other.apply(MAPPER.readTree("{\"e\":\"hello\",\"d\":{\"world\":4,\"realm\":\"radium\","
+                + "\"name\":\"W4\",\"interval\":1,\"columns\":" + COLUMNS + "}}"), 1_000));
+        hub.publish(other, other.apply(MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":100,\"full\":true}}"), 1_000));
+        try (CharacterLive live = new CharacterLive(hub, Set.of(3, 4), "Wren", StaffRules.MOD)) {
+            assertEquals(3, live.now().get("world"));
+            publish("{\"e\":\"tick\",\"d\":{\"tick\":101,\"players\":{\"r\":[0]}}}");
+            assertNull(live.now(), "between the worlds");
+            assertTrue(asked.getLast().isEmpty(), "world 3 is no longer asked");
+            hub.publish(other, other.apply(MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":101,\"players\":{\"u\":["
+                    + player(5, 130, 650, "Wren", 0, 10) + "]}}}"), 1_000));
+            Map<String, Object> now = live.now();
+            assertNotNull(now);
+            assertEquals(4, now.get("world"));
+            assertEquals(130L, now.get("x"));
+            assertEquals(Set.of(5L), asked.getLast(), "world 4 is asked for it");
+        }
+        assertTrue(asked.getLast().isEmpty());
     }
 }

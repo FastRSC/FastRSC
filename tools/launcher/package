@@ -12,7 +12,8 @@
 #
 # Each target gets, in $OUT:
 #   runtime-<target>.zip                  the runtime the release ships for the clients: its java at bin/java
-#   fastrsc-launcher-<target>.<tar.gz|zip>  the launcher with that runtime, ready to unpack and double-click
+#   fastrsc-launcher-<target>.<tar.gz|zip>  the launcher with that runtime, ready to unpack and double-click, all of it
+#                                         in one folder, fastrsc-launcher/, which unpacks beside ~/FastRSC
 #
 # The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. The program
 # that starts the launcher is the one jpackage would put there: the target JDK's jdk.jpackage application launcher,
@@ -31,6 +32,8 @@ if [ -n "${FASTRSC_DATA:-}" ]; then CACHE=${CACHE:-$FASTRSC_DATA/launcher-jdks};
 OUT=${OUT:-$ROOT/launcher/build/dist}
 JAR=${JAR:-$ROOT/launcher/build/libs/fastrsc-launcher.jar}
 NAME=FastRSC
+# The archives' one top folder.
+TOP=fastrsc-launcher
 
 TEMURIN=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4
 # name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods); Zulu 27.0.1.1+4 for
@@ -224,7 +227,7 @@ build() {
   local image
   case $target in
     linux-*)
-      image=$work/$NAME
+      image=$work/$TOP
       mkdir -p "$image/bin" "$image/lib/app"
       mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
       mv "$work/prog/$NAME" "$image/bin/$NAME"
@@ -236,7 +239,7 @@ build() {
       cp -r "$runtime" "$image/lib/runtime"
       ;;
     windows-*)
-      image=$work/$NAME
+      image=$work/$TOP
       mkdir -p "$image/app"
       launcher_program "$target" "$mods" "$image"
       cfg '\' >"$image/app/$NAME.cfg"
@@ -244,7 +247,7 @@ build() {
       cp -r "$runtime" "$image/runtime"
       ;;
     macos-*)
-      image=$work/$NAME.app
+      image=$work/$TOP/$NAME.app
       local c=$image/Contents
       mkdir -p "$c/MacOS" "$c/app" "$c/Resources" "$c/runtime/Contents/MacOS"
       mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
@@ -269,12 +272,12 @@ build() {
   esac
   rm -f "$OUT/runtime-$target.zip" "$OUT/fastrsc-launcher-$target".*
   normalize "$runtime"
-  normalize "$image"
+  normalize "$work/$TOP"
   zip_tree "$OUT/runtime-$target.zip" "$runtime" .
   case $target in
-    linux-*) tar --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -C "$work" "$NAME" | gzip -n \
+    linux-*) tar --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -C "$work" "$TOP" | gzip -n \
                >"$OUT/fastrsc-launcher-$target.tar.gz" ;;
-    *) zip_tree "$OUT/fastrsc-launcher-$target.zip" "$work" "$(basename "$image")" ;;
+    *) zip_tree "$OUT/fastrsc-launcher-$target.zip" "$work" "$TOP" ;;
   esac
   say "$target: $(du -h "$OUT/fastrsc-launcher-$target".* | cut -f1) package, $(du -h "$OUT/runtime-$target.zip" | cut -f1) runtime"
 }

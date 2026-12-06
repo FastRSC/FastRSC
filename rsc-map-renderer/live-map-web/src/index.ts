@@ -29,6 +29,7 @@ export * from "./Inspector";
 export * from "./ItemPanel";
 export * from "./ItemSlots";
 export * from "./ItemsView";
+export * from "./liveTransport";
 export * from "./LockButton";
 export * from "./LoginForm";
 export * from "./lookup";

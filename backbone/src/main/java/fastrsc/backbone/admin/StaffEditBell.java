@@ -18,8 +18,9 @@ import org.postgresql.PGConnection;
  * The website's side of the staff edits' doorbell ({@code fastrsc_staff_edits}, V28__staff_edits.sql): an edit's outcome
  * wakes whoever waits for it; a session that moved while an edit of its account is open has that account's edits picked
  * again at once; and at its start and every {@link #SWEEP_MS} the open edits due a look are picked again
- * ({@link StaffEdits#sweep}) and the staff channel is posted what it is owed. A lost connection is listened on again; a
- * waiter reads the row again when its wait runs out, so a ring missed costs only time.
+ * ({@link StaffEdits#sweep}) and the staff channel is posted what it is owed. The auction house's staff requests ring
+ * it too (V29__staff_auction.sql), and are looked at again with the edits ({@link StaffAuctions#sweep}). A lost connection
+ * is listened on again; a waiter reads the row again when its wait runs out, so a ring missed costs only time.
  */
 public final class StaffEditBell implements AutoCloseable {
 
@@ -27,6 +28,7 @@ public final class StaffEditBell implements AutoCloseable {
     static final long SWEEP_MS = 2_000;
 
     private final StaffEdits edits;
+    private final StaffAuctions auctions;
     private final Database db;
     private final Consumer<StaffEdits.Posted> post;
     private final Consumer<String> log;
@@ -34,8 +36,9 @@ public final class StaffEditBell implements AutoCloseable {
     private final Thread thread;
     private volatile boolean closed;
 
-    public StaffEditBell(StaffEdits edits, Consumer<StaffEdits.Posted> post, Consumer<String> log) {
+    public StaffEditBell(StaffEdits edits, StaffAuctions auctions, Consumer<StaffEdits.Posted> post, Consumer<String> log) {
         this.edits = edits;
+        this.auctions = auctions;
         this.db = edits.database();
         this.post = post;
         this.log = log;
@@ -49,15 +52,25 @@ public final class StaffEditBell implements AutoCloseable {
 
     /** The edit {@code requestId} once it is made or refused, or as it stands after {@code max}. */
     public StaffEdits.Outcome await(StaffActor staff, String requestId, Duration max) {
+        return await(requestId, max, id -> edits.outcome(staff, id), StaffEdits.Outcome::done);
+    }
+
+    /** The auction house request {@code requestId} once it is made or refused, or as it stands after {@code max}. */
+    public StaffAuctions.Outcome awaitAuction(StaffActor staff, String requestId, Duration max) {
+        return await(requestId, max, id -> auctions.outcome(staff, id), StaffAuctions.Outcome::done);
+    }
+
+    /** The row {@code read} reads of {@code requestId} once it is {@code done}, or as it stands after {@code max}. */
+    private <T> T await(String requestId, Duration max, java.util.function.Function<String, T> read, java.util.function.Predicate<T> done) {
         String id = StaffEdits.uuid(requestId);
         long deadline = System.nanoTime() + max.toNanos();
         while (true) {
             CompletableFuture<Void> rung = new CompletableFuture<>();
             waiting.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(rung);
             try {
-                StaffEdits.Outcome o = edits.outcome(staff, id);
+                T o = read.apply(id);
                 long left = deadline - System.nanoTime();
-                if (o == null || o.done() || left <= 0) {
+                if (o == null || done.test(o) || left <= 0) {
                     return o;
                 }
                 try {
@@ -66,7 +79,7 @@ public final class StaffEditBell implements AutoCloseable {
                     // Read again: a ring may have come while no connection listened.
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    return edits.outcome(staff, id);
+                    return read.apply(id);
                 } catch (java.util.concurrent.ExecutionException e) {
                     throw new IllegalStateException(e);
                 }
@@ -141,6 +154,17 @@ public final class StaffEditBell implements AutoCloseable {
                 lost = e;
             } else {
                 log.accept("staff edits: a sweep failed: " + e);
+            }
+        }
+        if (account == null) {
+            try {
+                auctions.sweep(log);
+            } catch (RuntimeException e) {
+                if (Database.connectionLost(e)) {
+                    lost = lost == null ? e : lost;
+                } else {
+                    log.accept("staff auction: a sweep failed: " + e);
+                }
             }
         }
         try {

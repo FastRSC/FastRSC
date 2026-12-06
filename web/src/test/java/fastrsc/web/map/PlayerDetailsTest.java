@@ -81,9 +81,9 @@ class PlayerDetailsTest {
     void staffInspectingAPlayerAreSentWhatItHoldsEachTimeTheFeedSendsIt() throws Exception {
         start();
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+        WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
         Viewer idle = new Viewer(true);
-        hub.join(idle.client, "idle", WorldHub.FIRST);
+        hub.join(Subs.of(idle.client), "idle", WorldHub.FIRST);
         details(staff, 200);
 
         hub.inspect(s, 0);
@@ -98,7 +98,7 @@ class PlayerDetailsTest {
 
         // A second viewer inspecting the player is sent what the feed last said at once.
         Viewer late = new Viewer(true);
-        WorldHub.Watcher l = hub.join(late.client, "late", WorldHub.FIRST);
+        WorldHub.Watcher l = hub.join(Subs.of(late.client), "late", WorldHub.FIRST);
         details(late, 200);
         hub.inspect(l, 0);
         assertEquals(25, details(late, 200).getFirst().get("inv").get(0).get(1).asInt());
@@ -136,11 +136,11 @@ class PlayerDetailsTest {
         publish("{\"e\":\"tick\",\"d\":{\"tick\":100,\"full\":true,\"players\":{\"u\":[" + admin.formatted("null")
                 + "]}}}");
         Viewer mod = new Viewer(true);
-        WorldHub.Watcher m = hub.join(mod.client, "mod",
+        WorldHub.Watcher m = hub.join(Subs.of(mod.client), "mod",
                 ViewScope.staff(StaffScope.of(fastrsc.server.staff.StaffRules.MOD,
                         FakeSessions.reads(fastrsc.server.staff.StaffRules.MOD)), Set.of()), WorldHub.FIRST);
         Viewer pmod = new Viewer(true);
-        WorldHub.Watcher pm = hub.join(pmod.client, "pmod",
+        WorldHub.Watcher pm = hub.join(Subs.of(pmod.client), "pmod",
                 ViewScope.staff(StaffScope.of(fastrsc.server.staff.StaffRules.PLAYER_MOD,
                         FakeSessions.reads(fastrsc.server.staff.StaffRules.PLAYER_MOD)), Set.of()), WorldHub.FIRST);
         details(mod, 200);
@@ -176,7 +176,7 @@ class PlayerDetailsTest {
 
         // Staff ask for both; the anonymous viewer, still inspecting, is sent neither.
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+        WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
         hub.inspect(s, 0);
         publish(new WorldWire.Details(101, List.of(holds(0, "Alpha", 25), holds(1, "Wilder", 7))));
         hub.inspect(anon.watcher, alpha);
@@ -214,7 +214,7 @@ class PlayerDetailsTest {
     void aPlayerNoLongerWatchedIsSentTheFeedsFreshRecordNotAnOldOne() throws Exception {
         start();
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+        WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
         details(staff, 200);
         hub.inspect(s, 0);
         publish(new WorldWire.Details(101, List.of(holds(0, "Alpha", 25))));
@@ -239,10 +239,10 @@ class PlayerDetailsTest {
     void aSessionIsToldAtOnceWhenNoDetailsWillCome() throws Exception {
         start();
         Viewer owner = new Viewer(true);
-        WorldHub.Watcher o = hub.joinOwner(owner.client, "owner", Set.of("Alpha"), WorldHub.FIRST);
+        WorldHub.Watcher o = hub.joinOwner(Subs.of(owner.client), "owner", Set.of("Alpha"), WorldHub.FIRST);
         details(owner, 200);
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+        WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
         details(staff, 200);
 
         hub.inspect(s, 0);
@@ -268,7 +268,7 @@ class PlayerDetailsTest {
     void aPeekedPlayerIsWatchedAheadAndSentAtOnceWhenInspected() throws Exception {
         start();
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+        WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
         details(staff, 200);
 
         hub.peek(s, 1);
@@ -290,7 +290,7 @@ class PlayerDetailsTest {
 
         // A player whose record is held already, another viewer inspecting it, is sent at once when peeked at.
         Viewer other = new Viewer(true);
-        WorldHub.Watcher o = hub.join(other.client, "other", WorldHub.FIRST);
+        WorldHub.Watcher o = hub.join(Subs.of(other.client), "other", WorldHub.FIRST);
         details(other, 200);
         hub.peek(o, 1);
         List<JsonNode> held = details(other, 200);

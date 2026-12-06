@@ -16,7 +16,7 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 
 /**
  * The service's web wiring apart from the map's assets and the staff login: the write guard, the stream socket and
- * the Play now page. It needs the {@link MapSettings}, {@link WorldHub} and {@link MapStream} as beans.
+ * the Play now page. It needs the {@link MapSettings}, {@link WorldHub} and {@link PageSocket} as beans.
  */
 @Configuration(proxyBeanMethods = false)
 @Import(PlayEndpoints.class)
@@ -33,7 +33,7 @@ class MapWeb {
     }
 
     @Bean
-    WebSocketConfigurer mapSocket(MapStream stream) {
+    WebSocketConfigurer mapSocket(PageSocket stream) {
         return registry -> registry.addHandler(stream, "/api/ws")
                 .setAllowedOriginPatterns("*")
                 .addInterceptors(new SameOrigin(), stream.handshake());

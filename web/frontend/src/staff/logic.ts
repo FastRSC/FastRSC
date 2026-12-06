@@ -423,18 +423,39 @@ const FOLLOW_ZOOM = 40;
  * tile, `z` the map's) while it is known, and over wherever the map opens while not.
  */
 export function followHref(world: number, account: string, at: {x: number; z: number} | null): string {
+    return `/map?${followAddress(world, account, at).toString()}`;
+}
+
+/**
+ * {@link followHref}'s query, the address the page's own map opens on; `offline`, on the character's ghost at `at`,
+ * drawn with `look` where known.
+ */
+export function followAddress(
+    world: number,
+    account: string,
+    at: {x: number; z: number} | null,
+    offline = false,
+    look: string | null = null,
+): URLSearchParams {
     const p = new URLSearchParams({world: String(world), player: account, follow: "1"});
     if (at) {
         p.set("x", String(at.x));
         p.set("z", String(at.z));
         p.set("zoom", String(FOLLOW_ZOOM));
+        if (offline) p.set("offline", "1");
+        if (offline && look) p.set("look", look);
     }
-    return `/map?${p.toString()}`;
+    return p;
+}
+
+/** The camera {@link followAddress} opens on: over `at`, close; null for none. */
+export function followCamera(at: {x: number; z: number} | null): {x: number; z: number; zoom: number} | null {
+    return at ? {x: at.x, z: at.z, zoom: FOLLOW_ZOOM} : null;
 }
 
 /** The map following an offline character's ghost at its saved tile, drawn with the look its save shows where known. */
 export function offlineHref(world: number, account: string, at: {x: number; z: number}, look: string | null): string {
-    return `${followHref(world, account, at)}&offline=1${look ? `&look=${encodeURIComponent(look)}` : ""}`;
+    return `/map?${followAddress(world, account, at, true, look).toString()}`;
 }
 
 export type QuestSort = "quest" | "qp" | "stage";

@@ -30,6 +30,8 @@ class Home {
             "/hiscores",
             "/hiscores/{realm}",
             "/hiscores/{realm}/{name}",
+            "/auctions",
+            "/auctions/{realm}",
             "/news",
             "/welcome",
             "/faq",

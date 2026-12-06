@@ -98,7 +98,7 @@ class StaffCharacterTest {
         String base = "/api/staff/characters/radium/";
 
         // A player: refused everything, whether or not the name is a character's.
-        for (String path : List.of("wren", "nobody", "wren/staff", "wren/sessions", "wren/handovers", "wren/log", "wren/live")) {
+        for (String path : List.of("wren", "nobody", "wren/staff", "wren/sessions", "wren/handovers", "wren/log")) {
             assertEquals("forbidden", read(base + path, player, 403).path("error").asString(), path);
         }
 
@@ -111,7 +111,7 @@ class StaffCharacterTest {
         assertEquals(List.of("character_page Wren"), lastRead(), "the lookup's staff row names the account");
         assertEquals(List.of("chat"), texts(read(base + "wren/log", playerMod, 200).path("lines"), "kind"));
         read(base + "wren/staff", playerMod, 200);
-        for (String path : List.of("wren/sessions", "wren/handovers", "wren/live")) {
+        for (String path : List.of("wren/sessions", "wren/handovers")) {
             assertEquals("forbidden", read(base + path, playerMod, 403).path("error").asString(), path);
         }
         assertEquals("forbidden", read(base + "wren/log?kinds=trade", playerMod, 403).path("error").asString(), "trades need logs_play");

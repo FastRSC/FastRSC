@@ -95,6 +95,15 @@ final class WebFixture implements AutoCloseable {
     }
 
     /**
+     * One realm with the auction house: its conf spawns the auctioneers ({@code spawn_auction_npcs}), its bake's items the
+     * game's ({@code -Dfastrsc.dataRoot}).
+     */
+    static WebFixture auctions(Path dir, String... extraSettings) throws Exception {
+        return new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))),
+                "custom_features:\n\tspawn_auction_npcs: true\n", true, extraSettings);
+    }
+
+    /**
      * One realm whose world reads the game's data ({@code -Dfastrsc.dataRoot}, Uranium's conf): its definitions and rules,
      * which an edit of a stored character is made by.
      */
@@ -112,6 +121,11 @@ final class WebFixture implements AutoCloseable {
 
     private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, String... extraSettings)
             throws Exception {
+        this(dir, realms, conf, conf == null, extraSettings);
+    }
+
+    private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, boolean items,
+            String... extraSettings) throws Exception {
         this.dir = dir;
         provider = new FakeProvider();
         Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
@@ -136,7 +150,7 @@ final class WebFixture implements AutoCloseable {
             String key = r.getKey();
             String label = Character.toUpperCase(key.charAt(0)) + key.substring(1);
             Path bake = dir.resolve(one ? "bake" : "bake-" + key);
-            bake(bake, key, conf == null ? fastrsc.testing.TestInputs.dataRoot() : null);
+            bake(bake, key, items ? fastrsc.testing.TestInputs.dataRoot() : null);
             for (int w : r.getValue()) {
                 deployment.addAll(List.of("world." + w + ".name = " + label + " " + w, "world." + w + ".realm = " + key,
                         "world." + w + ".data_root = " + (conf == null ? fastrsc.testing.TestInputs.dataRoot() : "root"),

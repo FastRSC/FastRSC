@@ -64,7 +64,7 @@ class PublicActionBubblesTest {
         AnonymousViewer anon = new AnonymousViewer(f.hub, NAMES);
         anon.nextWorld();
         Viewer staff = new Viewer(true);
-        f.hub.join(staff.client, "token", WorldHub.FIRST);
+        f.hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         staff.next("world");
         f.tick("\"full\":true,\"players\":{\"u\":["
                 + player(1, 200, 650, "miner", 0) + ","

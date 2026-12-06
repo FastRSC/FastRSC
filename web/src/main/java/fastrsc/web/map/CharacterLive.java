@@ -4,39 +4,39 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
+import java.util.Set;
 import openrsc.livemap.live.WorldWire;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A character online on a world as the world's feed shows it, for the staff character page: its tile, hits, combat
- * level and, as the feed sends them for a player it is asked about ({@link WorldHub#probe}), its inventory, bank,
- * skills, quests, cache, fatigue and, on a world with the equipment tab, equipment. A
- * staff member of group {@code group} sees it as {@link StaffScope} would show it them on the map: invisible staff of a
- * senior group not at all.
+ * A character online on one of a realm's worlds as the world's feed shows it, for the staff character page: its world,
+ * tile, hits, combat level and, as the feed sends them for a player it is asked about ({@link WorldHub#probe}), its
+ * inventory, bank, skills, quests, cache, fatigue and, on a world with the equipment tab, equipment. A staff member of
+ * group {@code group} sees it as {@link StaffScope} would show it them on the map: invisible staff of a senior group not
+ * at all. Found by name in whichever of the worlds shows it, so a logout, a login and a hop are followed.
  */
 public final class CharacterLive implements AutoCloseable {
 
-    /** How long a wait for the next frame lasts at most: the row is looked for again at least this often. */
-    private static final long WAIT_MS = 1_000;
-
     private final WorldHub hub;
-    private final int world;
+    private final Set<Integer> worlds;
     private final String name;
     private final StaffScope scope;
-    private final Semaphore changed = new Semaphore(0);
     private WorldHub.@Nullable Probe probe;
 
     /**
-     * The character named {@code name} on world {@code world}, seen by a staff member of group {@code group} who reads
-     * characters.
+     * The character named {@code name} on whichever of the worlds numbered {@code worlds} shows it, seen by a staff
+     * member of group {@code group} who reads characters.
      */
-    public CharacterLive(WorldHub hub, int world, String name, int group) {
+    public CharacterLive(WorldHub hub, Set<Integer> worlds, String name, int group) {
         this.hub = hub;
-        this.world = world;
+        this.worlds = Set.copyOf(worlds);
         this.name = name;
         this.scope = new StaffScope(group, false, false, true);
+    }
+
+    /** Whether a frame of {@code world} may change what {@link #now} gives. */
+    public boolean watches(FeedWorld world) {
+        return worlds.contains(world.number());
     }
 
     /**
@@ -45,20 +45,35 @@ public final class CharacterLive implements AutoCloseable {
      * "noted", "worn"}}, each skill {@code {"current", "max", "experience"}} in the game's order, each quest
      * {@code {"id", "stage"}}, each cache entry {@code {"key", "type", "value"}} by key as a save stores it, each item
      * worn {@code {"slot", "item", "amount", "noted"}}, as the stored character's; each of the details null until the
-     * feed has sent it; null while the world's feed does not show it. Its details are asked of the feed from the first
-     * call on.
+     * feed has sent it; null while none of the worlds shows it. Its details are asked of the feed from the first call
+     * on.
      */
     public synchronized @Nullable Map<String, Object> now() {
-        FeedWorld w = feed();
-        long key = w == null ? -1 : w.playerNamed(name);
-        List<@Nullable Object> row = key < 0 ? null : w.row("players", key);
-        if (row == null || scope.hides(row)) {
+        FeedWorld w = null;
+        long key = -1;
+        if (probe != null && named(probe.world(), probe.key())) {
+            w = probe.world();
+            key = probe.key();
+        } else {
+            for (FeedWorld f : hub.worlds()) {
+                if (worlds.contains(f.number())) {
+                    long k = f.playerNamed(name);
+                    if (k >= 0) {
+                        w = f;
+                        key = k;
+                        break;
+                    }
+                }
+            }
+        }
+        List<@Nullable Object> row = w == null ? null : w.row("players", key);
+        if (w == null || row == null || scope.hides(row)) {
             reprobe(null, -1);
             return null;
         }
         reprobe(w, key);
         Map<String, Object> o = new LinkedHashMap<>();
-        o.put("world", world);
+        o.put("world", w.number());
         long z = number(row, WorldWire.Z);
         o.put("x", number(row, WorldWire.X));
         o.put("y", z % FLOOR_ROWS);
@@ -82,24 +97,14 @@ public final class CharacterLive implements AutoCloseable {
         return o;
     }
 
-    /** Waits for the world's next frame, or {@link #WAIT_MS} at most. */
-    public void await() throws InterruptedException {
-        var _ = changed.tryAcquire(WAIT_MS, TimeUnit.MILLISECONDS);
-        changed.drainPermits();
+    private boolean named(FeedWorld w, long key) {
+        List<@Nullable Object> row = w.row("players", key);
+        return row != null && WorldWire.NAME < row.size() && row.get(WorldWire.NAME) instanceof String n
+                && n.equalsIgnoreCase(name);
     }
 
     /** The rows of a floor in the feed's {@code z}: a floor's tiles are this many rows below the one under it. */
     private static final long FLOOR_ROWS = 944;
-
-    private @Nullable FeedWorld feed() {
-        // A world's number is the deployment's: no two realms share one (WorldsEndpoint.byNumber).
-        for (FeedWorld f : hub.worlds()) {
-            if (f.number() == world) {
-                return f;
-            }
-        }
-        return null;
-    }
 
     private void reprobe(@Nullable FeedWorld w, long key) {
         if (probe != null && (probe.world() != w || probe.key() != key)) {
@@ -107,7 +112,7 @@ public final class CharacterLive implements AutoCloseable {
             probe = null;
         }
         if (probe == null && w != null) {
-            probe = hub.probe(w, key, changed::release);
+            probe = hub.probe(w, key);
         }
     }
 

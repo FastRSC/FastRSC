@@ -86,7 +86,7 @@ class WornSeedTest {
         anon.nextWorld();
         assertEquals(PLATE, publicWorn(anon), "the public's seed");
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         assertEquals(PLATE, staffWorn(staff), "staff's seed");
     }
 

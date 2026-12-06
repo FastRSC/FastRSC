@@ -1110,32 +1110,100 @@ public final class Market {
         start(p, e);
     }
 
+    /** How a staff member's removal of a listing ended. */
+    public enum Removal {
+        /** Sold out, what was left a claim of its seller's. */
+        REMOVED,
+        /** Not a moderator's, or {@code staff_auction_delete} is off: nothing asked. */
+        NOT_STAFF,
+        /** The listing is not in this world's tables: nothing asked. */
+        UNKNOWN,
+        /** The store found it gone or sold out, or, for the website's, its request already answered. */
+        GONE,
+        /** For the website's: the listing changed since its page read it. */
+        CHANGED,
+        /** The store's answer was lost: it may or may not have landed. */
+        FAILED
+    }
+
     /** {@code ModeratorDeleteAuctionTask.doTask} (ModeratorDeleteAuctionTask.java:26-56). */
     private void moderatorDelete(Player p, int auctionId) {
+        staffRemove(p.isMod(), staffName(p.groupId, p.username), auctionId, -1, null, (how, item) -> {
+            switch (how) {
+                case NOT_STAFF -> {
+                    world.log("player " + p.username + " suspicious for tried mod delete auction when not mod");
+                    box(p, "@red@[Auction House - Error] % @whi@ Unable to remove auction");
+                }
+                case UNKNOWN, GONE, CHANGED -> addRequestOpenAuctionHouseTask(p);
+                case REMOVED -> {
+                    box(p, "@gre@[Auction House - Success] % @whi@ Item has been removed from Auctions. % % Returned to collections for:  "
+                            + item.sellerName);
+                    addRequestOpenAuctionHouseTask(p);
+                }
+                case FAILED -> {
+                    box(p, "@red@[Auction House - Error] % @whi@ Unable to remove auction");
+                    addRequestOpenAuctionHouseTask(p);
+                }
+            }
+        });
+    }
+
+    /**
+     * The website's delete of a listing (docs/staff-pages.md, Auction house), made as the in-game "[Staff] Delete Item"
+     * is, as the staff member who asked: {@code group} their group, {@code version} the listing's as their page read it.
+     * The store marks the request made in the removal's own transaction, so a request delivered again removes nothing
+     * more; one not made is answered refused with the line the game would show, unless the answer was lost, which leaves
+     * the request open for the website to ask again.
+     */
+    public void staffDelete(String request, int group, String issuer, int auctionId, int version) {
+        staffRemove(Player.isMod(group), staffName(group, issuer), auctionId, version, request, (how, item) -> {
+            String refused = switch (how) {
+                case REMOVED, FAILED -> null;
+                case NOT_STAFF -> {
+                    world.log("staff " + issuer + " suspicious for tried mod delete auction when not mod");
+                    yield "Unable to remove auction";
+                }
+                case UNKNOWN, GONE -> "This item is sold out!";
+                case CHANGED -> "The listing has changed";
+            };
+            if (refused != null) {
+                var _ = store.staffRefused(request, refused);
+            }
+        });
+    }
+
+    /**
+     * A staff member's removal: refused unless {@code mod} and {@code staff_auction_delete} is on, nothing asked for a
+     * listing this world does not hold, else the store's {@link AuctionStore.Remove}, its rows applied whatever the answer
+     * read. {@code done} is told how it ended, with the listing as this world held it.
+     */
+    private void staffRemove(boolean mod, String staffName, int auctionId, int version, String request,
+            java.util.function.BiConsumer<Removal, Listing> done) {
         // staff_auction_delete off answers a moderator as a player, a deliberate deviation (design §2, D-staff-commands):
         // upstream's moderator always deletes.
-        if (!p.isMod() || !staffDelete) {
-            world.log("player " + p.username + " suspicious for tried mod delete auction when not mod");
-            box(p, "@red@[Auction House - Error] % @whi@ Unable to remove auction");
+        if (!mod || !staffDelete) {
+            done.accept(Removal.NOT_STAFF, null);
             return;
         }
         Listing item = tables.auctionItem(auctionId);
-        if (item == null) {
-            addRequestOpenAuctionHouseTask(p);
+        // The website's request goes to the store whatever the tables hold: they may not have the listing yet, and the store
+        // refuses one sold out.
+        if (item == null && request == null) {
+            done.accept(Removal.UNKNOWN, null);
             return;
         }
-        AuctionStore.Op op = new AuctionStore.Remove(nextKey(), auctionId, "Removed by " + staffName(p), world.wallTime() / 1000);
+        AuctionStore.Op op = new AuctionStore.Remove(nextKey(), auctionId, "Removed by " + staffName, world.wallTime() / 1000, version,
+                request);
         handoff.then(store.auction(op, List.of()).answer(), (answer, failure) -> {
             if (answer != null) {
                 applyRows(answer);
-                box(p, "@gre@[Auction House - Success] % @whi@ Item has been removed from Auctions. % % Returned to collections for:  "
-                        + item.sellerName);
+                done.accept(Removal.REMOVED, item);
             } else if (cause(failure) instanceof AuctionStore.Refused r) {
                 applyRows(r.rows());
+                done.accept(r.why() == AuctionStore.Refused.Why.CHANGED ? Removal.CHANGED : Removal.GONE, item);
             } else {
-                box(p, "@red@[Auction House - Error] % @whi@ Unable to remove auction");
+                done.accept(Removal.FAILED, item);
             }
-            addRequestOpenAuctionHouseTask(p);
         });
     }
 
@@ -1310,10 +1378,10 @@ public final class Market {
     // ---- helpers ----
 
     /** {@code Group.getStaffPrefix} then the name (Player.java:1489-1491, Group.java:52-104). */
-    private String staffName(Player p) {
+    private String staffName(int group, String name) {
         String colour = "";
         if (world.config.custom().wantCustomRankDisplay()) {
-            colour = switch (p.groupId) {
+            colour = switch (group) {
                 case 0 -> "@dcy@";
                 case 1 -> "@gre@";
                 case 2 -> "@blu@";
@@ -1323,7 +1391,7 @@ public final class Market {
                 default -> "";
             };
         }
-        return colour + p.username;
+        return colour + name;
     }
 
     /** {@code World.getPlayer(usernameHash) != null}: still in the world list. */

@@ -134,7 +134,7 @@ public final class MapService implements AutoCloseable {
     private final MapSettings settings;
     private final List<FeedClient> feeds;
     private final StaffAuth auth;
-    private final MapStream stream;
+    private final PageSocket stream;
     private final ScheduledExecutorService upkeep;
     private final RealmAddresses addresses;
     private final WorldHub hub;
@@ -146,7 +146,7 @@ public final class MapService implements AutoCloseable {
             MapSettings settings,
             List<FeedClient> feeds,
             StaffAuth auth,
-            MapStream stream,
+            PageSocket stream,
             ScheduledExecutorService upkeep,
             RealmAddresses addresses,
             WorldHub hub,
@@ -194,13 +194,7 @@ public final class MapService implements AutoCloseable {
         RealmAddresses addresses = new RealmAddresses(realms.stream()
                 .map(r -> new RealmAddress(r.realm().key(), r.tree()))
                 .toList());
-        WorldHub hub = new WorldHub(
-                worlds,
-                anonymous,
-                mapper,
-                PageBuild.version(
-                        PageBuild.served(),
-                        addresses.all().stream().map(RealmAddress::root).toList()));
+        WorldHub hub = new WorldHub(worlds, anonymous, mapper);
         Path idsFile = settings.publicIdsFile();
         if (idsFile != null) {
             KeptIds kept = KeptIds.take(idsFile, mapper, System.currentTimeMillis());
@@ -210,19 +204,25 @@ public final class MapService implements AutoCloseable {
                         kept.worlds().values().stream().mapToInt(List::size).sum());
             }
         }
-        AtomicReference<@Nullable MapStream> stream = new AtomicReference<>();
+        AtomicReference<@Nullable PageSocket> stream = new AtomicReference<>();
         StaffAuth auth = new StaffAuth(
                 logins,
                 System::currentTimeMillis,
                 token -> {
-                    MapStream s = stream.get();
+                    PageSocket s = stream.get();
                     if (s != null) {
                         s.close(token);
                     }
                 },
                 settings.sessionCookie().name(),
                 settings.sessionCookie().former());
-        MapStream mapStream = new MapStream(hub, auth, mapper, settings.clientAddress());
+        PageSocket mapStream = new PageSocket(
+                auth,
+                mapper,
+                settings.clientAddress(),
+                PageBuild.versions(addresses.all().stream().map(RealmAddress::root).toList()));
+        mapStream.register("map", new MapTopic(hub));
+        auth.onRescope(mapStream::rescope);
         stream.set(mapStream);
 
         // The service configures its own logging; Spring Boot would reset it.
@@ -236,7 +236,7 @@ public final class MapService implements AutoCloseable {
             var beans = ctx.getBeanFactory();
             beans.registerSingleton("mapSettings", settings);
             beans.registerSingleton("staffAuth", auth);
-            beans.registerSingleton("mapStream", mapStream);
+            beans.registerSingleton("pageSocket", mapStream);
             beans.registerSingleton("worldHub", hub);
             beans.registerSingleton("realmAddresses", addresses);
             beans.registerSingleton("cachePolicy", new CachePolicy(addresses.all(), auth, extensions.pages()));
@@ -324,7 +324,7 @@ public final class MapService implements AutoCloseable {
     }
 
     /** The stream socket's handler. */
-    MapStream stream() {
+    PageSocket stream() {
         return stream;
     }
 

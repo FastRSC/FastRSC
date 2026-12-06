@@ -849,6 +849,79 @@ body {
     color: var(--ov-text);
 }
 
+/* The auction house: the staff lists' table, an item's icon and name, then its figures, the seller, and staff's Delete. */
+.ah-head h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ah-list {
+    grid-template-columns: minmax(0, 1fr) 80px 96px 112px minmax(0, 200px);
+}
+.ah-list.staff {
+    grid-template-columns: minmax(0, 1fr) 80px 96px 112px minmax(0, 200px) 84px;
+}
+.ah-list > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ah-list.gone > :not(:last-child) {
+    opacity: 0.45;
+}
+.ah-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ah-icon {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 36px;
+    height: 32px;
+}
+.ah-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ah-find {
+    flex: 0 1 320px;
+}
+.ah-note {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ov .ah-act {
+    width: 76px;
+    justify-content: center;
+}
+@media (max-width: 719px) {
+    .ah-list {
+        grid-template-columns: minmax(0, 1fr) 44px 72px;
+    }
+    .ah-list.staff {
+        grid-template-columns: minmax(0, 1fr) 44px 72px 80px;
+    }
+    .ah-list > .ah-item {
+        white-space: normal;
+    }
+    .ah-name {
+        overflow-wrap: anywhere;
+    }
+    .ah-list > :nth-child(3),
+    .ah-list > :nth-child(5) {
+        display: none;
+    }
+    .ah-note {
+        order: 1;
+        flex: 1 1 100%;
+    }
+}
+
 /*
  * The browser client's page: the site's top bar as the map's (its links at the bar's full width, the brand only where
  * there is room for it), and the client's frame filling the rest; the world and character panels over the frame, as the

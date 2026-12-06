@@ -103,17 +103,19 @@ public final class Accounts {
      * world of it takes ({@code max_players}); and whether its characters may be iron men, by the tutorial's Iron Man
      * ({@code spawn_iron_man_npcs}, IronMan.java:74) or the character design screen ({@code character_creation_mode} 1,
      * PlayerAppearanceUpdater.java:115-117), either of which offers all three modes; and whether its worlds take the
-     * authentic clients, which a conf with {@code want_custom_sprites} refuses (LoginRequest.java:224-226).
+     * authentic clients, which a conf with {@code want_custom_sprites} refuses (LoginRequest.java:224-226); and whether it
+     * has the auction house ({@code spawn_auction_npcs}, docs/auction-house.md).
      */
     public record RealmRules(boolean canContainMod, boolean canEqualGlobal, int combatMask, double combatXpRate,
-            double skillingXpRate, int tickMs, int skills, int maxPlayers, boolean ironMan, boolean authenticClients) {
+            double skillingXpRate, int tickMs, int skills, int maxPlayers, boolean ironMan, boolean authenticClients,
+            boolean auctionHouse) {
         /**
          * Upstream's defaults (ServerConfiguration.java:528-529): neither name flag; every skill in the combat level; 1x;
          * a 640 ms tick (ServerConfiguration.java:408); the authentic eighteen skills; 2,000 players
          * (ServerConfiguration.java:435); no iron men (ServerConfiguration.java:468, 578); no custom sprites, so the
-         * authentic clients.
+         * authentic clients; no auction house (ServerConfiguration.java:577).
          */
-        public static final RealmRules DEFAULT = new RealmRules(false, false, 7, 1, 1, 640, 18, 2000, false, true);
+        public static final RealmRules DEFAULT = new RealmRules(false, false, 7, 1, 1, 640, 18, 2000, false, true, false);
     }
 
     /** The realm's rules, its conf's ({@link RealmRules}); upstream's defaults for a realm the deployment does not name. */

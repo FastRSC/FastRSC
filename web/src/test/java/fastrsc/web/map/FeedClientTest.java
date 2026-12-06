@@ -113,7 +113,7 @@ class FeedClientTest {
         WorldHub hub =
                 new WorldHub(List.of(w), ViewScope.NOTHING, JsonMapper.builder().build());
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         client = new FeedClient(
                 w,
                 hub,
@@ -304,7 +304,7 @@ class FeedClientTest {
             WorldHub hub = new WorldHub(
                     List.of(w), ViewScope.PUBLIC, JsonMapper.builder().build());
             Viewer staff = new Viewer(true);
-            WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+            WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
             client = new FeedClient(
                     w,
                     hub,

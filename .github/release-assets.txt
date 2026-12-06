@@ -5,12 +5,12 @@
 #
 # name                               os       arch   from      contents
 fastrsc-launcher.jar                 any      any    launcher  the launcher's jar: runs on any Java 17 or later; the manifest's launcher, for self-update
-fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher app with its runtime: FastRSC/bin/FastRSC
+fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher app with its runtime: fastrsc-launcher/bin/FastRSC
 fastrsc-launcher-linux-x64.flatpak   linux    x64    launcher  the app above as a Flatpak bundle (io.github.fastrsc.Launcher): flatpak install --user <it>
-fastrsc-launcher-windows-x64.zip     windows  x64    launcher  the launcher app with its runtime: FastRSC/FastRSC.exe
+fastrsc-launcher-windows-x64.zip     windows  x64    launcher  the launcher app with its runtime: fastrsc-launcher/FastRSC.exe
 fastrsc-launcher-windows-x64.exe     windows  x64    launcher  the launcher's installer: the app above, for the user alone, in the Start menu and on the desktop
-fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app with its runtime: FastRSC.app, ad-hoc signed
-fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the launcher app with its runtime: FastRSC.app, ad-hoc signed
+fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app with its runtime: fastrsc-launcher/FastRSC.app, ad-hoc signed
+fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the launcher app with its runtime: fastrsc-launcher/FastRSC.app, ad-hoc signed
 runtime-linux-x64.zip                linux    x64    launcher  the clients' Java runtime (jlinked JDK 27): bin/java
 runtime-windows-x64.zip              windows  x64    launcher  the clients' Java runtime: bin/javaw.exe
 runtime-macos-arm64.zip              macos    arm64  launcher  the clients' Java runtime: bin/java

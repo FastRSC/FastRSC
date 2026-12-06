@@ -66,9 +66,9 @@ class TopicClient {
     private nextId = 1;
     private readonly byKey = new Map<string, Entry>();
     private readonly byId = new Map<number, Entry>();
-    private send: ((msg: string) => void) | null = null;
+    private send: ((op: object) => void) | null = null;
 
-    attach(send: (msg: string) => void): void {
+    attach(send: (op: object) => void): void {
         this.send = send;
         for (const e of this.byKey.values()) {
             if (e.active && e.refs === 0) this.retire(e);
@@ -126,7 +126,7 @@ class TopicClient {
     private retire(e: Entry): void {
         window.clearTimeout(e.timer);
         e.active = false;
-        this.send?.(JSON.stringify({op: "unsub", id: e.id}));
+        this.send?.({op: "unsub", id: e.id});
         e.timer = window.setTimeout(() => {
             e.timer = undefined;
             this.byKey.delete(e.key);
@@ -147,7 +147,7 @@ class TopicClient {
     /** Asks the server to read a polled topic again now. */
     refresh(topic: string, args: TopicArgs = {}): void {
         const e = this.byKey.get(`${topic}?${canonical(args)}`);
-        if (e?.active) this.send?.(JSON.stringify({op: "refresh", id: e.id}));
+        if (e?.active) this.send?.({op: "refresh", id: e.id});
     }
 
     frame(d: TopicFrame): void {
@@ -177,11 +177,11 @@ class TopicClient {
     }
 
     private subscribe(e: Entry): void {
-        this.send?.(JSON.stringify({op: "sub", id: e.id, topic: e.topic, args: e.args}));
+        this.send?.({op: "sub", id: e.id, topic: e.topic, args: e.args});
     }
 }
 
-/** The map socket's topic subscriptions; `useLiveStream` attaches it to each socket it opens. */
+/** The map feed's topic subscriptions; `useLiveStream` attaches it to each feed it opens. */
 export const topics = new TopicClient();
 
 /**

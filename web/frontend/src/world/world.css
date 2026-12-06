@@ -1,19 +1,8 @@
 /*
- * The world map's page: its two views fill the screen, stacked, the one not shown faded out in place; the overlay
+ * The world map: its two views fill the screen (page.css, the `/map` page's own), or the box of the page it is
+ * embedded in, stacked, the one not shown faded out in place; the overlay
  * (viewer/src/ui/overlay.css) lays every control over them. Colours and type come from the overlay's tokens.
  */
-html,
-body,
-#root {
-    height: 100%;
-    margin: 0;
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: var(--ov-surface-solid);
-    color: var(--ov-text);
-    font: var(--ov-fs-body) / 1.45 var(--ov-font);
-}
-
 .world-app {
     position: fixed;
     inset: 0;
@@ -660,10 +649,12 @@ body,
     max-height: 100%;
 }
 
-/* Inside another page (embed=1): the view alone, to the frame's foot at any width, its Recenter in the corner across
+/* Inside another page: the view alone, filling the box it is put in at any width, its Recenter in the corner across
    from the page's Pop out. */
 .world-app.embedded {
-    bottom: 0;
+    position: absolute;
+    inset: 0;
+    outline: none;
 }
 .world-app.embedded > .ov:not(.embed-ctl) {
     display: none;

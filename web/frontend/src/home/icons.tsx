@@ -17,7 +17,8 @@ export type PageIconName =
     | "code"
     | "external"
     | "book"
-    | "shield";
+    | "shield"
+    | "gavel";
 
 const PATHS: Record<PageIconName, ReactElement> = {
     play: <path d="M5 3.5v9l7.5-4.5z" />,
@@ -57,6 +58,7 @@ const PATHS: Record<PageIconName, ReactElement> = {
     external: <path d="M9.5 2.5h4v4M13.5 2.5 8 8M11.5 9.5v4h-9v-9h4" />,
     book: <path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2zM3 11.5a2 2 0 0 1 2-2h7.5" />,
     shield: <path d="M8 2 13 4v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4z" />,
+    gavel: <path d="M6.5 2 11 6.5 9.5 8 5 3.5zM8.2 6.8l5.3 5.3M2.5 13.5h6" />,
     discord: (
         <>
             <path d="M4.5 4.5c2.2-1 4.8-1 7 0l1.5 6c-1.2 1-2.4 1.5-3.5 1.8L8.8 11H7.2l-.7 1.3C5.4 12 4.2 11.5 3 10.5z" />

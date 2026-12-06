@@ -1,4 +1,5 @@
 import {type SetStateAction, useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
+import type {LiveFeed, LiveFeedHandler, LiveTransport} from "./liveTransport";
 import {reloadForBuild} from "./pageReload";
 import type {BotLive} from "./api";
 import type {BotInterest} from "./botInterest";
@@ -32,7 +33,7 @@ export type BotMap = Record<string, BotLive>;
 export interface LiveStreamOptions {
     /** Every event the socket carries, before the stream applies the ones it knows. */
     onEvent?: (event: string, data: unknown) => void;
-    /** The socket closed or was parked: whatever the page holds of the stream's moment is over. */
+    /** The feed closed or was parked: whatever the page holds of the stream's moment is over. */
     onDisconnect?: () => void;
     /** A binary world frame's chat lines: world `world`'s, of tick `tick`. */
     onWorldChat?: (world: number, tick: number, lines: WireChat[]) => void;
@@ -58,8 +59,8 @@ export interface LiveStreamOptions {
      * `world` is the world the socket's last hello named, null before one.
      */
     onFullWorld?: (world: number | null) => void;
-    /** The query of each socket the stream opens, asked as it opens. */
-    socketQuery?: () => URLSearchParams;
+    /** The args of each feed the stream opens, asked as it opens (the transport's `args`). */
+    feedArgs?: () => Record<string, string>;
 }
 
 export interface LiveStream {
@@ -74,17 +75,9 @@ export interface LiveStream {
     clockSkewMs: number;
     /** Asks for `bot`'s and the watched bots' detail fields, and the listed bots' first line. */
     watch: (bot: string | null, interest: BotInterest) => void;
-    /** Sends an op over the socket, or once it opens. */
+    /** Sends an op to the feed ({@link LiveFeed.send}). */
     send: (op: object) => void;
 }
-
-const RETRY_MIN_MS = 1_000;
-const RETRY_MAX_MS = 30_000;
-// A socket open this long counts as a good one: the next drop retries from the shortest wait again. One that drops
-// sooner keeps the wait growing, so a socket dropped soon after every opening cannot churn.
-const STABLE_MS = 30_000;
-
-const PARK_HIDDEN_MS = 60_000;
 
 interface BotDeltaWire {
     f?: BotLive[];
@@ -113,31 +106,28 @@ function withoutFields(b: BotLive, fields: readonly (keyof BotLive)[]): BotLive 
 }
 
 /**
- * The live map's socket (`/api/ws`): every bot the viewer may see, the world the bots see (JSON `world` deltas, or
- * binary world frames), and the topics the page subscribes to. It reconnects when the socket drops, parks a minute after the page is hidden, and reconnects when
- * `reconnectKey` changes.
+ * The live map's feed, through `transport`: every bot the viewer may see, the world the bots see (JSON `world` deltas,
+ * or binary world frames), and the topics the page subscribes to. The transport opens, reopens and parks the feed; the
+ * stream subscribes again when `transport` or `reconnectKey` changes.
  */
-export function useLiveStream(reconnectKey?: unknown, options: LiveStreamOptions = {}): LiveStream {
+export function useLiveStream(
+    transport: LiveTransport,
+    reconnectKey?: unknown,
+    options: LiveStreamOptions = {},
+): LiveStream {
     const [bots, setBots] = useState<BotMap>({});
     const poolMapsRef = useRef(emptyPoolMaps());
     const [world, setWorld] = useState<WorldPools>(EMPTY_WORLD);
     const [clockSkewMs, setClockSkewMs] = useState(0);
     const [connection, setConnection] = useState<Connection>("connecting");
     const [batchAtMs, setBatchAtMs] = useState(() => Date.now());
-    const wsRef = useRef<WebSocket | null>(null);
-    const pendingOpsRef = useRef<string[]>([]);
+    const feedRef = useRef<LiveFeed | null>(null);
     const optionsRef = useRef(options);
     useLayoutEffect(() => {
         optionsRef.current = options;
     });
 
-    const send = useCallback((op: object) => {
-        const msg = JSON.stringify(op);
-        const ws = wsRef.current;
-        if (!ws) return;
-        if (ws.readyState === WebSocket.OPEN) ws.send(msg);
-        else if (ws.readyState === WebSocket.CONNECTING) pendingOpsRef.current.push(msg);
-    }, []);
+    const send = useCallback((op: object) => feedRef.current?.send(op), []);
 
     const landBots = useCallback((update: SetStateAction<BotMap>) => {
         setBots(update);
@@ -173,21 +163,23 @@ export function useLiveStream(reconnectKey?: unknown, options: LiveStreamOptions
         [send],
     );
 
-    const connGenRef = useRef(0);
-    const [connectedFor, setConnectedFor] = useState(reconnectKey);
-    if (connectedFor !== reconnectKey) {
-        setConnectedFor(reconnectKey);
+    const [connectedFor, setConnectedFor] = useState<[LiveTransport, unknown]>([transport, reconnectKey]);
+    if (connectedFor[0] !== transport || connectedFor[1] !== reconnectKey) {
+        setConnectedFor([transport, reconnectKey]);
         setConnection("connecting");
     }
 
-    useLayoutEffect(() => {
-        connGenRef.current++;
-    }, [reconnectKey]);
-
     useEffect(() => {
-        let disposed = false;
-        let retryTimer: number | undefined;
-        let retryMs = RETRY_MIN_MS;
+        let feed: LiveFeed | null = null;
+        let mounted = true;
+        // The feed's frames, from its latest opening on: a frame of an earlier one is dropped.
+        let gen = 0;
+        let wire = new WorldSocket();
+        let frames: Promise<void> = Promise.resolve();
+        // A frame that did not read leaves the pools wrong: the feed's later frames are dropped until it restarts.
+        let failed = false;
+        // Whether the feed opened before the transport handed its handle back.
+        const early = {opened: false};
 
         const handle = (event: string, d: unknown) => {
             optionsRef.current.onEvent?.(event, d);
@@ -306,175 +298,87 @@ export function useLiveStream(reconnectKey?: unknown, options: LiveStreamOptions
             }));
         };
 
+        const frame = (data: ArrayBuffer) => {
+            if (failed || !mounted) return;
+            const of = gen;
+            const own = wire;
+            // Inflating is asynchronous: each frame waits for the one before it, so they land in order.
+            frames = frames
+                .then(() => own.frame(data))
+                .then((frame) => {
+                    if (frame === null || failed || of !== gen) return;
+                    const t = applyWorldFrame(poolMapsRef.current, frame);
+                    if (t.full) optionsRef.current.onFullWorld?.(own.world);
+                    landWorld(t.changed, t.tick);
+                    if (t.chat.length > 0 && own.world !== null) {
+                        optionsRef.current.onWorldChat?.(own.world, t.tick, t.chat);
+                    }
+                    if (t.bubbles.length > 0 && own.world !== null) {
+                        optionsRef.current.onWorldBubbles?.(own.world, t.tick, t.bubbles);
+                    }
+                    if (t.projectiles.length > 0 && own.world !== null) {
+                        optionsRef.current.onWorldProjectiles?.(own.world, t.tick, t.projectiles);
+                    }
+                    if ((t.full || t.ticks.length > 0 || t.memory.length > 0) && own.world !== null) {
+                        optionsRef.current.onWorldTimes?.(own.world, own.tickMs, t.full, t.ticks, t.memory);
+                    }
+                })
+                .catch((e: unknown) => {
+                    if (of !== gen || failed) return;
+                    failed = true;
+                    if (e instanceof UnknownFormat) {
+                        console.error(`world map: ${e.message}; reload the page`);
+                        setConnection("outdated");
+                        disconnected();
+                        feed?.close();
+                        return;
+                    }
+                    // The pools may hold part of a frame that did not read: a new feed seeds them afresh.
+                    feed?.restart();
+                });
+        };
+
         const disconnected = () => {
-            wsRef.current = null;
-            pendingOpsRef.current = [];
+            gen++;
+            early.opened = false;
             topics.detach();
             optionsRef.current.onDisconnect?.();
         };
 
-        let parked = false;
-        let parkTimer: number | undefined;
-        // The service speaks a format this page does not: no socket is opened again until the page is reloaded.
-        let outdated = false;
-
-        const connect = () => {
-            if (disposed || parked || outdated) return;
-            const proto = location.protocol === "https:" ? "wss:" : "ws:";
-            const query = optionsRef.current.socketQuery?.().toString() ?? "";
-            const ws = new WebSocket(`${proto}//${location.host}/api/ws${query ? `?${query}` : ""}`);
-            const gen = connGenRef.current;
-            const wire = new WorldSocket();
-            let openedAt: number | null = null;
-            let frames: Promise<void> = Promise.resolve();
-            // A frame that did not read leaves the pools wrong: the socket's later frames are dropped until it closes.
-            let failed = false;
-            wsRef.current = ws;
-            ws.onopen = () => {
-                if (wsRef.current !== ws) return;
-                openedAt = performance.now();
-                for (const m of pendingOpsRef.current) ws.send(m);
-                pendingOpsRef.current = [];
-                topics.attach((m) => {
-                    ws.send(m);
-                });
-            };
-            ws.binaryType = "arraybuffer";
-            ws.onmessage = (ev: MessageEvent<string | ArrayBuffer>) => {
-                if (failed || wsRef.current !== ws || connGenRef.current !== gen) return;
-                if (ev.data instanceof ArrayBuffer) {
-                    const data = ev.data;
-                    // Inflating is asynchronous: each frame waits for the one before it, so they land in order.
-                    frames = frames
-                        .then(() => wire.frame(data))
-                        .then((frame) => {
-                            if (frame === null || failed || wsRef.current !== ws || connGenRef.current !== gen) return;
-                            const t = applyWorldFrame(poolMapsRef.current, frame);
-                            if (t.full) optionsRef.current.onFullWorld?.(wire.world);
-                            landWorld(t.changed, t.tick);
-                            if (t.chat.length > 0 && wire.world !== null) {
-                                optionsRef.current.onWorldChat?.(wire.world, t.tick, t.chat);
-                            }
-                            if (t.bubbles.length > 0 && wire.world !== null) {
-                                optionsRef.current.onWorldBubbles?.(wire.world, t.tick, t.bubbles);
-                            }
-                            if (t.projectiles.length > 0 && wire.world !== null) {
-                                optionsRef.current.onWorldProjectiles?.(wire.world, t.tick, t.projectiles);
-                            }
-                            if ((t.full || t.ticks.length > 0 || t.memory.length > 0) && wire.world !== null) {
-                                optionsRef.current.onWorldTimes?.(wire.world, wire.tickMs, t.full, t.ticks, t.memory);
-                            }
-                        })
-                        .catch((e: unknown) => {
-                            failed = true;
-                            if (e instanceof UnknownFormat) {
-                                console.error(`world map: ${e.message}; reload the page`);
-                                outdated = true;
-                                setConnection("outdated");
-                            }
-                            // The pools may hold part of a frame that did not read: a new socket seeds them afresh.
-                            ws.close();
-                        });
-                    return;
-                }
-                try {
-                    const {e, d} = JSON.parse(ev.data) as {e: string; d: unknown};
-                    handle(e, d);
-                } catch {
-                    // Ignore malformed payloads — next event brings a fresh one.
-                }
-            };
-            ws.onclose = () => {
-                if (disposed || wsRef.current !== ws) return;
+        const handler: LiveFeedHandler = {
+            opened() {
+                gen++;
+                wire = new WorldSocket();
+                failed = false;
+                setConnection((c) => (c === "idle" ? "connecting" : c));
+                const f = feed;
+                if (f) topics.attach((op) => f.send(op));
+                else early.opened = true;
+            },
+            event(e, d) {
+                if (failed) return;
+                handle(e, d);
+            },
+            binary: frame,
+            closed(why) {
                 disconnected();
-                if (outdated) return;
-                if (openedAt != null && performance.now() - openedAt >= STABLE_MS) retryMs = RETRY_MIN_MS;
-                // A tab out of sight, or a page frozen or put away, waits to be seen again before it reconnects.
-                if (document.hidden || frozen) {
-                    parkNow();
-                    return;
-                }
-                setConnection("error");
-                // Spread, so the pages a restart dropped come back over a span rather than at one instant.
-                retryTimer = window.setTimeout(connect, retryMs * (0.75 + Math.random() * 0.5));
-                retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
-            };
+                setConnection((c) => (c === "outdated" ? c : why === "parked" ? "idle" : "error"));
+            },
         };
-        // Frozen by the browser (a phone asleep, a tab discarded) or put in the back-forward cache.
-        let frozen = false;
-        const parkNow = () => {
-            if (parkTimer !== undefined) window.clearTimeout(parkTimer);
-            parkTimer = undefined;
-            if (outdated) return;
-            parked = true;
-            if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-            retryTimer = undefined;
-            const ws = wsRef.current;
-            if (ws) disconnected();
-            ws?.close();
-            setConnection("idle");
-        };
-        const park = () => {
-            parkTimer = undefined;
-            if (document.hidden) parkNow();
-        };
-        const unpark = () => {
-            if (parkTimer !== undefined) {
-                window.clearTimeout(parkTimer);
-                parkTimer = undefined;
-            }
-            if (!parked || frozen || document.hidden) return;
-            parked = false;
-            retryMs = RETRY_MIN_MS;
-            setConnection("connecting");
-            connect();
-        };
-        const onVisibility = () => {
-            if (document.hidden) {
-                parkTimer ??= window.setTimeout(park, PARK_HIDDEN_MS);
-                return;
-            }
-            unpark();
-        };
-        const onFreeze = () => {
-            frozen = true;
-            parkNow();
-        };
-        const onResume = () => {
-            frozen = false;
-            unpark();
-        };
-        const onPageHide = (e: PageTransitionEvent) => {
-            if (e.persisted) onFreeze();
-        };
-        const onPageShow = (e: PageTransitionEvent) => {
-            if (e.persisted) onResume();
-        };
-        document.addEventListener("visibilitychange", onVisibility);
-        document.addEventListener("freeze", onFreeze);
-        document.addEventListener("resume", onResume);
-        window.addEventListener("pagehide", onPageHide);
-        window.addEventListener("pageshow", onPageShow);
-        if (document.hidden) parkTimer = window.setTimeout(park, PARK_HIDDEN_MS);
-        connect();
+        const opened = transport(() => optionsRef.current.feedArgs?.() ?? {}, handler);
+        feed = opened;
+        feedRef.current = opened;
+        if (early.opened) topics.attach((op) => opened.send(op));
 
         return () => {
-            disposed = true;
-            document.removeEventListener("visibilitychange", onVisibility);
-            document.removeEventListener("freeze", onFreeze);
-            document.removeEventListener("resume", onResume);
-            window.removeEventListener("pagehide", onPageHide);
-            window.removeEventListener("pageshow", onPageShow);
-            if (parkTimer !== undefined) window.clearTimeout(parkTimer);
-            if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-            const ws = wsRef.current;
-            wsRef.current = null;
-            pendingOpsRef.current = [];
+            mounted = false;
+            feed = null;
+            gen++;
+            if (feedRef.current === opened) feedRef.current = null;
             topics.detach();
-            ws?.close();
+            opened.close();
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [reconnectKey]);
+    }, [transport, reconnectKey, landBots]);
 
     return {bots, landBots, connection, world, batchAtMs, clockSkewMs, watch, send};
 }

@@ -120,6 +120,14 @@ public sealed interface StaffOrder {
     record CharacterEdit(String requestId, int attempt, int world, long epoch, long characterId, String username, String issuerName,
             int issuerGroup, boolean own, fastrsc.server.staff.StaffEdit edit) implements StaffOrder {}
 
+    /**
+     * A staff member's delete of a listing of the realm's auction house from the website (docs/staff-pages.md), for world
+     * {@code world} alone, which makes it at its next tick boundary as its in-game "[Staff] Delete Item" makes one
+     * ({@code Market.staffDelete}), as {@code issuerName} of {@code issuerGroup}; refused when the listing's version is no
+     * longer {@code version}. Made once whatever the deliveries: the removal's transaction marks the request made.
+     */
+    record AuctionDelete(String requestId, int world, String issuerName, int issuerGroup, int auction, int version) implements StaffOrder {}
+
     /** A world's side: what applies an order to its own players and staff index. */
     interface Receiver {
         /** Applies {@code o}; nothing when the player or character it names is not this world's. */

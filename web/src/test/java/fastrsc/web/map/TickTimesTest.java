@@ -37,8 +37,8 @@ class TickTimesTest {
         WorldHub hub = new WorldHub(List.of(w), ViewScope.PUBLIC, MAPPER, new PublicIds(), WorldHub.DEFLATE_TICKS);
         Viewer staff = new Viewer(true);
         Viewer anon = new Viewer(false);
-        hub.join(staff.client, "token", WorldHub.FIRST);
-        hub.join(anon.client, null, WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
+        hub.join(Subs.of(anon.client), null, WorldHub.FIRST);
         hub.publish(w, apply(w, hello(430)));
         hub.publish(w, apply(w, "{\"e\":\"tick\",\"d\":{\"tick\":10,\"full\":true}}"));
         staff.next("world");
@@ -60,7 +60,7 @@ class TickTimesTest {
         assertEquals("[[11,2600,0,null,null]]", anon.next("world").get("ticks").toString(), "a frame of nothing else");
 
         Viewer late = new Viewer(false);
-        hub.join(late.client, null, WorldHub.FIRST);
+        hub.join(Subs.of(late.client), null, WorldHub.FIRST);
         assertEquals(430, late.hellos.take().tickMs(), "the hello names the tick");
         JsonNode seed = late.next("world");
         assertTrue(seed.get("full").asBoolean());
@@ -70,7 +70,7 @@ class TickTimesTest {
                 "the seed's history");
         assertEquals(1, seed.get("memory").size());
         Viewer lateStaff = new Viewer(true);
-        hub.join(lateStaff.client, "token2", WorldHub.FIRST);
+        hub.join(Subs.of(lateStaff.client), "token2", WorldHub.FIRST);
         assertEquals(
                 "[[10,2500,40,96,3],[11,2600,0,null,3]]",
                 lateStaff.next("world").get("ticks").toString());

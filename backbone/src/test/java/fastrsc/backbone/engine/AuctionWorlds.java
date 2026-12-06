@@ -38,7 +38,8 @@ final class AuctionWorlds implements AutoCloseable {
     static final int ARROWS = 11;
 
     final String url;
-    final Worlds worlds;
+    Worlds worlds;
+    private final DeploymentConfig config;
     /** What the worlds reach the database through, when {@link #bootProxied}; else null. */
     final fastrsc.backbone.TcpProxy proxy;
     private final RsaKeys keys;
@@ -48,7 +49,9 @@ final class AuctionWorlds implements AutoCloseable {
     /** Every character made, logged in or not. */
     private final List<String> names;
 
-    private AuctionWorlds(String url, Worlds worlds, RsaKeys keys, fastrsc.backbone.TcpProxy proxy, List<String> names) {
+    private AuctionWorlds(String url, DeploymentConfig config, Worlds worlds, RsaKeys keys, fastrsc.backbone.TcpProxy proxy,
+            List<String> names) {
+        this.config = config;
         this.names = names;
         this.url = url;
         this.worlds = worlds;
@@ -84,7 +87,7 @@ final class AuctionWorlds implements AutoCloseable {
         }
         DeploymentConfig config = new DeploymentConfig(Deployed.database(reach), false, Fixtures.EXPIRY, Duration.ofSeconds(2),
                 Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), list, Map.of(), "off");
-        return new AuctionWorlds(url, Worlds.boot(config), RsaKeys.load(root), proxy, List.of(names));
+        return new AuctionWorlds(url, config, Worlds.boot(config), RsaKeys.load(root), proxy, List.of(names));
     }
 
     /** {@code amount} of the item in the next free slot of the stored inventory, before the boot. */
@@ -173,6 +176,34 @@ final class AuctionWorlds implements AutoCloseable {
     void stop(int world) {
         server(world).close();
         on.entrySet().removeIf(e -> e.getValue() == world);
+    }
+
+    /** Every world stopped cleanly, then booted again as new instances; no player is logged in after. */
+    void restart() throws Exception {
+        for (Thread t : alive.values()) {
+            t.interrupt();
+        }
+        alive.clear();
+        for (Client c : clients.values()) {
+            c.close();
+        }
+        clients.clear();
+        on.clear();
+        worlds.close();
+        worlds = Worlds.boot(config);
+    }
+
+    /**
+     * The operator's tools on this deployment, as the website opens them: its config the worlds' (each world's conf and
+     * realm), written under {@code dir}.
+     */
+    fastrsc.backbone.admin.Operator operator(Path dir) throws Exception {
+        java.util.Properties p = Deployed.propertiesOf(url, config.worlds().getFirst().dataRoot(), dir, 1, CONF, Fixtures.KIMCHI);
+        Path file = dir.resolve("tools.properties");
+        try (java.io.Writer out = java.nio.file.Files.newBufferedWriter(file)) {
+            p.store(out, "the deployment");
+        }
+        return fastrsc.backbone.admin.Operator.open(file, java.nio.file.Files.createDirectories(dir.resolve("operator-scratch")));
     }
 
     /** World {@code world}'s log so far. */

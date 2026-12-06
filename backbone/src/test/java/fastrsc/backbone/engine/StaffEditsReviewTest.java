@@ -285,7 +285,7 @@ class StaffEditsReviewTest {
 
             List<StaffEdits.Posted> posted = new CopyOnWriteArrayList<>();
             List<String> log = new CopyOnWriteArrayList<>();
-            try (StaffEditBell _ = new StaffEditBell(d.op().staffEdits(), posted::add, log::add).start()) {
+            try (StaffEditBell _ = new StaffEditBell(d.op().staffEdits(), d.op().staffAuctions(), posted::add, log::add).start()) {
                 waitFor(() -> posted.stream().anyMatch(p -> p.text().contains("made 5")), "the newer edit made and posted: " + log);
                 assertEquals("applied", d.op().staffEdits().outcome(admin, good).status());
                 StaffEdits.Outcome bad = d.op().staffEdits().outcome(admin, poisoned);

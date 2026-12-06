@@ -63,6 +63,12 @@ tasks.jar {
 tasks.test {
     useJUnitPlatform()
     systemProperty("java.awt.headless", "true")
+    // ReadmeLinksTest: the public README's download links against the release's asset list.
+    val readme = rootProject.file("README.md")
+    val assets = rootProject.file(".github/release-assets.txt")
+    inputs.files(readme, assets).withPropertyName("readmeLinks").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("fastrsc.readme", readme.relativeTo(projectDir).path)
+    systemProperty("fastrsc.releaseAssets", assets.relativeTo(projectDir).path)
 }
 
 // The packages and runtimes for every system: tools/launcher/package (docs/launcher.md §7), from this jar.

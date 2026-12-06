@@ -8,12 +8,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import openrsc.livemap.live.WorldWire;
-import openrsc.livemap.stream.StreamClient;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.socket.BinaryMessage;
-import org.springframework.web.socket.TextMessage;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -24,10 +22,9 @@ import tools.jackson.databind.ObjectMapper;
  * audience who hear the same lines, carrying those lines, numbered and each marked as its viewers' scope marks it
  * ({@link ViewScope#distant}), the teleport bubbles it sees ({@link ViewScope#bubble}) and the projectiles between mobs
  * it holds ({@link #shots}), which no seed carries, and the live ticks' times and the memory as its scope gives them ({@link ViewScope#ticks}), of which a seed
- * carries the last {@link FeedWorld#TIMES_KEPT_MS}; and as {@code {"e": event, "d": data}} text frames {@code chat-history}, the
+ * carries the last {@link FeedWorld#TIMES_KEPT_MS}; and as its subscription's text frames ({@link SubOut}) {@code chat-history}, the
  * lines it heard before its seed ({@link HeardLine}), {@code worlds}, the realm's worlds as its audience is listed them
- * ({@link ViewScope#listing}), and first of all {@code build}, the version of the page and bakes the service serves
- * ({@link PageBuild#version}), so a page of another reloads; and {@code details}, what the player it inspects holds
+ * ({@link ViewScope#listing}), and {@code details}, what the player it inspects holds
  * ({@link #inspect}), or its pointer rests on ({@link #peek}), each time the feed sends it. The rows of a class its scope gives ids of its own go under them ({@link PublicIds}),
  * shared by the audience's viewers, and so does a line's speaker.
  *
@@ -38,9 +35,9 @@ public final class WorldHub {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldHub.class);
 
-    /** One viewer's socket and the world it watches. */
+    /** One viewer's subscription to the map ({@link MapTopic}) and the world it watches. */
     public static final class Watcher {
-        final StreamClient client;
+        final SubOut out;
         /**
          * What the viewer is sent: of its audience's frames ({@link #audience}), the chat it hears. An owner's session's
          * is set with its audience at each world it watches, under that world's monitor.
@@ -66,8 +63,8 @@ public final class WorldHub {
 
         long peekedAs = -1;
 
-        Watcher(StreamClient client, ViewScope scope, @Nullable String session, @Nullable Set<String> owns) {
-            this.client = client;
+        Watcher(SubOut out, ViewScope scope, @Nullable String session, @Nullable Set<String> owns) {
+            this.out = out;
             this.scope = scope;
             this.session = session;
             this.owns = owns;
@@ -83,8 +80,8 @@ public final class WorldHub {
             return session;
         }
 
-        public StreamClient client() {
-            return client;
+        public SubOut out() {
+            return out;
         }
     }
 
@@ -108,7 +105,6 @@ public final class WorldHub {
     private final ViewScope anonymous;
     private final PublicIds ids;
     private final boolean deflateTicks;
-    private final @Nullable String pageBuild;
     /** The time spent writing frames and deflating them, for the benches. */
     final java.util.concurrent.atomic.LongAdder encodeNanos = new java.util.concurrent.atomic.LongAdder();
 
@@ -116,12 +112,7 @@ public final class WorldHub {
 
     /** @param anonymous the scope of a viewer who has not logged in */
     public WorldHub(List<FeedWorld> worlds, ViewScope anonymous, ObjectMapper mapper) {
-        this(worlds, anonymous, mapper, null);
-    }
-
-    /** @param pageBuild the version of the page and bakes the service serves, sent each viewer first; null sends none */
-    public WorldHub(List<FeedWorld> worlds, ViewScope anonymous, ObjectMapper mapper, @Nullable String pageBuild) {
-        this(worlds, anonymous, mapper, new PublicIds(), DEFLATE_TICKS, pageBuild);
+        this(worlds, anonymous, mapper, new PublicIds(), DEFLATE_TICKS);
     }
 
     /**
@@ -133,19 +124,8 @@ public final class WorldHub {
 
     /** A hub whose audiences take their own ids from {@code ids}, deflating their tick frames when {@code deflateTicks}. */
     WorldHub(List<FeedWorld> worlds, ViewScope anonymous, ObjectMapper mapper, PublicIds ids, boolean deflateTicks) {
-        this(worlds, anonymous, mapper, ids, deflateTicks, null);
-    }
-
-    private WorldHub(
-            List<FeedWorld> worlds,
-            ViewScope anonymous,
-            ObjectMapper mapper,
-            PublicIds ids,
-            boolean deflateTicks,
-            @Nullable String pageBuild) {
         this.ids = ids;
         this.mapper = mapper;
-        this.pageBuild = pageBuild;
         this.anonymous = anonymous;
         this.deflateTicks = deflateTicks;
         for (FeedWorld w : worlds) {
@@ -170,8 +150,8 @@ public final class WorldHub {
      * staff member's ({@link ViewScope#EVERYTHING}) when {@code session} is given, else an anonymous one. The viewer is
      * sent its world's frames until {@link #leave}. A viewer whose scope is {@link ViewScope#NOTHING} watches no world.
      */
-    public Watcher join(StreamClient client, @Nullable String session, int world) {
-        return join(client, session, session != null ? ViewScope.EVERYTHING : anonymous, world);
+    public Watcher join(SubOut out, @Nullable String session, int world) {
+        return join(out, session, session != null ? ViewScope.EVERYTHING : anonymous, world);
     }
 
     /**
@@ -179,8 +159,8 @@ public final class WorldHub {
      * {@link StaffScope} or the anonymous one. A staff scope's audience at a world is made, from the world as it stands,
      * when its first viewer comes, and goes with its last.
      */
-    public Watcher join(StreamClient client, @Nullable String session, ViewScope scope, int world) {
-        Watcher w = new Watcher(client, scope, session, null);
+    public Watcher join(SubOut out, @Nullable String session, ViewScope scope, int world) {
+        Watcher w = new Watcher(out, scope, session, null);
         if (w.audience != ViewScope.EVERYTHING && w.audience != anonymous && !(w.audience instanceof StaffScope)) {
             throw new IllegalArgumentException("no audience of " + scope);
         }
@@ -193,19 +173,16 @@ public final class WorldHub {
      * players go under the public's ids, and of the chat the lines that reach those characters
      * ({@link ViewScope#owner}).
      */
-    public Watcher joinOwner(StreamClient client, String session, Set<String> owns, int world) {
-        return joined(new Watcher(client, anonymous, session, Set.copyOf(owns)), world);
+    public Watcher joinOwner(SubOut out, String session, Set<String> owns, int world) {
+        return joined(new Watcher(out, anonymous, session, Set.copyOf(owns)), world);
     }
 
     private Watcher joined(Watcher w, int world) {
-        StreamClient client = w.client;
+        SubOut out = w.out;
         watchers.add(w);
-        if (pageBuild != null) {
-            client.offer(envelope("build", pageBuild));
-        }
-        client.offer(envelope("snapshot", List.of()));
-        client.offer(envelope("serverTime", System.currentTimeMillis()));
-        client.offer(envelope("worlds", worldList(w.scope)));
+        out.event("snapshot", List.of());
+        out.event("serverTime", System.currentTimeMillis());
+        out.event("worlds", worldList(w.scope));
         if (w.scope != ViewScope.NOTHING) {
             int first = worlds.keySet().iterator().next();
             watch(w, worlds.containsKey(world) ? world : first);
@@ -243,8 +220,8 @@ public final class WorldHub {
             try {
                 a = audienceOf(world, w);
             } catch (RuntimeException e) {
-                LOG.error("world {}: a session's audience could not be made; closing its viewer", number, e);
-                Thread.ofVirtual().name("map-hub-restart").start(w.client::close);
+                LOG.error("world {}: a session's audience could not be made; ending its viewer's map", number, e);
+                w.out.end(503, "the map is being made again");
                 return true;
             }
             synchronized (w) {
@@ -268,9 +245,9 @@ public final class WorldHub {
                     restart(world, a, e);
                     return true;
                 }
-                w.client.offer(new BinaryMessage(
+                w.out.binary(new BinaryMessage(
                         WorldWire.hello(number, world.realm(), world.name(), world.interval(), world.tickMs())));
-                w.client.offer(seed);
+                w.out.binary(seed);
                 long last = published.getOrDefault(world, 0L);
                 List<HeardLine> heard = new ArrayList<>();
                 for (ChatLine line : world.chat()) {
@@ -288,7 +265,7 @@ public final class WorldHub {
                                 w.scope.distant(line)));
                     }
                 }
-                w.client.offer(envelope("chat-history", Map.of("world", number, "lines", heard)));
+                w.out.event("chat-history", Map.of("world", number, "lines", heard));
             }
         }
         return true;
@@ -386,14 +363,14 @@ public final class WorldHub {
             rewatch(world);
             if (key >= 0 && w.session != null && (!allowed || !world.takesWatch())) {
                 // None will come: a session's page drops what it holds open for them. The anonymous are told nothing.
-                w.client.offer(noDetails(world, key));
+                w.out.event("details", noDetails(world, key));
                 return;
             }
             WorldWire.PlayerDetails d = allowed ? world.details(feedKey) : null;
             if (d != null) {
                 synchronized (w) {
                     if (w.inspected == feedKey) {
-                        w.client.offer(details(world, key, d));
+                        w.out.event("details", details(world, key, d));
                     }
                 }
             }
@@ -404,12 +381,12 @@ public final class WorldHub {
      * A {@code details} text frame saying none will come of the player at {@code key}: {@code {"world", "key", "none":
      * true}}.
      */
-    private TextMessage noDetails(FeedWorld world, long key) {
+    private static Map<String, Object> noDetails(FeedWorld world, long key) {
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("world", world.number());
         o.put("key", key);
         o.put("none", true);
-        return envelope("details", o);
+        return o;
     }
 
     /**
@@ -444,7 +421,7 @@ public final class WorldHub {
             if (d != null) {
                 synchronized (w) {
                     if (w.peeked == feedKey) {
-                        w.client.offer(details(world, key, d));
+                        w.out.event("details", details(world, key, d));
                     }
                 }
             }
@@ -452,18 +429,16 @@ public final class WorldHub {
     }
 
     /**
-     * A player of a world watched for a page of the website's own (the staff character page), beside the viewers': its
-     * details asked of the feed while it is open, and {@code changed} run after each frame of its world is applied.
+     * A player of a world watched for a topic of the website's own (the staff character page's), beside the viewers':
+     * its details asked of the feed while it is open.
      */
     public final class Probe implements AutoCloseable {
         private final FeedWorld world;
         private final long key;
-        private final Runnable changed;
 
-        private Probe(FeedWorld world, long key, Runnable changed) {
+        private Probe(FeedWorld world, long key) {
             this.world = world;
             this.key = key;
-            this.changed = changed;
         }
 
         public FeedWorld world() {
@@ -489,12 +464,9 @@ public final class WorldHub {
     /** The probes open, by world. */
     private final Map<FeedWorld, List<Probe>> probes = new ConcurrentHashMap<>();
 
-    /**
-     * Watches the player at feed key {@code key} of {@code world} until the probe is closed: the feed is asked for its
-     * details, and {@code changed} is run, on the feed's thread, after each frame of the world is applied.
-     */
-    public Probe probe(FeedWorld world, long key, Runnable changed) {
-        Probe p = new Probe(world, key, changed);
+    /** Watches the player at feed key {@code key} of {@code world} until the probe is closed: the feed is asked for its details. */
+    public Probe probe(FeedWorld world, long key) {
+        Probe p = new Probe(world, key);
         synchronized (world) {
             probes.computeIfAbsent(world, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(p);
             if (audiences.containsKey(world)) {
@@ -544,7 +516,7 @@ public final class WorldHub {
      * {@code d} as a {@code details} text frame: {@code {"world", "key", "inv", "bank"}}, each stack {@code [id,
      * amount, bits]}, or {@code {"world", "key", "gone": true}} for a player gone; {@code key} the viewer's.
      */
-    private TextMessage details(FeedWorld world, long key, WorldWire.PlayerDetails d) {
+    private static Map<String, Object> details(FeedWorld world, long key, WorldWire.PlayerDetails d) {
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("world", world.number());
         o.put("key", key);
@@ -554,7 +526,7 @@ public final class WorldHub {
             o.put("inv", stacks(d.inventory()));
             o.put("bank", stacks(d.bank()));
         }
-        return envelope("details", o);
+        return o;
     }
 
     private static List<long[]> stacks(List<WorldWire.Held> held) {
@@ -581,13 +553,13 @@ public final class WorldHub {
                             continue;
                         }
                         if (d.gone()) {
-                            w.client.offer(details(world, w.inspected == d.key() ? w.inspectedAs : w.peekedAs, d));
+                            w.out.event("details", details(world, w.inspected == d.key() ? w.inspectedAs : w.peekedAs, d));
                             continue;
                         }
                         List<@Nullable Object> row = world.row("players", d.key());
                         long key = a.pool().key("players", d.key());
                         if (row != null && key >= 0 && w.scope.details(row)) {
-                            w.client.offer(details(world, key, d));
+                            w.out.event("details", details(world, key, d));
                         }
                     }
                 }
@@ -684,14 +656,26 @@ public final class WorldHub {
         try {
             published(world, change);
         } finally {
-            for (Probe p : probes.getOrDefault(world, List.of())) {
+            for (java.util.function.Consumer<FeedWorld> l : listeners) {
                 try {
-                    p.changed.run();
+                    l.accept(world);
                 } catch (RuntimeException e) {
-                    LOG.warn("world {}: a probe's listener failed", world.number(), e);
+                    LOG.warn("world {}: a listener failed", world.number(), e);
                 }
             }
         }
+    }
+
+    private final List<java.util.function.Consumer<FeedWorld>> listeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Runs {@code changed} with each world after a frame of it was applied and sent, on that world's feed thread, until
+     * the returned stop is run.
+     */
+    public Runnable listen(java.util.function.Consumer<FeedWorld> changed) {
+        listeners.add(changed);
+        return () -> listeners.remove(changed);
     }
 
     private void published(FeedWorld world, FeedWorld.Change change) {
@@ -709,7 +693,8 @@ public final class WorldHub {
                 bubbles.computeIfAbsent(List.of(b.x(), b.z(), b.kind()), k -> new ArrayList<>())
                         .add(b);
             }
-            for (Audience a : audiences.get(world).values()) {
+            // A copy: a failed frame's restart ends its viewers' maps, whose leaving may drop their audience.
+            for (Audience a : List.copyOf(audiences.get(world).values())) {
                 List<WorldWire.Bubble> seen = new ArrayList<>();
                 for (List<WorldWire.Bubble> records : bubbles.values()) {
                     WorldWire.Bubble sent = a.pool().scope().bubble(records);
@@ -776,7 +761,7 @@ public final class WorldHub {
                     Watcher w = send.getKey();
                     synchronized (w) {
                         if (w.world == world.number()) {
-                            w.client.offer(send.getValue());
+                            w.out.binary(send.getValue());
                         }
                     }
                 }
@@ -866,8 +851,8 @@ public final class WorldHub {
 
     /**
      * After a frame of audience {@code a} failed partway: its pool may have taken a change its viewers were never
-     * sent, so the ranks of its next frame would name other rows than they hold. Its viewers' sockets are closed, which
-     * a page answers by opening another and being seeded afresh, and the pool takes the world anew.
+     * sent, so the ranks of its next frame would name other rows than they hold. Its viewers' maps are ended ({@code
+     * 503}), which a page answers by subscribing again and being seeded afresh, and the pool takes the world anew.
      */
     private void restart(FeedWorld world, Audience a, RuntimeException e) {
         LOG.error(
@@ -877,7 +862,7 @@ public final class WorldHub {
                 e);
         for (Watcher w : List.copyOf(a.watchers())) {
             a.watchers().remove(w);
-            Thread.ofVirtual().name("map-hub-restart").start(w.client::close);
+            w.out.end(503, "the map is being made again");
         }
         try {
             a.pool().rebuild(world);
@@ -897,13 +882,15 @@ public final class WorldHub {
 
     /** Sends every viewer the realm's worlds as its audience sees them: a staff scope's as it lists them, else the public's. */
     public void broadcastWorlds() {
-        Map<ViewScope, TextMessage> lists = new HashMap<>();
-        TextMessage other = envelope("worlds", worldList(anonymous));
+        Map<ViewScope, String> lists = new HashMap<>();
+        String other = mapper.writeValueAsString(worldList(anonymous));
         for (Watcher w : watchers) {
             ViewScope a = w.audience;
-            w.client.offer(a == ViewScope.EVERYTHING || a instanceof StaffScope
-                    ? lists.computeIfAbsent(a, s -> envelope("worlds", worldList(s)))
-                    : other);
+            w.out.eventJson(
+                    "worlds",
+                    a == ViewScope.EVERYTHING || a instanceof StaffScope
+                            ? lists.computeIfAbsent(a, s -> mapper.writeValueAsString(worldList(s)))
+                            : other);
         }
     }
 
@@ -917,9 +904,5 @@ public final class WorldHub {
             }
         }
         return out;
-    }
-
-    private TextMessage envelope(String event, Object data) {
-        return new TextMessage(mapper.writeValueAsString(Map.of("e", event, "d", data)));
     }
 }

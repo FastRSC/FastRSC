@@ -195,7 +195,9 @@ public final class WebMain implements AutoCloseable {
         configurations.add(UserAdminEndpoints.class);
         configurations.add(IpSanctionEndpoints.class);
         configurations.add(StaffEndpoints.class);
+        configurations.add(CharacterTopic.Wiring.class);
         configurations.add(StaffEditEndpoints.class);
+        configurations.add(AuctionEndpoints.class);
         configurations.add(LauncherEndpoints.class);
         configurations.add(SiteBoot.class);
         configurations.add(SiteIcons.class);

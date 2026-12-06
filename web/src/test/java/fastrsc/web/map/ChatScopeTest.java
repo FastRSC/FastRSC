@@ -124,7 +124,7 @@ class ChatScopeTest {
 
     private static Viewer join(Feed f, String session, ViewScope scope) throws InterruptedException {
         Viewer v = new Viewer(session != null);
-        f.hub.join(v.client, session, scope, WorldHub.FIRST);
+        f.hub.join(Subs.of(v.client), session, scope, WorldHub.FIRST);
         v.next("world");
         assertEquals(0, v.next("chat-history").get("lines").size());
         return v;
@@ -142,7 +142,7 @@ class ChatScopeTest {
             }
         }
         Viewer late = new Viewer(false);
-        f.hub.join(late.client, null, WorldHub.FIRST);
+        f.hub.join(Subs.of(late.client), null, WorldHub.FIRST);
         late.next("world");
         assertEquals(0, late.next("chat-history").get("lines").size());
     }
@@ -156,12 +156,12 @@ class ChatScopeTest {
         JsonNode chat = owner.next("chat");
         assertEquals(ALPHAS, texts(chat.get("lines")));
         Viewer late = new Viewer(true);
-        f.hub.join(late.client, "late", ViewScope.owner(ViewScope.PUBLIC, Set.of("ALPHA")), WorldHub.FIRST);
+        f.hub.join(Subs.of(late.client), "late", ViewScope.owner(ViewScope.PUBLIC, Set.of("ALPHA")), WorldHub.FIRST);
         late.next("world");
         assertEquals(ALPHAS, texts(late.next("chat-history").get("lines")), "the same as its history");
 
         Viewer erin = new Viewer(true);
-        f.hub.join(erin.client, "erin", ViewScope.owner(ViewScope.PUBLIC, Set.of("Erin X")), WorldHub.FIRST);
+        f.hub.join(Subs.of(erin.client), "erin", ViewScope.owner(ViewScope.PUBLIC, Set.of("Erin X")), WorldHub.FIRST);
         erin.next("world");
         assertEquals(
                 List.of("near", "blocked", "everyone", "me"),
@@ -174,7 +174,7 @@ class ChatScopeTest {
     void anOwnersSessionHearsWhatItsCharactersWereSent() throws Exception {
         Feed f = new Feed();
         Viewer owner = new Viewer(true);
-        f.hub.joinOwner(owner.client, "owner", Set.of("alpha"), WorldHub.FIRST);
+        f.hub.joinOwner(Subs.of(owner.client), "owner", Set.of("alpha"), WorldHub.FIRST);
         owner.next("world");
         assertEquals(0, owner.next("chat-history").get("lines").size());
         f.frame("," + SENT);
@@ -205,7 +205,7 @@ class ChatScopeTest {
                 texts(staff.next("chat").get("lines")),
                 "only Alpha's own lines are in its chat");
         Viewer carol = new Viewer(true);
-        f.hub.join(carol.client, "carol", ViewScope.owner(ViewScope.PUBLIC, Set.of("carol")), WorldHub.FIRST);
+        f.hub.join(Subs.of(carol.client), "carol", ViewScope.owner(ViewScope.PUBLIC, Set.of("carol")), WorldHub.FIRST);
         carol.next("world");
         assertEquals(
                 List.of("to me", "everyone", "other clan"),
@@ -227,7 +227,7 @@ class ChatScopeTest {
                 texts(away.next("chat").get("lines")),
                 "a staff member with no character in the world: every line distant");
         Viewer late = new Viewer(true);
-        f.hub.join(late.client, "late", ViewScope.staff(ViewScope.EVERYTHING, Set.of("alpha")), WorldHub.FIRST);
+        f.hub.join(Subs.of(late.client), "late", ViewScope.staff(ViewScope.EVERYTHING, Set.of("alpha")), WorldHub.FIRST);
         late.next("world");
         assertEquals(MARKED_FOR_ALPHA, texts(late.next("chat-history").get("lines")));
     }
@@ -256,11 +256,11 @@ class ChatScopeTest {
             assertEquals(MARKED_FOR_ALPHA, texts(v.next("chat").get("lines")));
         }
         Viewer late = new Viewer(true);
-        f.hub.join(late.client, "late", staffOf(StaffRules.PLAYER_MOD, "alpha"), WorldHub.FIRST);
+        f.hub.join(Subs.of(late.client), "late", staffOf(StaffRules.PLAYER_MOD, "alpha"), WorldHub.FIRST);
         late.next("world");
         assertEquals(ownPms, texts(late.next("chat-history").get("lines")), "the same as its history");
         Viewer away = new Viewer(true);
-        f.hub.join(away.client, "away", staffOf(StaffRules.MOD), WorldHub.FIRST);
+        f.hub.join(Subs.of(away.client), "away", staffOf(StaffRules.MOD), WorldHub.FIRST);
         away.next("world");
         assertEquals(
                 EVERY_LINE.stream()

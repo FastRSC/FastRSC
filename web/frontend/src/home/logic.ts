@@ -1,4 +1,4 @@
-import type {Account, Character, Floors, World} from "./api";
+import type {Account, AuctionListing, Character, Floors, World} from "./api";
 
 /** The home page's rules, apart from its components: sorting, filtering, health, availability and placing. */
 
@@ -498,3 +498,53 @@ export const anchorOf = (heading: string): string =>
  */
 export const linkAttrs = (href: string): {target?: "_blank"; rel?: string} =>
     href.startsWith("/") ? {} : {target: "_blank", rel: "noopener noreferrer"};
+
+export type AuctionSort = "item" | "amount" | "each" | "price" | "seller";
+
+/** The game's sorts (AuctionHouse.java's comparator): by name, price, price each; and by amount and seller. */
+export const AUCTION_COLUMNS: SortColumn<AuctionSort>[] = [
+    {key: "item", label: "Item"},
+    {key: "amount", label: "Amount", right: true, desc: true},
+    {key: "each", label: "Each", right: true},
+    {key: "price", label: "Price", right: true},
+    {key: "seller", label: "Seller"},
+];
+
+/** The game's first sort, "Price Down": the cheapest listing first. */
+export const AUCTIONS_FIRST: Sort<AuctionSort> = {by: "price", desc: false};
+
+/** A listing's price for each, as the game's auction house shows it: the price over the amount, rounded down. */
+export const each = (l: Pick<AuctionListing, "price" | "amount">): number =>
+    l.price > 0 && l.amount > 0 ? Math.floor(l.price / l.amount) : 0;
+
+/** The listings whose item's name holds `typed`, in `sort`'s order, the order listed breaking ties. */
+export function shownListings(
+    listings: readonly AuctionListing[],
+    name: (item: number) => string,
+    typed: string,
+    sort: Sort<AuctionSort>,
+): AuctionListing[] {
+    const q = typed.trim().toLowerCase();
+    const rows = listings.map((l, i) => ({l, i})).filter(({l}) => q === "" || name(l.item).toLowerCase().includes(q));
+    const key = (l: AuctionListing): number | string => {
+        switch (sort.by) {
+            case "item":
+                return name(l.item).toLowerCase();
+            case "amount":
+                return l.amount;
+            case "each":
+                return each(l);
+            case "price":
+                return l.price;
+            case "seller":
+                return l.seller.toLowerCase();
+        }
+    };
+    rows.sort((a, b) => {
+        const x = key(a.l);
+        const y = key(b.l);
+        const c = x < y ? -1 : x > y ? 1 : 0;
+        return (sort.desc ? -c : c) || a.i - b.i;
+    });
+    return rows.map((r) => r.l);
+}

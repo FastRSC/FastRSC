@@ -12,29 +12,52 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The build of the world map's page the website serves ({@link #PAGE}, web/frontend's {@code world} page): the file name
- * of its entry script, {@code index-<hash>.js}, which the bundler names by its content. With the realms' roots, which
- * name their bakes, it is the version of everything a page loads as it opens ({@link #version}); a page of another
- * version is told this one's on connecting, and reloads.
+ * The build of each page the website serves (web/frontend's {@code home} and {@code world} pages): the file name of its
+ * entry script, {@code index-<hash>.js}, which the bundler names by its content. With the realms' roots, which name
+ * their bakes, it is the version of everything a page loads as it opens ({@link #version}); a page of another version
+ * is told this one's as its socket opens ({@link PageSocket}), and reloads.
  */
 final class PageBuild {
 
     private PageBuild() {}
 
     /** The world map's page on the classpath, as {@code :web} puts it in the jar. */
-    static final String PAGE = "/fastrsc/web/pages/world/index.html";
+    static final String PAGE = page("world");
+
+    /** The pages a socket is told the versions of, by the name a page knows itself by. */
+    static final List<String> PAGES = List.of("home", "world");
+
+    private static String page(String name) {
+        return "/fastrsc/web/pages/" + name + "/index.html";
+    }
 
     /** The page's first module script under {@code assets/}, as the bundler writes it. */
     private static final Pattern ENTRY =
             Pattern.compile("<script\\b[^>]*\\bsrc=\"(?:[^\"]*/)?assets/([^\"/]+\\.js)\"", Pattern.CASE_INSENSITIVE);
 
-    /** The served page's build; null when the classpath has no page, or one with no bundled entry (a dev build). */
+    /** The served world map page's build; null when the classpath has no page, or one with no bundled entry (a dev build). */
     static @Nullable String served() {
-        try (InputStream in = PageBuild.class.getResourceAsStream(PAGE)) {
+        return served(PAGE);
+    }
+
+    private static @Nullable String served(String page) {
+        try (InputStream in = PageBuild.class.getResourceAsStream(page)) {
             return in == null ? null : of(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /** Each of {@link #PAGES}' {@link #version}, by name, with the realms' {@code roots}; a page with none left out. */
+    static java.util.Map<String, String> versions(Collection<String> roots) {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (String name : PAGES) {
+            String v = version(served(page(name)), roots);
+            if (v != null) {
+                out.put(name, v);
+            }
+        }
+        return out;
     }
 
     /**

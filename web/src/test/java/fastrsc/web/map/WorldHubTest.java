@@ -1,7 +1,6 @@
 package fastrsc.web.map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import openrsc.livemap.live.WorldWire;
 import openrsc.livemap.stream.Viewer;
@@ -99,19 +97,18 @@ class WorldHubTest {
         WorldHub hub = new WorldHub(List.of(w), scope, MAPPER);
         List<String> lines = GoldenFramesTest.golden();
         Viewer early = new Viewer(false);
-        hub.join(early.client, null, WorldHub.FIRST);
+        hub.join(Subs.of(early.client), null, WorldHub.FIRST);
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         for (String line : lines.subList(0, 3)) {
             hub.publish(w, w.apply(MAPPER.readTree(line), 1_000));
         }
         scope.armed.set(true);
         hub.publish(w, w.apply(MAPPER.readTree(lines.get(3)), 1_000));
-        assertTrue(early.closed.await(5, TimeUnit.SECONDS), "the failed frame's audience is closed");
-        assertEquals(1, staff.closed.getCount(), "another audience is not");
+        assertEquals(503, early.next("err").path("code").asInt(), "the failed frame's audience's maps are ended, to be made again");
 
         Viewer late = new Viewer(false);
-        hub.join(late.client, null, WorldHub.FIRST);
+        hub.join(Subs.of(late.client), null, WorldHub.FIRST);
         for (String line : lines.subList(4, lines.size())) {
             hub.publish(w, w.apply(MAPPER.readTree(line), 1_000));
         }
@@ -128,20 +125,12 @@ class WorldHubTest {
     }
 
     @Test
-    void aViewerIsToldThePagesBuildFirst() throws Exception {
-        WorldHub hub = new WorldHub(List.of(new FeedWorld(1)), ViewScope.PUBLIC, MAPPER, "world-Ab1.js");
+    void aViewersFramesAreTaggedWithItsSubscription() throws Exception {
         Viewer v = new Viewer(false);
-        hub.join(v.client, null, WorldHub.FIRST);
+        new WorldHub(List.of(new FeedWorld(1)), ViewScope.PUBLIC, MAPPER).join(Subs.of(v.client), null, WorldHub.FIRST);
         JsonNode first = MAPPER.readTree(Objects.requireNonNull(v.poll()));
-        assertEquals("build", first.get("e").asString());
-        assertEquals("world-Ab1.js", first.get("d").asString());
-
-        Viewer none = new Viewer(false);
-        new WorldHub(List.of(new FeedWorld(1)), ViewScope.PUBLIC, MAPPER).join(none.client, null, WorldHub.FIRST);
-        assertEquals(
-                "snapshot",
-                MAPPER.readTree(Objects.requireNonNull(none.poll())).get("e").asString(),
-                "a service with no page build sends none");
+        assertEquals("snapshot", first.get("e").asString(), "the page's build is the socket's to tell, not the map's");
+        assertEquals(1, first.get("s").asInt());
     }
 
     /** The rows a viewer holds after its next {@code frames} world frames, applied as the page applies them. */

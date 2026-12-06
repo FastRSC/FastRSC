@@ -272,8 +272,8 @@ class GoldenFramesTest {
         WorldHub hub = new WorldHub(List.of(w, new FeedWorld(2)), ViewScope.NOTHING, MAPPER);
         Viewer staff = new Viewer(true);
         Viewer anon = new Viewer(false);
-        hub.join(staff.client, "token", WorldHub.FIRST);
-        WorldHub.Watcher anonWatcher = hub.join(anon.client, null, WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
+        WorldHub.Watcher anonWatcher = hub.join(Subs.of(anon.client), null, WorldHub.FIRST);
         assertEquals(0, staff.next("snapshot").size());
         assertEquals(2, staff.next("worlds").size());
         assertEquals(0, anon.next("worlds").size(), "an anonymous viewer is not told the worlds");
@@ -306,7 +306,7 @@ class GoldenFramesTest {
         assertNull(anon.poll(), "nothing of any world reaches an anonymous viewer, not even an empty seed");
 
         Viewer late = new Viewer(true);
-        hub.join(late.client, "token2", WorldHub.FIRST);
+        hub.join(Subs.of(late.client), "token2", WorldHub.FIRST);
         JsonNode seed = late.next("world");
         assertEquals(
                 5, seed.get("players").get("u").size(), "a viewer joining later is seeded with the world as it stands");
@@ -361,7 +361,7 @@ class GoldenFramesTest {
         FeedWorld two = new FeedWorld(2);
         WorldHub hub = new WorldHub(List.of(one, two), ViewScope.NOTHING, MAPPER);
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher watcher = hub.join(staff.client, "token", WorldHub.FIRST);
+        WorldHub.Watcher watcher = hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         List<String> lines = golden();
         hub.publish(one, apply(one, lines.get(0)));
         hub.publish(one, apply(one, lines.get(1)));
@@ -392,13 +392,13 @@ class GoldenFramesTest {
         }
         FeedWorld.Change chat = apply(w, lines.get(chatAt));
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         assertEquals(0, staff.next("chat-history").get("lines").size(), "the lines are not sent yet");
         hub.publish(w, chat);
         assertEquals(4, staff.next("chat").get("lines").size());
         assertNull(staff.poll());
         Viewer later = new Viewer(true);
-        hub.join(later.client, "token2", WorldHub.FIRST);
+        hub.join(Subs.of(later.client), "token2", WorldHub.FIRST);
         assertEquals(4, later.next("chat-history").get("lines").size());
     }
 
@@ -458,9 +458,9 @@ class GoldenFramesTest {
         FeedWorld fromBinary = new FeedWorld(1);
         WorldHub hub = new WorldHub(List.of(fromBinary), ViewScope.PUBLIC, MAPPER);
         Viewer staff = new Viewer(true);
-        WorldHub.Watcher s = hub.join(staff.client, "staff", WorldHub.FIRST);
+        WorldHub.Watcher s = hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
         // Records are kept only of players watched: the first viewer inspects key 0, another key 1.
-        WorldHub.Watcher other = hub.join(new Viewer(true).client, "other", WorldHub.FIRST);
+        WorldHub.Watcher other = hub.join(Subs.of(new Viewer(true).client), "other", WorldHub.FIRST);
         fromJson.watch(java.util.Set.of(0L, 1L));
         fromBinary.watch(java.util.Set.of(0L, 1L));
         AnonymousViewer anon = new AnonymousViewer(hub, List.of("Alpha", "Bravo", "Dora", "\"inv\""));

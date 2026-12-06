@@ -72,8 +72,17 @@ public interface AuctionStore {
     /** The player's claims marked claimed at {@code claimTime} (wall ms, PlayerCollectItemsTask.java:49). */
     record Collect(long key, int player, List<Integer> claims, long claimTime) implements Op {}
 
-    /** The listing sold out with a claim of what is left for its seller: a moderator's removal, or its expiry. */
-    record Remove(long key, int auction, String explanation, long nowSec) implements Op {}
+    /**
+     * The listing sold out with a claim of what is left for its seller: a moderator's removal, or its expiry. A website's
+     * staff request names the listing's {@code version} as its page read it (-1 for any) and its {@code staffRequest}, which
+     * the removal's transaction marks made, and refuses when it is no longer open (null for none).
+     */
+    record Remove(long key, int auction, String explanation, long nowSec, int version, String staffRequest) implements Op {
+
+        public Remove(long key, int auction, String explanation, long nowSec) {
+            this(key, auction, explanation, nowSec, -1, null);
+        }
+    }
 
     /** Claims for the player of what it was owed and has no room for, an item id and an amount each. */
     record Return(long key, int player, List<Integer> itemIds, List<Integer> amounts, long nowSec, String explanation) implements Op {}
@@ -142,4 +151,10 @@ public interface AuctionStore {
      */
     @CheckResult
     CompletableFuture<Boolean> auctionLanded(long characterId, long key);
+
+    /** The website's staff request {@code request} answered refused with {@code line}, while it is still open. */
+    @CheckResult
+    default CompletableFuture<Void> staffRefused(String request, String line) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("this store takes no staff requests"));
+    }
 }

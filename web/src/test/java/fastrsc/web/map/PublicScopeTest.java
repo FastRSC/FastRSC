@@ -352,7 +352,7 @@ class PublicScopeTest {
         FeedWorld w = new FeedWorld(1);
         WorldHub hub = new WorldHub(List.of(w), ViewScope.PUBLIC, MAPPER);
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         staff.next("world");
         AnonymousViewer anon = new AnonymousViewer(hub, List.of());
         anon.nextWorld();
@@ -668,7 +668,7 @@ class PublicScopeTest {
         FeedWorld w = new FeedWorld(1);
         WorldHub hub = new WorldHub(List.of(w), ViewScope.PUBLIC, MAPPER);
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         staff.next("world");
         publish(hub, w, hello(1));
         publish(

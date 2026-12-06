@@ -455,7 +455,6 @@ export const fetchCharacterLog = (realm: string, name: string, kinds: string, cu
     );
 
 /** The live stream's address: server-sent `live`, `unseen`, `gone` and `offline` events. */
-export const characterLiveUrl = (realm: string, name: string) => `${characterPath(realm, name)}/live`;
 
 /** Where an item edit takes from or puts to. */
 export type Box = "inventory" | "bank" | "equipment";

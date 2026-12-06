@@ -64,7 +64,7 @@ class PublicBubblesTest {
         AnonymousViewer anon = new AnonymousViewer(f.hub, List.of("P1", "P2", "P3"));
         anon.nextWorld();
         Viewer staff = new Viewer(true);
-        f.hub.join(staff.client, "token", WorldHub.FIRST);
+        f.hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         staff.next("world");
         f.tick("\"full\":true,\"players\":{\"u\":[" + player(1, 200, 650, "walker", 0) + ","
                 + player(2, 205, 650, "hider", 2) + "," + player(3, 220, 300, "wilder", 1) + "]}");
@@ -120,7 +120,7 @@ class PublicBubblesTest {
         assertTrue(seed.get("full").asBoolean());
         assertFalse(seed.has("bubbles"), "a seed carries no bubble: " + seed);
         Viewer lateStaff = new Viewer(true);
-        f.hub.join(lateStaff.client, "token2", WorldHub.FIRST);
+        f.hub.join(Subs.of(lateStaff.client), "token2", WorldHub.FIRST);
         assertFalse(lateStaff.next("world").has("bubbles"), "nor staff's");
         assertEquals(
                 List.of(List.of(200L, 650L, 0L, 0L, 200L, 650L)),

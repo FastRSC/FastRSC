@@ -115,6 +115,16 @@ public final class Operator implements AutoCloseable {
         return staffEdits;
     }
 
+    private StaffAuctions staffAuctions;
+
+    /** The realms' auction houses on the website, and the staff's deletes of their listings (docs/staff-pages.md). */
+    public synchronized StaffAuctions staffAuctions() {
+        if (staffAuctions == null) {
+            staffAuctions = new StaffAuctions(accounts);
+        }
+        return staffAuctions;
+    }
+
     /** The rules a stored character of {@code realm} is edited by: the first world of it in the config, as it boots. */
     private fastrsc.server.staff.StoredEdits storedEdits(String realm) {
         for (DeploymentConfig.World w : config.worlds()) {
@@ -175,7 +185,7 @@ public final class Operator implements AutoCloseable {
                             sc.retro().dividedGoodEvil() ? -1 : sc.game().combatLevelNonMeleeMask(), sc.game().combatExpRate(),
                             sc.game().skillingExpRate(), sc.game().gameTick(), SkillTable.of(sc).count(), sc.game().maxPlayers(),
                             sc.custom().spawnIronManNpcs() || sc.game().characterCreationMode() == 1,
-                            !sc.custom().wantCustomSprites());
+                            !sc.custom().wantCustomSprites(), sc.custom().spawnAuctionNpcs());
                     break;
                 }
             }

@@ -30,7 +30,12 @@ class StaffAuthTest {
     private long now = 1_000_000;
     private final FakeSessions api = new FakeSessions(() -> now).staff("Kestrel", 3, "Moderator");
     private final List<String> ended = new ArrayList<>();
+    private final List<String> rescoped = new ArrayList<>();
     private final StaffAuth auth = new StaffAuth(api, () -> now, ended::add);
+
+    {
+        auth.onRescope(rescoped::add);
+    }
 
     private StaffAuth.Session login(StaffAuth a) {
         return Objects.requireNonNull(a.adopt(api.start("Kestrel", "Mozilla/5.0")));
@@ -100,33 +105,34 @@ class StaffAuthTest {
     }
 
     @Test
-    void aSessionAnsweredForInAnotherScopeStaysAndHasItsSocketsReopened() {
+    void aSessionAnsweredForInAnotherScopeStaysAndHasItsSocketsRescoped() {
         StaffAuth.Session s = login(auth);
         auth.opened(s);
         api.demote("Kestrel");
         auth.revalidate();
-        assertEquals(List.of(s.token()), ended, "its sockets are closed, to open again in the new scope");
+        assertEquals(List.of(s.token()), rescoped, "its sockets go on in the new scope");
+        assertEquals(List.of(), ended, "the session did not end");
         StaffAuth.Session after = auth.session(s.token());
         assertSame(s, after, "the session stays");
         assertFalse(after.login().staff(), "a player's now");
         auth.revalidate();
-        assertEquals(1, ended.size(), "the same scope again closes nothing");
+        assertEquals(1, rescoped.size(), "the same scope again rescopes nothing");
     }
 
     @Test
-    void aStaffMemberMovedToAnotherStaffGroupHasItsSocketsReopenedInItsScope() {
+    void aStaffMemberMovedToAnotherStaffGroupHasItsSocketsRescoped() {
         StaffAuth.Session s = login(auth);
         auth.opened(s);
         api.regroup("Kestrel", fastrsc.server.staff.StaffRules.PLAYER_MOD, "Player Moderator");
         auth.revalidate();
-        assertEquals(List.of(s.token()), ended, "an Admin's view no more: its private lines and inventories");
+        assertEquals(List.of(s.token()), rescoped, "an Admin's view no more: its private lines and inventories");
         StaffAuth.Session after = auth.session(s.token());
         assertSame(s, after, "the session stays");
         assertTrue(after.login().staff(), "still staff's");
         assertFalse(after.login().reads().pms());
         assertFalse(after.login().reads().details());
         auth.revalidate();
-        assertEquals(1, ended.size(), "the same scope again closes nothing");
+        assertEquals(1, rescoped.size(), "the same scope again rescopes nothing");
     }
 
     @Test

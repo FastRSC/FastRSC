@@ -95,10 +95,10 @@ class WorldMapCostBench {
                 long tick = world.tick();
                 if (tick == from - 1 && staff == null) {
                     staff = new Capture(true);
-                    hub.join(staff.client, "staff", WorldHub.FIRST);
+                    hub.join(Subs.of(staff.client), "staff", WorldHub.FIRST);
                     for (int i = 0; i < anonymous; i++) {
                         Capture c = new Capture(i < 2);
-                        hub.join(c.client, null, WorldHub.FIRST);
+                        hub.join(Subs.of(c.client), null, WorldHub.FIRST);
                         anon.add(c);
                     }
                 }

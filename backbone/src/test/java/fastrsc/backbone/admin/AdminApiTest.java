@@ -325,8 +325,8 @@ class AdminApiTest {
         assertEquals("Moderator", in.groupName());
         assertTrue(in.staff());
         assertEquals(
-                List.of("account", "audit_own", "ban", "character", "edit_fatigue", "edit_location", "history", "kick", "logs_chat", "logs_play",
-                        "manage_filter", "mute", "reports", "search", "sessions", "worlds"),
+                List.of("account", "auction", "audit_own", "ban", "character", "edit_fatigue", "edit_location", "history", "kick",
+                        "logs_chat", "logs_play", "manage_filter", "mute", "reports", "search", "sessions", "worlds"),
                 in.capabilities().stream().map(c -> c.name().toLowerCase(java.util.Locale.ROOT)).sorted().toList(),
                 "a Moderator's, by the rules: no private messages, no addresses");
         assertEquals(List.of("Kestrel"), in.characters(), "the account's own character, in every realm");

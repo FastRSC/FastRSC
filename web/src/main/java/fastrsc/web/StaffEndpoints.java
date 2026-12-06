@@ -4,10 +4,8 @@ import fastrsc.backbone.admin.Accounts;
 import fastrsc.backbone.admin.LoginHistoryReads;
 import fastrsc.backbone.admin.StaffActor;
 import fastrsc.backbone.admin.StaffReads;
-import fastrsc.web.map.CharacterLive;
 import fastrsc.web.map.MapSettings;
 import fastrsc.web.map.StaffAuth;
-import fastrsc.web.map.WorldHub;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,7 +19,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * The staff pages' reads (docs/staff-pages.md, {@code staff-api.yaml}) under {@code /api/staff} behind {@link
@@ -39,14 +36,12 @@ class StaffEndpoints {
     private final StaffAuth auth;
     private final MapSettings map;
     private final Accounts.MapPolicy policy;
-    private final WorldHub hub;
 
-    StaffEndpoints(Backend backend, StaffAuth auth, MapSettings map, Accounts.MapPolicy policy, WorldHub hub) {
+    StaffEndpoints(Backend backend, StaffAuth auth, MapSettings map, Accounts.MapPolicy policy) {
         this.backend = backend;
         this.auth = auth;
         this.map = map;
         this.policy = policy;
-        this.hub = hub;
     }
 
     /** A player by an account's name ({@code account}) or the user's handle ({@code user}). */
@@ -308,68 +303,6 @@ class StaffEndpoints {
 
     /** A log line's detail keys that hold a character's id: the line names its characters already. */
     private static final Set<String> LOG_IDS = Set.of("playerID");
-
-    /**
-     * The character as the world it is online on shows it, live, as server-sent events: {@code live}, what its world's
-     * feed shows of it ({@link CharacterLive#now}) each time that changes, {@code unseen} while the feed does not show
-     * it, and {@code offline} alone when it is online nowhere; the stream ends when it has gone from its world's feed, or
-     * after {@link #LIVE_FOR}, and the page asks again.
-     */
-    @GetMapping("/api/staff/characters/{realm}/{name}/live")
-    SseEmitter characterLive(@PathVariable String realm, @PathVariable String name, HttpServletRequest request) {
-        StaffActor a = actor(request);
-        StaffReads.Online online = backend.call(op -> op.accounts().staffReads().characterOnline(a, name, realm));
-        SseEmitter out = new SseEmitter(LIVE_FOR.toMillis() + 5_000);
-        if (online == null) {
-            try {
-                out.send(SseEmitter.event().name("offline").data("{}"));
-            } catch (java.io.IOException e) {
-                // the page left
-            }
-            out.complete();
-            return out;
-        }
-        CharacterLive live = new CharacterLive(hub, online.world(), name, a.group());
-        java.util.concurrent.atomic.AtomicBoolean open = new java.util.concurrent.atomic.AtomicBoolean(true);
-        out.onCompletion(() -> open.set(false));
-        out.onTimeout(() -> open.set(false));
-        out.onError(e -> open.set(false));
-        Thread.ofVirtual().name("staff-live-" + online.world()).start(() -> {
-            long until = System.nanoTime() + LIVE_FOR.toNanos();
-            Object last = new Object();
-            int unseen = 0;
-            try (live) {
-                while (open.get() && System.nanoTime() < until) {
-                    Map<String, Object> now = live.now();
-                    unseen = now == null ? unseen + 1 : 0;
-                    if (!java.util.Objects.equals(now, last)) {
-                        out.send(now == null ? SseEmitter.event().name("unseen").data("{}")
-                                : SseEmitter.event().name("live").data(now, org.springframework.http.MediaType.APPLICATION_JSON));
-                        last = now;
-                    }
-                    if (unseen > LIVE_UNSEEN) {
-                        // Gone from its world's feed (logged out, hopped, or not shown to this reader): the page stops asking.
-                        out.send(SseEmitter.event().name("gone").data("{}"));
-                        break;
-                    }
-                    live.await();
-                }
-                out.complete();
-            } catch (java.io.IOException | IllegalStateException e) {
-                out.completeWithError(e);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                out.complete();
-            }
-        });
-        return out;
-    }
-
-    /** How long one live stream lasts; the page opens another, with a staff row of its own. */
-    static final java.time.Duration LIVE_FOR = java.time.Duration.ofMinutes(30);
-
-    /** How many looks in a row may find the character not in its world's feed before the stream ends: some ten seconds. */
-    private static final int LIVE_UNSEEN = 10;
 
     private static Map<String, Object> actions(StaffReads.Page<StaffReads.StaffRow> p) {
         Map<String, Object> o = new LinkedHashMap<>();

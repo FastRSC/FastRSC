@@ -56,7 +56,7 @@ class PublicRandomWalkTest {
         List<String> secrets = List.of(RandomFeed.SECRET);
 
         Viewer staff = new Viewer(true);
-        hub.join(staff.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(staff.client), "token", WorldHub.FIRST);
         for (int n : List.of(1, 2)) {
             hub.publish(
                     worlds.get(n),

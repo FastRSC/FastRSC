@@ -1655,6 +1655,13 @@ public final class GameServer implements AutoCloseable {
             case fastrsc.server.social.StaffOrder.IpSanctionsReloaded r -> filter.reloadedElsewhere(r);
             case fastrsc.server.social.StaffOrder.FilterWordsChanged f -> world.wordFilter.changedElsewhere(f);
             case fastrsc.server.social.StaffOrder.CharacterEdit e -> characterEdit(e);
+            case fastrsc.server.social.StaffOrder.AuctionDelete d -> {
+                if (market != null) {
+                    market.staffDelete(d.requestId(), d.issuerGroup(), d.issuerName(), d.auction(), d.version());
+                } else {
+                    var _ = store.staffRefused(d.requestId(), "This world has no auction house");
+                }
+            }
         }
     }
 

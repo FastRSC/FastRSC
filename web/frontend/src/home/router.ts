@@ -16,6 +16,7 @@ export type Route =
     | {page: "login"}
     | {page: "hiscores"; realm: string | null}
     | {page: "player"; realm: string; name: string}
+    | {page: "auctions"; realm: string | null}
     | {page: "news"}
     | {page: "welcome"}
     | {page: "link"}
@@ -60,7 +61,7 @@ export function parse(path: string): Route {
     if (named) return {page: "characters", realm: decodeURIComponent(named[1]), name: decodeURIComponent(named[2])};
     const player = /^\/hiscores\/([^/]+)\/([^/]+)\/?$/.exec(path);
     if (player) return {page: "player", realm: decodeURIComponent(player[1]), name: decodeURIComponent(player[2])};
-    const m = /^\/(worlds|play|characters|account|login|hiscores|news|welcome)(?:\/([^/]+))?\/?$/.exec(path);
+    const m = /^\/(worlds|play|characters|account|login|hiscores|auctions|news|welcome)(?:\/([^/]+))?\/?$/.exec(path);
     if (!m) return {page: "home"};
     const [, page, arg] = m;
     if (page === "worlds") return arg ? {page: "worlds", realm: decodeURIComponent(arg)} : {page: "lastWorlds"};
@@ -69,6 +70,7 @@ export function parse(path: string): Route {
     if (page === "account" && !arg) return {page: "account"};
     if (page === "login" && !arg) return {page: "login"};
     if (page === "hiscores") return {page: "hiscores", realm: arg ? decodeURIComponent(arg) : null};
+    if (page === "auctions") return {page: "auctions", realm: arg ? decodeURIComponent(arg) : null};
     if (page === "news" && !arg) return {page: "news"};
     if (page === "welcome" && !arg) return {page: "welcome"};
     return {page: "home"};

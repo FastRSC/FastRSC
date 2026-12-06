@@ -144,19 +144,19 @@ class HitsBarScopeTest {
 
     private Seen anonymous() throws InterruptedException {
         Seen s = new Seen(new Viewer(false));
-        hub.join(s.viewer.client, null, WorldHub.FIRST);
+        hub.join(Subs.of(s.viewer.client), null, WorldHub.FIRST);
         return s.read();
     }
 
     private Seen owner() throws InterruptedException {
         Seen s = new Seen(new Viewer(true));
-        hub.joinOwner(s.viewer.client, "own", Set.of("owner"), WorldHub.FIRST);
+        hub.joinOwner(Subs.of(s.viewer.client), "own", Set.of("owner"), WorldHub.FIRST);
         return s.read();
     }
 
     private Seen staff() throws InterruptedException {
         Seen s = new Seen(new Viewer(true));
-        hub.join(s.viewer.client, "token", WorldHub.FIRST);
+        hub.join(Subs.of(s.viewer.client), "token", WorldHub.FIRST);
         return s.read();
     }
 
