@@ -140,6 +140,109 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The launcher's container image (tools/launcher/docker/Dockerfile): the jar above, on a runtime jlinked from the
+  # packages' JDK, for linux/amd64 and linux/arm64, pushed as ghcr.io/<owner>/fastrsc-launcher:<version> with this job's
+  # GITHUB_TOKEN and attested there. The same build goes to Docker Hub as $DOCKERHUB_IMAGE:<version> too when the
+  # repository has the variable DOCKERHUB_IMAGE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN; without them that
+  # push is skipped, with a notice. `latest` moves only once the release is published (image-latest.yml).
+  image:
+    name: Launcher container image
+    needs: [tag, java]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/launcher
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-java
+          path: ${{ runner.temp }}/dist
+      - name: Build context and names
+        id: names
+        shell: bash
+        run: |
+          [ -f "$RUNNER_TEMP/dist/fastrsc-launcher.jar" ] || { echo "the java job built no launcher jar" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/context"
+          cp "$RUNNER_TEMP/dist/fastrsc-launcher.jar" "$RUNNER_TEMP/context/"
+          ghcr=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher
+          tags=$ghcr:$VERSION
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ] && [ -n "$DOCKERHUB_IMAGE" ]; then
+            tags+=$'\n'docker.io/$DOCKERHUB_IMAGE:$VERSION
+            echo "dockerhub=docker.io/$DOCKERHUB_IMAGE" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Docker Hub skipped::the repository has not all of the variable DOCKERHUB_IMAGE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN: the image goes to $ghcr alone"
+          fi
+          {
+            echo "ghcr=$ghcr"
+            echo "modules=$(sed -n 's/^MODULES=//p' tools/launcher/package)"
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - if: steps.names.outputs.dockerhub != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+      # One build, both registries' tags: the same digest in each.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ runner.temp }}/context
+          file: tools/launcher/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.names.outputs.tags }}
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            REVISION=${{ github.sha }}
+            SOURCE=${{ github.server_url }}/${{ github.repository }}
+            MODULES=${{ steps.names.outputs.modules }}
+          # The images' labels say these too; GitHub's package page reads a multi-platform image's from its index.
+          annotations: |
+            index:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            index:org.opencontainers.image.description=The FastRSC launcher without a window: fastrsc-cli tunnel
+            index:org.opencontainers.image.licenses=AGPL-3.0-only
+            index:org.opencontainers.image.version=${{ env.VERSION }}
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.names.outputs.ghcr }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - if: steps.names.outputs.dockerhub != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.names.outputs.dockerhub }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: The image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          GHCR: ${{ steps.names.outputs.ghcr }}
+          DOCKERHUB: ${{ steps.names.outputs.dockerhub }}
+        run: |
+          echo "$GHCR:$VERSION@$DIGEST"
+          [ -z "$DOCKERHUB" ] || echo "$DOCKERHUB:$VERSION@$DIGEST"
+
   native:
     name: Native builds (${{ matrix.target }})
     needs: tag
@@ -321,6 +424,7 @@ jobs:
           - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
           - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
           - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
+          - **Docker:** \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}\`
 
           EOF
           gh release create "$TAG" dist/* --repo "$REPO" --draft --verify-tag --title "$TAG" \

@@ -53,6 +53,8 @@ final class Headless {
     private final PrintStream out = System.out;
     private final PrintStream err = System.err;
     private volatile MachineStore.Machine machine;
+    /** The address the realms' ports listen on. */
+    private java.net.InetAddress bind = java.net.InetAddress.getLoopbackAddress();
 
     /** The newer launcher just installed, run in this one's place: its exit status; empty when it did not start. */
     private final Supplier<OptionalInt> successor;
@@ -78,6 +80,12 @@ final class Headless {
         this.trusted = trusted;
         this.token = token;
         this.label = label;
+    }
+
+    /** The realms' ports on {@code address} in place of 127.0.0.1 ({@code --bind}). */
+    Headless bind(java.net.InetAddress address) {
+        bind = address;
+        return this;
     }
 
     /** {@code wait} in place of the sleep between sign-ins that failed: a test's. */
@@ -291,7 +299,7 @@ final class Headless {
     Tunnel open(MachineStore store) throws IOException {
         machine = store.load(api.site.toString());
         Tunnel tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token,
-                new Characters(places.folders()), out::println, linkOptions);
+                new Characters(places.folders()), out::println, linkOptions).listenOn(bind);
         while (true) {
             if (machine == null) {
                 try {

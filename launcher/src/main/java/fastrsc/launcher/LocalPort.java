@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A realm's port on this machine alone (docs/launcher-tunnel.md §4, §7): the game of every family and the HTTP API,
+ * A realm's port on this machine alone, on 127.0.0.1 unless told otherwise (docs/launcher-tunnel.md §4, §7): the game of every family and the HTTP API,
  * told apart by the first bytes. An HTTP request opens with a method of capitals and a space, which no game client's
  * first frame does before its login: a one-byte length of 65 to 90, then two bytes and an opcode of no pre-login packet.
  * The port is the server's own transport ({@code :net}), its opener reading those bytes and answering HTTP before a
@@ -40,10 +40,11 @@ final class LocalPort implements AutoCloseable {
         this.http = http;
     }
 
-    /** {@code realm}'s port bound on 127.0.0.1 and taking connections. */
-    static LocalPort open(int port, String realm, GameSession.Backend game, HttpApi.Backend http) throws IOException {
+    /** {@code realm}'s port bound on {@code address} and taking connections. */
+    static LocalPort open(InetAddress address, int port, String realm, GameSession.Backend game, HttpApi.Backend http)
+            throws IOException {
         LocalPort p = new LocalPort(realm, game, http);
-        p.transport.bindTo(InetAddress.getLoopbackAddress());
+        p.transport.bindTo(address);
         try {
             p.transport.start(port, p::event, p::open);
         } catch (IOException e) {

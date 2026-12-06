@@ -105,6 +105,24 @@ Switch worlds with `fastrsc-cli world` or by updating the file.
 `fastrsc-cli tunnel` stays in the foreground until Ctrl+C or SIGTERM. Run the same command under your service manager
 to keep it running; signed out, its sign-in code is in the service's log.
 
+### Docker
+
+The image `ghcr.io/fastrsc/fastrsc-launcher` (linux/amd64, linux/arm64) runs `fastrsc-cli tunnel`:
+
+```sh
+docker run -it --name fastrsc --restart unless-stopped -v fastrsc:/data \
+  -p 127.0.0.1:43594:43594 -p 127.0.0.1:43595:43595 \
+  ghcr.io/fastrsc/fastrsc-launcher
+```
+
+- `-it` shows the sign-in code on the first start; Ctrl+P Ctrl+Q leaves it running. Started with `-d` instead,
+  `docker logs fastrsc` shows the code and, once signed in, the connection details.
+- Publish each port on `127.0.0.1` only, with the same number on both sides.
+- The volume `/data` keeps the sign-in, the machine token and the settings. Run the other commands in the container:
+  `docker exec fastrsc fastrsc-cli token`.
+- The launcher in the image never updates itself. To update: `docker pull ghcr.io/fastrsc/fastrsc-launcher`, then
+  remove the container and run the same command. Tags: `latest` and each release's version (`0.2.6`).
+
 ## Building from source
 
 To build the launcher:

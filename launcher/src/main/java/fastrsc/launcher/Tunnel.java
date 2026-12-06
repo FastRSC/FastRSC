@@ -50,6 +50,8 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     private final Map<String, LinkPool> links = new ConcurrentHashMap<>();
     private final Map<String, byte[]> configs = new ConcurrentHashMap<>();
     private final List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** The address the ports listen on. */
+    private volatile java.net.InetAddress address = java.net.InetAddress.getLoopbackAddress();
 
     /** @param session the website session's token, null while signed out */
     Tunnel(SiteApi api, Supplier<String> session, MachineToken token, Characters characters, Consumer<String> log) {
@@ -75,6 +77,12 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
         this.token = token;
         this.characters = characters;
         this.log = log;
+    }
+
+    /** The ports {@link #listen} binds from now on on {@code address} in place of 127.0.0.1. */
+    Tunnel listenOn(java.net.InetAddress address) {
+        this.address = address;
+        return this;
     }
 
     /** {@code r} runs after each poll that read the website. */
@@ -143,7 +151,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
                 ports.remove(e.getKey());
             }
             try {
-                ports.put(e.getKey(), LocalPort.open(e.getValue(), e.getKey(), this, this));
+                ports.put(e.getKey(), LocalPort.open(address, e.getValue(), e.getKey(), this, this));
             } catch (IOException x) {
                 failed.put(e.getKey(), x.getMessage());
                 log.accept(e.getKey() + "'s port: " + x.getMessage());

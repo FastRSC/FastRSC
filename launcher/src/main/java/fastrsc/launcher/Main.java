@@ -1,5 +1,6 @@
 package fastrsc.launcher;
 
+import java.net.InetAddress;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,7 +16,7 @@ import java.util.function.Supplier;
  *
  * <pre>
  * java -jar fastrsc-launcher.jar [&lt;command&gt;] [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
- *     [--home &lt;dir&gt;] [--client-java &lt;java&gt;]
+ *     [--home &lt;dir&gt;] [--client-java &lt;java&gt;] [--bind &lt;address&gt;]
  * </pre>
  *
  * A first word of {@link Headless#COMMANDS} runs it with no window ({@link Headless}), loading no class of AWT or Swing:
@@ -24,7 +25,11 @@ import java.util.function.Supplier;
  * {@code --site} the website (the live one by default); {@code --release} the folder the release's manifest is read from
  * (the latest GitHub release's by default); {@code --trust-key} one more release key, taken only for a release on
  * loopback; {@code --home} one folder for the token, the settings and the clients in place of the system's; {@code
- * --client-java} the Java the clients run on in place of the release's runtime or the launcher's own.
+ * --client-java} the Java the clients run on in place of the release's runtime or the launcher's own; {@code --bind} the
+ * address {@code tunnel}'s ports listen on, {@value #BIND_ENV} when not given, else 127.0.0.1 (the container image sets
+ * 0.0.0.0, docs/launcher.md §6.7; the window's are on 127.0.0.1 always). {@value #NO_UPDATE_ENV} set, as in the
+ * container image, the headless commands never update the launcher nor run one it installed: {@code tunnel} only says a
+ * newer one is out.
  */
 public final class Main {
 
@@ -53,10 +58,16 @@ public final class Main {
     }
 
     /** The options that take a value; after a command, every other word is the command's own. */
-    static final List<String> VALUED = List.of("--site", "--release", "--trust-key", "--home", "--client-java");
+    static final List<String> VALUED = List.of("--site", "--release", "--trust-key", "--home", "--client-java", "--bind");
+
+    /** The address the realms' ports listen on when {@code --bind} is not given. */
+    static final String BIND_ENV = "FASTRSC_BIND";
+    /** Set to anything, the headless commands never update the launcher. */
+    static final String NO_UPDATE_ENV = "FASTRSC_NO_UPDATE";
 
     /** The command line's options. */
-    record Options(URI site, URI release, List<byte[]> trusted, Path home, Path clientJava) {}
+    record Options(URI site, URI release, List<byte[]> trusted, Path home, Path clientJava, InetAddress bind,
+            boolean update) {}
 
     private Main() {}
 
@@ -111,7 +122,7 @@ public final class Main {
         all.addAll(words);
         all.addAll(List.of(options));
         String[] given = all.toArray(new String[0]);
-        List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), given);
+        List<String> newer = o.update() ? Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), given) : null;
         Process next = newer == null ? null : Updater.start(newer, VERSION, Map.of());
         if (next != null) {
             return Updater.follow(next);
@@ -122,8 +133,12 @@ public final class Main {
             return p == null ? OptionalInt.empty() : OptionalInt.of(Updater.follow(p));
         };
         String label = MachineLabel.of(true);
+        if (!o.update() && command.equals("tunnel") && !words.contains("--no-update")) {
+            words = new ArrayList<>(words);
+            words.add("--no-update");
+        }
         return new Headless(new SiteApi(o.site(), o.release(), label), places, o.trusted(), token, label, VERSION, successor)
-                .run(command, words);
+                .bind(o.bind()).run(command, words);
     }
 
     /** A command line: its headless command or null, the command's own words, and the options. */
@@ -149,17 +164,23 @@ public final class Main {
     }
 
     static Options options(String[] args) {
+        return options(args, System.getenv());
+    }
+
+    static Options options(String[] args, Map<String, String> env) {
         URI site = URI.create(SITE);
         URI release = URI.create(RELEASE);
         List<byte[]> trusted = new ArrayList<>(ReleaseKeys.TRUSTED);
         byte[] extra = null;
         Path home = null;
         Path clientJava = null;
+        String bind = env.getOrDefault(BIND_ENV, "");
         for (int i = 0; i < args.length; i++) {
             String a = args[i];
             if (i + 1 >= args.length) {
                 throw new IllegalArgumentException(
-                        "usage: [<command>] [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]");
+                        "usage: [<command>] [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]"
+                                + " [--bind <address>]");
             }
             String v = args[++i];
             switch (a) {
@@ -168,6 +189,7 @@ public final class Main {
                 case "--trust-key" -> extra = Base64.getDecoder().decode(v);
                 case "--home" -> home = Path.of(v);
                 case "--client-java" -> clientJava = Path.of(v);
+                case "--bind" -> bind = v;
                 default -> throw new IllegalArgumentException("unknown option " + a);
             }
         }
@@ -190,7 +212,14 @@ public final class Main {
             }
             trusted.add(extra);
         }
-        return new Options(site, release, List.copyOf(trusted), home, clientJava);
+        InetAddress address;
+        try {
+            address = bind.isBlank() ? InetAddress.getLoopbackAddress() : InetAddress.ofLiteral(bind.strip());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("--bind is an IP address (127.0.0.1, 0.0.0.0, ::): " + bind);
+        }
+        return new Options(site, release, List.copyOf(trusted), home, clientJava, address,
+                env.getOrDefault(NO_UPDATE_ENV, "").isEmpty());
     }
 
     static boolean loopback(URI site) {

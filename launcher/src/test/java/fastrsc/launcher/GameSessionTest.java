@@ -45,7 +45,7 @@ class GameSessionTest {
     @BeforeEach
     void open() throws IOException {
         launcher = new FakeLauncher(dir);
-        port = LocalPort.open(0, FakeLauncher.REALM, launcher, launcher);
+        port = LocalPort.open(java.net.InetAddress.getLoopbackAddress(), 0, FakeLauncher.REALM, launcher, launcher);
     }
 
     @AfterEach

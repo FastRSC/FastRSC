@@ -1,0 +1,81 @@
+# The launcher's container image tagged `latest` once its release is published and is the repository's latest release:
+# release.yml pushes and attests ghcr.io/<owner>/fastrsc-launcher:<version> (and Docker Hub's when set up) while the
+# release is a draft, and tools/release checks it before signing; a draft it refuses never becomes `latest`. The tag is
+# the version's manifest itself, its digest unchanged, so the attestation of the version is the attestation of `latest`.
+# tools/release watches this run and checks the digests. Every action is pinned by its commit.
+name: Image latest
+run-name: Image latest ${{ github.event.release.tag_name || inputs.tag }}
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A published release's tag (v<major>.<minor>.<patch>) whose image becomes latest"
+        required: true
+
+permissions: {}
+
+jobs:
+  latest:
+    name: Tag the image latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+    steps:
+      - name: The repository's latest release
+        id: names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release's tag: $TAG" >&2; exit 1; }
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+          if [ "$latest" != "$TAG" ]; then
+            echo "::notice title=Not latest::$TAG is not the latest release ($latest is): latest stays"
+            exit 0
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "ghcr=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher" >> "$GITHUB_OUTPUT"
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ] && [ -n "$DOCKERHUB_IMAGE" ]; then
+            echo "dockerhub=docker.io/$DOCKERHUB_IMAGE" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Docker Hub skipped::the repository has not all of the variable DOCKERHUB_IMAGE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN"
+          fi
+      - if: steps.names.outputs.version != ''
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.names.outputs.version != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - if: steps.names.outputs.dockerhub != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+      # The version's index as it is, under the tag latest: the same digest. Docker Hub's from its own copy, which
+      # release.yml pushed with the same digest.
+      - name: latest
+        if: steps.names.outputs.version != ''
+        env:
+          VERSION: ${{ steps.names.outputs.version }}
+          GHCR: ${{ steps.names.outputs.ghcr }}
+          DOCKERHUB: ${{ steps.names.outputs.dockerhub }}
+        run: |
+          for image in "$GHCR" $DOCKERHUB; do
+            digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{json .Manifest.Digest}}' | tr -d '"')
+            docker buildx imagetools create --tag "$image:latest" "$image@$digest"
+            now=$(docker buildx imagetools inspect "$image:latest" --format '{{json .Manifest.Digest}}' | tr -d '"')
+            [ "$now" = "$digest" ] || { echo "$image:latest is $now, not $digest" >&2; exit 1; }
+            echo "$image:latest = $image:$VERSION@$digest"
+          done

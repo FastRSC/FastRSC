@@ -23,7 +23,8 @@
 #                    smoke-tested there (tools/launcher/windows-installer, installer-smoke.ps1: install, reinstall over a
 #                    running FastRSC, uninstall, the upgrade from the latest release, fastrsc-cli after each install),
 #                    as each release's is, and the Windows and macOS zips' fastrsc-cli run (cli-smoke) on windows-latest
-#                    and macos-latest. Its tests' lines are in the run's public log; it exits 1 when the run failed, and
+#                    and macos-latest, and the container image built for amd64 and arm64 and run (image-smoke). Its
+#                    tests' lines are in the run's public log; it exits 1 when the run failed, and
 #                    Windows Installer's logs come back into DIR/installer-logs.
 #       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also

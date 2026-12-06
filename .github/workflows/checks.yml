@@ -32,8 +32,9 @@
 # release.yml does with each release's. Its version is the latest release's next patch, so the smoke test upgrades from
 # that release. The Windows and Apple Silicon zips (the tree's tools/launcher/package) go with the jar: each one's
 # fastrsc-cli is run there (tools/launcher/cli-smoke), the Windows one beside the installer, the macOS one on
-# macos-latest. The run fails when the installer or a test does; Windows Installer's logs go, encrypted to
-# AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
+# macos-latest. The launcher's container image is built from the jar for linux/amd64 and linux/arm64, pushed nowhere,
+# and each one run (tools/launcher/docker/image-smoke). The run fails when the installer or a test does; Windows
+# Installer's logs go, encrypted to AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
 name: Checks
 run-name: >-
   Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.conclusion == 'tests' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
@@ -395,6 +396,24 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+      # The container image release.yml pushes, built here from the same jar for both its platforms (arm64 under
+      # Ubuntu's QEMU) and pushed nowhere, each run as a user runs it (the tree's tools/launcher/docker/image-smoke).
+      - name: The launcher's container image
+        working-directory: ${{ env.TREE }}
+        env:
+          VERSION: ${{ steps.jar.outputs.version }}
+        run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y -q qemu-user-static > /dev/null
+          modules=$(sed -n 's/^MODULES=//p' tools/launcher/package)
+          mkdir -p "$RUNNER_TEMP/image"
+          cp launcher/build/libs/fastrsc-launcher.jar "$RUNNER_TEMP/image/"
+          for arch in amd64 arm64; do
+            docker buildx build -q --platform "linux/$arch" --load -t "fastrsc-launcher:smoke-$arch" \
+              --build-arg VERSION="$VERSION" --build-arg MODULES="$modules" \
+              -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
+            tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" launcher/build/libs/fastrsc-launcher.jar
+          done
 
   installer:
     name: Installer (Windows)
