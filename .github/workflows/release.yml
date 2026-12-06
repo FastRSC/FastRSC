@@ -2,6 +2,7 @@
 # the run makes first, at its own commit. Nothing here signs and no secret is used: the owner downloads the draft, checks each file's attestation, signs the release
 # manifest away from GitHub, uploads the signature and publishes the draft. Every action is pinned by its commit.
 name: Release
+run-name: Release ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
 on:
   push:
