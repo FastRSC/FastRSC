@@ -1,5 +1,6 @@
 package fastrsc.web.map;
 
+import fastrsc.web.map.card3d.CardCamera;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -23,19 +24,17 @@ import org.jspecify.annotations.Nullable;
  */
 final class RealmShot {
 
-    /** The scale the box is measured at: a tile 2^zoom px. */
-    static final double ZOOM = 2.2;
-    /** The view the box covers at {@link #ZOOM}, px. */
-    static final int VIEW_WIDTH_PX = 1200;
-    static final int VIEW_HEIGHT_PX = 540;
-    /** Tiles past the view on every side. */
-    static final int PAD = 2;
-    static final int HALF_WIDTH = (int) Math.ceil(VIEW_WIDTH_PX / 2.0 / Math.pow(2, ZOOM)) + PAD;
-    static final int HALF_HEIGHT = (int) Math.ceil(VIEW_HEIGHT_PX / 2.0 / Math.pow(2, ZOOM)) + PAD;
-    /** The smaller view, px at {@link #ZOOM}, whose land a random spot is judged by too. */
-    static final int LEAST_HALF_WIDTH = (int) Math.ceil(588 / 2.0 / Math.pow(2, ZOOM));
-    static final int LEAST_HALF_HEIGHT = (int) Math.ceil(440 / 2.0 / Math.pow(2, ZOOM));
-    static final int CELL = 16;
+    /**
+     * Half the box's side, tiles: the ground the card's camera shows at its farthest ({@link CardCamera#MIN_PX_PER_TILE}),
+     * its height on the ground at the lowest pitch, 45 degrees; the camera gathers its crowd from within it
+     * ({@link CardCamera#CROWD_REACH}).
+     */
+    static final int HALF = (int) Math.ceil(RealmCard3d.HEIGHT / CardCamera.MIN_PX_PER_TILE / Math.sin(Math.PI / 4) / 2);
+    /**
+     * Tiles round a place its players are counted in: the radius the camera shows at every angle at its farthest, half
+     * its height less the room it keeps above.
+     */
+    static final int REACH = (int) ((RealmCard3d.HEIGHT / CardCamera.MIN_PX_PER_TILE - CardCamera.HEADROOM_UNITS / 128) / 2);
     static final int MAX_SPOTS = 4;
     static final int APART = 64;
     /** The floor below ground (dungeons, mines), the last. */
@@ -78,36 +77,54 @@ final class RealmShot {
      * the place it falls on among those found in {@code at} ({@code x, z} pairs, z absolute), or the fallback.
      */
     synchronized long[] box(long shot, long[] at) {
-        if (shot != this.shot) {
-            this.shot = shot;
-            List<Hotspot> spots = hotspots(at, CollisionMap.FLOOR_HEIGHT, CELL, MAX_SPOTS, APART);
-            shown = next(spots, shot, shown);
-            long[] wander = shown == null && land != null ? wander(land) : null;
-            box = shown != null ? around(shown.x(), shown.z()) : wander != null ? wander : fallback;
+        return shot == this.shot ? box.clone() : take(shot, choices(shot, at).getFirst());
+    }
+
+    /** A place a shot may show: the busy place it is on, null for a spot of land or the fallback, and its box. */
+    record Choice(@Nullable Hotspot spot, long[] box) {}
+
+    /** How many spots of land at random a shot offers after its busy places. */
+    static final int WANDERS = 8;
+
+    /**
+     * The places shot {@code shot} may show, in the order it would take them, its players at {@code at} as {@link #box}
+     * takes them: its busy places from the one its turn falls on, those within {@link #APART} tiles of the place last
+     * shown after the rest; then up to {@link #WANDERS} spots of land at random; then the fallback. {@link #take} makes
+     * one of them the shot's.
+     */
+    synchronized List<Choice> choices(long shot, long[] at) {
+        List<Hotspot> spots = hotspots(at, CollisionMap.FLOOR_HEIGHT, REACH, MAX_SPOTS, APART);
+        List<Choice> apart = new ArrayList<>();
+        List<Choice> close = new ArrayList<>();
+        int first = spots.isEmpty() ? 0 : Math.floorMod(shot, spots.size());
+        for (int i = 0; i < spots.size(); i++) {
+            Hotspot s = spots.get((first + i) % spots.size());
+            boolean far = shown == null || Math.max(Math.abs(s.x() - shown.x()), Math.abs(s.z() - shown.z())) >= APART;
+            (far ? apart : close).add(new Choice(s, around(s.x(), s.z())));
         }
+        List<Choice> out = new ArrayList<>(apart);
+        out.addAll(close);
+        for (int i = 0; land != null && i < WANDERS; i++) {
+            long[] w = wander(land);
+            if (w != null) {
+                out.add(new Choice(null, w));
+            }
+        }
+        out.add(new Choice(null, fallback.clone()));
+        return out;
+    }
+
+    /** Makes {@code c} shot {@code shot}'s place, held through the shot; the next passes over places near it. */
+    synchronized long[] take(long shot, Choice c) {
+        this.shot = shot;
+        shown = c.spot();
+        box = c.box().clone();
         return box.clone();
     }
 
     /**
-     * Shot {@code shot}'s place among {@code spots}: the one its turn falls on, or the next after it that is not within
-     * {@link #APART} tiles of the place {@code last} shown; null for none.
-     */
-    static @Nullable Hotspot next(List<Hotspot> spots, long shot, @Nullable Hotspot last) {
-        if (spots.isEmpty()) {
-            return null;
-        }
-        int first = Math.floorMod(shot, spots.size());
-        for (int i = 0; i < spots.size(); i++) {
-            Hotspot s = spots.get((first + i) % spots.size());
-            if (last == null || Math.max(Math.abs(s.x() - last.x()), Math.abs(s.z() - last.z())) >= APART) {
-                return s;
-            }
-        }
-        return spots.get(first);
-    }
-
-    /**
-     * The box around a land tile at random whose view is at least {@link #LAND_SHARE} land, the whole box on the floor;
+     * The box around a land tile at random at least {@link #LAND_SHARE} land, the whole box on the floor,
+     * its middle not a tile the public is sent nothing on ({@link PublicScope#hiddenTile});
      * null when {@link #TRIES} tiles find none.
      */
     private long @Nullable [] wander(Land land) {
@@ -117,8 +134,7 @@ final class RealmShot {
             long[] box = around(x, z);
             long cx = (box[0] + box[2]) / 2;
             long cz = (box[1] + box[3]) / 2;
-            long[] least = {cx - LEAST_HALF_WIDTH, cz - LEAST_HALF_HEIGHT, cx + LEAST_HALF_WIDTH, cz + LEAST_HALF_HEIGHT};
-            if (land.at(x, z) && land.share(box) >= LAND_SHARE && land.share(least) >= LAND_SHARE) {
+            if (land.at(x, z) && !PublicScope.hiddenTile(cx, cz) && land.share(box) >= LAND_SHARE) {
                 return box;
             }
         }
@@ -197,14 +213,14 @@ final class RealmShot {
     }
 
     /**
-     * The box around tile {@code x, z} (z absolute), as wide and tall as the widest view at {@link #ZOOM}: centred on it,
-     * or moved in just enough to keep inside its floor where it lies near an edge.
+     * The box around tile {@code x, z} (z absolute), {@link #HALF} tiles each way: centred on it, or moved in just enough
+     * to keep inside its floor where it lies near an edge.
      */
     static long[] around(long x, long z) {
         long base = Math.floorDiv(z, CollisionMap.FLOOR_HEIGHT) * CollisionMap.FLOOR_HEIGHT;
-        long cx = Math.clamp(x, HALF_WIDTH, CollisionMap.WIDTH - 1 - HALF_WIDTH);
-        long cz = base + Math.clamp(z - base, HALF_HEIGHT, CollisionMap.FLOOR_HEIGHT - 1 - HALF_HEIGHT);
-        return new long[] {cx - HALF_WIDTH, cz - HALF_HEIGHT, cx + HALF_WIDTH, cz + HALF_HEIGHT};
+        long cx = Math.clamp(x, HALF, CollisionMap.WIDTH - 1 - HALF);
+        long cz = base + Math.clamp(z - base, HALF, CollisionMap.FLOOR_HEIGHT - 1 - HALF);
+        return new long[] {cx - HALF, cz - HALF, cx + HALF, cz + HALF};
     }
 
     /**
@@ -219,54 +235,74 @@ final class RealmShot {
 
     /**
      * The busiest places of the players at {@code at} ({@code x, z} pairs, z absolute), on the ground floor (the upper
-     * floors folded onto it) or the underground, each place on its own floor:
-     * the tiles cut into {@code cell}-tile squares, each scored by its players and its eight neighbours', the best taken
-     * first and any within {@code apart} tiles of one taken passed over; at most {@code max}, each centred on its
-     * players.
+     * floors folded onto it) or the underground, each place on its own floor: each player scored by the players within
+     * {@code reach} tiles of it, the best taken first and any whose place is within {@code apart} tiles of one taken
+     * passed over; at most {@code max}. A place is the middle of the players within {@code reach} of its player, or
+     * where that is a tile the public is sent nothing on, its player's own tile: always among its players, never in the
+     * hidden area or the wilderness.
      */
-    static List<Hotspot> hotspots(long[] at, int floorHeight, int cell, int max, int apart) {
-        Map<Long, long[]> cells = new HashMap<>();
-        for (int i = 0; i + 1 < at.length; i += 2) {
-            long base = at[i + 1] >= (long) UNDERGROUND * floorHeight ? (long) UNDERGROUND * floorHeight : 0;
-            long x = at[i];
-            long z = base + at[i + 1] % floorHeight;
-            long cx = Math.floorDiv(x, cell);
-            long cz = Math.floorDiv(z, cell);
-            long[] c = cells.computeIfAbsent(cell(cx, cz), k -> new long[] {cx, cz, 0, 0, 0});
-            c[2]++;
-            c[3] += x;
-            c[4] += z;
+    static List<Hotspot> hotspots(long[] at, int floorHeight, int reach, int max, int apart) {
+        int n = at.length / 2;
+        long[] xs = new long[n];
+        long[] zs = new long[n];
+        Map<Long, List<Integer>> cells = new HashMap<>();
+        for (int i = 0; i < n; i++) {
+            long base = at[2 * i + 1] >= (long) UNDERGROUND * floorHeight ? (long) UNDERGROUND * floorHeight : 0;
+            xs[i] = at[2 * i];
+            zs[i] = base + at[2 * i + 1] % floorHeight;
+            cells.computeIfAbsent(cell(Math.floorDiv(xs[i], reach), Math.floorDiv(zs[i], reach)), k -> new ArrayList<>())
+                    .add(i);
         }
-        record Scored(long x, long z, int players, long cx, long cz) {}
-        List<Scored> scored = new ArrayList<>();
-        for (long[] c : cells.values()) {
-            long n = 0;
-            long sx = 0;
-            long sz = 0;
+        long r2 = (long) reach * reach;
+        List<List<Integer>> near = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            List<Integer> mine = new ArrayList<>();
+            long cx = Math.floorDiv(xs[i], reach);
+            long cz = Math.floorDiv(zs[i], reach);
             for (long dx = -1; dx <= 1; dx++) {
                 for (long dz = -1; dz <= 1; dz++) {
-                    long[] o = cells.get(cell(c[0] + dx, c[1] + dz));
-                    if (o != null) {
-                        n += o[2];
-                        sx += o[3];
-                        sz += o[4];
+                    for (int j : cells.getOrDefault(cell(cx + dx, cz + dz), List.of())) {
+                        long ex = xs[j] - xs[i];
+                        long ez = zs[j] - zs[i];
+                        if (ex * ex + ez * ez <= r2) {
+                            mine.add(j);
+                        }
                     }
                 }
             }
-            scored.add(new Scored(Math.round((double) sx / n), Math.round((double) sz / n), (int) n, c[0], c[1]));
+            near.add(mine);
         }
-        scored.sort(Comparator.comparingInt((Scored s) -> -s.players())
-                .thenComparingLong(Scored::cx)
-                .thenComparingLong(Scored::cz));
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            order.add(i);
+        }
+        order.sort(Comparator.comparingInt((Integer i) -> -near.get(i).size())
+                .thenComparingLong(i -> xs[i])
+                .thenComparingLong(i -> zs[i]));
         List<Hotspot> out = new ArrayList<>();
-        for (Scored s : scored) {
+        for (int i : order) {
             if (out.size() >= max) {
                 break;
             }
-            if (out.stream().anyMatch(o -> Math.max(Math.abs(o.x() - s.x()), Math.abs(o.z() - s.z())) < apart)) {
+            long sx = 0;
+            long sz = 0;
+            for (int j : near.get(i)) {
+                sx += xs[j];
+                sz += zs[j];
+            }
+            int k = near.get(i).size();
+            long x = Math.round((double) sx / k);
+            long z = Math.round((double) sz / k);
+            if (PublicScope.hiddenTile(x, z)) {
+                x = xs[i];
+                z = zs[i];
+            }
+            long px = x;
+            long pz = z;
+            if (out.stream().anyMatch(o -> Math.max(Math.abs(o.x() - px), Math.abs(o.z() - pz)) < apart)) {
                 continue;
             }
-            out.add(new Hotspot(s.x(), s.z(), s.players()));
+            out.add(new Hotspot(x, z, k));
         }
         return out;
     }

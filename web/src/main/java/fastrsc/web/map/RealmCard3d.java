@@ -39,7 +39,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       frame {@code n} begins at once, so the cards change together. A frame shows the realm's
  *       crowd of the moment from one of {@link CardAngle#ALL}: each crowd is shown from {@link #ANGLES_PER_CROWD} angles
  *       in turn, the angles taken round the list, then the next crowd ({@link RealmShot}, the busiest places of the
- *       realm's busiest world in turn, or a spot of its land while no one is about). A frame is drawn once, at its first
+ *       realm's busiest world in turn, or a spot of its land while no one is about), no two realms' crowds of a frame
+ *       near each other ({@link CrowdsApart}). A frame is drawn once, at its first
  *       request, for every caller, and may be kept for good by anyone: its address is its own.
  *   <li>{@code GET /api/realms/{key}/card.jpg?v=n}: a link's preview, frame {@code n}'s image, kept for good by anyone
  *       as {@code card3d/n.jpg} is, for {@code n} one of {@code n - 1} to {@code n + 1} of now. Without {@code v}, or for
@@ -70,6 +71,8 @@ public class RealmCard3d {
     private final Map<String, Realm> realms = new ConcurrentHashMap<>();
     /** Held while a frame is drawn: one at a time, which bounds the CPU the cards take. */
     private final Object drawing = new Object();
+    /** Each crowd's place for every realm, found together at the first frame of it any realm draws ({@link #plan}). */
+    private final Map<Long, Map<String, Crowd>> plans = new java.util.HashMap<>();
 
     RealmCard3d(MapSettings settings, WorldsEndpoint worlds) {
         this.settings = settings;
@@ -145,7 +148,7 @@ public class RealmCard3d {
     /** The crowd a run of frames shows: its world (null while none is live) and the camera on it. */
     private record Crowd(long number, @Nullable Integer world, CardCamera camera) {}
 
-    /** One realm's card: its renderer, the crowd shown and its last frames. */
+    /** One realm's card: its renderer, its shot and its last frames. */
     private final class Realm {
 
         private final MapSettings.Realm settings;
@@ -156,7 +159,6 @@ public class RealmCard3d {
         /** When the inputs were last found unreadable; 0 before. */
         private long failedMs;
         private @Nullable RealmShot shot;
-        private @Nullable Crowd crowd;
         private final Map<Long, CompletableFuture<byte @Nullable []>> frames = new ConcurrentHashMap<>();
 
         Realm(MapSettings.Realm settings) {
@@ -214,7 +216,7 @@ public class RealmCard3d {
             }
             synchronized (drawing) {
                 List<CardAngle> angles = angles(n);
-                Crowd c = crowd(r, n / ANGLES_PER_CROWD, angles);
+                Crowd c = crowd(this, n / ANGLES_PER_CROWD);
                 CardAngle angle = angles.get(Math.floorMod(n, ANGLES_PER_CROWD));
                 FeedWorld w = c.world() == null ? null : worlds.feed(c.world());
                 long now = System.currentTimeMillis();
@@ -236,29 +238,143 @@ public class RealmCard3d {
             return out;
         }
 
-        /** Crowd {@code number}: found at its first frame, the same place and camera for the rest of its frames. */
-        private Crowd crowd(CardRender r, long number, List<CardAngle> angles) {
-            if (crowd != null && crowd.number() == number) {
-                return crowd;
-            }
-            WorldsEndpoint.Seen seen = worlds.seen(settings);
+        /** The realm's shot, made at its first crowd. */
+        RealmShot shot() {
             if (shot == null) {
                 shot = worlds.shot(settings.key());
             }
-            long[] box = shot.box(number, seen.at());
-            int floor = (int) Math.floorDiv(box[1], CollisionMap.FLOOR_HEIGHT);
-            long base = (long) floor * CollisionMap.FLOOR_HEIGHT;
-            List<Long> in = WorldsEndpoint.inBox(seen.at(), box);
-            long[] local = new long[in.size()];
-            for (int i = 0; i + 1 < local.length; i += 2) {
-                local[i] = in.get(i);
-                local[i + 1] = in.get(i + 1) - base;
-            }
-            CardCamera camera = CardCamera.ofCrowd(local, floor, (box[0] + box[2] + 1) / 2.0,
-                    (box[1] + box[3] + 1) / 2.0 - base, angles, WIDTH, HEIGHT, (x, z) -> r.standAt(floor, x, z));
-            crowd = new Crowd(number, seen.world(), camera);
-            return crowd;
+            return shot;
         }
+    }
+
+    /** Crowd {@code number} of {@code realm}: its place as {@link #plan} found it, the same for all its frames. */
+    private Crowd crowd(Realm realm, long number) {
+        synchronized (plans) {
+            Map<String, Crowd> plan = plans.get(number);
+            if (plan == null || !plan.containsKey(realm.settings.key())) {
+                plan = plan(number, plan == null ? Map.of() : plan);
+                plans.put(number, plan);
+                plans.keySet().removeIf(k -> k < number - KEPT_FRAMES || k > number + KEPT_FRAMES);
+            }
+            return plan.get(realm.settings.key());
+        }
+    }
+
+    /**
+     * Crowd {@code number}'s place for every realm with a card, found together so no two cards of a frame show places
+     * near each other and none looks at the hidden area or the wilderness ({@link #pickApart}), a different realm first
+     * at each crowd. The crowds of {@code fixed}, found before a realm's card could be drawn, are kept and picked first.
+     */
+    private Map<String, Crowd> plan(long number, Map<String, Crowd> fixed) {
+        List<Realm> withCards = new ArrayList<>();
+        for (MapSettings.Realm s : settings.realms()) {
+            Realm r = realm(s.key());
+            if (r != null && !fixed.containsKey(s.key()) && r.render() != null) {
+                withCards.add(r);
+            }
+        }
+        Map<String, Crowd> out = new java.util.HashMap<>(fixed);
+        if (withCards.isEmpty()) {
+            return out;
+        }
+        java.util.Collections.rotate(withCards, -Math.floorMod(number, withCards.size()));
+        List<WorldsEndpoint.Seen> seen = new ArrayList<>();
+        List<RealmShot> shots = new ArrayList<>();
+        List<long[]> at = new ArrayList<>();
+        for (Realm r : withCards) {
+            WorldsEndpoint.Seen s = worlds.seen(r.settings);
+            seen.add(s);
+            shots.add(r.shot());
+            at.add(s.at());
+        }
+        List<double[]> taken = fixed.values().stream().map(c -> at(c.camera())).toList();
+        List<RealmShot.Choice> picks = pickApart(number, shots, at, taken);
+        for (int i = 0; i < withCards.size(); i++) {
+            Realm r = withCards.get(i);
+            out.put(r.settings.key(), place(r, number, picks.get(i).box(), seen.get(i)));
+        }
+        return out;
+    }
+
+    /**
+     * Crowd {@code number}'s place for each of {@code shots}, in turn, its players at the same index of {@code at}: its
+     * shot's first choice ({@link RealmShot#choices}) whose camera's focus is not near one of {@code taken} nor of a pick
+     * before it ({@link CrowdsApart}), each pick taken by its shot. A choice whose focus is a tile the public is sent
+     * nothing on is passed over, but for the last, the fallback, which lies outside.
+     */
+    static List<RealmShot.Choice> pickApart(long number, List<RealmShot> shots, List<long[]> at, List<double[]> taken) {
+        List<List<RealmShot.Choice>> choices = new ArrayList<>();
+        List<List<double[]>> places = new ArrayList<>();
+        for (double[] t : taken) {
+            places.add(List.of(t));
+        }
+        for (int i = 0; i < shots.size(); i++) {
+            List<RealmShot.Choice> offered = shots.get(i).choices(number, at.get(i));
+            List<RealmShot.Choice> mine = new ArrayList<>();
+            List<double[]> foci = new ArrayList<>();
+            for (int k = 0; k < offered.size(); k++) {
+                double[] focus = focus(number, offered.get(k).box(), at.get(i));
+                if (k < offered.size() - 1 && hidden(focus)) {
+                    continue;
+                }
+                mine.add(offered.get(k));
+                foci.add(focus);
+            }
+            choices.add(mine);
+            places.add(foci);
+        }
+        int[] picks = CrowdsApart.pick(places);
+        List<RealmShot.Choice> out = new ArrayList<>();
+        for (int i = 0; i < shots.size(); i++) {
+            RealmShot.Choice c = choices.get(i).get(picks[taken.size() + i]);
+            shots.get(i).take(number, c);
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** The tile {@code x, z} (z absolute) crowd {@code number}'s camera on the players at {@code at} in {@code box} looks at. */
+    static double[] focus(long number, long[] box, long[] at) {
+        return at(camera(box, at, Realm.angles(number * ANGLES_PER_CROWD), (x, z) -> 0));
+    }
+
+    /** Whether a camera's focus ({@link #at}) is on a tile the public is sent nothing on ({@link PublicScope#hiddenTile}). */
+    static boolean hidden(double[] focus) {
+        return PublicScope.hiddenTile((long) Math.floor(focus[0]), (long) Math.floor(focus[1]));
+    }
+
+    /** The tile {@code x, z} (z absolute) a camera looks at. */
+    private static double[] at(CardCamera c) {
+        return new double[] {c.x(), c.z() + (double) c.floor() * CollisionMap.FLOOR_HEIGHT};
+    }
+
+    /** {@code realm}'s crowd {@code number} in {@code box}: the camera on its players there. */
+    private Crowd place(Realm realm, long number, long[] box, WorldsEndpoint.Seen seen) {
+        CardRender r = realm.render();
+        int floor = (int) Math.floorDiv(box[1], CollisionMap.FLOOR_HEIGHT);
+        CardCamera.StandHeight stand = r == null ? (x, z) -> 0 : (x, z) -> r.standAt(floor, x, z);
+        return new Crowd(number, seen.world(), camera(box, seen.at(), Realm.angles(number * ANGLES_PER_CROWD), stand));
+    }
+
+    /**
+     * The camera on the players at {@code at} in {@code box}, standing where {@code stand} has the ground; on the box's
+     * middle where the crowd's own would be a tile the public is sent nothing on.
+     */
+    private static CardCamera camera(long[] box, long[] at, List<CardAngle> angles, CardCamera.StandHeight stand) {
+        int floor = (int) Math.floorDiv(box[1], CollisionMap.FLOOR_HEIGHT);
+        long base = (long) floor * CollisionMap.FLOOR_HEIGHT;
+        List<Long> in = WorldsEndpoint.inBox(at, box);
+        long[] local = new long[in.size()];
+        for (int i = 0; i + 1 < local.length; i += 2) {
+            local[i] = in.get(i);
+            local[i + 1] = in.get(i + 1) - base;
+        }
+        double cx = (box[0] + box[2] + 1) / 2.0;
+        double cz = (box[1] + box[3] + 1) / 2.0 - base;
+        CardCamera c = CardCamera.ofCrowd(local, floor, cx, cz, angles, WIDTH, HEIGHT, stand);
+        return hidden(at(c))
+                ? new CardCamera(cx, cz, floor, stand.at((int) Math.floor(cx), (int) Math.floor(cz)), c.zoom())
+                : c;
     }
 
     /**

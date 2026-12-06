@@ -15,14 +15,14 @@ public record CardCamera(double x, double z, int floor, double y, double zoom) {
 
     static final int FLOOR_HEIGHT = 944;
     /** How fine a card draws the ground, pixels a tile across: sprites readable at the least, a crowd's few in view at the most. */
-    static final double MIN_PX_PER_TILE = 14;
+    public static final double MIN_PX_PER_TILE = 14;
     static final double MAX_PX_PER_TILE = 40;
     /** Tiles round a crowd's busiest part it is judged by, and the share of it at each edge left out as strays. */
-    static final int CROWD_REACH = 24;
+    public static final int CROWD_REACH = 24;
     static final double STRAYS = 0.1;
     /** Tiles of ground kept round the crowd; and above it, the height of a sprite standing on its far edge (sprites face the camera). */
     static final double MARGIN = 3;
-    static final double HEADROOM_UNITS = 2 * 128;
+    public static final double HEADROOM_UNITS = 2 * 128;
 
     /**
      * The 3D map's own camera for this view at {@code angle}: the point on the ground's level 0 it looks at, {@code x,
@@ -38,7 +38,7 @@ public record CardCamera(double x, double z, int floor, double y, double zoom) {
     /**
      * The camera on a crowd ({@code players}, {@code x, z} pairs floor-local, of floor {@code floor}), its busiest part
      * the tiles within {@link #CROWD_REACH} of {@code cx, cz} or, with none there, of its busiest 8-tile square: centred
-     * on it, standing at {@code standY} there, as close as shows all but its strays at every one of {@code angles}, for a
+     * on it (on {@code cx, cz} or that square where it is too wide to show whole), standing at {@code standY} there, as close as shows all but its strays at every one of {@code angles}, for a
      * card {@code w} by {@code h} px, between {@link #MIN_PX_PER_TILE} and {@link #MAX_PX_PER_TILE}. With no one, at
      * {@code cx, cz} at the farthest.
      */
@@ -51,6 +51,8 @@ public record CardCamera(double x, double z, int floor, double y, double zoom) {
         if (in.isEmpty()) {
             return new CardCamera(cx, cz, floor, standY.at((int) Math.floor(cx), (int) Math.floor(cz)), h / MIN_PX_PER_TILE);
         }
+        double fx = cx;
+        double fz = cz;
         List<long[]> crowd = around(in, cx, cz);
         if (crowd.isEmpty()) {
             Map<Long, int[]> cells = new HashMap<>();
@@ -72,7 +74,9 @@ public record CardCamera(double x, double z, int floor, double y, double zoom) {
                     best = k;
                 }
             }
-            crowd = around(in, (best >> 32) * 8 + 4, (best & 0xffffffffL) * 8 + 4);
+            fx = (best >> 32) * 8 + 4;
+            fz = (best & 0xffffffffL) * 8 + 4;
+            crowd = around(in, fx, fz);
         }
         double[] xs = crowd.stream().mapToDouble(p -> p[0]).sorted().toArray();
         double[] zs = crowd.stream().mapToDouble(p -> p[1]).sorted().toArray();
@@ -95,6 +99,11 @@ public record CardCamera(double x, double z, int floor, double y, double zoom) {
                 halfV = Math.max(halfV, Math.abs(-dx * a.sinPitch() * a.sinYaw() - dz * a.sinPitch() * a.cosYaw()));
             }
             zoom = Math.max(zoom, Math.max(2 * halfV + HEADROOM_UNITS / 128, 2 * halfU * h / w));
+        }
+        if (zoom > h / MIN_PX_PER_TILE) {
+            // Too wide to show whole: centred on the crowd's busiest part rather than between its ends.
+            mx = fx;
+            mz = fz;
         }
         zoom = Math.clamp(zoom, h / MAX_PX_PER_TILE, h / MIN_PX_PER_TILE);
         return new CardCamera(mx, mz, floor, standY.at((int) Math.floor(mx), (int) Math.floor(mz)), zoom);

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "The release's tag (v...): made at this run's commit when the draft is published"
+        description: "The release's tag (v<major>.<minor>.<patch>): made at this run's commit as the run starts"
         required: true
 
 permissions: {}
@@ -19,24 +19,74 @@ env:
   TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
 jobs:
-  java:
-    name: Launcher jar, Java and browser clients
+  # First, before anything is built: the tag, at this run's commit. A dispatched run makes it while main is still at
+  # that commit, so the draft attaches to a tag that already exists, whatever main does meanwhile: GitHub refuses
+  # GITHUB_TOKEN a draft that makes its tag at a commit main has moved past (HTTP 403). A rerun finds its own tag and
+  # keeps it; a tag at another commit stops the run. A tag pushed by hand is there already. GitHub starts no workflow
+  # for a ref GITHUB_TOKEN makes, so this run starts no other.
+  tag:
+    name: The release's tag
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     permissions:
-      contents: read
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       # The launcher's version is the tag's (v0.1.0 builds 0.1.0): every launcher jar and package of the release says it,
       # and the signed manifest takes it from the jar. Three numbers, as Windows' installer takes them.
       - name: Launcher version from the tag
+        id: version
         shell: bash
         run: |
           [[ $TAG =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] && (( BASH_REMATCH[1] <= 255 && BASH_REMATCH[2] <= 255 && BASH_REMATCH[3] <= 65535 )) ||
             { echo "the tag must be v<major>.<minor>.<patch> (at most 255.255.65535): $TAG" >&2; exit 1; }
-          echo "ORG_GRADLE_PROJECT_launcherVersion=${TAG#v}" >> "$GITHUB_ENV"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: The tag at this run's commit
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # The commit tag $TAG names (an annotated tag's target), or nothing when there is no such tag.
+          tagged() {
+            local ref type sha
+            ref=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha' 2>/dev/null) || return 0
+            read -r type sha <<<"$ref"
+            while [ "$type" = tag ]; do
+              ref=$(gh api "repos/$REPO/git/tags/$sha" --jq '.object.type + " " + .object.sha') || return 1
+              read -r type sha <<<"$ref"
+            done
+            echo "$sha"
+          }
+          if gh api "repos/$REPO/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" --silent 2>"$RUNNER_TEMP/create.err"; then
+            echo "made $TAG at $GITHUB_SHA"
+            exit 0
+          fi
+          at=$(tagged) || { echo "cannot read $TAG's commit" >&2; exit 1; }
+          if [ -z "$at" ]; then
+            cat "$RUNNER_TEMP/create.err" >&2
+            echo "could not make $TAG at $GITHUB_SHA (did main move before this job started? dispatch again on main's tip)" >&2
+            exit 1
+          fi
+          [ "$at" = "$GITHUB_SHA" ] ||
+            { echo "$TAG already names $at, not this run's commit $GITHUB_SHA: release under a new tag" >&2; exit 1; }
+          echo "$TAG is already at $GITHUB_SHA: kept"
+
+  java:
+    name: Launcher jar, Java and browser clients
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      ORG_GRADLE_PROJECT_launcherVersion: ${{ needs.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # IdleRSC's own Gradle build runs on Java 21 (clients/java/idlersc); the last Java set up is JAVA_HOME.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -85,6 +135,7 @@ jobs:
 
   native:
     name: Native builds (${{ matrix.target }})
+    needs: tag
     strategy:
       fail-fast: true
       matrix:
@@ -99,6 +150,8 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      ORG_GRADLE_PROJECT_launcherVersion: ${{ needs.tag.outputs.version }}
     defaults:
       run:
         shell: bash
@@ -106,14 +159,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The launcher's version is the tag's (v0.1.0 builds 0.1.0): every launcher jar and package of the release says it,
-      # and the signed manifest takes it from the jar. Three numbers, as Windows' installer takes them.
-      - name: Launcher version from the tag
-        shell: bash
-        run: |
-          [[ $TAG =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] && (( BASH_REMATCH[1] <= 255 && BASH_REMATCH[2] <= 255 && BASH_REMATCH[3] <= 65535 )) ||
-            { echo "the tag must be v<major>.<minor>.<patch> (at most 255.255.65535): $TAG" >&2; exit 1; }
-          echo "ORG_GRADLE_PROJECT_launcherVersion=${TAG#v}" >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -257,10 +302,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        # The tag as its title, and notes that link the launchers, this release's own files: the owner adds to them on the
-        # draft; tools/sign-release publishes it as it finds it.
+        # On the tag the first job made or found, never a new one. The tag as its title, and notes that link the launchers,
+        # this release's own files: the owner adds to them on the draft; tools/sign-release publishes it as it finds it.
         run: |
-          case "$TAG" in v*) ;; *) echo "the tag must start with v: $TAG" >&2; exit 1 ;; esac
           at="https://github.com/$REPO/releases/download/$TAG"
           cat >"$RUNNER_TEMP/notes.md" <<EOF
           ## Download the launcher
@@ -271,5 +315,5 @@ jobs:
           - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
 
           EOF
-          gh release create "$TAG" dist/* --repo "$REPO" --draft --target "$GITHUB_SHA" --title "$TAG" \
+          gh release create "$TAG" dist/* --repo "$REPO" --draft --verify-tag --title "$TAG" \
             --notes-file "$RUNNER_TEMP/notes.md"

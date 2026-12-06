@@ -39,29 +39,49 @@ class RealmShotTest {
         return crowds.stream().flatMap(List::stream).mapToLong(Long::longValue).toArray();
     }
 
+    private static List<RealmShot.Hotspot> hotspots(long[] at, int max) {
+        return RealmShot.hotspots(at, 944, RealmShot.REACH, max, RealmShot.APART);
+    }
+
     @Test
-    void theBusiestPlacesEachSquareScoredWithItsNeighboursTheBestFirstNoneCloseToAnother() {
+    void theBusiestPlacesEachPlayerScoredByThoseTheCameraShowsRoundItTheBestFirstNoneCloseToAnother() {
         long[] at = tiles(List.of(crowd(120, 640, 30), crowd(300, 500, 10), crowd(125, 650, 8), crowd(600, 200, 2)));
-        List<RealmShot.Hotspot> spots = RealmShot.hotspots(at, 944, 16, 3, 64);
+        List<RealmShot.Hotspot> spots = hotspots(at, 3);
         assertEquals(3, spots.size());
         assertEquals(38, spots.getFirst().players(), "the two crowds by Lumbridge one place");
         assertTrue(Math.abs(spots.getFirst().x() - 122) <= 2 && Math.abs(spots.getFirst().z() - 643) <= 3,
                 spots.getFirst().toString());
         assertEquals(List.of(10, 2), spots.subList(1, 3).stream().map(RealmShot.Hotspot::players).toList());
-        assertEquals(640, RealmShot.hotspots(new long[] {120, 640 + 944}, 944, 16, 4, 64).getFirst().z(),
-                "an upper floor folded onto the ground");
-        assertTrue(RealmShot.hotspots(new long[0], 944, 16, 4, 64).isEmpty());
+        assertEquals(640, hotspots(new long[] {120, 640 + 944}, 4).getFirst().z(), "an upper floor folded onto the ground");
+        assertTrue(hotspots(new long[0], 4).isEmpty());
     }
 
     @Test
-    void aBoxCoversTheWidestViewAtTheCardsZoomCentredOnItsPlace() {
-        double pxPerTile = Math.pow(2, RealmShot.ZOOM);
+    void twoGroupsApartThePlaceIsTheBusierOneNotTheGroundBetween() {
+        long[] at = tiles(List.of(crowd(200, 600, 20), crowd(236, 600, 15)));
+        RealmShot.Hotspot first = hotspots(at, 4).getFirst();
+        assertEquals(20, first.players(), "the busier group alone: " + first);
+        assertTrue(Math.abs(first.x() - 202) <= 1 && Math.abs(first.z() - 601) <= 1, "on it: " + first);
+    }
+
+    @Test
+    void aCrowdAtTheWildernessLineIsAPlaceOutsideIt() {
+        RealmShot.Hotspot edge = hotspots(tiles(List.of(crowd(215, 431, 30))), 4).getFirst();
+        assertTrue(edge.z() >= 431 && !PublicScope.hiddenTile(edge.x(), edge.z()), "south of the line: " + edge);
+        // Either side of the hidden area's corner, their middle inside it: the place is a player's own tile.
+        RealmShot.Hotspot corner = hotspots(tiles(List.of(crowd(338, 424, 12), crowd(330, 432, 12))), 4).getFirst();
+        assertFalse(PublicScope.hiddenTile(corner.x(), corner.z()), corner.toString());
+        assertEquals(24, corner.players(), "both groups in view");
+    }
+
+    @Test
+    void aBoxCoversWhatTheCameraShowsAtItsFarthestCentredOnItsPlace() {
         long[] box = RealmShot.around(400, 500);
         assertEquals(800, box[0] + box[2]);
         assertEquals(1000, box[1] + box[3]);
-        assertTrue((box[2] - box[0]) * pxPerTile >= RealmShot.VIEW_WIDTH_PX, "as wide as the widest view");
-        assertTrue((box[3] - box[1]) * pxPerTile >= RealmShot.VIEW_HEIGHT_PX, "as tall");
-        assertTrue((box[2] - box[0]) * pxPerTile < RealmShot.VIEW_WIDTH_PX + 6 * pxPerTile, "and not much more");
+        assertEquals(2 * RealmShot.HALF, box[2] - box[0]);
+        assertTrue(RealmShot.HALF >= fastrsc.web.map.card3d.CardCamera.CROWD_REACH, "all the camera gathers its crowd from");
+        assertTrue(RealmShot.REACH < RealmShot.HALF);
     }
 
     @Test
@@ -126,7 +146,7 @@ class RealmShotTest {
             at[i] = 400;
             at[i + 1] = 3 * 944 + 300;
         }
-        List<RealmShot.Hotspot> spots = RealmShot.hotspots(at, 944, 16, 4, 64);
+        List<RealmShot.Hotspot> spots = hotspots(at, 4);
         assertEquals(1, spots.size());
         assertEquals(3 * 944 + 300, spots.getFirst().z(), "its z the underground's, not folded onto the ground");
         long[] box = RealmShot.around(400, 3 * 944 + 300);
@@ -141,7 +161,7 @@ class RealmShotTest {
         long[] far = RealmShot.around(CollisionMap.WIDTH - 1, CollisionMap.FLOOR_HEIGHT - 1);
         assertEquals(CollisionMap.WIDTH - 1, far[2]);
         assertEquals(CollisionMap.FLOOR_HEIGHT - 1, far[3]);
-        assertEquals(2 * RealmShot.HALF_WIDTH, far[2] - far[0], "the same size");
+        assertEquals(2 * RealmShot.HALF, far[2] - far[0], "the same size");
     }
 
     @Test
@@ -171,14 +191,21 @@ class RealmShotTest {
 
     @Test
     void theNextPlaceIsNeverTheOneJustShown() {
-        RealmShot.Hotspot a = new RealmShot.Hotspot(120, 640, 30);
-        RealmShot.Hotspot b = new RealmShot.Hotspot(300, 500, 10);
-        RealmShot.Hotspot c = new RealmShot.Hotspot(600, 200, 5);
-        assertEquals(b, RealmShot.next(List.of(a, b, c), 1, a), "its turn");
-        assertEquals(c, RealmShot.next(List.of(a, b, c), 1, new RealmShot.Hotspot(310, 505, 12)),
-                "the place just shown, a few tiles on: the one after it");
-        assertEquals(a, RealmShot.next(List.of(a), 1, a), "the only place, again");
-        assertNull(RealmShot.next(List.of(), 1, a));
+        long[] at = tiles(List.of(crowd(120, 640, 30), crowd(300, 500, 10), crowd(600, 200, 5)));
+        List<RealmShot.Hotspot> spots = hotspots(at, 4);
+        RealmShot.Hotspot a = spots.get(0);
+        RealmShot.Hotspot b = spots.get(1);
+        RealmShot.Hotspot c = spots.get(2);
+        RealmShot shot = new RealmShot("kimchi");
+        shot.take(0, new RealmShot.Choice(a, RealmShot.around(a.x(), a.z())));
+        assertEquals(b, shot.choices(1, at).getFirst().spot(), "its turn");
+        shot.take(0, new RealmShot.Choice(new RealmShot.Hotspot(b.x() + 10, b.z() + 5, 12), RealmShot.around(0, 0)));
+        List<RealmShot.Choice> after = shot.choices(1, at);
+        assertEquals(c, after.getFirst().spot(), "the place just shown, a few tiles on: the one after it");
+        assertEquals(b, after.get(2).spot(), "and it last");
+        shot.take(0, new RealmShot.Choice(a, RealmShot.around(a.x(), a.z())));
+        assertEquals(a, shot.choices(1, tiles(List.of(crowd(120, 640, 30)))).getFirst().spot(), "the only place, again");
+        assertNull(shot.choices(1, new long[0]).getFirst().spot(), "no one: the fallback");
     }
 
     @Test
