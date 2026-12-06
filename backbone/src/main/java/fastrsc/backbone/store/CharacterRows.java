@@ -415,6 +415,16 @@ public final class CharacterRows {
             bindBank(p, 2, row.bank());
             p.executeUpdate();
         }
+        // The four stored privacy settings are the name's: a character made in another realm takes the account's.
+        // A deliberate deviation (design §2, D-socials-every-realm).
+        try (PreparedStatement p = c.prepareStatement("UPDATE characters n SET block_chat = o.block_chat, block_private = o.block_private,"
+                + " block_trade = o.block_trade, block_duel = o.block_duel FROM (SELECT * FROM characters WHERE account_id = ? AND id <> ?"
+                + " ORDER BY id LIMIT 1) o WHERE n.id = ?")) {
+            p.setLong(1, account);
+            p.setLong(2, id);
+            p.setLong(3, id);
+            p.executeUpdate();
+        }
         if (row.presets() != null) {
             Batch b = new Batch(keys);
             b.presets(id, null, row.presets());
@@ -623,6 +633,7 @@ public final class CharacterRows {
         private final List<Object[]> ignoresGone = new ArrayList<>();
         private final List<Object[]> ignoresKept = new ArrayList<>();
         private final List<Object[]> ignoresPlaced = new ArrayList<>();
+        private final List<Object[]> privacy = new ArrayList<>();
         /** The character each dependent row is of, so a character whose update wrote nothing has none written. */
         private final List<Long> presetsOf = new ArrayList<>();
         private final List<Long> presetsGoneOf = new ArrayList<>();
@@ -633,6 +644,7 @@ public final class CharacterRows {
         private final List<Long> ignoresGoneOf = new ArrayList<>();
         private final List<Long> ignoresKeptOf = new ArrayList<>();
         private final List<Long> ignoresPlacedOf = new ArrayList<>();
+        private final List<Long> privacyOf = new ArrayList<>();
 
         Batch(CacheKeys keys) {
             this.keys = keys;
@@ -684,6 +696,11 @@ public final class CharacterRows {
                 presets(id, before.presets(), next.presets());
             }
             socials(id, account, before.friends(), next.friends(), before.ignores(), next.ignores());
+            if (s.blockChat() != before.settings().blockChat() || s.blockPrivate() != before.settings().blockPrivate()
+                    || s.blockTrade() != before.settings().blockTrade() || s.blockDuel() != before.settings().blockDuel()) {
+                privacy.add(new Object[] {s.blockChat(), s.blockPrivate(), s.blockTrade(), s.blockDuel(), account, id});
+                privacyOf.add(id);
+            }
         }
 
         private static boolean sameCache(Map<String, Object> a, Map<String, Object> b) {
@@ -995,6 +1012,13 @@ public final class CharacterRows {
                     }
                 }
             }
+            // The four stored privacy settings are the name's: the account's characters in the other realms that no
+            // session holds take them, a deliberate deviation (design §2, D-socials-every-realm); a held one's session
+            // has them from this one and writes them itself. Its save sequence moves on, so a login that read it before
+            // reads it again. A held row is never locked here, so two sessions of the name writing at once never wait
+            // on each other.
+            run(c, "UPDATE characters SET block_chat = ?, block_private = ?, block_trade = ?, block_duel = ?, save_seq = save_seq + 1"
+                    + " WHERE account_id = ? AND id <> ? AND holder = 0", privacy, privacyOf, skip);
             run(c, "DELETE FROM account_friends WHERE account_id = ? AND hash = ?", friendsGone, friendsGoneOf, skip);
             run(c, "UPDATE account_friends SET ord = ?, name = ?, former_name = ? WHERE account_id = ? AND hash = ?", friends, friendsOf, skip);
             run(c, "INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES (?, ?, ?, ?, ?) ON CONFLICT (account_id, hash)"

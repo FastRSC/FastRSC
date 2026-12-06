@@ -57,28 +57,11 @@ The first start asks once:
 | Linux Flatpak | `flatpak run io.github.fastrsc.Launcher` |
 | Jar | `java -jar fastrsc-launcher.jar` |
 
-### Commands
-
-```text
-fastrsc-cli tunnel [--no-update]                    sign in if needed, serve the realms' ports, print how to connect
-fastrsc-cli token [--regenerate]                    print the machine token; --regenerate makes a new one
-fastrsc-cli characters                              each realm's characters and their worlds
-fastrsc-cli world <character> <realm> <n|default>   set a character's world in a realm
-fastrsc-cli ports [<realm> <port>]                  each realm's port; with a realm and a port, set it for the next start
-fastrsc-cli connection <realm> [<character>]        host, port, username, password, rsa-exponent, rsa-modulus
-```
-
-| Option | |
-|---|---|
-| `--home <dir>` | keep everything in `<dir>`: `<dir>/config`, `<dir>/data` and `<dir>/FastRSC` |
-
 ### Signing in
 
-`fastrsc-cli tunnel` is the one command to run. When it is not signed in, it prints
+`fastrsc-cli tunnel` is the command to run. When it is not signed in, it prints
 `Sign in: open https://fastrsc.spud.best/link and enter <code>`. Open that address on any device signed in to the website,
-type the code and press **Approve**. A code that lapses is replaced by a new one, printed the same way, and it waits as
-long as it takes, in a terminal or under a service manager. It then prints `Signed in.` and keeps the sign-in for later
-starts. The website's account page lists it as `<system> launcher (headless) on <host name>`.
+type the code and press **Approve**.
 
 ### The tunnel
 
@@ -98,10 +81,20 @@ and writes it into the account files of every client the launcher set up.
 
 In game, `::world 3` sets the world for the next login (`::world default` for the default).
 
-### Keeping it running
+### Commands
 
-`fastrsc-cli tunnel` stays in the foreground until Ctrl+C or SIGTERM. Run the same command under your service manager
-to keep it running; signed out, its sign-in code is in the service's log.
+```text
+fastrsc-cli tunnel [--no-update]                    sign in if needed, serve the realms' ports, print how to connect
+fastrsc-cli token [--regenerate]                    print the machine token; --regenerate makes a new one
+fastrsc-cli characters                              each realm's characters and their worlds
+fastrsc-cli world <character> <realm> <n|default>   set a character's world in a realm
+fastrsc-cli ports [<realm> <port>]                  each realm's port; with a realm and a port, set it for the next start
+fastrsc-cli connection <realm> [<character>]        host, port, username, password, rsa-exponent, rsa-modulus
+```
+
+| Option | |
+|---|---|
+| `--home <dir>` | keep everything in `<dir>`: `<dir>/config`, `<dir>/data` and `<dir>/FastRSC` |
 
 ### Docker
 

@@ -38,6 +38,13 @@ import java.util.function.Supplier;
  *       queues it at its next tick boundary.
  *   <li><b>Clans</b> are every clan world's ({@link SharedClans}): a world whose conf has clans follows them, and its
  *       players' presence says so, so a member online there shows online to its clan everywhere.
+ *   <li><b>A name online in two realms</b> has a session, and a presence, in each, its epoch that realm's:
+ *       a deliberate deviation (design §2, D-session-per-realm). {@link #online} gives the one a friend's status shows: this world's
+ *       player, else the one in this world's realm, else another realm's (D-pm-every-realm). A notice about the player
+ *       from another world applies here only while its session is that one, and a logout only where it was, so a status
+ *       moves from one realm's world to the other's and never reads offline between. A private message or a friend
+ *       update for the name reaches each of its sessions once; a change to its socials reaches its sessions in the other
+ *       realms ({@link #twins}, D-socials-every-realm).
  * </ul>
  */
 public final class SharedBackbone implements Backbone {
@@ -45,6 +52,8 @@ public final class SharedBackbone implements Backbone {
     private final WorldNode node;
     private final Endpoint endpoint;
     private final String realm;
+    /** This world's realm's id, which scopes its players' presence. */
+    private final int realmId;
     private final World self;
     private final Map<String, Account> accounts = new HashMap<>();
     /** The version of each account an account change's notification brought, by the account's id. */
@@ -73,8 +82,10 @@ public final class SharedBackbone implements Backbone {
     private java.util.function.Consumer<String> log = System.err::println;
     /** The message kinds passed over as unknown, each logged once. */
     private final java.util.Set<Integer> unknownKinds = new java.util.HashSet<>();
-    /** Players of other worlds, by hash. */
-    private final Map<Long, RemotePeer> remote = new HashMap<>();
+    /** Players of other worlds, by hash, then by realm id: one session a realm. */
+    private final Map<Long, TreeMap<Integer, RemotePeer>> remote = new HashMap<>();
+    /** The realm of each world a presence came from, by number. */
+    private final Map<Integer, Integer> realmOfWorld = new HashMap<>();
     /** This world's players' presence as last sent, by hash. */
     private final Map<Long, Wire.Presence> sent = new TreeMap<>();
     /** The friend and ignore lists as each peer last listed them, unsorted: an unchanged list is not sorted again. */
@@ -111,6 +122,7 @@ public final class SharedBackbone implements Backbone {
         this.node = node;
         this.endpoint = node.endpoint();
         this.realm = node.realm();
+        this.realmId = node.realmId();
         this.self = new World(node.number(), node.name());
         this.local = local;
         this.localPlayers = localPlayers;
@@ -145,22 +157,63 @@ public final class SharedBackbone implements Backbone {
 
     /** A player of this name online on another world that has clans. */
     private boolean onlineElsewhere(String username) {
-        RemotePeer r = remote.get(fastrsc.server.login.Logins.usernameToHash(username));
-        return r != null && r.presence().clans();
+        return clanPeer(fastrsc.server.login.Logins.usernameToHash(username)) != null;
     }
 
     private int clanWorldOf(String username) {
-        RemotePeer r = remote.get(fastrsc.server.login.Logins.usernameToHash(username));
-        return r != null && r.presence().clans() ? r.presence().world() : 0;
+        RemotePeer r = clanPeer(fastrsc.server.login.Logins.usernameToHash(username));
+        return r != null ? r.presence().world() : 0;
     }
 
-    /** A remote player's presence changed: its clan, everywhere, hears when it comes online or goes offline on a clan world. */
-    private void remoteChanged(RemotePeer before, RemotePeer after) {
-        boolean was = before != null && before.presence().clans();
-        boolean is = after != null && after.presence().clans();
-        if (clans != null && was != is && clans.listener() != null) {
-            clans.listener().elsewhere((after != null ? after : before).username(), is);
+    /** The name's session on another world that has clans, the first realm's; null for none. */
+    private RemotePeer clanPeer(long hash) {
+        TreeMap<Integer, RemotePeer> of = remote.get(hash);
+        if (of != null) {
+            for (RemotePeer r : of.values()) {
+                if (r.presence().clans()) {
+                    return r;
+                }
+            }
         }
+        return null;
+    }
+
+    /**
+     * The name's presence elsewhere changed from {@code before}, its clan world's peer then: its clan, everywhere, hears
+     * when it comes online or goes offline on a clan world.
+     */
+    private void remoteChanged(long hash, RemotePeer before) {
+        RemotePeer after = clanPeer(hash);
+        if (clans != null && (before != null) != (after != null) && clans.listener() != null) {
+            clans.listener().elsewhere((after != null ? after : before).username(), after != null);
+        }
+    }
+
+    /** The name's session in realm {@code realm} on another world; null for none. */
+    private RemotePeer remote(long hash, int realm) {
+        TreeMap<Integer, RemotePeer> of = remote.get(hash);
+        return of == null ? null : of.get(realm);
+    }
+
+    private void putRemote(RemotePeer r) {
+        remote.computeIfAbsent(r.usernameHash(), k -> new TreeMap<>()).put(r.presence().realm(), r);
+        realmOfWorld.put(r.presence().world(), r.presence().realm());
+    }
+
+    private void removeRemote(long hash, int realm) {
+        TreeMap<Integer, RemotePeer> of = remote.get(hash);
+        if (of != null) {
+            of.remove(realm);
+            if (of.isEmpty()) {
+                remote.remove(hash);
+            }
+        }
+    }
+
+    /** The name's session in this world's realm: this world's player, else another world's; null for none. */
+    private Peer ownRealm(long hash) {
+        Peer p = local.apply(hash);
+        return p != null ? p : remote(hash, realmId);
     }
 
     /** The world's socials, which apply every notice. */
@@ -257,8 +310,31 @@ public final class SharedBackbone implements Backbone {
 
     @Override
     public Peer online(long usernameHash) {
-        Peer p = local.apply(usernameHash);
-        return p != null ? p : remote.get(usernameHash);
+        Peer p = ownRealm(usernameHash);
+        if (p != null) {
+            return p;
+        }
+        TreeMap<Integer, RemotePeer> of = remote.get(usernameHash);
+        return of == null ? null : of.firstEntry().getValue();
+    }
+
+    @Override
+    public List<Peer> sessions(long usernameHash) {
+        Peer own = ownRealm(usernameHash);
+        TreeMap<Integer, RemotePeer> of = remote.get(usernameHash);
+        if (of == null) {
+            return own == null ? List.of() : List.of(own);
+        }
+        List<Peer> out = new ArrayList<>(of.size() + 1);
+        if (own != null) {
+            out.add(own);
+        }
+        for (Map.Entry<Integer, RemotePeer> e : of.entrySet()) {
+            if (e.getKey() != realmId) {
+                out.add(e.getValue());
+            }
+        }
+        return out;
     }
 
     /**
@@ -286,13 +362,35 @@ public final class SharedBackbone implements Backbone {
     @Override
     public void send(long to, Notice n) {
         refresh(Wire.subject(n));
-        if (local.apply(to) != null) {
-            world.one(to, n);
-            return;
+        for (Peer session : sessions(to)) {
+            deliver(session, n);
         }
-        RemotePeer r = remote.get(to);
-        if (r != null) {
-            endpoint.post(Message.of(r.world().number(), Wire.NOTICE_ONE, Wire.notice(to, n)));
+    }
+
+    @Override
+    public void sendTo(Peer session, Notice n) {
+        refresh(Wire.subject(n));
+        deliver(session, n);
+    }
+
+    @Override
+    public void twins(long usernameHash, Notice n) {
+        refresh(Wire.subject(n));
+        TreeMap<Integer, RemotePeer> of = remote.get(usernameHash);
+        if (of != null) {
+            for (Map.Entry<Integer, RemotePeer> e : of.entrySet()) {
+                if (e.getKey() != realmId) {
+                    deliver(e.getValue(), n);
+                }
+            }
+        }
+    }
+
+    private void deliver(Peer session, Notice n) {
+        if (session instanceof RemotePeer r) {
+            endpoint.post(Message.of(r.world().number(), Wire.NOTICE_ONE, Wire.notice(r.usernameHash(), n)));
+        } else {
+            world.one(session.usernameHash(), n);
         }
     }
 
@@ -415,7 +513,7 @@ public final class SharedBackbone implements Backbone {
         Arrays.sort(f);
         Arrays.sort(g);
         Wire.Presence now = new Wire.Presence(hash, was.epoch(), self.number(), endpoint.instance(), self.name(), p.username(),
-                p.formerName(), p.blockPrivate(), p.isMod(), p.hasElevatedPrivileges(), p.icon(), p.index(), f, g, clansHere);
+                p.formerName(), p.blockPrivate(), p.isMod(), p.hasElevatedPrivileges(), p.icon(), p.index(), f, g, clansHere, realmId);
         return !now.sameAs(was);
     }
 
@@ -437,23 +535,25 @@ public final class SharedBackbone implements Backbone {
         switch (m.kind()) {
             case Wire.PRESENCE -> {
                 if (m.key().retire()) {
-                    RemotePeer r = remote.get(m.key().key());
+                    long hash = m.key().key();
+                    RemotePeer r = remote(hash, m.key().scope());
                     if (r != null && r.presence().epoch() <= m.key().epoch()) {
-                        remote.remove(m.key().key());
-                        remoteChanged(r, null);
+                        RemotePeer clan = clanPeer(hash);
+                        removeRemote(hash, m.key().scope());
+                        remoteChanged(hash, clan);
                     }
                 } else {
                     present(Wire.presence(m.body()));
                 }
             }
             case Wire.NOTICE_ALL -> {
-                Notice n = arrived(Wire.notice(m.body()));
+                Notice n = arrived(Wire.notice(m.body()), m.from());
                 if (n != null) {
                     world.everyone(n);
                 }
             }
             case Wire.NOTICE_ONE -> {
-                Notice n = arrived(Wire.notice(m.body()));
+                Notice n = arrived(Wire.notice(m.body()), m.from());
                 if (n != null) {
                     world.one(Wire.noticeTo(m.body()), n);
                 }
@@ -476,10 +576,15 @@ public final class SharedBackbone implements Backbone {
                     if (changed(a)) {
                         // A kick and the target's lines are this world's only while its player holds the session the
                         // change read.
-                        boolean held = a.heldWorld() == self.number()
-                                && a.heldEpoch() == epochOf.applyAsLong(fastrsc.server.login.Logins.usernameToHash(a.state().username()));
-                        staff.apply(held ? a : new fastrsc.server.social.StaffOrder.AccountChanged(a.state(), a.previousName(), 0, 0, false,
-                                List.of(), a.world(), false));
+                        // A name online in two realms has a session on a world of each: the other's is kicked with the
+                        // change's kick, told nothing.
+                        long epoch = epochOf.applyAsLong(fastrsc.server.login.Logins.usernameToHash(a.state().username()));
+                        boolean held = a.heldWorld() == self.number() && a.heldEpoch() == epoch;
+                        fastrsc.server.social.StaffOrder.Held also = a.alsoKicked().stream()
+                                .filter(h -> h.world() == self.number() && h.epoch() == epoch).findFirst().orElse(null);
+                        staff.apply(held ? a : also != null ? a.kickedAt(also)
+                                : new fastrsc.server.social.StaffOrder.AccountChanged(a.state(), a.previousName(), 0, 0, false, List.of(),
+                                        a.world(), false));
                     }
                 } else if (s.order() instanceof fastrsc.server.social.StaffOrder.RenameParked r) {
                     if (r.heldWorld() == self.number()) {
@@ -531,70 +636,106 @@ public final class SharedBackbone implements Backbone {
     }
 
     private void present(Wire.Presence p) {
-        RemotePeer had = remote.get(p.hash());
+        RemotePeer had = remote(p.hash(), p.realm());
         if (had == null || had.presence().epoch() <= p.epoch()) {
-            RemotePeer now = new RemotePeer(p);
-            remote.put(p.hash(), now);
-            remoteChanged(had, now);
+            RemotePeer clan = clanPeer(p.hash());
+            putRemote(new RemotePeer(p));
+            remoteChanged(p.hash(), clan);
         }
     }
 
     /**
-     * A notice from another world as this world applies it, or null when its subject is no longer online anywhere this
-     * world can see. A block-private change spares the player at the changer's index only on the changer's own world
-     * (PlayerSettings.java:57-63); no player here is that one.
+     * A notice from world {@code from} as this world applies it, or null. A notice about a player applies only while the
+     * session {@link #online} gives is the one on that world, else that one's own notice tells the change: a login, a
+     * privacy change, a friend update ({@code D-pm-every-realm}). A logout applies where the session was the one shown:
+     * from a world of this realm, or while the name has no session in this realm. A login whose subject is online nowhere
+     * this world can see is dropped. A block-private change spares the player at the changer's index only on the
+     * changer's own world (PlayerSettings.java:57-63); no player here is that one.
      */
-    private Notice arrived(Notice n) {
+    private Notice arrived(Notice n, int from) {
         return switch (n) {
             case Notice.LoggedIn li when online(li.usernameHash()) == null -> {
                 dropped++;
                 yield null;
             }
-            case Notice.PrivateBlockChanged pc -> new Notice.PrivateBlockChanged(pc.usernameHash(), pc.username(), pc.formerName(), -1);
+            case Notice.LoggedIn li -> shownFrom(li.usernameHash(), from) ? n : null;
+            case Notice.LoggedOut lo -> shownAfterLogout(lo.usernameHash(), realmOfWorld.getOrDefault(from, realmId)) ? n : null;
+            case Notice.PrivateBlockChanged pc -> shownFrom(pc.usernameHash(), from)
+                    ? new Notice.PrivateBlockChanged(pc.usernameHash(), pc.username(), pc.formerName(), -1) : null;
+            case Notice.FriendUpdate fu -> shownFrom(fu.about(), from) ? n : null;
             default -> n;
         };
     }
 
-    /** Every player of the instance goes, and reads as logged out here, in hash order. */
+    /** Whether the session {@link #online} gives for the name is world {@code from}'s, or the name is offline. */
+    private boolean shownFrom(long hash, int from) {
+        Peer shown = online(hash);
+        return shown == null || shown instanceof RemotePeer r && r.presence().world() == from;
+    }
+
+    /** Whether a logout of the name's session in realm {@code realm} changes what its friends here are shown. */
+    private boolean shownAfterLogout(long hash, int realm) {
+        return realm == realmId || ownRealm(hash) == null;
+    }
+
+    /** Every player of the instance goes, and reads as logged out here where it was the one shown, in hash order. */
     private void worldDown(int number, long instance) {
         List<RemotePeer> gone = new ArrayList<>();
-        for (RemotePeer r : remote.values()) {
-            if (r.presence().world() == number && r.presence().instance() == instance) {
-                gone.add(r);
+        for (TreeMap<Integer, RemotePeer> of : remote.values()) {
+            for (RemotePeer r : of.values()) {
+                if (r.presence().world() == number && r.presence().instance() == instance) {
+                    gone.add(r);
+                }
             }
         }
         gone.sort((a, b) -> Long.compare(a.usernameHash(), b.usernameHash()));
         for (RemotePeer r : gone) {
-            remote.remove(r.usernameHash());
-            world.everyone(new Notice.LoggedOut(r.usernameHash(), r.username(), r.formerName()));
-            remoteChanged(r, null);
+            RemotePeer clan = clanPeer(r.usernameHash());
+            removeRemote(r.usernameHash(), r.presence().realm());
+            if (shownAfterLogout(r.usernameHash(), r.presence().realm())) {
+                world.everyone(new Notice.LoggedOut(r.usernameHash(), r.username(), r.formerName()));
+            }
+            remoteChanged(r.usernameHash(), clan);
         }
     }
 
-    /** Starts over from a snapshot: who is gone reads as logged out, who is new as logged in, each in hash order. */
+    /**
+     * Starts over from a snapshot: who is gone reads as logged out, who is new as logged in, each in hash order, each
+     * where it changes what is shown, as {@link #arrived} applies them.
+     */
     private void resync(Endpoint.Snapshot s) {
-        Map<Long, RemotePeer> before = new TreeMap<>(remote);
+        Map<Long, TreeMap<Integer, RemotePeer>> before = new TreeMap<>();
+        Map<Long, RemotePeer> clansBefore = new HashMap<>();
+        for (Map.Entry<Long, TreeMap<Integer, RemotePeer>> e : remote.entrySet()) {
+            before.put(e.getKey(), new TreeMap<>(e.getValue()));
+            clansBefore.put(e.getKey(), clanPeer(e.getKey()));
+        }
         remote.clear();
         for (Message m : s.state()) {
             if (m.kind() == Wire.PRESENCE) {
                 Wire.Presence p = Wire.presence(m.body());
-                RemotePeer had = remote.get(p.hash());
+                RemotePeer had = remote(p.hash(), p.realm());
                 if (had == null || had.presence().epoch() <= p.epoch()) {
-                    remote.put(p.hash(), new RemotePeer(p));
+                    putRemote(new RemotePeer(p));
                 }
             }
         }
         for (Long h : new java.util.TreeSet<>(java.util.stream.Stream.concat(before.keySet().stream(), remote.keySet().stream()).toList())) {
-            remoteChanged(before.get(h), remote.get(h));
+            remoteChanged(h, clansBefore.get(h));
         }
-        for (RemotePeer r : before.values()) {
-            if (!remote.containsKey(r.usernameHash())) {
-                world.everyone(new Notice.LoggedOut(r.usernameHash(), r.username(), r.formerName()));
+        for (Map.Entry<Long, TreeMap<Integer, RemotePeer>> e : before.entrySet()) {
+            for (RemotePeer r : e.getValue().values()) {
+                if (remote(e.getKey(), r.presence().realm()) == null && shownAfterLogout(e.getKey(), r.presence().realm())) {
+                    world.everyone(new Notice.LoggedOut(r.usernameHash(), r.username(), r.formerName()));
+                }
             }
         }
-        for (RemotePeer r : new TreeMap<>(remote).values()) {
-            if (!before.containsKey(r.usernameHash())) {
-                world.everyone(new Notice.LoggedIn(r.usernameHash()));
+        for (Map.Entry<Long, TreeMap<Integer, RemotePeer>> e : new TreeMap<>(remote).entrySet()) {
+            TreeMap<Integer, RemotePeer> had = before.get(e.getKey());
+            for (RemotePeer r : e.getValue().values()) {
+                if ((had == null || !had.containsKey(r.presence().realm())) && online(e.getKey()) == r) {
+                    world.everyone(new Notice.LoggedIn(r.usernameHash()));
+                }
             }
         }
     }
@@ -613,7 +754,7 @@ public final class SharedBackbone implements Backbone {
             listed.remove(hash);
             if (was != null) {
                 sent.remove(hash);
-                endpoint.post(Message.of(Message.EVERY_WORLD, Wire.PRESENCE, new byte[0]).keyed(hash, was.epoch(), true));
+                endpoint.post(Message.of(Message.EVERY_WORLD, Wire.PRESENCE, new byte[0]).keyed(hash, realmId, was.epoch(), true));
             }
             return;
         }
@@ -637,7 +778,7 @@ public final class SharedBackbone implements Backbone {
         if (sameLists) {
             now = new Wire.Presence(hash, epoch, self.number(), endpoint.instance(), self.name(), p.username(),
                     p.formerName(), p.blockPrivate(), p.isMod(), p.hasElevatedPrivileges(), p.icon(), p.index(), was.friends(),
-                    was.ignores(), clansHere);
+                    was.ignores(), clansHere, realmId);
         } else {
             listed.put(hash, new long[][] {friends.clone(), ignores.clone()});
             long[] f = friends.clone();
@@ -645,13 +786,13 @@ public final class SharedBackbone implements Backbone {
             Arrays.sort(f);
             Arrays.sort(g);
             now = new Wire.Presence(hash, epoch, self.number(), endpoint.instance(), self.name(), p.username(),
-                    p.formerName(), p.blockPrivate(), p.isMod(), p.hasElevatedPrivileges(), p.icon(), p.index(), f, g, clansHere);
+                    p.formerName(), p.blockPrivate(), p.isMod(), p.hasElevatedPrivileges(), p.icon(), p.index(), f, g, clansHere, realmId);
         }
         if (now.sameAs(was)) {
             return;
         }
         sent.put(hash, now);
-        endpoint.post(Message.of(Message.EVERY_WORLD, Wire.PRESENCE, Wire.presence(now)).keyed(hash, now.epoch(), false));
+        endpoint.post(Message.of(Message.EVERY_WORLD, Wire.PRESENCE, Wire.presence(now)).keyed(hash, realmId, now.epoch(), false));
     }
 
     /** A player of another world, as its presence last read. */

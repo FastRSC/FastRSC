@@ -16,6 +16,10 @@ void worldlist_open(mudclient *mud, LOGIN_STAGE back);
 /* On the login's new game connection, the chosen world asked for: 0, or -1
  * with the login screen's status set. */
 int worldlist_play(mudclient *mud);
+/* A command about to be sent, without its "::": a ::world, read as the
+ * launcher reads it, makes the choice its world when the realm's list has it,
+ * or Default; anything else changes nothing. */
+void worldlist_command(mudclient *mud, const char *command);
 /* The launcher's Play: a client it starts to play a character
  * (FASTRSC_AUTOLOGIN=1, the character FASTRSC_CHARACTER) logs in as it once,
  * from the existing-user screen with options.ini's password, at the login

@@ -65,8 +65,9 @@ class StaffOnlineBrowserTest {
                 + " '{}', '{1,1,1,10,1,1,1}', '{1,1,1,10,1,1,1}', '{0,0,0,0,0,0,0}', 0, 0, 0, 0, 0, 0, 120, 648,"
                 + " CASE WHEN substr(a.username, 5)::int % 2 = 0 THEN 1 ELSE 0 END FROM accounts a, realms r"
                 + " WHERE a.username LIKE 'Live%' AND r.name = 'radium' RETURNING id");
-        f.query("INSERT INTO game_sessions (account_id, epoch, world, instance, claimed_at) SELECT id, 1, 1, 1, now() FROM accounts"
-                + " WHERE username LIKE 'Live%' AND substr(username, 5)::int % 2 = 0 RETURNING account_id");
+        f.query("INSERT INTO game_sessions (account_id, realm, epoch, world, instance, claimed_at) SELECT a.id, r.id, 1, 1, 1, now()"
+                + " FROM accounts a, realms r WHERE a.username LIKE 'Live%' AND substr(a.username, 5)::int % 2 = 0 AND r.name = 'radium'"
+                + " RETURNING account_id");
         f.start();
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));

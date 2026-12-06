@@ -395,7 +395,8 @@ class StaffEditsReviewTest {
     void aStoredWriteNeedsAnUnheldRowAndMovesTheSessionOn(@TempDir Path dir) throws Exception {
         try (Dep d = boot(dir, "Heron", "Wren")) {
             StaffActor admin = staff(d.db(), "Heron", StaffRules.ADMIN);
-            update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+            update(d.db(), "INSERT INTO game_sessions (account_id, realm) SELECT ch.account_id, ch.realm FROM characters ch"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren' ON CONFLICT DO NOTHING");
             update(d.db(), "UPDATE characters SET holder = 99 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Wren')");
             StaffEdits.Outcome o = d.op().staffEdits().submit(admin, UUID.randomUUID().toString(), "wren", "radium",
                     new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 4));

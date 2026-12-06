@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #ifdef EMSCRIPTEN
 #define USE_WEBSOCKS 1
@@ -349,6 +350,91 @@ int worldlist_play(mudclient *mud) {
     }
 
     return 0;
+}
+
+/* A command as sent, without its "::", read as the launcher reads ::world
+ * (docs/launcher-tunnel.md §4.1): its first word "world" in any case, then
+ * "default", 0, or a number, that number; -1 for anything else. */
+static int worldlist_world_command(const char *command) {
+    const char *space = strchr(command, ' ');
+    size_t start = 0;
+    size_t end = space == NULL ? strlen(command) : (size_t)(space - command);
+
+    if (space != NULL) {
+        /* the first word trimmed, as Java's trim() */
+        while (start < end && (unsigned char)command[start] <= ' ') {
+            start++;
+        }
+
+        while (end > start && (unsigned char)command[end - 1] <= ' ') {
+            end--;
+        }
+    }
+
+    if (end - start != 5 || strncasecmp(command + start, "world", 5) != 0) {
+        return -1;
+    }
+
+    if (space == NULL) {
+        return -1;
+    }
+
+    const char *rest = space + 1;
+    size_t length = strlen(rest);
+
+    while (length > 0 && (unsigned char)*rest <= ' ') {
+        rest++;
+        length--;
+    }
+
+    while (length > 0 && (unsigned char)rest[length - 1] <= ' ') {
+        length--;
+    }
+
+    if (length == 7 && strncasecmp(rest, "default", 7) == 0) {
+        return 0;
+    }
+
+    if (length < 1 || length > 9) {
+        return -1;
+    }
+
+    int number = 0;
+
+    for (size_t i = 0; i < length; i++) {
+        if (rest[i] < '0' || rest[i] > '9') {
+            return -1;
+        }
+
+        number = number * 10 + (rest[i] - '0');
+    }
+
+    return number > 0 ? number : -1;
+}
+
+void worldlist_command(mudclient *mud, const char *command) {
+    struct worlds_api_list fetched;
+    char error[64];
+    int world = worldlist_world_command(command);
+
+    if (world < 0 ||
+        worlds_api_get(mud->port, mud->options->password, NULL, &fetched,
+                       error, sizeof(error)) < 0) {
+        return;
+    }
+
+    api_default = fetched.default_world;
+    int listed = world == 0;
+
+    for (int i = 0; i < fetched.count; i++) {
+        listed |= fetched.worlds[i].number == world;
+    }
+
+    if (listed) {
+        api_chosen = world;
+    }
+
+    worldlist_relabel(mud);
 }
 #endif
 

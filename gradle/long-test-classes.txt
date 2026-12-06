@@ -12,6 +12,7 @@
 :backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Cancel
 :backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Collect
 :backbone:test fastrsc.backbone.engine.AuctionOperationDeathTest$Sell
+:backbone:test fastrsc.backbone.engine.BothRealmsEngineTest
 :backbone:test fastrsc.backbone.engine.EngineOnBackboneTest
 :backbone:test fastrsc.backbone.engine.KilledWorldTest
 :backbone:test fastrsc.backbone.engine.LazyAutosaveCrashTest

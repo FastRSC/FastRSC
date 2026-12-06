@@ -51,49 +51,8 @@ final class Characters {
     /** Each file as this launcher last wrote it, by its path; dropped once the file is seen otherwise. */
     private final Map<Path, String> written = new ConcurrentHashMap<>();
 
-    /**
-     * The worlds {@code ::world} wrote from connections a client's {@code POST /play} upgraded, by realm and character, each
-     * with the world that client sent: in memory alone.
-     */
-    private final Map<String, Commanded> commanded = new ConcurrentHashMap<>();
-
-    /** A {@code ::world}'s world, {@code world}, typed on a connection upgraded to {@code sent}. */
-    private record Commanded(String sent, String world) {}
-
     Characters(Path folders) {
         this.folders = folders;
-    }
-
-    /**
-     * {@code ::world} wrote {@code world} for {@code name} in {@code realm} on a connection a client's {@code POST /play}
-     * upgraded to {@code sent}, the world that client chose: its next logins upgraded to {@code sent} go to {@code world}
-     * instead ({@link #upgraded}).
-     */
-    void commanded(String name, String realm, String sent, String world) {
-        commanded.put(key(name, realm), new Commanded(sent, world));
-    }
-
-    /**
-     * The world a login of {@code name}'s in {@code realm} upgraded to {@code sent} goes to: the world {@code ::world}
-     * wrote last on a connection upgraded to the same, while the file still says it, since a GUI client sends its own
-     * choice again with each login of its session (docs/launcher-tunnel.md §8); else {@code sent}. An upgrade to another
-     * world, the client's choice changed, or the file written since by anything else, ends it.
-     */
-    String upgraded(String name, String realm, String sent) throws IOException {
-        String key = key(name, realm);
-        Commanded c = commanded.get(key);
-        if (c == null) {
-            return sent;
-        }
-        if (!c.sent().equals(sent) || !c.world().equals(world(name, realm))) {
-            commanded.remove(key, c);
-            return sent;
-        }
-        return c.world();
-    }
-
-    private static String key(String name, String realm) {
-        return realm.toLowerCase(Locale.ROOT) + "/" + name.toLowerCase(Locale.ROOT);
     }
 
     /** {@code ~/FastRSC}, the realms' folders' folder. */

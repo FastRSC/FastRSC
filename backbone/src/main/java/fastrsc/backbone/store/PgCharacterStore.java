@@ -691,8 +691,8 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     /**
-     * An account as one read sees it: the account, its session (epoch -1 without a row), its socials, and its character
-     * in this realm, null without one.
+     * An account as one read sees it: the account, its character's session in this realm (epoch -1 without a row), its
+     * socials, and its character in this realm, null without one.
      */
     private record Read(CharacterRows.Account account, long sessionEpoch, boolean sessionFree, List<CharacterRow.Friend> friends,
             List<CharacterRow.Ignore> ignores, CharacterRows.Stored stored, boolean token) {}
@@ -706,8 +706,8 @@ public final class PgCharacterStore implements WorldStore {
     private static final String READ = "SELECT " + CharacterRows.ACCOUNT_COLUMNS + ", se.epoch, se.world IS NULL, " + CharacterRows.COLUMNS
             + ", fr.h, fr.n, fr.f, ig.h, ig.f, ps.ps, ps.ct, ps.sl, ps.id, ps.am, ps.nt"
             + ", (SELECT r.set_ws FROM account_recovery r WHERE r.account_id = a.id AND r.pending), " + SessionTokenRows.OPENS
-            + " FROM " + CharacterRows.ACCOUNTS + " LEFT JOIN game_sessions se ON se.account_id = a.id"
-            + " LEFT JOIN characters c ON c.account_id = a.id AND c.realm = ?"
+            + " FROM " + CharacterRows.ACCOUNTS + " LEFT JOIN characters c ON c.account_id = a.id AND c.realm = ?"
+            + " LEFT JOIN game_sessions se ON se.account_id = a.id AND se.realm = c.realm"
             + " LEFT JOIN character_banks b ON b.character_id = c.id " + CharacterRows.SOCIALS + " " + CharacterRows.PRESETS
             + " WHERE lower(a.username) = lower(?)";
 
@@ -1062,38 +1062,48 @@ public final class PgCharacterStore implements WorldStore {
                 }
             }
         }
-        try (PreparedStatement p = c.prepareStatement("SELECT s.world, s.epoch, s.instance FROM game_sessions s WHERE s.account_id = ? FOR SHARE")) {
+        // The name is every realm's: each character's session free, or this world's own whose player is logging out; the
+        // rename parks with the first realm's holder of the others, and parks again with the next at that one's logout.
+        // Each character's row is made first, so a first claim in a realm waits on this lock as on one already there.
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters"
+                + " WHERE account_id = ? ORDER BY realm ON CONFLICT DO NOTHING")) {
+            p.setLong(1, account);
+            p.executeUpdate();
+        }
+        try (PreparedStatement p = c.prepareStatement("SELECT s.world, s.epoch, s.instance FROM game_sessions s WHERE s.account_id = ?"
+                + " ORDER BY s.realm FOR SHARE")) {
             p.setLong(1, account);
             try (ResultSet rs = p.executeQuery()) {
-                if (rs.next()) {
+                while (rs.next()) {
                     int held = rs.getInt(1);
                     boolean free = rs.wasNull();
                     long epoch = rs.getLong(2);
                     long instance = rs.getLong(3);
                     boolean loggingOut = held == node.number() && how.logoutEpoch() != 0 && epoch == how.logoutEpoch();
-                    if (!free && !loggingOut) {
-                        if (!how.park()) {
-                            return fastrsc.server.persist.CharacterStore.Renamed.HELD;
-                        }
-                        if (!alive(c, held, instance, true)) {
-                            return fastrsc.server.persist.CharacterStore.Renamed.STALE;
-                        }
-                        Rename parked = r;
-                        if (r.characterId() == 0) {
-                            // The account named by one of its characters from here on, so a rename asked again never meets
-                            // another account that has taken the old name since.
-                            try (PreparedStatement q = c.prepareStatement("SELECT min(id) FROM characters WHERE account_id = ?")) {
-                                q.setLong(1, account);
-                                try (ResultSet ids = q.executeQuery()) {
-                                    ids.next();
-                                    parked = new Rename(ids.getLong(1), r.oldName(), r.newName(), r.formerName(), r.formerHash(),
-                                            r.changeType(), r.timeSec(), r.whoChanged(), r.reason());
-                                }
+                    if (free || loggingOut) {
+                        continue;
+                    }
+                    if (!how.park()) {
+                        return fastrsc.server.persist.CharacterStore.Renamed.HELD;
+                    }
+                    if (!alive(c, held, instance, true)) {
+                        return fastrsc.server.persist.CharacterStore.Renamed.STALE;
+                    }
+                    Rename parked = r;
+                    if (r.characterId() == 0) {
+                        // The account named by one of its characters from here on, so a rename asked again never meets
+                        // another account that has taken the old name since.
+                        try (PreparedStatement q = c.prepareStatement("SELECT min(id) FROM characters WHERE account_id = ?")) {
+                            q.setLong(1, account);
+                            try (ResultSet ids = q.executeQuery()) {
+                                ids.next();
+                                parked = new Rename(ids.getLong(1), r.oldName(), r.newName(), r.formerName(), r.formerHash(),
+                                        r.changeType(), r.timeSec(), r.whoChanged(), r.reason());
                             }
                         }
-                        post.accept(AccountRows.parked(new fastrsc.server.social.StaffOrder.RenameParked(parked, held, epoch, how.lines(), how.issuer())));
-                        return fastrsc.server.persist.CharacterStore.Renamed.PARKED;
                     }
+                    post.accept(AccountRows.parked(new fastrsc.server.social.StaffOrder.RenameParked(parked, held, epoch, how.lines(), how.issuer())));
+                    return fastrsc.server.persist.CharacterStore.Renamed.PARKED;
                 }
             }
         }
@@ -1217,8 +1227,8 @@ public final class PgCharacterStore implements WorldStore {
         return CompletableFuture.supplyAsync(() -> db.idempotent(c -> {
             List<String> out = new ArrayList<>();
             try (PreparedStatement p = c.prepareStatement("SELECT o.username FROM accounts a JOIN accounts o ON o.user_id = a.user_id"
-                    + " AND o.id <> a.id JOIN game_sessions s ON s.account_id = o.id AND s.world IS NOT NULL"
-                    + " WHERE lower(a.username) = lower(?) ORDER BY o.id")) {
+                    + " AND o.id <> a.id WHERE lower(a.username) = lower(?)"
+                    + " AND EXISTS (SELECT 1 FROM game_sessions s WHERE s.account_id = o.id AND s.world IS NOT NULL) ORDER BY o.id")) {
                 p.setString(1, username);
                 try (ResultSet rs = p.executeQuery()) {
                     while (rs.next()) {
@@ -1301,8 +1311,14 @@ public final class PgCharacterStore implements WorldStore {
      * a deliberate deviation (design §2, D-stored-writes-held).
      */
     private CharacterRows.Stored unheld(Connection c, String username, long characterId) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT s.world, a.username FROM game_sessions s JOIN characters ch"
-                + " ON ch.account_id = s.account_id JOIN accounts a ON a.id = s.account_id WHERE ch.id = ? FOR UPDATE OF s")) {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters"
+                + " WHERE id = ? ON CONFLICT DO NOTHING")) {
+            p.setLong(1, characterId);
+            p.executeUpdate();
+        }
+        try (PreparedStatement p = c.prepareStatement("SELECT s.world, a.username, s.realm FROM game_sessions s JOIN characters ch"
+                + " ON ch.account_id = s.account_id AND ch.realm = s.realm JOIN accounts a ON a.id = s.account_id WHERE ch.id = ?"
+                + " FOR UPDATE OF s")) {
             p.setLong(1, characterId);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next()) {
@@ -1317,8 +1333,10 @@ public final class PgCharacterStore implements WorldStore {
                 if (r == null || r.stored() == null || r.stored().row().id() != characterId) {
                     return null;
                 }
-                try (PreparedStatement e = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL WHERE account_id = ?")) {
+                try (PreparedStatement e = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL"
+                        + " WHERE account_id = ? AND realm = ?")) {
                     e.setLong(1, r.account().id());
+                    e.setShort(2, rs.getShort(3));
                     e.executeUpdate();
                 }
                 return r.stored();
@@ -1917,8 +1935,8 @@ public final class PgCharacterStore implements WorldStore {
 
     /**
      * Inserts an account, owned by a user of its own made with it (a registration's, an import's, the tools' account
-     * made alone: the user holds the password and the rank, as the account held them), and its free session;
-     * {@link NameTaken} when the name or its hash is held.
+     * made alone: the user holds the password and the rank, as the account held them); {@link NameTaken} when the name
+     * or its hash is held. Each character's session row is made when a claim or an account change first needs it.
      */
     public static long insertAccount(Connection c, String username, long hash, String password, int rank, long createdAt, String creationIp)
             throws SQLException {
@@ -1938,8 +1956,8 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     /**
-     * Inserts an account owned by the user {@code user}, which holds its password and rank, and its free session;
-     * {@link NameTaken} when the name or its hash is held.
+     * Inserts an account owned by the user {@code user}, which holds its password and rank; {@link NameTaken} when the
+     * name or its hash is held.
      */
     public static long insertAccount(Connection c, long user, String username, long hash, long createdAt, String creationIp)
             throws SQLException {
@@ -1961,10 +1979,6 @@ public final class PgCharacterStore implements WorldStore {
                 throw new NameTaken(username);
             }
             throw e;
-        }
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) VALUES (?)")) {
-            p.setLong(1, account);
-            p.executeUpdate();
         }
         return account;
     }
@@ -2038,7 +2052,7 @@ public final class PgCharacterStore implements WorldStore {
             if (token != null) {
                 h.token = token;
                 try {
-                    opener = loginLine.tx(c -> SessionTokenRows.claimed(c, token, h.account, h.epoch));
+                    opener = loginLine.tx(c -> SessionTokenRows.claimed(c, token, h.account, realmId, h.epoch));
                 } catch (Database.DatabaseException e) {
                     // A login whose opener is not recorded would outlive its token's revocation: refused.
                     doubtful.add(loaded.username());
@@ -2193,9 +2207,9 @@ public final class PgCharacterStore implements WorldStore {
             List<long[]> free = new ArrayList<>();
             List<String> out = new ArrayList<>();
             try (PreparedStatement p = c.prepareStatement("SELECT a.username, s.account_id, s.epoch, coalesce(ch.id, 0) FROM game_sessions s"
-                    + " JOIN accounts a ON a.id = s.account_id LEFT JOIN characters ch ON ch.account_id = a.id AND ch.realm = ?"
-                    + " WHERE lower(a.username) IN (SELECT lower(n) FROM unnest(?::text[]) n) AND s.world = ? AND s.instance = ?"
-                    + " ORDER BY s.account_id FOR UPDATE OF s")) {
+                    + " JOIN accounts a ON a.id = s.account_id LEFT JOIN characters ch ON ch.account_id = a.id AND ch.realm = s.realm"
+                    + " WHERE s.realm = ? AND lower(a.username) IN (SELECT lower(n) FROM unnest(?::text[]) n) AND s.world = ?"
+                    + " AND s.instance = ? ORDER BY s.account_id FOR UPDATE OF s")) {
                 p.setShort(1, realmId);
                 p.setArray(2, c.createArrayOf("text", names.toArray()));
                 p.setInt(3, node.number());
@@ -2212,14 +2226,16 @@ public final class PgCharacterStore implements WorldStore {
             }
             if (!free.isEmpty()) {
                 try (PreparedStatement p = c.prepareStatement(
-                        "UPDATE game_sessions SET world = NULL, instance = NULL WHERE account_id = ? AND epoch = ?");
-                        PreparedStatement q = c.prepareStatement("UPDATE characters SET holder = 0 WHERE account_id = ? AND holder = ?")) {
+                        "UPDATE game_sessions SET world = NULL, instance = NULL WHERE account_id = ? AND realm = ? AND epoch = ?");
+                        PreparedStatement q = c.prepareStatement("UPDATE characters SET holder = 0 WHERE account_id = ? AND realm = ? AND holder = ?")) {
                     for (long[] f : free) {
                         p.setLong(1, f[0]);
-                        p.setLong(2, f[1]);
+                        p.setShort(2, realmId);
+                        p.setLong(3, f[1]);
                         p.addBatch();
                         q.setLong(1, f[0]);
-                        q.setLong(2, f[1]);
+                        q.setShort(2, realmId);
+                        q.setLong(3, f[1]);
                         q.addBatch();
                     }
                     p.executeBatch();
@@ -2244,9 +2260,11 @@ public final class PgCharacterStore implements WorldStore {
             boolean up, long epoch, long seq, boolean full) {}
 
     /**
-     * The claim of a character the login read just before, in one statement and its commit: the session locked, its
-     * holder's liveness and this instance's tested, the next epoch taken and put on the account's character in this
-     * realm as its holder (0 on its others); then the account's state read. A save of the character between that read and
+     * The claim of a character the login read just before, in one statement and its commit: the character's session in
+     * this realm locked (one a realm, so a name plays once in each realm at once:
+     * a deliberate deviation (design §2, D-session-per-realm)), its holder's liveness and this instance's tested, the next epoch taken and put on the character
+     * as its holder, the account's characters in other realms and their sessions left as they are; then the account's
+     * state read. A save of the character between that read and
      * this claim had to hold the session, so the read is current unless the session it saw was held or has moved since,
      * or the character's save sequence has; then the character is read again, under the claim now taken, which no other
      * world can write past.
@@ -2254,35 +2272,39 @@ public final class PgCharacterStore implements WorldStore {
     private Held quickClaim(CharacterRow loaded, long hash, Seen s, boolean retake) {
         Claimed got = loginLine.autoCommit(c -> {
             try (PreparedStatement p = c.prepareStatement("WITH s AS (SELECT account_id, epoch, world, instance FROM game_sessions"
-                    + " WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = lower(?)) FOR UPDATE),"
+                    + " WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = lower(?)) AND realm = ? FOR UPDATE),"
                     + " k AS (SELECT s.*, (SELECT w.heartbeat > now() - make_interval(secs => ?) FROM worlds w"
                     + " WHERE w.number = s.world AND w.instance = s.instance AND w.up) AS fresh FROM s),"
                     + " v AS (SELECT k.account_id, k.epoch, k.world IS NULL AS free,"
                     + " CASE WHEN (k.world, k.instance) = (?, ?) THEN NOT ? ELSE coalesce(k.fresh, false) END AS held,"
                     + " NOT coalesce(k.fresh, true) AND (k.world, k.instance) <> (?, ?) AS stale, k.world, k.instance,"
                     + " EXISTS (SELECT 1 FROM worlds w WHERE w.number = ? AND w.instance = ? AND w.up) AS up FROM k),"
-                    + " o AS (SELECT online_admits(v.account_id, ?) AS admits FROM v WHERE NOT v.held AND NOT v.stale AND v.up),"
+                    + " o AS (SELECT online_admits(v.account_id, ?, ?) AS admits FROM v WHERE NOT v.held AND NOT v.stale AND v.up),"
                     + " u AS (UPDATE game_sessions t SET epoch = v.epoch + 1, world = ?, instance = ?, claimed_at = now(), token_hash = NULL"
                     + " FROM v, o"
-                    + " WHERE t.account_id = v.account_id AND o.admits RETURNING t.account_id, t.epoch),"
-                    + " h AS (UPDATE characters ch SET holder = CASE WHEN ch.realm = ? THEN u.epoch ELSE 0 END FROM u"
-                    + " WHERE ch.account_id = u.account_id RETURNING ch.realm, ch.save_seq)"
+                    + " WHERE t.account_id = v.account_id AND t.realm = ? AND o.admits RETURNING t.account_id, t.epoch),"
+                    + " h AS (UPDATE characters ch SET holder = u.epoch FROM u"
+                    + " WHERE ch.account_id = u.account_id AND ch.realm = ? RETURNING ch.save_seq)"
                     + " SELECT v.account_id, v.epoch, v.free, v.held, v.stale, v.world, v.instance, v.up, (SELECT epoch FROM u),"
-                    + " (SELECT save_seq FROM h WHERE realm = ?), coalesce((SELECT NOT admits FROM o), false) FROM v")) {
-                p.setString(1, loaded.username());
-                p.setDouble(2, node.deployment().expiry().toMillis() / 1000.0);
-                p.setInt(3, node.number());
-                p.setLong(4, node.instance());
-                p.setBoolean(5, retake);
-                p.setInt(6, node.number());
-                p.setLong(7, node.instance());
-                p.setInt(8, node.number());
-                p.setLong(9, node.instance());
-                p.setDouble(10, node.deployment().expiry().toMillis() / 1000.0);
-                p.setInt(11, node.number());
-                p.setLong(12, node.instance());
-                p.setShort(13, realmId);
-                p.setShort(14, realmId);
+                    + " (SELECT save_seq FROM h), coalesce((SELECT NOT admits FROM o), false) FROM v")) {
+                double expiry = node.deployment().expiry().toMillis() / 1000.0;
+                int i = 1;
+                p.setString(i++, loaded.username());
+                p.setShort(i++, realmId);
+                p.setDouble(i++, expiry);
+                p.setInt(i++, node.number());
+                p.setLong(i++, node.instance());
+                p.setBoolean(i++, retake);
+                p.setInt(i++, node.number());
+                p.setLong(i++, node.instance());
+                p.setInt(i++, node.number());
+                p.setLong(i++, node.instance());
+                p.setShort(i++, realmId);
+                p.setDouble(i++, expiry);
+                p.setInt(i++, node.number());
+                p.setLong(i++, node.instance());
+                p.setShort(i++, realmId);
+                p.setShort(i, realmId);
                 try (ResultSet rs = p.executeQuery()) {
                     if (!rs.next()) {
                         return null;
@@ -2332,8 +2354,8 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     /**
-     * The claim as one transaction: the session row made if it is missing, locked, its holder's liveness and this
-     * instance's tested, the next epoch taken and put on the account's characters as their holder, and the character
+     * The claim as one transaction: the character's session row in this realm made if it is missing, locked, its holder's
+     * liveness and this instance's tested, the next epoch taken and put on the character as its holder, and the character
      * read under the lock, or stored when this is its first login in this realm.
      */
     private Held fullClaim(CharacterRow loaded, long hash, boolean retake) {
@@ -2349,17 +2371,24 @@ public final class PgCharacterStore implements WorldStore {
                     account = rs.getLong(1);
                 }
             }
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) VALUES (?) ON CONFLICT DO NOTHING")) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm"
+                    + " FROM characters WHERE account_id = ? AND realm = ? ON CONFLICT DO NOTHING")) {
                 p.setLong(1, account);
+                p.setShort(2, realmId);
                 p.executeUpdate();
             }
             long epoch;
             Integer world = null;
             long instance = 0;
-            try (PreparedStatement p = c.prepareStatement("SELECT epoch, world, instance FROM game_sessions WHERE account_id = ? FOR UPDATE")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT epoch, world, instance FROM game_sessions WHERE account_id = ? AND realm = ?"
+                    + " FOR UPDATE")) {
                 p.setLong(1, account);
+                p.setShort(2, realmId);
                 try (ResultSet rs = p.executeQuery()) {
-                    rs.next();
+                    if (!rs.next()) {
+                        // Every account has its character in every realm whose store has booted (settleRealm).
+                        throw new IllegalStateException("no character of " + loaded.username() + " in realm " + realm);
+                    }
                     epoch = rs.getLong(1);
                     int w = rs.getInt(2);
                     if (!rs.wasNull()) {
@@ -2378,9 +2407,10 @@ public final class PgCharacterStore implements WorldStore {
             if (!alive(c, node.number(), node.instance(), false)) {
                 throw new Fenced(node.number());
             }
-            try (PreparedStatement p = c.prepareStatement("SELECT online_admits(?, ?)")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT online_admits(?, ?, ?)")) {
                 p.setLong(1, account);
-                p.setDouble(2, node.deployment().expiry().toMillis() / 1000.0);
+                p.setShort(2, realmId);
+                p.setDouble(3, node.deployment().expiry().toMillis() / 1000.0);
                 try (ResultSet rs = p.executeQuery()) {
                     rs.next();
                     if (!rs.getBoolean(1)) {
@@ -2392,18 +2422,18 @@ public final class PgCharacterStore implements WorldStore {
                 tookBack(loaded, epoch);
             }
             try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = ?, world = ?, instance = ?, claimed_at = now(),"
-                    + " token_hash = NULL WHERE account_id = ?")) {
+                    + " token_hash = NULL WHERE account_id = ? AND realm = ?")) {
                 p.setLong(1, epoch + 1);
                 p.setInt(2, node.number());
                 p.setLong(3, node.instance());
                 p.setLong(4, account);
+                p.setShort(5, realmId);
                 p.executeUpdate();
             }
-            try (PreparedStatement p = c.prepareStatement(
-                    "UPDATE characters SET holder = CASE WHEN realm = ? THEN ? ELSE 0 END WHERE account_id = ?")) {
-                p.setShort(1, realmId);
-                p.setLong(2, epoch + 1);
-                p.setLong(3, account);
+            try (PreparedStatement p = c.prepareStatement("UPDATE characters SET holder = ? WHERE account_id = ? AND realm = ?")) {
+                p.setLong(1, epoch + 1);
+                p.setLong(2, account);
+                p.setShort(3, realmId);
                 p.executeUpdate();
             }
             Read r = read(c, loaded.username());
@@ -3015,12 +3045,13 @@ public final class PgCharacterStore implements WorldStore {
                     st.execute("SET LOCAL synchronous_commit = on");
                 }
                 try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET world = NULL, instance = NULL"
-                        + " WHERE account_id = ? AND epoch = ? AND world = ? AND instance = ?")) {
+                        + " WHERE account_id = ? AND realm = ? AND epoch = ? AND world = ? AND instance = ?")) {
                     for (Change ch : released) {
                         p.setLong(1, ch.held.account);
-                        p.setLong(2, ch.held.epoch);
-                        p.setInt(3, node.number());
-                        p.setLong(4, node.instance());
+                        p.setShort(2, realmId);
+                        p.setLong(3, ch.held.epoch);
+                        p.setInt(4, node.number());
+                        p.setLong(5, node.instance());
                         p.addBatch();
                     }
                     p.executeBatch();
@@ -3053,11 +3084,12 @@ public final class PgCharacterStore implements WorldStore {
             return false;
         }
         try (PreparedStatement p = c.prepareStatement("SELECT epoch = ? AND world = ? AND instance = ? FROM game_sessions"
-                + " WHERE account_id = ? FOR UPDATE")) {
+                + " WHERE account_id = ? AND realm = ? FOR UPDATE")) {
             p.setLong(1, ch.held.epoch);
             p.setInt(2, node.number());
             p.setLong(3, node.instance());
             p.setLong(4, ch.held.account);
+            p.setShort(5, realmId);
             try (ResultSet rs = p.executeQuery()) {
                 if (!rs.next() || !rs.getBoolean(1)) {
                     return false;
@@ -3135,14 +3167,15 @@ public final class PgCharacterStore implements WorldStore {
             try {
                 loginLine.tx(c -> {
                     try (PreparedStatement p = c.prepareStatement("WITH f AS (UPDATE game_sessions SET world = NULL, instance = NULL"
-                            + " WHERE account_id = ? AND epoch = ? AND world = ? AND instance = ? RETURNING account_id)"
+                            + " WHERE account_id = ? AND realm = ? AND epoch = ? AND world = ? AND instance = ? RETURNING account_id)"
                             + " UPDATE characters SET holder = 0 WHERE id = ? AND holder = ? AND EXISTS (SELECT 1 FROM f)")) {
                         p.setLong(1, h.account);
-                        p.setLong(2, h.epoch);
-                        p.setInt(3, node.number());
-                        p.setLong(4, node.instance());
-                        p.setLong(5, h.image.id());
-                        p.setLong(6, h.epoch);
+                        p.setShort(2, realmId);
+                        p.setLong(3, h.epoch);
+                        p.setInt(4, node.number());
+                        p.setLong(5, node.instance());
+                        p.setLong(6, h.image.id());
+                        p.setLong(7, h.epoch);
                         p.executeUpdate();
                     }
                     if (h.token != null) {
@@ -3184,6 +3217,20 @@ public final class PgCharacterStore implements WorldStore {
     public CompletableFuture<Void> saveCache(long id, Map<String, Object> cache) {
         Map<String, Object> next = new TreeMap<>(cache);
         return write("cache", id, r -> withCache(r, next));
+    }
+
+    /**
+     * As a save writes them, at once, on the character's lane: the friends and ignores the account's, the privacy
+     * settings its character's and those of its characters in the other realms that no session holds
+     * ({@code CharacterRows.Batch}).
+     */
+    @Override
+    public CompletableFuture<Void> saveSocials(long id, List<CharacterRow.Friend> friends, List<CharacterRow.Ignore> ignores,
+            int[] privacy) {
+        List<CharacterRow.Friend> f = List.copyOf(friends);
+        List<CharacterRow.Ignore> g = List.copyOf(ignores);
+        int[] v = privacy.clone();
+        return write("socials", id, r -> withSocials(r, f, g, v));
     }
 
     // ---- the image: a row as the next save compares with it ----
@@ -3243,6 +3290,17 @@ public final class PgCharacterStore implements WorldStore {
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(),
                 r.equipment(), r.bank(), cache, r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(),
                 r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+    }
+
+    private static CharacterRow withSocials(CharacterRow r, List<CharacterRow.Friend> friends, List<CharacterRow.Ignore> ignores,
+            int[] privacy) {
+        CharacterRow.Settings s = r.settings();
+        CharacterRow.Settings settings = new CharacterRow.Settings(privacy[0], privacy[1], privacy[2], privacy[3], s.cameraAuto(),
+                s.oneMouse(), s.soundOff());
+        return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
+                r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(),
+                r.equipment(), r.bank(), r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), settings, r.ironMan(),
+                friends, ignores, r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
     }
 
     private static CharacterRow withMax(CharacterRow r, int[] max) {

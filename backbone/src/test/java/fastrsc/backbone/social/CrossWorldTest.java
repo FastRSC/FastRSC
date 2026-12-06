@@ -65,10 +65,11 @@ class CrossWorldTest {
             lockstep.step();
             three.login("Bob");
             lockstep.steps(2);
+            // Online in Kimchi, Bob logs into Radium too: a session in each realm.
             one.login("Bob");
             lockstep.step();
-            // World Three crashes: once its heartbeat is stale another world reaps it, and its players go offline
-            // everywhere; Bob can then log in again elsewhere, as he was last saved.
+            // World Three crashes: once its heartbeat is stale another world reaps it; Bob, online on world One, stays
+            // online to Alice, and a second login of his in Radium is refused.
             Pg.exec(url, "UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 3");
             lockstep = new Lockstep(List.of(one, two));
             assertEquals(List.of(3), n1.heartbeat());
@@ -128,12 +129,12 @@ class CrossWorldTest {
                 "11 w3 Bob logged in",
                 "11 w3 Bob sees Alice online on 1 One",
                 "12 w3 Bob already logged in",
-                "14 w1 Bob already logged in",
-                // Three is reaped: Bob reads as logged out, and his session is free.
-                "15 w1 Alice sees Bob offline",
-                "17 w1 Bob logged in",
-                "17 w1 Alice sees Bob online here, 1 One",
-                "17 w1 Bob sees Alice online here, 1 One",
+                // His login in her realm shows him on her world: a deliberate deviation (design §2, D-pm-every-realm).
+                "14 w1 Bob logged in",
+                "14 w1 Alice sees Bob online here, 1 One",
+                "14 w1 Bob sees Alice online here, 1 One",
+                // Three is reaped: she still sees him on One, never offline between.
+                "17 w1 Bob already logged in",
                 "19 w1 Alice logged out",
                 "19 w1 Bob sees Alice offline");
         assertEquals(String.join("\n", expected), String.join("\n", log));

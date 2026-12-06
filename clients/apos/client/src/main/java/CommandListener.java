@@ -38,7 +38,11 @@ final class CommandListener {
 					: "@cya@window: hidden");
 				return false;
 			default:
-				return ScriptListener.getInstance().onCommand(command);
+				final boolean sent = ScriptListener.getInstance().onCommand(command);
+				if (sent) {
+					LoginWorlds.command(command);
+				}
+				return sent;
 		}
 	}
 }

@@ -124,8 +124,8 @@ class BusTest {
     }
 
     /**
-     * A keyed message is kept for worlds that join later: the latest epoch wins whatever order they came in, a retire
-     * removes it, and a world-down removes what the instance kept and reaches every other world, the reaper included.
+     * A keyed message is kept for worlds that join later: the latest epoch wins whatever order they came in, a key's
+     * scopes are kept apart (a name's presence in each realm), a retire removes it, and a world-down removes what the instance kept and reaches every other world, the reaper included.
      */
     @ParameterizedTest
     @ValueSource(strings = {"memory", "pg"})
@@ -134,25 +134,27 @@ class BusTest {
         try (Deployment d = deployment(transport, url)) {
             WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
             WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
-            one.endpoint().post(text(Message.EVERY_WORLD, "k5 epoch 2").keyed(5, 2, false));
-            two.endpoint().post(text(Message.EVERY_WORLD, "k5 epoch 1").keyed(5, 1, false));
-            one.endpoint().post(text(Message.EVERY_WORLD, "k6").keyed(6, 1, false));
-            two.endpoint().post(text(Message.EVERY_WORLD, "k7").keyed(7, 1, false));
-            two.endpoint().post(text(Message.EVERY_WORLD, "k7 retired").keyed(7, 1, true));
+            one.endpoint().post(text(Message.EVERY_WORLD, "k5 epoch 2").keyed(5, 0, 2, false));
+            two.endpoint().post(text(Message.EVERY_WORLD, "k5 epoch 1").keyed(5, 0, 1, false));
+            one.endpoint().post(text(Message.EVERY_WORLD, "k6").keyed(6, 0, 1, false));
+            two.endpoint().post(text(Message.EVERY_WORLD, "k7").keyed(7, 0, 1, false));
+            two.endpoint().post(text(Message.EVERY_WORLD, "k7 retired").keyed(7, 0, 1, true));
+            two.endpoint().post(text(Message.EVERY_WORLD, "k5 scope 2").keyed(5, 2, 1, false));
             step(List.of(one, two));
             assertEquals(List.of("1:k5 epoch 2", "1:k6"), arrived(two.endpoint()));
-            assertEquals(List.of("2:k5 epoch 1", "2:k7", "2:k7 retired"), arrived(one.endpoint()));
+            assertEquals(List.of("2:k5 epoch 1", "2:k7", "2:k7 retired", "2:k5 scope 2"), arrived(one.endpoint()));
             WorldNode three = d.register(3, "Three", Fixtures.RADIUM, false);
             Function<Endpoint, List<String>> kept = e -> e.joined().state().stream()
-                    .map(m -> m.key().key() + "@" + m.key().epoch() + ":" + new String(m.body(), StandardCharsets.UTF_8)).toList();
-            assertEquals(List.of("5@2:k5 epoch 2", "6@1:k6"), kept.apply(three.endpoint()));
+                    .map(m -> m.key().key() + "/" + m.key().scope() + "@" + m.key().epoch() + ":" + new String(m.body(), StandardCharsets.UTF_8))
+                    .toList();
+            assertEquals(List.of("5/0@2:k5 epoch 2", "5/2@1:k5 scope 2", "6/0@1:k6"), kept.apply(three.endpoint()));
             Pg.exec(url, "UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 1");
             assertEquals(List.of(1), two.heartbeat());
             step(List.of(one, two, three));
             assertEquals(List.of("down 1"), arrived(two.endpoint()));
             assertEquals(List.of("down 1"), arrived(three.endpoint()));
             WorldNode four = d.register(4, "Four", Fixtures.RADIUM, false);
-            assertEquals(List.of(), kept.apply(four.endpoint()));
+            assertEquals(List.of("5/2@1:k5 scope 2"), kept.apply(four.endpoint()));
             one.endpoint().post(text(Message.EVERY_WORLD, "from the grave"));
             step(List.of(one, two, three, four));
             assertTrue(one.endpoint().fenced());
@@ -340,7 +342,7 @@ class BusTest {
         try (Deployment d = Fixtures.pg(url, "bus prune", Endpoint.Mode.STEPPED)) {
             WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
             WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
-            one.endpoint().post(text(Message.EVERY_WORLD, "kept").keyed(9, 1, false));
+            one.endpoint().post(text(Message.EVERY_WORLD, "kept").keyed(9, 0, 1, false));
             one.endpoint().post(text(Message.EVERY_WORLD, "old"));
             one.endpoint().flush().join();
             Pg.exec(url, "UPDATE bus_messages SET posted_at = now() - interval '1 hour'");

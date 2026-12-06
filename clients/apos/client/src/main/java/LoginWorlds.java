@@ -331,6 +331,38 @@ final class LoginWorlds {
 		return true;
 	}
 
+	/**
+	 * A {@code ::world} sent (CommandListener), read as the launcher reads it: the choice made its world when the realm's
+	 * list has it, or Default, and the button relabelled; the command goes on to the launcher, which answers it
+	 * (docs/launcher-tunnel.md §4.1).
+	 */
+	static void command(final String command) {
+		final int world = LauncherApi.worldCommand(command);
+		final String token = API.token();
+		if (world < 0 || token == null) {
+			return;
+		}
+		final int port = BotLoader.getServerPort();
+		final Thread t = new Thread(() -> {
+			try {
+				final LauncherApi.Worlds w = API.worlds(port, token, null);
+				defaultWorld = w.defaultWorld;
+				boolean listed = world == 0;
+				for (final LauncherApi.World each : w.worlds) {
+					listed |= each.number == world;
+				}
+				if (listed) {
+					chosen = world;
+				}
+				labelStale = true;
+			} catch (final IOException | RuntimeException e) {
+				// no list: the choice stands
+			}
+		}, "Worlds");
+		t.setDaemon(true);
+		t.start();
+	}
+
 	/** The login screen's password, Jagex's box gone: the machine token, read at each login ("" without one). */
 	static String password() {
 		final String token = API.token();

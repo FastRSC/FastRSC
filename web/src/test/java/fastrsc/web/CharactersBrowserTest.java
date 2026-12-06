@@ -237,8 +237,9 @@ class CharactersBrowserTest {
         browser.eval("window.__stayed = true");
         String dove = characterOf("Dove", "kimchi");
         f.query("UPDATE characters SET holder = 1 WHERE id = " + dove + " RETURNING id");
-        f.query("INSERT INTO game_sessions (account_id, world, instance, claimed_at) SELECT id, 1001, 1, now() FROM accounts"
-                + " WHERE username = 'Dove' ON CONFLICT (account_id) DO UPDATE SET world = 1001, instance = 1 RETURNING account_id");
+        f.query("INSERT INTO game_sessions (account_id, realm, world, instance, claimed_at) SELECT account_id, realm, 1001, 1, now()"
+                + " FROM characters WHERE id = " + dove + " ON CONFLICT (account_id, realm) DO UPDATE SET world = 1001, instance = 1"
+                + " RETURNING account_id");
         String doveRow = "[...document.querySelectorAll('.ch-page .ch-row')].find(r => r.querySelector('.ch-name').innerText === 'Dove')";
         browser.waitFor(doveRow + ".querySelector('.online')?.innerText.trim() === 'W1001'");
         browser.screenshot(SHOTS.resolve("live-online.png"));

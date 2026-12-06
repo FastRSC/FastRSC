@@ -211,6 +211,8 @@ class AccountsOnRunningWorldsTest {
                     Client dave = Client.connect(world.server().port(), "dave")) {
                 lock.setAutoCommit(false);
                 try (Statement s = lock.createStatement()) {
+                    s.execute("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters WHERE account_id ="
+                            + " (SELECT id FROM accounts WHERE lower(username) = 'dave') ON CONFLICT DO NOTHING");
                     s.execute("SELECT 1 " + session + " FOR UPDATE");
                 }
                 dave.sendLogin(Deployed.PASSWORD, keys);
@@ -288,6 +290,8 @@ class AccountsOnRunningWorldsTest {
                     Client dave = Client.connect(world.server().port(), "dave")) {
                 lock.setAutoCommit(false);
                 try (Statement s = lock.createStatement()) {
+                    s.execute("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters WHERE account_id ="
+                            + " (SELECT id FROM accounts WHERE lower(username) = 'dave') ON CONFLICT DO NOTHING");
                     s.execute("SELECT 1 " + session + " FOR UPDATE");
                 }
                 dave.sendLogin(Deployed.PASSWORD, keys);

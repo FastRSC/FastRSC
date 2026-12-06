@@ -381,39 +381,29 @@ class WorldCommandTest {
     }
 
     /**
-     * A GUI client sends its own choice of world with each login of its session ({@code POST /play}): a {@code ::world}
-     * typed on its connection leads its next logins while it sends the same choice and the file says what was typed.
+     * A GUI client sends its own choice of world with each login of its session ({@code POST /play}), which it updates
+     * itself from a {@code ::world} it sends: the choice it sends leads, and is written once its login is in. Here the
+     * client sends world 2 again, as one whose list lacked world 1 would.
      */
     @Test
-    void a_world_command_leads_the_clients_own_choice_until_either_changes() throws Exception {
+    void the_clients_own_choice_leads_its_logins() throws Exception {
         try (Client c = new Client(10010, "{\"world\":2}")) {
             assertEquals(2, launcher.link.opens.poll(5, TimeUnit.SECONDS).world());
+            c.command("world");
+            assertArrayEquals(ClientCommand.serverMessage(10010, "You are on world 2; your next login goes to world 2"), c.read(),
+                    "the client's choice, which it sends again");
+            c.read();
             c.command("world 1");
             c.read();
             assertEquals("1", launcher.characters.world("Wren", FakeLauncher.REALM));
-        }
-        try (Client c = new Client(10010, "{\"world\":2}")) {
-            assertEquals(1, launcher.link.opens.poll(5, TimeUnit.SECONDS).world(), "the command's world, the client's choice the same");
             c.command("world");
-            assertArrayEquals(ClientCommand.serverMessage(10010, "You are on world 1; your next login goes to world 1"), c.read());
+            assertArrayEquals(ClientCommand.serverMessage(10010, "You are on world 2; your next login goes to world 1"), c.read(),
+                    "the choice the client took from it");
             c.read();
         }
-        assertEquals("1", launcher.characters.world("Wren", FakeLauncher.REALM), "written as the world it went to");
-        launcher.characters.write("Wren", FakeLauncher.REALM, "default");
         try (Client _ = new Client(10010, "{\"world\":2}")) {
-            assertEquals(2, launcher.link.opens.poll(5, TimeUnit.SECONDS).world(), "the file written since: the client's choice");
-        }
-
-        try (Client c = new Client(10010, "{\"world\":2}")) {
-            assertEquals(2, launcher.link.opens.poll(5, TimeUnit.SECONDS).world());
-            c.command("world 1");
-            c.read();
-        }
-        try (Client _ = new Client(10010, "{\"world\":\"default\"}")) {
-            assertEquals(1, launcher.link.opens.poll(5, TimeUnit.SECONDS).world(), "another choice: the client's");
-        }
-        try (Client _ = new Client(10010, "{\"world\":2}")) {
-            assertEquals(2, launcher.link.opens.poll(5, TimeUnit.SECONDS).world(), "and the command's ended");
+            assertEquals(2, launcher.link.opens.poll(5, TimeUnit.SECONDS).world(), "the choice the client sends");
+            assertEquals("2", waitForFile("2"), "written once the login is in");
         }
     }
 }

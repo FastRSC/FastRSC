@@ -256,8 +256,8 @@ class AdminApiTest {
             assertEquals(8L, obj(held).get("group"));
             assertEquals(10L, obj(held).get("before"));
             @SuppressWarnings("unchecked")
-            Map<String, Object> session = (Map<String, Object>) obj(call("GET", "/v1/accounts/Bob", null)).get("session");
-            assertEquals(1L, session.get("world"));
+            List<Map<String, Object>> sessions = (List<Map<String, Object>>) obj(call("GET", "/v1/accounts/Bob", null)).get("sessions");
+            assertEquals(1L, sessions.getFirst().get("world"));
             store.release(row.id()).join();
         } finally {
             node.close();

@@ -241,7 +241,10 @@ class AccountStateTest {
         try (java.sql.Connection ban = new org.postgresql.Driver().connect(url, props)) {
             ban.setAutoCommit(false);
             try (java.sql.Statement s = ban.createStatement()) {
-                // An account change's kick, in its lock order: the session shared, then the user, then the account.
+                // An account change's kick, in its lock order: the sessions made where missing and shared, then the user, then
+                // the account.
+                s.execute("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters WHERE account_id ="
+                        + " (SELECT id FROM accounts WHERE username = 'Fern') ON CONFLICT DO NOTHING");
                 s.execute("SELECT 1 FROM game_sessions WHERE account_id = (SELECT id FROM accounts WHERE username = 'Fern') FOR SHARE");
                 s.execute("UPDATE users SET banned_until_ms = -1 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Fern')");
                 s.execute("UPDATE accounts SET version = version + 1 WHERE username = 'Fern'");
@@ -274,8 +277,8 @@ class AccountStateTest {
         Pg.exec(url, "UPDATE characters SET save_seq = save_seq + 1 WHERE id = " + held.id());
         a.saveAndRelease(Fixtures.played(held, 2)).join();
         assertEquals(Fixtures.played(held, 2).x(), Pg.one(url, "SELECT x FROM characters WHERE id = " + held.id()));
-        assertEquals(1L, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NULL AND account_id = (SELECT account_id FROM characters"
-                + " WHERE id = " + held.id() + ")"), "released");
+        assertEquals(0L, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL AND account_id = (SELECT account_id"
+                + " FROM characters WHERE id = " + held.id() + ")"), "released");
     }
 
     /** An offline move of a character a login has read moves its save sequence on, so the claim reads the new tile. */
@@ -318,7 +321,8 @@ class AccountStateTest {
         assertEquals(version, Pg.one(url, "SELECT version FROM accounts WHERE username = 'Hal'"), "a kick of nobody writes nothing");
 
         CharacterRow held = a.claim(a.load("Hal").join().orElseThrow()).join().orElseThrow();
-        long epoch = Pg.one(url, "SELECT epoch FROM game_sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'Hal'");
+        long epoch = Pg.one(url, "SELECT epoch FROM game_sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'Hal'"
+                + " AND s.world IS NOT NULL");
         CharacterStore.ChangeOutcome made = b.changeAccount(command("Hal", 4, false, 1, false, List.of("told")), null).join();
         assertEquals(CharacterStore.Changed.MADE, made.changed());
         assertEquals(1, made.heldBy());

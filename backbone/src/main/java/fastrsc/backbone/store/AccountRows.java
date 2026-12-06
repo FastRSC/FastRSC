@@ -34,35 +34,59 @@ public final class AccountRows {
     }
 
     /**
-     * The session of each account named, read under a share lock (which orders a change against claims), by account id;
-     * an account no world holds is absent. An account with no session row is given one first, as a claim gives it
-     * ({@code PgCharacterStore.fullClaim}): with no row to lock, a first login's claim could read the account before this
-     * change commits and be held where this change saw none to kick; with one, the claim's insert waits on this one.
+     * The sessions an account's characters hold, one a realm: the first is the one a change tells and makes only where
+     * held, the rest are kicked with it, a deliberate deviation (design §2, D-session-per-realm).
      */
-    private static Map<Long, Held> sessions(Connection c, List<Long> accounts) throws SQLException {
-        Map<Long, Held> out = new java.util.HashMap<>();
-        if (accounts.isEmpty()) {
-            return out;
+    private record Sessions(List<Held> held) {
+        static final Sessions NONE = new Sessions(List.of());
+
+        Held first() {
+            return held.isEmpty() ? Held.NONE : held.getFirst();
         }
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) SELECT unnest(?::bigint[]) ORDER BY 1"
-                + " ON CONFLICT DO NOTHING")) {
+
+        /** The rest, which a kick reaches too; none without one. */
+        List<StaffOrder.Held> rest(boolean kick) {
+            return !kick || held.size() < 2 ? List.of()
+                    : held.subList(1, held.size()).stream().map(h -> new StaffOrder.Held(h.world(), h.epoch())).toList();
+        }
+    }
+
+    /**
+     * The sessions of each account named, read under a share lock (which orders a change against claims), by account id,
+     * each account's in the order {@link Sessions} keeps them: the realm of world {@code world} (the change's, 0 for none)
+     * first, then by realm; an account no world holds is absent. Each character with no session row is given one first,
+     * as a claim gives it ({@code PgCharacterStore.fullClaim}): with no row to lock, a first login's claim could read the
+     * account before this change commits and be held where this change saw none to kick; with one, the claim's insert
+     * waits on this one.
+     */
+    private static Map<Long, Sessions> sessions(Connection c, List<Long> accounts, int world) throws SQLException {
+        Map<Long, List<Held>> out = new java.util.HashMap<>();
+        if (accounts.isEmpty()) {
+            return Map.of();
+        }
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters"
+                + " WHERE account_id = ANY (?) ORDER BY account_id, realm ON CONFLICT DO NOTHING")) {
             p.setArray(1, c.createArrayOf("bigint", accounts.toArray()));
             p.executeUpdate();
         }
         try (PreparedStatement p = c.prepareStatement("SELECT s.account_id, s.world, s.epoch, ch.id FROM game_sessions s"
-                + " LEFT JOIN worlds w ON w.number = s.world LEFT JOIN characters ch ON ch.account_id = s.account_id AND ch.realm = w.realm"
-                + " WHERE s.account_id = ANY (?) ORDER BY s.account_id FOR SHARE OF s")) {
+                + " LEFT JOIN characters ch ON ch.account_id = s.account_id AND ch.realm = s.realm WHERE s.account_id = ANY (?)"
+                + " ORDER BY s.account_id, s.realm IS NOT DISTINCT FROM (SELECT realm FROM worlds WHERE number = ?) DESC, s.realm"
+                + " FOR SHARE OF s")) {
             p.setArray(1, c.createArrayOf("bigint", accounts.toArray()));
+            p.setInt(2, world);
             try (ResultSet rs = p.executeQuery()) {
                 while (rs.next()) {
                     int w = rs.getInt(2);
                     if (!rs.wasNull()) {
-                        out.put(rs.getLong(1), new Held(w, rs.getLong(3), rs.getLong(4)));
+                        out.computeIfAbsent(rs.getLong(1), k -> new ArrayList<>()).add(new Held(w, rs.getLong(3), rs.getLong(4)));
                     }
                 }
             }
         }
-        return out;
+        Map<Long, Sessions> sessions = new java.util.HashMap<>();
+        out.forEach((account, held) -> sessions.put(account, new Sessions(List.copyOf(held))));
+        return sessions;
     }
 
     /** The ids of the user's accounts, in id order, read without a lock. */
@@ -157,8 +181,8 @@ public final class AccountRows {
             long target = found[0];
             long user = found[1];
             List<Long> siblings = banKicks ? accountsOf(c, user) : List.of(target);
-            Map<Long, Held> held = change.kick() || command != null ? sessions(c, siblings.contains(target) ? siblings
-                    : concat(siblings, target)) : Map.of();
+            Map<Long, Sessions> held = change.kick() || command != null ? sessions(c, siblings.contains(target) ? siblings
+                    : concat(siblings, target), world) : Map.of();
             List<CharacterRows.Account> all = lockUser(c, user);
             CharacterRows.Account a = all == null ? null
                     : all.stream().filter(x -> x.id() == target && x.username().equalsIgnoreCase(change.username())).findFirst().orElse(null);
@@ -181,9 +205,10 @@ public final class AccountRows {
 
     private static CharacterStore.ChangeOutcome made(Connection c, CharacterStore.AccountChange change, int world,
             Consumer<Message> post, Long attempted, CharacterRows.Account a, long user, List<CharacterRows.Account> all,
-            Map<Long, Held> sessions, boolean banKicks) throws SQLException {
+            Map<Long, Sessions> sessions, boolean banKicks) throws SQLException {
         CharacterStore.Command command = change.command();
-        Held h = sessions.getOrDefault(a.id(), Held.NONE);
+        Sessions mine = sessions.getOrDefault(a.id(), Sessions.NONE);
+        Held h = mine.first();
         // copyPassword's target is named exactly (MySqlQueries.java:82), as the reference's SQLite compares it.
         if (change.passwordOf() != null && !a.username().equals(change.username())) {
             return new CharacterStore.ChangeOutcome(CharacterStore.Changed.NO_ACCOUNT, null, null, 0, 0);
@@ -225,13 +250,15 @@ public final class AccountRows {
                 // ::kick's alone of the kicks, not a ban's (GameDatabase.java:467-469).
                 boolean later = change.kick() && "kick".equals(change.action());
                 post.accept(notification(new StaffOrder.AccountChanged(s, null, h.world(), h.epoch(), change.kick(),
-                        command == null ? List.of() : command.lines(), world, later, change.kick() && LOG_OUT.equals(change.action()))));
+                        command == null ? List.of() : command.lines(), world, later, change.kick() && LOG_OUT.equals(change.action()),
+                        mine.rest(change.kick()))));
             } else {
-                Held o = sessions.getOrDefault(x.id(), Held.NONE);
+                Sessions others = sessions.getOrDefault(x.id(), Sessions.NONE);
+                Held o = others.first();
                 staffRow(c, world, x.id(), version, change.issuer(), change.action(),
                         detail.substring(0, detail.length() - 1) + (detail.length() > 2 ? ", " : "") + "\"user_of\": " + json(a.username()) + "}");
                 post.accept(notification(new StaffOrder.AccountChanged(s, null, banKicks ? o.world() : 0, banKicks ? o.epoch() : 0, banKicks,
-                        List.of(), world, false)));
+                        List.of(), world, false, false, others.rest(banKicks))));
             }
         }
         return new CharacterStore.ChangeOutcome(CharacterStore.Changed.MADE, was, state, h.world(), h.character());
@@ -246,7 +273,7 @@ public final class AccountRows {
      * only where that changes {@code to}'s.
      */
     private static void stricter(Connection c, long from, long to, long moving, String issuer, Long issuerUser, long nowMs,
-            Map<Long, Held> held, Consumer<Message> post) throws SQLException {
+            Map<Long, Sessions> held, Consumer<Message> post) throws SQLException {
         UserState f = userState(c, from);
         UserState t = userState(c, to);
         long banned = stricterEnd(t.banned(), f.banned(), nowMs) ? f.banned() : t.banned();
@@ -274,9 +301,10 @@ public final class AccountRows {
         for (CharacterRows.Account x : lockUser(c, to)) {
             long version = versions.get(x.id());
             userRow(c, x.id(), to, issuer, issuerUser, "user_sanctions_merged", detail, version);
-            Held h = kicks ? held.getOrDefault(x.id(), Held.NONE) : Held.NONE;
+            Sessions all = kicks ? held.getOrDefault(x.id(), Sessions.NONE) : Sessions.NONE;
+            Held h = all.first();
             post.accept(notification(new StaffOrder.AccountChanged(new CharacterStore.AccountState(x.id(), x.username(), x.formerName(),
-                    t.rank(), version, banned, flags), null, h.world(), h.epoch(), kicks, List.of(), 0, false)));
+                    t.rank(), version, banned, flags), null, h.world(), h.epoch(), kicks, List.of(), 0, false, false, all.rest(kicks))));
         }
     }
 
@@ -354,7 +382,7 @@ public final class AccountRows {
             Consumer<Message> post) throws SQLException {
         for (int attempt = 0; ; attempt++) {
             List<Long> ids = accountsOf(c, user);
-            Map<Long, Held> held = sessions(c, ids);
+            Map<Long, Sessions> held = sessions(c, ids, 0);
             List<CharacterRows.Account> all = lockUser(c, user);
             if (all == null) {
                 return null;
@@ -387,11 +415,13 @@ public final class AccountRows {
             for (CharacterRows.Account x : all) {
                 long version = versions.get(x.id());
                 userRow(c, x.id(), user, issuer, issuerUser, action, s.detail(), version);
-                Held h = tells ? held.getOrDefault(x.id(), Held.NONE) : Held.NONE;
+                Sessions sx = tells ? held.getOrDefault(x.id(), Sessions.NONE) : Sessions.NONE;
+                Held h = sx.first();
                 // ::kick's alone of the kicks, not a ban's (GameDatabase.java:467-469).
                 boolean later = s.kick() && "kick".equals(action);
                 post.accept(notification(new StaffOrder.AccountChanged(new CharacterStore.AccountState(x.id(), x.username(),
-                        x.formerName(), found.rank(), version, banned, flags), null, h.world(), h.epoch(), s.kick(), s.lines(), 0, later)));
+                        x.formerName(), found.rank(), version, banned, flags), null, h.world(), h.epoch(), s.kick(), s.lines(), 0, later,
+                        false, sx.rest(s.kick()))));
             }
             return new Sanctioned(found, held.size());
         }
@@ -496,7 +526,7 @@ public final class AccountRows {
                 from = rs.getLong(1);
             }
         }
-        Map<Long, Held> held = sessions(c, concat(accountsOf(c, to), account));
+        Map<Long, Sessions> held = sessions(c, concat(accountsOf(c, to), account), 0);
         try (PreparedStatement p = c.prepareStatement("SELECT id FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE")) {
             p.setLong(1, from);
             p.setLong(2, to);
@@ -533,9 +563,10 @@ public final class AccountRows {
         userRow(c, account, to, issuer, issuerUser, "user_account_moved", "{\"from_user\": " + from + ", \"to_user\": " + to + "}",
                 a.version());
         boolean kick = a.banned() == -1 || a.banned() > nowMs;
-        Held h = held.getOrDefault(account, Held.NONE);
+        Sessions mine = held.getOrDefault(account, Sessions.NONE);
+        Held h = mine.first();
         post.accept(notification(new StaffOrder.AccountChanged(state(a, a.version()), null, kick ? h.world() : 0, kick ? h.epoch() : 0, kick,
-                List.of(), 0, false)));
+                List.of(), 0, false, false, mine.rest(kick))));
         return true;
     }
 

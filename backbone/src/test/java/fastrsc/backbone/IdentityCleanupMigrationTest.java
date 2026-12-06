@@ -93,9 +93,10 @@ class IdentityCleanupMigrationTest {
                     + " || a.former_name || ' ' || coalesce((SELECT string_agg(f.former_name || ':' || f.change_type, ',' ORDER BY f.ord)"
                     + " FROM account_former_names f WHERE f.account_id = a.id), ''), '|' ORDER BY a.username) FROM accounts a"));
 
+            // V30 gives each character its session, the account's as it was.
             assertEquals("Hide 3 null|Mute 5 \\x01|Plain 0 null", Pg.text(url, "SELECT string_agg(a.username || ' ' || s.epoch || ' '"
-                    + " || coalesce(s.token_hash::text, 'null'), '|' ORDER BY a.username) FROM game_sessions s JOIN accounts a"
-                    + " ON a.id = s.account_id"));
+                    + " || coalesce(s.token_hash::text, 'null'), '|' ORDER BY a.username) FROM (SELECT DISTINCT account_id, epoch, token_hash"
+                    + " FROM game_sessions) s JOIN accounts a ON a.id = s.account_id"));
             assertEquals("\\x01 launcher|\\x02 browser", Pg.text(url, "SELECT string_agg(token_hash::text || ' ' || kind, '|'"
                     + " ORDER BY token_hash) FROM session_tokens"));
             assertEquals("6", Pg.text(url, "SELECT count(*) FROM game_session_log"));

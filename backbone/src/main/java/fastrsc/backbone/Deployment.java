@@ -177,7 +177,7 @@ public final class Deployment implements AutoCloseable {
     }
 
     /**
-     * Marks the instance down inside {@code c}'s transaction: its sessions freed, each freed account's characters no
+     * Marks the instance down inside {@code c}'s transaction: its sessions freed, each freed session's character no
      * longer held at the freed epoch (docs/schema.md §2.3), the login history's sessions it left open closed, and, on a
      * bus in this database, the world-down written. Lock order everywhere: worlds, then sessions, then characters, then
      * the bus.
@@ -190,8 +190,9 @@ public final class Deployment implements AutoCloseable {
         }
         closeHistory(c, world, instance);
         try (PreparedStatement p = c.prepareStatement("WITH f AS (UPDATE game_sessions SET world = NULL, instance = NULL"
-                + " WHERE world = ? AND instance = ? RETURNING account_id, epoch)"
-                + " UPDATE characters ch SET holder = 0 FROM f WHERE ch.account_id = f.account_id AND ch.holder = f.epoch")) {
+                + " WHERE world = ? AND instance = ? RETURNING account_id, realm, epoch)"
+                + " UPDATE characters ch SET holder = 0 FROM f WHERE ch.account_id = f.account_id AND ch.realm = f.realm"
+                + " AND ch.holder = f.epoch")) {
             p.setInt(1, world);
             p.setLong(2, instance);
             p.executeUpdate();

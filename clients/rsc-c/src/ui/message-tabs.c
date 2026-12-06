@@ -1,4 +1,7 @@
 #include "message-tabs.h"
+#ifdef WITH_LAUNCHER
+#include "worldlist.h"
+#endif
 
 void mudclient_create_message_tabs_panel(mudclient *mud) {
     mud->panel_message_tabs = malloc(sizeof(Panel));
@@ -238,6 +241,9 @@ void mudclient_draw_chat_message_tabs_panel(mudclient *mud) {
 }
 
 void mudclient_send_command_string(mudclient *mud, char *command) {
+#ifdef WITH_LAUNCHER
+    worldlist_command(mud, command);
+#endif
     packet_stream_new_packet(mud->packet_stream, CLIENT_COMMAND);
     packet_stream_put_string(mud->packet_stream, command);
     packet_stream_send_packet(mud->packet_stream);

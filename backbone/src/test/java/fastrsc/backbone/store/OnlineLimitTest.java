@@ -118,9 +118,9 @@ class OnlineLimitTest {
         assertTrue(one.claim(loaded).join().isEmpty(), "and here");
         refused(two, "Fay", true);
         assertTrue(two.claim(two.load("Gus").join().orElseThrow()).join().isPresent(), "another user's character");
-        assertEquals(1, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Eve' AND online_admits(id, 30)"),
+        assertEquals(1, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Eve' AND online_admits(id, (SELECT min(realm) FROM characters WHERE account_id = accounts.id), 30)"),
                 "Eve's own session is not among those counted against Eve, so a reconnect taking it back is admitted");
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Fay' AND online_admits(id, 30)"));
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Fay' AND online_admits(id, (SELECT min(realm) FROM characters WHERE account_id = accounts.id), 30)"));
     }
 
     @Test
@@ -131,7 +131,7 @@ class OnlineLimitTest {
         claim(two, "Lou", true).orElseThrow();
         claim(kimchi, "Max", false).orElseThrow();
         Pg.exec(url, "UPDATE users SET rank = 8 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Kai')");
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Max' AND online_admits(id, 30)"),
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Max' AND online_admits(id, (SELECT min(realm) FROM characters WHERE account_id = accounts.id), 30)"),
                 "a Player Moderator is a player, held to the limit");
     }
 

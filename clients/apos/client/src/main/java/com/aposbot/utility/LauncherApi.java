@@ -44,6 +44,35 @@ public interface LauncherApi {
 	String token();
 
 	/**
+	 * A command as the client sends it, without its {@code ::}, read as the launcher reads {@code ::world}
+	 * (docs/launcher-tunnel.md §4.1): its first word {@code world} in any case, then {@code default}, 0, or a number,
+	 * that number; -1 for anything else, which chooses nothing.
+	 */
+	static int worldCommand(String command) {
+		int space = command.indexOf(' ');
+		String name = space == -1 ? command : command.substring(0, space).trim();
+		if (!name.toLowerCase(java.util.Locale.ROOT).equals("world")) {
+			return -1;
+		}
+		String rest = space == -1 ? "" : command.substring(space + 1).trim();
+		if (rest.toLowerCase(java.util.Locale.ROOT).equals("default")) {
+			return 0;
+		}
+		if (rest.isEmpty() || rest.length() > 9) {
+			return -1;
+		}
+		int n = 0;
+		for (int i = 0; i < rest.length(); i++) {
+			char c = rest.charAt(i);
+			if (c < '0' || c > '9') {
+				return -1;
+			}
+			n = n * 10 + (c - '0');
+		}
+		return n > 0 ? n : -1;
+	}
+
+	/**
 	 * {@code GET /worlds} on {@code port}, with {@code ?character=} when {@code character} is not null. Throws with a
 	 * short reason, the one rsc-c's client shows: "No launcher", "Not the launcher", "HTTP n" or "Bad answer".
 	 */

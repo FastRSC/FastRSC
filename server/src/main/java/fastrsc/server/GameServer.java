@@ -353,6 +353,7 @@ public final class GameServer implements AutoCloseable {
         world.saveMaxSkill = logins::saveMaxSkill;
         world.queueSave = p -> logins.queueSave(p, false);
         world.saveCache = logins::saveCache;
+        world.saveSocials = logins::saveSocials;
         world.bankPins = logins;
         world.security = logins;
         // The socials: this world's own, or the deployment's (design §8).

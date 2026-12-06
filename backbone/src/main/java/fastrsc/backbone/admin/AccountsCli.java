@@ -186,8 +186,12 @@ public final class AccountsCli {
         out.println(a.username() + " (identity " + a.id() + ", user #" + a.userId() + ")" + (a.formerName().isEmpty() ? ""
                 : ", formerly " + a.formerName()));
         out.println("  made " + Instant.ofEpochSecond(a.createdAt()) + " from " + a.creationIp());
-        out.println("  " + (a.session() == null ? "offline" : "online on world " + a.session().world() + " (" + a.session().worldName() + ")"
-                + (a.session().live() ? "" : ", its heartbeat stale")));
+        if (a.sessions().isEmpty()) {
+            out.println("  offline");
+        }
+        for (Accounts.Session s : a.sessions()) {
+            out.println("  online on world " + s.world() + " (" + s.worldName() + ")" + (s.live() ? "" : ", its heartbeat stale"));
+        }
         out.println("  group " + a.group() + " (" + a.groupName() + ")" + (a.bannedUntil() != 0 ? ", banned " + until(a.bannedUntil()) : "")
                 + (a.muteExpires() != 0 ? ", muted " + until(a.muteExpires()) : "")
                 + (a.globalMute() != 0 && a.globalMute() != a.muteExpires() ? ", global chat muted " + until(a.globalMute()) : ""));

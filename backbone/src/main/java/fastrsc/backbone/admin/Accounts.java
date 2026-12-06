@@ -131,11 +131,14 @@ public final class Accounts {
      * {@code bannedUntil} (0 none, -1 for good, else epoch milliseconds) and the mute keys' values (0 for none, -1 for
      * good).
      */
-    public record Account(long id, String username, String formerName, long createdAt, String creationIp, Session session, int group,
+    public record Account(long id, String username, String formerName, long createdAt, String creationIp, List<Session> sessions, int group,
             String groupName, long bannedUntil, long muteExpires, long globalMute, List<Character> characters, List<FormerName> formerNames,
             List<Import> imports, long userId) {}
 
-    /** The world holding the account's session; {@code live} while that world is up with a fresh heartbeat. */
+    /**
+     * A world holding one of the account's sessions, one a realm; {@code live} while that world is up with a fresh
+     * heartbeat.
+     */
     public record Session(int world, String worldName, boolean live) {}
 
     /** A character, one per realm. */
@@ -361,15 +364,15 @@ public final class Accounts {
         if (i == null) {
             throw notFound(name);
         }
-        Session session = null;
+        List<Session> sessions = new ArrayList<>();
         try (PreparedStatement p = c.prepareStatement("SELECT s.world, coalesce(w.name, ''), w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?) FROM game_sessions s LEFT JOIN worlds w ON w.number = s.world"
-                + " WHERE s.account_id = ? AND s.world IS NOT NULL")) {
+                + " WHERE s.account_id = ? AND s.world IS NOT NULL ORDER BY s.realm")) {
             p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
             p.setLong(2, i.id);
             try (ResultSet rs = p.executeQuery()) {
-                if (rs.next()) {
-                    session = new Session(rs.getInt(1), rs.getString(2), rs.getBoolean(3));
+                while (rs.next()) {
+                    sessions.add(new Session(rs.getInt(1), rs.getString(2), rs.getBoolean(3)));
                 }
             }
         }
@@ -413,7 +416,7 @@ public final class Accounts {
                 }
             }
         }
-        return new Account(i.id, i.username, i.formerName, i.createdAt, i.creationIp, session, i.rank,
+        return new Account(i.id, i.username, i.formerName, i.createdAt, i.creationIp, List.copyOf(sessions), i.rank,
                 ImportPolicy.GROUPS.getOrDefault(i.rank, "unknown"), i.banned, muteExpires, globalMute, characters, former,
                 imports, i.user);
     }
@@ -679,7 +682,7 @@ public final class Accounts {
             if (found == null) {
                 throw notFound(name);
             }
-            Held h = lockSession(c, found.id);
+            Held h = lockSessions(c, found.id);
             // The name is read again under the lock: a rename between the two reads is no longer this name.
             Row i = row(c, name);
             if (i == null || i.id != found.id) {
@@ -751,7 +754,7 @@ public final class Accounts {
             AccountRows.rename(c, i.id, spec, 0, m -> within(c, after, m));
             // A lister's login that read its list before reads it again at its claim; one online follows in memory.
             for (long other : listing) {
-                lockSession(c, other);
+                lockSessions(c, other);
                 moveFreeEpoch(c, other);
             }
             moveEpoch(c, i.id);
@@ -816,23 +819,38 @@ public final class Accounts {
 
     private record Held(String username, int world, String worldName, boolean live, long epoch) {}
 
-    /** The account's session row locked, made first if missing; the world holding it, or null for a free session. */
-    private Held lockSession(Connection c, long account) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) VALUES (?) ON CONFLICT DO NOTHING")) {
+    /**
+     * The account's session rows locked, one a character, made first where missing, in realm order: the world holding
+     * one, a world whose heartbeat is stale or that is down before a live one, the first realm's of each; null when every
+     * one is free.
+     */
+    private Held lockSessions(Connection c, long account) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters"
+                + " WHERE account_id = ? ORDER BY realm ON CONFLICT DO NOTHING")) {
             p.setLong(1, account);
             p.executeUpdate();
         }
+        Held out = null;
         try (PreparedStatement p = c.prepareStatement("SELECT s.world, coalesce(w.name, ''), coalesce(w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?), false), a.username, s.epoch FROM game_sessions s JOIN accounts a"
-                + " ON a.id = s.account_id LEFT JOIN worlds w ON w.number = s.world WHERE s.account_id = ? FOR UPDATE OF s")) {
+                + " ON a.id = s.account_id LEFT JOIN worlds w ON w.number = s.world WHERE s.account_id = ? ORDER BY s.realm"
+                + " FOR UPDATE OF s")) {
             p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
             p.setLong(2, account);
             try (ResultSet rs = p.executeQuery()) {
-                rs.next();
-                int world = rs.getInt(1);
-                return rs.wasNull() ? null : new Held(rs.getString(4), world, rs.getString(2), rs.getBoolean(3), rs.getLong(5));
+                while (rs.next()) {
+                    int world = rs.getInt(1);
+                    if (rs.wasNull()) {
+                        continue;
+                    }
+                    Held h = new Held(rs.getString(4), world, rs.getString(2), rs.getBoolean(3), rs.getLong(5));
+                    if (out == null || out.live && !h.live) {
+                        out = h;
+                    }
+                }
             }
         }
+        return out;
     }
 
     /** A free session moved on, as {@link #moveEpoch}; one a world holds keeps its epoch, or that world's saves are refused. */
@@ -843,7 +861,7 @@ public final class Accounts {
         }
     }
 
-    /** The session moved on: a login that read the character before this change reads it again at its claim. */
+    /** Every session of the account moved on: a login that read a character before this change reads it again at its claim. */
     private static void moveEpoch(Connection c, long account) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL WHERE account_id = ?")) {
             p.setLong(1, account);

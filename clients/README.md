@@ -72,7 +72,10 @@ Kept small, so pulls merge cleanly: new files and small hooks rather than rewrit
   members client draws it (200 by 35, font 5), its click area with it: the Java client and IdleRSC (`createLoginPanels`;
   the browser client's asks the page for a login), and rsc-c's registration layout (`ui/login.c`); APOS and rsc-c's
   members layout draw Jagex's own. The Worlds button reads `World (n)`, n the world the next login goes to, Default's as
-  the launcher last named it, `World` while unknown (`docs/launcher-tunnel.md` §8).
+  the launcher last named it, `World` while unknown (`docs/launcher-tunnel.md` §8). A `::world` the client sends sets
+  that choice as the launcher reads the command (`docs/launcher-tunnel.md` §4.1), then goes on to the launcher: the Java
+  client's and IdleRSC's `sendCommandString` (`LauncherApi.worldCommand`), APOS's `CommandListener` (`LoginWorlds.command`),
+  rsc-c's `mudclient_send_command_string` (`worldlist_command`).
 - `openrsc/`: `Client_Base/.../net/LauncherApi.java`, installed by `PC_Client`'s `ORSCApplet` as
   `PC_Client/.../net/LauncherHttp.java` (HTTP and a little JSON parser kept out of the browser client's compile), the
   password from `FASTRSC_TOKEN_FILE`, else `~/FastRSC/.token`; `mudclient`'s login opens its socket through

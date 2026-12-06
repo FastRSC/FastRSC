@@ -77,17 +77,34 @@ public sealed interface StaffOrder {
      * upstream's "Manual Unregister Player" event does (Moderator.java:1057-1068). With {@code logOut}, a logout its own
      * user asked for elsewhere (a session of theirs ended or revoked), the kick is no kick: an ordinary logout request,
      * then the connection closed, so the player leaves no sooner than its client's own logout or going away would let it.
-     * {@code world} made the change, 0 for the account tools.
+     * {@code world} made the change, 0 for the account tools. A name online in two realms holds a session in each: the
+     * held one is the realm's of the world that made the change where the name plays there, else the first realm's;
+     * {@code alsoKicked} are its others, each of which, with {@code kick}, its world unregisters too, told nothing.
      */
     record AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
-            boolean kick, java.util.List<String> lines, int world, boolean unregisterLater, boolean logOut) implements StaffOrder {
+            boolean kick, java.util.List<String> lines, int world, boolean unregisterLater, boolean logOut,
+            java.util.List<Held> alsoKicked) implements StaffOrder {
 
         /** A change whose kick, if any, is a kick. */
         public AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
                 boolean kick, java.util.List<String> lines, int world, boolean unregisterLater) {
-            this(state, previousName, heldWorld, heldEpoch, kick, lines, world, unregisterLater, false);
+            this(state, previousName, heldWorld, heldEpoch, kick, lines, world, unregisterLater, false, java.util.List.of());
+        }
+
+        public AccountChanged(fastrsc.server.persist.CharacterStore.AccountState state, String previousName, int heldWorld, long heldEpoch,
+                boolean kick, java.util.List<String> lines, int world, boolean unregisterLater, boolean logOut) {
+            this(state, previousName, heldWorld, heldEpoch, kick, lines, world, unregisterLater, logOut, java.util.List.of());
+        }
+
+        /** The change as the world holding {@code s}, one of {@link #alsoKicked}, takes it: kicked, told nothing. */
+        public AccountChanged kickedAt(Held s) {
+            return new AccountChanged(state, previousName, s.world(), s.epoch(), true, java.util.List.of(), world, false, logOut,
+                    java.util.List.of());
         }
     }
+
+    /** A session a change read: the world holding it and the epoch it holds. */
+    record Held(int world, long epoch) {}
 
     /**
      * A rename of an account whose session another world held (docs/account-changes.md §4.9): that world, while its

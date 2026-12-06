@@ -287,8 +287,29 @@ public final class WorldEntry {
      * the hide-status one the value in the cache unless it is 2.
      */
     public void setPrivacySetting(Player p, int i, int value) {
-        if (p.privacy[i] == value) {
+        if (!privacy(p, i, value)) {
             return;
+        }
+        // The four stored settings are the name's, in every realm (D-socials-every-realm).
+        if (i < 4) {
+            friends.privacyChanged(p, i, value);
+        }
+    }
+
+    /**
+     * Privacy setting {@code i} the name's session in another realm set, set here as {@link #setPrivacySetting} sets it
+     * and sent to the client, which did not set it. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    public void twinPrivacy(Player p, int i, int value) {
+        if (privacy(p, i, value)) {
+            sendPrivacySettings(p);
+        }
+    }
+
+    /** {@code setPrivacySetting}'s change; false for the value it has. */
+    private boolean privacy(Player p, int i, int value) {
+        if (p.privacy[i] == value) {
+            return false;
         }
         p.privacy[i] = value;
         world.socialsChanged.accept(p.usernameHash);
@@ -303,6 +324,7 @@ public final class WorldEntry {
             // (Payload38Parser.java:485, Payload69Parser.java:485).
             p.cache.put(HIDE_ONLINE, value);
         }
+        return true;
     }
 
     private static final String HIDE_ONLINE = "setting_hide_online";

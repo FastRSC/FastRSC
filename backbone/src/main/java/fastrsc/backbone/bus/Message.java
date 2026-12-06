@@ -24,10 +24,12 @@ public record Message(long id, int from, long instance, int to, int kind, byte[]
     static final int WORLD_DOWN = 0;
 
     /**
-     * A keyed message: the bus keeps the latest per (kind, key), and a world that joins reads them before it follows the
-     * bus. A message with a lower epoch than the one kept changes nothing; a retire removes what is kept.
+     * A keyed message: the bus keeps the latest per (kind, key, scope), and a world that joins reads them before it follows
+     * the bus. A message with a lower epoch than the one kept changes nothing; a retire removes what is kept.
+     *
+     * @param scope a second part of the key: a presence's realm, 0 for any other
      */
-    public record Key(long key, long epoch, boolean retire) {}
+    public record Key(long key, int scope, long epoch, boolean retire) {}
 
     /** A message to post: the bus fills in the id and the sender. */
     public static Message of(int to, int kind, byte[] body) {
@@ -37,9 +39,9 @@ public record Message(long id, int from, long instance, int to, int kind, byte[]
         return new Message(0, 0, 0, to, kind, body, null);
     }
 
-    /** This message keyed: kept for worlds that join later under {@code key} at {@code epoch}, or retiring it. */
-    public Message keyed(long key, long epoch, boolean retire) {
-        return new Message(id, from, instance, to, kind, body, new Key(key, epoch, retire));
+    /** This message keyed: kept for worlds that join later under {@code key} and {@code scope} at {@code epoch}, or retiring it. */
+    public Message keyed(long key, int scope, long epoch, boolean retire) {
+        return new Message(id, from, instance, to, kind, body, new Key(key, scope, epoch, retire));
     }
 
     Message sent(long id, int from, long instance) {

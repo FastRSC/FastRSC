@@ -271,6 +271,13 @@ class UserSanctionsTest {
         StaffActor mod = staff("Kestrel", StaffRules.MOD);
         long bob = userOf("Bob");
         long account = Pg.one(url, "SELECT id FROM accounts WHERE username = 'Bob'");
+        // A login's read on a realm's world makes Bob his character there, which a session is of.
+        fastrsc.backbone.WorldNode node = deployment.register(1, "One", Fixtures.RADIUM, false);
+        open.add(node);
+        fastrsc.backbone.store.PgCharacterStore store = new fastrsc.backbone.store.PgCharacterStore(node, Fixtures.defaults(), 1);
+        open.add(store);
+        store.load("Bob").join().orElseThrow();
+        assertEquals(1L, Pg.one(url, "SELECT count(*) FROM characters WHERE account_id = " + account));
         Pg.exec(url, "DELETE FROM game_sessions WHERE account_id = " + account);
         java.util.Properties pg = new java.util.Properties();
         pg.setProperty("user", "postgres");
@@ -292,13 +299,15 @@ class UserSanctionsTest {
             try (Statement st = claim.createStatement()) {
                 st.execute("SET statement_timeout = 500");
                 java.sql.SQLException waited = assertThrows(java.sql.SQLException.class,
-                        () -> st.executeUpdate("INSERT INTO game_sessions (account_id) VALUES (" + account + ") ON CONFLICT DO NOTHING"));
+                        () -> st.executeUpdate("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters WHERE account_id = " + account
+                                + " ON CONFLICT DO NOTHING"));
                 assertEquals("57014", waited.getSQLState(), "the claim's insert waits on the ban's row");
             }
             hold.commit();
             assertEquals(NOW + 3_600_000L, ban.join().until());
             try (Statement st = claim.createStatement()) {
-                assertEquals(0, st.executeUpdate("INSERT INTO game_sessions (account_id) VALUES (" + account + ") ON CONFLICT DO NOTHING"));
+                assertEquals(0, st.executeUpdate("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters WHERE account_id = " + account
+                                + " ON CONFLICT DO NOTHING"));
             }
         }
     }

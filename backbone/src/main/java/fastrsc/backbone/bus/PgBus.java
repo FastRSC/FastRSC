@@ -40,8 +40,8 @@ public final class PgBus implements Endpoint.Bus {
      * when nothing is there.
      */
     private static final String READ = "SELECT h.pruned_below, m.id, m.from_world, m.instance, m.to_world, m.kind, m.body,"
-            + " m.state_key, m.epoch, m.retire FROM bus_head h LEFT JOIN LATERAL (SELECT id, from_world, instance, to_world,"
-            + " kind, body, state_key, epoch, retire FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR"
+            + " m.state_key, m.epoch, m.retire, m.state_scope FROM bus_head h LEFT JOIN LATERAL (SELECT id, from_world, instance,"
+            + " to_world, kind, body, state_key, epoch, retire, state_scope FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR"
             + " to_world = ?) AND from_world <> ?) ORDER BY id LIMIT " + FETCH + ") m ON true ORDER BY m.id";
     /** How long before the boundary it expects a live reader reads: its read's round trip and the reader's wake-up. */
     private static final long LEAD_NANOS = 30_000_000L;
@@ -77,11 +77,11 @@ public final class PgBus implements Endpoint.Bus {
         }
         List<Message> state = new ArrayList<>();
         try (Statement s = c.createStatement();
-                ResultSet rs = s.executeQuery("SELECT kind, key, from_world, instance, epoch, message_id, body FROM bus_state"
-                        + " ORDER BY kind, key")) {
+                ResultSet rs = s.executeQuery("SELECT kind, key, from_world, instance, epoch, message_id, body, scope FROM bus_state"
+                        + " ORDER BY kind, key, scope")) {
             while (rs.next()) {
                 state.add(new Message(rs.getLong(6), rs.getInt(3), rs.getLong(4), Message.EVERY_WORLD, rs.getInt(1),
-                        rs.getBytes(7), new Message.Key(rs.getLong(2), rs.getLong(5), false)));
+                        rs.getBytes(7), new Message.Key(rs.getLong(2), rs.getInt(8), rs.getLong(5), false)));
             }
         }
         return new Endpoint.Snapshot(head, state);
@@ -102,7 +102,7 @@ public final class PgBus implements Endpoint.Bus {
         }
         long id = last - batch.size();
         try (PreparedStatement p = c.prepareStatement("INSERT INTO bus_messages (id, from_world, instance, to_world, kind, body,"
-                + " state_key, epoch, retire) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + " state_key, epoch, retire, state_scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             for (Message m : batch) {
                 p.setLong(1, ++id);
                 p.setInt(2, from);
@@ -114,10 +114,12 @@ public final class PgBus implements Endpoint.Bus {
                     p.setLong(7, m.key().key());
                     p.setLong(8, m.key().epoch());
                     p.setBoolean(9, m.key().retire());
+                    p.setShort(10, (short) m.key().scope());
                 } else {
                     p.setNull(7, java.sql.Types.BIGINT);
                     p.setNull(8, java.sql.Types.BIGINT);
                     p.setNull(9, java.sql.Types.BOOLEAN);
+                    p.setNull(10, java.sql.Types.SMALLINT);
                 }
                 p.addBatch();
             }
@@ -138,16 +140,17 @@ public final class PgBus implements Endpoint.Bus {
     private static void keep(Connection c, Message m) throws SQLException {
         Message.Key k = m.key();
         if (k.retire()) {
-            try (PreparedStatement p = c.prepareStatement("DELETE FROM bus_state WHERE kind = ? AND key = ? AND epoch <= ?")) {
+            try (PreparedStatement p = c.prepareStatement("DELETE FROM bus_state WHERE kind = ? AND key = ? AND scope = ? AND epoch <= ?")) {
                 p.setInt(1, m.kind());
                 p.setLong(2, k.key());
-                p.setLong(3, k.epoch());
+                p.setShort(3, (short) k.scope());
+                p.setLong(4, k.epoch());
                 p.executeUpdate();
             }
             return;
         }
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO bus_state (kind, key, from_world, instance, epoch, message_id, body)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (kind, key) DO UPDATE SET from_world = EXCLUDED.from_world,"
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO bus_state (kind, key, from_world, instance, epoch, message_id, body, scope)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (kind, key, scope) DO UPDATE SET from_world = EXCLUDED.from_world,"
                 + " instance = EXCLUDED.instance, epoch = EXCLUDED.epoch, message_id = EXCLUDED.message_id, body = EXCLUDED.body"
                 + " WHERE bus_state.epoch <= EXCLUDED.epoch")) {
             p.setInt(1, m.kind());
@@ -157,6 +160,7 @@ public final class PgBus implements Endpoint.Bus {
             p.setLong(5, k.epoch());
             p.setLong(6, m.id());
             p.setBytes(7, m.body());
+            p.setShort(8, (short) k.scope());
             p.executeUpdate();
         }
     }
@@ -453,7 +457,7 @@ public final class PgBus implements Endpoint.Bus {
                                 continue;
                             }
                             long key = rs.getLong(8);
-                            Message.Key k = rs.wasNull() ? null : new Message.Key(key, rs.getLong(9), rs.getBoolean(10));
+                            Message.Key k = rs.wasNull() ? null : new Message.Key(key, rs.getInt(11), rs.getLong(9), rs.getBoolean(10));
                             batch.add(new Message(id, rs.getInt(3), rs.getLong(4), rs.getInt(5), rs.getInt(6), rs.getBytes(7), k));
                         }
                     }

@@ -37,10 +37,12 @@ public final class Wire {
 
     /**
      * A player online on another world, as its world replicates it: what {@link fastrsc.server.social.Peer} reads, its
-     * friends' and ignores' hashes sorted, and whether its world has clans (where it shows online to its clan).
+     * friends' and ignores' hashes sorted, whether its world has clans (where it shows online to its clan), and its
+     * world's realm, in which its session's epoch counts: a name is online once in each realm.
      */
     public record Presence(long hash, long epoch, int world, long instance, String worldName, String username, String formerName,
-            int blockPrivate, boolean mod, boolean elevated, int icon, int index, long[] friends, long[] ignores, boolean clans) {
+            int blockPrivate, boolean mod, boolean elevated, int icon, int index, long[] friends, long[] ignores, boolean clans,
+            int realm) {
 
         boolean sameAs(Presence o) {
             return o != null && hash == o.hash && epoch == o.epoch && blockPrivate == o.blockPrivate && mod == o.mod
@@ -227,6 +229,11 @@ public final class Wire {
                     lines(out, a.lines());
                     out.writeBoolean(a.unregisterLater());
                     out.writeBoolean(a.logOut());
+                    out.writeShort(a.alsoKicked().size());
+                    for (StaffOrder.Held h : a.alsoKicked()) {
+                        out.writeInt(h.world());
+                        out.writeLong(h.epoch());
+                    }
                 }
                 case StaffOrder.RenameParked p -> {
                     out.writeByte(8);
@@ -320,7 +327,12 @@ public final class Wire {
                     boolean later = in.available() > 0 && in.readBoolean();
                     // A jar from before the self-service logout: a kick.
                     boolean logOut = in.available() > 0 && in.readBoolean();
-                    yield new StaffOrder.AccountChanged(state, previous, heldWorld, heldEpoch, kickWorld != 0, lines, world, later, logOut);
+                    List<StaffOrder.Held> alsoKicked = new java.util.ArrayList<>();
+                    for (int n = in.available() > 0 ? in.readShort() : 0; n > 0; n--) {
+                        alsoKicked.add(new StaffOrder.Held(in.readInt(), in.readLong()));
+                    }
+                    yield new StaffOrder.AccountChanged(state, previous, heldWorld, heldEpoch, kickWorld != 0, lines, world, later, logOut,
+                            List.copyOf(alsoKicked));
                 }
                 case 8 -> {
                     fastrsc.server.persist.CharacterStore.Rename r = new fastrsc.server.persist.CharacterStore.Rename(in.readLong(),
@@ -369,13 +381,14 @@ public final class Wire {
             longs(out, p.friends);
             longs(out, p.ignores);
             out.writeBoolean(p.clans);
+            out.writeShort(p.realm);
         });
     }
 
     public static Presence presence(byte[] b) {
         return read(b, in -> new Presence(in.readLong(), in.readLong(), in.readInt(), in.readLong(), in.readUTF(), in.readUTF(),
                 in.readUTF(), in.readByte(), in.readBoolean(), in.readBoolean(), in.readInt(), in.readInt(), longs(in), longs(in),
-                in.readBoolean()));
+                in.readBoolean(), in.readShort()));
     }
 
     public static byte[] account(Account a) {
@@ -438,6 +451,41 @@ public final class Wire {
                     // After every field an older jar reads.
                     out.writeInt(gm.fromPreferredIcon());
                 }
+                case Notice.Socials t -> {
+                    out.writeByte(6);
+                    out.writeLong(t.usernameHash());
+                    switch (t.change()) {
+                        case Notice.SocialChange.FriendAdded f -> {
+                            out.writeByte(0);
+                            out.writeLong(f.hash());
+                            string(out, f.name());
+                            string(out, f.formerName());
+                        }
+                        case Notice.SocialChange.FriendRemoved f -> {
+                            out.writeByte(1);
+                            out.writeLong(f.hash());
+                        }
+                        case Notice.SocialChange.IgnoreAdded g -> {
+                            out.writeByte(2);
+                            out.writeLong(g.hash());
+                            out.writeLong(g.formerHash());
+                        }
+                        case Notice.SocialChange.DelayedIgnoreAdded g -> {
+                            out.writeByte(3);
+                            out.writeLong(g.hash());
+                            out.writeLong(g.expires());
+                        }
+                        case Notice.SocialChange.IgnoreRemoved g -> {
+                            out.writeByte(4);
+                            out.writeLong(g.hash());
+                        }
+                        case Notice.SocialChange.PrivacyChanged c -> {
+                            out.writeByte(5);
+                            out.writeByte(c.setting());
+                            out.writeByte(c.value());
+                        }
+                    }
+                }
             }
         });
     }
@@ -465,6 +513,19 @@ public final class Wire {
                     // An older jar's line has no chosen icon.
                     yield new Notice.GlobalMessage(channel, from, fromName, fromGroup, in.available() > 0 ? in.readInt() : -1, message);
                 }
+                case 6 -> {
+                    long hash = in.readLong();
+                    Notice.SocialChange change = switch (in.readByte()) {
+                        case 0 -> new Notice.SocialChange.FriendAdded(in.readLong(), string(in), string(in));
+                        case 1 -> new Notice.SocialChange.FriendRemoved(in.readLong());
+                        case 2 -> new Notice.SocialChange.IgnoreAdded(in.readLong(), in.readLong());
+                        case 3 -> new Notice.SocialChange.DelayedIgnoreAdded(in.readLong(), in.readLong());
+                        case 4 -> new Notice.SocialChange.IgnoreRemoved(in.readLong());
+                        case 5 -> new Notice.SocialChange.PrivacyChanged(in.readByte(), in.readByte());
+                        default -> throw new IllegalArgumentException("not a social change");
+                    };
+                    yield new Notice.Socials(hash, change);
+                }
                 default -> throw new IllegalArgumentException("not a notice");
             };
         });
@@ -479,6 +540,7 @@ public final class Wire {
             case Notice.FriendUpdate fu -> fu.about();
             case Notice.PrivateMessage pm -> pm.from();
             case Notice.GlobalMessage gm -> gm.from();
+            case Notice.Socials t -> t.usernameHash();
         };
     }
 

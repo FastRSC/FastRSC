@@ -151,18 +151,6 @@ class SessionsTest {
         assertEquals(Fixtures.played(onOne, 1).x(), claimed.x());
     }
 
-    /** One identity is never online in two realms either. */
-    @Test
-    void one_session_across_realms() {
-        WorldNode kimchi = deployment.register(3, "Three", Fixtures.KIMCHI, false);
-        try (PgCharacterStore c = new PgCharacterStore(kimchi, Fixtures.defaults(), 2)) {
-            a.claim(a.load("Alice").join().orElseThrow()).join().orElseThrow();
-            assertTrue(c.claim(c.load("Alice").join().orElseThrow()).join().isEmpty());
-        } finally {
-            kimchi.close();
-        }
-    }
-
     /** A world that took a claim with a later epoch wins: the earlier holder's every write is refused. */
     @Test
     void every_save_checks_the_epoch() {

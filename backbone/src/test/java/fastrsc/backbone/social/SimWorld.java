@@ -459,6 +459,7 @@ public final class SimWorld implements Notice.Receiver, Lockstep.World {
                 say(other.name + " got from " + pm.fromName() + ": " + pm.message());
             }
             case Notice.GlobalMessage gm -> say(other.name + " got global from " + gm.fromName() + ": " + gm.message());
+            case Notice.Socials t -> say(other.name + " got " + t.change() + " from another realm");
         }
     }
 

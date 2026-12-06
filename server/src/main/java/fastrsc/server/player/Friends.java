@@ -181,11 +181,8 @@ public final class Friends implements Notice.Receiver {
             case SOCIAL_REMOVE_FRIEND -> removeFriend(p, hash, global, affected);
             case SOCIAL_ADD_IGNORE -> addIgnore(p, name, hash);
             case SOCIAL_REMOVE_IGNORE -> {
-                p.ignores.remove(hash);
-                world.socialsChanged.accept(p.usernameHash);
-                if (!p.ignores.contains(hash)) {
-                    dropDelayedIgnore(p, hash);
-                }
+                removeIgnore(p, hash);
+                twins(p, new Notice.SocialChange.IgnoreRemoved(hash));
             }
             case SOCIAL_ADD_DELAYED_IGNORE -> addDelayedIgnore(p, hash);
             default -> throw new IllegalArgumentException("not a friend packet: " + op);
@@ -233,11 +230,7 @@ public final class Friends implements Notice.Receiver {
         if (account == null) {
             return;
         }
-        if (p.friends.put(hash, account.username()) == null) {
-            index.added(p, p.index, hash);
-        }
-        world.socialsChanged.accept(p.usernameHash);
-        p.friendFormerNames.put(hash, account.formerName());
+        listFriend(p, hash, account.username(), account.formerName());
         sendFriendUpdate(p, hash, account.username(), account.formerName());
         if (affected != null) {
             boolean blockAll = affected.blockPrivate() == 2;
@@ -249,6 +242,15 @@ public final class Friends implements Notice.Receiver {
                 sendFriendUpdate(p, hash, account.username(), account.formerName());
             }
         }
+        twins(p, new Notice.SocialChange.FriendAdded(hash, account.username(), account.formerName()));
+    }
+
+    private void listFriend(Player p, long hash, String name, String formerName) {
+        if (p.friends.put(hash, name) == null) {
+            index.added(p, p.index, hash);
+        }
+        world.socialsChanged.accept(p.usernameHash);
+        p.friendFormerNames.put(hash, formerName);
     }
 
     private void removeFriend(Player p, long hash, boolean global, Peer affected) {
@@ -256,14 +258,27 @@ public final class Friends implements Notice.Receiver {
             removeGlobalFriend(p);
             return;
         }
+        unlistFriend(p, hash);
+        // The player's own block-all decides, and the other side's names for it (FriendHandler.java:104-112).
+        if (affected != null && p.privacySetting(1) != 2 && affected.friendsWith(p.usernameHash)) {
+            backbone.send(hash, new Notice.FriendUpdate(p.usernameHash, null, null));
+        }
+        twins(p, new Notice.SocialChange.FriendRemoved(hash));
+    }
+
+    private void unlistFriend(Player p, long hash) {
         if (p.friends.remove(hash) != null) {
             index.removed(p, p.index, hash);
         }
         world.socialsChanged.accept(p.usernameHash);
         p.friendFormerNames.remove(hash);
-        // The player's own block-all decides, and the other side's names for it (FriendHandler.java:104-112).
-        if (affected != null && p.privacySetting(1) != 2 && affected.friendsWith(p.usernameHash)) {
-            backbone.send(hash, new Notice.FriendUpdate(p.usernameHash, null, null));
+    }
+
+    private void removeIgnore(Player p, long hash) {
+        p.ignores.remove(hash);
+        world.socialsChanged.accept(p.usernameHash);
+        if (!p.ignores.contains(hash)) {
+            dropDelayedIgnore(p, hash);
         }
     }
 
@@ -294,10 +309,12 @@ public final class Friends implements Notice.Receiver {
             return;
         }
         // Social.addIgnore appends, so a name ignored twice is listed twice (Social.java:39-42).
+        long formerHash = Logins.usernameToHash(enemy.formerName());
         p.ignores.add(hash);
         world.socialsChanged.accept(p.usernameHash);
-        p.ignoreFormerHashes.put(hash, Logins.usernameToHash(enemy.formerName()));
+        p.ignoreFormerHashes.put(hash, formerHash);
         sendIgnoreList(p);
+        twins(p, new Notice.SocialChange.IgnoreAdded(hash, formerHash));
     }
 
     /** The attribute holding the player's waiting delayed ignores, by the ignored name's hash. */
@@ -400,6 +417,12 @@ public final class Friends implements Notice.Receiver {
             Items.message(p, "Ignore list full");
             return;
         }
+        long expires = world.wallTime() + DELAYED_IGNORE_MS;
+        delayIgnore(p, hash, expires, (long) Math.ceil((double) DELAYED_IGNORE_MS / world.gameTick));
+        twins(p, new Notice.SocialChange.DelayedIgnoreAdded(hash, expires));
+    }
+
+    private void delayIgnore(Player p, long hash, long expires, long ticks) {
         p.ignores.add(hash);
         world.socialsChanged.accept(p.usernameHash);
         p.ignoreFormerHashes.put(hash, 0L);
@@ -409,8 +432,8 @@ public final class Friends implements Notice.Receiver {
             d.event.stop();
         }
         d.adds++;
-        d.expires = world.wallTime() + DELAYED_IGNORE_MS;
-        arm(p, hash, d, (long) Math.ceil((double) DELAYED_IGNORE_MS / world.gameTick));
+        d.expires = expires;
+        arm(p, hash, d, ticks);
     }
 
     private void arm(Player p, long hash, DelayedIgnore d, long ticks) {
@@ -427,6 +450,8 @@ public final class Friends implements Notice.Receiver {
                 }
                 world.socialsChanged.accept(p.usernameHash);
                 sendIgnoreList(p);
+                // Each session of the name takes its own listing off at the same wall time.
+                world.saveSocials.accept(p);
             }
         };
         world.events.add(d.event);
@@ -466,13 +491,27 @@ public final class Friends implements Notice.Receiver {
         }
         Peer affected = backbone.online(pm.friend());
         if (affected != null) {
-            switch (delivery(p, affected)) {
+            // Sent to the name: each of its sessions, one a realm, tests the message as its own and has it once; the
+            // sender is told it went once. A deliberate deviation (design §2, D-pm-every-realm).
+            List<Peer> reached = new java.util.ArrayList<>(2);
+            Delivery outcome = delivery(p, affected);
+            for (Peer session : backbone.sessions(pm.friend())) {
+                Delivery d = delivery(p, session);
+                if (d == Delivery.DELIVERED) {
+                    reached.add(session);
+                    outcome = d;
+                }
+            }
+            switch (outcome) {
                 case NOT_A_FRIEND -> Items.message(p, "Unable to send message - player not on your friendlist.");
                 case DELIVERED -> {
                     p.send(new Outbound.PrivateMessageSent(Logins.hashToUsername(affected.usernameHash()), pm.message()));
-                    backbone.send(affected.usernameHash(), new Notice.PrivateMessage(p.usernameHash, p.username,
+                    Notice.PrivateMessage message = new Notice.PrivateMessage(p.usernameHash, p.username,
                             fastrsc.server.view.ViewUpdater.icon(world, p), pm.message(), fastrsc.server.view.ViewUpdater.iconAuthentic(p),
-                            world.config.game().worldNumber()));
+                            world.config.game().worldNumber());
+                    for (Peer session : reached) {
+                        backbone.sendTo(session, message);
+                    }
                     if (world.feed != null && world.onlinePlayer.apply(pm.friend()) instanceof Player here) {
                         world.feed.heardPrivate(here, p.username, Logins.hashToUsername(pm.friend()), pm.message());
                     }
@@ -851,7 +890,65 @@ public final class Friends implements Notice.Receiver {
                         pm.fromWorld(), sent));
             }
             case Notice.GlobalMessage g -> throw new IllegalStateException("a global chat line is queued once, not per player");
+            case Notice.Socials t -> twinChanged(other, t.change());
         }
+    }
+
+    // ---- the name's sessions in the other realms (D-socials-every-realm) ----
+
+    /**
+     * A change {@code p} made to its socials, to the name's sessions in the other realms, and written at once, so a
+     * session of the name that logs in later reads it.
+     */
+    private void twins(Player p, Notice.SocialChange change) {
+        backbone.twins(p.usernameHash, new Notice.Socials(p.usernameHash, change));
+        world.saveSocials.accept(p);
+    }
+
+    /** {@code p}'s privacy setting {@code setting} changed, which every session of the name has. */
+    public void privacyChanged(Player p, int setting, int value) {
+        twins(p, new Notice.SocialChange.PrivacyChanged(setting, value));
+    }
+
+    /**
+     * A change the name's session in another realm made, made here too, without its limits or lines: what the player's
+     * own packet would have done to its lists, its client sent them, and each other player told as that session's world
+     * tells those that see it there. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    private void twinChanged(Player p, Notice.SocialChange change) {
+        switch (change) {
+            case Notice.SocialChange.FriendAdded f -> {
+                listFriend(p, f.hash(), f.name(), f.formerName());
+                sendFriendUpdate(p, f.hash(), f.name(), f.formerName());
+                Peer affected = backbone.online(f.hash());
+                if (affected != null && affected.blockPrivate() != 2 && affected.friendsWith(p.usernameHash)) {
+                    backbone.send(f.hash(), new Notice.FriendUpdate(p.usernameHash, p.username, p.formerName));
+                }
+            }
+            case Notice.SocialChange.FriendRemoved f -> {
+                Peer affected = backbone.online(f.hash());
+                unlistFriend(p, f.hash());
+                // A client before 205 takes the whole list in place of its own; a later one has no packet that unlists.
+                sendFriendList(p);
+                if (affected != null && p.privacySetting(1) != 2 && affected.friendsWith(p.usernameHash)) {
+                    backbone.send(f.hash(), new Notice.FriendUpdate(p.usernameHash, null, null));
+                }
+            }
+            case Notice.SocialChange.IgnoreAdded g -> {
+                p.ignores.add(g.hash());
+                world.socialsChanged.accept(p.usernameHash);
+                p.ignoreFormerHashes.put(g.hash(), g.formerHash());
+                sendIgnoreList(p);
+            }
+            case Notice.SocialChange.DelayedIgnoreAdded g ->
+                    delayIgnore(p, g.hash(), g.expires(), Math.max(1, (long) Math.ceil((double) (g.expires() - world.wallTime()) / world.gameTick)));
+            case Notice.SocialChange.IgnoreRemoved g -> {
+                removeIgnore(p, g.hash());
+                sendIgnoreList(p);
+            }
+            case Notice.SocialChange.PrivacyChanged c -> entry.twinPrivacy(p, c.setting(), c.value());
+        }
+        world.saveSocials.accept(p);
     }
 
     /** {@code Social.alertOfLogin} (Social.java:121-133), for {@code other} as the one alerted. */

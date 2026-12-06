@@ -43,6 +43,33 @@ public sealed interface Notice {
             implements Notice {}
 
     /**
+     * A change a player made to the name's socials, for the name's sessions in the other realms, which make it too
+     * ({@link Backbone#twins}): the friends, the ignores and the privacy settings are the name's, the same in every realm.
+     * A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    record Socials(long usernameHash, SocialChange change) implements Notice {}
+
+    /** What a {@link Socials} carries. */
+    sealed interface SocialChange {
+        /** {@code name} added as a friend, its former name {@code formerName}. */
+        record FriendAdded(long hash, String name, String formerName) implements SocialChange {}
+
+        record FriendRemoved(long hash) implements SocialChange {}
+
+        /** One more listing of {@code hash} on the ignore list. */
+        record IgnoreAdded(long hash, long formerHash) implements SocialChange {}
+
+        /** A delayed ignore's listing, which comes off at {@code expires}, wall time in ms. */
+        record DelayedIgnoreAdded(long hash, long expires) implements SocialChange {}
+
+        /** One listing of {@code hash} taken off the ignore list. */
+        record IgnoreRemoved(long hash) implements SocialChange {}
+
+        /** Privacy setting {@code setting} (0 chat, 1 private messages, 2 trade, 3 duel) set to {@code value}. */
+        record PrivacyChanged(int setting, int value) implements SocialChange {}
+    }
+
+    /**
      * Which worlds a {@link GlobalMessage} reaches besides the sender's. Only {@link #GLOBAL} exists; a realm chat would
      * be another value that reaches only the sender's realm, and a world chat one that never leaves its world.
      */

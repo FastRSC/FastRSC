@@ -95,13 +95,13 @@ public final class SessionTokenRows {
     }
 
     /**
-     * The claim of a login token {@code hash} opened for account {@code account}, whose session is now of epoch {@code
-     * epoch}, in one transaction: used now, open for its idle time from now, and recorded as that epoch's opener on the
-     * account's game session ({@code game_sessions.token_hash}), so its revocation kicks it. False, with nothing written,
+     * The claim of a login token {@code hash} opened for account {@code account}, whose session in realm {@code realm} is
+     * now of epoch {@code epoch}, in one transaction: used now, open for its idle time from now, and recorded as that
+     * epoch's opener on that game session ({@code game_sessions.token_hash}), so its revocation kicks it. False, with nothing written,
      * when the token no longer opens the account: revoked or lapsed since the login's read. The token's row lock orders it against a revocation, which locks the rows first ({@link
      * #openedBy}): a claim that commits first is seen and kicked, one after finds no row.
      */
-    static boolean claimed(Connection c, byte[] hash, long account, long epoch) throws SQLException {
+    static boolean claimed(Connection c, byte[] hash, long account, short realm, long epoch) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("UPDATE session_tokens t SET last_used_ms = " + NOW_MS + ", expires_ms = "
                 + NOW_MS + " + idle_ms WHERE t.token_hash = ? AND t.expires_ms > " + NOW_MS + " AND (t.account_id IS NULL OR"
                 + " t.account_id = ?) AND t.user_id = (SELECT user_id FROM accounts WHERE id = ?)")) {
@@ -112,10 +112,11 @@ public final class SessionTokenRows {
                 return false;
             }
         }
-        try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET token_hash = ? WHERE account_id = ? AND epoch = ?")) {
+        try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET token_hash = ? WHERE account_id = ? AND realm = ? AND epoch = ?")) {
             p.setBytes(1, hash);
             p.setLong(2, account);
-            p.setLong(3, epoch);
+            p.setShort(3, realm);
+            p.setLong(4, epoch);
             p.executeUpdate();
         }
         return true;
@@ -166,7 +167,7 @@ public final class SessionTokenRows {
             p.executeQuery().close();
         }
         java.util.List<String> out = new java.util.ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT a.username FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+        try (PreparedStatement p = c.prepareStatement("SELECT DISTINCT a.username FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
                 + " WHERE s.world IS NOT NULL AND s.token_hash IN"
                 + " (SELECT t.token_hash FROM session_tokens t WHERE " + where + ") ORDER BY a.username")) {
             params.set(p);

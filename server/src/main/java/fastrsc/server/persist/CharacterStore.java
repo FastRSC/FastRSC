@@ -65,6 +65,17 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
+     * The friends, ignores and four stored privacy settings (chat, private, trade, duel) of the character {@code id}
+     * replaced with these, the rest of its row left as stored; the privacy settings of the account's characters in the
+     * other realms with them. A store that keeps none apart writes them with the next save.
+     */
+    @CheckResult
+    default CompletableFuture<Void> saveSocials(long id, java.util.List<CharacterRow.Friend> friends,
+            java.util.List<CharacterRow.Ignore> ignores, int[] privacy) {
+        return CompletableFuture.completedFuture(null);
+    }
+
+    /**
      * The session claim (design §8), once {@code loaded}'s password has checked: the character as stored when the
      * claim took hold, which the login goes on with, or empty while a claim of the identity is pending or joined on this
      * world, or held by any other ("already logged in"), deliberate deviations (design §2, U1, U2). A session this world

@@ -2468,17 +2468,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         // registerPlayer wrote this session's login stamp as the player joined (World.java:678); a save writes it as it stands.
         long lastLogin = p.loginIp != null ? p.loginStamp : p.lastLogin;
         String lastIp = p.recordedIp();
-        // querySavePlayerFriends skips a hash with no name, the global friend's (MySqlGameDatabase.java:1772-1774).
-        List<CharacterRow.Friend> friends = new ArrayList<>();
-        for (Map.Entry<Long, String> f : p.friends.entrySet()) {
-            if (f.getKey() >= 0L) {
-                friends.add(new CharacterRow.Friend(f.getKey(), f.getValue(), p.friendFormerNames.get(f.getKey())));
-            }
-        }
-        List<CharacterRow.Ignore> ignores = new ArrayList<>();
-        for (long hash : p.ignores) {
-            ignores.add(new CharacterRow.Ignore(hash, p.ignoreFormerHashes.get(hash)));
-        }
+        List<CharacterRow.Friend> friends = storedFriends(p);
+        List<CharacterRow.Ignore> ignores = storedIgnores(p);
         CharacterRow.Settings settings = new CharacterRow.Settings(p.privacySetting(0), p.privacySetting(1), p.privacySetting(2), p.privacySetting(3),
                 p.gameSettings[0], p.gameSettings[1], p.gameSettings[2]);
         CharacterRow.IronMan ironMan = config.custom().spawnIronManNpcs()
@@ -3449,6 +3440,43 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 sessionLost.accept(p, false);
             } else if (e != null) {
                 log.accept("could not stamp " + p.username + "'s login: " + cause(e));
+            }
+        });
+    }
+
+    /** The friends a save stores: querySavePlayerFriends skips a hash with no name, the global friend's (MySqlGameDatabase.java:1772-1774). */
+    private static List<CharacterRow.Friend> storedFriends(Player p) {
+        List<CharacterRow.Friend> friends = new ArrayList<>();
+        for (Map.Entry<Long, String> f : p.friends.entrySet()) {
+            if (f.getKey() >= 0L) {
+                friends.add(new CharacterRow.Friend(f.getKey(), f.getValue(), p.friendFormerNames.get(f.getKey())));
+            }
+        }
+        return friends;
+    }
+
+    private static List<CharacterRow.Ignore> storedIgnores(Player p) {
+        List<CharacterRow.Ignore> ignores = new ArrayList<>();
+        for (long hash : p.ignores) {
+            ignores.add(new CharacterRow.Ignore(hash, p.ignoreFormerHashes.get(hash)));
+        }
+        return ignores;
+    }
+
+    /**
+     * The player's friends, ignores and four stored privacy settings written at once, as they stand, ahead of any save
+     * queued after it; nothing else of the player. They are the name's in every realm: a session of the name that logs in
+     * elsewhere reads them as this one has them. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    public void saveSocials(Player p) {
+        int[] privacy = {p.privacySetting(0), p.privacySetting(1), p.privacySetting(2), p.privacySetting(3)};
+        handoff.then(store.saveSocials(p.databaseId, storedFriends(p), storedIgnores(p), privacy), (v, e) -> {
+            if (e != null && cause(e) instanceof fastrsc.server.persist.SessionLost lost && !p.sessionLost) {
+                log.accept("let " + p.username + " go unsaved: " + lost.getMessage());
+                p.saving = true;
+                sessionLost.accept(p, false);
+            } else if (e != null) {
+                log.accept("could not save " + p.username + "'s friends and ignores: " + cause(e));
             }
         });
     }

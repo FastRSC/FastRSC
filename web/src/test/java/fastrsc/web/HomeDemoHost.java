@@ -338,11 +338,11 @@ final class HomeDemoHost {
             p.executeUpdate();
         }
         if (online) {
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, world, instance, claimed_at)"
-                    + " SELECT id, ?, 1, now() FROM accounts WHERE username = ?"
-                    + " ON CONFLICT (account_id) DO UPDATE SET world = excluded.world, instance = 1, claimed_at = now()")) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm, world, instance, claimed_at)"
+                    + " SELECT account_id, realm, ?, 1, now() FROM characters WHERE id = ?"
+                    + " ON CONFLICT (account_id, realm) DO UPDATE SET world = excluded.world, instance = 1, claimed_at = now()")) {
                 p.setInt(1, world);
-                p.setString(2, account);
+                p.setLong(2, id);
                 p.executeUpdate();
             }
         }

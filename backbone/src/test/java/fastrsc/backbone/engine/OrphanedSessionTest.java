@@ -129,6 +129,7 @@ class OrphanedSessionTest {
         try (Worlds _ = Worlds.boot(Deployed.config(url, root, dir, 1));
                 Deployment tools = Fixtures.pg(url, "tools", Endpoint.Mode.STEPPED)) {
             Accounts accounts = accounts(tools, dir);
+            Pg.exec(url, "INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters");
             Pg.exec(url, "UPDATE game_sessions SET epoch = epoch + 1, world = 1, instance = (SELECT instance FROM worlds WHERE number = 1)");
             Pg.exec(url, "UPDATE characters SET holder = (SELECT epoch FROM game_sessions)");
             assertTrue(accounts.rename("alice", "Alicia", false, "", "operator").atLogout(), "parked with world 1, which holds the session");

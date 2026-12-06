@@ -66,8 +66,8 @@ class StaffReadsTest {
         victim = character("Victim", Fixtures.RADIUM, "10.9.9.9");
         character("Victim", Fixtures.KIMCHI, "10.9.9.8");
         other = character("Other", Fixtures.RADIUM, "10.8.8.8");
-        Pg.exec(url, "INSERT INTO game_sessions (account_id, world, instance) SELECT a.id, 3, w.instance FROM accounts a, worlds w"
-                + " WHERE a.username = 'Victim' AND w.number = 3 ON CONFLICT (account_id) DO UPDATE SET world = excluded.world,"
+        Pg.exec(url, "INSERT INTO game_sessions (account_id, realm, world, instance) SELECT a.id, w.realm, 3, w.instance FROM accounts a,"
+                + " worlds w WHERE a.username = 'Victim' AND w.number = 3 ON CONFLICT (account_id, realm) DO UPDATE SET world = excluded.world,"
                 + " instance = excluded.instance");
         for (long d = D - 2; d <= D; d++) {
             Partitions.upkeep(deployment.db(), d * DAY + 60, OptionalInt.empty(), line -> {});
@@ -361,7 +361,7 @@ class StaffReadsTest {
         for (StaffReads.CharacterView c : v.characters()) {
             assertEquals(ips, c.lastIp() != null, who + " " + c.realm());
         }
-        assertEquals(new StaffReads.Online(3, "Three"), v.online());
+        assertEquals(List.of(new StaffReads.Online(3, "Three")), v.online());
         if (rules.allows(a.group(), Capability.CHARACTER)) {
             assertEquals(ips ? "10.9.9.9" : null, reads.character(a, "Victim", Fixtures.RADIUM).lastIp(), who);
         }
@@ -786,7 +786,8 @@ class StaffReadsTest {
         Pg.exec(url, "UPDATE worlds SET heartbeat = now() + interval '1 hour' WHERE number = 3");
         Pg.exec(url, "INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) VALUES (4, " + radium
                 + ", 'Four', 1, false, now(), now())");
-        Pg.exec(url, "INSERT INTO game_sessions (account_id, epoch) SELECT id, 1 FROM accounts WHERE username LIKE 'Bulk%'");
+        Pg.exec(url, "INSERT INTO game_sessions (account_id, realm, epoch) SELECT ch.account_id, ch.realm, 1 FROM characters ch"
+                + " JOIN accounts a ON a.id = ch.account_id WHERE a.username LIKE 'Bulk%' AND ch.realm = " + radium);
         Pg.exec(url, "UPDATE game_sessions s SET world = 3, instance = w.instance FROM accounts a, worlds w WHERE a.id = s.account_id"
                 + " AND w.number = 3 AND (substring(a.username FROM '^Bulk([0-9]+)$')::int % 20 = 0 OR a.username = 'Bulk11')");
         Pg.exec(url, "UPDATE game_sessions s SET world = 4, instance = 1 FROM accounts a WHERE a.id = s.account_id AND a.username = 'Bulk7'");

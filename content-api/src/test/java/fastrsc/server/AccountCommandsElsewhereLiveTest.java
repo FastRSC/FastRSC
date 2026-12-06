@@ -176,7 +176,7 @@ class AccountCommandsElsewhereLiveTest {
             return false;
         }, name + " logged out");
         ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
-                + " WHERE lower(i.username) = lower('" + name + "') AND s.world IS NULL").size() == 1, name + "'s final save");
+                + " WHERE lower(i.username) = lower('" + name + "') AND s.world IS NOT NULL").isEmpty(), name + "'s final save");
     }
 
     /**
@@ -289,7 +289,7 @@ class AccountCommandsElsewhereLiveTest {
                 ContentLiveWorld.waitFor(() -> of(three, "bob", p -> p) == null, "world Three logs bob out");
                 told(admin, "bob has been kicked.");
                 ContentLiveWorld.waitFor(() -> query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id"
-                        + " WHERE i.username = 'bob' AND s.world IS NULL").size() == 1, "bob's final save");
+                        + " WHERE i.username = 'bob' AND s.world IS NOT NULL").isEmpty(), "bob's final save");
                 assertEquals(List.of("8"), query(db, userColumn("rank", "bob")), "world Three's saves leave the rank");
 
                 admin.command("ban carol 60");
@@ -593,7 +593,7 @@ class AccountCommandsElsewhereLiveTest {
                 told(admin, "Tom has been unbanned.");
                 ContentLiveWorld.waitFor(() -> query(db, userColumn("banned_until_ms", "tom")).equals(List.of("0"))
                         && query(db, "SELECT 1 FROM game_sessions s JOIN accounts i ON i.id = s.account_id WHERE i.username = 'tom'"
-                                + " AND s.world IS NULL").size() == 1, "unbanned, tom's session free");
+                                + " AND s.world IS NOT NULL").isEmpty(), "unbanned, tom's session free");
                 try (ContentLiveWorld.Client tom = ContentLiveWorld.connect(two.port(), keys, "tom")) {
                     // The mute takes the online path only once world One sees tom elsewhere (Elsewhere.online).
                     ContentLiveWorld.waitFor(() -> of(two, "tom", p -> p) != null

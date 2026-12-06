@@ -463,7 +463,8 @@ class StaffEditsEngineTest {
     void anEditRacingALoginIsMadeOnce(@TempDir Path dir) throws Exception {
         try (Deployment d = boot(dir, "Heron", "Wren")) {
             StaffActor admin = staff(d.db(), "Heron", ADMIN);
-            update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+            update(d.db(), "INSERT INTO game_sessions (account_id, realm) SELECT ch.account_id, ch.realm FROM characters ch"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren' ON CONFLICT DO NOTHING");
             int expected = 0;
             for (int round = 0; round < 3; round++) {
                 Client wren;
@@ -515,10 +516,12 @@ class StaffEditsEngineTest {
             try (fastrsc.backbone.Deployment dead = Fixtures.pg(d.url(), "dead", fastrsc.backbone.bus.Endpoint.Mode.STEPPED);
                     fastrsc.backbone.WorldNode node = dead.register(7, "Dead", Fixtures.RADIUM, false)) {
                 update(d.db(), "UPDATE worlds SET staff_edits = instance WHERE number = 7");
-                update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+                update(d.db(), "INSERT INTO game_sessions (account_id, realm) SELECT ch.account_id, ch.realm FROM characters ch"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren' ON CONFLICT DO NOTHING");
                 update(d.db(), "UPDATE game_sessions SET world = 7, instance = " + node.instance() + ", epoch = epoch + 1"
-                        + " WHERE account_id = (SELECT account_id FROM characters WHERE id = " + character + ")");
-                update(d.db(), "UPDATE characters SET holder = (SELECT epoch FROM game_sessions WHERE account_id = characters.account_id)"
+                        + " WHERE (account_id, realm) = (SELECT account_id, realm FROM characters WHERE id = " + character + ")");
+                update(d.db(), "UPDATE characters SET holder = (SELECT epoch FROM game_sessions WHERE account_id = characters.account_id"
+                        + " AND realm = characters.realm)"
                         + " WHERE id = " + character);
                 String request = id();
                 StaffEdits.Outcome o = d.edits().submit(admin, request, "wren", "radium", new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 40));
@@ -871,7 +874,8 @@ class StaffEditsEngineTest {
             try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren")) {
                 String realm = Fixtures.KIMCHI;
                 StaffActor admin = staff(d.db(), "Heron", ADMIN);
-                update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+                update(d.db(), "INSERT INTO game_sessions (account_id, realm) SELECT ch.account_id, ch.realm FROM characters ch"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren' ON CONFLICT DO NOTHING");
                 for (int round = 0; round < 2; round++) {
                     assertEquals("applied", make(d, admin, "wren", realm, spawn(WOODEN_SHIELD, 1), null).status());
                     Client wren;
@@ -1087,7 +1091,8 @@ class StaffEditsEngineTest {
             try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren")) {
                 String realm = Fixtures.KIMCHI;
                 StaffActor admin = staff(d.db(), "Heron", ADMIN);
-                update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+                update(d.db(), "INSERT INTO game_sessions (account_id, realm) SELECT ch.account_id, ch.realm FROM characters ch"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren' ON CONFLICT DO NOTHING");
                 for (int round = 0; round < 2; round++) {
                     assertEquals("applied", Equip.make(d, admin, "wren", realm, Equip.spawn(WOODEN_SHIELD, 1), null).status());
                     int last = round;

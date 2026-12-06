@@ -808,15 +808,15 @@ public final class AdminApi implements AutoCloseable {
         o.put("formerName", a.formerName());
         o.put("createdAt", a.createdAt());
         o.put("creationIp", a.creationIp());
-        if (a.session() == null) {
-            o.put("session", null);
-        } else {
+        List<Map<String, Object>> sessions = new ArrayList<>();
+        for (Accounts.Session held : a.sessions()) {
             Map<String, Object> s = new LinkedHashMap<>();
-            s.put("world", a.session().world());
-            s.put("worldName", a.session().worldName());
-            s.put("live", a.session().live());
-            o.put("session", s);
+            s.put("world", held.world());
+            s.put("worldName", held.worldName());
+            s.put("live", held.live());
+            sessions.add(s);
         }
+        o.put("sessions", sessions);
         o.put("group", a.group());
         o.put("groupName", a.groupName());
         o.put("bannedUntil", a.bannedUntil());

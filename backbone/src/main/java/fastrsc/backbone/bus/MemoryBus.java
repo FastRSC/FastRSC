@@ -24,11 +24,12 @@ public final class MemoryBus implements Endpoint.Bus {
     private final Set<Long> down = new HashSet<>();
     private final List<MemoryEndpoint> endpoints = new ArrayList<>();
 
-    private record StateKey(int kind, long key) implements Comparable<StateKey> {
+    private record StateKey(int kind, long key, int scope) implements Comparable<StateKey> {
         @Override
         public int compareTo(StateKey o) {
             int c = Integer.compare(kind, o.kind);
-            return c != 0 ? c : Long.compare(key, o.key);
+            c = c != 0 ? c : Long.compare(key, o.key);
+            return c != 0 ? c : Integer.compare(scope, o.scope);
         }
     }
 
@@ -73,7 +74,7 @@ public final class MemoryBus implements Endpoint.Bus {
         if (m.key() == null) {
             return;
         }
-        StateKey k = new StateKey(m.kind(), m.key().key());
+        StateKey k = new StateKey(m.kind(), m.key().key(), m.key().scope());
         Message kept = state.get(k);
         if (kept != null && kept.key().epoch() > m.key().epoch()) {
             return;

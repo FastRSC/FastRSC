@@ -162,9 +162,10 @@ class AccountsTest {
         assertEquals(NOW / 1000, a.createdAt());
         assertEquals("10.1.2.3", a.creationIp());
         assertEquals(List.of(), a.characters());
-        assertNull(a.session());
-        assertEquals(List.of(Logins.usernameToHash("Iron Lynx") + " 0 10"), query("SELECT username_hash, s.epoch, u.rank FROM accounts a"
-                + " JOIN users u ON u.id = a.user_id JOIN game_sessions s ON s.account_id = a.id"));
+        assertEquals(List.of(), a.sessions());
+        assertEquals(List.of(Logins.usernameToHash("Iron Lynx") + " 10"), query("SELECT username_hash, u.rank FROM accounts a"
+                + " JOIN users u ON u.id = a.user_id"));
+        assertEquals(List.of("0"), query("SELECT count(*) FROM game_sessions"), "a session is a character's, made at its first claim");
         assertEquals(List.of("0>0 /Iron Lynx//10"), announced());
 
         WorldNode node = deployment.register(1, "One", Fixtures.RADIUM, false);
@@ -282,7 +283,7 @@ class AccountsTest {
             assertEquals(List.of("0>-1 /Bob//10/v1/ban 0/was null/kick 0@0", "0>-1 /Bob//3/v2/ban 0/was null/kick 0@0",
                     "0>-1 /Bob//3/v3/ban 0/was null/kick 0@0"), changes());
             Accounts.Account seen = accounts.lookup("BOB");
-            assertEquals(new Accounts.Session(1, "World 1", true), seen.session());
+            assertEquals(List.of(new Accounts.Session(1, "World 1", true)), seen.sessions());
             assertEquals(3, seen.group());
             assertEquals(NOW + 3_600_000L, seen.muteExpires());
         }
@@ -480,7 +481,8 @@ class AccountsTest {
         assertEquals("Mod Bob is not allowed", why(() -> accounts.rename("Bob", "Mod Bob", false, "", "operator")));
         assertEquals("The name \"carol\" is already in use.", why(() -> accounts.rename("Bob", "carol", false, "", "operator")));
         long robert = Logins.usernameToHash("Robert");
-        String epochs = "SELECT s.epoch, (SELECT epoch FROM game_sessions t JOIN accounts j ON j.id = t.account_id WHERE j.username = 'Carol')"
+        String epochs = "SELECT s.epoch, coalesce((SELECT max(epoch) FROM game_sessions t JOIN accounts j ON j.id = t.account_id"
+                + " WHERE j.username = 'Carol'), 0)"
                 + " FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Alice'";
         try (Online _ = online(1, "Alice")) {
             String[] before = query(epochs).getFirst().split(" ");
@@ -521,7 +523,7 @@ class AccountsTest {
         assertEquals("Bob", a.formerName());
         assertEquals(NOW / 1000, a.createdAt());
         assertEquals("1.2.3.4", a.creationIp());
-        assertNull(a.session());
+        assertEquals(List.of(), a.sessions());
         assertEquals(3, a.group());
         assertEquals("Moderator", a.groupName());
         assertEquals(0, a.muteExpires());

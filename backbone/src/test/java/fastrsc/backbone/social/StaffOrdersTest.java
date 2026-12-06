@@ -155,7 +155,8 @@ class StaffOrdersTest {
      * and epoch, the world that wrote it, the target's lines) follow the older jar's and are read only while bytes remain.
      * An older jar's change reads with its kick and no lines; an older jar reads this jar's kick where it always did, and a
      * change that only tells its target as no kick. A self-service logout's flag follows them all; a jar without it reads
-     * the change as a kick. A deliberate deviation (design §2, D-self-service-logout).
+     * the change as a kick. The sessions in other realms a kick also ends follow last; a jar without them reads none.
+     * A deliberate deviation (design §2, D-self-service-logout).
      */
     @Test
     void an_account_change_reads_across_two_jar_versions() {
@@ -168,14 +169,21 @@ class StaffOrdersTest {
         StaffOrder.AccountChanged logOut = new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(), 1, false, true);
         byte[] logOutBytes = Wire.staff(new Wire.Staff("", logOut));
         assertEquals(logOut, Wire.staff(logOutBytes).order(), "a self-service logout");
+        StaffOrder.AccountChanged both = new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(line), 1, true, false,
+                List.of(new StaffOrder.Held(3, 9)));
+        byte[] bothBytes = Wire.staff(new Wire.Staff("", both));
+        assertEquals(both, Wire.staff(bothBytes).order(), "a kick of a session in each realm");
+        assertEquals(kick, Wire.staff(java.util.Arrays.copyOf(bothBytes, bothBytes.length - 2 - 4 - 8)).order(),
+                "a jar without the other realms' sessions reads none");
+        // The other realms' sessions' count, two bytes, ends each change.
         assertEquals(new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(), 1, false),
-                Wire.staff(java.util.Arrays.copyOf(logOutBytes, logOutBytes.length - 1)).order(),
+                Wire.staff(java.util.Arrays.copyOf(logOutBytes, logOutBytes.length - 3)).order(),
                 "a jar without the self-service logout reads a kick");
         assertEquals(new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(line), 1, false),
-                Wire.staff(java.util.Arrays.copyOf(bytes, bytes.length - 2)).order(), "a change of a jar without the later unregister");
+                Wire.staff(java.util.Arrays.copyOf(bytes, bytes.length - 4)).order(), "a change of a jar without the later unregister");
         // What follows the kick's epoch: the held world, its epoch, the writing world, the lines' count and the line,
-        // whether a later unregister follows the kick, and whether it is a self-service logout.
-        int added = 4 + 8 + 4 + 2 + 2 + line.length() + 1 + 1;
+        // whether a later unregister follows the kick, whether it is a self-service logout, and the other realms' count.
+        int added = 4 + 8 + 4 + 2 + 2 + line.length() + 1 + 1 + 2;
         assertEquals(new StaffOrder.AccountChanged(state, null, 2, 4, true, List.of(), -1, false),
                 Wire.staff(java.util.Arrays.copyOf(bytes, bytes.length - added)).order(), "an older jar's change");
         StaffOrder.AccountChanged told = new StaffOrder.AccountChanged(state, null, 2, 4, false, List.of(line), 1, false);

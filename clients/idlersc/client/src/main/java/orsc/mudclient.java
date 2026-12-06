@@ -14077,6 +14077,42 @@ public final class mudclient implements Runnable {
 		return world > 0 ? "World (" + world + ")" : "World";
 	}
 
+	/**
+	 * A {@code ::world} sent, read as the launcher reads it: the Worlds choice made its world when the realm's list
+	 * has it, or Default, and the button relabelled; the command goes on to the launcher, which answers it
+	 * (docs/launcher-tunnel.md §4.1).
+	 */
+	private void peekWorldCommand(String command) {
+		final int world = LauncherApi.worldCommand(command);
+		final LauncherApi api = LauncherApi.Holder.get();
+		if (world < 0 || api == null) {
+			return;
+		}
+		final String token = api.token();
+		if (token == null) {
+			return;
+		}
+		final int port = gamePort();
+		Thread t = new Thread(() -> {
+			try {
+				LauncherApi.Worlds w = api.worlds(port, token, null);
+				this.worldsDefault = w.defaultWorld;
+				boolean listed = world == 0;
+				for (LauncherApi.World each : w.worlds) {
+					listed |= each.number == world;
+				}
+				if (listed) {
+					this.worldChosen = world;
+				}
+				this.showWorldsLabel();
+			} catch (IOException | RuntimeException e) {
+				// no list: the choice stands
+			}
+		}, "Worlds");
+		t.setDaemon(true);
+		t.start();
+	}
+
 	private void showWorldsLabel() {
 		this.panelLogin.setText(this.loginButtonWorlds - 1, this.worldsLabel());
 	}
@@ -15373,6 +15409,7 @@ public final class mudclient implements Runnable {
 	}
 
 	public final void sendCommandString(String var1) {
+		this.peekWorldCommand(var1);
 		try {
 			this.packetHandler.getClientStream().newPacket(38);
 			this.packetHandler.getClientStream().bufferBits.putString(var1);

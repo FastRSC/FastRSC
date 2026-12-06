@@ -375,7 +375,7 @@ public final class Users {
         try (PreparedStatement p = c.prepareStatement("SELECT ch.account_id, r.name, ch.id, (SELECT coalesce(sum(m), 0) FROM unnest(ch.skill_max) m),"
                 + " ch.quest_points, ch.last_login_ws, w.number, w.name, ch.skill_max, l.seen, l.world"
                 + " FROM characters ch JOIN realms r ON r.id = ch.realm"
-                + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
+                + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id AND s.realm = ch.realm"
                 + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
                 + " LEFT JOIN LATERAL (SELECT coalesce(h.logout_ms, h.login_ms) seen, h.world"

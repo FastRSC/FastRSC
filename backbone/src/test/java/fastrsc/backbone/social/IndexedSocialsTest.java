@@ -139,7 +139,7 @@ class IndexedSocialsTest {
             Run walked = run(seed, false, false, true);
             Run indexed = run(seed, true, false, true);
             assertTrue(walked.log().size() > 100, "seed " + seed + ": " + walked.log().size() + " lines");
-            assertTrue(walked.resynced() >= 5, "seed " + seed + ": world three's resync applies the logins and logouts it missed, "
+            assertTrue(walked.resynced() >= 4, "seed " + seed + ": world three's resync applies the logins and logouts it missed, "
                     + walked.resynced());
             assertTrue(walked.log().stream().anyMatch(l -> l.contains(" w3 ") && l.contains(" sees ")), "seed " + seed);
             assertEquals(String.join("\n", walked.log()), String.join("\n", indexed.log()), "seed " + seed);
@@ -153,7 +153,7 @@ class IndexedSocialsTest {
         for (long seed = 4; seed <= 5; seed++) {
             Run memory = run(seed, true, true, false);
             Run pg = run(seed, true, false, false);
-            assertTrue(memory.resynced() >= 5, "seed " + seed + ": world three's catch-up after its stall, " + memory.resynced());
+            assertTrue(memory.resynced() >= 4, "seed " + seed + ": world three's catch-up after its stall, " + memory.resynced());
             assertEquals(String.join("\n", memory.log()), String.join("\n", pg.log()), "seed " + seed);
         }
     }

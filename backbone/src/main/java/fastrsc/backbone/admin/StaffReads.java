@@ -121,9 +121,12 @@ public final class StaffReads {
 
     public record CharacterView(String realm, long id, long lastLoginWs, String lastIp) {}
 
-    /** An account's page: its rank, sanctions' ends (ms, -1 for good, 0 none), creation, names, imports, characters. */
+    /**
+     * An account's page: its rank, sanctions' ends (ms, -1 for good, 0 none), creation, the live worlds holding its
+     * sessions (one a realm), names, imports, characters.
+     */
     public record AccountView(long id, String name, int group, String groupName, long bannedUntilMs, long muteExpiresMs,
-            long globalMuteMs, long createdWs, String creationIp, Online online, List<CharacterView> characters,
+            long globalMuteMs, long createdWs, String creationIp, List<Online> online, List<CharacterView> characters,
             List<Accounts.FormerName> formerNames, List<Accounts.Import> imports) {}
 
     /** A container's slot; {@code noted} null where the record does not say. */
@@ -381,7 +384,7 @@ public final class StaffReads {
             for (Accounts.Character ch : x.characters()) {
                 characters.add(new CharacterView(ch.realm(), ch.id(), ch.lastLogin(), v.ip(ch.lastIp())));
             }
-            Online online = x.session() != null && x.session().live() ? new Online(x.session().world(), x.session().worldName()) : null;
+            List<Online> online = x.sessions().stream().filter(Accounts.Session::live).map(o -> new Online(o.world(), o.worldName())).toList();
             audit.rows(1);
             return new AccountView(x.id(), x.username(), x.group(), x.groupName(), x.bannedUntil(), x.muteExpires(), x.globalMute(),
                     x.createdAt(), v.ip(x.creationIp()), online, characters, x.formerNames(), x.imports());
@@ -469,7 +472,7 @@ public final class StaffReads {
                     + " w.number, w.name, l.logout_ms, l.world, ch.skill_max"
                     + " FROM accounts a JOIN characters ch ON ch.account_id = a.id JOIN realms r ON r.id = ch.realm"
                     + " LEFT JOIN users u ON u.id = a.user_id"
-                    + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
+                    + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id AND s.realm = ch.realm"
                     + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                     + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
                     + " LEFT JOIN LATERAL (SELECT h.logout_ms, h.world FROM game_session_log h WHERE h.character_id = ch.id"
@@ -749,7 +752,8 @@ public final class StaffReads {
         return read(a, "character_live", Capability.CHARACTER, args("name", name, "realm", realm), (c, v, audit) -> {
             long[] ids = characterOf(c, name, realm);
             audit.account(ids[0]);
-            try (PreparedStatement p = c.prepareStatement("SELECT w.number, w.name FROM characters ch JOIN game_sessions s ON s.account_id = ch.account_id"
+            try (PreparedStatement p = c.prepareStatement("SELECT w.number, w.name FROM characters ch JOIN game_sessions s"
+                    + " ON s.account_id = ch.account_id AND s.realm = ch.realm"
                     + " JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                     + " AND w.heartbeat > now() - make_interval(secs => ?) WHERE ch.id = ? AND ch.holder <> 0")) {
                 p.setDouble(1, deployment.expiry().toMillis() / 1000.0);
@@ -1042,7 +1046,7 @@ public final class StaffReads {
                 + ", lw.world" + order.select()
                 + (match == Match.FEW ? " FROM unnest(?::bigint[]) m(id) JOIN characters ch ON ch.account_id = m.id" : " FROM characters ch")
                 + " JOIN accounts a ON a.id = ch.account_id JOIN users u ON u.id = a.user_id"
-                + join + " game_sessions s ON s.account_id = ch.account_id" + (online ? " AND s.world IS NOT NULL" : "")
+                + join + " game_sessions s ON s.account_id = ch.account_id AND s.realm = ch.realm" + (online ? " AND s.world IS NOT NULL" : "")
                 + join + " worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
                 + " LEFT JOIN character_last_world lw ON lw.character_id = ch.id"

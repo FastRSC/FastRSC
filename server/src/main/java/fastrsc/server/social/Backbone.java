@@ -23,8 +23,31 @@ public interface Backbone {
      */
     Account account(String username);
 
-    /** {@code World.getPlayer(usernameHash)} across the deployment: the player online with this hash, or null. */
+    /**
+     * {@code World.getPlayer(usernameHash)} across the deployment: the player online with this hash, or null. A name may
+     * be online once in each realm: the session given is this world's player, else the one in this world's realm, else
+     * another realm's, the one a friend's status shows. A deliberate deviation (design §2, D-pm-every-realm).
+     */
     Peer online(long usernameHash);
+
+    /**
+     * Every session of the name online in the deployment, one a realm, {@link #online}'s first; empty when it is offline.
+     */
+    default java.util.List<Peer> sessions(long usernameHash) {
+        Peer p = online(usernameHash);
+        return p == null ? java.util.List.of() : java.util.List.of(p);
+    }
+
+    /** Applies {@code n} to the player of the one session {@code session}, of {@link #sessions}. */
+    default void sendTo(Peer session, Notice n) {
+        send(session.usernameHash(), n);
+    }
+
+    /**
+     * Applies {@code n} to the name's sessions in the other realms, at their worlds' next tick boundary; never here. One
+     * world's backbone reaches none.
+     */
+    default void twins(long usernameHash, Notice n) {}
 
     /** {@code Server.incrementPrivateMessagesSent} (Server.java:1285-1287): one more, and the count after it. */
     int nextPrivateMessage();
@@ -32,7 +55,10 @@ public interface Backbone {
     /** Applies {@code n} on every world, to its players in world-list order. */
     void publish(Notice n);
 
-    /** Applies {@code n} to the player with hash {@code to}, on the world it is online on; nothing when it is offline. */
+    /**
+     * Applies {@code n} to the player with hash {@code to}, on the world it is online on, once to each of its sessions;
+     * nothing when it is offline.
+     */
     void send(long to, Notice n);
 
     /**

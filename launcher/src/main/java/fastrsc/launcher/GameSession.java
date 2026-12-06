@@ -147,10 +147,14 @@ final class GameSession {
     /** {@code ::world} lines read, answered in order off the IO thread. */
     private final ArrayDeque<String> commands = new ArrayDeque<>();
     private boolean answering;
+    /**
+     * The world a GUI client sends at its next login, which its {@code ::world} updates as the answer writes the file
+     * (docs/launcher-tunnel.md §8): the upgrade's, then each {@code ::world}'s; null for a plain login. The answering
+     * thread's, handed on under this session's lock.
+     */
+    private String clientChoice;
 
     private volatile Directory.World world;
-    /** The world an upgraded login goes to: {@link #chosen}, or a {@code ::world}'s since ({@link Characters#upgraded}). */
-    private String upgradedTo;
     private volatile ChannelFrames.Outbound outbound;
 
     /**
@@ -162,6 +166,7 @@ final class GameSession {
         this.connection = connection;
         this.accepted = accepted;
         this.chosen = chosen;
+        this.clientChoice = chosen;
     }
 
     /**
@@ -234,13 +239,11 @@ final class GameSession {
             } else {
                 try {
                     Characters files = backend.characters();
-                    String next = chosen != null ? files.upgraded(character, realm, chosen) : files.world(character, realm);
+                    String next = clientChoice != null ? clientChoice : files.world(character, realm);
                     WorldCommand.Answer a = WorldCommand.answer(line, character, realm, on.world(), next, d, files);
                     messages = a.messages();
                     if (a.written() != null) {
-                        if (chosen != null) {
-                            files.commanded(character, realm, chosen, a.written());
-                        }
+                        clientChoice = clientChoice != null ? a.written() : null;
                         backend.worldSet();
                     }
                 } catch (IOException | IllegalArgumentException e) {
@@ -506,10 +509,10 @@ final class GameSession {
             }
             install(framing);
         }
-        if (upgradedTo != null) {
+        if (chosen != null) {
             // The upgrade's choice kept once its login is in, so the window, a reconnect and a plain login agree.
             try {
-                backend.characters().write(backend.directory().character(name), realm, upgradedTo);
+                backend.characters().write(backend.directory().character(name), realm, chosen);
             } catch (IOException | IllegalArgumentException e) {
                 backend.log(name + "'s world could not be written: " + e.getMessage());
             }
@@ -552,8 +555,7 @@ final class GameSession {
         Directory d = backend.directory();
         String name = d.character(Usernames.sanitize(login.username()));
         if (chosen != null) {
-            upgradedTo = backend.characters().upgraded(name, realm, chosen);
-            return Characters.number(upgradedTo) ? d.world(realm, Integer.parseInt(upgradedTo)) : d.defaultWorld(realm);
+            return Characters.number(chosen) ? d.world(realm, Integer.parseInt(chosen)) : d.defaultWorld(realm);
         }
         String w = backend.characters().world(name, realm);
         Directory.World named = Characters.number(w) ? d.world(realm, Integer.parseInt(w)) : null;

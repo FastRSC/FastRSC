@@ -219,8 +219,9 @@ public final class StaffEdits {
     public int sweep(Long account, java.util.function.Consumer<String> log) {
         List<String> due = db.snapshot(c -> {
             List<String> out = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT e.request_id FROM staff_edits e LEFT JOIN game_sessions s ON s.account_id = e.account_id"
-                    + " JOIN characters ch ON ch.id = e.character_id WHERE e.status IN ('pending', 'missed') AND (? OR e.account_id = ?)"
+            try (PreparedStatement p = c.prepareStatement("SELECT e.request_id FROM staff_edits e JOIN characters ch ON ch.id = e.character_id"
+                    + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id AND s.realm = ch.realm"
+                    + " WHERE e.status IN ('pending', 'missed') AND (? OR e.account_id = ?)"
                     + " AND (e.failures = 0 OR coalesce(e.retry_at, now()) <= now()) AND (NOT ?"
                     + " OR e.status = 'missed' AND coalesce(e.retry_at, e.updated_at) <= now()"
                     + " OR e.status = 'pending' AND (s.world IS DISTINCT FROM e.world OR s.epoch IS DISTINCT FROM e.epoch OR ch.holder IS DISTINCT FROM e.epoch"
@@ -523,17 +524,19 @@ public final class StaffEdits {
         }
     }
 
-    /** The character's session and row locked, in that order, and where it is. */
+    /** The character's session (its realm's) and row locked, in that order, and where it is. */
     private Place place(Connection c, long account, long character) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id) VALUES (?) ON CONFLICT DO NOTHING")) {
-            p.setLong(1, account);
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO game_sessions (account_id, realm) SELECT account_id, realm FROM characters"
+                + " WHERE id = ? ON CONFLICT DO NOTHING")) {
+            p.setLong(1, character);
             p.executeUpdate();
         }
         Integer world;
         long instance;
         long epoch;
-        try (PreparedStatement p = c.prepareStatement("SELECT world, instance, epoch FROM game_sessions WHERE account_id = ? FOR UPDATE")) {
-            p.setLong(1, account);
+        try (PreparedStatement p = c.prepareStatement("SELECT s.world, s.instance, s.epoch FROM game_sessions s JOIN characters ch"
+                + " ON ch.account_id = s.account_id AND ch.realm = s.realm WHERE ch.id = ? FOR UPDATE OF s")) {
+            p.setLong(1, character);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();
                 world = (Integer) rs.getObject(1);
@@ -600,9 +603,9 @@ public final class StaffEdits {
             return;
         }
         PgCharacterStore.writeStored(c, accounts.keys(), row, r.next());
-        try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions SET epoch = epoch + 1, token_hash = NULL WHERE account_id = ?"
-                + " AND world IS NULL")) {
-            p.setLong(1, at.account());
+        try (PreparedStatement p = c.prepareStatement("UPDATE game_sessions s SET epoch = epoch + 1, token_hash = NULL FROM characters ch"
+                + " WHERE ch.id = ? AND s.account_id = ch.account_id AND s.realm = ch.realm AND s.world IS NULL")) {
+            p.setLong(1, at.character());
             p.executeUpdate();
         }
         try (PreparedStatement p = c.prepareStatement("UPDATE staff_edits SET status = 'pending', attempt = ?, world = NULL, epoch = NULL"
