@@ -3,7 +3,7 @@
 Written by the FastRSC launcher; edits are replaced.
 
 Clients connect to the launcher on `127.0.0.1`, one port per realm. The launcher must be running (the window, or
-`FastRSC tunnel`).
+`fastrsc-cli tunnel`).
 
 ## Values
 
@@ -44,4 +44,4 @@ Sent first on a game connection (`Upgrade: fastrsc-game`, body `{"world": 3}`): 
 
 ## Commands
 
-`FastRSC tunnel`, `token`, `characters`, `world <character> <realm> <n|default>`, `ports`, `connection <realm>`.
+`fastrsc-cli tunnel`, `token`, `characters`, `world <character> <realm> <n|default>`, `ports`, `connection <realm>`.

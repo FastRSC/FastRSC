@@ -92,28 +92,31 @@ The launcher's own files:
 
 Given a command, the launcher runs without a window: on a server, over SSH, or on a machine with no display.
 
-The program, written `FastRSC` below:
+The program, written `fastrsc-cli` below:
 
 | Download | Program |
 |---|---|
-| Linux tar.gz | `~/fastrsc-launcher/bin/FastRSC` |
+| Windows installer | `fastrsc-cli`, on the `PATH` in a new terminal |
+| Windows zip | `fastrsc-launcher\fastrsc-cli` |
+| macOS | `/Applications/FastRSC.app/Contents/MacOS/fastrsc-cli` |
+| Linux tar.gz | `~/fastrsc-launcher/bin/fastrsc-cli` |
 | Linux Flatpak | `flatpak run io.github.fastrsc.Launcher` |
-| macOS | `/Applications/FastRSC.app/Contents/MacOS/FastRSC` |
-| Windows installer | `"%LOCALAPPDATA%\FastRSC\runtime\bin\java.exe" -jar "%LOCALAPPDATA%\FastRSC\app\fastrsc-launcher.jar"` |
-| Windows zip | `fastrsc-launcher\runtime\bin\java.exe -jar fastrsc-launcher\app\fastrsc-launcher.jar` |
 | Jar | `java -jar fastrsc-launcher.jar` |
+
+To type `fastrsc-cli` alone on Linux or macOS, link it into a folder on your `PATH`, e.g.
+`ln -s ~/fastrsc-launcher/bin/fastrsc-cli ~/.local/bin/`.
 
 On a Mac reached only over SSH, first run `xattr -dr com.apple.quarantine /Applications/FastRSC.app`.
 
 ### Commands
 
 ```text
-FastRSC tunnel [--no-update]                    sign in, then serve the realms' ports until stopped
-FastRSC token [--regenerate]                    print the machine token; --regenerate makes a new one
-FastRSC characters                              each realm's characters and their worlds
-FastRSC world <character> <realm> <n|default>   set a character's world in a realm
-FastRSC ports [<realm> <port>]                  each realm's port; with a realm and a port, set it for the next start
-FastRSC connection <realm> [<character>]        host, port, username, password, rsa-exponent, rsa-modulus
+fastrsc-cli tunnel [--no-update]                    sign in, then serve the realms' ports until stopped
+fastrsc-cli token [--regenerate]                    print the machine token; --regenerate makes a new one
+fastrsc-cli characters                              each realm's characters and their worlds
+fastrsc-cli world <character> <realm> <n|default>   set a character's world in a realm
+fastrsc-cli ports [<realm> <port>]                  each realm's port; with a realm and a port, set it for the next start
+fastrsc-cli connection <realm> [<character>]        host, port, username, password, rsa-exponent, rsa-modulus
 ```
 
 | Option | |
@@ -123,7 +126,7 @@ FastRSC connection <realm> [<character>]        host, port, username, password, 
 
 ### Signing in
 
-`FastRSC tunnel` prints a code and `https://fastrsc.spud.best/link`. Open that address on any device signed in to the
+`fastrsc-cli tunnel` prints a code and `https://fastrsc.spud.best/link`. Open that address on any device signed in to the
 website, type the code within 10 minutes and press **Approve**. The launcher prints `Signed in.` and keeps the sign-in
 for later starts. The website's account page lists it as `<system> launcher (headless) on <host name>`.
 
@@ -137,8 +140,8 @@ for later starts. The website's account page lists it as `<system> launcher (hea
 | Kimchi | 43595 |
 
 Point a client or bot at `127.0.0.1` and its realm's port, and log in with the character's name and the machine token
-as the password. `FastRSC connection` prints all of it, with the launcher's RSA key for a client that has one compiled
-in. `FastRSC token --regenerate` makes a new token and writes it into the account files of every client the launcher
+as the password. `fastrsc-cli connection` prints all of it, with the launcher's RSA key for a client that has one compiled
+in. `fastrsc-cli token --regenerate` makes a new token and writes it into the account files of every client the launcher
 set up.
 
 Ctrl+C or SIGTERM lets every client go and exits 0. It exits 1 when it cannot sign in, reach the website or open a port,
@@ -150,7 +153,7 @@ says one is out.
 ### Characters' worlds
 
 Each character has a world per realm, `default` (the launcher's choice) or a number, kept in
-`~/FastRSC/<Realm>/characters/<name>.properties` as one line, `world=3` or `world=default`. `FastRSC world` writes it,
+`~/FastRSC/<Realm>/characters/<name>.properties` as one line, `world=3` or `world=default`. `fastrsc-cli world` writes it,
 and so may a script.
 
 ### Running as a service
@@ -162,7 +165,7 @@ Sign in once in a terminal, then stop it. For systemd, save as `~/.config/system
 Description=FastRSC launcher
 
 [Service]
-ExecStart=%h/fastrsc-launcher/bin/FastRSC tunnel
+ExecStart=%h/fastrsc-launcher/bin/fastrsc-cli tunnel
 Restart=on-failure
 RestartSec=10
 

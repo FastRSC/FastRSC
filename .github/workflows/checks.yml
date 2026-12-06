@@ -34,8 +34,10 @@
 # a Windows runner encrypted to the workflow's own key (the recordings key's recipient), there made into the Windows
 # installer (the tree's tools/launcher/windows-installer) and smoke-tested (its tools/launcher/installer-smoke.ps1), as
 # release.yml does with each release's. Its version is the latest release's next patch, so the smoke test upgrades from
-# that release. The run fails when the installer or its test does; Windows Installer's logs go, encrypted to
-# AGE_RECIPIENT, into its artifact `installer-logs`. Neither job's key file outlives the step that decrypts.
+# that release. The Windows and Apple Silicon zips (the tree's tools/launcher/package) go with the jar: each one's
+# fastrsc-cli is run there (tools/launcher/cli-smoke), the Windows one beside the installer, the macOS one on
+# macos-latest. The run fails when the installer or a test does; Windows Installer's logs go, encrypted to
+# AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
 name: Checks
 run-name: >-
   Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.conclusion == 'tests' && inputs.branch != 'snapshot' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
@@ -377,9 +379,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kit"
           cp launcher/build/libs/fastrsc-launcher.jar .tool-versions "$RUNNER_TEMP/kit/"
           tar -cf - tools/launcher | tar -xf - -C "$RUNNER_TEMP/kit"
-          tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "the launcher's jar, $version"
+      # The kit, encrypted: the jar, the zips and the tree's tools/launcher.
+      - name: The launcher's zips
+        working-directory: ${{ env.TREE }}
+        env:
+          CACHE: ${{ runner.temp }}/launcher-jdks
+          OUT: ${{ runner.temp }}/launcher-out
+        run: |
+          tools/launcher/package fetch
+          tools/launcher/package windows-x64 macos-arm64
+          cp "$OUT/fastrsc-launcher-windows-x64.zip" "$OUT/fastrsc-launcher-macos-arm64.zip" "$RUNNER_TEMP/kit/"
+          tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-kit
@@ -424,6 +436,11 @@ jobs:
         with:
           distribution: temurin
           java-version-file: ${{ runner.temp }}/kit/.tool-versions
+      - name: The zip's fastrsc-cli
+        working-directory: ${{ runner.temp }}/kit
+        run: |
+          unzip -q fastrsc-launcher-windows-x64.zip -d zip
+          tools/launcher/cli-smoke zip/fastrsc-launcher/fastrsc-cli.exe
       - name: Installer
         working-directory: ${{ runner.temp }}/kit
         run: bash tools/launcher/windows-installer fastrsc-launcher.jar fastrsc-launcher-windows-x64.exe
@@ -455,3 +472,39 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
           compression-level: 0
+
+  launcher-macos:
+    name: Launcher (macOS)
+    needs: installer-kit
+    runs-on: macos-latest
+    timeout-minutes: 15
+    environment: replays
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-kit
+          path: ${{ runner.temp }}/enc
+      # age's release for Apple Silicon, pinned by its SHA-256 (GitHub's digest of the asset).
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-darwin-arm64.tar.gz
+          echo "e2020b073c44f692685a24d6abc378817eb81ffaaf49fd0531ef8565f767f2f5  $RUNNER_TEMP/age.tgz" | shasum -a 256 -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+      - name: The kit
+        env:
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$AGE_KEY" > "$identity")
+          "$RUNNER_TEMP/age/age" -d -i "$identity" "$RUNNER_TEMP/enc/kit.tar.age" | tar -xf - -C "$RUNNER_TEMP"
+          [ -f "$RUNNER_TEMP/kit/fastrsc-launcher-macos-arm64.zip" ] || { echo "the kit holds no macOS zip" >&2; exit 1; }
+      # By its full path and through a link, as the README suggests for typing it by its name.
+      - name: The app's fastrsc-cli
+        working-directory: ${{ runner.temp }}/kit
+        run: |
+          unzip -q fastrsc-launcher-macos-arm64.zip -d zip
+          tools/launcher/cli-smoke zip/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli
+          mkdir bin && ln -s "$PWD/zip/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli" bin/
+          tools/launcher/cli-smoke bin/fastrsc-cli

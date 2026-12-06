@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# cli-smoke <fastrsc-cli>: an unpacked launcher package's console command (tools/launcher/package's fastrsc-cli, or a
+# link to it) as a user runs it in a terminal: `ports smoke 43594` sets a port and `ports` prints it, each exiting 0, and
+# `ports smoke` exits 2 with the usage, so the program's output and exit status reach the terminal. Everything is kept in
+# a new --home. Linux, macOS, and Windows' Git Bash (installer-smoke.ps1 runs the installed one).
+set -euo pipefail
+[[ $# == 1 ]] || { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+cli=$1
+home=$(mktemp -d)
+trap 'rm -rf "$home"' EXIT
+fail() { echo "cli-smoke: $cli: $*" >&2; exit 1; }
+
+# Windows' programs end lines with CR LF.
+run() { "$cli" "$@" --home "$home" | tr -d '\r'; }
+
+out=$(run ports smoke 43594) || fail "ports smoke 43594 exited $?"
+[[ $out == 'smoke 43594 (from the next start)' ]] || fail "ports smoke 43594 printed '$out'"
+out=$(run ports) || fail "ports exited $?"
+grep -qx 'smoke 43594' <<<"$out" || fail "ports printed no 'smoke 43594': '$out'"
+rc=0
+err=$("$cli" ports smoke --home "$home" 2>&1 >/dev/null) || rc=$?
+[[ $rc == 2 ]] || fail "ports smoke exited $rc, not 2"
+[[ $err == usage:* ]] || fail "ports smoke printed '$err', not the usage"
+echo "cli-smoke: $cli: ports set, printed, and a wrong command's usage with exit 2"
+printf '%s\n' "$out"

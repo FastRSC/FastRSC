@@ -103,7 +103,7 @@ export const PAGES: Record<"/faq" | "/rules", InfoPage> = {
                         ],
                     },
                     [
-                        "More on the RSC wiki: ",
+                        "More on the OpenRSC wiki: ",
                         {text: "RSC Coleslaw", href: "https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw"},
                     ],
                 ],

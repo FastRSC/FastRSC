@@ -3,9 +3,11 @@
 # Bash, with JAVA_HOME the JDK 27 the launcher runs on and .NET's SDK for the WiX Toolset). The same app as the zip
 # (tools/launcher/package's modules and jlink options), installed for the user alone (no administrator), with a Start
 # menu entry and a desktop shortcut, and the app's upgrade id for good, so each release's installer replaces the one
-# before. jpackage makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX source of
-# wix/ (main.wxs): a running FastRSC is stopped before any file is replaced, and FastRSC starts when an install,
-# reinstall, repair or upgrade is done. Unsigned, as the zip: SmartScreen asks once. The version is the jar's
+# before. Beside FastRSC.exe, fastrsc-cli.exe: jpackage's console launcher of the same jar, for the headless commands,
+# with no shortcut. jpackage makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX
+# source of wix/ (main.wxs): a running FastRSC or fastrsc-cli is stopped before any file is replaced, FastRSC starts
+# when an install, reinstall, repair or upgrade is done, and the install folder is on the user's PATH while installed,
+# for fastrsc-cli. Unsigned, as the zip: SmartScreen asks once. The version is the jar's
 # Implementation-Version. release.yml makes the release's; checks.yml, a lab tree's for its smoke test
 # (installer-smoke.ps1).
 set -euo pipefail
@@ -29,11 +31,13 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/in" "$work/out"
 cp "$jar" "$work/in/fastrsc-launcher.jar"
+printf 'win-console=true\nwin-shortcut=false\nwin-menu=false\n' > "$work/cli.properties"
 "$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" \
   --input "$(win "$work/in")" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main \
   --icon "$(win "$here/icons/FastRSC.ico")" \
   --add-modules "$modules" \
   --jlink-options "--strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6" \
+  --add-launcher fastrsc-cli="$(win "$work/cli.properties")" \
   --win-per-user-install --win-menu --win-menu-group FastRSC --win-shortcut \
   --win-upgrade-uuid "$UPGRADE_UUID" \
   --resource-dir "$(win "$here/wix")" \

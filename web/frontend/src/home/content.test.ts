@@ -35,7 +35,7 @@ void test("the FAQ says what custom content Kimchi has, in bullets, after whethe
         ],
     } satisfies InfoLine);
     assert.deepEqual(wiki, [
-        "More on the RSC wiki: ",
+        "More on the OpenRSC wiki: ",
         {text: "RSC Coleslaw", href: "https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw"},
     ]);
     assert.deepEqual(rest, []);

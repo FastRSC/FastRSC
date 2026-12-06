@@ -97,7 +97,7 @@ final class Headless {
     }
 
     private int usage() {
-        err.println("usage: fastrsc-launcher tunnel [--no-update] | token [--regenerate] | characters"
+        err.println("usage: fastrsc-cli tunnel [--no-update] | token [--regenerate] | characters"
                 + " | world <character> <realm> <n|default> | ports [<realm> <port>] | connection <realm> [<character>]");
         return 2;
     }

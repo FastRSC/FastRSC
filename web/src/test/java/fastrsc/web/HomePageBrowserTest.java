@@ -343,7 +343,7 @@ class HomePageBrowserTest {
                 + "|Fatigue disabled (optional to turn off XP gain using sleep)|Global$ PM everyone chat enabled",
                 browser.eval("[...document.querySelectorAll('#what-custom-content-does-kimchi-have ul.info-list > li')]"
                         + ".map(li => li.innerText.trim()).join('|')").asString(), "the answer's bullets");
-        assertEquals("More on the RSC wiki: RSC Coleslaw|https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw|_blank"
+        assertEquals("More on the OpenRSC wiki: RSC Coleslaw|https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw|_blank"
                 + "|noopener noreferrer", browser.eval("(() => { const p = document.querySelector("
                 + "'#what-custom-content-does-kimchi-have ul + p'); const a = p.querySelector('a');"
                 + " return [p.innerText.trim(), a.href, a.target, a.rel].join('|'); })()").asString(),

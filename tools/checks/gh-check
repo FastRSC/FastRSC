@@ -24,9 +24,10 @@
 #                    group for snapshots, where a newer one replaces one still waiting.
 #       --installer  in place of the build and its tests: the tree's Windows installer, built on windows-latest and
 #                    smoke-tested there (tools/launcher/windows-installer, installer-smoke.ps1: install, reinstall over a
-#                    running FastRSC, uninstall, the upgrade from the latest release), as each release's is. Its test's
-#                    lines are in the run's public log; it exits 1 when the run failed, and Windows Installer's logs come
-#                    back into DIR/installer-logs.
+#                    running FastRSC, uninstall, the upgrade from the latest release, fastrsc-cli after each install),
+#                    as each release's is, and the Windows and macOS zips' fastrsc-cli run (cli-smoke) on windows-latest
+#                    and macos-latest. Its tests' lines are in the run's public log; it exits 1 when the run failed, and
+#                    Windows Installer's logs come back into DIR/installer-logs.
 #       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
 #       cleans as `clean` does.
@@ -207,7 +208,7 @@ installer_fetch() {
   echo "run $run: $line"
   gh run view "$run" -R "$REPO" --json jobs --jq '.jobs[] | "  \(.name): \(.conclusion)"'
   [ -d "$out/installer-logs" ] && echo "Windows Installer's logs: $out/installer-logs"
-  [ "$conclusion" = success ] || { echo "$TOOL: the installer or its smoke test failed: gh run view $run -R $REPO --log-failed"; return 1; }
+  [ "$conclusion" = success ] || { echo "$TOOL: the installer or a smoke test failed: gh run view $run -R $REPO --log-failed"; return 1; }
 }
 
 run() {
