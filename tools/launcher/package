@@ -129,7 +129,7 @@ launcher_program() {
   res=$(dirname "$(find "$tmp" -name 'jpackageapplauncher*' -print -quit)")
   case $target in
     windows-*) cp "$res/jpackageapplauncherw.exe" "$into/$NAME.exe" ;;
-    macos-*) cp "$res/jpackageapplauncher" "$into/$NAME"; cp "$res/JavaApp.icns" "$into/$NAME.icns" 2>/dev/null || true ;;
+    macos-*) cp "$res/jpackageapplauncher" "$into/$NAME" ;;
     linux-*) cp "$res/jpackageapplauncher" "$into/$NAME"; cp "$res/libjpackageapplauncheraux.so" "$into/libapplauncher.so" 2>/dev/null \
                || cp "$(find "$tmp" -name 'libapplauncher*.so' -print -quit)" "$into/libapplauncher.so" ;;
   esac
@@ -230,6 +230,7 @@ build() {
       mv "$work/prog/$NAME" "$image/bin/$NAME"
       mv "$work/prog/libapplauncher.so" "$image/lib/libapplauncher.so"
       chmod 755 "$image/bin/$NAME"
+      cp "$ROOT/launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png" "$image/lib/$NAME.png"
       cfg / >"$image/lib/app/$NAME.cfg"
       cp "$JAR" "$image/lib/app/"
       cp -r "$runtime" "$image/lib/runtime"
@@ -249,7 +250,7 @@ build() {
       mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
       mv "$work/prog/$NAME" "$c/MacOS/$NAME"
       chmod 755 "$c/MacOS/$NAME"
-      [[ -f $work/prog/$NAME.icns ]] && mv "$work/prog/$NAME.icns" "$c/Resources/$NAME.icns"
+      cp "$ROOT/tools/launcher/icons/$NAME.icns" "$c/Resources/$NAME.icns"
       info_plist >"$c/Info.plist"
       printf 'APPL????' >"$c/PkgInfo"
       cfg / >"$c/app/$NAME.cfg"

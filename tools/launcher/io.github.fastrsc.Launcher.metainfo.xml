@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Flatpak's AppStream listing (tools/launcher/flatpak fills in the release). -->
+<component type="desktop-application">
+  <id>io.github.fastrsc.Launcher</id>
+  <name>FastRSC</name>
+  <summary>RSC botting server</summary>
+  <developer id="io.github.fastrsc">
+    <name>FastRSC</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <description>
+    <p>The FastRSC launcher. Installs the clients used to play on the FastRSC botting server.</p>
+  </description>
+  <launchable type="desktop-id">io.github.fastrsc.Launcher.desktop</launchable>
+  <url type="homepage">https://github.com/FastRSC/FastRSC</url>
+  <url type="bugtracker">https://github.com/FastRSC/FastRSC/issues</url>
+  <url type="vcs-browser">https://github.com/FastRSC/FastRSC</url>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <branding>
+    <color type="primary" scheme_preference="light">#e9b949</color>
+    <color type="primary" scheme_preference="dark">#12161c</color>
+  </branding>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-fantasy">moderate</content_attribute>
+    <content_attribute id="drugs-alcohol">moderate</content_attribute>
+    <content_attribute id="social-chat">moderate</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

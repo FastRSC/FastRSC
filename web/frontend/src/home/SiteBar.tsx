@@ -3,6 +3,7 @@ import type {Me, SiteFacts} from "./api";
 import {useSite} from "./boot";
 import {HEADLINE} from "./content";
 import {PageIcon, type PageIconName} from "./icons";
+import {LOGO} from "./logo";
 import {follow} from "./router";
 import {Sk} from "./Skeleton";
 import "./sitebar.css";
@@ -27,11 +28,14 @@ function navClick(inApp: boolean, href: string) {
     return inApp && href !== "/map" ? follow : undefined;
 }
 
-/** The site's name, home. */
+/** The site's name, home: its wordmark. */
 export function SiteBrand({inApp}: {inApp: boolean}) {
     return (
         <a className="brand site-brand" href="/" onClick={inApp ? follow : undefined}>
-            {HEADLINE.name}
+            <svg className="site-logo" viewBox={LOGO.viewBox} role="img" aria-label={HEADLINE.name}>
+                <path className="site-logo-fast" d={LOGO.fast} />
+                <path className="site-logo-rsc" d={LOGO.rsc} />
+            </svg>
         </a>
     );
 }

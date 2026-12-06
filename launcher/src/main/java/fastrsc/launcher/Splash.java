@@ -70,9 +70,7 @@ final class Splash {
         bar = new Bar(new BarMotion(fill, since, now));
         at = where;
         continued = from == null || from.isEmpty() ? null : Path.of(from);
-        JLabel brand = new JLabel("FastRSC", SwingConstants.CENTER);
-        brand.setFont(Theme.font(Theme.FONT, Font.BOLD, 22f));
-        brand.setForeground(Theme.TEXT);
+        JLabel brand = Brand.wordmark(22f, SwingConstants.CENTER);
         line.setEditable(false);
         line.setFocusable(false);
         line.setOpaque(false);
@@ -100,6 +98,7 @@ final class Splash {
         page.add(rows, BorderLayout.CENTER);
         page.add(buttons, BorderLayout.SOUTH);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        Brand.icon(frame);
         frame.getContentPane().setBackground(Theme.SURFACE);
         frame.getContentPane().add(page);
         frame.setSize(440, 230);

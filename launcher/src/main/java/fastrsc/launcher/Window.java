@@ -201,8 +201,7 @@ final class Window {
         top.setBackground(Theme.SURFACE);
         top.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
                 BorderFactory.createEmptyBorder(8, 20, 8, 16)));
-        JLabel brand = new JLabel("FastRSC");
-        brand.setFont(Theme.font(Theme.FONT, Font.BOLD, 18f));
+        JLabel brand = Brand.wordmark(18f, JLabel.LEADING);
         top.add(brand, BorderLayout.WEST);
         // The website account's name, the server's text: never Swing's HTML.
         account.putClientProperty("html.disable", Boolean.TRUE);
@@ -309,6 +308,7 @@ final class Window {
         page.add(card, BorderLayout.CENTER);
 
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        Brand.icon(frame);
         frame.getContentPane().setBackground(Theme.SURFACE);
         frame.getContentPane().add(top, BorderLayout.NORTH);
         frame.getContentPane().add(page, BorderLayout.CENTER);

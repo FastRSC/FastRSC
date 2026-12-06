@@ -244,6 +244,8 @@ jobs:
       # tools/launcher/package), installed for the user alone (no administrator), with a Start menu entry and a desktop
       # shortcut. The upgrade id is the app's for good, so each release's installer replaces the one before. jpackage
       # makes it with the WiX Toolset and its UI and Util extensions, pinned. Unsigned, as the zip: SmartScreen asks once.
+      # Its main WiX source is jpackage's with two additions (tools/launcher/wix/main.wxs): a running FastRSC is closed
+      # before any file is replaced, and FastRSC starts when an install, reinstall, repair or upgrade is done.
       - name: Launcher installer (Windows)
         if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
         env:
@@ -260,12 +262,130 @@ jobs:
           cp "$jar" "$RUNNER_TEMP/installer-in/"
           "$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" \
             --input "$RUNNER_TEMP/installer-in" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main \
+            --icon tools/launcher/icons/FastRSC.ico \
             --add-modules "$modules" \
             --jlink-options "--strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6" \
             --win-per-user-install --win-menu --win-menu-group FastRSC --win-shortcut \
             --win-upgrade-uuid c97142f6-3224-488e-8a94-8d182e085b05 \
+            --resource-dir tools/launcher/wix \
             --dest "$RUNNER_TEMP/installer-out"
           cp "$RUNNER_TEMP/installer-out/FastRSC-$version.exe" dist/fastrsc-launcher-windows-x64.exe
+
+      # The installer as a player runs it (no arguments), on this runner's desktop. A first install, a reinstall over a
+      # running FastRSC and an upgrade from the latest published release's installer while that one runs: each exits 0
+      # (no reboot), closes the running FastRSC and leaves exactly one FastRSC running from the installed folder, as this
+      # user. An uninstall starts nothing and removes the folder.
+      - name: Launcher installer smoke test (Windows)
+        if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
+        timeout-minutes: 25
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $new = (Resolve-Path dist/fastrsc-launcher-windows-x64.exe).Path
+          $jar = (Resolve-Path launcher/build/libs/fastrsc-launcher.jar).Path
+          $dir = Join-Path $env:LOCALAPPDATA 'FastRSC'
+          $app = Join-Path $dir 'FastRSC.exe'
+          $logs = Join-Path $env:RUNNER_TEMP 'installer-logs'
+          New-Item -ItemType Directory -Force $logs | Out-Null
+
+          # FastRSC's processes from the installed folder. jpackage's program starts itself again as its child, which
+          # runs Java: an instance is a process whose parent is none of them.
+          function Launchers {
+            @(Get-CimInstance Win32_Process -Filter "Name = 'FastRSC.exe'" | Where-Object { $_.ExecutablePath -eq $app })
+          }
+          function Instances {
+            $all = Launchers
+            $ids = @($all.ProcessId)
+            @($all | Where-Object { $ids -notcontains $_.ParentProcessId })
+          }
+
+          function Run([string] $exe, [string] $what, [string[]] $more = @()) {
+            $log = Join-Path $logs "$what.log"
+            $p = Start-Process -FilePath $exe -ArgumentList (@('/L*v', $log) + $more) -PassThru
+            $null = $p.Handle
+            if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "${what}: the installer did not finish within 5 minutes" }
+            if ($p.ExitCode -ne 0) {
+              if (Test-Path $log) { Get-Content $log -Tail 100 }
+              throw "${what}: the installer exited with $($p.ExitCode)"
+            }
+          }
+
+          function Assert-Started([string] $what, [int[]] $before = @()) {
+            $deadline = (Get-Date).AddSeconds(90)
+            while (-not (Instances | Where-Object { $before -notcontains $_.ProcessId })) {
+              if ((Get-Date) -gt $deadline) { throw "${what}: FastRSC did not start from $app within 90 s" }
+              Start-Sleep -Seconds 1
+            }
+            Start-Sleep -Seconds 10
+            $i = Instances
+            if ($i.Count -ne 1) { throw "${what}: $($i.Count) FastRSC instances run 10 s after the start, not 1" }
+            $owner = $i[0] | Invoke-CimMethod -MethodName GetOwner
+            if ($owner.User -ne $env:USERNAME) { throw "${what}: FastRSC runs as $($owner.User), not $env:USERNAME" }
+            Write-Host "${what}: FastRSC runs from $app as $($owner.User)"
+          }
+
+          function Assert-Closed([string] $what, [int[]] $before) {
+            if (Launchers | Where-Object { $before -contains $_.ProcessId }) { throw "${what}: the running FastRSC was not closed" }
+          }
+
+          function Assert-ThisBuild([string] $what) {
+            if ((Get-FileHash (Join-Path $dir 'app\fastrsc-launcher.jar')).Hash -ne (Get-FileHash $jar).Hash) {
+              throw "${what}: the installed launcher jar is not this build's"
+            }
+          }
+
+          function Stop-Launchers {
+            Launchers | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            $deadline = (Get-Date).AddSeconds(30)
+            while (Launchers) {
+              if ((Get-Date) -gt $deadline) { throw 'FastRSC did not stop' }
+              Start-Sleep -Seconds 1
+            }
+          }
+
+          function Uninstall([string] $what) {
+            Stop-Launchers
+            Run $new $what @('uninstall')
+            Start-Sleep -Seconds 20
+            if (Get-Process -Name FastRSC -ErrorAction SilentlyContinue) { throw "${what}: FastRSC started" }
+            if (Test-Path $app) { throw "${what}: $app is still there" }
+          }
+
+          Run $new 'install'
+          Assert-ThisBuild 'install'
+          Assert-Started 'install'
+
+          $before = @((Launchers).ProcessId)
+          Run $new 'reinstall'
+          Assert-Closed 'reinstall' $before
+          Assert-Started 'reinstall' $before
+
+          Uninstall 'uninstall'
+
+          $latest = gh api "repos/$env:REPO/releases/latest" --jq .tag_name
+          if ($LASTEXITCODE -ne 0) { throw 'the latest release cannot be read' }
+          if ([version]$latest.TrimStart('v') -ge [version]$env:VERSION) {
+            Write-Host "::notice::the latest release, $latest, is not older than ${env:VERSION}: no upgrade tested"
+            exit 0
+          }
+          $previous = Join-Path $env:RUNNER_TEMP 'previous'
+          gh release download $latest -R $env:REPO -p fastrsc-launcher-windows-x64.exe -D $previous
+          if ($LASTEXITCODE -ne 0) { throw "$latest's installer cannot be downloaded" }
+          Run (Join-Path $previous 'fastrsc-launcher-windows-x64.exe') 'previous'
+          if (-not (Launchers)) { Start-Process $app }
+          Assert-Started 'previous'
+
+          $before = @((Launchers).ProcessId)
+          Run $new 'upgrade'
+          Assert-Closed 'upgrade' $before
+          Assert-ThisBuild 'upgrade'
+          Assert-Started 'upgrade' $before
+
+          Uninstall 'uninstall-after-upgrade'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

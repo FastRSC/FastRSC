@@ -25,6 +25,26 @@
 .ov .site-brand {
     font-size: 18px;
 }
+/* The wordmark, as tall as the brand's capitals: "Fast" in the text's colour, "RSC" in the accent, the light theme's own. */
+.site-logo {
+    display: block;
+    width: auto;
+    height: 0.734em;
+}
+.site-logo-fast {
+    fill: var(--ov-text);
+}
+.site-logo-rsc {
+    fill: var(--ov-accent);
+}
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .site-logo-rsc {
+        fill: var(--ov-accent-text);
+    }
+}
+:root[data-theme="light"] .site-logo-rsc {
+    fill: var(--ov-accent-text);
+}
 .hm-nav {
     display: flex;
     align-self: stretch;

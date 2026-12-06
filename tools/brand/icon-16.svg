@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- The icon at 16 px, placed by hand pixel by pixel: icon.svg's letters do not fit 16 px legibly. -->
+  <path fill="#151920" d="M2 0H14V1H15V2H16V14H15V15H14V16H2V15H1V14H0V2H1V1H2Z"/>
+  <path fill="#e8ebef" d="M1 2h5v1h-5zM1 3h2v1h-2zM1 4h2v1h-2zM1 5h2v1h-2zM1 6h2v1h-2zM1 7h4v1h-4zM1 8h2v1h-2zM1 9h2v1h-2zM1 10h2v1h-2zM1 11h2v1h-2zM1 12h2v1h-2zM1 13h2v1h-2z"/>
+  <path fill="#e9b949" d="M8 3h1v1h-1zM10 3h2v1h-2zM8 4h2v1h-2zM8 5h1v1h-1zM8 6h1v1h-1zM8 7h1v1h-1zM7 9h3v1h-3zM12 9h3v1h-3zM6 10h1v1h-1zM11 10h1v1h-1zM7 11h2v1h-2zM11 11h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM6 13h3v1h-3zM12 13h3v1h-3z"/>
+</svg>

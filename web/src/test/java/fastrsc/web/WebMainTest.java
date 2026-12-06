@@ -89,6 +89,36 @@ class WebMainTest {
     }
 
     @Test
+    void theIconsAndTheManifestAreServedAtTheRootAndBothPagesLinkThem() throws Exception {
+        f = new WebFixture(dir);
+        f.start();
+        HttpResponse<String> manifest = f.get("/manifest.webmanifest");
+        assertEquals(200, manifest.statusCode());
+        assertEquals("application/manifest+json", manifest.headers().firstValue("Content-Type").orElse("").split(";")[0]);
+        JsonNode m = WebFixture.MAPPER.readTree(manifest.body());
+        assertEquals("FastRSC", m.path("name").asString());
+        assertEquals("/worlds", m.path("start_url").asString());
+        assertEquals("standalone", m.path("display").asString());
+        List<String> icons = new java.util.ArrayList<>(List.of("/favicon.ico", "/icons/apple-touch-icon.png"));
+        m.path("icons").forEach(i -> icons.add(i.path("src").asString()));
+        assertEquals(5, icons.size(), m.toString());
+        for (String path : icons) {
+            HttpResponse<String> icon = f.get(path);
+            assertEquals(200, icon.statusCode(), path);
+            assertTrue(icon.headers().firstValue("Content-Type").orElse("").startsWith("image/"), path);
+            assertEquals("no-cache", icon.headers().firstValue("Cache-Control").orElse(""), path);
+        }
+        assertEquals(404, f.get("/icons/missing.png").statusCode(), "a missing icon is never a page");
+        for (String page : List.of("/", "/map")) {
+            String body = f.get(page).body();
+            for (String tag : List.of("<link rel=\"icon\" href=\"/favicon.ico\"", "<link rel=\"apple-touch-icon\" href=\"/icons/apple-touch-icon.png\"",
+                    "<link rel=\"manifest\" href=\"/manifest.webmanifest\"")) {
+                assertTrue(body.contains(tag), page + " links " + tag + ": " + body);
+            }
+        }
+    }
+
+    @Test
     void theBrowserClientsPageIsTheHomePagesWhileThereIsAClient() throws Exception {
         Files.createDirectories(dir.resolve("client/teavm"));
         Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");

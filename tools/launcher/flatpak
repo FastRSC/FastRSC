@@ -18,6 +18,7 @@ BRANCH=25.08
 RUNTIME_REPO=https://dl.flathub.org/repo/flathub.flatpakrepo
 
 [[ $# == 2 ]] || { sed -n '4,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 image=$(cd "$1" && pwd)
 bundle=$2
 [[ -x $image/bin/FastRSC ]] || { echo "$image is not the Linux launcher app (no bin/FastRSC)" >&2; exit 1; }
@@ -26,16 +27,31 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 build=$work/build
 flatpak build-init "$build" "$APP" "$RUNTIME" "$RUNTIME" "$BRANCH"
-mkdir -p "$build/files/lib" "$build/files/bin" "$build/files/share/applications"
+mkdir -p "$build/files/lib" "$build/files/bin" "$build/files/share/applications" "$build/files/share/metainfo"
 cp -a "$image" "$build/files/lib/fastrsc"
 ln -s ../lib/fastrsc/bin/FastRSC "$build/files/bin/fastrsc-launcher"
+# StartupWMClass is the class AWT names the launcher's windows by, from its main class, so a desktop shows them under
+# this entry's icon.
 cat >"$build/files/share/applications/$APP.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=FastRSC
 Exec=fastrsc-launcher
+Icon=$APP
+StartupWMClass=fastrsc-launcher-Main
 Categories=Game;
 EOF
+# The icon at each size the launcher's windows have (tools/brand/generate's), and the drawing itself.
+for png in "$ROOT"/launcher/src/main/resources/fastrsc/launcher/icons/icon-*.png; do
+  size=$(basename "$png" .png | cut -d- -f2)
+  install -Dm644 "$png" "$build/files/share/icons/hicolor/${size}x${size}/apps/$APP.png"
+done
+install -Dm644 "$ROOT/tools/brand/icon.svg" "$build/files/share/icons/hicolor/scalable/apps/$APP.svg"
+# The listing, its release the jar's version, built today.
+version=$(unzip -p "$image/lib/app/fastrsc-launcher.jar" META-INF/MANIFEST.MF \
+  | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
+sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%F)/" "$ROOT/tools/launcher/$APP.metainfo.xml" \
+  >"$build/files/share/metainfo/$APP.metainfo.xml"
 # The network for the website and the worlds; a display (Swing and the clients draw on X11, under Wayland through
 # Xwayland), the GPU and sound for the clients; ~/FastRSC, the clients' folders the user runs and edits them in. The
 # browser opens through Flatpak's own portal.
