@@ -7,10 +7,6 @@
     {"id": "jdk-27", "asset": "runtime-macos-x64.zip", "java": "bin/java"}
   ],
   "clients": [
-    {"id": "java", "name": "Java client", "runtime": "jdk-27", "main": "Open_RSC_Client.jar", "realms": [],
-     "folder": "Java", "accounts": "java", "assets": ["client-java.zip"]},
-    {"id": "rsc-c", "name": "rsc-c", "runtime": null, "main": "mudclient", "realms": ["authentic"],
-     "folder": "rsc-c", "accounts": "rsc-c", "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]},
     {"id": "idlersc", "name": "IdleRSC", "runtime": "jdk-27", "main": "IdleRSC.jar", "realms": [], "workdir": "account",
      "folder": "IdleRSC", "examples": "examples", "scripts": "scripts", "accounts": "idlersc", "assets": ["client-idlersc.zip"]},
     {"id": "apos", "name": "APOS", "runtime": "jdk-27", "main": "bot.jar", "realms": ["authentic"],
@@ -18,6 +14,10 @@
     {"id": "plutonium", "name": "Plutonium", "runtime": null, "main": "plutonium", "realms": ["authentic"], "workdir": "account",
      "folder": "Plutonium", "byHand": true, "examples": "scripts", "scripts": "scripts", "accounts": "plutonium",
      "assets": ["plutonium-linux-x64.zip", "plutonium-windows-x64.zip", "plutonium-macos-arm64.zip",
-                "plutonium-macos-x64.zip"]}
+                "plutonium-macos-x64.zip"]},
+    {"id": "java", "name": "Java client", "runtime": "jdk-27", "main": "Open_RSC_Client.jar", "realms": [],
+     "folder": "Java", "accounts": "java", "assets": ["client-java.zip"]},
+    {"id": "rsc-c", "name": "rsc-c", "runtime": null, "main": "mudclient", "realms": ["authentic"],
+     "folder": "rsc-c", "accounts": "rsc-c", "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]}
   ]
 }

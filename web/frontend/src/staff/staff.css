@@ -122,7 +122,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 128px 56px 136px 136px 56px 128px;
 }
 .st-llist {
-    grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr) 136px 136px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 88px 136px 136px;
 }
 .st-clist > *,
 .st-llist > * {
@@ -339,6 +339,33 @@
 .st-panes {
     padding-top: 12px;
 }
+/* Beside each other, the map and the panels are one height whichever tab is open: a taller pane scrolls in its place. */
+@media (min-width: 720px) {
+    .st-cgrid {
+        grid-auto-rows: 460px;
+    }
+    .st-panels {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    .st-panes {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+    .st-panes > .cd-pane.on {
+        flex: none;
+    }
+    .st-panes > .cd-pane.insp-bank.on {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+    }
+}
 .st-quests {
     grid-template-columns: minmax(0, 1fr) 48px 120px;
 }
@@ -430,8 +457,7 @@
     .st-llist {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-    .st-llist > :nth-child(1),
-    .st-llist > :nth-child(n + 4) {
+    .st-llist > :nth-child(n + 3) {
         display: none;
     }
     .st-act {
@@ -523,14 +549,7 @@
 .st-item {
     grid-template-columns: 44px minmax(0, 1fr) 110px;
 }
-.st-stat {
-    grid-template-columns: minmax(0, 1fr) 64px 64px;
-}
-.st-stat > :first-child {
-    text-transform: capitalize;
-}
-.st-item > *,
-.st-stat > * {
+.st-item > * {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -556,11 +575,85 @@
     padding: 8px 16px;
     border-bottom: 1px solid var(--ov-line);
 }
-.st-edit-inline {
-    display: inline-flex;
+/*
+ * Edits entered in place (InPlace.tsx): an editable number's dotted underline, its field laid over it in its own size and
+ * font, and an item's menu laid under its cell; nothing in the flow moves.
+ */
+.st-inplace {
+    position: relative;
+}
+.st-edit-stats .stats-skill b,
+.st-edit-fatigue .stats-grid > :last-child b,
+.st-inplace-num.on {
+    cursor: text;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.st-grid-edit.on .slot-grid > .slot:not(.slot-none),
+.st-grid-edit.spawn .slot-grid > .slot.slot-none {
+    cursor: pointer;
+}
+.st-inplace-menu .st-edit-row {
+    padding: 0;
+    border: 0;
+}
+.ov .st-inplace-spawn {
+    width: 100%;
+    outline: none;
+}
+.insp-bank > .st-grid-edit {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+}
+.ov .st-inplace-field {
+    position: absolute;
+    z-index: 7;
+    box-sizing: border-box;
+    min-width: 2ch;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    outline: none;
+    background: var(--ov-surface-solid);
+    box-shadow: 0 0 0 1px var(--ov-accent);
+    text-decoration: none;
+}
+.ov .st-inplace-field.through {
+    pointer-events: none;
+}
+.st-inplace-hit {
+    position: absolute;
+    z-index: 6;
+    border-radius: 2px;
+    cursor: text;
+    outline: none;
+}
+.st-inplace-hit:focus-visible {
+    box-shadow: 0 0 0 1px var(--ov-accent);
+}
+.ov .st-inplace-field.count {
+    padding: 0 0 0 3px;
+    background: #000;
+    color: #ff0;
+    font: bold 12px sans-serif;
+    text-shadow: 1px 1px 0 #000;
+}
+.ov .st-inplace-menu {
+    position: absolute;
+    z-index: 7;
+    display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 4px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-surface-solid);
+    box-shadow: var(--ov-shadow-2);
 }
 .ov .st-num-field {
     height: 28px;

@@ -55,6 +55,7 @@ import {
     npcFocus,
     readFocus,
     resolveNpc,
+    type Observer,
     type Selection,
     selectionOf,
     spawnsByIndex,
@@ -122,6 +123,7 @@ import {
     type WorldPools,
 } from "@livemap";
 import {type Realm, realmOf} from "./realms";
+import {gameTile, gameTileText} from "./gameTile";
 import {readThing, writeThing} from "./thingParam";
 import {TickGraph} from "./TickGraph";
 import {DEFAULT_TICK_MS, TickTimes} from "./tickTimes";
@@ -232,11 +234,29 @@ function initialSelection(): Selection | null {
     return thing ? {thing} : null;
 }
 
-/** The player the URL names by name (`player=`), lower-cased, and whether it asks to follow it. */
-function namedPlayer(): {name: string; follow: boolean} | null {
+/**
+ * The player the URL names by name (`player=`), lower-cased, and as written; whether it asks to follow it; and, with
+ * `offline=1`, the tile (`x`, `z` absolute) it was last at, where the embedded map draws its ghost.
+ */
+function namedPlayer(): {
+    name: string;
+    label: string;
+    follow: boolean;
+    offlineAt: {x: number; z: number} | null;
+} | null {
     const q = new URLSearchParams(location.search);
     const name = q.get(PLAYER_NAME_PARAM);
-    return name ? {name: name.toLowerCase(), follow: q.get(FOLLOW_PARAM) === "1"} : null;
+    if (!name) return null;
+    const x = Number(q.get("x"));
+    const z = Number(q.get("z"));
+    const offline =
+        q.get(OFFLINE_PARAM) === "1" && q.has("x") && q.has("z") && Number.isInteger(x) && Number.isInteger(z);
+    return {
+        name: name.toLowerCase(),
+        label: name,
+        follow: q.get(FOLLOW_PARAM) === "1",
+        offlineAt: offline ? {x, z} : null,
+    };
 }
 
 // The room between the chat box or the tick graph and the panels above them, px.
@@ -250,6 +270,8 @@ const PLAYER_PARAM = "pl";
 const FOLLOW_PARAM = "follow";
 /** A player named by its name, for staff, who see names: picked, and followed with `follow`, once its world shows it. */
 const PLAYER_NAME_PARAM = "player";
+/** The named player is offline: the embedded map holds on its ghost at the address's tile until its world shows it. */
+const OFFLINE_PARAM = "offline";
 /** The map shown inside another page (the staff character page, `embed=1`): the view alone, without the site's bars or panels. */
 const embedded = new URLSearchParams(location.search).get("embed") === "1";
 
@@ -934,10 +956,13 @@ export default function App({
         onLoadError: transportsError,
     });
     const {places: transportPlaces, owners, onHoverPick: onHoverTransports} = transports;
+    // The tile under the pointer, z absolute, for the embedded map's readout.
+    const [embedTile, setEmbedTile] = useState<{x: number; z: number} | null>(null);
     const onHoverPick = useCallback(
         (p: PickedEntity | null, at: {x: number; y: number} | null, tile: {x: number; z: number} | null) => {
             if (p?.kind === "player" && p.serverIndex != null) peek(p.serverIndex);
             onHoverTransports(p, at, tile);
+            if (embedded) setEmbedTile(tile);
         },
         [peek, onHoverTransports],
     );
@@ -1089,11 +1114,38 @@ export default function App({
         }
         return null;
     }, [selection, npcNow, picked, world]);
+    // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
+    const [named] = useState(namedPlayer);
+    const namedLive = useMemo(
+        () => (named && isStaff ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null) : null),
+        [named, isStaff, liveWorld.players],
+    );
+    // Where the named player was last seen, or saved as the address says while it is offline: the embedded map draws
+    // its ghost there while its world does not show it.
+    const [namedLast, setNamedLast] = useState<{x: number; z: number; appearance: string | null} | null>(() =>
+        named?.offlineAt ? {...named.offlineAt, appearance: null} : null,
+    );
+    if (
+        namedLive &&
+        (namedLive.x !== namedLast?.x ||
+            namedLive.z !== namedLast.z ||
+            (namedLive.appearance ?? null) !== namedLast.appearance)
+    ) {
+        setNamedLast({x: namedLive.x, z: namedLive.z, appearance: namedLive.appearance ?? null});
+    }
+    const ghostAt = embedded && isStaff && named != null && namedLive == null ? namedLast : null;
+    // Whether what the camera follows is the named player, shown or not.
+    const followsNamed =
+        following &&
+        named != null &&
+        selection.thing?.kind === "player" &&
+        selection.thing.name?.toLowerCase() === named.name;
     // What the camera follows: the NPC or player while the world shows it, under the key the views draw it by (staff
     // follow a player by name, as their views name players); else the tile it holds at, its ghost's or where the
     // player was last seen, until it is back.
     const [lastSeen, setLastSeen] = useState<{of: Selection; x: number; z: number} | null>(null);
-    const followSeen = lastSeen?.of === followFor ? lastSeen : null;
+    const followSeen: {x: number; z: number} | null =
+        lastSeen?.of === followFor ? lastSeen : followsNamed ? ghostAt : null;
     const followNow = following ? (npcNow ?? pickedLive) : null;
     if (followFor && followNow && (followNow.x !== followSeen?.x || followNow.z !== followSeen.z)) {
         setLastSeen({of: followFor, x: followNow.x, z: followNow.z});
@@ -1136,7 +1188,15 @@ export default function App({
     }, [followFor, followGoing]);
     // Staff see every player, so one gone from their view logged out: the follow ends. The public cannot tell a
     // logout from a stretch in the wilderness or opted out, so theirs holds where it was last seen.
-    if (isStaff && following && selection.thing?.kind === "player" && pickedLive == null && followSeen != null) {
+    // The embedded map keeps its named player's, on its ghost.
+    if (
+        isStaff &&
+        following &&
+        selection.thing?.kind === "player" &&
+        pickedLive == null &&
+        followSeen != null &&
+        !(embedded && followsNamed)
+    ) {
         setFollowFor(null);
     }
     // A Players row clicked: followed, or no longer when it was. The card it opens is painted before the map moves.
@@ -1154,12 +1214,6 @@ export default function App({
         },
         [following, pickedIndex, pick, panTo],
     );
-    // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
-    const [named] = useState(namedPlayer);
-    const namedLive = useMemo(
-        () => (named && isStaff ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null) : null),
-        [named, isStaff, liveWorld.players],
-    );
     const pickNamed = useCallback(
         (p: MapEntity, follow: boolean) => {
             const sel = pick({
@@ -1174,23 +1228,63 @@ export default function App({
         },
         [pick, panTo],
     );
+    // The named player's ghost followed: by name, so the player is followed again as soon as its world shows it.
+    const followGhost = useCallback(() => {
+        if (named)
+            setFollowFor(pick({kind: "player", name: named.label, npcId: null, serverIndex: null, inCombat: false}));
+    }, [named, pick]);
     const namedRef = useRef(named);
     const [namedPicked, setNamedPicked] = useState(false);
     useEffect(() => {
         const n = namedRef.current;
-        if (n == null || namedLive == null) return;
+        if (n == null) return;
+        if (namedLive == null) {
+            // Opened offline: on its ghost from the first frame.
+            if (!embedded || n.offlineAt == null) return;
+            namedRef.current = null;
+            afterPaint(() => {
+                if (n.follow) followGhost();
+                setNamedPicked(true);
+            });
+            return;
+        }
         namedRef.current = null;
         afterPaint(() => {
             pickNamed(namedLive, n.follow);
             setNamedPicked(true);
         });
-    }, [namedLive, pickNamed]);
-    // The embedded map's way back to the named player, once picked, while the camera is off them and the world shows them.
-    const recenter =
-        embedded &&
-        namedPicked &&
-        namedLive != null &&
-        !(following && pickedLive?.serverIndex === namedLive.serverIndex);
+    }, [namedLive, pickNamed, followGhost]);
+    // The named player back (a login) while its ghost is followed: picked again under the index it now has.
+    const followedIndex = followsNamed && selection.thing?.kind === "player" ? selection.thing.serverIndex : null;
+    useEffect(() => {
+        if (!embedded || !followsNamed || namedLive == null || followedIndex === namedLive.serverIndex) return;
+        afterPaint(() => pickNamed(namedLive, true));
+    }, [followsNamed, followedIndex, namedLive, pickNamed]);
+    // The embedded map's way back to the named player, or its ghost, once picked, while the camera is off them.
+    const recenter = embedded && namedPicked && (namedLive != null || ghostAt != null) && !followsNamed;
+    const recenterTo = () => (namedLive ? pickNamed(namedLive, true) : followGhost());
+    // The named player's ghost, drawn as an offline bot is, its last look kept.
+    const ghosts = useMemo<Observer[]>(
+        () =>
+            ghostAt && named
+                ? [
+                      {
+                          username: named.label,
+                          status: "",
+                          scriptClass: null,
+                          description: null,
+                          serverTick: null,
+                          position: {x: ghostAt.x, z: ghostAt.z, floor: Math.floor(ghostAt.z / FLOOR_HEIGHT)},
+                          offline: true,
+                          fatiguePercent: null,
+                          sleeping: null,
+                          inCombat: null,
+                          appearance: ghostAt.appearance,
+                      },
+                  ]
+                : NO_BOTS,
+        [ghostAt, named],
+    );
     // What a card's portrait, inventory and bank draw with, fetched once a login may open one: its first open waits for
     // no sprite.
     const mayHold = isStaff || ownKey !== "";
@@ -1508,6 +1602,7 @@ export default function App({
                         onMap={setLeaflet}
                         follow={followGoing ? followKey : null}
                         followAt={followGoing ? followHeld : null}
+                        ghosts={ghosts}
                         onFollowBreak={() => setFollowFor(null)}
                         onPick={transports.onPickInView}
                         onHoverText={setHoverText}
@@ -1528,9 +1623,16 @@ export default function App({
                     />
                 )}
             </div>
+            {embedded && embedTile && (
+                <div className="ov embed-ctl embed-tile">
+                    <span className="chip surface mono" data-control="tile">
+                        {gameTileText(gameTile(embedTile))}
+                    </span>
+                </div>
+            )}
             {recenter && (
                 <div className="ov embed-ctl">
-                    <button type="button" className="btn surface" onClick={() => pickNamed(namedLive, true)}>
+                    <button type="button" className="btn surface" onClick={recenterTo}>
                         <Icon name="follow" />
                         Recenter
                     </button>
@@ -1818,6 +1920,7 @@ function RealmViews({
     onMap,
     follow,
     followAt,
+    ghosts,
     onFollowBreak,
     onPick,
     onHoverText,
@@ -1863,6 +1966,8 @@ function RealmViews({
     follow: string | null;
     /** The tile, z absolute, the camera holds at while what it follows is out of the world. */
     followAt: {x: number; z: number} | null;
+    /** Offline players the 3D view draws as ghosts. */
+    ghosts: Observer[];
     onFollowBreak: () => void;
     onPick: (pick: PickedEntity | null) => void;
     onHoverText: (text: string) => void;
@@ -1895,7 +2000,10 @@ function RealmViews({
     staticPickAt: (x: number, z: number) => PickedEntity | null;
 }) {
     // The page draws the transports itself, in both views, from the bake's public file.
-    const viewLayers = useMemo(() => ({...layers, transports: false}), [layers]);
+    const viewLayers = useMemo(
+        () => ({...layers, transports: false, bots: ghosts.length > 0}),
+        [layers, ghosts.length],
+    );
     const [floors, setFloors] = useState<FloorsResponse | null>(null);
     const [floorsError, setFloorsError] = useState<string | null>(null);
     useEffect(() => {
@@ -2046,7 +2154,7 @@ function RealmViews({
                             toolbar={false}
                             writeUrl={false}
                             sharedView={sharedView}
-                            observers={NO_BOTS}
+                            observers={ghosts}
                             world={world}
                             worldReady={seeded}
                             floorIndex={floor}

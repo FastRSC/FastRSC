@@ -1,0 +1,866 @@
+import {
+    type KeyboardEvent,
+    type MouseEvent,
+    type ReactNode,
+    type RefObject,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
+import {bankShown, type Sort} from "@livemap/BankGrid";
+import {thousands} from "@livemap/format";
+import type {ItemFacts} from "@livemap/ItemGrid";
+import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
+import {statsLayout} from "@livemap/statsLayout";
+import {num} from "../home/numbers";
+import type {Box, StaffEdit} from "./api";
+import {Head} from "./common";
+import {BOX_NAME, type EditCell, type Editor, Spawn, whole} from "./Edits";
+
+/*
+ * Edits entered where the value is shown: a number clicked turns into a field over it, in its place, its size and its
+ * font, nothing around it moved; an item's cell clicked gets its amount over it and what can be done with it under it.
+ * Each field and menu is laid over its wrapper (position: relative), never in the flow.
+ */
+
+/** What an open field covers, in the viewport's coordinates, and the element whose font it takes (none keeps its own). */
+interface Spot {
+    rect: DOMRect;
+    font: Element | null;
+}
+
+/** `put` run on each render, and again as `wrap` resizes, the window resizes or anything scrolls. */
+function usePlaced(wrap: HTMLElement, put: () => void) {
+    const putRef = useRef(put);
+    useLayoutEffect(() => {
+        putRef.current = put;
+        put();
+    });
+    useLayoutEffect(() => {
+        const again = () => putRef.current();
+        const seen = new ResizeObserver(again);
+        seen.observe(wrap);
+        window.addEventListener("scroll", again, true);
+        window.addEventListener("resize", again);
+        return () => {
+            seen.disconnect();
+            window.removeEventListener("scroll", again, true);
+            window.removeEventListener("resize", again);
+        };
+    }, [wrap]);
+}
+
+/** `rect` in the coordinates of `wrap`'s padding box, which its absolutely placed children are in. */
+function within(wrap: HTMLElement, rect: DOMRect) {
+    const w = wrap.getBoundingClientRect();
+    return {left: rect.left - w.left - wrap.clientLeft, top: rect.top - w.top - wrap.clientTop};
+}
+
+const FONT = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "color"] as const;
+
+type Done = (text: string | null, how: "enter" | "escape" | "blur") => void;
+
+/**
+ * A number's field over `locate`'s spot, focused with its text selected: Enter or leaving it is done with its text,
+ * Escape with none, once; Enter waits while `accepts` refuses the text. Its text past the spot's width widens it. Focus
+ * moving into `keep` is not leaving it. A phone offers its digits for it unless `words`.
+ */
+function Field({
+    wrap,
+    locate,
+    label,
+    value,
+    onChange,
+    onDone,
+    className,
+    accepts,
+    keep,
+    words,
+}: {
+    wrap: HTMLElement;
+    locate: () => Spot | null;
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+    onDone: Done;
+    className?: string;
+    accepts?: (text: string) => boolean;
+    keep?: RefObject<HTMLElement | null>;
+    words?: boolean;
+}) {
+    const ref = useRef<HTMLInputElement>(null);
+    const doneRef = useRef(false);
+    const finish: Done = (text, how) => {
+        if (doneRef.current) return;
+        doneRef.current = true;
+        onDone(text, how);
+    };
+    usePlaced(wrap, () => {
+        const el = ref.current;
+        if (!el) return;
+        const spot = locate();
+        el.style.visibility = spot ? "" : "hidden";
+        if (!spot) return;
+        const at = within(wrap, spot.rect);
+        if (spot.font) {
+            const cs = getComputedStyle(spot.font);
+            for (const k of FONT) el.style[k] = cs[k];
+        }
+        el.style.left = `${at.left}px`;
+        el.style.top = `${at.top}px`;
+        el.style.height = `${spot.rect.height}px`;
+        el.style.width = `${spot.rect.width}px`;
+        if (el.scrollWidth > el.clientWidth) el.style.width = `${el.scrollWidth + 2}px`;
+    });
+    useLayoutEffect(() => {
+        const el = ref.current;
+        el?.focus({preventScroll: true});
+        el?.select();
+    }, []);
+    return (
+        <input
+            ref={ref}
+            className={"st-inplace-field" + (className ? " " + className : "")}
+            aria-label={label}
+            inputMode={words ? "text" : "numeric"}
+            autoComplete="off"
+            spellCheck={false}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (!accepts || accepts(value)) finish(value, "enter");
+                } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    finish(null, "escape");
+                }
+            }}
+            onBlur={(e) => {
+                if (e.relatedTarget instanceof Node && keep?.current?.contains(e.relatedTarget)) return;
+                finish(value, "blur");
+            }}
+        />
+    );
+}
+
+/** The runs of digits in `el`'s text, each as a range over its text nodes. */
+function numberRanges(el: Element): Range[] {
+    const texts: Text[] = [];
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) texts.push(n as Text);
+    const at = (offset: number, end: boolean): [Text, number] => {
+        let o = offset;
+        for (const t of texts) {
+            if (o < t.data.length || (end && o === t.data.length)) return [t, o];
+            o -= t.data.length;
+        }
+        const last = texts[texts.length - 1];
+        return [last, last.data.length];
+    };
+    return [
+        ...texts
+            .map((t) => t.data)
+            .join("")
+            .matchAll(/\d+/g),
+    ].map((m) => {
+        const r = document.createRange();
+        r.setStart(...at(m.index, false));
+        r.setEnd(...at(m.index + m[0].length, true));
+        return r;
+    });
+}
+
+/** The index of the range nearest `x` across. */
+function nearest(ranges: readonly Range[], x: number): number {
+    let best = 0;
+    let gap = Infinity;
+    ranges.forEach((r, i) => {
+        const b = r.getBoundingClientRect();
+        const d = x < b.left ? b.left - x : x > b.right ? x - b.right : 0;
+        if (d < gap) {
+            gap = d;
+            best = i;
+        }
+    });
+    return best;
+}
+
+/**
+ * A press target over `locate`'s spot that shows nothing, for a number on a line the panel makes no button of: a tap
+ * near it would otherwise go to the nearest line that is one.
+ */
+function Hit({
+    wrap,
+    locate,
+    label,
+    onOpen,
+}: {
+    wrap: HTMLElement;
+    locate: () => Spot | null;
+    label: string;
+    onOpen: () => void;
+}) {
+    const ref = useRef<HTMLSpanElement>(null);
+    usePlaced(wrap, () => {
+        const el = ref.current;
+        const spot = locate();
+        if (!el) return;
+        el.style.visibility = spot ? "" : "hidden";
+        if (!spot) return;
+        const at = within(wrap, spot.rect);
+        el.style.left = `${at.left}px`;
+        el.style.top = `${at.top}px`;
+        el.style.width = `${spot.rect.width}px`;
+        el.style.height = `${spot.rect.height}px`;
+    });
+    return (
+        <span
+            ref={ref}
+            className="st-inplace-hit"
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onOpen}
+            onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                onOpen();
+            }}
+        />
+    );
+}
+
+/** A number of the stats panel: its line (the panel grid's child) and which of the line's numbers. */
+interface StatAt {
+    line: number;
+    run: number;
+}
+
+/**
+ * The stats tab ({@link StatsPanel}) the same in editing mode, its numbers editable where they are shown: a skill's
+ * current level and its maximum where `stats`, the fatigue where `fatigue`. A number clicked, or a skill's line given
+ * Enter (its current level), is a field over it; Enter or leaving it stages the edit, Escape drops it.
+ */
+export function StatsEdit({
+    skills,
+    names,
+    questPoints,
+    fatiguePercent,
+    combatLevel,
+    stats,
+    fatigue,
+    editor,
+}: {
+    skills: readonly StatsSkill[];
+    names: readonly (string | null)[];
+    questPoints: number;
+    fatiguePercent: number;
+    combatLevel: number;
+    stats: boolean;
+    fatigue: boolean;
+    editor: Editor | null;
+}) {
+    const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
+    const [open, setOpen] = useState<{at: StatAt; value: string} | null>(null);
+    const cells = statsLayout(skills.length, true, true);
+    const lines = () => wrap?.querySelector(".stats-grid")?.children ?? null;
+    const editable = (line: number) => {
+        const c = cells.at(line);
+        return editor != null && ((c?.kind === "skill" && stats) || (c?.kind === "fatigue" && fatigue));
+    };
+    const valueAt = ({line, run}: StatAt): number | null => {
+        const c = cells.at(line);
+        if (c?.kind === "fatigue") return fatiguePercent;
+        const k = c?.kind === "skill" ? skills.at(c.skill ?? 0) : undefined;
+        return k ? (run === 0 ? k.level : k.maxLevel) : null;
+    };
+    const openAt = (at: StatAt) => {
+        const v = valueAt(at);
+        if (v != null) setOpen({at, value: String(v)});
+    };
+    const lineOf = (el: Element): number | null => {
+        const line = el.closest(".stats-line");
+        const all = lines();
+        if (!line || !all) return null;
+        const i = Array.prototype.indexOf.call(all, line);
+        return i < 0 ? null : i;
+    };
+    const numberAt = (e: MouseEvent): {b: Element; line: number} | null => {
+        const b = e.target instanceof Element ? e.target.closest(".stats-line b") : null;
+        const line = b ? lineOf(b) : null;
+        return b && line != null && editable(line) ? {b, line} : null;
+    };
+    // The press on a number leaves the focus where it is: the line it is on would take it, and its blur would drop the
+    // line's lines under the panel back to the overall ones; an open field stays open until the click takes it over.
+    const onMouseDown = (e: MouseEvent) => {
+        if (numberAt(e)) e.preventDefault();
+    };
+    const onClick = (e: MouseEvent) => {
+        const hit = numberAt(e);
+        if (!hit) return;
+        // The number's own click: the line's pick (the panel's) is left to the rest of the line.
+        e.stopPropagation();
+        const at = {line: hit.line, run: nearest(numberRanges(hit.b), e.clientX)};
+        if (open?.at.line === at.line && open.at.run === at.run) return;
+        if (open) done(open.at, open.value, "blur");
+        openAt(at);
+    };
+    const onKey = (e: KeyboardEvent) => {
+        if (e.key !== "Enter" || !(e.target instanceof Element) || !e.target.classList.contains("stats-skill")) return;
+        const line = lineOf(e.target);
+        if (line == null || !editable(line)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openAt({line, run: 0});
+    };
+    const locate = (at: StatAt) => (): Spot | null => {
+        const b = lines()?.item(at.line)?.querySelector("b");
+        const r = b ? numberRanges(b)[at.run] : undefined;
+        return b && r ? {rect: r.getBoundingClientRect(), font: b} : null;
+    };
+    const done = (at: StatAt, text: string | null, how: string) => {
+        setOpen(null);
+        if (how !== "blur") (lines()?.item(at.line) as HTMLElement | null | undefined)?.focus({preventScroll: true});
+        const n = text == null ? null : whole(text);
+        const c = cells.at(at.line);
+        if (n == null || !editor || n === valueAt(at)) return;
+        if (c?.kind === "fatigue") {
+            if (n >= 0 && n <= 100) stageFatigue(editor, fatiguePercent, n);
+            return;
+        }
+        const i = c?.skill ?? 0;
+        const k = skills.at(i);
+        if (!k) return;
+        const current = at.run === 0 ? n : k.level;
+        const max = at.run === 1 ? n : k.maxLevel;
+        editor.stage({
+            edit: {kind: "stat", skill: i, current, max},
+            what: names[i] ?? `Skill ${i}`,
+            before: `${k.level}/${k.maxLevel}`,
+            after: `${current}/${max}`,
+        });
+    };
+    const on = editor != null;
+    const fatigueAt = {line: cells.findIndex((c) => c.kind === "fatigue"), run: 0};
+    return (
+        <div
+            ref={setWrap}
+            className={"st-inplace" + (on && stats ? " st-edit-stats" : "") + (on && fatigue ? " st-edit-fatigue" : "")}
+            onMouseDownCapture={on ? onMouseDown : undefined}
+            onClickCapture={on ? onClick : undefined}
+            onKeyDownCapture={on ? onKey : undefined}
+        >
+            <StatsPanel skills={skills} questPoints={questPoints} fatigue={fatiguePercent} combatLevel={combatLevel} />
+            {wrap && on && fatigue && open?.at.line !== fatigueAt.line && (
+                <Hit
+                    wrap={wrap}
+                    locate={locate(fatigueAt)}
+                    label={`Fatigue ${fatiguePercent}`}
+                    onOpen={() => {
+                        if (open) done(open.at, open.value, "blur");
+                        openAt(fatigueAt);
+                    }}
+                />
+            )}
+            {open && wrap && on && (
+                <Field
+                    key={`${open.at.line}/${open.at.run}`}
+                    wrap={wrap}
+                    locate={locate(open.at)}
+                    className="through"
+                    label={cells.at(open.at.line)?.kind === "fatigue" ? "Fatigue" : open.at.run === 0 ? "Level" : "Max"}
+                    value={open.value}
+                    onChange={(value) => setOpen({at: open.at, value})}
+                    onDone={(text, how) => done(open.at, text, how)}
+                />
+            )}
+        </div>
+    );
+}
+
+function stageFatigue(editor: Editor, percent: number, n: number) {
+    editor.stage({edit: {kind: "fatigue", percent: n}, what: "Fatigue", before: `${percent}%`, after: `${n}%`});
+}
+
+/**
+ * A value of the page's own text, editable where it is shown while `on`: clicked, or given Enter, it is a field over
+ * itself holding `text`; `onText` takes what is typed and confirmed (Enter or leaving it) when it differs. `words` for
+ * one that is more than a number.
+ */
+function InPlaceValue({
+    text,
+    label,
+    on,
+    onText,
+    words,
+}: {
+    text: string;
+    label: string;
+    on: boolean;
+    onText: (text: string) => void;
+    words?: boolean;
+}) {
+    const [wrap, setWrap] = useState<HTMLSpanElement | null>(null);
+    const [open, setOpen] = useState<string | null>(null);
+    const shownRef = useRef<HTMLSpanElement>(null);
+    const start = () => {
+        if (open == null) setOpen(text);
+    };
+    return (
+        <span
+            ref={setWrap}
+            className={"st-inplace st-inplace-num" + (on ? " on" : "")}
+            role={on ? "button" : undefined}
+            tabIndex={on ? 0 : undefined}
+            aria-label={on ? `${label} ${text}` : undefined}
+            onClick={on ? start : undefined}
+            onKeyDown={
+                on
+                    ? (e) => {
+                          if (e.key !== "Enter" || e.target !== e.currentTarget) return;
+                          e.preventDefault();
+                          start();
+                      }
+                    : undefined
+            }
+        >
+            <span ref={shownRef}>{text}</span>
+            {open != null && wrap && on && (
+                <Field
+                    wrap={wrap}
+                    locate={() => {
+                        const el = shownRef.current;
+                        return el ? {rect: el.getBoundingClientRect(), font: el} : null;
+                    }}
+                    label={label}
+                    value={open}
+                    words={words}
+                    onChange={setOpen}
+                    onDone={(typed, how) => {
+                        setOpen(null);
+                        if (how !== "blur") wrap.focus({preventScroll: true});
+                        if (typed != null && typed.trim() !== text) onText(typed);
+                    }}
+                />
+            )}
+        </span>
+    );
+}
+
+/** The fatigue in the header's facts, as raw and as the client's percent; the percent editable while `editor` is given. */
+export function FatigueFact({fatigue, percent, editor}: {fatigue: number; percent: number; editor: Editor | null}) {
+    return (
+        <span className="num">
+            {num(fatigue)} ·{" "}
+            <InPlaceValue
+                text={String(percent)}
+                label="Fatigue"
+                on={editor != null}
+                onText={(t) => {
+                    const n = whole(t);
+                    if (editor && n != null && n >= 0 && n <= 100) stageFatigue(editor, percent, n);
+                }}
+            />
+            %
+        </span>
+    );
+}
+
+const tileText = (x: number, y: number, floor: number) => `${x}, ${y}${floor > 0 ? ` · floor ${floor}` : ""}`;
+
+/**
+ * The character's tile in the header's facts: x, y within its floor, and the floor; editable while `editor` is given as
+ * the text shown, its numbers read in order, the floor kept where only two are typed.
+ */
+export function TileFact({x, y, floor, editor}: {x: number; y: number; floor: number; editor: Editor | null}) {
+    const move = (t: string) => {
+        const n = (t.match(/-?\d+/g) ?? []).map(Number);
+        if (!editor || n.length < 2 || n.length > 3) return;
+        const [nx, ny, nf = floor] = n;
+        if (ny < 0 || ny >= 944 || nf < 0 || nf > 3) return;
+        editor.stage({
+            edit: {kind: "location", x: nx, y: nf * 944 + ny},
+            what: "Tile",
+            before: tileText(x, y, floor),
+            after: tileText(nx, ny, nf),
+        });
+    };
+    return (
+        <span className="num">
+            <InPlaceValue text={tileText(x, y, floor)} label="Tile" on={editor != null} onText={move} words />
+        </span>
+    );
+}
+
+/**
+ * A stack's amount over `locate`'s field spot and what can be done with it in a menu under its `under` box: set to the
+ * amount (Enter, or leaving the field with it changed), remove that many, move that many to the bank or the inventory,
+ * or drop them while the character is online. Each op names the slot, the item and the amount shown, so one of a slot
+ * that has changed since is refused.
+ */
+function ItemEdit({
+    wrap,
+    locate,
+    look,
+    box,
+    cell,
+    facts,
+    online,
+    editor,
+    onClose,
+}: {
+    wrap: HTMLElement;
+    locate: () => {field: Spot; under: DOMRect} | null;
+    look: "count" | "text";
+    box: Box;
+    cell: EditCell;
+    facts: ItemFacts | undefined;
+    online: boolean;
+    editor: Editor;
+    onClose: () => void;
+}) {
+    const [amount, setAmount] = useState(String(cell.amount));
+    const menuRef = useRef<HTMLDivElement>(null);
+    const n = whole(amount);
+    const c = cell;
+    const name = (facts?.[String(c.item)]?.name ?? `Item ${c.item}`) + (c.noted ? " (noted)" : "");
+    const base = {slot: c.slot, item: c.item, noted: c.noted, expected: c.amount};
+    const stage = (edit: StaffEdit, after: string) => {
+        editor.stage({edit, what: `${name} · ${BOX_NAME[box]} ${c.slot}`, before: num(c.amount), after});
+        onClose();
+    };
+    const canSet = n != null && n >= 0 && n < c.amount;
+    const some = n != null && n >= 1 && n <= c.amount;
+    const set = () => n != null && stage({kind: "remove", from: box, ...base, amount: c.amount - n}, num(n));
+    usePlaced(wrap, () => placeMenu(menuRef.current, wrap, locate()?.under ?? null));
+    const ops: {label: string; ok: boolean; run: () => void; cls?: string}[] = [
+        {label: "Set", ok: canSet, run: set, cls: "primary"},
+        {
+            label: "Remove",
+            ok: some,
+            run: () => n != null && stage({kind: "remove", from: box, ...base, amount: n}, num(c.amount - n)),
+            cls: "danger",
+        },
+    ];
+    if (box !== "bank") {
+        ops.push({
+            label: "To bank",
+            ok: some,
+            run: () =>
+                n != null &&
+                stage(
+                    {kind: "move", from: box, ...base, amount: n, to: "bank"},
+                    `${num(c.amount - n)} · bank +${num(n)}`,
+                ),
+        });
+    }
+    if (box !== "inventory") {
+        ops.push({
+            label: "To inventory",
+            ok: some,
+            run: () =>
+                n != null &&
+                stage(
+                    {kind: "move", from: box, ...base, amount: n, to: "inventory"},
+                    `${num(c.amount - n)} · inventory +${num(n)}`,
+                ),
+        });
+    }
+    if (box === "inventory" && online) {
+        ops.push({
+            label: "Drop",
+            ok: some,
+            run: () =>
+                n != null && stage({kind: "drop", ...base, amount: n}, `${num(c.amount - n)} · ground +${num(n)}`),
+        });
+    }
+    return (
+        <>
+            <Field
+                wrap={wrap}
+                locate={() => locate()?.field ?? null}
+                className={look === "count" ? "count" : undefined}
+                label="Amount"
+                value={amount}
+                onChange={setAmount}
+                keep={menuRef}
+                accepts={(text) => {
+                    const t = whole(text);
+                    return t != null && t >= 0 && t <= c.amount;
+                }}
+                onDone={(text) => {
+                    if (text != null && canSet) set();
+                    else onClose();
+                }}
+            />
+            <div
+                ref={menuRef}
+                className="st-inplace-menu"
+                role="group"
+                aria-label={name}
+                onMouseDown={(e) => e.preventDefault()}
+                onBlur={(e) => {
+                    const to = e.relatedTarget;
+                    if (
+                        to instanceof Element &&
+                        (menuRef.current?.contains(to) || to.classList.contains("st-inplace-field"))
+                    )
+                        return;
+                    onClose();
+                }}
+            >
+                {ops.map((o) => (
+                    <button
+                        key={o.label}
+                        type="button"
+                        className={"btn sm" + (o.cls ? " " + o.cls : "")}
+                        disabled={!o.ok}
+                        onClick={o.run}
+                    >
+                        {o.label}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+}
+
+/** The bottom of what can be seen of `el`: the viewport's, or the nearest box it scrolls in. */
+function seenBottom(el: HTMLElement): number {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+        if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) {
+            return Math.min(innerHeight, p.getBoundingClientRect().bottom);
+        }
+    }
+    return innerHeight;
+}
+
+/**
+ * `menu` under `under`, inside `wrap`'s width, or over it where under it would be out of sight; hidden while there is
+ * nothing to be under.
+ */
+function placeMenu(menu: HTMLElement | null, wrap: HTMLElement, under: DOMRect | null) {
+    if (!menu) return;
+    menu.style.visibility = under ? "" : "hidden";
+    if (!under) return;
+    const at = within(wrap, under);
+    const h = menu.offsetHeight;
+    const over = under.bottom + 4 + h > seenBottom(wrap) && under.top - 4 - h >= 0;
+    menu.style.left = `${Math.max(0, Math.min(at.left, wrap.clientWidth - menu.offsetWidth))}px`;
+    menu.style.top = `${over ? at.top - 4 - h : at.top + under.height + 4}px`;
+}
+
+/** A new stack's {@link Spawn} in a menu under an empty slot, its item's search focused; Escape or leaving it closes it. */
+function SpawnMenu({
+    wrap,
+    under,
+    to,
+    facts,
+    editor,
+    onClose,
+}: {
+    wrap: HTMLElement;
+    under: () => DOMRect | null;
+    to: "inventory" | "bank";
+    facts: ItemFacts | undefined;
+    editor: Editor;
+    onClose: () => void;
+}) {
+    const menuRef = useRef<HTMLDivElement>(null);
+    usePlaced(wrap, () => placeMenu(menuRef.current, wrap, under()));
+    useLayoutEffect(() => {
+        menuRef.current?.querySelector("input")?.focus({preventScroll: true});
+    }, []);
+    return (
+        <div
+            ref={menuRef}
+            className="st-inplace-menu st-inplace-spawn"
+            role="group"
+            aria-label="Spawn"
+            tabIndex={-1}
+            onKeyDown={(e) => e.key === "Escape" && onClose()}
+            onBlur={(e) => {
+                if (e.relatedTarget instanceof Node && menuRef.current?.contains(e.relatedTarget)) return;
+                onClose();
+            }}
+        >
+            <Spawn to={to} facts={facts} editor={editor} onStaged={onClose} />
+        </div>
+    );
+}
+
+/**
+ * The height of the band over a slot's top that its amount's field takes: the stack count's line, whose font it takes
+ * where the slot shows one.
+ */
+const COUNT_BAND = 18;
+
+/**
+ * An item grid of the game's (`children`: the inventory's or the bank's) the same in editing mode: while `editor` is
+ * given, a stack's cell clicked opens its amount over the cell's top, where the count is, and its ops under it, and with
+ * `spawn` an empty slot clicked opens a new stack's search under it. `cellAt` names the stack a cell shows, by the cell
+ * and its index among the grid's.
+ */
+export function GridEdit({
+    box,
+    cellAt,
+    facts,
+    online,
+    editor,
+    spawn,
+    children,
+}: {
+    box: "inventory" | "bank";
+    cellAt: (slot: HTMLElement, index: number) => EditCell | null;
+    facts: ItemFacts | undefined;
+    online: boolean;
+    editor: Editor | null;
+    spawn: boolean;
+    children: ReactNode;
+}) {
+    const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
+    const [open, setOpen] = useState<{el: HTMLElement; cell: EditCell | null} | null>(null);
+    const onClick = (e: MouseEvent) => {
+        if (!(e.target instanceof Element)) return;
+        const slot = e.target.closest<HTMLElement>(".slot-grid > .slot");
+        const grid = slot?.parentElement;
+        if (!slot || !grid || !wrap?.contains(grid)) return;
+        const empty = slot.classList.contains("slot-none");
+        const cell = empty ? null : cellAt(slot, Array.prototype.indexOf.call(grid.children, slot));
+        if (empty ? !spawn : !cell) return;
+        e.stopPropagation();
+        setOpen({el: slot, cell});
+    };
+    const under = (el: HTMLElement) => (el.isConnected ? el.getBoundingClientRect() : null);
+    return (
+        <div
+            ref={setWrap}
+            className={"st-inplace st-grid-edit" + (editor ? " on" : "") + (editor && spawn ? " spawn" : "")}
+            onClickCapture={editor ? onClick : undefined}
+        >
+            {children}
+            {open && wrap && editor && !open.cell && (
+                <SpawnMenu
+                    wrap={wrap}
+                    under={() => under(open.el)}
+                    to={box}
+                    facts={facts}
+                    editor={editor}
+                    onClose={() => setOpen(null)}
+                />
+            )}
+            {open?.cell && wrap && editor && (
+                <ItemEdit
+                    key={open.cell.slot}
+                    wrap={wrap}
+                    locate={() => {
+                        const r = under(open.el);
+                        if (!r) return null;
+                        const band = new DOMRect(r.x, r.y, r.width, Math.min(COUNT_BAND, r.height));
+                        return {field: {rect: band, font: open.el.querySelector(".slot-count")}, under: r};
+                    }}
+                    look="count"
+                    box={box}
+                    cell={open.cell}
+                    facts={facts}
+                    online={online}
+                    editor={editor}
+                    onClose={() => setOpen(null)}
+                />
+            )}
+        </div>
+    );
+}
+
+/** The inventory's stack a cell of its grid shows: the grid lays them out in order. */
+export const packCellAt = (cells: readonly EditCell[]) => (_: HTMLElement, i: number) => cells[i] ?? null;
+
+/**
+ * The bank's stack a cell of its grid shows: the grid's order is its search and its sort's (`bankShown`), read from its
+ * tools, the cell's tip checked against the stack found.
+ */
+export const bankCellAt =
+    (
+        bank: readonly {slot: number; id: number; amount: number}[],
+        name: (id: number) => string,
+        facts: ItemFacts | undefined,
+    ) =>
+    (el: HTMLElement, i: number): EditCell | null => {
+        const tools = el.closest(".st-grid-edit")?.querySelector(".bank-tools");
+        const filter = tools?.querySelector("input")?.value ?? "";
+        const sort = (tools?.querySelector("select")?.value ?? "bank") as Sort;
+        const s = bankShown(bank, name, facts, filter, sort).at(i);
+        if (!s || el.dataset.tip !== `${name(s.id)} ${thousands(s.amount)}`) return null;
+        return {slot: s.slot, item: s.id, amount: s.amount, noted: false};
+    };
+
+/**
+ * A container's slots as rows to edit, for one the game draws no grid of here: a row clicked opens its amount over the
+ * amount shown and its ops under the row.
+ */
+export function ItemRows({
+    box,
+    cells,
+    facts,
+    online,
+    editor,
+}: {
+    box: Box;
+    cells: readonly EditCell[];
+    facts: ItemFacts | undefined;
+    online: boolean;
+    editor: Editor;
+}) {
+    const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
+    const [picked, setPicked] = useState<number | null>(null);
+    const name = (c: EditCell) => (facts?.[String(c.item)]?.name ?? `Item ${c.item}`) + (c.noted ? " (noted)" : "");
+    const cell = cells.find((c) => c.slot === picked) ?? null;
+    return (
+        <div ref={setWrap} className="st-inplace st-items">
+            <Head className="st-item">
+                <span className="r">Slot</span>
+                <span>Item</span>
+                <span className="r">Amount</span>
+            </Head>
+            {cells.map((c) => (
+                <button
+                    key={c.slot}
+                    type="button"
+                    data-slot={c.slot}
+                    className={"st-row st-item st-pick" + (c.slot === picked ? " on" : "")}
+                    aria-pressed={c.slot === picked}
+                    onClick={() => setPicked(c.slot === picked ? null : c.slot)}
+                >
+                    <span className="num muted r">{c.slot}</span>
+                    <span>{name(c)}</span>
+                    <span className="num r">{num(c.amount)}</span>
+                </button>
+            ))}
+            {cells.length === 0 && <div className="st-empty muted">—</div>}
+            {cell && wrap && (
+                <ItemEdit
+                    key={`${cell.slot}/${cell.item}/${cell.amount}`}
+                    wrap={wrap}
+                    locate={() => {
+                        const row = wrap.querySelector(`[data-slot="${cell.slot}"]`);
+                        const shown = row?.lastElementChild;
+                        if (!row || !shown) return null;
+                        return {
+                            field: {rect: shown.getBoundingClientRect(), font: shown},
+                            under: row.getBoundingClientRect(),
+                        };
+                    }}
+                    look="text"
+                    box={box}
+                    cell={cell}
+                    facts={facts}
+                    online={online}
+                    editor={editor}
+                    onClose={() => setPicked(null)}
+                />
+            )}
+        </div>
+    );
+}

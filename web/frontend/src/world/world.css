@@ -674,3 +674,9 @@ body,
     bottom: 8px;
     z-index: var(--z-chrome);
 }
+/* The tile under the pointer, in the embed's top corner, clear of Recenter and the page's Pop out below. */
+.embed-tile {
+    top: 8px;
+    bottom: auto;
+    pointer-events: none;
+}

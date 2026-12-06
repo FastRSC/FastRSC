@@ -43,7 +43,7 @@ class WorldLinksTest {
         try {
             URI at = URI.create("http://127.0.0.1:" + site.getAddress().getPort());
             Tunnel t = new Tunnel(new SiteApi(at, at), () -> "session-token", MachineToken.load(dir.resolve(".token")),
-                    new Characters(dir.resolve("characters")), line -> {});
+                    new Characters(dir), line -> {});
             t.refresh();
             Directory d = t.directory();
             assertEquals(List.of(1002, 1001, 1003), d.worlds("kimchi").stream().map(Directory.World::world).toList(),

@@ -57,20 +57,27 @@ class TunnelPartsTest {
     }
 
     @Test
-    void a_characters_file_holds_a_line_a_realm_written_default_and_changed_line_by_line() throws Exception {
-        Characters c = new Characters(dir.resolve("characters"));
-        c.ensure(List.of("Wren", "Mr Robin"), List.of("kimchi", "radium"));
+    void a_characters_file_in_its_realms_folder_holds_its_world_written_default_and_changed_line_by_line() throws Exception {
+        Characters c = new Characters(dir);
+        c.ensure("kimchi", List.of("Wren", "Mr Robin"));
         assertEquals("default", c.world("Wren", "kimchi"));
-        assertEquals(Map.of("kimchi", "default", "radium", "default"), c.read("wren"));
-        Path f = dir.resolve("characters/Wren.properties");
-        Files.writeString(f, "# mine\nkimchi.world=3\nradium.world=default\n");
-        c.ensure(List.of("Wren"), List.of("kimchi", "radium"));
-        assertEquals("3", c.world("WREN", "Kimchi"), "a file there is kept; its name's case ignored");
-        c.write("wren", "radium", "7");
-        assertEquals("# mine\nkimchi.world=3\nradium.world=7\n", Files.readString(f), "only that line rewritten");
-        Files.writeString(f, "kimchi.world=nonsense\n");
+        assertEquals("default", c.read("wren", "kimchi"));
+        Path f = dir.resolve("Kimchi/characters/Wren.properties");
+        assertEquals("world=default\n", Files.readString(f), "a new file is that line alone");
+        Files.writeString(f, "# mine\nworld=3\nother=x\n");
+        c.ensure("kimchi", List.of("Wren"));
+        assertEquals("3", c.world("WREN", "Kimchi"), "a file there is kept; its name's and the realm's case ignored");
+        c.write("wren", "kimchi", "7");
+        assertEquals("# mine\nworld=7\nother=x\n", Files.readString(f), "only that line rewritten");
+        Files.writeString(f, "world=nonsense\n");
         assertEquals("default", c.world("Wren", "kimchi"), "what is not a number is default");
-        assertEquals(List.of("Mr Robin", "Wren"), c.names());
+        assertEquals("nonsense", c.read("Wren", "kimchi"), "read as written");
+        Files.writeString(f, "kimchi.world=3\n");
+        assertEquals("default", c.world("Wren", "kimchi"), "a key other than world= is not read");
+        assertEquals(null, c.read("Wren", "kimchi"));
+        assertEquals(List.of("Mr Robin", "Wren"), c.names("kimchi"));
+        assertEquals(List.of(), c.names("radium"), "nothing in another realm's folder");
+        assertEquals(Characters.DEFAULT, c.world("Wren", "radium"));
         assertThrows(IllegalArgumentException.class, () -> c.write("../x", "kimchi", "1"));
     }
 

@@ -209,7 +209,7 @@ final class HttpApi {
 
     /**
      * {@code GET /worlds}, and with {@code ?character=<name>} that character's world in the port's realm by its file,
-     * {@code current} (a number or {@code default}; null for no character of the user's): what a client starts its
+     * {@code current} (a number or {@code default}; null for no character of the user's there): what a client starts its
      * Worlds choice from.
      */
     private Response worlds(String character) throws IOException {
@@ -229,21 +229,27 @@ final class HttpApi {
         o.put("default", def == null ? null : (Object) (long) def.world());
         o.put("worlds", list);
         if (character != null) {
-            String name = d.character(fastrsc.server.login.Usernames.sanitize(character));
+            String name = d.character(fastrsc.server.login.Usernames.sanitize(character), realm);
             o.put("current", name == null ? null : value(backend.characters().world(name, realm)));
         }
         return new Response(200, Json.write(o));
     }
 
+    /** {@code GET /characters}: the user's characters in the port's realm, each one's world there and in each realm it is in. */
     private Response characters() throws IOException {
         Directory d = backend.directory();
         List<Object> list = new ArrayList<>();
-        for (String name : d.characterNames()) {
+        for (String name : d.characterNames(realm)) {
             Map<String, Object> o = new LinkedHashMap<>();
             o.put("name", name);
             o.put("world", value(backend.characters().world(name, realm)));
             Map<String, Object> all = new LinkedHashMap<>();
-            backend.characters().read(name).forEach((k, v) -> all.put(k, value(v)));
+            for (String r : d.realmKeys()) {
+                String v = d.character(name, r) == null ? null : backend.characters().read(name, r);
+                if (v != null) {
+                    all.put(r.toLowerCase(Locale.ROOT), value(v));
+                }
+            }
             o.put("worlds", all);
             Integer online = d.online(name);
             o.put("online", online == null ? null : (Object) (long) online);
@@ -302,9 +308,9 @@ final class HttpApi {
 
     private Response setWorld(String name, byte[] body) throws IOException {
         Directory d = backend.directory();
-        String character = d.character(name);
+        String character = d.character(name, realm);
         if (character == null) {
-            return new Response(404, error("not_found", "no character of yours is called " + name));
+            return new Response(404, error("not_found", "no character of yours in " + realm + " is called " + name));
         }
         Map<String, Object> o;
         try {

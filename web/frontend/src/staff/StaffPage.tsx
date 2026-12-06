@@ -19,7 +19,7 @@ function StaffNav({route, capabilities}: {route: StaffRoute; capabilities: reado
             label: "Characters",
             on: ["characters", "player", "user", "character"].includes(route.view),
         },
-        {href: "/staff/logins", label: "Logins", on: route.view === "logins"},
+        {href: "/staff/logins", label: "Users", on: route.view === "logins"},
         {href: "/staff/audit", label: "Audit", on: route.view === "audit"},
     ];
     if (capabilities.includes("ip_sanctions")) links.push({href: "/staff/ips", label: "IPs", on: route.view === "ips"});

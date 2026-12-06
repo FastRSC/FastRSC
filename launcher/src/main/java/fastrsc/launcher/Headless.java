@@ -25,7 +25,7 @@ import java.util.function.Supplier;
  * <pre>
  * tunnel [--no-update]                    run, updating first (--no-update: only says a newer launcher is out)
  * token [--regenerate]                    the machine token; --regenerate makes a new one and writes it to every client
- * characters                              each character's world in each realm, by its file
+ * characters                              each realm's characters, each one's world there, by its file
  * world &lt;character&gt; &lt;realm&gt; &lt;n|default&gt;   a character's world in a realm
  * ports [&lt;realm&gt; &lt;port&gt;]                 the realms' ports; with a realm and a port, that one set for the next start
  * connection &lt;realm&gt; [&lt;character&gt;]      what a client of the user's own connects with: host, port, the token, the key
@@ -120,11 +120,12 @@ final class Headless {
         if (!words.isEmpty()) {
             return usage();
         }
-        Characters c = new Characters(places.characters());
-        for (String name : c.names()) {
-            StringBuilder b = new StringBuilder(name);
-            c.read(name).forEach((realm, world) -> b.append("  ").append(realm).append('=').append(world));
-            out.println(b);
+        Characters c = new Characters(places.folders());
+        for (String realm : c.realms()) {
+            for (String name : c.names(realm)) {
+                String world = c.read(name, realm);
+                out.println(realm + "  " + name + (world == null ? "" : "  world=" + world));
+            }
         }
         return 0;
     }
@@ -138,9 +139,10 @@ final class Headless {
             err.println("a world is a number or default: " + words.get(2));
             return 2;
         }
-        Characters c = new Characters(places.characters());
-        c.write(words.get(0), words.get(1).toLowerCase(Locale.ROOT), world);
-        out.println(words.get(0) + " " + words.get(1).toLowerCase(Locale.ROOT) + "=" + world);
+        String realm = words.get(1).toLowerCase(Locale.ROOT);
+        Characters c = new Characters(places.folders());
+        c.write(words.get(0), realm, world);
+        out.println(Places.realmFolder(realm) + "  " + words.get(0) + "  world=" + world);
         return 0;
     }
 
@@ -235,7 +237,7 @@ final class Headless {
             out.println("Signed in.");
         }
         Tunnel tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token,
-                new Characters(places.characters()), out::println, linkOptions);
+                new Characters(places.folders()), out::println, linkOptions);
         tunnel.refresh();
         Map<String, String> failed = tunnel.listen(ports(settings(), tunnel.directory().realms()));
         if (tunnel.ports().isEmpty()) {

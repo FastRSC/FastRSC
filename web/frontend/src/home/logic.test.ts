@@ -3,6 +3,8 @@ import {test} from "node:test";
 import type {Account, World} from "./api.ts";
 import {
     afterWelcome,
+    anchorOf,
+    linkAttrs,
     ago,
     browserName,
     requestedAgo,
@@ -377,4 +379,19 @@ void test("a resize's page: the one of the new size holding the first row shown,
             assert.ok((next - 1) * to < first && first <= next * to, `row ${first} on page ${next} of ${to}`);
         }
     }
+});
+
+void test("a section's anchor is its heading's words, lower-cased and joined by dashes", () => {
+    assert.equal(anchorOf("What custom content does Kimchi have?"), "what-custom-content-does-kimchi-have");
+    assert.equal(anchorOf("Is it free?"), "is-it-free");
+    assert.equal(anchorOf("How many characters can I play?"), "how-many-characters-can-i-play");
+    assert.equal(anchorOf("  Global$ PM & more!  "), "global-pm-more");
+});
+
+void test("a link to a path of the site's opens in the page, any other in a new tab", () => {
+    assert.deepEqual(linkAttrs("/faq#what-custom-content-does-kimchi-have"), {});
+    assert.deepEqual(linkAttrs("https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw"), {
+        target: "_blank",
+        rel: "noopener noreferrer",
+    });
 });

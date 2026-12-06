@@ -74,12 +74,31 @@ record Directory(List<SiteApi.Realm> realms, List<SiteApi.World> worlds, SiteApi
         return null;
     }
 
+    /** The user's character named {@code name} in {@code realm}, its case ignored, as the website names it; null for none. */
+    String character(String name, String realm) {
+        if (me == null) {
+            return null;
+        }
+        for (SiteApi.Character c : me.characters()) {
+            if (c.account().equalsIgnoreCase(name) && c.realm().equalsIgnoreCase(realm)) {
+                return c.account();
+            }
+        }
+        return null;
+    }
+
     /** The user's characters' names, each once. */
     List<String> characterNames() {
+        return characterNames(null);
+    }
+
+    /** The user's characters' names in {@code realm} (every realm's for null), each once. */
+    List<String> characterNames(String realm) {
         List<String> out = new ArrayList<>();
         if (me != null) {
             for (SiteApi.Character c : me.characters()) {
-                if (out.stream().noneMatch(n -> n.equalsIgnoreCase(c.account()))) {
+                if ((realm == null || c.realm().equalsIgnoreCase(realm))
+                        && out.stream().noneMatch(n -> n.equalsIgnoreCase(c.account()))) {
                     out.add(c.account());
                 }
             }

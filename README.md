@@ -94,7 +94,7 @@ Give the command first, then any options:
 ```sh
 FastRSC tunnel              # sign in, then serve the realms' ports until stopped
 FastRSC token               # print the token your clients log in with
-FastRSC characters          # list your characters and their worlds
+FastRSC characters          # list each realm's characters and their worlds
 ```
 
 `FastRSC` stands for your package's program: see [Running it on your system](#running-it-on-your-system).
@@ -154,12 +154,13 @@ rsa-modulus <the key>
 Each character has a world in each realm, `default` (the launcher's choice) or a number:
 
 ```sh
-FastRSC characters                  # every character's world in each realm
+FastRSC characters                  # each realm's characters and their worlds
 FastRSC world Wren radium 3         # log Wren in to world 3 on Radium from now on
 FastRSC world Wren radium default   # back to the launcher's choice
 ```
 
-These are plain files, `~/FastRSC/characters/<name>.properties`, which a script may write too.
+These are plain files, `~/FastRSC/<Realm>/characters/<name>.properties` (`~/FastRSC/Radium/characters/Wren.properties`),
+each one line, `world=3` or `world=default`, which a script may write too.
 
 ### Ports
 
@@ -195,8 +196,8 @@ The files you installed are never changed: updates go into the launcher's data f
 | Windows | `%APPDATA%\fastrsc` | `%LOCALAPPDATA%\fastrsc` |
 | macOS | `~/Library/Application Support/fastrsc` | `~/Library/Application Support/fastrsc` |
 
-On every system, `~/FastRSC` holds the token (`.token`; `FASTRSC_TOKEN_FILE` names another file), the characters'
-files (`characters/`) and a folder per realm with each client's own folder in it (`Radium/APOS`).
+On every system, `~/FastRSC` holds the token (`.token`; `FASTRSC_TOKEN_FILE` names another file) and a folder per realm
+with its characters' files (`Radium/characters`) and each client's own folder (`Radium/APOS`) in it.
 
 ### Running it on your system
 

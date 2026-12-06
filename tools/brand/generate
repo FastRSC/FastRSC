@@ -3,8 +3,7 @@
 
   tools/brand/generate
 
-  icon.svg     the icon (the tile, its rim and the mark), the source of every size from 24 px up
-  icon-16.svg  the icon at 16 px, placed by hand
+  icon.svg     the icon (the tile, its rim and the mark), the source of every size
   logo.svg     the wordmark
 
 It writes:
@@ -164,7 +163,6 @@ def main() -> None:
     if shutil.which("rsvg-convert") is None:
         sys.exit("generate: needs rsvg-convert (librsvg)")
     icon = (HERE / "icon.svg").read_text()
-    small = (HERE / "icon-16.svg").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         cache: dict[tuple[str, int], bytes] = {}
@@ -173,11 +171,11 @@ def main() -> None:
             if (kind, size) not in cache:
                 d = work / f"{kind}-{size}"
                 d.mkdir()
-                cache[kind, size] = raster(small if kind == "small" else variant(icon, kind), size, d)
+                cache[kind, size] = raster(variant(icon, kind), size, d)
             return cache[kind, size]
 
         def tile(size: int) -> bytes:
-            return png("small", 16) if size == 16 else png("tile", size)
+            return png("tile", size)
 
         for d in (WEB, LAUNCHER, PACKAGES):
             d.mkdir(parents=True, exist_ok=True)
@@ -190,7 +188,7 @@ def main() -> None:
             (LAUNCHER / f"icon-{s}.png").write_bytes(tile(s))
         (PACKAGES / "FastRSC.ico").write_bytes(ico([(s, tile(s)) for s in WINDOWS_SIZES]))
         (PACKAGES / "FastRSC.icns").write_bytes(
-            icns([(t, png("small", 16) if s == 16 else png("mac", s)) for t, s in ICNS_TYPES]))
+            icns([(t, png("mac", s)) for t, s in ICNS_TYPES]))
     LOGO_TS.write_text(logo_ts((HERE / "logo.svg").read_text()))
     for p in sorted([*WEB.iterdir(), *LAUNCHER.iterdir(), *PACKAGES.iterdir(), LOGO_TS]):
         print(f"{os.path.relpath(p, ROOT)}: {p.stat().st_size} bytes")

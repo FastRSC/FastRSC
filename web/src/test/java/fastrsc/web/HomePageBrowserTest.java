@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -76,9 +78,9 @@ class HomePageBrowserTest {
         browser.waitFor("document.querySelector('.hm-realm[data-realm=radium] .btn.primary') != null");
         String home = browser.eval("document.body.innerText").asString();
         assertTrue(home.contains("botting server"), home);
-        assertTrue(browser.eval("document.querySelector('.hm-realm').tagName === 'A'"
-                + " && document.querySelector('.hm-realm').getAttribute('href') === '/worlds/radium'").asBoolean(),
-                "the whole card is the realm's link, a link the keyboard reaches");
+        assertTrue(browser.eval("document.querySelector('.hm-realm > a.hm-realm-link').getAttribute('href') === '/worlds/radium'"
+                + " && document.querySelector('.hm-realm-name .chip').localName === 'span'").asBoolean(),
+                "the whole card is the realm's link, a link the keyboard reaches; a label with no link of its own is plain");
         // No bake here, so no map under the card: its figures are what is waited for.
         browser.waitFor("document.querySelector('.hm-realm .rv') != null"
                 + " && document.querySelector('.hm-realm .fig') != null");
@@ -98,7 +100,7 @@ class HomePageBrowserTest {
                 "the overlay's styles");
         browser.screenshot(SHOTS.resolve("signed-out.png"));
 
-        browser.eval("document.querySelector('.hm-realm').click()");
+        browser.eval("document.querySelector('.hm-realm-link').click()");
         browser.waitFor("location.pathname === '/worlds/radium' && document.querySelectorAll('.pl-big').length === 3");
         assertEquals("/worlds/radium", browser.eval("document.querySelector('.pl-page .realm-switch [aria-checked=true]')"
                 + ".getAttribute('href')").asString(), "the page's realm switch, its realm filled");
@@ -259,10 +261,10 @@ class HomePageBrowserTest {
         browser.navigate(site + "/faq");
         browser.waitFor("document.body.innerText.includes('How many characters can I play?')");
         assertTrue(browser.eval("document.body.innerText").asString().contains("100."), "the FAQ's number the same");
-        assertEquals("https://github.com/FastRSC/FastRSC|https://rsc.vet",
+        assertEquals("https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw|https://github.com/FastRSC/FastRSC|https://rsc.vet",
                 browser.eval("[...document.querySelectorAll('.info-sec a')].map(a => a.href.replace(/\\/$/, ''))"
                         + ".filter(h => !h.endsWith('LICENSE')).join('|')").asString(),
-                "the source, and the project it is built on, linked");
+                "the wiki's page on Kimchi's custom content, the source, and the project it is built on, linked");
         assertEquals("https://github.com/FastRSC/FastRSC",
                 browser.eval("document.querySelector('.hm-footer a').href.replace(/\\/$/, '')").asString(),
                 "the footer's FastRSC the source");
@@ -288,6 +290,121 @@ class HomePageBrowserTest {
             browser.waitFor("document.querySelector('" + table[1] + " :not([aria-hidden])') != null");
             assertEquals("visible", browser.eval("getComputedStyle(document.querySelector('" + table[1] + "')).overflowY")
                     .asString(), table[0] + ": the rows in the page, no scroller of their own");
+        }
+    }
+
+    @Test
+    void aRealmsLabelLeadsToItsFaqAnswerAndTheRestOfTheCardToPlay() throws Exception {
+        f = new WebFixture(dir, "site.realm.radium.label = Custom content",
+                "site.realm.radium.label_href = /faq#what-custom-content-does-kimchi-have");
+        f.start();
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 600, false);
+        browser.navigate(site + "/");
+        browser.waitFor("document.querySelector('.hm-realm .hm-figs .fig') != null");
+        assertEquals("a|/faq#what-custom-content-does-kimchi-have|Custom content",
+                browser.eval("(() => { const l = document.querySelector('.hm-realm-name .hm-label');"
+                        + " return [l.localName, l.getAttribute('href'), l.innerText.trim()].join('|'); })()").asString(),
+                "the label a link of its own, to the site's FAQ answer");
+        assertEquals("div", browser.eval("document.querySelector('.hm-realm').localName").asString(),
+                "no link inside a link: the card's is a link of its own over it");
+        // The keyboard reaches the card's link, then the label's.
+        String focused = "document.activeElement?.className ?? ''";
+        for (int i = 0; i < 30 && !browser.eval(focused).asString().contains("hm-realm-link"); i++) {
+            key("Tab", 9);
+        }
+        assertTrue(browser.eval(focused).asString().contains("hm-realm-link"), "the card's link is in the tab order");
+        key("Tab", 9);
+        assertTrue(browser.eval(focused).asString().contains("hm-label"), "then the label's");
+        assertEquals("underline", browser.eval("getComputedStyle(document.activeElement).textDecorationLine").asString(),
+                "a focused label underlined, as the site's links are");
+        // Hovered, the label is underlined and the card's Play is not lit.
+        String play = "getComputedStyle(document.querySelector('.hm-play')).backgroundColor";
+        browser.eval("document.activeElement.blur()");
+        String playAtRest = browser.eval(play).asString();
+        double[] label = point(".hm-label", 0.5);
+        move(label[0], label[1]);
+        browser.waitFor("document.querySelector('.hm-label').matches(':hover')");
+        assertEquals("underline", browser.eval("getComputedStyle(document.querySelector('.hm-label')).textDecorationLine")
+                .asString());
+        assertEquals(playAtRest, browser.eval(play).asString(), "the label's hover is not the card's");
+        browser.screenshot(SHOTS.resolve("label-hover.png"));
+        // A click on the label: the FAQ, at its answer.
+        click(label[0], label[1]);
+        browser.waitFor("location.pathname === '/faq' && location.hash === '#what-custom-content-does-kimchi-have'"
+                + " && document.getElementById('what-custom-content-does-kimchi-have') != null");
+        assertAnswerInView();
+        assertEquals("1x or 2x XP rate with 30% faster in-game action speeds (skilling and fighting)|Playable with IdleRSC bots"
+                + "|Improved trading with bank certificates instead of old market certificates"
+                + "|Ability to uncert market certificates directly in bank|Auction House"
+                + "|Custom items, sceneries, skills, monsters, and quests|Graphical reworks"
+                + "|Batched skilling activities & Regular Ironman, Hardcore Ironman, and Ultimate Ironman modes available"
+                + "|Fatigue disabled (optional to turn off XP gain using sleep)|Global$ PM everyone chat enabled",
+                browser.eval("[...document.querySelectorAll('#what-custom-content-does-kimchi-have ul.info-list > li')]"
+                        + ".map(li => li.innerText.trim()).join('|')").asString(), "the answer's bullets");
+        assertEquals("More on the RSC wiki: RSC Coleslaw|https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw|_blank"
+                + "|noopener noreferrer", browser.eval("(() => { const p = document.querySelector("
+                + "'#what-custom-content-does-kimchi-have ul + p'); const a = p.querySelector('a');"
+                + " return [p.innerText.trim(), a.href, a.target, a.rel].join('|'); })()").asString(),
+                "then the wiki's page, in a new tab");
+        assertEquals("disc", browser.eval("getComputedStyle(document.querySelector('.info-list')).listStyleType").asString());
+        assertTrue(browser.eval("document.getElementById('is-it-free') != null").asBoolean(), "every answer has its anchor");
+        browser.screenshot(SHOTS.resolve("faq-answer.png"));
+        // Loaded at the answer: there too.
+        browser.navigate(site + "/news");
+        browser.waitFor("location.pathname === '/news'");
+        browser.navigate(site + "/faq#what-custom-content-does-kimchi-have");
+        browser.waitFor("document.getElementById('what-custom-content-does-kimchi-have') != null && scrollY > 0");
+        assertAnswerInView();
+        // A click anywhere else on the card, its name and its figures among it, is the realm's play page.
+        for (String at : List.of(".hm-realm .realm-tag", ".hm-realm .fig", ".hm-realm .rv")) {
+            browser.navigate(site + "/");
+            browser.waitFor("document.querySelector('.hm-realm .hm-figs .fig') != null"
+                    + " && document.querySelector('.hm-label') != null");
+            double[] p = point(at, at.endsWith(".rv") ? 0.2 : 0.5);
+            click(p[0], p[1]);
+            browser.waitFor("location.pathname === '/worlds/radium' && document.querySelectorAll('.pl-big').length === 3");
+        }
+        browser.viewport(390, 844, true);
+        browser.navigate(site + "/");
+        browser.waitFor("document.querySelector('.hm-realm .hm-figs .fig') != null && document.querySelector('.hm-label') != null");
+        browser.screenshot(SHOTS.resolve("label-phone.png"));
+        double[] tap = point(".hm-label", 0.5);
+        click(tap[0], tap[1]);
+        browser.waitFor("location.pathname === '/faq' && document.getElementById('what-custom-content-does-kimchi-have') != null");
+        assertAnswerInView();
+    }
+
+    /** The FAQ's answer on screen, the page scrolled to it, its heading under the top bar. */
+    private void assertAnswerInView() throws Exception {
+        browser.waitFor("(() => { const r = document.getElementById('what-custom-content-does-kimchi-have')"
+                + ".getBoundingClientRect(); const bar = document.querySelector('.hm-top').getBoundingClientRect();"
+                + " return scrollY > 0 && r.top >= bar.bottom - 1 && r.top < innerHeight / 2; })()");
+    }
+
+    /** The point {@code down} of the way down the first {@code selector}, half way across. */
+    private double[] point(String selector, double down) throws Exception {
+        String[] xy = browser.eval("(() => { const r = document.querySelector('" + selector + "').getBoundingClientRect();"
+                + " return (r.left + r.width / 2) + ',' + (r.top + r.height * " + down + "); })()").asString().split(",");
+        return new double[] {Double.parseDouble(xy[0]), Double.parseDouble(xy[1])};
+    }
+
+    private void move(double x, double y) throws Exception {
+        browser.send("Input.dispatchMouseEvent", Map.of("type", "mouseMoved", "x", x, "y", y));
+    }
+
+    /** A mouse's click at the page's point, as a person's lands: on whatever is drawn there. */
+    private void click(double x, double y) throws Exception {
+        move(x, y);
+        for (String type : List.of("mousePressed", "mouseReleased")) {
+            browser.send("Input.dispatchMouseEvent", Map.of("type", type, "x", x, "y", y, "button", "left", "clickCount", 1));
+        }
+    }
+
+    private void key(String key, int code) throws Exception {
+        for (String type : List.of("keyDown", "keyUp")) {
+            browser.send("Input.dispatchKeyEvent", Map.of("type", type, "key", key, "code", key, "windowsVirtualKeyCode", code));
         }
     }
 

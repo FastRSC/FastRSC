@@ -151,12 +151,12 @@ export function Characters({
 function LoginRow({l}: {l: ListedLogin}) {
     return (
         <div className="st-row st-llist">
-            <span className="muted">{l.provider}</span>
+            <UserCell handle={l.user} label={l.label} />
             <span className="grow">
                 {l.displayName || l.username}
                 {l.displayName && l.username && <span className="muted"> {l.username}</span>}
             </span>
-            <UserCell handle={l.user} label={l.label} />
+            <span className="muted">{l.provider}</span>
             <span className="num muted">{when(l.linkedMs)}</span>
             <span className="num muted">{l.lastUsedMs > 0 ? when(l.lastUsedMs) : "—"}</span>
         </div>

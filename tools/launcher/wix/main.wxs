@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The installer's main WiX source, which jpackage takes from its resource folder (release.yml, "Launcher installer
-  (Windows)"): jpackage's own main.wxs of JDK 27.0.1 as its wix3-to-wix4-conv.xsl makes it for WiX 4 and later, with
+  The installer's main WiX source, which jpackage takes from its resource folder (tools/launcher/windows-installer):
+  jpackage's own main.wxs of JDK 27.0.1 as its wix3-to-wix4-conv.xsl makes it for WiX 4 and later, with
   FastRSC's two additions, marked below. Written in WiX 4's namespaces, jpackage passes it to WiX unconverted.
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
 
   <?ifdef JpIsSystemWide ?>
     <?define JpInstallScope="perMachine"?>
@@ -103,12 +102,16 @@
     <UIRef Id="JpUI" />
 
     <!--
-      FastRSC: a running launcher is asked to close (WM_CLOSE to its windows; its frames exit on close) and waited for,
-      before the earlier version is removed, so no file of it is in use. Only that immediate part: a reboot prompt or a
-      kill is a deferred action, which cannot run this early.
+      FastRSC: a running launcher is stopped and waited for before the earlier version is removed, so no file of it is
+      in use: every process named as the app's program (jpackage's program and the child it restarts itself as) that
+      the user may end, ended at once, as Task Manager's End task does. An immediate action: the earlier version's
+      removal runs before the install's script, where a deferred one would run. The system folders' properties are set
+      from the start; the app's own folder, INSTALLDIR, only once costing is done.
     -->
-    <util:CloseApplication Id="CloseRunningApp" Target="$(var.JpAppName).exe" CloseMessage="yes" RebootPrompt="no"
-                           Timeout="30" />
+    <Property Id="WixQuietExec64CmdLine"
+              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name '$(var.JpAppName)' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
+    <CustomAction Id="StopRunningApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec64"
+                  Execute="immediate" Impersonate="yes" Return="ignore" />
 
     <!--
       FastRSC: the app started once the install is done (after InstallFinalize, not waited for), on a first install, a
@@ -144,7 +147,7 @@
       <RemoveExistingProducts Before="CostInitialize" />
       <Custom Action="JpFindRelatedProducts" After="FindRelatedProducts" />
 
-      <Custom Action="override Wix4CloseApplications_$(sys.BUILDARCHSHORT)" Before="RemoveExistingProducts" />
+      <Custom Action="StopRunningApp" Before="RemoveExistingProducts" />
       <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
     </InstallExecuteSequence>
 

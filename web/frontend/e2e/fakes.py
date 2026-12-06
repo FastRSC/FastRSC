@@ -11,6 +11,8 @@ A crowd and a chat rate load the feed as a full stress world does: --crowd <n> p
 about the tiles --crowd-at <x>,<z>[;<x>,<z>…] names, the crowd shared out among them in turn, each in its own colours),
 and --chat <lines/s> lines of every kind among them, each public line over its speaker's head as well.
 
+A player logs out and in again as a check asks: POST /fake/away/<key> takes it out of the feed, DELETE puts it back.
+
 usage: python3 -I fakes.py <feedPort> <world> <realm> <tickMs> [--crowd <n>] [--crowd-at <x>,<z>[;<x>,<z>…]]
        [--chat <lines/s>]
 """
@@ -100,6 +102,8 @@ BANK = {k: [[10, 250000 + k, 0], [117, 3, 0], [546, 1200, 0], [1289, 1, 0], [373
 DETAILS_DELAY_S = float(os.environ.get("FAKES_DETAILS_DELAY_S", "0.6"))
 readers = {}
 lock = threading.Lock()
+# The players logged out (POST /fake/away/<key>): left out of every reader's ticks until put back.
+AWAY = set()
 
 
 def crowd_line(rng):
@@ -172,6 +176,23 @@ def details(keys):
 class Feed(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def do_POST(self):
+        self.away(True)
+
+    def do_DELETE(self):
+        self.away(False)
+
+    def away(self, out):
+        key = self.path.removeprefix("/fake/away/")
+        if key == self.path or not key.isdigit():
+            self.send_error(404)
+            return
+        with lock:
+            (AWAY.add if out else AWAY.discard)(int(key))
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_PUT(self):
         if self.path != "/v1/feed/watch":
             self.send_error(404)
@@ -194,7 +215,7 @@ class Feed(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         rid = secrets.token_hex(16)
-        me = {"want": set(), "sent": set(), "asked": 0}
+        me = {"want": set(), "sent": set(), "asked": 0, "away": set()}
         with lock:
             readers[rid] = me
         self.send_response(200)
@@ -212,7 +233,10 @@ class Feed(BaseHTTPRequestHandler):
             send("hello", {"world": world, "realm": realm, "name": str(world), "interval": 1, "tickMs": tick_ms,
                            "columns": COLUMNS, "flags": FLAGS})
             objects, walls = scenery_at(0)
-            send("tick", {"tick": tick, "full": True, "players": {"u": [player_row(p, 0) for p in PLAYERS]},
+            with lock:
+                me["away"] = set(AWAY)
+            send("tick", {"tick": tick, "full": True,
+                          "players": {"u": [player_row(p, 0) for p in PLAYERS if p[0] not in me["away"]]},
                           "npcs": {"u": [npc_row(n, 0) for n in NPCS]}, "ground": {"u": [item_row(g) for g in GROUND]},
                           "objects": {"u": objects}, "walls": {"u": walls}})
             step = 0
@@ -277,6 +301,15 @@ class Feed(BaseHTTPRequestHandler):
                     d.setdefault("chat", []).append(line)
                     if k == "public":
                         d["players"]["p"] += [[c[0], 14, m], [c[0], 15, tick]]
+                with lock:
+                    away = set(AWAY)
+                left, back = away - me["away"], me["away"] - away
+                me["away"] = away
+                d["players"]["p"] = [c for c in d["players"]["p"] if c[0] not in away]
+                if left:
+                    d["players"]["r"] = sorted(left)
+                if back:
+                    d["players"]["u"] = [player_row(p, step) for p in PLAYERS if p[0] in back]
                 send("tick", d)
                 with lock:
                     due = time.time() - me["asked"] >= DETAILS_DELAY_S

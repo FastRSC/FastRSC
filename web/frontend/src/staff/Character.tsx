@@ -4,7 +4,7 @@ import {EquipmentDoll} from "@livemap/EquipmentDoll";
 import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
 import {PanelTabIcon} from "@livemap/PanelTabIcon";
 import {questStageLabel} from "@livemap/quests";
-import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
+import type {StatsSkill} from "@livemap/StatsPanel";
 import {fetchNpcDefs, setAssetRoot} from "@world3d/api";
 import type {Realm} from "../home/api";
 import {useItemFacts, wornItems} from "../home/CharacterDetail";
@@ -39,14 +39,10 @@ import {
     type Editor,
     type EditPowers,
     editPowers,
-    FatigueField,
-    ItemRows,
-    LocationField,
     QuestStage,
-    Spawn,
-    StatRows,
     useEditor,
 } from "./Edits";
+import {bankCellAt, FatigueFact, GridEdit, ItemRows, packCellAt, StatsEdit, TileFact} from "./InPlace";
 import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
@@ -212,10 +208,6 @@ function Panels({
         () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted})),
         [inventory],
     );
-    const bankCells = useMemo<EditCell[]>(
-        () => bank.map((c) => ({slot: c.slot, item: c.id, amount: c.amount, noted: false})),
-        [bank],
-    );
     const wornCells = useMemo<EditCell[]>(
         () =>
             (live?.equipment ?? s.equipment).map((e) => ({
@@ -248,31 +240,29 @@ function Panels({
             <div className="cd-panes st-panes">
                 <section className={"cd-pane" + (tab === "stats" ? " on" : "")} aria-label="Stats">
                     <h3 className="cd-pane-title">Stats</h3>
-                    {edit?.powers.stats ? (
-                        <StatRows names={names} skills={live?.skills ?? s.skills} editor={edit.editor} />
-                    ) : (
-                        <StatsPanel
-                            skills={skills}
-                            questPoints={s.questPoints}
-                            fatigue={fatiguePercent(fatigue)}
-                            combatLevel={combatLevel}
-                        />
-                    )}
+                    <StatsEdit
+                        skills={skills}
+                        names={names}
+                        questPoints={s.questPoints}
+                        fatiguePercent={fatiguePercent(fatigue)}
+                        combatLevel={combatLevel}
+                        stats={edit?.powers.stats === true}
+                        fatigue={edit?.powers.fatigue === true}
+                        editor={edit?.editor ?? null}
+                    />
                 </section>
                 <section className={"cd-pane" + (tab === "inventory" ? " on" : "")} aria-label="Inventory">
                     <h3 className="cd-pane-title">Inventory</h3>
-                    {edit && spawn && <Spawn to="inventory" facts={facts} editor={edit.editor} />}
-                    {edit && items ? (
-                        <ItemRows
-                            box="inventory"
-                            cells={packCells}
-                            facts={facts}
-                            online={edit.online}
-                            editor={edit.editor}
-                        />
-                    ) : (
+                    <GridEdit
+                        box="inventory"
+                        cellAt={packCellAt(packCells)}
+                        spawn={spawn}
+                        facts={facts}
+                        online={edit?.online === true}
+                        editor={items ? edit.editor : null}
+                    >
                         <InventoryGrid items={inventory} defs={facts} name={itemName} />
-                    )}
+                    </GridEdit>
                 </section>
                 <section className={"cd-pane cd-equipment" + (tab === "equipment" ? " on" : "")} aria-label="Equipment">
                     <h3 className="cd-pane-title">Equipment</h3>
@@ -290,18 +280,16 @@ function Panels({
                 </section>
                 <section className={"cd-pane insp-bank" + (tab === "bank" ? " on" : "")} aria-label="Bank">
                     <h3 className="cd-pane-title">Bank</h3>
-                    {edit && spawn && <Spawn to="bank" facts={facts} editor={edit.editor} />}
-                    {edit && items ? (
-                        <ItemRows
-                            box="bank"
-                            cells={bankCells}
-                            facts={facts}
-                            online={edit.online}
-                            editor={edit.editor}
-                        />
-                    ) : (
+                    <GridEdit
+                        box="bank"
+                        cellAt={bankCellAt(bank, itemName, facts)}
+                        spawn={spawn}
+                        facts={facts}
+                        online={edit?.online === true}
+                        editor={items ? edit.editor : null}
+                    >
                         <BankGrid bank={bank} defs={facts} name={itemName} />
-                    )}
+                    </GridEdit>
                 </section>
             </div>
         </section>
@@ -795,24 +783,41 @@ function Logs({
     );
 }
 
-/** Where the character is: its world's map following it while online, else where it was last saved. */
+/**
+ * The character's world map, following it, or its ghost where it was last saved while it is offline. The frame keeps the
+ * address it opened at while the page shows the character on that world: a newer save would reload it, and the map
+ * itself follows the character, a logout to its ghost and a login back.
+ */
+function Followed({pop}: {pop: string}) {
+    const [frame] = useState(`${pop}&embed=1`);
+    return (
+        <section className="card st-map">
+            {/* eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the map is this origin's own page */}
+            <iframe aria-label="Map" src={frame} />
+            <a className="btn surface cd-open" href={pop} target="_blank" rel="noopener">
+                <PageIcon name="map" />
+                Pop out
+            </a>
+        </section>
+    );
+}
+
+/**
+ * Where the character is: its world's map following it while online, else on its ghost where it was last saved, in the
+ * world it was last on (the realm's first when that is not one of the realm's); the realm's map where no world is known.
+ */
 function Where({p, realm}: {p: CharacterPage; realm: Realm | null}) {
     const id = p.identity;
     const s = p.state;
+    const at = s ? {x: s.x, z: s.y} : null;
     if (id.online) {
-        const pop = followHref(id.online.world, id.account, s ? {x: s.x, z: s.y} : null);
-        return (
-            <section className="card st-map">
-                {/* eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the map is this origin's own page */}
-                <iframe aria-label="Map" src={`${pop}&embed=1`} />
-                <a className="btn surface cd-open" href={pop} target="_blank" rel="noopener">
-                    <PageIcon name="map" />
-                    Pop out
-                </a>
-            </section>
-        );
+        return <Followed key={`${id.online.world}\n${id.account}`} pop={followHref(id.online.world, id.account, at)} />;
     }
     if (!s || !realm) return null;
+    const world = id.lastWorld != null && realm.worlds.includes(id.lastWorld) ? id.lastWorld : realm.worlds.at(0);
+    if (world != null) {
+        return <Followed key={`${world}\n${id.account}`} pop={`${followHref(world, id.account, at)}&offline=1`} />;
+    }
     return (
         <section className="card st-map">
             <RealmMap
@@ -945,35 +950,21 @@ export function Character({
                     )}
                     {tile && (
                         <Fact label={live ? "Tile" : "Saved tile"}>
-                            {edit?.powers.location ? (
-                                <LocationField
-                                    key={`${tile.x},${tile.y},${tile.floor}`}
-                                    x={tile.x}
-                                    y={tile.y}
-                                    floor={tile.floor}
-                                    editor={editor}
-                                />
-                            ) : (
-                                <span className="num">
-                                    {tile.x}, {tile.y}
-                                    {tile.floor > 0 && ` · floor ${tile.floor}`}
-                                </span>
-                            )}
+                            <TileFact
+                                x={tile.x}
+                                y={tile.y}
+                                floor={tile.floor}
+                                editor={edit?.powers.location ? editor : null}
+                            />
                         </Fact>
                     )}
                     {s && (
                         <Fact label="Fatigue">
-                            {edit?.powers.fatigue ? (
-                                <FatigueField
-                                    key={live?.fatigue ?? s.fatigue}
-                                    percent={fatiguePercent(live?.fatigue ?? s.fatigue)}
-                                    editor={editor}
-                                />
-                            ) : (
-                                <span className="num">
-                                    {num(live?.fatigue ?? s.fatigue)} · {fatiguePercent(live?.fatigue ?? s.fatigue)}%
-                                </span>
-                            )}
+                            <FatigueFact
+                                fatigue={live?.fatigue ?? s.fatigue}
+                                percent={fatiguePercent(live?.fatigue ?? s.fatigue)}
+                                editor={edit?.powers.fatigue ? editor : null}
+                            />
                         </Fact>
                     )}
                     {s && (

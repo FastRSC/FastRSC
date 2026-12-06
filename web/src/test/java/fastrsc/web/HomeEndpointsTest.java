@@ -150,7 +150,7 @@ class HomeEndpointsTest {
 
     @Test
     void theSiteNamesEachRealmsLabelAndItsConfsFacts() throws Exception {
-        f = new WebFixture(dir, "site.realm.radium.label = Authentic");
+        f = new WebFixture(dir, "site.realm.radium.label = Authentic", "site.realm.radium.label_href = /faq#authentic");
         f.start();
         HttpResponse<String> r = f.get("/api/site");
         assertEquals("public, max-age=60", r.headers().firstValue("CDN-Cache-Control").orElse(""));
@@ -158,6 +158,7 @@ class HomeEndpointsTest {
         JsonNode realm = site.path("realms").get(0);
         assertEquals("radium", realm.path("realm").asString(), site.toString());
         assertEquals("Authentic", realm.path("label").asString());
+        assertEquals("/faq#authentic", realm.path("labelHref").asString());
         assertEquals(640, realm.path("tickMs").asInt(), "the conf's game_tick");
         assertEquals(18, realm.path("skills").asInt());
         assertEquals("[]", realm.path("modes").toString(), "a conf that makes no iron men");

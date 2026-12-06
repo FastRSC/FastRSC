@@ -286,6 +286,8 @@ export const fetchActivity = () => json<Activity>("/api/activity");
 export interface SiteRealm {
     realm: string;
     label: string | null;
+    /** Where a click on the label leads, a path of the site's or an https URL; null, the label is plain. */
+    labelHref: string | null;
     tickMs: number;
     skills: number;
     /** The iron man modes the realm's characters may play (1 Ironman, 2 Ultimate, 3 Hardcore). */

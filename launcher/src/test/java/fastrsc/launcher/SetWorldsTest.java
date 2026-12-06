@@ -27,8 +27,9 @@ class SetWorldsTest {
 
     @BeforeEach
     void files() throws Exception {
-        characters = new Characters(dir.resolve("characters"));
-        characters.ensure(NAMES, List.of("kimchi", "radium"));
+        characters = new Characters(dir);
+        characters.ensure("kimchi", NAMES);
+        characters.ensure("radium", NAMES);
     }
 
     @Test
@@ -93,12 +94,12 @@ class SetWorldsTest {
         assertEquals(Characters.DEFAULT, characters.world("Robin", "kimchi"));
         assertEquals(Characters.DEFAULT, characters.world("Ash", "kimchi"));
         assertEquals("2", characters.world("Wren", "kimchi"));
-        assertTrue(Files.readAllLines(characters.file("Robin")).contains("kimchi.world=default"));
+        assertEquals(List.of("world=default"), Files.readAllLines(characters.file("Robin", "kimchi")));
     }
 
     @Test
     void a_failing_write_in_the_middle_is_said_and_the_rest_are_written() throws Exception {
-        Path robin = characters.file("Robin");
+        Path robin = characters.file("Robin", "kimchi");
         Files.delete(robin);
         Files.createDirectories(robin.resolve("in-the-way"));
 
@@ -113,7 +114,7 @@ class SetWorldsTest {
 
     @Test
     void every_failure_is_named() throws Exception {
-        Path robin = characters.file("Robin");
+        Path robin = characters.file("Robin", "kimchi");
         Files.delete(robin);
         Files.createDirectories(robin.resolve("in-the-way"));
 

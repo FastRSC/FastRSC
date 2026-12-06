@@ -74,7 +74,8 @@ class SiteEndpoints {
      * What every page knows from its start ({@link SiteBoot} puts it in the page): each provider's name and start, how
      * many characters a user may have logged in at once ({@code onlineLimit}, the
      * sign-up policy's default), and each realm in the map's order with its card's {@code label} ({@code
-     * site.realm.<key>.label}, null unset) and its conf's facts: {@code tickMs} ({@code game_tick}), {@code skills} (how
+     * site.realm.<key>.label}, null unset), where a click on it leads ({@code labelHref}, {@code
+     * site.realm.<key>.label_href}, null unset) and its conf's facts: {@code tickMs} ({@code game_tick}), {@code skills} (how
      * many its characters have), {@code modes} (the iron man modes its characters may play: 1 Ironman, 2 Ultimate, 3
      * Hardcore), its experience rates, and {@code authenticClients}: whether its worlds take the authentic clients
      * (the launcher offers rsc-c and APOS there alone).
@@ -97,7 +98,9 @@ class SiteEndpoints {
                 Accounts.RealmRules r = op.accounts().rules(m.key());
                 Map<String, Object> f = new LinkedHashMap<>();
                 f.put("realm", m.key());
-                f.put("label", site.realmLabels().get(m.key()));
+                SiteSettings.RealmLabel label = site.realmLabels().get(m.key());
+                f.put("label", label == null ? null : label.text());
+                f.put("labelHref", label == null ? null : label.href());
                 f.put("tickMs", r.tickMs());
                 f.put("skills", r.skills());
                 f.put("modes", r.ironMan() ? List.of(1, 2, 3) : List.of());

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
@@ -64,8 +65,26 @@ class SiteSettingsTest {
     void a_realms_label_is_its_own_key() {
         SiteSettings s = read(of("site.realm.radium.label", " Authentic ", "site.realm.kimchi.label", "Custom content",
                 "site.realm.blank.label", " "));
-        assertEquals(Map.of("radium", "Authentic", "kimchi", "Custom content"), s.realmLabels());
+        assertEquals(Map.of("radium", new SiteSettings.RealmLabel("Authentic", null), "kimchi",
+                new SiteSettings.RealmLabel("Custom content", null)), s.realmLabels());
         assertThrows(IllegalArgumentException.class, () -> read(of("site.realm.a.b.label", "x")));
+    }
+
+    @Test
+    void a_realms_label_links_to_a_site_path_or_an_https_url() {
+        SiteSettings s = read(of("site.realm.kimchi.label", "Custom content", "site.realm.kimchi.label_href",
+                " /faq#what-custom-content-does-kimchi-have ", "site.realm.radium.label", "Authentic",
+                "site.realm.radium.label_href", "https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw"));
+        assertEquals(new SiteSettings.RealmLabel("Custom content", "/faq#what-custom-content-does-kimchi-have"),
+                s.realmLabels().get("kimchi"));
+        assertEquals("https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw", s.realmLabels().get("radium").href());
+        for (String bad : List.of("faq", "//evil.example/x", "/\\evil.example", "/a b", "http://example.com/",
+                "javascript:alert(1)", "https:///nohost")) {
+            assertThrows(IllegalArgumentException.class, () -> read(of("site.realm.kimchi.label", "x",
+                    "site.realm.kimchi.label_href", bad)), bad);
+        }
+        assertThrows(IllegalArgumentException.class, () -> read(of("site.realm.kimchi.label_href", "/faq")));
+        assertThrows(IllegalArgumentException.class, () -> read(of("site.realm.a.b.label_href", "/faq")));
     }
 
     @Test

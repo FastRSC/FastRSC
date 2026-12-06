@@ -3,8 +3,7 @@ import type {ItemFacts} from "@livemap/ItemGrid";
 import {questStageLabel} from "@livemap/quests";
 import {ApiError} from "../home/api";
 import {num} from "../home/numbers";
-import {type Box, type CharacterState, type EditOutcome, fetchEdit, sendEdit, type StaffEdit} from "./api";
-import {Head} from "./common";
+import {type Box, type EditOutcome, fetchEdit, sendEdit, type StaffEdit} from "./api";
 import {Problem} from "./Player";
 
 /** The capabilities an edit needs, by its kind (`StaffRules`): what the page offers the viewer. */
@@ -171,7 +170,7 @@ export function EditBar({editor}: {editor: Editor}) {
 }
 
 /** A number typed into a field: null for none or not whole. */
-const whole = (s: string): number | null => (/^-?\d+$/.test(s.trim()) ? Number(s.trim()) : null);
+export const whole = (s: string): number | null => (/^-?\d+$/.test(s.trim()) ? Number(s.trim()) : null);
 
 function NumberField({
     label,
@@ -205,142 +204,20 @@ export interface EditCell {
     noted: boolean;
 }
 
-const BOX_NAME: Record<Box, string> = {inventory: "Inventory", bank: "Bank", equipment: "Equipment"};
-
-/**
- * A container's slots as rows to edit: one picked shows its amount and what can be done with it. Each op names the slot,
- * the item and the amount shown, so one of a slot that has changed since is refused.
- */
-export function ItemRows({
-    box,
-    cells,
-    facts,
-    online,
-    editor,
-}: {
-    box: Box;
-    cells: readonly EditCell[];
-    facts: ItemFacts | undefined;
-    online: boolean;
-    editor: Editor;
-}) {
-    const [picked, setPicked] = useState<number | null>(null);
-    const [amount, setAmount] = useState("");
-    const name = (c: EditCell) => (facts?.[String(c.item)]?.name ?? `Item ${c.item}`) + (c.noted ? " (noted)" : "");
-    const cell = cells.find((c) => c.slot === picked) ?? null;
-    const n = whole(amount);
-    const stage = (c: EditCell, edit: StaffEdit, after: string) =>
-        editor.stage({edit, what: `${name(c)} · ${BOX_NAME[box]} ${c.slot}`, before: num(c.amount), after});
-    const base = (c: EditCell) => ({slot: c.slot, item: c.item, noted: c.noted, expected: c.amount});
-    return (
-        <div className="st-items">
-            <Head className="st-item">
-                <span className="r">Slot</span>
-                <span>Item</span>
-                <span className="r">Amount</span>
-            </Head>
-            {cells.map((c) => (
-                <div key={c.slot}>
-                    <button
-                        type="button"
-                        className={"st-row st-item st-pick" + (c.slot === picked ? " on" : "")}
-                        aria-pressed={c.slot === picked}
-                        onClick={() => {
-                            setPicked(c.slot === picked ? null : c.slot);
-                            setAmount(String(c.amount));
-                        }}
-                    >
-                        <span className="num muted r">{c.slot}</span>
-                        <span>{name(c)}</span>
-                        <span className="num r">{num(c.amount)}</span>
-                    </button>
-                    {cell && c.slot === picked && (
-                        <div className="st-edit-row">
-                            <NumberField label="Amount" value={amount} onChange={setAmount} width={110} />
-                            <button
-                                type="button"
-                                className="btn sm danger"
-                                disabled={n == null || n < 1 || n > c.amount}
-                                onClick={() =>
-                                    n != null &&
-                                    stage(c, {kind: "remove", from: box, ...base(c), amount: n}, num(c.amount - n))
-                                }
-                            >
-                                Remove
-                            </button>
-                            <button
-                                type="button"
-                                className="btn sm"
-                                disabled={n == null || n < 0 || n >= c.amount}
-                                onClick={() =>
-                                    n != null &&
-                                    stage(c, {kind: "remove", from: box, ...base(c), amount: c.amount - n}, num(n))
-                                }
-                            >
-                                Set
-                            </button>
-                            {box !== "bank" && (
-                                <button
-                                    type="button"
-                                    className="btn sm"
-                                    disabled={n == null || n < 1 || n > c.amount}
-                                    onClick={() =>
-                                        n != null &&
-                                        stage(
-                                            c,
-                                            {kind: "move", from: box, ...base(c), amount: n, to: "bank"},
-                                            `${num(c.amount - n)} · bank +${num(n)}`,
-                                        )
-                                    }
-                                >
-                                    To bank
-                                </button>
-                            )}
-                            {box !== "inventory" && (
-                                <button
-                                    type="button"
-                                    className="btn sm"
-                                    disabled={n == null || n < 1 || n > c.amount}
-                                    onClick={() =>
-                                        n != null &&
-                                        stage(
-                                            c,
-                                            {kind: "move", from: box, ...base(c), amount: n, to: "inventory"},
-                                            `${num(c.amount - n)} · inventory +${num(n)}`,
-                                        )
-                                    }
-                                >
-                                    To inventory
-                                </button>
-                            )}
-                            {box === "inventory" && online && (
-                                <button
-                                    type="button"
-                                    className="btn sm"
-                                    disabled={n == null || n < 1 || n > c.amount}
-                                    onClick={() =>
-                                        n != null &&
-                                        stage(
-                                            c,
-                                            {kind: "drop", ...base(c), amount: n},
-                                            `${num(c.amount - n)} · ground +${num(n)}`,
-                                        )
-                                    }
-                                >
-                                    Drop
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-            ))}
-            {cells.length === 0 && <div className="st-empty muted">—</div>}
-        </div>
-    );
-}
+export const BOX_NAME: Record<Box, string> = {inventory: "Inventory", bank: "Bank", equipment: "Equipment"};
 
 /** A new stack: an item found by name or id, how many, noted or not, into the inventory or the bank. */
-export function Spawn({to, facts, editor}: {to: "inventory" | "bank"; facts: ItemFacts | undefined; editor: Editor}) {
+export function Spawn({
+    to,
+    facts,
+    editor,
+    onStaged,
+}: {
+    to: "inventory" | "bank";
+    facts: ItemFacts | undefined;
+    editor: Editor;
+    onStaged?: () => void;
+}) {
     const [find, setFind] = useState("");
     const [item, setItem] = useState<number | null>(null);
     const [amount, setAmount] = useState("1");
@@ -408,145 +285,20 @@ export function Spawn({to, facts, editor}: {to: "inventory" | "bank"; facts: Ite
                 type="button"
                 className="btn sm primary"
                 disabled={item == null || n == null || n < 1}
-                onClick={() =>
-                    item != null &&
-                    n != null &&
+                onClick={() => {
+                    if (item == null || n == null) return;
                     editor.stage({
                         edit: {kind: "spawn", to, item, noted: noted && noteable, amount: n},
                         what: `${def?.name ?? `Item ${item}`}${noted && noteable ? " (noted)" : ""} · ${BOX_NAME[to]}`,
                         before: "",
                         after: `+${num(n)}`,
-                    })
-                }
+                    });
+                    onStaged?.();
+                }}
             >
                 Spawn
             </button>
         </div>
-    );
-}
-
-/** The skills as rows to edit: a level's current and maximum, its experience put at the maximum's start. */
-export function StatRows({
-    names,
-    skills,
-    editor,
-}: {
-    names: readonly (string | null)[];
-    skills: CharacterState["skills"];
-    editor: Editor;
-}) {
-    const [picked, setPicked] = useState<number | null>(null);
-    const [cur, setCur] = useState("");
-    const [max, setMax] = useState("");
-    return (
-        <div className="st-items">
-            <Head className="st-stat">
-                <span>Skill</span>
-                <span className="r">Level</span>
-                <span className="r">Max</span>
-            </Head>
-            {skills.map((k, i) => (
-                <div key={i}>
-                    <button
-                        type="button"
-                        className={"st-row st-stat st-pick" + (i === picked ? " on" : "")}
-                        aria-pressed={i === picked}
-                        onClick={() => {
-                            setPicked(i === picked ? null : i);
-                            setCur(String(k.current));
-                            setMax(String(k.max));
-                        }}
-                    >
-                        <span>{names[i] ?? `Skill ${i}`}</span>
-                        <span className="num r">{k.current}</span>
-                        <span className="num r">{k.max}</span>
-                    </button>
-                    {i === picked && (
-                        <div className="st-edit-row">
-                            <NumberField label="Level" value={cur} onChange={setCur} />
-                            <NumberField label="Max" value={max} onChange={setMax} />
-                            <button
-                                type="button"
-                                className="btn sm primary"
-                                disabled={whole(cur) == null || whole(max) == null}
-                                onClick={() =>
-                                    editor.stage({
-                                        edit: {kind: "stat", skill: i, current: whole(cur) ?? 0, max: whole(max) ?? 0},
-                                        what: names[i] ?? `Skill ${i}`,
-                                        before: `${k.current}/${k.max}`,
-                                        after: `${whole(cur)}/${whole(max)}`,
-                                    })
-                                }
-                            >
-                                Set
-                            </button>
-                        </div>
-                    )}
-                </div>
-            ))}
-        </div>
-    );
-}
-
-/** The tile to put the character on: x, y within its floor, and the floor. */
-export function LocationField({x, y, floor, editor}: {x: number; y: number; floor: number; editor: Editor}) {
-    const [tx, setTx] = useState(String(x));
-    const [ty, setTy] = useState(String(y));
-    const [tf, setTf] = useState(String(floor));
-    const nx = whole(tx);
-    const ny = whole(ty);
-    const nf = whole(tf);
-    return (
-        <span className="st-edit-inline">
-            <NumberField label="X" value={tx} onChange={setTx} width={64} />
-            <NumberField label="Y" value={ty} onChange={setTy} width={64} />
-            <NumberField label="Floor" value={tf} onChange={setTf} width={48} />
-            <button
-                type="button"
-                className="btn sm"
-                disabled={nx == null || ny == null || nf == null || ny < 0 || ny >= 944 || nf < 0 || nf > 3}
-                onClick={() =>
-                    nx != null &&
-                    ny != null &&
-                    nf != null &&
-                    editor.stage({
-                        edit: {kind: "location", x: nx, y: nf * 944 + ny},
-                        what: "Tile",
-                        before: `${x}, ${y}${floor > 0 ? ` · floor ${floor}` : ""}`,
-                        after: `${nx}, ${ny}${nf > 0 ? ` · floor ${nf}` : ""}`,
-                    })
-                }
-            >
-                Move
-            </button>
-        </span>
-    );
-}
-
-/** The fatigue to set, in percent as `::fatigue` takes it. */
-export function FatigueField({percent, editor}: {percent: number; editor: Editor}) {
-    const [v, setV] = useState(String(percent));
-    const n = whole(v);
-    return (
-        <span className="st-edit-inline">
-            <NumberField label="Percent" value={v} onChange={setV} width={56} />
-            <button
-                type="button"
-                className="btn sm"
-                disabled={n == null || n < 0 || n > 100}
-                onClick={() =>
-                    n != null &&
-                    editor.stage({
-                        edit: {kind: "fatigue", percent: n},
-                        what: "Fatigue",
-                        before: `${percent}%`,
-                        after: `${n}%`,
-                    })
-                }
-            >
-                Set
-            </button>
-        </span>
     );
 }
 

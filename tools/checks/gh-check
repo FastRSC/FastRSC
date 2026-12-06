@@ -3,7 +3,7 @@
 # Strict: every input the tests read is there (the inputs table, ops/inputs.tsv), so nothing skips.
 #
 #   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--conclusion tests] [--snapshot]
-#                [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
+#                [--installer] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
 #       and the arguments encrypted in the run's input; starts the run on main, waits for it (unless --no-watch) and
@@ -22,6 +22,11 @@
 #       --snapshot   the check of a published snapshot's lab commit (publish-fastrsc ship, with --commit): named
 #                    `Checks · snapshot · <sha7> · <tag>`, concluding on the tests, in the workflow's one concurrency
 #                    group for snapshots, where a newer one replaces one still waiting.
+#       --installer  in place of the build and its tests: the tree's Windows installer, built on windows-latest and
+#                    smoke-tested there (tools/launcher/windows-installer, installer-smoke.ps1: install, reinstall over a
+#                    running FastRSC, uninstall, the upgrade from the latest release), as each release's is. Its test's
+#                    lines are in the run's public log; it exits 1 when the run failed, and Windows Installer's logs come
+#                    back into DIR/installer-logs.
 #       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
 #       cleans as `clean` does.
@@ -35,6 +40,7 @@
 #       reports into this checkout's build/test-results directories (removing the ones there first) and the fetched
 #       files at their paths. Prints each test task's counts, each failed test, and each shard whose Gradle failed;
 #       exits 1 on any, and when the run failed: it fails only when its machinery did (checks.yml), never for a test.
+#       An --installer run's: its conclusion, its jobs' and Windows Installer's logs, decrypted into DIR/installer-logs.
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
@@ -143,6 +149,9 @@ fetch() {
   mkdir -p "$out"
   local enc f n
   enc=$(mktemp -d -p "$SCRATCH")
+  case $(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle) in
+    *" · installer · "*) installer_fetch "$run" "$out" "$enc"; return ;;
+  esac
   gh run download "$run" -R "$REPO" -p 'checks-shard-*' -D "$enc" || die "run $run has no results to download"
   while IFS= read -r -d '' f; do
     n=$(basename "$f" .tar.zst.age)
@@ -186,8 +195,23 @@ fetch() {
   return $rc
 }
 
+# installer_fetch <run> <out> <download dir>: an --installer run's conclusion and Windows Installer's logs.
+installer_fetch() {
+  local run=$1 out=$2 enc=$3 said conclusion line
+  if gh run download "$run" -R "$REPO" -n installer-logs -D "$enc" 2> /dev/null; then
+    age -d -i "$KEY" "$enc/installer-logs.tar.age" | tar -xf - -C "$out" || die "the installer's logs do not decrypt and unpack"
+  fi
+  said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url,jobs --jq '[.conclusion,
+    "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
+  IFS=$'\t' read -r conclusion line <<< "$said"
+  echo "run $run: $line"
+  gh run view "$run" -R "$REPO" --json jobs --jq '.jobs[] | "  \(.name): \(.conclusion)"'
+  [ -d "$out/installer-logs" ] && echo "Windows Installer's logs: $out/installer-logs"
+  [ "$conclusion" = success ] || { echo "$TOOL: the installer or its smoke test failed: gh run view $run -R $REPO --log-failed"; return 1; }
+}
+
 run() {
-  local shards='' fetchp=() commit='' watch=1 out=() coverage='' conclusion=machinery snapshot='' gradle=()
+  local shards='' fetchp=() installer='' commit='' watch=1 out=() coverage='' conclusion=machinery snapshot='' gradle=()
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
@@ -197,6 +221,7 @@ run() {
       --coverage) coverage=1; shift ;;
       --conclusion) conclusion=$2; shift 2 ;;
       --snapshot) snapshot=1; conclusion=tests; shift ;;
+      --installer) installer=1; shift ;;
       --no-watch) watch=0; shift ;;
       --out) out+=(--out "$2"); shift 2 ;;
       --no-checkout) out+=(--no-checkout); shift ;;
@@ -204,7 +229,12 @@ run() {
       *) gradle+=("$1"); shift ;;
     esac
   done
-  [ ${#gradle[@]} -gt 0 ] || gradle=("${FULL[@]}")
+  if [ -n "$installer" ]; then
+    [ ${#gradle[@]} -eq 0 ] && [ ${#fetchp[@]} -eq 0 ] && [ -z "$coverage$snapshot" ] && [ "$conclusion" = machinery ] ||
+      die "--installer takes no Gradle arguments, --fetch, --coverage, --conclusion or --snapshot"
+    shards=1
+  fi
+  [ ${#gradle[@]} -gt 0 ] || [ -n "$installer" ] || gradle=("${FULL[@]}")
   local a
   if [ -z "$shards" ]; then
     shards=4
@@ -231,8 +261,9 @@ run() {
   local name sha
   name=$(src_name "$source") sha=$(src_commit "$source")
   [ -z "$snapshot" ] || name=snapshot
-  local options=${coverage:+ · coverage} extra=()
+  local options=${coverage:+ · coverage}${installer:+ · installer} extra=()
   [ -z "$coverage" ] || extra+=(-f coverage=true)
+  [ -z "$installer" ] || extra+=(-f installer=true)
   # The workflow's default, machinery, is not sent.
   [ "$conclusion" = machinery ] || extra+=(-f "conclusion=$conclusion")
   [ "$conclusion" = machinery ] || [ -n "$snapshot" ] || options+=" · tests"

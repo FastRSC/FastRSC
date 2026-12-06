@@ -86,7 +86,7 @@ class StaffPageBrowserTest {
         String listed = "document.querySelectorAll('.st-clist.st-row:not([aria-hidden])')";
         browser.waitFor("location.pathname === '/staff/characters' && location.search === '' && " + listed + ".length > 0");
         assertTrue(browser.eval("document.querySelector('a.hm-staff').classList.contains('on')").asBoolean());
-        assertEquals("Characters,Logins,Audit", browser.eval("[...document.querySelectorAll('.st-nav a')].map(a => a.textContent).join(',')")
+        assertEquals("Characters,Users,Audit", browser.eval("[...document.querySelectorAll('.st-nav a')].map(a => a.textContent).join(',')")
                 .asString(), "no Search link");
         assertEquals("/staff/characters?realm=radium", browser.eval("document.querySelector('.st-tools .realm-switch [aria-checked=true]')"
                 + ".getAttribute('href')").asString(), "the first realm's");
@@ -331,10 +331,10 @@ class StaffPageBrowserTest {
         browser.waitFor("location.pathname === '/staff/c/radium/Lister10' && document.querySelector('.st-who h1')?.textContent === 'Lister10'");
 
         String logins = "document.querySelectorAll('.st-llist.st-row:not([aria-hidden])')";
-        browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Logins').click()");
+        browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Users').click()");
         browser.waitFor("location.pathname === '/staff/logins' && " + logins + ".length === 3");
         assertEquals("Lister7 D lister7,Wren D wren,Kestrel D kestrel", browser.eval("[..." + logins + "].map(r => r.children[1].textContent).join(',')").asString(),
-                "the newest linked first");
+                "the newest linked first, the login after its user");
         assertEquals("/staff/u/" + f.query("SELECT u.handle FROM users u JOIN accounts a ON a.user_id = u.id WHERE a.username = 'Wren'").getFirst(),
                 browser.eval(logins + "[1].querySelector('a.st-link').getAttribute('href')").asString(), "its user by handle");
         assertFalse(browser.eval("document.querySelector('.st-page').innerText.includes('subject-')").asBoolean(), "no subject");
@@ -421,7 +421,10 @@ class StaffPageBrowserTest {
     /**
      * An online character's page, a Moderator's: its world's map embedded, following it (Near, a player of the world fed by
      * {@code e2e/fakes.py}), no Recenter while it does; once the follow ends, Recenter in the embed's corner, which follows
-     * the character again and goes; on a phone, Recenter and Pop out apart.
+     * the character again and goes; on a phone, Recenter and Pop out apart. Beside the panels, the map stays as it is
+     * through the panels' tabs and an edit of the character. A logout leaves the follow on the character's ghost and a
+     * login follows the character again, the frame never loaded again; an offline character's page opens the map on its
+     * ghost.
      */
     @Tag("browser")
     static class EmbeddedMap {
@@ -436,6 +439,7 @@ class StaffPageBrowserTest {
         private WebFixture f;
         private Chromium browser;
         private Process feed;
+        private int feedPort;
 
         @AfterEach
         void down() {
@@ -452,44 +456,7 @@ class StaffPageBrowserTest {
 
         @Test
         void recenterFollowsTheCharacterAgain() throws Exception {
-            int port;
-            try (java.net.ServerSocket s = new java.net.ServerSocket(0)) {
-                port = s.getLocalPort();
-            }
-            feed = new ProcessBuilder("python3", "-I", Path.of("frontend/e2e/fakes.py").toAbsolutePath().toString(),
-                    String.valueOf(port), "2", "kimchi", "640")
-                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                    .redirectError(ProcessBuilder.Redirect.DISCARD)
-                    .start();
-            int p = port;
-            WebFixture.eventually(() -> {
-                try (java.net.Socket _ = new java.net.Socket("127.0.0.1", p)) {
-                    return true;
-                } catch (Exception e) {
-                    return false;
-                }
-            }, 15_000, "the feed of world 2 up");
-            java.util.SequencedMap<String, java.util.List<Integer>> realms = new java.util.LinkedHashMap<>();
-            realms.put("radium", java.util.List.of(1));
-            realms.put("kimchi", java.util.List.of(2));
-            f = new WebFixture(dir, realms, "map.realm.kimchi.worlds = 2=127.0.0.1:" + port);
-            f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
-            try (java.sql.Connection c = f.operator.deployment().db().connection()) {
-                int kimchi = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'kimchi'");
-                try (java.sql.Statement s = c.createStatement()) {
-                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (2, " + kimchi
-                            + ", '2', 1, true, now() + interval '1 hour', now(), 'kimchi-2') ON CONFLICT (number) DO UPDATE"
-                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link");
-                }
-                HomeDemoHost.character(c, "Near", "kimchi", kimchi, 18, 30, new java.util.Random(3), 2, true,
-                        System.currentTimeMillis(), null, 0);
-                c.commit();
-            }
-            f.start();
-            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
-            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
-            f.signIn(browser, site, "Kestrel", "/news");
-
+            String site = nearOnKimchi(true);
             browser.navigate(site + "/staff/c/kimchi/Near");
             browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
             assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the character");
@@ -510,6 +477,200 @@ class StaffPageBrowserTest {
                     + " || f.top + r.bottom <= p.top || p.bottom <= f.top + r.top; })()";
             assertTrue(browser.eval(apart).asBoolean(), "Recenter and Pop out apart on a phone");
             browser.screenshot(SHOTS.resolve("staff-map-recenter-phone.png"));
+        }
+
+        /**
+         * Near logging out while the map follows it: the follow kept, on its ghost (Escape lets it go and Recenter, there
+         * only for the ghost, follows it again); Near logging in again: followed live, under its index. The frame never
+         * loaded again.
+         */
+        @Test
+        void aLogoutAndALoginSwitchInPlace() throws Exception {
+            String site = nearOnKimchi(true);
+            browser.navigate(site + "/staff/c/kimchi/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
+            browser.eval("window.frameLoads = 0; " + FRAME + ".addEventListener('load', () => window.frameLoads++)");
+
+            away(true);
+            // Five of the feed's ticks for the logout to reach the map.
+            browser.eval("new Promise(r => setTimeout(r, 3200))");
+            assertTrue(browser.eval(SEARCH + ".includes('follow=1')").asBoolean(), "the follow kept: " + browser.eval(SEARCH).asString());
+            assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the ghost");
+            endFollow();
+            browser.screenshot(SHOTS.resolve("staff-map-ghost-recenter.png"));
+            browser.eval(RECENTER + ".click()");
+            browser.waitFor(SEARCH + ".includes('follow=1') && " + RECENTER + " == null");
+
+            away(false);
+            browser.waitFor(SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=') && " + RECENTER + " == null");
+            assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+        }
+
+        /**
+         * An offline character's page: the map of the realm's world, its address naming the character offline at its
+         * saved tile, following its ghost; Escape lets the ghost go and Recenter follows it again. Near logging in on that
+         * world: followed live, the frame never loaded again.
+         */
+        @Test
+        void anOfflineCharacterIsAGhostOnItsWorldsMap() throws Exception {
+            String site = nearOnKimchi(false);
+            away(true);
+            browser.navigate(site + "/staff/c/kimchi/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1')");
+            String src = browser.eval(FRAME + ".getAttribute('src')").asString();
+            String[] tile = f.query("SELECT ch.x, ch.y FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Near'")
+                    .getFirst().split(" ");
+            assertTrue(src.contains("world=2&") && src.contains("player=Near") && src.contains("x=" + tile[0] + "&")
+                    && src.contains("z=" + tile[1] + "&") && src.contains("offline=1") && src.contains("embed=1"), src);
+            browser.eval("window.frameLoads = 0; " + FRAME + ".addEventListener('load', () => window.frameLoads++)");
+            assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the ghost");
+            endFollow();
+            browser.eval(RECENTER + ".click()");
+            browser.waitFor(SEARCH + ".includes('follow=1') && " + RECENTER + " == null");
+            browser.screenshot(SHOTS.resolve("staff-map-ghost.png"));
+
+            away(false);
+            browser.waitFor(SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=') && " + RECENTER + " == null");
+            assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+        }
+
+        /**
+         * The map beside the panels, both one height whichever tab is open, nothing below them moving; an edit made while
+         * the map follows the character, which reads the page again with the character saved elsewhere, leaves the map's
+         * frame as it was, never loaded again. The world holding the character is this test's: the edit is posted to it
+         * and made by the test, as the world makes it.
+         */
+        @Test
+        void tabsAndEditsLeaveTheMapAlone() throws Exception {
+            int port = feed("1", "radium");
+            f = WebFixture.gameData(dir, "map.worlds = 1=127.0.0.1:" + port);
+            f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
+            try (java.sql.Connection c = f.operator.deployment().db().connection()) {
+                int radium = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'radium'");
+                try (java.sql.Statement s = c.createStatement()) {
+                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link, staff_edits) VALUES (1, "
+                            + radium + ", '1', 1, true, now() + interval '1 hour', now(), 'radium-1', 1) ON CONFLICT (number) DO UPDATE"
+                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link, staff_edits = 1");
+                }
+                HomeDemoHost.character(c, "Near", "radium", radium, 18, 30, new java.util.Random(3), 1, true,
+                        System.currentTimeMillis(), null, 0);
+                try (java.sql.Statement s = c.createStatement()) {
+                    s.execute("UPDATE game_sessions SET epoch = 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Near')");
+                }
+                c.commit();
+            }
+            f.start();
+            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+            f.signIn(browser, site, "Kestrel", "/news");
+
+            browser.navigate(site + "/staff/c/radium/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')"
+                    + " && document.querySelector('.stats-panel') != null");
+            String rects = "[" + FRAME + ", document.querySelector('.st-panels'), document.querySelector('.st-cgrid').nextElementSibling]"
+                    + ".map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].join(','); }).join(' ')";
+            String first = browser.eval(rects).asString();
+            assertEquals(browser.eval("document.querySelector('.st-map').getBoundingClientRect().height").asDouble(),
+                    browser.eval("document.querySelector('.st-panels').getBoundingClientRect().height").asDouble(), 0.5,
+                    "the map as tall as the panels: " + first);
+            for (String tab : java.util.List.of("Inventory", "Equipment", "Bank", "Stats")) {
+                browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === '" + tab + "').click()");
+                browser.waitFor("document.querySelector('.cd-pane.on')?.getAttribute('aria-label') === '" + tab + "'");
+                assertEquals(first, browser.eval(rects).asString(), tab + " open: the map, the panels and what is below them in place");
+            }
+            browser.screenshot(SHOTS.resolve("staff-map-panels.png"));
+
+            browser.eval("window.frameLoads = 0; " + FRAME + ".addEventListener('load', () => window.frameLoads++)");
+            String src = browser.eval(FRAME + ".getAttribute('src')").asString();
+            String reads = "performance.getEntriesByType('resource').filter(e => e.name.endsWith('/api/staff/characters/radium/Near')).length";
+            int read = browser.eval(reads).asInt();
+            browser.eval("[...document.querySelectorAll('.st-who button')].find(b => b.textContent === 'Edit').click()");
+            // The fatigue's percent clicked where the facts show it: a field over it, the percent selected, 50 typed over it.
+            browser.waitFor("document.querySelector('.st-facts .st-inplace-num.on[aria-label^=Fatigue]') != null");
+            browser.eval("document.querySelector('.st-facts .st-inplace-num.on[aria-label^=Fatigue]').click()");
+            browser.waitFor("document.activeElement?.matches('.st-facts .st-inplace-field') === true");
+            browser.send("Input.insertText", java.util.Map.of("text", "50"));
+            for (String type : java.util.List.of("keyDown", "keyUp")) {
+                browser.send("Input.dispatchKeyEvent", java.util.Map.of("type", type, "key", "Enter", "code", "Enter",
+                        "windowsVirtualKeyCode", 13));
+            }
+            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Confirm')");
+            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Confirm').click()");
+            WebFixture.eventually(() -> {
+                try {
+                    return !f.query("SELECT 1 FROM staff_edits WHERE status = 'pending' AND world = 1").isEmpty();
+                } catch (Exception e) {
+                    return false;
+                }
+            }, 10_000, "the edit posted to world 1");
+            f.query("UPDATE characters ch SET x = ch.x + 3, fatigue = 75000 FROM accounts a WHERE a.id = ch.account_id AND a.username = 'Near'"
+                    + " RETURNING ch.id");
+            f.query("UPDATE staff_edits SET status = 'applied', result = 'fatigue set to 50%', updated_at = now() RETURNING request_id");
+            browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied' && " + reads + " > " + read);
+            // A second for the page read again to be drawn, and a frame given a new address to load it.
+            browser.eval("new Promise(r => setTimeout(r, 1000))");
+            assertEquals(src, browser.eval(FRAME + ".getAttribute('src')").asString(), "the map's frame at its first address");
+            assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+        }
+
+        /**
+         * Kestrel signed in on a site of two realms, Near a character of kimchi's world 2, fed by {@code e2e/fakes.py},
+         * online there or not: the site's address.
+         */
+        private String nearOnKimchi(boolean online) throws Exception {
+            int port = feed("2", "kimchi");
+            java.util.SequencedMap<String, java.util.List<Integer>> realms = new java.util.LinkedHashMap<>();
+            realms.put("radium", java.util.List.of(1));
+            realms.put("kimchi", java.util.List.of(2));
+            f = new WebFixture(dir, realms, "map.realm.kimchi.worlds = 2=127.0.0.1:" + port);
+            f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
+            try (java.sql.Connection c = f.operator.deployment().db().connection()) {
+                int kimchi = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'kimchi'");
+                try (java.sql.Statement s = c.createStatement()) {
+                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (2, " + kimchi
+                            + ", '2', 1, true, now() + interval '1 hour', now(), 'kimchi-2') ON CONFLICT (number) DO UPDATE"
+                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link");
+                }
+                HomeDemoHost.character(c, "Near", "kimchi", kimchi, 18, 30, new java.util.Random(3), 2, online,
+                        System.currentTimeMillis(), null, 0);
+                c.commit();
+            }
+            f.start();
+            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+            f.signIn(browser, site, "Kestrel", "/news");
+            return site;
+        }
+
+        /** Near (the feed's player 1) logged out of the feed's world, or in again. */
+        private void away(boolean out) throws Exception {
+            var c = (java.net.HttpURLConnection) java.net.URI.create("http://127.0.0.1:" + feedPort + "/fake/away/1").toURL().openConnection();
+            c.setRequestMethod(out ? "POST" : "DELETE");
+            assertEquals(204, c.getResponseCode());
+            c.disconnect();
+        }
+
+        /** {@code e2e/fakes.py} feeding {@code world} of {@code realm}, up: its port. */
+        private int feed(String world, String realm) throws Exception {
+            int port;
+            try (java.net.ServerSocket s = new java.net.ServerSocket(0)) {
+                port = s.getLocalPort();
+            }
+            feedPort = port;
+            feed = new ProcessBuilder("python3", "-I", Path.of("frontend/e2e/fakes.py").toAbsolutePath().toString(),
+                    String.valueOf(port), world, realm, "640")
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+            int p = port;
+            WebFixture.eventually(() -> {
+                try (java.net.Socket _ = new java.net.Socket("127.0.0.1", p)) {
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }, 15_000, "the feed of world " + world + " up");
+            return port;
         }
 
         /** The follow ended as Escape ends it, by the selection's going: Recenter shown. */

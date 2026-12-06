@@ -62,13 +62,16 @@ export const NEWS_ON_HOME = 3;
 /** A run of a line: text, or a link out. */
 export type InfoPart = string | {text: string; href: string};
 
+/**
+ * A line of a small page's section: text, text made from the site's facts as it is shown, runs of text and links, or a
+ * bulleted list.
+ */
+export type InfoLine = string | ((site: SiteFacts) => string) | InfoPart[] | {list: string[]};
+
 export interface InfoPage {
     title: string;
-    /**
-     * Its sections: a heading and its lines, a line that is a function made from the site's facts as it is shown, or
-     * runs of text and links.
-     */
-    sections: {heading: string; lines: (string | ((site: SiteFacts) => string) | InfoPart[])[]}[];
+    /** Its sections: a heading, whose words are its anchor (`anchorOf`), and its lines. */
+    sections: {heading: string; lines: InfoLine[]}[];
 }
 
 /** Where FastRSC's source is published. */
@@ -82,6 +85,29 @@ export const PAGES: Record<"/faq" | "/rules", InfoPage> = {
             {heading: "Are bots allowed?", lines: ["Yes."]},
             {heading: "How many characters can I play?", lines: [(site) => `${site.onlineLimit}.`]},
             {heading: "Is it free?", lines: ["Yes."]},
+            {
+                heading: "What custom content does Kimchi have?",
+                lines: [
+                    {
+                        list: [
+                            "1x or 2x XP rate with 30% faster in-game action speeds (skilling and fighting)",
+                            "Playable with IdleRSC bots",
+                            "Improved trading with bank certificates instead of old market certificates",
+                            "Ability to uncert market certificates directly in bank",
+                            "Auction House",
+                            "Custom items, sceneries, skills, monsters, and quests",
+                            "Graphical reworks",
+                            "Batched skilling activities & Regular Ironman, Hardcore Ironman, and Ultimate Ironman modes available",
+                            "Fatigue disabled (optional to turn off XP gain using sleep)",
+                            "Global$ PM everyone chat enabled",
+                        ],
+                    },
+                    [
+                        "More on the RSC wiki: ",
+                        {text: "RSC Coleslaw", href: "https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw"},
+                    ],
+                ],
+            },
             {
                 heading: "Is it open source?",
                 lines: [

@@ -63,7 +63,6 @@ class MachineStoreTest {
         assertEquals("Token", Places.realmFolder("..token"), "no hidden folder");
         assertEquals("_Con", Places.realmFolder("con"));
         assertEquals("_Com1.x", Places.realmFolder("com1.x"));
-        assertEquals("_Characters", Places.realmFolder("characters"), "not the characters' folder where case is ignored");
         assertEquals("_", Places.realmFolder(".."));
         assertEquals("_", Places.realmFolder(""));
     }

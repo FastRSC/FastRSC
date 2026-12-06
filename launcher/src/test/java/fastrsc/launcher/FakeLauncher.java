@@ -34,7 +34,7 @@ final class FakeLauncher implements GameSession.Backend, HttpApi.Backend {
         Path file = dir.resolve(".token");
         java.nio.file.Files.writeString(file, TOKEN + "\n");
         token = MachineToken.load(file);
-        characters = new Characters(dir.resolve("characters"));
+        characters = new Characters(dir);
         List<SiteApi.World> worlds = List.of(new SiteApi.World(1, "Kimchi", "Kimchi 1", true, 120, false),
                 new SiteApi.World(2, "Kimchi", "Kimchi 2", true, 30, false), new SiteApi.World(3, "Kimchi", "Kimchi 3", true, 2000, true));
         List<SiteApi.WorldLink> addresses = List.of(new SiteApi.WorldLink(1, "Kimchi", "tcp://127.0.0.1:1"),
@@ -43,7 +43,7 @@ final class FakeLauncher implements GameSession.Backend, HttpApi.Backend {
         SiteApi.Me me = new SiteApi.Me("user", "box", List.of(new SiteApi.Character("Wren", "Kimchi", 3, 32, null),
                 new SiteApi.Character("Robin", "Kimchi", 3, 32, 2)), addresses);
         directory = new Directory(List.of(new SiteApi.Realm("kimchi", "Kimchi", false)), worlds, me);
-        characters.ensure(directory.characterNames(), directory.realmKeys());
+        characters.ensure(REALM, directory.characterNames(REALM));
     }
 
     @Override

@@ -484,3 +484,17 @@ export function worldNameExtra(name: string, world: number, realm: {key: string;
 export function codeChars(typed: string): string[] {
     return typed.toUpperCase().match(/[A-Z0-9]/g) ?? [];
 }
+
+/** A small page's section's anchor, its heading's words lower-cased and joined by `-`: `/faq#is-it-free`. */
+export const anchorOf = (heading: string): string =>
+    heading
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+/**
+ * A link's attributes by where it leads: a path of the site's opens in the page (`follow`); anything else in a new tab,
+ * as the site's other links out do.
+ */
+export const linkAttrs = (href: string): {target?: "_blank"; rel?: string} =>
+    href.startsWith("/") ? {} : {target: "_blank", rel: "noopener noreferrer"};

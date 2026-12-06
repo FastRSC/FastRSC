@@ -69,9 +69,9 @@ export const LISTED_CHARACTER_COLS = (ips: boolean): readonly ColToCome[] => [
 
 /** The logins' columns. */
 export const LISTED_LOGIN_COLS: readonly ColToCome[] = [
-    {w: 56},
-    {w: 96, name: true},
     {w: 120, name: true},
+    {w: 96, name: true},
+    {w: 56},
     {w: 104},
     {w: 104},
 ];

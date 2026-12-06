@@ -28,7 +28,9 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code site.rate_limit_reads} and {@code site.rate_limit_writes}: the sign-up routes' requests a minute of one
  *       address ({@link RateLimit}), {@value RateLimit#READS} and {@value RateLimit#WRITES} unless set.
  *   <li>{@code site.realm.<key>.label}: the few words the home page's card of the realm (its key as the map's) shows
- *       beside its name ({@code Authentic}); none unless set.
+ *       beside its name ({@code Authentic}); none unless set. {@code site.realm.<key>.label_href}, where a click on the
+ *       label leads instead of the realm's play page: a path of the site's, starting with {@code /} ({@code
+ *       /faq#what-custom-content-does-kimchi-have}), or an https URL; unset, the label is plain.
  *   <li>{@code site.play_token_unused_seconds}, {@code site.play_token_idle_seconds} and {@code
  *       site.play_tokens_per_minute}: the browser client's login tokens ({@link PlayTokens}), {@value
  *       PlayTokens#UNUSED_SECONDS} s, {@value PlayTokens#IDLE_SECONDS} s and {@value PlayTokens#PER_MINUTE} unless set.
@@ -42,9 +44,14 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  */
 record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateReads, int rateWrites,
-        Map<String, String> realmLabels, PlayTokens playTokens, Launcher launcher, Invites invites) {
+        Map<String, RealmLabel> realmLabels, PlayTokens playTokens, Launcher launcher, Invites invites) {
 
     static final String PREFIX = "site.";
+
+    /** A realm's label on its home page card, and where a click on it leads; none, the label is plain. */
+    record RealmLabel(String text, @Nullable String href) {
+    }
+
     /** The longest invite code. */
     static final int MAX_INVITE = 64;
 
@@ -188,26 +195,55 @@ record SiteSettings(@Nullable URI publicUrl, List<Provider> providers, int rateR
                 throw new IllegalArgumentException(PREFIX + "public_url is needed for a provider's redirect URI");
             }
         }
-        Map<String, String> labels = new java.util.TreeMap<>();
-        for (String key : all.stringPropertyNames()) {
-            if (key.startsWith(PREFIX + "realm.") && key.endsWith(".label")) {
-                String realm = key.substring((PREFIX + "realm.").length(), key.length() - ".label".length());
-                String label = value(all, "realm." + realm + ".label");
-                if (realm.isEmpty() || realm.contains(".")) {
-                    throw new IllegalArgumentException(key + ": a realm's label is site.realm.<key>.label");
-                }
-                if (label != null) {
-                    labels.put(realm, label);
-                }
-            }
-        }
+        Map<String, RealmLabel> labels = realmLabels(all);
         return new SiteSettings(publicUrl, List.copyOf(providers),
                 count(all, "rate_limit_reads", RateLimit.READS), count(all, "rate_limit_writes", RateLimit.WRITES),
-                Map.copyOf(labels),
+                labels,
                 new PlayTokens(count(all, "play_token_unused_seconds", PlayTokens.UNUSED_SECONDS),
                         count(all, "play_token_idle_seconds", PlayTokens.IDLE_SECONDS), count(all, "play_tokens_per_minute",
                                 PlayTokens.PER_MINUTE)),
                 launcher(all), invites(all));
+    }
+
+    private static Map<String, RealmLabel> realmLabels(Properties all) {
+        Map<String, RealmLabel> labels = new java.util.TreeMap<>();
+        for (String key : all.stringPropertyNames()) {
+            for (String suffix : List.of(".label", ".label_href")) {
+                if (!key.startsWith(PREFIX + "realm.") || !key.endsWith(suffix)) {
+                    continue;
+                }
+                String realm = key.substring((PREFIX + "realm.").length(), key.length() - suffix.length());
+                if (realm.isEmpty() || realm.contains(".")) {
+                    throw new IllegalArgumentException(key + ": a realm's label is site.realm.<key>" + suffix);
+                }
+                String label = value(all, "realm." + realm + ".label");
+                String href = value(all, "realm." + realm + ".label_href");
+                if (href != null && label == null) {
+                    throw new IllegalArgumentException(key + " links a label that site.realm." + realm + ".label does not set");
+                }
+                if (label != null) {
+                    labels.put(realm, new RealmLabel(label, href == null ? null : labelHref(key, href)));
+                }
+            }
+        }
+        return Map.copyOf(labels);
+    }
+
+    /** A label's link: a path of the site's own ({@code /faq#a}), or an https URL. */
+    private static String labelHref(String key, String href) {
+        if (href.startsWith("/") && !href.startsWith("//") && !href.contains("\\") && href.chars().noneMatch(c -> c <= ' ')) {
+            return href;
+        }
+        URI u;
+        try {
+            u = new URI(href);
+        } catch (java.net.URISyntaxException e) {
+            u = null;
+        }
+        if (u == null || !"https".equals(u.getScheme()) || u.getHost() == null) {
+            throw new IllegalArgumentException(key + " is a path of the site's, starting with /, or an https URL, not " + href);
+        }
+        return href;
     }
 
     private static Invites invites(Properties all) {

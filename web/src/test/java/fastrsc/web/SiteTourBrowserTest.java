@@ -55,8 +55,11 @@ class SiteTourBrowserTest {
         "Juniper", "Thistle", "Clover", "Cobble Stone"};
     /** The pages one screen high at 1440 by 900, by their captures' names. */
     private static final Pattern ONE_SCREEN = Pattern.compile("(out|in)-(worlds|play|hiscores|news|faq|rules|login)\\b.*");
-    /** The pages one screen high on a 390 by 844 phone, the tab bar's room under them included. */
-    private static final Pattern ONE_PHONE_SCREEN = Pattern.compile("(out|in|new)-(news|faq|rules|login|welcome)");
+    /**
+     * The pages one screen high on a 390 by 844 phone, the tab bar's room under them included; the FAQ, with Kimchi's
+     * custom content listed, scrolls.
+     */
+    private static final Pattern ONE_PHONE_SCREEN = Pattern.compile("(out|in|new)-(news|rules|login|welcome)");
 
     @TempDir
     Path dir;

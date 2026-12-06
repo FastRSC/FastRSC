@@ -220,9 +220,9 @@ export type LoginSort = "provider" | "login" | "user" | "created" | "used";
 
 /** The logins' columns (StaffReads.LOGINS). */
 export const LOGIN_COLUMNS: SortColumn<LoginSort>[] = [
-    {key: "provider", label: "Provider"},
-    {key: "login", label: "Login"},
     {key: "user", label: "User"},
+    {key: "login", label: "Login"},
+    {key: "provider", label: "Provider"},
     {key: "created", label: "Created", desc: true},
     {key: "used", label: "Last used", desc: true},
 ];

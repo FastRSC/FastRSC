@@ -29,9 +29,16 @@
 #
 # With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
 # its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
+#
+# With `installer` (gh-check run --installer), in place of the shards: the tree's launcher jar, built on Linux and sent to
+# a Windows runner encrypted to the workflow's own key (the recordings key's recipient), there made into the Windows
+# installer (the tree's tools/launcher/windows-installer) and smoke-tested (its tools/launcher/installer-smoke.ps1), as
+# release.yml does with each release's. Its version is the latest release's next patch, so the smoke test upgrades from
+# that release. The run fails when the installer or its test does; Windows Installer's logs go, encrypted to
+# AGE_RECIPIENT, into its artifact `installer-logs`. Neither job's key file outlives the step that decrypts.
 name: Checks
 run-name: >-
-  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.conclusion == 'tests' && inputs.branch != 'snapshot' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
+  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.conclusion == 'tests' && inputs.branch != 'snapshot' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -69,6 +76,10 @@ on:
         description: "Set by gh-check: a word in the run's name that finds it among the runs in flight"
         required: false
         default: ""
+      installer:
+        description: "In place of Gradle's shards: the tree's Windows installer, built and smoke-tested on windows-latest (gh-check run --installer)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -110,6 +121,7 @@ jobs:
   shard:
     name: Shard ${{ matrix.shard }}
     needs: plan
+    if: ${{ !inputs.installer }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: replays
@@ -290,3 +302,156 @@ jobs:
           # concludes on the tests.
           [ "$rc" != none ]
           [ "$CONCLUSION" != tests ] || [ "$rc" = 0 ]
+
+  installer-kit:
+    name: Installer kit
+    needs: plan
+    if: ${{ inputs.installer }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: replays
+    outputs:
+      version: ${{ steps.jar.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Paths
+        run: |
+          echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out"
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      # The kit's recipient is the workflow's own key's, which the Windows job decrypts with.
+      - name: Lab branch
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          age-keygen -y "$identity" > "$RUNNER_TEMP/kit-recipient"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ env.TREE }}/.tool-versions
+      - name: Dependencies (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', '**/package-lock.json', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
+      - name: Gradle's retries
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
+      # The build's output is the tree's: only whether it built is printed.
+      - name: The launcher's jar
+        id: jar
+        working-directory: ${{ env.TREE }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+          [[ $latest =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "the latest release's tag is not v<x>.<y>.<z>" >&2; exit 1; }
+          version=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))
+          ./gradlew --no-configuration-cache -PlauncherVersion="$version" :launcher:jar > "$RUNNER_TEMP/gradle.log" 2>&1 ||
+            { echo "the launcher's jar did not build" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/kit"
+          cp launcher/build/libs/fastrsc-launcher.jar .tool-versions "$RUNNER_TEMP/kit/"
+          tar -cf - tools/launcher | tar -xf - -C "$RUNNER_TEMP/kit"
+          tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "the launcher's jar, $version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-kit
+          path: ${{ runner.temp }}/out/kit.tar.age
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  installer:
+    name: Installer (Windows)
+    needs: installer-kit
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: replays
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-kit
+          path: ${{ runner.temp }}/enc
+      # age's release for Windows, pinned by its SHA-256 (GitHub's digest of the asset).
+      - name: age
+        run: |
+          temp=$(cygpath -u "$RUNNER_TEMP")
+          curl -fsSL --retry 3 -o "$temp/age.zip" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-windows-amd64.zip
+          echo "f48d8f8f9ebe903ab5027ed067652f2cc1db94bc206976430133b905dcd8e8c7  $temp/age.zip" | sha256sum -c --quiet
+          unzip -q "$temp/age.zip" -d "$temp"
+      - name: The kit
+        env:
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          temp=$(cygpath -u "$RUNNER_TEMP")
+          identity=$temp/recordings-key
+          trap 'rm -f "$identity"' EXIT
+          printf '%s\n' "$AGE_KEY" > "$identity"
+          "$temp/age/age.exe" -d -i "$identity" "$temp/enc/kit.tar.age" | tar -xf - -C "$temp"
+          [ -f "$temp/kit/fastrsc-launcher.jar" ] || { echo "the kit holds no jar" >&2; exit 1; }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ runner.temp }}/kit/.tool-versions
+      - name: Installer
+        working-directory: ${{ runner.temp }}/kit
+        run: bash tools/launcher/windows-installer fastrsc-launcher.jar fastrsc-launcher-windows-x64.exe
+      - name: Smoke test
+        working-directory: ${{ runner.temp }}/kit
+        timeout-minutes: 25
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.installer-kit.outputs.version }}
+        run: >-
+          ./tools/launcher/installer-smoke.ps1 -Installer fastrsc-launcher-windows-x64.exe -Jar fastrsc-launcher.jar
+          -Version $env:VERSION -Logs (Join-Path $env:RUNNER_TEMP 'installer-logs')
+      - name: Logs, encrypted
+        if: always()
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          temp=$(cygpath -u "$RUNNER_TEMP")
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          mkdir -p "$temp/out" "$temp/installer-logs"
+          tar -cf - -C "$temp" installer-logs | "$temp/age/age.exe" -r "$AGE_RECIPIENT" > "$temp/out/installer-logs.tar.age"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: installer-logs
+          path: ${{ runner.temp }}/out/installer-logs.tar.age
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0

@@ -1,0 +1,42 @@
+#!/bin/bash
+# windows-installer <launcher jar> <installer.exe>: the launcher's Windows installer, made by jpackage on Windows (Git
+# Bash, with JAVA_HOME the JDK 27 the launcher runs on and .NET's SDK for the WiX Toolset). The same app as the zip
+# (tools/launcher/package's modules and jlink options), installed for the user alone (no administrator), with a Start
+# menu entry and a desktop shortcut, and the app's upgrade id for good, so each release's installer replaces the one
+# before. jpackage makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX source of
+# wix/ (main.wxs): a running FastRSC is stopped before any file is replaced, and FastRSC starts when an install,
+# reinstall, repair or upgrade is done. Unsigned, as the zip: SmartScreen asks once. The version is the jar's
+# Implementation-Version. release.yml makes the release's; checks.yml, a lab tree's for its smoke test
+# (installer-smoke.ps1).
+set -euo pipefail
+here=$(dirname "$0")
+[ $# -eq 2 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+jar=$1 out=$2
+WIX_VERSION=5.0.2
+UPGRADE_UUID=c97142f6-3224-488e-8a94-8d182e085b05
+
+# A path as Windows programs take it.
+win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+
+dotnet tool install --global wix --version "$WIX_VERSION"
+export PATH="$PATH:$USERPROFILE/.dotnet/tools"
+wix extension add --global "WixToolset.UI.wixext/$WIX_VERSION" "WixToolset.Util.wixext/$WIX_VERSION"
+
+version=$(unzip -p "$jar" META-INF/MANIFEST.MF | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "windows-installer: the jar's version is not x.y.z: '$version'" >&2; exit 1; }
+modules=$(sed -n 's/^MODULES=//p' "$here/package")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/in" "$work/out"
+cp "$jar" "$work/in/fastrsc-launcher.jar"
+"$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" \
+  --input "$(win "$work/in")" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main \
+  --icon "$(win "$here/icons/FastRSC.ico")" \
+  --add-modules "$modules" \
+  --jlink-options "--strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6" \
+  --win-per-user-install --win-menu --win-menu-group FastRSC --win-shortcut \
+  --win-upgrade-uuid "$UPGRADE_UUID" \
+  --resource-dir "$(win "$here/wix")" \
+  --dest "$(win "$work/out")"
+cp "$work/out/FastRSC-$version.exe" "$out"
+echo "windows-installer: $out, FastRSC $version"

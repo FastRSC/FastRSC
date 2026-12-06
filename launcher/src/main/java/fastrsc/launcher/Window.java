@@ -4,7 +4,6 @@ import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
-import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -70,7 +69,7 @@ import javax.swing.table.TableCellRenderer;
 
 /**
  * The launcher's window (docs/launcher-tunnel.md §3.1, its layout the user's): a tab a realm and a search by name, the
- * characters under it, each with its world for that realm (its file's line, written at once when chosen) and where it is
+ * realm's characters under it, each with its world there (its file, written at once when chosen) and where it is
  * online, a world set for all of them shown or the selected ones at once, the client, its Folder and Play; the account
  * menu with the settings (the machine token, each realm's port). Signed out, the sign-in screen alone ({@link
  * SignInScreen}), its code waiting for approval, above the status line. Every call to the website and every install runs on one
@@ -80,6 +79,7 @@ final class Window {
 
     private final SiteApi api;
     private final Places places;
+    private final Opener opener;
     private final List<byte[]> trusted;
     /** The Java the clients run on in place of the release's runtime; null for none. */
     private final Path clientJava;
@@ -160,12 +160,13 @@ final class Window {
         this.restart = restart;
         this.relaunch = relaunch;
         this.places = places;
+        this.opener = Opener.of(places.os());
         this.trusted = trusted;
         this.clientJava = clientJava;
         this.label = label;
         this.token = token;
         this.store = new MachineStore(places.machineFile());
-        this.characters = new Characters(places.characters());
+        this.characters = new Characters(places.folders());
         URI link = api.at("/link");
         this.signInScreen = new SignInScreen(link.getHost() + (link.getPort() == -1 ? "" : ":" + link.getPort()) + link.getPath(),
                 this::openLinkPage, Toolkit.getDefaultToolkit()::getSystemClipboard);
@@ -678,10 +679,10 @@ final class Window {
         fail(text);
     }
 
-    /** {@link SignIn}'s page, off Swing's thread, which an opener may hold up. */
+    /** {@link SignIn}'s page. */
     private void openLinkPage() {
         URI link = api.at("/link");
-        Thread.ofPlatform().daemon().name("launcher-browse").start(() -> browse(link));
+        browse(link, "Open " + link + " in your browser.");
     }
 
     private void signOut() {
@@ -714,23 +715,16 @@ final class Window {
         startSignIn();
     }
 
-    private void browse(URI uri) {
-        try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(uri);
-                return;
+    /**
+     * {@code uri} opened on a thread of its own, since an opener may take seconds and this is called from Swing's thread
+     * and the work executor alike; {@code unopened} said if nothing took it.
+     */
+    private void browse(URI uri, String unopened) {
+        Thread.ofPlatform().daemon().name("launcher-browse").start(() -> {
+            if (!opener.open(uri)) {
+                say(unopened);
             }
-        } catch (IOException | UnsupportedOperationException e) {
-            // the system's opener below
-        }
-        String os = places.os();
-        List<String> cmd = os.equals("windows") ? List.of("rundll32", "url.dll,FileProtocolHandler", uri.toString())
-                : os.equals("macos") ? List.of("open", uri.toString()) : List.of("xdg-open", uri.toString());
-        try {
-            new ProcessBuilder(cmd).start();
-        } catch (IOException e) {
-            say("Open " + uri + " in your browser.");
-        }
+        });
     }
 
     private void play() {
@@ -763,8 +757,10 @@ final class Window {
                 boolean windows = places.os().equals("windows");
                 Path folder = Launch.folder(client, dir, java, places.folders(at), setup(client, port, name), windows);
                 if (client.byHand()) {
-                    say(client.name() + " is ready in " + folder + ": run " + Launch.runScript(client, windows) + " there.");
-                    browse(folder.toUri());
+                    String run = Launch.runScript(client, windows);
+                    say(client.name() + " is ready in " + folder + ": run " + run + " there.");
+                    browse(folder.toUri(), client.name() + " is ready in " + folder + ", which could not be opened: run " + run
+                            + " there.");
                     return;
                 }
                 Path log = places.logs().resolve(client.id() + "-" + at + "-" + name + ".log");
@@ -816,7 +812,8 @@ final class Window {
         if (client == CUSTOM || at == null) {
             work.submit(() -> {
                 try {
-                    browse(Files.createDirectories(places.folders()).toUri());
+                    Path folders = Files.createDirectories(places.folders());
+                    browse(folders.toUri(), "Open " + folders + " in your file manager.");
                 } catch (IOException e) {
                     fail(places.folders() + " could not be made: " + e.getMessage());
                 }
@@ -837,7 +834,7 @@ final class Window {
                 Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(at),
                         setup(client, tunnel.port(at), null), places.os().equals("windows"));
                 say(client.name() + "'s folder: " + folder);
-                browse(folder.toUri());
+                browse(folder.toUri(), "Open " + folder + " in your file manager.");
             } catch (IOException | RuntimeException e) {
                 fail(client.name() + "'s folder could not be made: " + e.getMessage());
             } finally {
@@ -860,11 +857,11 @@ final class Window {
         });
     }
 
-    /** The characters' folder watched: files changed by anything else show once the changes settle. */
+    /** Each realm's characters' folder watched: files changed by anything else show once the changes settle. */
     private void watchFiles() {
         Thread t = new Thread(() -> {
             try {
-                characters.watch(() -> SwingUtilities.invokeLater(this::showDirectory));
+                characters.watch(() -> tunnel.directory().realmKeys(), () -> SwingUtilities.invokeLater(this::showDirectory));
             } catch (IOException | InterruptedException | RuntimeException e) {
                 // the poll shows the files every 5 s still
             }
@@ -1414,7 +1411,7 @@ final class Window {
             online.clear();
             choices = at == null ? List.of() : Window.choices(d, at);
             if (at != null) {
-                for (String n : shown(d.characterNames(), query)) {
+                for (String n : shown(d.characterNames(at), query)) {
                     names.add(n);
                     String w;
                     try {

@@ -4,7 +4,7 @@ import {fetchActivity, type Realm, type RealmFigures, type SiteRealm, type World
 import {boot, useSite} from "./boot";
 import {HEADLINE, NEWS, NEWS_ON_HOME, OFFLINE, ONLINE, UNKNOWN} from "./content";
 import {PageIcon} from "./icons";
-import {xpRate} from "./logic";
+import {linkAttrs, xpRate} from "./logic";
 import {num} from "./numbers";
 import {NewsList} from "./News";
 import RealmView3d from "./RealmView3d";
@@ -50,7 +50,8 @@ function Figure({
 }
 
 /**
- * A realm: the whole card one link to its play page, over a live view of its crowd in 3D (a placeholder while it has no
+ * A realm: the whole card one link to its play page but for its label, a link of its own where the site's setting
+ * names one, over a live view of its crowd in 3D (a placeholder while it has no
  * frame), in figures; its label (the site's setting) beside its name, and its tick and XP rate its conf's. Its shot,
  * asked while it is on screen, brings its online count each time.
  */
@@ -68,7 +69,7 @@ function RealmCard({
     /** Whether the realms' figures and the site's facts have come: until then, each figure of theirs is still to come. */
     known: {activity: boolean; site: boolean};
 }) {
-    const cardRef = useRef<HTMLAnchorElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
     const shot = useRealmShot(realm.key, useOnScreen(cardRef));
     const players = shot ? shot.count : realmPlayers(worlds, realm.key);
     // Down once the worlds are known and none of the realm's is live; until then, as if up.
@@ -76,14 +77,13 @@ function RealmCard({
     const rate = facts ? xpRate(facts.combatXpRate, facts.skillingXpRate) : null;
     const toCome = <Sk w="2.5em" />;
     return (
-        <a
-            ref={cardRef}
-            className="hm-realm card"
-            data-realm={realm.key}
-            href={`/worlds/${encodeURIComponent(realm.key)}`}
-            onClick={follow}
-            aria-label={`${realm.name}: play`}
-        >
+        <div ref={cardRef} className="hm-realm card" data-realm={realm.key}>
+            <a
+                className="hm-realm-link"
+                href={`/worlds/${encodeURIComponent(realm.key)}`}
+                onClick={follow}
+                aria-label={`${realm.name}: play`}
+            />
             {shot?.frame != null ? (
                 <RealmView3d realm={realm.key} frame={shot.frame} />
             ) : (
@@ -94,7 +94,19 @@ function RealmCard({
             <div className="hm-realm-text">
                 <div className="hm-realm-name">
                     <h2 className={`realm-tag ${realm.key}`}>{realm.name}</h2>
-                    {facts?.label && <span className="chip surface hm-label">{facts.label}</span>}
+                    {facts?.label &&
+                        (facts.labelHref ? (
+                            <a
+                                className="chip surface hm-label"
+                                href={facts.labelHref}
+                                onClick={follow}
+                                {...linkAttrs(facts.labelHref)}
+                            >
+                                {facts.label}
+                            </a>
+                        ) : (
+                            <span className="chip surface hm-label">{facts.label}</span>
+                        ))}
                 </div>
                 <div className="hm-figs">
                     {offline ? (
@@ -134,7 +146,7 @@ function RealmCard({
                     </span>
                 </div>
             </div>
-        </a>
+        </div>
     );
 }
 

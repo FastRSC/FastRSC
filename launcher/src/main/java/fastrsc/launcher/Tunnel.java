@@ -83,8 +83,8 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     }
 
     /**
-     * The website read again: the realms, the worlds and, signed in, the user's characters, each given a file if it has
-     * none. Throws when the website cannot be read; what it said last stands.
+     * The website read again: the realms, the worlds and, signed in, the user's characters, each given a file in each realm
+     * it is in if it has none there. Throws when the website cannot be read; what it said last stands.
      */
     void refresh() throws IOException {
         List<SiteApi.Realm> realms = directory.realms().isEmpty() ? api.realms() : directory.realms();
@@ -94,7 +94,9 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
         Directory d = new Directory(realms, worlds, me);
         directory = d;
         if (me != null) {
-            characters.ensure(d.characterNames(), d.realmKeys());
+            for (String realm : d.realmKeys()) {
+                characters.ensure(realm, d.characterNames(realm));
+            }
         }
         listeners.forEach(Runnable::run);
     }

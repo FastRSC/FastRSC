@@ -258,27 +258,27 @@ class ReleaseTest {
         assertEquals("jdk-27", r.launcher().runtime());
         assertEquals("bin/javaw.exe", r.runtime("jdk-27", "windows", "x64").java());
         assertEquals("runtime-macos-x64.zip", r.runtime("jdk-27", "macos", "x64").artifact().asset());
-        Release.Client c = r.clients().get(0);
+        assertEquals(List.of("idlersc", "apos", "plutonium", "java", "rsc-c"),
+                r.clients().stream().map(Release.Client::id).toList(), "the order the picker offers them in");
+        Release.Client c = r.clients().get(3);
         assertEquals("java", c.id());
         assertEquals("v4", c.version(), "a client's version is its release's tag");
         Release.Artifact a = c.artifact("windows", "x64");
         assertEquals("client-java.zip", a.asset());
         Installer.check(assets.resolve(a.asset()), a);
         assertEquals(Release.Client.INSTALL, c.workdir());
-        assertEquals(List.of("java", "rsc-c", "idlersc", "apos", "plutonium"),
-                r.clients().stream().map(Release.Client::id).toList(), "the order the picker offers them in");
-        Release.Client rscC = r.clients().get(1);
+        Release.Client rscC = r.clients().get(4);
         assertNull(rscC.runtime(), "a native build");
         assertEquals(List.of("authentic"), rscC.realms(), "the authentic protocol alone");
         assertEquals("rsc-c-windows-x64.zip", rscC.artifact("windows", "x64").asset());
-        Release.Client idlersc = r.clients().get(2);
+        Release.Client idlersc = r.clients().get(0);
         assertEquals("jdk-27", idlersc.runtime());
         assertEquals(Release.Client.ACCOUNT, idlersc.workdir(), "a folder of its own per account");
-        Release.Client apos = r.clients().get(3);
+        Release.Client apos = r.clients().get(1);
         assertEquals("jdk-27", apos.runtime());
         assertEquals(List.of("authentic"), apos.realms());
         assertEquals(Release.Client.ACCOUNT, apos.workdir(), "its settings and screenshots kept across versions");
-        Release.Client plutonium = r.clients().get(4);
+        Release.Client plutonium = r.clients().get(2);
         assertNull(plutonium.runtime(), "a native build");
         assertEquals(Release.Client.ACCOUNT, plutonium.workdir());
         assertEquals("plutonium-macos-arm64.zip", plutonium.artifact("macos", "arm64").asset());
