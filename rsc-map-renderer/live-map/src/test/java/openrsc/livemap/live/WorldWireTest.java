@@ -341,10 +341,10 @@ class WorldWireTest {
         assertTrue(((WorldWire.Tick) d.decode(frames.get(5)))
                 .classes().values().stream().allMatch(WorldWire.ClassDelta::empty));
         assertEquals(
-                27,
+                28,
                 frames.get(5).length,
-                "an empty tick: a head of three bytes, four counts of each class, no chat, no bubble, no tick timed"
-                        + " and no memory read");
+                "an empty tick: a head of three bytes, four counts of each class, no chat, no bubble, no projectile,"
+                        + " no tick timed and no memory read");
     }
 
     @Test
@@ -525,10 +525,11 @@ class WorldWireTest {
         c.get("players").patch(4, was, was);
         byte[] frame = WorldWire.tick(5, false, c, null);
         assertEquals(
-                29,
+                30,
                 frame.length,
                 "a head of three bytes, the players' empty section, the NPCs' counts, its rank and direction, the"
-                        + " rest, no bubble, no tick timed, no memory read and the scenery's empty sections");
+                        + " rest, no bubble, no projectile, no tick timed, no memory read and the scenery's empty"
+                        + " sections");
         WorldWire.Decoder d = new WorldWire.Decoder();
         Map<String, WorldWire.Changes> seed = changes();
         seed.get("npcs").full(3, was);
@@ -627,11 +628,34 @@ class WorldWireTest {
                 WorldWire.json(t).get("bubbles"));
         byte[] none = WorldWire.tick(7, false, Map.of(), null);
         assertEquals(
-                0, none[none.length - 11], "none: a count of 0, before the ticks', the memory's and the scenery's");
+                0,
+                none[none.length - 12],
+                "none: a count of 0, before the projectiles', the ticks', the memory's and the scenery's");
         assertNull(WorldWire.json((WorldWire.Tick) new WorldWire.Decoder().decode(none))
                 .get("bubbles"));
         byte[] cut = Arrays.copyOf(frame, frame.length - 1);
         assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(cut), "a bubble cut short");
+    }
+
+    /**
+     * A tick frame's projectiles follow its bubbles: a player's at an NPC and an NPC's at a player, written and read
+     * back, in the JSON delta too.
+     */
+    @Test
+    void aTickFramesProjectilesFollowItsBubbles() {
+        List<WorldWire.Projectile> shots = List.of(
+                new WorldWire.Projectile(false, 3, true, 400, 2), new WorldWire.Projectile(true, 400, false, 3, 1));
+        byte[] frame = WorldWire.tick(7, false, Map.of(), null, null, List.of(), shots, List.of(), List.of());
+        WorldWire.Tick t = (WorldWire.Tick) new WorldWire.Decoder().decode(frame);
+        assertEquals(shots, t.projectiles());
+        assertEquals(
+                List.of(List.of("players", 3L, "npcs", 400L, 2L), List.of("npcs", 400L, "players", 3L, 1L)),
+                WorldWire.json(t).get("projectiles"));
+        assertNull(WorldWire.json(
+                        (WorldWire.Tick) new WorldWire.Decoder().decode(WorldWire.tick(7, false, Map.of(), null)))
+                .get("projectiles"));
+        byte[] cut = Arrays.copyOf(frame, frame.length - 6);
+        assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(cut), "a projectile cut short");
     }
 
     /**

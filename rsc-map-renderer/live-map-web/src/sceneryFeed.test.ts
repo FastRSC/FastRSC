@@ -55,10 +55,10 @@ void test("a feed's frames leave the page's pools as its JSON frames do, the sce
     assert.ok(scenery > 0, "the walk shows live scenery");
 });
 
-/** A tick frame with no mob, chat, bubble, tick or memory record, and `walls` as its walls' section. */
+/** A tick frame with no mob, chat, bubble, projectile, tick or memory record, and `walls` as its walls' section. */
 function tickFrame(tick: number, full: boolean, walls: number[]): Uint8Array {
     const empty = [0, 0, 0, 0];
-    return Uint8Array.from([2, full ? 1 : 0, tick, ...empty, ...empty, ...empty, 0, 0, 0, 0, ...empty, ...walls]);
+    return Uint8Array.from([2, full ? 1 : 0, tick, ...empty, ...empty, ...empty, 0, 0, 0, 0, 0, ...empty, ...walls]);
 }
 
 void test("a wall's id patched to -1 reads as the map's own gone, and a full frame without scenery clears it", async () => {

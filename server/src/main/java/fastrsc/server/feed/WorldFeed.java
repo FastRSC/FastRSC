@@ -38,7 +38,9 @@ import java.util.function.Consumer;
  * ...]} for the columns of a row that changed (null when cleared), {@code r} the keys gone; then {@code chat}, each line
  * {@code {k, f, i, t, m, h}}, {@code h} the keys of the players whose game clients were sent it when known; then
  * {@code bubbles}, each {@code [x, z, kind, flags, x, z]}, the last two the tile of the player it gives away
- * ({@link FeedRecorder#bubble}), present when there are any. A frame
+ * ({@link FeedRecorder#bubble}), present when there are any; then {@code projectiles}, each {@code [class, key,
+ * class, key, type]}, the caster's and the victim's class and key and the client's projectile sprite, present when
+ * there are any. A frame
  * with {@code "full": true} holds every row under {@code u}. A row's columns are {@code WorldPool}'s, in its order, then
  * the feed's own ({@link #COLUMNS}); trailing nulls are cut.
  *
@@ -618,6 +620,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
                 FeedWire.fullSection(b, n, tick);
                 FeedWire.fullSection(b, g, tick);
                 b.newSection();
+                // No chat, no teleport bubble and no projectile: a full snapshot carries none.
+                b.uvarint(0);
                 b.uvarint(0);
                 b.uvarint(0);
                 FeedWire.ticks(b, t);
@@ -912,6 +916,22 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             }
             j.out.append(']');
         }
+        if (t.projectiles > 0) {
+            j.out.append(",\"projectiles\":[");
+            for (int i = 0; i < t.projectiles; i++) {
+                int o = i * FeedTick.PROJECTILE;
+                int kinds = t.projectile[o + FeedTick.R_KINDS];
+                j.out.append(i > 0 ? ",[" : "[")
+                        .append((kinds & 1) != 0 ? "\"npcs\"," : "\"players\",")
+                        .append(t.projectile[o + FeedTick.R_FROM])
+                        .append((kinds & 2) != 0 ? ",\"npcs\"," : ",\"players\",")
+                        .append(t.projectile[o + FeedTick.R_TO])
+                        .append(',')
+                        .append(t.projectile[o + FeedTick.R_TYPE])
+                        .append(']');
+            }
+            j.out.append(']');
+        }
         ticks(j, t);
         j.out.append("}}\n");
         return j.bytes();
@@ -960,6 +980,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         FeedWire.section(b, s.ground(), s.tick(), heldGround, null);
         FeedWire.chat(b, t, heads);
         FeedWire.bubbles(b, t);
+        FeedWire.projectiles(b, t);
         FeedWire.ticks(b, t);
         FeedWire.section(b, s.objects(), s.tick(), heldObjects, null, true);
         FeedWire.section(b, s.walls(), s.tick(), heldWalls, null, true);

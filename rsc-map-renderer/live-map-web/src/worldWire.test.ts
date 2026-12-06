@@ -21,6 +21,7 @@ const feedGolden = JSON.parse(readFileSync(new URL("./feedWire.golden.json", imp
         rows?: GoldenFrame["rows"];
         chat?: unknown[];
         bubbles?: unknown[];
+        projectiles?: {fromNpc: boolean; from: number; toNpc: boolean; to: number; type: number}[];
         ticks?: {tick: number; micros: number; lateMicros: number; allocatedKib: number; players: number}[];
         memory?: {
             tick: number;
@@ -78,6 +79,7 @@ void test("fastrsc's feed frames leave the page what they leave its map's reader
     const maps = emptyPoolMaps();
     let ticks = 0;
     let bubbles = 0;
+    let shots = 0;
     let timed = 0;
     for (const f of feedGolden.frames) {
         const b = bytes(f.hex);
@@ -93,6 +95,17 @@ void test("fastrsc's feed frames leave the page what they leave its map's reader
         assert.deepEqual(rows(maps, "wallObjects"), f.rows.walls ?? [], `tick ${t.tick}`);
         assert.deepEqual(t.chat, f.chat ?? []);
         assert.deepEqual(t.bubbles, f.bubbles ?? [], `tick ${t.tick}`);
+        assert.deepEqual(
+            t.projectiles,
+            (f.projectiles ?? []).map((p) => ({
+                fromPool: p.fromNpc ? "npcs" : "players",
+                from: p.from,
+                toPool: p.toNpc ? "npcs" : "players",
+                to: p.to,
+                type: p.type,
+            })),
+            `tick ${t.tick}`,
+        );
         // The service's reader writes an unknown as -1; the page holds it as null.
         const unknown = (v: number) => (v < 0 ? null : v);
         assert.deepEqual(
@@ -106,20 +119,22 @@ void test("fastrsc's feed frames leave the page what they leave its map's reader
             `tick ${t.tick}`,
         );
         bubbles += t.bubbles.length;
+        shots += t.projectiles.length;
         timed += t.ticks.length;
     }
     assert.ok(ticks >= 10, `${ticks} tick frames`);
     assert.equal(bubbles, 2, "the teleport's bubble and the telegrab's");
+    assert.equal(shots, 2, "the arrow at the NPC and its spell back");
     assert.equal(timed, 4, "the four live ticks timed");
 });
 
-void test("a frame's bubbles, ticks timed and memory read follow its chat, and the scenery's sections them", () => {
+void test("a frame's bubbles, projectiles, ticks timed and memory read follow its chat, and the scenery's sections them", () => {
     const frames = feedGolden.frames.map((f) => bytes(f.hex)).filter((b) => b[0] === TICK);
     const full = frames[0];
     assert.deepEqual(
-        [...full.subarray(full.length - 11)],
-        new Array<number>(11).fill(0),
-        "no bubble, no tick timed, no memory read, and the scenery's two sections empty, four counts each",
+        [...full.subarray(full.length - 12)],
+        new Array<number>(12).fill(0),
+        "no bubble, no projectile, no tick timed, no memory read, and the scenery's two sections empty, four counts each",
     );
     assert.throws(() => applyWorldFrame(emptyPoolMaps(), full.subarray(0, full.length - 8)), /ends early/);
     assert.throws(() => applyWorldFrame(emptyPoolMaps(), Uint8Array.from([...full, 0])), /bytes after the frame/);

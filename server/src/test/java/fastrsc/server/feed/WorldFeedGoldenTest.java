@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
 /**
  * The feed's frames for one fixed walk, byte for byte against {@code golden.ndjson} and, binary, {@code golden.hex}
  * (a frame a line, after its length): the hello, a full snapshot, then a
- * delta of each kind (a step, a hit with a dialogue line over the head, an NPC's step with a line naming a player, an item placed, restacked and taken, a
+ * delta of each kind (a step, a hit with a dialogue line over the head, an NPC's step with a line naming a player, an
+ * arrow from a player at an NPC and a spell back, an item placed, restacked and taken, a
  * player gone, an NPC gone, a login at a freed index wearing a helmet beside steps ranked among the rows held before it,
  * a lone step ranked after it, a player's drop placed private and marked public as its owner's time runs out, a sword
  * wielded and nothing else, every kind of chat, the typed public line also over its speaker's head, the public and
@@ -86,6 +87,8 @@ class WorldFeedGoldenTest {
         bravo.chat = Mob.ChatLine.said("hello", man);
         man.x += 1;
         man.chat = Mob.ChatLine.said("Welcome, alpha!", bravo);
+        bravo.projectile = new Mob.Projectile(man, 2);
+        man.projectile = new Mob.Projectile(bravo, 1);
         sample(r, rb, out);
         GroundItem g = new GroundItem(20, 1, true, 0, 0, 131, 651, null);
         world.ground.add(g);
@@ -267,6 +270,7 @@ class WorldFeedGoldenTest {
             p.chat = null;
             p.damageUpdate = Mob.NO_DAMAGE;
             p.actionBubble = -1;
+            p.projectile = null;
         }
         for (int i = 0; i < world.npcCount; i++) {
             Npc n = world.npcs[i];
@@ -274,6 +278,7 @@ class WorldFeedGoldenTest {
             if (n != null) {
                 n.damageUpdate = Mob.NO_DAMAGE;
                 n.chat = null;
+                n.projectile = null;
             }
         }
         recorder.end();
@@ -294,6 +299,7 @@ class WorldFeedGoldenTest {
         assertEquals(json.classes, binary.classes, "the binary frames leave the world the JSON ones do, tick " + tick);
         assertEquals(json.chat, binary.chat);
         assertEquals(json.bubbles, binary.bubbles);
+        assertEquals(json.projectiles, binary.projectiles);
         assertEquals(json.ticks, binary.ticks);
         assertEquals(json.memory, binary.memory);
         assertEquals(jsonDetails, binary.details);

@@ -118,9 +118,24 @@ public final class FeedWorld {
             List<WorldWire.Bubble> bubbles,
             List<WorldWire.TickTime> ticks,
             List<WorldWire.Memory> memory,
-            List<WorldWire.PlayerDetails> details) {
+            List<WorldWire.PlayerDetails> details,
+            List<WorldWire.Projectile> projectiles) {
 
         static final Change NONE = new Change(Map.of(), Map.of(), List.of(), false, false);
+
+        /** A change that launched no projectile. */
+        public Change(
+                Map<String, Set<Long>> keys,
+                Map<String, Set<Long>> renewed,
+                List<ChatLine> chat,
+                boolean emptied,
+                boolean full,
+                List<WorldWire.Bubble> bubbles,
+                List<WorldWire.TickTime> ticks,
+                List<WorldWire.Memory> memory,
+                List<WorldWire.PlayerDetails> details) {
+            this(keys, renewed, chat, emptied, full, bubbles, ticks, memory, details, List.of());
+        }
 
         /** A change that brought no player's details. */
         public Change(
@@ -169,6 +184,7 @@ public final class FeedWorld {
                     && ticks.isEmpty()
                     && memory.isEmpty()
                     && details.isEmpty()
+                    && projectiles.isEmpty()
                     && !emptied
                     && !full;
         }
@@ -219,6 +235,8 @@ public final class FeedWorld {
     private boolean live;
     /** The last few seconds' tick frames: each one's tick and when it was read, oldest first. */
     private final Deque<long[]> arrivals = new ArrayDeque<>();
+    private final Deque<Seen<WorldWire.Bubble>> recentBubbles = new ArrayDeque<>();
+    private final Deque<Seen<WorldWire.Projectile>> recentShots = new ArrayDeque<>();
     /**
      * The players' and NPCs' walks as the public's game client steps them ({@link MobGait}), by key: each row the public
      * is sent, as its frames are read, a mob new to the public placed where it first shows.
@@ -404,6 +422,17 @@ public final class FeedWorld {
                             b.get(4).asLong(),
                             b.get(5).asLong()));
                 }
+                List<WorldWire.Projectile> projectiles = new ArrayList<>();
+                for (JsonNode r : d.path("projectiles")) {
+                    if (!r.isArray() || r.size() != 5 || !mobClass(r.get(0)) || !mobClass(r.get(2))
+                            || !r.get(1).isIntegralNumber() || r.get(1).asLong() < 0
+                            || !r.get(3).isIntegralNumber() || r.get(3).asLong() < 0
+                            || !r.get(4).isIntegralNumber() || r.get(4).asLong() < 0) {
+                        throw new BadFrame("a projectile " + r);
+                    }
+                    projectiles.add(new WorldWire.Projectile(r.get(0).asString().equals("npcs"), r.get(1).asLong(),
+                            r.get(2).asString().equals("npcs"), r.get(3).asLong(), r.get(4).asLong()));
+                }
                 List<WorldWire.TickTime> ticks = new ArrayList<>();
                 for (JsonNode r : d.path("ticks")) {
                     long[] v = numbers(r, 5, 3, "a tick timed ");
@@ -421,7 +450,8 @@ public final class FeedWorld {
                         chat,
                         bubbles,
                         ticks,
-                        memory);
+                        memory,
+                        projectiles);
             }
             case "details" -> {
                 List<WorldWire.PlayerDetails> players = new ArrayList<>();
@@ -638,6 +668,18 @@ public final class FeedWorld {
                 chat.removeFirst();
             }
         }
+        for (WorldWire.Bubble b : t.bubbles()) {
+            recentBubbles.addLast(new Seen<>(b, read));
+        }
+        for (WorldWire.Projectile p : t.projectiles()) {
+            recentShots.addLast(new Seen<>(p, read));
+        }
+        while (!recentBubbles.isEmpty() && read - recentBubbles.getFirst().readMs() > EVENTS_KEPT_MS) {
+            recentBubbles.removeFirst();
+        }
+        while (!recentShots.isEmpty() && read - recentShots.getFirst().readMs() > EVENTS_KEPT_MS) {
+            recentShots.removeFirst();
+        }
         return new Change(
                 keys,
                 renewed,
@@ -646,7 +688,33 @@ public final class FeedWorld {
                 full,
                 List.copyOf(t.bubbles()),
                 List.copyOf(t.ticks()),
-                List.copyOf(t.memory()));
+                List.copyOf(t.memory()),
+                List.of(),
+                List.copyOf(t.projectiles()));
+    }
+
+    /** Whether {@code n} names a mob class: {@code "players"} or {@code "npcs"}. */
+    private static boolean mobClass(JsonNode n) {
+        return n.isString() && (n.asString().equals("players") || n.asString().equals("npcs"));
+    }
+
+    /**
+     * How long the teleport bubbles and projectiles of the frames read are kept, past the 1,020 ms the game's client
+     * draws a bubble and the 800 ms it flies a projectile (mudclient.java:12329-12341, 11971-11983).
+     */
+    static final long EVENTS_KEPT_MS = 1_100;
+
+    /** A one-off event of a frame, {@code event}, and when its frame was read. */
+    public record Seen<T>(T event, long readMs) {}
+
+    /** The teleport bubbles of the frames read in the last {@link #EVENTS_KEPT_MS}, oldest first. */
+    public synchronized List<Seen<WorldWire.Bubble>> recentBubbles() {
+        return List.copyOf(recentBubbles);
+    }
+
+    /** The projectiles of the frames read in the last {@link #EVENTS_KEPT_MS}, oldest first. */
+    public synchronized List<Seen<WorldWire.Projectile>> recentProjectiles() {
+        return List.copyOf(recentShots);
     }
 
     /**
@@ -815,6 +883,8 @@ public final class FeedWorld {
         held.clear();
         arrivals.clear();
         gaits.values().forEach(Map::clear);
+        recentBubbles.clear();
+        recentShots.clear();
         ticksKept.clear();
         memoryKept.clear();
         Map<String, Set<Long>> keys = new LinkedHashMap<>();

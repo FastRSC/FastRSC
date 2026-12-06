@@ -14,7 +14,8 @@ import java.util.Objects;
  *
  * <p>A frame starts with its kind: {@link #HELLO} (the format, the world, its realm and name, the interval, the game
  * tick's length in ms) or {@link #TICK}: its flags (1 full), the tick, a section each of players, NPCs and ground items,
- * then the chat, then the teleport bubbles ({@link #bubbles}), then the ticks' times and the memory ({@link #ticks}),
+ * then the chat, then the teleport bubbles ({@link #bubbles}), then the projectiles ({@link #projectiles}), then the
+ * ticks' times and the memory ({@link #ticks}),
  * then a section each of the {@code objects} and {@code walls} classes: the scenery and boundaries that differ from the
  * world's boot, keyed by {@link WorldFeed#objectKey}, an id of -1 the booted object gone; their ids, a full record's and
  * a patch's, are {@link Buf#nint}s, where every other class's are varints. A
@@ -42,7 +43,7 @@ final class FeedWire {
     private FeedWire() {}
 
     /** The format the hello names: {@code WorldWire.FORMAT}, which a reader of any other refuses. */
-    static final int FORMAT = 8;
+    static final int FORMAT = 9;
     static final int HELLO = 1;
     static final int TICK = 2;
     /** A frame of watched players' inventories and banks; 3 is the browser's deflated frame, which a feed never sends. */
@@ -528,6 +529,14 @@ final class FeedWire {
         out.uvarint(t.bubbles);
         for (int i = 0; i < t.bubbles * FeedTick.BUBBLE; i++) {
             out.uvarint(t.bubble[i]);
+        }
+    }
+
+    /** The sample's projectiles: their count, then each one's four varints, its kinds, caster, victim and type. */
+    static void projectiles(Buf out, FeedTick t) {
+        out.uvarint(t.projectiles);
+        for (int i = 0; i < t.projectiles * FeedTick.PROJECTILE; i++) {
+            out.uvarint(t.projectile[i]);
         }
     }
 

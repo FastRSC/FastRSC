@@ -25,18 +25,18 @@ import tools.jackson.databind.json.JsonMapper;
  * An anonymous viewer of a {@link WorldHub}, its world rebuilt from the frames it is sent as live-map's page rebuilds
  * it. Every frame is checked as it is read: none carries a word of {@code secrets}, none is chat or what a player holds,
  * and a chat history holds no line; a row's only line is over its head; no teleport bubble is in the hidden area or
- * carries flags or a player's tile.
+ * carries flags or a player's tile; a projectile's caster and victim are rows it holds.
  */
 final class AnonymousViewer {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
     /**
-     * The columns a public player row may hold: key, id, x, z, dir, inCombat, hp (as the bar's steps), appearance, dmg
-     * and dmgTick, msg and msgTick (a dialogue line), bubble and bubbleTick (its action bubble); never its name, max
-     * hits, combat level, skull or flags.
+     * The columns a public player row may hold: key, id, x, z, dir, inCombat, hp (as the bar's steps), appearance,
+     * skulled, dmg and dmgTick, msg and msgTick (a dialogue line), bubble and bubbleTick (its action bubble); never its
+     * name, max hits, combat level or flags.
      */
     // With 21, the worn items: public as the look is.
-    static final Set<Integer> PLAYER_COLUMNS = Set.of(0, 1, 2, 3, 5, 6, 7, 10, 12, 13, 14, 15, 16, 17, 21);
+    static final Set<Integer> PLAYER_COLUMNS = Set.of(0, 1, 2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 21);
 
     final Viewer viewer = new Viewer(false);
     final WorldHub.Watcher watcher;
@@ -47,6 +47,8 @@ final class AnonymousViewer {
     final List<String> frames = new ArrayList<>();
     /** Every teleport bubble this viewer was sent, as {@code [x, z, kind, flags]}. */
     final List<List<Long>> bubbles = new ArrayList<>();
+    /** Every projectile this viewer was sent, as {@code [class, key, class, key, type]}. */
+    final List<List<Object>> projectiles = new ArrayList<>();
 
     private final List<String> secrets;
 
@@ -168,6 +170,12 @@ final class AnonymousViewer {
             List<Long> bubble = new ArrayList<>();
             b.forEach(v -> bubble.add(v.asLong()));
             bubbles.add(bubble);
+        }
+        for (JsonNode p : d.path("projectiles")) {
+            assertTrue(rows.get(p.get(0).asString()).containsKey(p.get(1).asLong()), "a projectile's caster not held: " + p);
+            assertTrue(rows.get(p.get(2).asString()).containsKey(p.get(3).asLong()), "a projectile's victim not held: " + p);
+            projectiles.add(List.of(p.get(0).asString(), p.get(1).asLong(), p.get(2).asString(), p.get(3).asLong(),
+                    p.get(4).asLong()));
         }
         for (String cls : FeedWorld.CLASSES) {
             for (List<@Nullable Object> row : rows.get(cls).values()) {

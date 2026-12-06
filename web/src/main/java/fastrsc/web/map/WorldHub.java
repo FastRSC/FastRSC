@@ -22,7 +22,8 @@ import tools.jackson.databind.ObjectMapper;
  * ({@link ViewScope#rows}), whose frames differ from the audience's in their chat alone. A viewer is sent its world as
  * binary {@code world} frames ({@link WorldWire}), a full seed first, each frame encoded once for the viewers of its
  * audience who hear the same lines, carrying those lines, numbered and each marked as its viewers' scope marks it
- * ({@link ViewScope#distant}), the teleport bubbles it sees ({@link ViewScope#bubble}), which no seed carries, and the live ticks' times and the memory as its scope gives them ({@link ViewScope#ticks}), of which a seed
+ * ({@link ViewScope#distant}), the teleport bubbles it sees ({@link ViewScope#bubble}) and the projectiles between mobs
+ * it holds ({@link #shots}), which no seed carries, and the live ticks' times and the memory as its scope gives them ({@link ViewScope#ticks}), of which a seed
  * carries the last {@link FeedWorld#TIMES_KEPT_MS}; and as {@code {"e": event, "d": data}} text frames {@code chat-history}, the
  * lines it heard before its seed ({@link HeardLine}), {@code worlds}, the realm's worlds as its audience is listed them
  * ({@link ViewScope#listing}), and first of all {@code build}, the version of the page and bakes the service serves
@@ -258,6 +259,7 @@ public final class WorldHub {
                             true,
                             a.pool().seed(world),
                             a.pool(),
+                            List.of(),
                             List.of(),
                             List.of(),
                             w.scope.ticks(world.ticksKept()),
@@ -651,6 +653,7 @@ public final class WorldHub {
                     if (a.watchers().isEmpty()) {
                         continue;
                     }
+                    List<WorldWire.Projectile> shots = shots(a.pool(), change.projectiles());
                     for (Watcher w : a.watchers()) {
                         List<ChatLine> lines = new ArrayList<>();
                         List<Long> marks = new ArrayList<>();
@@ -662,7 +665,12 @@ public final class WorldHub {
                                 marks.add(line.seq() * 2 + (distant ? 1 : 0));
                             }
                         }
-                        if (delta == null && lines.isEmpty() && seen.isEmpty() && ticks.isEmpty() && memory.isEmpty()) {
+                        if (delta == null
+                                && lines.isEmpty()
+                                && seen.isEmpty()
+                                && shots.isEmpty()
+                                && ticks.isEmpty()
+                                && memory.isEmpty()) {
                             continue;
                         }
                         BinaryMessage frame = frames.get(marks);
@@ -678,6 +686,7 @@ public final class WorldHub {
                                     a.pool(),
                                     chat,
                                     seen,
+                                    shots,
                                     ticks,
                                     memory);
                             frames.put(marks, frame);
@@ -701,8 +710,26 @@ public final class WorldHub {
     }
 
     /**
+     * The projectiles of {@code all} an audience is sent: each whose caster and victim it holds the rows of after the
+     * frame, named by the keys it holds them under. A mob the audience is not sent (hidden, flagged, gone) casts and
+     * takes none it sees, as rows and hits go.
+     */
+    static List<WorldWire.Projectile> shots(ScopedPool pool, List<WorldWire.Projectile> all) {
+        List<WorldWire.Projectile> out = new ArrayList<>();
+        for (WorldWire.Projectile p : all) {
+            long from = pool.key(p.fromNpc() ? "npcs" : "players", p.from());
+            long to = pool.key(p.toNpc() ? "npcs" : "players", p.to());
+            if (from >= 0 && to >= 0) {
+                out.add(new WorldWire.Projectile(p.fromNpc(), from, p.toNpc(), to, p.type()));
+            }
+        }
+        return out;
+    }
+
+    /**
      * A binary world frame of {@code changes}, {@code lines}, the lines its viewers hear (as {@link #asHeard} gives
-     * them), {@code bubbles}, the teleport bubbles it sees, and {@code ticks} and {@code memory}
+     * them), {@code bubbles}, the teleport bubbles it sees, {@code shots}, the projectiles it sees, and {@code ticks}
+     * and {@code memory}
      * as it is sent them, its tick the feed's last (0 before any); a seed ({@code full}) deflated, once for
      * every viewer: the socket's own compression is off ({@link MapWeb}), which would deflate it again for each. Where
      * the audience holds players under the feed's keys, a line names its speaker by the speaker's row, which also
@@ -715,13 +742,14 @@ public final class WorldHub {
             ScopedPool pool,
             List<WorldWire.Chat> lines,
             List<WorldWire.Bubble> bubbles,
+            List<WorldWire.Projectile> shots,
             List<WorldWire.TickTime> ticks,
             List<WorldWire.Memory> memory) {
         java.util.function.@Nullable LongFunction<@Nullable List<@Nullable Object>> speakers =
                 pool.scope().ownIds("players") ? null : key -> pool.held("players", key);
         long t0 = System.nanoTime();
         byte[] frame =
-                WorldWire.tick(Math.max(0, world.tick()), full, changes, lines, speakers, bubbles, ticks, memory);
+                WorldWire.tick(Math.max(0, world.tick()), full, changes, lines, speakers, bubbles, shots, ticks, memory);
         long t1 = System.nanoTime();
         encodeNanos.add(t1 - t0);
         if (!full && !deflateTicks) {

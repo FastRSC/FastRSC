@@ -114,6 +114,14 @@ final class FeedTick {
     static final int B_ABOUT_Y = 5;
     static final int BUBBLE = 6;
 
+    // ---- a projectile launched: bit 0 its caster an NPC, bit 1 its victim one, the caster's index, the victim's, its
+    // type (the client's projectile sprite) ----
+    static final int R_KINDS = 0;
+    static final int R_FROM = 1;
+    static final int R_TO = 2;
+    static final int R_TYPE = 3;
+    static final int PROJECTILE = 4;
+
     // ---- a live tick timed: its tick, its time on the game thread and how late it started, in ns, the bytes the game
     // thread allocated in it (-1 unknown), the players online after it ----
     static final int T_TICK = 0;
@@ -167,6 +175,9 @@ final class FeedTick {
     int bubbles;
     int[] bubble = new int[4 * BUBBLE];
 
+    int projectiles;
+    int[] projectile = new int[4 * PROJECTILE];
+
     int timed;
     long[] time = new long[4 * TIMED];
 
@@ -208,6 +219,7 @@ final class FeedTick {
         itemsGone = 0;
         chats = 0;
         bubbles = 0;
+        projectiles = 0;
         timed = 0;
         memories = 0;
         Arrays.fill(detailName, 0, details, null);
@@ -343,6 +355,18 @@ final class FeedTick {
         }
         System.arraycopy(from, 0, memory, 0, n * MEMORY);
         memories = n;
+    }
+
+    /** A projectile: {@code kinds} (bit 0 an NPC's, bit 1 at an NPC), the caster's index, the victim's, its type. */
+    void projectile(int kinds, int from, int to, int type) {
+        if ((projectiles + 1) * PROJECTILE > projectile.length) {
+            projectile = Arrays.copyOf(projectile, projectile.length * 2);
+        }
+        int o = projectiles++ * PROJECTILE;
+        projectile[o + R_KINDS] = kinds;
+        projectile[o + R_FROM] = from;
+        projectile[o + R_TO] = to;
+        projectile[o + R_TYPE] = type;
     }
 
     /** {@link #BUBBLE} ints of {@code from} at {@code at}: one bubble. */

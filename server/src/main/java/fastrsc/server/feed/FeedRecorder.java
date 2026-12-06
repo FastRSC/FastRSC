@@ -433,6 +433,7 @@ public final class FeedRecorder {
                 || last[b + 4] != maxHits || last[b + 5] != p.groupId || last[b + 6] != bits || p.damageUpdate != Mob.NO_DAMAGE
                 || p.actionBubble >= 0 || line != null;
         last[b + 7] = sample;
+        projectile(p, false);
         if (!changed) {
             return;
         }
@@ -634,6 +635,7 @@ public final class FeedRecorder {
             }
             return;
         }
+        projectile(n, true);
         boolean fresh = nWho[i] != n;
         int hits = n.level[Npc.HITS];
         int maxHits = n.maxLevel[Npc.HITS];
@@ -667,6 +669,18 @@ public final class FeedRecorder {
         int refs = (o / FeedTick.NPC) * FeedTick.NPC_REFS;
         t.npcRefs[refs] = n.def.name();
         t.npcRefs[refs + 1] = line;
+    }
+
+    /**
+     * The projectile {@code m} launched this tick, as the game's clients are sent it: only when its caster and its
+     * victim are both in the world (ViewUpdater's test).
+     */
+    private void projectile(Mob m, boolean npc) {
+        Mob.Projectile shot = m.projectile;
+        if (shot == null || m.index() < 0 || shot.victim().index() < 0) {
+            return;
+        }
+        t.projectile((npc ? 1 : 0) | (shot.victim() instanceof Npc ? 2 : 0), m.index(), shot.victim().index(), shot.type());
     }
 
     /** The sampled tick's cleanup has walked every player and NPC: the players gone, the ground items, the chat, handed over. */

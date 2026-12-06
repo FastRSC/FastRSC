@@ -90,6 +90,11 @@ class PublicScopeTest {
                 MAPPER.readTree("[[0,2,127]]"),
                 t103.path("npcs").path("p"),
                 "the Man's step, not its line naming Alpha: " + t103);
+        assertEquals(
+                MAPPER.readTree("[[\"players\"," + keyAt(anon, 125) + ",\"npcs\",0,2],[\"npcs\",0,\"players\","
+                        + keyAt(anon, 125) + ",1]]"),
+                t103.path("projectiles"),
+                "Bravo's arrow at the Man and the Man's spell back, Bravo under its public id: " + t103);
         assertEquals(127L, anon.rows.get("npcs").get(0L).get(2));
         for (String line : lines.subList(5, lines.size())) {
             publish(hub, w, line);
@@ -166,6 +171,30 @@ class PublicScopeTest {
             }
         }
         throw new AssertionError("no player at x " + x);
+    }
+
+    /**
+     * A player's skull goes to the public as the game's client draws it over the head: in the row, and patched as it
+     * changes; a skulled player in the wilderness is not sent at all.
+     */
+    @Test
+    void aPlayersSkullIsSentAsTheClientDrawsIt() throws Exception {
+        FeedWorld w = new FeedWorld(1);
+        WorldHub hub = new WorldHub(List.of(w), ViewScope.PUBLIC, MAPPER);
+        AnonymousViewer anon = new AnonymousViewer(hub, List.of("Skulled", "Wilder"));
+        anon.nextWorld();
+        publish(hub, w, hello(1));
+        publish(hub, w, "{\"e\":\"tick\",\"d\":{\"tick\":1,\"full\":true,\"players\":{\"u\":["
+                + "[1,0,200,650,\"Skulled\",2,null,10,10,3,\"" + LOOK + "\",1],"
+                + "[2,0,220,300,\"Wilder\",2,null,10,10,3,\"" + LOOK + "\",2,null,null,null,null,null,null,1]]}}}");
+        anon.nextWorld();
+        assertEquals(Set.of(keyAt(anon, 200)), anon.rows.get("players").keySet(), "not the player in the wilderness");
+        assertEquals(1L, anon.rows.get("players").get(keyAt(anon, 200)).get(openrsc.livemap.live.WorldWire.SKULLED), "its skull");
+        publish(hub, w, "{\"e\":\"tick\",\"d\":{\"tick\":2,\"players\":{\"p\":[[1,11,null]]}}}");
+        assertEquals(
+                MAPPER.readTree("[[" + keyAt(anon, 200) + ",11,null]]"),
+                anon.nextWorld().path("players").path("p"),
+                "the skull gone");
     }
 
     /**

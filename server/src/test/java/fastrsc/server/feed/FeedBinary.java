@@ -19,6 +19,8 @@ final class FeedBinary {
     final List<Map<String, Object>> chat = new ArrayList<>();
     /** The teleport bubbles of every tick frame, each as the JSON frames' {@code [x, z, kind, flags]}. */
     final List<List<Long>> bubbles = new ArrayList<>();
+    /** The projectiles of every tick frame, each as the JSON frames' {@code [class, key, class, key, type]}. */
+    final List<List<Object>> projectiles = new ArrayList<>();
     /** The ticks timed and the memory read of every tick frame, as the JSON frames' lists, each tick whole. */
     final List<List<Long>> ticks = new ArrayList<>();
     final List<List<Long>> memory = new ArrayList<>();
@@ -149,6 +151,12 @@ final class FeedBinary {
         long n = uvarint();
         for (int k = 0; k < n; k++) {
             bubbles.add(List.of(uvarint(), uvarint(), uvarint(), uvarint(), uvarint(), uvarint()));
+        }
+        n = uvarint();
+        for (int k = 0; k < n; k++) {
+            long kinds = uvarint();
+            projectiles.add(List.of((kinds & 1) != 0 ? "npcs" : "players", uvarint(),
+                    (kinds & 2) != 0 ? "npcs" : "players", uvarint(), uvarint()));
         }
         n = uvarint();
         for (int k = 0; k < n; k++) {

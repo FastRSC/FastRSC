@@ -127,9 +127,9 @@ class WorldFeedServedTest {
                 byte[] step = frame(in);
                 m.apply(step);
                 assertEquals(121L, m.classes.get("players").get(0L).get(WorldFeed.X));
-                assertEquals(30, step.length, "a step: the length, a head of three bytes, the players' four counts with"
+                assertEquals(31, step.length, "a step: the length, a head of three bytes, the players' four counts with"
                         + " the step's rank and its direction in a byte, the NPCs' and ground's counts, no chat, no bubble, no"
-                        + " tick timed, no memory read, and the scenery's counts");
+                        + " projectile, no tick timed, no memory read, and the scenery's counts");
             }
         }
     }

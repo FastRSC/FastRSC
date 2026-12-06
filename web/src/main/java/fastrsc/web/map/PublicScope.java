@@ -13,11 +13,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * What a viewer who has not logged in is sent. Nothing whose tile is in the {@link HiddenArea}, on any floor, nor
  * anything the feed flags as in the wilderness; no player who opted out and no invisible staff. Of a player its
- * position, floor, facing, look, worn items, whether it is fighting, its hit splats, its hits only as the bar over its
- * head shows them ({@link #barStep}) and only while the game's client draws that bar ({@link ScopedPool}), and its
- * action bubble (the item shown over its head as it mines, fishes and so on, which every player near it sees), under an
- * id of the public map's own ({@link PublicIds}), never its name, combat level, hits or max hits; of an NPC its id, name,
- * place, facing, hits and combat level;
+ * position, floor, facing, look, worn items, whether it is fighting, its skull, its hit splats, its hits only as the
+ * bar over its head shows them ({@link #barStep}) and only while the game's client draws that bar ({@link ScopedPool}),
+ * and its action bubble (the item shown over its head as it mines, fishes and so on, which every player near it sees),
+ * under an id of the public map's own ({@link PublicIds}), never its name, combat level, hits or max hits; of an NPC its
+ * id, name, place, facing, hits and combat level;
  * of a ground item its id, place, amount and whether it is noted, and only of one every player sees
  * ({@link FeedWorld#PUBLIC_ITEM}): never a drop still its owner's alone, nor one the game never shows to others, and from
  * a feed that marks no item, none; of a live scenery or boundary ({@code objects}, {@code walls}: a fire, a stump, a
@@ -77,6 +77,7 @@ final class PublicScope implements ViewScope {
                             "inCombat",
                             "hp",
                             "appearance",
+                            "skulled",
                             "dmg",
                             "dmgTick",
                             "msg",

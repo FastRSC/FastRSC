@@ -4,8 +4,8 @@ import {decodeRow, type PoolKey, type WorldPoolMaps} from "./worldPools.ts";
  * The world's binary frames (live-map's `WorldWire`), of one format, {@link FORMAT}: a tick's changes to the players,
  * NPCs and ground items, a step in a bit of a bitmap and three of direction. A frame's head is its kind ({@link TICK}),
  * its flags (1 full) and its tick; then a section per class of {@link CLASSES}: the rows gone, the full records (rows new
- * or replacing another's), the steps and the patch records; then the chat lines, the teleport bubbles, the live ticks
- * timed and the memory read; then the sections of the scenery and boundaries that differ from the map's
+ * or replacing another's), the steps and the patch records; then the chat lines, the teleport bubbles, the projectiles,
+ * the live ticks timed and the memory read; then the sections of the scenery and boundaries that differ from the map's
  * ({@link SCENERY}), their ids nullable numbers. A row the page holds is named by its rank among the keys of its class it
  * held before the frame, ascending; a full record's row by its key. A chat line's head marks a line that reaches none
  * of the viewer's own characters, and one the players it was sent to follow. Rows are kept in the columns of live-map's
@@ -16,7 +16,7 @@ import {decodeRow, type PoolKey, type WorldPoolMaps} from "./worldPools.ts";
  * The format this page reads. A socket's first binary frame is a hello, its kind and then its format as a varint; it is
  * never deflated. A hello of any other format is refused.
  */
-export const FORMAT = 8;
+export const FORMAT = 9;
 
 export const HELLO = 1;
 export const TICK = 2;
@@ -92,6 +92,18 @@ export interface WireBubble {
 }
 
 /**
+ * A projectile a player or NPC launched at another on the frame's tick: the caster's pool and key, the victim's, and
+ * its `type`, the client's projectile sprite (1 magic, 2 ranged).
+ */
+export interface WireProjectile {
+    fromPool: "players" | "npcs";
+    from: number;
+    toPool: "players" | "npcs";
+    to: number;
+    type: number;
+}
+
+/**
  * A live tick timed on the world's game thread: its time there and how late it started against its schedule, in µs;
  * the KiB the game thread allocated in it and the players online after it, null when not sent.
  */
@@ -123,6 +135,7 @@ export interface WireTick {
     changed: PoolKey[];
     chat: WireChat[];
     bubbles: WireBubble[];
+    projectiles: WireProjectile[];
     /** A seed's hold the last minute or so. */
     ticks: WireTickTime[];
     memory: WireMemory[];
@@ -592,6 +605,19 @@ export function applyWorldFrame(maps: WorldPoolMaps, frame: ArrayBuffer | Uint8A
             aboutZ: inp.uvarint(),
         });
     }
+    const projectiles: WireProjectile[] = [];
+    const np = inp.uvarint();
+    if (np > inp.b.length - inp.at) throw new Error(`${np} projectiles in ${inp.b.length - inp.at} bytes`);
+    for (let i = 0; i < np; i++) {
+        const kinds = inp.uvarint();
+        projectiles.push({
+            fromPool: kinds & 1 ? "npcs" : "players",
+            from: inp.uvarint(),
+            toPool: kinds & 2 ? "npcs" : "players",
+            to: inp.uvarint(),
+            type: inp.uvarint(),
+        });
+    }
     const ticks: WireTickTime[] = [];
     const nt = inp.uvarint();
     if (nt > inp.b.length - inp.at) throw new Error(`${nt} ticks in ${inp.b.length - inp.at} bytes`);
@@ -638,5 +664,5 @@ export function applyWorldFrame(maps: WorldPoolMaps, frame: ArrayBuffer | Uint8A
         maps[SCENERY[i]].keys = sec.after();
         if (sec.touched && !full) changed.push(SCENERY[i]);
     });
-    return {tick, full, changed, chat, bubbles, ticks, memory};
+    return {tick, full, changed, chat, bubbles, projectiles, ticks, memory};
 }

@@ -131,6 +131,7 @@ final class FeedJson {
         final Map<String, Map<Long, List<Object>>> classes = new LinkedHashMap<>();
         final List<Map<String, Object>> chat = new ArrayList<>();
         final List<List<Long>> bubbles = new ArrayList<>();
+        final List<List<Object>> projectiles = new ArrayList<>();
         final List<List<Long>> ticks = new ArrayList<>();
         final List<List<Long>> memory = new ArrayList<>();
         long tick = -1;
@@ -198,6 +199,9 @@ final class FeedJson {
             }
             for (Object b : (List<Object>) d.getOrDefault("bubbles", List.of())) {
                 bubbles.add(((List<Object>) b).stream().map(v -> (Long) v).toList());
+            }
+            for (Object p : (List<Object>) d.getOrDefault("projectiles", List.of())) {
+                projectiles.add(List.copyOf((List<Object>) p));
             }
             for (Object r : (List<Object>) d.getOrDefault("ticks", List.of())) {
                 ticks.add(new ArrayList<>(((List<Object>) r).stream().map(v -> (Long) v).toList()));

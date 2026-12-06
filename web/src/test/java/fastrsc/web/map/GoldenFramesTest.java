@@ -162,6 +162,9 @@ class GoldenFramesTest {
                 if (!t.bubbles().isEmpty()) {
                     entry.put("bubbles", t.bubbles());
                 }
+                if (!t.projectiles().isEmpty()) {
+                    entry.put("projectiles", t.projectiles());
+                }
                 if (!t.ticks().isEmpty()) {
                     entry.put("ticks", t.ticks());
                 }

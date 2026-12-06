@@ -14,13 +14,15 @@ import org.jspecify.annotations.Nullable;
 /**
  * The world's binary frames, of one format, {@link #FORMAT}: a world's players, NPCs and ground items, and the scenery
  * that differs from the map, as rows of {@link #COLUMNS}, a tick's changes to them in a few bits each (a step is three
- * bits and a bit of a bitmap), and a world feed's hello, chat, teleport bubbles, ticks timed and memory read. One frame
+ * bits and a bit of a bitmap), and a world feed's hello, chat, teleport bubbles, projectiles, ticks timed and memory
+ * read. One frame
  * is one WebSocket binary message; on a feed's byte stream each is preceded by its length as a varint.
  *
  * <p>A frame starts with its kind, {@link #HELLO}, {@link #TICK}, {@link #DETAILS} (a world feed's, to a reader that
  * asks), or {@link #DEFLATED} and another frame raw-deflated. A hello: its format, the world, its realm and name, the
  * interval and the game tick's ms. A tick: its flags ({@code 1} full), the tick, a section of each of the {@link #MOBS}
- * in that order, the chat lines, the teleport bubbles, the live ticks timed and the memory read, then a section of each
+ * in that order, the chat lines, the teleport bubbles, the projectiles, the live ticks timed and the memory read, then a
+ * section of each
  * of the {@link #SCENERY}. A section is the rows gone, the rows new or replacing another mob's at their key (full
  * records), the rows that took one step and changed nothing else their record would carry (the steps: a line over the
  * head the chat carries is not in the record), and the rows changed (patch records). A row the reader already holds is
@@ -54,6 +56,9 @@ import org.jspecify.annotations.Nullable;
  * <p>The teleport bubbles: their count, then each one's six varints ({@link Bubble}): its tile ({@code x},
  * {@code z}), kind, flags and the tile of the player it gives away.
  *
+ * <p>The projectiles ({@link Projectile}): their count, then each one's four varints: bit 0 when its caster is an NPC
+ * and bit 1 when its victim is, the caster's key, the victim's key and the projectile's type.
+ *
  * <p>The ticks timed ({@link TickTime}): their count, then each one's five varints: its tick as the frame's less it, its
  * time on the game thread and how late it started in µs, the KiB the game thread allocated in it plus one (0 unknown)
  * and the players online plus one (0 unknown). Then the memory records ({@link Memory}): their count, then each one's six
@@ -72,7 +77,7 @@ public final class WorldWire {
      * The format of the frames, which a hello names: the one this class writes and reads. A reader refuses a hello of
      * any other ({@link UnknownFormat}).
      */
-    public static final int FORMAT = 8;
+    public static final int FORMAT = 9;
 
     /** A {@link Details} record's bit: its inventory follows. */
     public static final int DETAILS_INVENTORY = 1;
@@ -308,8 +313,21 @@ public final class WorldWire {
             List<Chat> chat,
             List<Bubble> bubbles,
             List<TickTime> ticks,
-            List<Memory> memory)
+            List<Memory> memory,
+            List<Projectile> projectiles)
             implements Frame {
+
+        /** A tick frame without projectiles. */
+        public Tick(
+                long tick,
+                boolean full,
+                Map<String, ClassDelta> classes,
+                List<Chat> chat,
+                List<Bubble> bubbles,
+                List<TickTime> ticks,
+                List<Memory> memory) {
+            this(tick, full, classes, chat, bubbles, ticks, memory, List.of());
+        }
 
         /** A tick frame without teleport bubbles, ticks timed or memory read. */
         public Tick(long tick, boolean full, Map<String, ClassDelta> classes, List<Chat> chat) {
@@ -347,9 +365,21 @@ public final class WorldWire {
     public record Bubble(long x, long z, long kind, long flags, long aboutX, long aboutZ) {}
 
     /**
+     * A projectile a player or NPC launched at another on the frame's tick, as the game's client is sent it: the caster's
+     * key ({@code fromNpc} an NPC's, else a player's), the victim's ({@code toNpc} likewise) and its {@code type}, the
+     * client's sprite of it (1 magic, 2 ranged, and the custom ones past them). The client flies it from the caster to
+     * the victim over 40 of its frames.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/PacketHandler.java#L2688-L2705">PacketHandler: a player's projectile</a>
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/PacketHandler.java#L1919-L1936">PacketHandler: an NPC's projectile</a>
+     */
+    public record Projectile(boolean fromNpc, long from, boolean toNpc, long to, long type) {}
+
+    /**
      * A tick frame's classes as live-map's JSON {@code world} delta: {@code full} for a full frame, then each class
      * with its non-empty {@code u}, {@code p} and {@code r}; a full frame gives every class its {@code u}; then, when
-     * there are any, {@code bubbles}, each {@code [x, z, kind, flags, aboutX, aboutZ]}.
+     * there are any, {@code bubbles}, each {@code [x, z, kind, flags, aboutX, aboutZ]}, and {@code projectiles}, each
+     * {@code [fromClass, from, toClass, to, type]}, a class {@code "players"} or {@code "npcs"}.
      */
     public static Map<String, Object> json(Tick t) {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -378,6 +408,14 @@ public final class WorldWire {
                 bubbles.add(List.of(b.x(), b.z(), b.kind(), b.flags(), b.aboutX(), b.aboutZ()));
             }
             out.put("bubbles", bubbles);
+        }
+        if (!t.projectiles().isEmpty()) {
+            List<List<Object>> projectiles = new ArrayList<>();
+            for (Projectile p : t.projectiles()) {
+                projectiles.add(List.of(
+                        p.fromNpc() ? "npcs" : "players", p.from(), p.toNpc() ? "npcs" : "players", p.to(), p.type()));
+            }
+            out.put("projectiles", projectiles);
         }
         if (!t.ticks().isEmpty()) {
             List<List<@Nullable Long>> ticks = new ArrayList<>();
@@ -875,10 +913,23 @@ public final class WorldWire {
         return tick(tick, full, classes, chat, players, bubbles, List.of(), List.of());
     }
 
+    /** {@link #tick(long, boolean, Map, List, java.util.function.LongFunction, List, List, List, List)} without projectiles. */
+    public static byte[] tick(
+            long tick,
+            boolean full,
+            Map<String, Changes> classes,
+            @Nullable List<Chat> chat,
+            java.util.function.@Nullable LongFunction<@Nullable List<@Nullable Object>> players,
+            List<Bubble> bubbles,
+            List<TickTime> ticks,
+            List<Memory> memory) {
+        return tick(tick, full, classes, chat, players, bubbles, List.of(), ticks, memory);
+    }
+
     /**
      * A whole tick frame, as {@link #tick(long, boolean, Map, List, java.util.function.LongFunction, List)} writes it,
-     * with {@code ticks} timed and {@code memory} read, each of a tick no later than the frame's, and a section of each
-     * of the {@link #SCENERY} (a class missing from {@code classes} empty) after them.
+     * with its {@code projectiles}, {@code ticks} timed and {@code memory} read, each of a tick no later than the
+     * frame's, and a section of each of the {@link #SCENERY} (a class missing from {@code classes} empty) after them.
      */
     public static byte[] tick(
             long tick,
@@ -887,6 +938,7 @@ public final class WorldWire {
             @Nullable List<Chat> chat,
             java.util.function.@Nullable LongFunction<@Nullable List<@Nullable Object>> players,
             List<Bubble> bubbles,
+            List<Projectile> projectiles,
             List<TickTime> ticks,
             List<Memory> memory) {
         Buf out = new Buf(4096);
@@ -899,6 +951,7 @@ public final class WorldWire {
         }
         chat(out, chat, heads);
         bubbles(out, bubbles);
+        projectiles(out, projectiles);
         times(out, tick, ticks, memory);
         for (String cls : SCENERY) {
             Changes c = classes.get(cls);
@@ -942,6 +995,17 @@ public final class WorldWire {
             out.uvarint(b.flags());
             out.uvarint(b.aboutX());
             out.uvarint(b.aboutZ());
+        }
+    }
+
+    /** A frame's projectiles: their count, then each one's four varints. */
+    public static void projectiles(Buf out, List<Projectile> projectiles) {
+        out.uvarint(projectiles.size());
+        for (Projectile p : projectiles) {
+            out.uvarint((p.fromNpc() ? 1 : 0) | (p.toNpc() ? 2 : 0));
+            out.uvarint(p.from());
+            out.uvarint(p.to());
+            out.uvarint(p.type());
         }
     }
 
@@ -1585,6 +1649,7 @@ public final class WorldWire {
             List<Chat> chat = chat(in, sections[0], tick);
             sizes[MOBS.size() + 1] = in.at - at;
             List<Bubble> bubbles = bubbles(in);
+            List<Projectile> projectiles = projectiles(in);
             List<TickTime> ticks = ticks(in, tick);
             List<Memory> memory = memory(in, tick);
             for (int i = MOBS.size(); i < sections.length; i++) {
@@ -1603,7 +1668,7 @@ public final class WorldWire {
                 classes.put(cls, sec.delta(rows.get(cls)));
                 keys.put(cls, sec.held.with(sec.goneSorted(), sec.fullSorted()));
             }
-            return new Tick(tick, full, classes, chat, bubbles, ticks, memory);
+            return new Tick(tick, full, classes, chat, bubbles, ticks, memory, projectiles);
         }
 
         private static List<TickTime> ticks(In in, long frameTick) {
@@ -1642,6 +1707,16 @@ public final class WorldWire {
             List<Bubble> out = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
                 out.add(new Bubble(in.uvarint(), in.uvarint(), in.uvarint(), in.uvarint(), in.uvarint(), in.uvarint()));
+            }
+            return out;
+        }
+
+        private static List<Projectile> projectiles(In in) {
+            int n = in.count();
+            List<Projectile> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                long kinds = in.uvarint();
+                out.add(new Projectile((kinds & 1) != 0, in.uvarint(), (kinds & 2) != 0, in.uvarint(), in.uvarint()));
             }
             return out;
         }
