@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState, type MouseEvent} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {ClearableInput} from "@world3d/ui/ClearableInput";
-import type {Account} from "./api";
+import type {Me} from "./api";
+import {NewAccount} from "./Characters";
 import {
     CHARACTERS_EVERY_MS,
     CHARACTERS_FIRST,
@@ -23,30 +24,33 @@ import {rowKeys} from "./WorldPanel";
 /**
  * The browser client's character button's panel: the user's characters in the world's realm, searched by name and
  * sorted by the characters page's headings (by name to start), each row a link to `href`, a plain click picks it in
- * place; the keys are the world panel's.
+ * place; the keys are the world panel's. A new account after the rows, which is picked once made (`onMade`), or first,
+ * lit and focused while the realm has no character of the user's.
  * A character is its account's name.
  */
 export function CharacterPanel({
-    accounts,
+    me,
     realm,
     playing,
     href,
     onPick,
+    onMade,
     onClose,
     className,
 }: {
-    accounts: readonly Account[];
+    me: Me;
     realm: string;
     playing: string | null;
     href: (character: string) => string;
     onPick: (character: string) => void;
+    onMade: (account: string) => void;
     onClose: () => void;
     className?: string;
 }) {
     const now = useNow(CHARACTERS_EVERY_MS);
     const [q, setQ] = useState("");
     const [sort, setSort] = useState<Sort<CharSort>>(CHARACTERS_FIRST);
-    const here = rows(accounts).filter((c) => c.realm === realm);
+    const here = rows(me.user.accounts).filter((c) => c.realm === realm);
     const list = filterRows(here, q, false, sort);
     const on = (account: string) => playing != null && sameName(account, playing);
     const ref = useRef<HTMLDivElement>(null);
@@ -54,6 +58,7 @@ export function CharacterPanel({
         const panel = ref.current;
         (panel?.querySelector<HTMLElement>(".ch-row.on") ?? panel?.querySelector<HTMLElement>(".ch-row"))?.focus();
     }, []);
+    const newAccount = <NewAccount me={me} first={here.length === 0} onMade={onMade} />;
     const click = (name: string) => (e: MouseEvent<HTMLAnchorElement>) => {
         if (!plainClick(e)) return;
         e.preventDefault();
@@ -68,6 +73,7 @@ export function CharacterPanel({
             ref={ref}
             onKeyDown={rowKeys(".ch-row", onClose)}
         >
+            {here.length === 0 && newAccount}
             <div className="cf">
                 <label className="field cf-find">
                     <Icon name="search" />
@@ -109,6 +115,7 @@ export function CharacterPanel({
             <div className="ch-foot num">
                 {list.length} / {here.length}
             </div>
+            {here.length > 0 && newAccount}
         </div>
     );
 }

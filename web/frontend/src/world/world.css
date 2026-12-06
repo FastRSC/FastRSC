@@ -660,7 +660,17 @@ body,
     max-height: 100%;
 }
 
-/* Inside another page (embed=1): the view alone. */
-.world-app.embedded > .ov {
+/* Inside another page (embed=1): the view alone, to the frame's foot at any width, its Recenter in the corner across
+   from the page's Pop out. */
+.world-app.embedded {
+    bottom: 0;
+}
+.world-app.embedded > .ov:not(.embed-ctl) {
     display: none;
+}
+.embed-ctl {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: var(--z-chrome);
 }

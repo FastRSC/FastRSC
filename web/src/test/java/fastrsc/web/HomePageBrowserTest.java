@@ -23,7 +23,9 @@ import org.junit.jupiter.api.io.TempDir;
  * the site's top bar, its world button, and the client filling the rest, its first frames not blown up. Signed out, the
  * user's pages and Play in browser are the login page, which comes back to them; a new user signing in from Play in
  * browser makes their first character, then opens the client as it, which can ask for a new login token, and is sent
- * to the sign-in for one once signed out; with invite codes set, a new user gives one after the provider. Signed in, Play in browser scrolls to the characters. Run by {@code :web:browserTest}, which needs a Chromium ({@link Chromium}); each step's capture is in {@code
+ * to the sign-in for one once signed out; with invite codes set, a new user gives one after the provider. Play in
+ * browser's characters and the client's character panel make a new account, which plays at once; the field first, lit
+ * and focused, for a user with no character in the realm, as the first-character step's is. Signed in, Play in browser scrolls to the characters. Run by {@code :web:browserTest}, which needs a Chromium ({@link Chromium}); each step's capture is in {@code
  * web/build/browser/home/}.
  */
 @Tag("browser")
@@ -478,6 +480,8 @@ class HomePageBrowserTest {
         browser.navigate(site + back);
         browser.waitFor("location.pathname === '/welcome' && document.querySelector('.wc-card .ch-new input') != null");
         assertTrue(browser.eval("document.querySelector('.ch-table') == null").asBoolean(), "no characters page before the first");
+        browser.waitFor("document.activeElement === document.querySelector('.wc-card .ch-new input')");
+        assertTrue(browser.eval("document.querySelector('.wc-card .ch-new.first') != null").asBoolean(), "the field lit");
         browser.screenshot(SHOTS.resolve("welcome.png"));
         browser.viewport(390, 844, true);
         browser.waitFor("getComputedStyle(document.querySelector('.hm-tabs')).display === 'grid'");
@@ -503,6 +507,130 @@ class HomePageBrowserTest {
         assertTrue(browser.eval("document.querySelector('.ch-row.fresh').innerText").asString().contains("Fresh One"));
         browser.navigate(site + "/account");
         browser.waitFor("document.querySelector('.ac-row') != null");
+    }
+
+    /**
+     * Play in browser's characters and the client's character panel make a new account, each its name field after the
+     * rows: a name taken is refused there, by the live check and by the website on Create; a name made plays at once, the
+     * client's frame never logged in as another character while the user's answer is still to come. A user with no
+     * character in the realm finds the field first, lit and focused, on the page and at the front.
+     */
+    @Test
+    void playInBrowsersCharactersMakeANewAccountWhichPlaysAtOnce() throws Exception {
+        Files.createDirectories(dir.resolve("client/teavm"));
+        Files.writeString(dir.resolve("client/teavm/classes.js"), "function main() {}\n");
+        f = new WebFixture(dir, "map.play_client = client", "map.link_origin = wss://game.example.org");
+        f.start();
+        realmBooted();
+        f.linked(1, "radium", "radium-1");
+        String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+        browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+        browser.viewport(1440, 900, false);
+        f.signIn(browser, site, "Wren", "/worlds/radium");
+
+        // At the front: the field after the table, a row's the focus, not the field's.
+        browser.navigate(site + "/worlds/radium");
+        browser.waitFor("document.querySelector('a.pl-big.primary') != null && document.querySelectorAll('.ch-row').length === 1");
+        assertTrue(browser.eval("document.querySelector('.pl-new .ch-new.first') == null").asBoolean(), "the page's field unlit");
+        browser.eval("document.querySelector('a.pl-big.primary').click()");
+        browser.waitFor("document.querySelector('#characters.front') != null"
+                + " && document.getElementById('characters').getAnimations().length === 0");
+        assertTrue(browser.eval("(() => { const n = document.querySelector('#characters > .ch-new');"
+                + " return n != null && !n.classList.contains('first') && n.previousElementSibling.classList.contains('ch-split')"
+                + " && !n.contains(document.activeElement); })()").asBoolean(), "the field after the table, unlit");
+        browser.screenshot(SHOTS.resolve("front-new-account.png"));
+        // Taken, by the live check: Create stays off.
+        browser.type("#characters .ch-new input", "Kestrel");
+        browser.waitFor("document.querySelector('#characters .name-field.refused') != null");
+        assertEquals("Taken", browser.eval("document.querySelector('#characters .ch-new-why').innerText").asString());
+        assertTrue(browser.eval("document.querySelector('#characters .ch-new button[type=submit]').disabled").asBoolean());
+        browser.screenshot(SHOTS.resolve("front-refused.png"));
+        // Taken between the check and Create: the website's refusal, the same line.
+        browser.eval("document.querySelector('#characters .ch-new input').select()");
+        browser.type("#characters .ch-new input", "Fern");
+        browser.waitFor("document.querySelector('#characters .name-field.free') != null");
+        assertEquals(201, browser.eval("fetch('/api/accounts', {method: 'POST', headers: {'Content-Type': 'application/json'},"
+                + " body: JSON.stringify({name: 'Fern'})}).then(r => r.status)").asInt());
+        browser.eval("document.querySelector('#characters .ch-new button[type=submit]').click()");
+        browser.waitFor("document.querySelector('#characters .ch-new-why').innerText === 'Taken'");
+        assertEquals("/worlds/radium", browser.eval("location.pathname").asString(), "still at the front");
+        // Made: the client as it at once, no frame for another before it.
+        browser.eval("window.__frames = []; new MutationObserver(() => { const s = document.querySelector('iframe')"
+                + "?.getAttribute('src'); if (s && window.__frames.at(-1) !== s) window.__frames.push(s); })"
+                + ".observe(document.body, {subtree: true, childList: true, attributes: true})");
+        browser.eval("document.querySelector('#characters .ch-new input').select()");
+        browser.type("#characters .ch-new input", "Birch");
+        browser.waitFor("document.querySelector('#characters .name-field.free') != null");
+        browser.eval("document.querySelector('#characters .ch-new button[type=submit]').click()");
+        browser.waitFor("location.pathname === '/play/web' && location.search === '?world=1&character=Birch'"
+                + " && document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character=Birch'");
+        assertEquals("/play/web/frame?world=1&character=Birch", browser.eval("window.__frames.join(' ')").asString());
+
+        // The client's character panel: the field at its foot; made, it is played at once.
+        browser.eval("document.querySelector('[data-control=character-button]').click()");
+        browser.waitFor("document.querySelector('.cl-characters .ch-row.on') != null");
+        assertEquals("Birch|Fern|Wren", browser.eval("[...document.querySelectorAll('.cl-characters .ch-name')]"
+                + ".map(n => n.innerText).join('|')").asString());
+        assertTrue(browser.eval("(() => { const n = document.querySelector('.cl-characters > .ch-new');"
+                + " return n != null && !n.classList.contains('first') && n.previousElementSibling.classList.contains('ch-foot'); })()")
+                .asBoolean(), "the field at the panel's foot, unlit");
+        assertEquals("Birch", browser.eval("document.activeElement.querySelector('.ch-name').innerText").asString(),
+                "the one played focused");
+        browser.screenshot(SHOTS.resolve("client-panel-new-account.png"));
+        browser.type(".cl-characters .ch-new input", "Wren");
+        browser.waitFor("document.querySelector('.cl-characters .ch-new-why').innerText === 'Taken'");
+        browser.screenshot(SHOTS.resolve("client-panel-refused.png"));
+        browser.eval("document.querySelector('.cl-characters .ch-new input').select()");
+        browser.type(".cl-characters .ch-new input", "Cedar");
+        browser.waitFor("document.querySelector('.cl-characters .name-field.free') != null");
+        browser.eval("document.querySelector('.cl-characters .ch-new button[type=submit]').click()");
+        browser.waitFor("location.search === '?world=1&character=Cedar' && document.querySelector('.cl-characters') == null"
+                + " && document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character=Cedar'");
+        assertEquals("/play/web/frame?world=1&character=Birch /play/web/frame?world=1&character=Cedar",
+                browser.eval("window.__frames.join(' ')").asString(), "no frame for another character between");
+        browser.waitFor("document.querySelector('[data-control=character-button]').innerText.trim() === 'Cedar'");
+
+        // A phone: the panel on the screen, the field in it.
+        browser.viewport(390, 844, true);
+        browser.waitFor("getComputedStyle(document.querySelector('.hm-tabs')).display === 'grid'");
+        browser.eval("document.querySelector('[data-control=character-button]').click()");
+        browser.waitFor("document.querySelector('.cl-characters .ch-row.on') != null");
+        assertTrue(browser.eval("(() => { const n = document.querySelector('.cl-characters .ch-new').getBoundingClientRect();"
+                + " return n.left >= 0 && n.right <= innerWidth"
+                + " && n.bottom <= document.querySelector('.hm-tabs').getBoundingClientRect().top; })()").asBoolean(),
+                "the field on the screen, over the tab bar");
+        browser.screenshot(SHOTS.resolve("client-panel-phone.png"));
+        browser.viewport(1440, 900, false);
+
+        // A user with no character in the realm: the field first, lit and focused, on the page and at the front.
+        f.operator.accounts().create("Oak", WebFixture.PASSWORD, "0.0.0.0");
+        f.query("DELETE FROM characters WHERE account_id = (SELECT id FROM accounts WHERE username = 'Oak') RETURNING id");
+        assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
+                + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
+        f.signIn(browser, site, "Oak", "/worlds/radium");
+        browser.navigate(site + "/worlds/radium");
+        browser.waitFor("document.querySelector('a.pl-big.primary') != null && document.querySelector('.ch-empty') != null");
+        assertTrue(browser.eval("document.querySelector('.pl-new .ch-new.first') != null").asBoolean(), "the page's field lit");
+        browser.eval("document.querySelector('a.pl-big.primary').click()");
+        browser.waitFor("document.querySelector('#characters.front') != null"
+                + " && document.getElementById('characters').getAnimations().length === 0");
+        browser.waitFor("document.activeElement === document.querySelector('#characters .ch-new input')");
+        assertTrue(browser.eval("(() => { const n = document.querySelector('#characters > .ch-new');"
+                + " return n.classList.contains('first') && n.nextElementSibling.classList.contains('ch-split'); })()").asBoolean(),
+                "the field first, lit");
+        browser.screenshot(SHOTS.resolve("front-first.png"));
+        browser.viewport(390, 844, true);
+        browser.waitFor("getComputedStyle(document.querySelector('.hm-tabs')).display === 'grid'");
+        assertTrue(browser.eval("(() => { const n = document.querySelector('#characters .ch-new').getBoundingClientRect();"
+                + " return n.left >= 0 && n.right <= innerWidth && n.top >= 0 && n.bottom <= innerHeight; })()").asBoolean(),
+                "the field on the phone's screen");
+        browser.screenshot(SHOTS.resolve("front-first-phone.png"));
+        browser.viewport(1440, 900, false);
+        browser.type("#characters .ch-new input", "Oaken");
+        browser.waitFor("document.querySelector('#characters .name-field.free') != null");
+        browser.eval("document.querySelector('#characters .ch-new button[type=submit]').click()");
+        browser.waitFor("location.pathname === '/play/web' && location.search === '?world=1&character=Oaken'"
+                + " && document.querySelector('iframe')?.getAttribute('src') === '/play/web/frame?world=1&character=Oaken'");
     }
 
     /**

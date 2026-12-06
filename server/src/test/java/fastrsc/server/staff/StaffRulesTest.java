@@ -29,9 +29,9 @@ class StaffRulesTest {
     private static Set<Integer> holders(Capability c) {
         return switch (c) {
             case SEARCH, ACCOUNT, HISTORY, REPORTS, WORLDS, LOGS_CHAT, AUDIT_OWN, MUTE -> Set.of(OWNER, ADMIN, SUPER_MOD, MOD, PLAYER_MOD);
-            case CHARACTER, MANAGE_FILTER, LOGS_PLAY, SESSIONS, BAN, KICK -> Set.of(OWNER, ADMIN, SUPER_MOD, MOD);
-            case BAN_RELATED, IP_SANCTIONS -> Set.of(OWNER, ADMIN, SUPER_MOD);
-            case SEE_PRIVATE, AUDIT_ALL, USERS, MANAGE_RANKS -> Set.of(OWNER, ADMIN);
+            case CHARACTER, MANAGE_FILTER, LOGS_PLAY, SESSIONS, BAN, KICK, EDIT_LOCATION, EDIT_FATIGUE -> Set.of(OWNER, ADMIN, SUPER_MOD, MOD);
+            case BAN_RELATED, IP_SANCTIONS, EDIT_QUESTS, EDIT_CACHE -> Set.of(OWNER, ADMIN, SUPER_MOD);
+            case SEE_PRIVATE, AUDIT_ALL, USERS, MANAGE_RANKS, EDIT_ITEMS, SPAWN_ITEMS, EDIT_STATS -> Set.of(OWNER, ADMIN);
         };
     }
 

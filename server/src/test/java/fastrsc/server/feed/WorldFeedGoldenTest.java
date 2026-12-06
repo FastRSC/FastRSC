@@ -182,8 +182,9 @@ class WorldFeedGoldenTest {
      * The frames of a JSON reader and a binary one watching two players, byte for byte against {@code details-golden.ndjson}
      * and {@code details-golden.hex}, the whole stream (a frame a line, the binary ones after their length): the hello,
      * a full snapshot, the watch asked and answered at once with both players' details (one wielding, one carrying a note, a bank of
-     * two stacks), a change of amount, an unwatched player's change sending nothing, a watched player gone, another
-     * player at its index, and the watch cut to one so that the other's change sends nothing. The map service's feed
+     * two stacks) and with the next sample their skills, quests, cache and fatigue, a change of amount, an unwatched
+     * player's change sending nothing, a watched player gone, another player at its index, and the watch cut to one so
+     * that the other's change sends nothing. The map service's feed
      * client reads the same files in its own tests. A mismatch writes what the feed sent to
      * {@code build/test-results/details-golden.*} and prints it.
      */
@@ -224,7 +225,7 @@ class WorldFeedGoldenTest {
         sample(r, rb, out);
         alpha.inventory.getFirst().setAmount(31);
         sample(r, rb, out);
-        assertEquals(4, jsonDetails.size(), "both players, the amount, Bravo gone, Dora");
+        assertEquals(5, jsonDetails.size(), "both players, their other parts, the amount, Bravo gone, Dora");
 
         golden("details-golden.ndjson", out.toString());
         golden("details-golden.hex", binaryOut.toString());

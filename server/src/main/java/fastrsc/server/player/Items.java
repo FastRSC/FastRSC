@@ -19,6 +19,21 @@ import java.util.List;
  */
 public final class Items {
 
+    /** {@code ItemDefinition.isNoteable} (ItemDefinition.java:470). */
+    public static boolean noteable(ItemDef d) {
+        return !d.isStackable() && (!d.isUntradable() || d.isNoteable());
+    }
+
+    /**
+     * Whether the item {@code id}, of definition {@code d}, is one a container may be given: defined, within
+     * {@code restrictItemId} (-1 for none) and within {@code maxItemId}, the items the player's client knows
+     * ({@link fastrsc.server.protocol.ClientProfile#UNBOUNDED} for a character with no client). The staff edits' test for an
+     * item made or moved, live and stored alike.
+     */
+    public static boolean known(ItemDef d, int id, int restrictItemId, int maxItemId) {
+        return d != null && (restrictItemId < 0 || id <= restrictItemId) && id <= maxItemId;
+    }
+
     /** {@code ItemId.maxCustom}, the bank size of a members world with custom banks (ItemId.java:1661). */
     private static final int MAX_CUSTOM = 1592;
     /** {@code AppearanceId.SLOT_MORPHING_RING}. */
@@ -594,6 +609,48 @@ public final class Items {
             return true;
         }
         return false;
+    }
+
+    /**
+     * {@code amount} of the bank's slot {@code slot} taken, as {@link #bankRemove} takes it from the stack it finds: the
+     * stack lowered, or the slot emptied. A staff edit's, which names the slot (docs/staff-edits.md); upstream has none.
+     */
+    public void bankRemoveAt(Player p, int slot, int amount, boolean send) {
+        Item b = p.bank.get(slot);
+        int take = Math.min(amount, b.amount);
+        world.audit.moved(p, fastrsc.server.audit.AuditLog.BANK, b.id, false, -(long) take);
+        if (take == b.amount) {
+            p.bank.remove(slot);
+            if (send) {
+                updateBankItem(p, slot, b, 0);
+            }
+        } else {
+            b.setAmount(b.amount - take);
+            if (send) {
+                updateBankItem(p, slot, b, b.amount);
+            }
+        }
+    }
+
+    /** Whether the bank can take {@code id} as {@link #bankAdd} would: a stack of it with room, or a free slot. */
+    public boolean bankTakes(Player p, int id) {
+        for (Item b : p.bank) {
+            if (b.id == id && b.amount != Integer.MAX_VALUE) {
+                return true;
+            }
+        }
+        return p.bank.size() < maxBankSize();
+    }
+
+    /**
+     * Whether the inventory takes {@code amount} of {@code id} as {@link #inventoryAdd} would, leaving nothing on the
+     * ground and refusing nothing: a known item within {@code restrict_item_id} and the client's items, and its slots free.
+     */
+    public boolean inventoryTakes(Player p, int id, int amount, boolean noted) {
+        if (!known(def(id), id, config.game().restrictItemId(), p.profile.maxItemId())) {
+            return false;
+        }
+        return Player.INVENTORY_SIZE - p.inventory.size() >= requiredInventorySlots(p, id, amount, noted);
     }
 
     /** {@code ActionSender.updateBankItem} (ActionSender.java:1996-2011), the whole bank after it on a custom-bank world. */

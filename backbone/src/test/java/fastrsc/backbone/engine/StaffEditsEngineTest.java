@@ -1,0 +1,510 @@
+package fastrsc.backbone.engine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import fastrsc.backbone.Database;
+import fastrsc.backbone.Pg;
+import fastrsc.backbone.Worlds;
+import fastrsc.backbone.admin.Accounts;
+import fastrsc.backbone.admin.Operator;
+import fastrsc.backbone.admin.StaffActor;
+import fastrsc.backbone.admin.StaffEdits;
+import fastrsc.backbone.admin.TestActors;
+import fastrsc.backbone.bus.Message;
+import fastrsc.backbone.social.Wire;
+import fastrsc.server.GameServer;
+import fastrsc.server.GameServers;
+import fastrsc.backbone.Fixtures;
+import fastrsc.server.login.Logins;
+import fastrsc.server.login.RsaKeys;
+import fastrsc.server.model.player.Item;
+import fastrsc.server.model.player.Player;
+import fastrsc.server.social.StaffOrder;
+import fastrsc.server.staff.StaffEdit;
+import fastrsc.server.staff.StaffRules;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * Staff edits of characters from the website (docs/staff-edits.md) on a running world over real sockets and Postgres:
+ * each made once wherever the character is, an edit asked again by its id answered as before, an order the world sees
+ * twice made once, one whose epoch has ended picked again and made once, an edit racing a login made once on whichever
+ * side wins, and one whose world died before its save made once on the stored row. Each item op conserves the item's
+ * count: what it reads and leaves differ by exactly what it makes or takes. Needs {@code -Dfastrsc.dataRoot}.
+ * Website edits are a deliberate deviation (design §2, D-staff-edits).
+ */
+class StaffEditsEngineTest {
+
+    private static final int COINS = 10;
+    private static final int BRONZE_AXE = 87;
+    private static final int ADMIN = StaffRules.ADMIN;
+    private static final int MOD = StaffRules.MOD;
+    private static final Duration WAIT = Duration.ofSeconds(20);
+
+    private record Deployment(String url, Worlds worlds, Operator op, Database db, RsaKeys keys) implements AutoCloseable {
+
+        GameServer server() {
+            return worlds.worlds().getFirst().server();
+        }
+
+        StaffEdits edits() {
+            return op.staffEdits();
+        }
+
+        @Override
+        public void close() {
+            db.close();
+            op.close();
+            worlds.close();
+        }
+    }
+
+    private static Deployment boot(Path dir, String... names) throws Exception {
+        Path root = Deployed.dataRoot();
+        String url = Pg.fresh();
+        Deployed.accounts(url, root, names);
+        Path config = dir.resolve("tools.properties");
+        try (Writer w = Files.newBufferedWriter(config)) {
+            Deployed.properties(url, root, dir, 1).store(w, "the deployment");
+        }
+        Worlds worlds = Worlds.boot(Deployed.config(url, root, dir, 1));
+        return new Deployment(url, worlds, Operator.open(config, dir), Database.open(Deployed.database(url)), RsaKeys.load(root));
+    }
+
+    private static List<String> query(Database db, String sql) {
+        return db.idempotent(c -> {
+            List<String> out = new ArrayList<>();
+            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+            }
+            return out;
+        });
+    }
+
+    private static void update(Database db, String sql) {
+        db.tx(c -> {
+            try (Statement st = c.createStatement()) {
+                st.executeUpdate(sql);
+            }
+            return null;
+        });
+    }
+
+    /** The user of the account {@code name} made staff of {@code group}, as its website session names it. */
+    private static StaffActor staff(Database db, String name, int group) {
+        update(db, "UPDATE users SET rank = " + group + " WHERE id = (SELECT user_id FROM accounts WHERE username = '" + name + "')");
+        long user = Long.parseLong(query(db, "SELECT user_id FROM accounts WHERE username = '" + name + "'").getFirst());
+        return TestActors.of(user, name, group);
+    }
+
+    /** The stored count of {@code item} in the character's inventory, bank and equipment, in that order, as a login reads it. */
+    private static List<Integer> stored(Database db, String name, int item) {
+        long character = Long.parseLong(query(db, "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                + " WHERE a.username = '" + name + "'").getFirst());
+        fastrsc.backbone.store.CacheKeys keys = new fastrsc.backbone.store.CacheKeys(db);
+        fastrsc.server.persist.CharacterRow r = db.snapshot(c -> fastrsc.backbone.store.PgCharacterStore.readStored(c, character, keys)).row();
+        return List.of(slots(r.inventory(), item), slots(r.bank(), item), slots(r.equipment(), item));
+    }
+
+    private static int slots(List<fastrsc.server.persist.CharacterRow.Slot> l, int item) {
+        int n = 0;
+        for (fastrsc.server.persist.CharacterRow.Slot s : l) {
+            if (s.id() == item) {
+                n += s.amount();
+            }
+        }
+        return n;
+    }
+
+    private static <T> T of(GameServer server, String name, Function<Player, T> read) throws Exception {
+        return server.call(() -> {
+            Player p = GameServers.world(server).onlinePlayer.apply(Logins.usernameToHash(name));
+            return p == null || !p.loggedIn ? null : read.apply(p);
+        }, 10_000);
+    }
+
+    /** The player's count of {@code item} in play: inventory, bank, in that order. */
+    private static List<Integer> held(GameServer server, String name, int item) throws Exception {
+        return of(server, name, p -> List.of(count(p.inventory, item), count(p.bank, item)));
+    }
+
+    private static int count(fastrsc.server.model.player.ItemList l, int item) {
+        int n = 0;
+        for (int i = 0; i < l.size(); i++) {
+            if (l.get(i).id == item) {
+                n += l.get(i).amount;
+            }
+        }
+        return n;
+    }
+
+    private static int slotOf(GameServer server, String name, int item) throws Exception {
+        return of(server, name, p -> {
+            for (int i = 0; i < p.inventory.size(); i++) {
+                if (p.inventory.get(i).id == item) {
+                    return i;
+                }
+            }
+            return -1;
+        });
+    }
+
+    /** The edit's outcome once made or refused, the client kept alive meanwhile. */
+    private static StaffEdits.Outcome settled(Deployment d, StaffActor a, String id, Client keep) throws Exception {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (true) {
+            StaffEdits.Outcome o = d.edits().outcome(a, id);
+            if (o.done()) {
+                return o;
+            }
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("edit " + id + " still " + o.status());
+            }
+            if (keep != null) {
+                keep.heartbeat();
+            }
+            d.edits().sweep(null);
+            Thread.sleep(100);
+        }
+    }
+
+    private static Client logIn(Deployment d, String name) throws Exception {
+        Client c = Client.connect(d.server().port(), name);
+        c.sendLogin(Deployed.PASSWORD, d.keys());
+        assertEquals(0x40, c.answer() & 0x40, name + " logs in");
+        waitFor(() -> of(d.server(), name, p -> p) != null, c, name + " in the world");
+        return c;
+    }
+
+    private interface Check {
+        boolean ok() throws Exception;
+    }
+
+    private static void waitFor(Check check, Client keep, String what) throws Exception {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (!check.ok()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("never " + what);
+            }
+            if (keep != null) {
+                keep.heartbeat();
+            }
+            Thread.sleep(100);
+        }
+    }
+
+    /** The sum of an item op's counts (inventory, bank, equipment) as its outcome read them, before or after. */
+    private static long total(Object counts) {
+        long n = 0;
+        for (Object v : ((java.util.Map<?, ?>) counts).values()) {
+            n += ((Number) v).longValue();
+        }
+        return n;
+    }
+
+    private static String id() {
+        return UUID.randomUUID().toString();
+    }
+
+    /**
+     * Offline: a spawn written to the stored row at once, once, its staff row with it; asked again by its id, the same
+     * outcome and nothing more; a move from the inventory to the bank, a set amount and a remove, each conserving the count;
+     * a remove of a slot that no longer holds what the page saw refused whole. Refused below the capability, and of a
+     * staff member of the issuer's rank, but not of the issuer's own character. Then online: a spawn made by the world
+     * once, in play and in the save it rides, a repost of its order made nothing more; an order of an ended epoch missed by
+     * the world and made once at the epoch picked again; the world's own copy of the rules refusing what the database's
+     * let through; an open trade declined and an open bank closed before an item edit, each named in its line; a staked
+     * item refused during a duel's fight.
+     */
+    @Test
+    void editsAreMadeOnceWhereverTheCharacterIs(@TempDir Path dir) throws Exception {
+        try (Deployment d = boot(dir, "Heron", "Wren", "Kestrel", "Raven", "Owl")) {
+            StaffActor admin = staff(d.db(), "Heron", ADMIN);
+            StaffActor mod = staff(d.db(), "Kestrel", MOD);
+            staff(d.db(), "Raven", ADMIN);
+
+            // Offline.
+            String spawn = id();
+            StaffEdits.Outcome o = d.edits().submit(admin, spawn, "wren", "radium", new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 500));
+            assertEquals("applied", o.status(), o.line());
+            assertEquals(null, o.world(), "made on the stored row");
+            assertEquals(List.of(500, 0, 0), stored(d.db(), "Wren", COINS));
+            assertEquals(500, total(o.afterObject()) - total(o.beforeObject()), "a spawn makes its amount");
+            StaffEdits.Outcome again = d.edits().submit(admin, spawn, "wren", "radium", new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 500));
+            assertEquals(o, again, "asked again by its id, the outcome it had");
+            assertEquals(List.of(500, 0, 0), stored(d.db(), "Wren", COINS), "and nothing made twice");
+            assertEquals(List.of("1"), query(d.db(), "SELECT count(*) FROM staff_actions WHERE action = 'staff_edit' AND detail->>'request' = '" + spawn + "'"));
+
+            int slot = 0;
+            o = d.edits().submit(admin, id(), "wren", "radium", new StaffEdit.Move(StaffEdit.Box.INVENTORY, slot, COINS, false, 500, 200,
+                    StaffEdit.Box.BANK));
+            assertEquals("applied", o.status(), o.line());
+            assertEquals(0, total(o.afterObject()) - total(o.beforeObject()), "a move conserves the count");
+            assertEquals(List.of(300, 200, 0), stored(d.db(), "Wren", COINS));
+            o = d.edits().submit(admin, id(), "wren", "radium", new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 500, 1));
+            assertEquals("refused", o.status(), "the slot no longer holds what the page saw");
+            assertEquals(List.of(300, 200, 0), stored(d.db(), "Wren", COINS));
+            o = d.edits().submit(admin, id(), "wren", "radium", new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 300, 100));
+            assertEquals(-100, total(o.afterObject()) - total(o.beforeObject()), "a remove takes its amount");
+            assertEquals(List.of(200, 200, 0), stored(d.db(), "Wren", COINS));
+            o = d.edits().submit(admin, id(), "wren", "radium", new StaffEdit.Drop(slot, COINS, false, 200, 1));
+            assertEquals("refused", o.status(), "a drop is made only at an online player's feet");
+
+            Accounts.Refused below = assertThrows(Accounts.Refused.class, () -> d.edits().submit(mod, id(), "wren", "radium",
+                    new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 1)));
+            assertEquals(Accounts.Refusal.FORBIDDEN, below.kind(), "a Moderator spawns nothing");
+            Accounts.Refused rank = assertThrows(Accounts.Refused.class, () -> d.edits().submit(admin, id(), "raven", "radium",
+                    new StaffEdit.Fatigue(10)));
+            assertEquals(Accounts.Refusal.FORBIDDEN, rank.kind(), "an Admin edits no Admin");
+            assertEquals("applied", d.edits().submit(admin, id(), "heron", "radium", new StaffEdit.Fatigue(10)).status(), "but their own character");
+            assertEquals("applied", d.edits().submit(mod, id(), "wren", "radium", new StaffEdit.Fatigue(20)).status(), "a Moderator sets fatigue");
+
+            // Online.
+            try (Client wren = logIn(d, "Wren"); Client owl = logIn(d, "Owl")) {
+                GameServer w = d.server();
+                assertEquals(List.of(200, 200), held(w, "Wren", COINS), "the stored edits in play");
+                String online = id();
+                o = d.edits().submit(admin, online, "wren", "radium", new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 50));
+                o = o.done() ? o : settled(d, admin, online, wren);
+                assertEquals("applied", o.status(), o.line());
+                assertEquals(1, (int) o.world(), "made by the world holding it");
+                assertEquals(List.of(250, 200), held(w, "Wren", COINS));
+                assertEquals(List.of(250, 200, 0), stored(d.db(), "Wren", COINS), "marked made in the save that stored it");
+
+                // The same order again, as a lost post sent twice: the world made it once.
+                long epoch = Long.parseLong(query(d.db(), "SELECT s.epoch FROM game_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.username = 'Wren'").getFirst());
+                long character = Long.parseLong(query(d.db(), "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'").getFirst());
+                StaffOrder.CharacterEdit twice = new StaffOrder.CharacterEdit(online, 1, 1, epoch, character, "Wren", "Heron", ADMIN, false,
+                        new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 50));
+                d.op().deployment().bus().announce(Message.of(1, Wire.STAFF, Wire.staff(new Wire.Staff("", twice))));
+                Thread.sleep(1_500);
+                assertEquals(List.of(250, 200), held(w, "Wren", COINS), "a repeated order makes nothing");
+
+                // An order of an epoch that has ended: the world misses it, and it is made once at the epoch picked again.
+                String stale = id();
+                update(d.db(), "INSERT INTO staff_edits (request_id, character_id, account_id, issuer_user, issuer_name, issuer_group, op, status, world, epoch)"
+                        + " SELECT '" + stale + "'::uuid, " + character + ", ch.account_id, " + admin.userId() + ", 'Heron', " + ADMIN
+                        + ", '" + new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 7).json() + "'::jsonb, 'pending', 1, " + (epoch - 1)
+                        + " FROM characters ch WHERE ch.id = " + character);
+                StaffOrder.CharacterEdit old = new StaffOrder.CharacterEdit(stale, 0, 1, epoch - 1, character, "Wren", "Heron", ADMIN, false,
+                        new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 7));
+                d.op().deployment().bus().announce(Message.of(1, Wire.STAFF, Wire.staff(new Wire.Staff("", old))));
+                o = settled(d, admin, stale, wren);
+                assertEquals("applied", o.status(), o.line());
+                assertEquals(List.of(257, 200), held(w, "Wren", COINS), "made once, at the live epoch");
+                assertEquals(List.of("1"), query(d.db(), "SELECT attempt FROM staff_edits WHERE request_id = '" + stale + "'"));
+
+                // The world's rules refuse what the database's let through: it read its rules at its boot.
+                update(d.db(), "INSERT INTO staff_rules (capability, min_group) VALUES ('edit_items', " + MOD + ")"
+                        + " ON CONFLICT (capability) DO UPDATE SET min_group = excluded.min_group");
+                String rules = id();
+                slot = slotOf(w, "Wren", COINS);
+                o = d.edits().submit(mod, rules, "wren", "radium", new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 257, 1));
+                o = o.done() ? o : settled(d, mod, rules, wren);
+                assertEquals("refused", o.status(), "the world's rules: " + o.line());
+                assertTrue(o.line().contains("may not edit_items"), o.line());
+                assertEquals(List.of(257, 200), held(w, "Wren", COINS));
+                update(d.db(), "DELETE FROM staff_rules WHERE capability = 'edit_items'");
+
+                // An open trade's offer screen and an open bank closed as their own clicks close them, then the edit.
+                w.call(() -> {
+                    Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                    Player q = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl"));
+                    p.trade.recipient = q;
+                    p.trade.active = true;
+                    q.trade.recipient = p;
+                    q.trade.active = true;
+                    p.accessingBank = true;
+                    return null;
+                }, 10_000);
+                String closes = id();
+                o = d.edits().submit(admin, closes, "wren", "radium", new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 257, 7));
+                o = o.done() ? o : settled(d, admin, closes, wren);
+                assertEquals("applied", o.status(), o.line());
+                assertTrue(o.line().contains("declined the trade") && o.line().contains("closed the bank"), o.line());
+                assertEquals(List.of(false, false, false), w.call(() -> {
+                    Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                    Player q = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl"));
+                    return List.of(p.trade.active, q.trade.active, p.accessingBank);
+                }, 10_000));
+                assertEquals(List.of(250, 200), held(w, "Wren", COINS));
+
+                // A duel being fought: a staked item is not taken, another is.
+                w.call(() -> {
+                    Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                    Player q = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl"));
+                    p.duel.recipient = q;
+                    p.duel.active = true;
+                    p.duel.confirmAccepted = true;
+                    p.duel.offer.add(new Item(COINS, 100, false, false));
+                    q.duel.recipient = p;
+                    q.duel.active = true;
+                    q.duel.confirmAccepted = true;
+                    return null;
+                }, 10_000);
+                String staked = id();
+                o = d.edits().submit(admin, staked, "wren", "radium", new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 250, 1));
+                o = o.done() ? o : settled(d, admin, staked, wren);
+                assertEquals("refused", o.status(), o.line());
+                assertTrue(o.line().contains("staked"), o.line());
+                String bank = id();
+                int bankSlot = of(w, "Wren", p -> {
+                    for (int i = 0; i < p.bank.size(); i++) {
+                        if (p.bank.get(i).id == COINS) {
+                            return i;
+                        }
+                    }
+                    return -1;
+                });
+                o = d.edits().submit(admin, bank, "wren", "radium", new StaffEdit.Remove(StaffEdit.Box.BANK, bankSlot, COINS, false, 200, 1));
+                o = o.done() ? o : settled(d, admin, bank, wren);
+                assertEquals("applied", o.status(), "the bank is no stake: " + o.line());
+                assertEquals(List.of(250, 199), held(w, "Wren", COINS));
+                w.call(() -> {
+                    Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                    Player q = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl"));
+                    p.duel.resetAll();
+                    q.duel.resetAll();
+                    return null;
+                }, 10_000);
+
+                // A drop at the player's feet: out of its containers, onto the ground.
+                String drop = id();
+                o = d.edits().submit(admin, drop, "wren", "radium", new StaffEdit.Drop(slot, COINS, false, 250, 10));
+                o = o.done() ? o : settled(d, admin, drop, wren);
+                assertEquals("applied", o.status(), o.line());
+                assertEquals(0, total(o.afterObject()) - total(o.beforeObject()), "a drop conserves the count, the ground's included");
+                assertEquals(List.of(240, 199), held(w, "Wren", COINS));
+                assertTrue(w.call(() -> {
+                    Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                    return GameServers.world(w).ground.at(p.x, p.y).stream().anyMatch(g -> g.id == COINS && g.amount == 10);
+                }, 10_000), "on the ground at the player's feet");
+
+                assertTrue(wren.logOut(WAIT));
+                waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                        + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, owl, "Wren's final save");
+                assertEquals(List.of(240, 199, 0), stored(d.db(), "Wren", COINS), "every edit stored once");
+                assertEquals(List.of("0"), query(d.db(), "SELECT count(*) FROM staff_edits WHERE status IN ('pending', 'missed')"));
+            }
+        }
+    }
+
+    /**
+     * An edit racing a login: the session's lock held while the login's claim and the edit both wait on it, then let go.
+     * Whichever takes it first, the item is made once: written to the stored row the login then reads, or posted to the
+     * world that claimed it. Three rounds, the character logged out between them.
+     */
+    @Test
+    void anEditRacingALoginIsMadeOnce(@TempDir Path dir) throws Exception {
+        try (Deployment d = boot(dir, "Heron", "Wren")) {
+            StaffActor admin = staff(d.db(), "Heron", ADMIN);
+            update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+            int expected = 0;
+            for (int round = 0; round < 3; round++) {
+                Client wren;
+                CompletableFuture<StaffEdits.Outcome> edit;
+                String request = id();
+                try (Connection hold = DriverManager.getConnection(d.url(), "postgres", null)) {
+                    hold.setAutoCommit(false);
+                    try (PreparedStatement p = hold.prepareStatement("SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' FOR UPDATE")) {
+                        p.executeQuery().close();
+                    }
+                    wren = Client.connect(d.server().port(), "Wren");
+                    wren.sendLogin(Deployed.PASSWORD, d.keys());
+                    edit = CompletableFuture.supplyAsync(() -> d.edits().submit(admin, request, "wren", "radium",
+                            new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, BRONZE_AXE, false, 1)));
+                    waitFor(() -> Pg.one(d.url(), "SELECT count(*) FROM pg_locks WHERE NOT granted") >= 1, null, "a waiter on the session");
+                    Thread.sleep(100 * round);
+                    hold.commit();
+                }
+                assertEquals(0x40, wren.answer() & 0x40, "the login made");
+                expected++;
+                try (Client c = wren) {
+                    StaffEdits.Outcome o = edit.get();
+                    o = o.done() ? o : settled(d, admin, request, c);
+                    assertEquals("applied", o.status(), o.line());
+                    int want = expected;
+                    waitFor(() -> of(d.server(), "Wren", p -> p) != null, c, "Wren in the world");
+                    assertEquals(List.of(want, 0), held(d.server(), "Wren", BRONZE_AXE), "round " + round + ": made once, " + o.world());
+                    assertTrue(c.logOut(WAIT));
+                }
+                waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                        + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, null, "Wren's final save");
+                assertEquals(List.of(expected, 0, 0), stored(d.db(), "Wren", BRONZE_AXE));
+            }
+        }
+    }
+
+    /**
+     * A world that dies holding the character, an edit posted to it and unanswered: the session's epoch ends with the
+     * world's reap, and the sweep makes the edit once on the stored row, at a new attempt. The dead world's answer to the
+     * old attempt, had it come, marks nothing, and its save is refused by the row's holder; so the edit is never made twice.
+     */
+    @Test
+    void anEditWhoseWorldDiedIsMadeOnceOnTheStoredRow(@TempDir Path dir) throws Exception {
+        try (Deployment d = boot(dir, "Heron", "Wren")) {
+            StaffActor admin = staff(d.db(), "Heron", ADMIN);
+            long character = Long.parseLong(query(d.db(), "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'").getFirst());
+            // A world 7 of the realm, up, that took the session and will never answer: its heartbeat stops.
+            try (fastrsc.backbone.Deployment dead = Fixtures.pg(d.url(), "dead", fastrsc.backbone.bus.Endpoint.Mode.STEPPED);
+                    fastrsc.backbone.WorldNode node = dead.register(7, "Dead", Fixtures.RADIUM, false)) {
+                update(d.db(), "UPDATE worlds SET staff_edits = instance WHERE number = 7");
+                update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+                update(d.db(), "UPDATE game_sessions SET world = 7, instance = " + node.instance() + ", epoch = epoch + 1"
+                        + " WHERE account_id = (SELECT account_id FROM characters WHERE id = " + character + ")");
+                update(d.db(), "UPDATE characters SET holder = (SELECT epoch FROM game_sessions WHERE account_id = characters.account_id)"
+                        + " WHERE id = " + character);
+                String request = id();
+                StaffEdits.Outcome o = d.edits().submit(admin, request, "wren", "radium", new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 40));
+                assertEquals("pending", o.status());
+                assertEquals(7, (int) o.world(), "posted to the world holding it");
+                d.edits().sweep(null);
+                assertEquals("pending", d.edits().outcome(admin, request).status(), "still the live epoch's to answer");
+                assertEquals(List.of(0, 0, 0), stored(d.db(), "Wren", COINS));
+
+                assertTrue(dead.reapStale(7, node.instance()) || reaped(d.db(), node), "the dead world reaped");
+                d.edits().sweep(null);
+                o = d.edits().outcome(admin, request);
+                assertEquals("applied", o.status(), o.line());
+                assertEquals(null, o.world(), "made on the stored row");
+                assertEquals(List.of(40, 0, 0), stored(d.db(), "Wren", COINS));
+                assertEquals(List.of("2"), query(d.db(), "SELECT attempt FROM staff_edits WHERE request_id = '" + request + "'"),
+                        "a new attempt: the dead world's was the first");
+
+                // The dead world's answer to its attempt: nothing more is marked, and the sweep makes nothing more.
+                assertTrue(!d.db().tx(c -> fastrsc.backbone.store.StaffEditRows.made(c, 7, request, "{}", "{}", "late")));
+                d.edits().sweep(null);
+                assertEquals(List.of(40, 0, 0), stored(d.db(), "Wren", COINS));
+                assertEquals(List.of("1"), query(d.db(), "SELECT count(*) FROM staff_actions WHERE action = 'staff_edit' AND detail->>'request' = '" + request + "'"));
+            }
+            try (Client _ = logIn(d, "Wren")) {
+                assertEquals(List.of(40, 0), held(d.server(), "Wren", COINS), "the login reads the edit made once");
+            }
+        }
+    }
+
+    /** The world's row taken down as a reap takes it, when its heartbeat is not yet old enough for {@code reapStale}. */
+    private static boolean reaped(Database db, fastrsc.backbone.WorldNode node) {
+        update(db, "UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 7");
+        return node.deployment().reapStale(7, node.instance());
+    }
+}

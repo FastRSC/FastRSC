@@ -123,14 +123,16 @@ public final class Deployment implements AutoCloseable {
             for (long[] r : reaped) {
                 down(c, (int) r[0], r[1]);
             }
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at)"
-                    + " VALUES (?, ?, ?, ?, true, now(), now()) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name,"
+            // staff_edits names this instance: a jar that takes the website's staff edits (StaffOrder.CharacterEdit).
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at,"
+                    + " staff_edits) VALUES (?, ?, ?, ?, true, now(), now(), ?) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name,"
                     + " realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(), booted_at = now(),"
-                    + " bus_batch = 0, clan_item = 0, link = NULL")) {
+                    + " bus_batch = 0, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits")) {
                 p.setInt(1, number);
                 p.setString(2, name);
                 p.setShort(3, realmId[0]);
                 p.setLong(4, next);
+                p.setLong(5, next);
                 p.executeUpdate();
             }
             return next;

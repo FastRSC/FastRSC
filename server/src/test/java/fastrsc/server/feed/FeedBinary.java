@@ -408,7 +408,53 @@ final class FeedBinary {
                     }
                     p.put(part, items);
                 }
-                if (lists == FeedWire.DETAIL_BOTH) {
+                if ((lists & FeedWire.DETAIL_SKILLS) != 0) {
+                    List<Object> skills = new ArrayList<>();
+                    for (long k = uvarint(); k > 0; k--) {
+                        skills.add(List.of(uvarint(), uvarint(), uvarint()));
+                    }
+                    p.put("skills", skills);
+                }
+                if ((lists & FeedWire.DETAIL_QUESTS) != 0) {
+                    List<Object> quests = new ArrayList<>();
+                    for (long k = uvarint(); k > 0; k--) {
+                        quests.add(List.of(uvarint(), nint()));
+                    }
+                    p.put("quests", quests);
+                }
+                if ((lists & FeedWire.DETAIL_CACHE) != 0) {
+                    List<Object> cache = new ArrayList<>();
+                    for (long k = uvarint(); k > 0; k--) {
+                        String key = plain();
+                        long kind = uvarint();
+                        Object value = switch ((int) kind) {
+                            case 0 -> nint();
+                            case 1 -> plain();
+                            case 2 -> uvarint() == 1;
+                            case 3 -> {
+                                long v = 0;
+                                for (int i = 0; i < 8; i++) {
+                                    v = v << 8 | u8();
+                                }
+                                yield v;
+                            }
+                            default -> throw new AssertionError("a cache value of kind " + kind);
+                        };
+                        cache.add(List.of(key, kind, value));
+                    }
+                    p.put("cache", cache);
+                }
+                if ((lists & FeedWire.DETAIL_FATIGUE) != 0) {
+                    p.put("fatigue", uvarint());
+                }
+                if ((lists & FeedWire.DETAIL_EQUIPMENT) != 0) {
+                    List<Object> worn = new ArrayList<>();
+                    for (long k = uvarint(); k > 0; k--) {
+                        worn.add(List.of(uvarint(), uvarint(), uvarint(), uvarint()));
+                    }
+                    p.put("equipment", worn);
+                }
+                if ((lists & FeedWire.DETAIL_BOTH) == FeedWire.DETAIL_BOTH) {
                     whole.add((Long) p.get("key"));
                 }
             }
@@ -416,6 +462,18 @@ final class FeedBinary {
         }
         d.put("players", players);
         return d;
+    }
+
+    /** A string written without back references. */
+    private String plain() {
+        long len = uvarint();
+        if (len == 0 || len % 2 != 0) {
+            throw new AssertionError("a details string of " + len);
+        }
+        int bytes = (int) (len / 2 - 1);
+        String out = new String(b, at, bytes, StandardCharsets.UTF_8);
+        at += bytes;
+        return out;
     }
 
     private static List<Object> cut(Object[] row) {

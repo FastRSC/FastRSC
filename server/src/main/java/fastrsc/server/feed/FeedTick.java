@@ -199,6 +199,8 @@ final class FeedTick {
     int details;
     int[] detailAt = new int[4];
     String[] detailName = new String[4];
+    /** Each record's parts past the inventory and bank, for a probed player; null where none changed. */
+    More[] detailMore = new More[4];
     int[] detail = new int[256];
     int detailEnd;
 
@@ -223,19 +225,33 @@ final class FeedTick {
         timed = 0;
         memories = 0;
         Arrays.fill(detailName, 0, details, null);
+        Arrays.fill(detailMore, 0, details, null);
         details = 0;
         detailEnd = 0;
     }
 
     /**
-     * A watched player's details: {@code invN} items of three ints in {@code inv}, {@code bankN} in {@code bank}, as
-     * {@link #D_INV} lays them out; a count of {@link #UNCHANGED} for a list left as it was.
+     * A probed player's details past its inventory and bank, copied under the probe's generation {@code gen}: those of
+     * {@code parts} ({@link FeedWire#DETAIL_SKILLS} to {@link FeedWire#DETAIL_EQUIPMENT}) its sample changed, the others
+     * null. The skills by skill: {@code level}, {@code max} and {@code xp} as the world holds them; the quests' ids and
+     * stages in pairs, ascending by id; the cache's keys and values in pairs, ascending by key, as a save writes them;
+     * the equipment's slot, id, amount and {@link #DETAIL_NOTED} bit, four ints a worn item. The arrays are never
+     * written after.
      */
-    void detail(int index, int gen, String name, int[] inv, int invN, int[] bank, int bankN) {
+    record More(int gen, int parts, int[] level, int[] max, long[] xp, int[] quests, Object[] cache, int fatigue, int[] equipment) {}
+
+    /**
+     * A watched player's details: {@code invN} items of three ints in {@code inv}, {@code bankN} in {@code bank}, as
+     * {@link #D_INV} lays them out; a count of {@link #UNCHANGED} for a list left as it was; {@code more} its other parts
+     * changed, null for none.
+     */
+    void detail(int index, int gen, String name, int[] inv, int invN, int[] bank, int bankN, More more) {
         if (details == detailAt.length) {
             detailAt = Arrays.copyOf(detailAt, details * 2);
             detailName = Arrays.copyOf(detailName, details * 2);
+            detailMore = Arrays.copyOf(detailMore, details * 2);
         }
+        detailMore[details] = more;
         int need = detailEnd + 4 + 3 * (Math.max(0, invN) + Math.max(0, bankN));
         if (need > detail.length) {
             detail = Arrays.copyOf(detail, Math.max(detail.length * 2, need));

@@ -101,6 +101,37 @@ public final class Operator implements AutoCloseable {
         return accounts;
     }
 
+    private StaffEdits staffEdits;
+    private final Map<String, fastrsc.server.staff.StoredEdits> storedEdits = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The website's staff edits of characters (docs/staff-edits.md), each realm's stored rows edited by its first world's rules. */
+    public synchronized StaffEdits staffEdits() {
+        if (staffEdits == null) {
+            staffEdits = new StaffEdits(accounts, realm -> storedEdits.computeIfAbsent(realm, this::storedEdits));
+        }
+        return staffEdits;
+    }
+
+    /** The rules a stored character of {@code realm} is edited by: the first world of it in the config, as it boots. */
+    private fastrsc.server.staff.StoredEdits storedEdits(String realm) {
+        for (DeploymentConfig.World w : config.worlds()) {
+            if (w.realm().equals(realm)) {
+                try {
+                    fastrsc.world.config.ConfSettings raw = ImportCli.raw(w);
+                    ServerConfig sc = ImportCli.conf(w);
+                    fastrsc.world.defs.Definitions defs = fastrsc.world.defs.DefinitionLoader.load(w.dataRoot().resolve("conf/server"), sc)
+                            .definitions();
+                    return new fastrsc.server.staff.StoredEdits(defs, ImportCli.maxBankSize(sc), sc.game().restrictItemId(),
+                            sc.game().playerLevelLimit(), fastrsc.server.Settings.uncappedExperience(raw), sc.game().wantFatigue(),
+                            !sc.custom().wantOpenpkPoints(), SkillTable.of(sc).names());
+                } catch (Exception e) {
+                    throw new IllegalStateException("world " + w.number() + "'s conf could not be read: " + e.getMessage(), e);
+                }
+            }
+        }
+        throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "realm " + realm + " has no world in this deployment's config");
+    }
+
     public Deployment deployment() {
         return deployment;
     }

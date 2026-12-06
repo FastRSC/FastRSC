@@ -899,6 +899,20 @@ body {
     color: var(--ov-text-3);
     transform: rotate(-90deg);
 }
+/* A new account first, over the search, or at the foot under the count. */
+.char-panel .ch-new {
+    flex: none;
+    padding: 12px 12px 0;
+}
+.char-panel .ch-foot + .ch-new {
+    padding-bottom: 8px;
+    border-top: 1px solid var(--ov-line);
+}
+.char-panel .ch-new .field {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
 @media (max-width: 1099px) {
     .ov .cl-top .brand {
         display: none;
@@ -1198,6 +1212,11 @@ body {
 .ch-new .field {
     width: 240px;
     background: var(--ov-raised);
+}
+/* The user's next step: the field lit as a focused code box is. */
+.ch-new.first .field:not(.refused) {
+    border-color: var(--ov-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ov-accent) 35%, transparent);
 }
 .ch-new .field input {
     flex: 1;

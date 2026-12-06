@@ -105,6 +105,21 @@ public sealed interface StaffOrder {
      */
     record Told(String username, java.util.List<String> lines) implements StaffOrder {}
 
+    /**
+     * A staff member's edit of a character from the website (docs/staff-edits.md §4), for world {@code world} alone: while
+     * its player of the character holds the session at {@code epoch}, the world makes {@code edit} at its next tick
+     * boundary, unless the issuer's group no longer holds the edit's capability under this world's rules or the player
+     * is of a staff group at or above it; the edit is made once whatever the deliveries, and marked made in the save that
+     * stores it.
+     *
+     * @param requestId the edit's id, the page's
+     * @param attempt the post's number, which the world's answer names
+     * @param issuerGroup the issuer's group as the website read it with the edit
+     * @param own whether the character is of the issuer's own user, whose rank never protects it from the issuer
+     */
+    record CharacterEdit(String requestId, int attempt, int world, long epoch, long characterId, String username, String issuerName,
+            int issuerGroup, boolean own, fastrsc.server.staff.StaffEdit edit) implements StaffOrder {}
+
     /** A world's side: what applies an order to its own players and staff index. */
     interface Receiver {
         /** Applies {@code o}; nothing when the player or character it names is not this world's. */

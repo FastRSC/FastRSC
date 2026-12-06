@@ -2,12 +2,13 @@
 {"e":"tick","d":{"tick":100,"full":true,"players":{"u":[[0,0,120,648,"Alpha",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10,null,"3:1:1"],[1,0,125,650,"Bravo",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10],[2,0,127,650,"Carol",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10]]},"npcs":{"u":[]},"ground":{"u":[]},"objects":{"u":[]},"walls":{"u":[]}}}
 {"e":"details","d":{"tick":100,"players":[{"key":0,"name":"Alpha","inv":[[10,25,0],[1,1,2]],"bank":[[11,300,0],[10,1000000,0]]},{"key":1,"name":"Bravo","inv":[[10,3,1]],"bank":[]}]}}
 {"e":"tick","d":{"tick":101}}
+{"e":"details","d":{"tick":101,"players":[{"key":0,"name":"Alpha","skills":[[1,1,0],[1,1,0],[1,1,0],[10,10,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0]],"quests":[],"cache":[["last_spell_cast",3,0]],"fatigue":0},{"key":1,"name":"Bravo","skills":[[1,1,0],[1,1,0],[1,1,0],[10,10,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0]],"quests":[],"cache":[["last_spell_cast",3,0]],"fatigue":0}]}}
 {"e":"tick","d":{"tick":102}}
 {"e":"details","d":{"tick":102,"players":[{"key":0,"name":"Alpha","inv":[[10,30,0],[1,1,2]]}]}}
 {"e":"tick","d":{"tick":103}}
 {"e":"tick","d":{"tick":104,"players":{"r":[1]}}}
 {"e":"details","d":{"tick":104,"players":[{"key":1,"name":null}]}}
 {"e":"tick","d":{"tick":105,"players":{"u":[[1,0,126,650,"Dora",0,null,10,10,3,"1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0",null,null,null,null,null,null,null,null,10]]}}}
-{"e":"details","d":{"tick":105,"players":[{"key":1,"name":"Dora","inv":[],"bank":[[20,4,0]]}]}}
+{"e":"details","d":{"tick":105,"players":[{"key":1,"name":"Dora","inv":[],"bank":[[20,4,0]],"skills":[[1,1,0],[1,1,0],[1,1,0],[10,10,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0],[1,1,0]],"quests":[],"cache":[["last_spell_cast",3,0]],"fatigue":0}]}}
 {"e":"tick","d":{"tick":106}}
 {"e":"tick","d":{"tick":107}}

@@ -91,6 +91,14 @@ final class WebFixture implements AutoCloseable {
     }
 
     /**
+     * One realm whose world reads the game's data ({@code -Dfastrsc.dataRoot}, Uranium's conf): its definitions and rules,
+     * which an edit of a stored character is made by.
+     */
+    static WebFixture gameData(Path dir, String... extraSettings) throws Exception {
+        return new WebFixture(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), null, extraSettings);
+    }
+
+    /**
      * As above, over {@code realms} instead: each realm key's stand-in bake and worlds (none of them up), in the
      * order given; one realm of world 1 alone is the fixture above.
      */
@@ -98,7 +106,7 @@ final class WebFixture implements AutoCloseable {
         this(dir, realms, "", extraSettings);
     }
 
-    private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, String conf, String... extraSettings)
+    private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, String... extraSettings)
             throws Exception {
         this.dir = dir;
         provider = new FakeProvider();
@@ -109,7 +117,7 @@ final class WebFixture implements AutoCloseable {
         link = new Link(port);
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("connections.conf"), "");
-        Files.writeString(root.resolve("empty.conf"), conf);
+        Files.writeString(root.resolve("empty.conf"), conf == null ? "" : conf);
         Files.writeString(dir.resolve("feed-token"), "t".repeat(40) + "\n");
         boolean one = realms.size() == 1;
         List<String> deployment = new ArrayList<>(List.of(
@@ -127,7 +135,8 @@ final class WebFixture implements AutoCloseable {
             bake(bake, key);
             for (int w : r.getValue()) {
                 deployment.addAll(List.of("world." + w + ".name = " + label + " " + w, "world." + w + ".realm = " + key,
-                        "world." + w + ".data_root = root", "world." + w + ".conf = empty.conf"));
+                        "world." + w + ".data_root = " + (conf == null ? fastrsc.testing.TestInputs.dataRoot() : "root"),
+                        "world." + w + ".conf = " + (conf == null ? "uranium.conf" : "empty.conf")));
             }
             String feeds = String.join(", ", r.getValue().stream().map(w -> w + "=127.0.0.1:9").toList());
             String prefix = one ? "map." : "map.realm." + key + ".";

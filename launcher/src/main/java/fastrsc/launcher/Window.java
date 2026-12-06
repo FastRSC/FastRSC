@@ -72,7 +72,8 @@ import javax.swing.table.TableCellRenderer;
  * The launcher's window (docs/launcher-tunnel.md §3.1, its layout the user's): a tab a realm and a search by name, the
  * characters under it, each with its world for that realm (its file's line, written at once when chosen) and where it is
  * online, a world set for all of them shown or the selected ones at once, the client, its Folder and Play; the account
- * menu with the settings (the machine token, each realm's port). Every call to the website and every install runs on one
+ * menu with the settings (the machine token, each realm's port). Signed out, the sign-in screen alone ({@link
+ * SignInScreen}) above the status line. Every call to the website and every install runs on one
  * worker thread; the window is changed on Swing's.
  */
 final class Window {
@@ -116,10 +117,12 @@ final class Window {
     private final Map<String, String> customFull = new java.util.concurrent.ConcurrentHashMap<>();
     /** An install's bar, at the status line's right; hidden, it keeps its room. */
     private final Bar bar = new Bar(BarMotion.hidden(System.currentTimeMillis()));
-    /** The characters, or, while a sign-in waits, the code to type and where. */
+    /** The characters signed in; signed out, the sign-in screen. */
     private final JPanel center = new JPanel(new CardLayout());
-    private final JLabel codeWhere = new JLabel(" ", javax.swing.SwingConstants.CENTER);
-    private final JLabel code = new JLabel(" ", javax.swing.SwingConstants.CENTER);
+    private final SignInScreen signInScreen = new SignInScreen(this::signIn, this::openLinkPage,
+            Toolkit.getDefaultToolkit()::getSystemClipboard);
+    /** The Client row, its Folder and Play: signed in only. */
+    private final JPanel actions = Theme.clear(new JPanel(new BorderLayout()));
 
     private volatile MachineStore.Machine machine;
     /** The timer's poll is queued or running: it adds none while one rides out a restart of the website. */
@@ -205,6 +208,8 @@ final class Window {
         accountRow.add(update, gap);
         accountRow.add(account);
         top.add(accountRow, BorderLayout.EAST);
+        // The bar's height whether the account's button shows or not.
+        top.add(javax.swing.Box.createVerticalStrut(account.getPreferredSize().height), BorderLayout.CENTER);
 
         table.setRowHeight(36);
         table.setShowGrid(false);
@@ -236,15 +241,6 @@ final class Window {
         clientBox.setRenderer(text(c -> c == null ? "" : c.name()));
         Theme.primary(play);
 
-        code.setFont(Theme.mono(44f));
-        code.setForeground(Theme.TEXT);
-        codeWhere.setFont(codeWhere.getFont().deriveFont(15f));
-        codeWhere.setForeground(Theme.TEXT_2);
-        JPanel codeBox = Theme.clear(new JPanel(new GridLayout(2, 1, 0, 16)));
-        codeBox.add(codeWhere);
-        codeBox.add(code);
-        JPanel codeCard = Theme.clear(new JPanel(new GridBagLayout()));
-        codeCard.add(codeBox);
         JPanel list = Theme.clear(new JPanel(new BorderLayout(0, 12)));
         JPanel tabRow = Theme.clear(new JPanel(new BorderLayout(12, 0)));
         JPanel tabHolder = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
@@ -270,10 +266,9 @@ final class Window {
         under.add(custom, BorderLayout.CENTER);
         list.add(under, BorderLayout.SOUTH);
         center.setOpaque(false);
-        center.add(list, "list");
-        center.add(codeCard, "code");
+        center.add(list, LIST);
+        center.add(signInScreen.panel, SIGN_IN);
 
-        JPanel actions = Theme.clear(new JPanel(new BorderLayout()));
         JPanel left = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)));
         JLabel clientLabel = new JLabel("Client");
         clientLabel.setForeground(Theme.TEXT_2);
@@ -316,9 +311,7 @@ final class Window {
         frame.setLocationRelativeTo(null);
 
         account.addActionListener(e -> {
-            if (machine == null) {
-                signIn();
-            } else {
+            if (machine != null) {
                 accountMenu();
             }
         });
@@ -629,12 +622,12 @@ final class Window {
     }
 
     /**
-     * A sign-in: the code the website gave shown large, with the one line that says where to type it, until it is
-     * approved, lapses or fails; the browser opened at that page, which the code is never part of.
+     * A sign-in: the code the website gave shown large in Sign in's place, with the one line that says where to type it,
+     * until it is approved, lapses or fails; the browser opened at that page, which the code is never part of. Approved,
+     * the window; else Sign in again, with what went wrong on the status line.
      */
     private void signIn() {
         frame.getRootPane().requestFocusInWindow();
-        account.setEnabled(false);
         say(" ");
         work.submit(() -> {
             try {
@@ -649,8 +642,7 @@ final class Window {
                 fail("Not signed in: " + e.getMessage());
             } finally {
                 SwingUtilities.invokeLater(() -> {
-                    ((CardLayout) center.getLayout()).show(center, "list");
-                    account.setEnabled(true);
+                    signInScreen.showButton();
                     showSignedIn();
                 });
             }
@@ -660,11 +652,13 @@ final class Window {
     private void showCode(String userCode) {
         URI link = api.at("/link");
         String where = link.getHost() + (link.getPort() == -1 ? "" : ":" + link.getPort()) + link.getPath();
-        SwingUtilities.invokeLater(() -> {
-            codeWhere.setText("Enter this code at " + where);
-            code.setText(userCode);
-            ((CardLayout) center.getLayout()).show(center, "code");
-        });
+        SwingUtilities.invokeLater(() -> signInScreen.showCode(where, userCode));
+    }
+
+    /** {@link SignIn}'s page, off Swing's thread, which an opener may hold up. */
+    private void openLinkPage() {
+        URI link = api.at("/link");
+        Thread.ofPlatform().daemon().name("launcher-browse").start(() -> browse(link));
     }
 
     private void signOut() {
@@ -853,11 +847,25 @@ final class Window {
     // ---- on Swing's thread ----
 
     private void showSignedIn() {
-        if (machine == null) {
-            account.setText("Sign in");
-        } else {
+        boolean in = machine != null;
+        if (in) {
             SiteApi.Me me = tunnel.directory().me();
             account.setText((me == null ? "Signed in" : me.user()) + " ▾");
+        }
+        showScreen(in, center, account, actions);
+    }
+
+    static final String LIST = "list";
+    static final String SIGN_IN = "signin";
+
+    /**
+     * {@code center}'s characters signed in, with {@code signedInOnly} (the account's button, the Client row and Play);
+     * signed out, its sign-in screen alone, the status line under it kept for what went wrong.
+     */
+    static void showScreen(boolean signedIn, JPanel center, JComponent... signedInOnly) {
+        ((CardLayout) center.getLayout()).show(center, signedIn ? LIST : SIGN_IN);
+        for (JComponent c : signedInOnly) {
+            c.setVisible(signedIn);
         }
     }
 
@@ -1065,6 +1073,18 @@ final class Window {
     }
 
     /**
+     * {@code b} as {@link Theme#link} that {@code open} follows on a click, or on Enter or Space once the keyboard has
+     * focused it.
+     */
+    static JButton link(JButton b, float size, Runnable open) {
+        Theme.link(clickOnly(b), size);
+        b.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "pressed");
+        b.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0, true), "released");
+        b.addActionListener(e -> open.run());
+        return b;
+    }
+
+    /**
      * {@code button} enabled while {@code table} has a row selected, left as it is while the rows are being put back
      * ({@code restoring}), whose end sets it: a refresh never disables it for a moment.
      */
@@ -1211,7 +1231,7 @@ final class Window {
 
     /** A borderless Copy: {@code text} put on the clipboard, then Copied said for a moment, the button's width kept. */
     static JButton copyButton(Supplier<String> text, Supplier<Clipboard> clipboard) {
-        JButton b = new JButton("Copied");
+        JButton b = clickOnly(new JButton("Copied"));
         b.putClientProperty("JButton.buttonType", "borderless");
         int wide = b.getPreferredSize().width;
         b.setText("Copy");

@@ -37,7 +37,9 @@ import java.util.function.Consumer;
  * What a player wears is read each sample and compared, a slot at a time, with what was last copied, since an arrow
  * spent changes no appearance; it is copied only when it differs. A player the readers watch ({@link Handoff#watched})
  * has its inventory and bank read and compared, an item at a time, with what was last copied of them, and copied only
- * when they differ; a player not watched has neither read, and with no watch the check is one array read a player.
+ * when they differ; a player not watched has neither read, and with no watch the check is one array read a player. A
+ * player a reader asks about ({@link Handoff#probed}) has its skills, fatigue and equipment compared too, and its quests
+ * and cache read again only when they took a write; a player not probed has none of them read.
  *
  * <p>Scenery costs the game thread nothing until an object is registered or unregistered ({@code SceneryChanges}): each
  * appends the object to the journal, one list add. A sample sorts the journal's places, and for each place reads the
@@ -68,6 +70,14 @@ public final class FeedRecorder {
          * watch under, ascending by index; the same array until the watch changes. Never waits.
          */
         default int[] watched() {
+            return NO_WATCH;
+        }
+
+        /**
+         * The players whose skills, quests, cache, fatigue and equipment the readers watch: pairs of an index and the
+         * generation it was last added under, ascending by index; the same array until it changes. Never waits.
+         */
+        default int[] probed() {
             return NO_WATCH;
         }
     }
@@ -143,6 +153,36 @@ public final class FeedRecorder {
     private long[] dBankWrites = new long[2048];
     private int[] inv = new int[3 * 32];
     private int[] bank = new int[3 * 256];
+    /** The probe read at the last sampled tick's begin, the very array the handoff gave. */
+    private int[] probe = NO_WATCH;
+    /** Per index, the generation it is probed under; 0 for an index not probed. */
+    private int[] probeGen = new int[2048];
+    /** Per probed index, what was last copied of it; null for nothing yet. */
+    private Probed[] probed = new Probed[2048];
+    /** Whether a save writes the player's open PK points into its cache ({@code want_openpk_points}). */
+    private final boolean openPkPoints;
+
+    /** What was last copied of a probed player's parts past its inventory and bank, the arrays as handed over. */
+    private static final class Probed {
+        final Player who;
+        final int gen;
+        int[] level;
+        int[] max;
+        long[] xp;
+        long questWrites = -1;
+        int[] quests;
+        long cacheWrites = -1;
+        long lastSpellCast;
+        long openPkPoints;
+        Object[] cache;
+        int fatigue;
+        int[] equipment;
+
+        Probed(Player who, int gen) {
+            this.who = who;
+            this.gen = gen;
+        }
+    }
 
     // ---- by NPC index ----
     private final Npc[] nWho = new Npc[GameWorld.NPC_CAPACITY];
@@ -207,6 +247,7 @@ public final class FeedRecorder {
         this.jvm = JvmMemory.acquire();
         this.memorySource = jvm;
         this.equipmentTab = world.config.custom().wantEquipmentTab();
+        this.openPkPoints = world.config.custom().wantOpenpkPoints();
         this.handoff = handoff;
         this.interval = interval;
         this.log = log;
@@ -343,6 +384,10 @@ public final class FeedRecorder {
         if (w != watch) {
             watching(w);
         }
+        int[] pr = handoff.probed();
+        if (pr != probe) {
+            probing(pr);
+        }
         return true;
     }
 
@@ -368,6 +413,28 @@ public final class FeedRecorder {
         }
         watchGen = gen;
         watch = w;
+    }
+
+    /** Takes the readers' new probe: an index no longer in it, or back under a new generation, forgets its copies. */
+    private void probing(int[] pr) {
+        int top = probeGen.length;
+        for (int k = 0; k < pr.length; k += 2) {
+            top = Math.max(top, pr[k] + 1);
+        }
+        int[] gen = new int[top];
+        for (int k = 0; k < pr.length; k += 2) {
+            gen[pr[k]] = pr[k + 1];
+        }
+        if (top > probed.length) {
+            probed = Arrays.copyOf(probed, top);
+        }
+        for (int i = 0; i < top; i++) {
+            if (probed[i] != null && probed[i].gen != gen[i]) {
+                probed[i] = null;
+            }
+        }
+        probeGen = gen;
+        probe = pr;
     }
 
     private void growDetails(int n) {
@@ -480,21 +547,16 @@ public final class FeedRecorder {
     /**
      * The details of {@code p}, watched at index {@code i}, into the sample: in a full sample, for a player new at the
      * index or newly watched, both lists; else each list whose writes moved since its last copy and that differs from it,
-     * an item at a time, the other {@link FeedTick#UNCHANGED}. A list whose writes have not moved is not read.
+     * an item at a time, the other {@link FeedTick#UNCHANGED}. A list whose writes have not moved is not read. A probed
+     * player's other parts come too, as {@link #more} finds them.
      */
     private void details(Player p, int i) {
         long invWrites = p.inventory.writes();
         long bankWrites = p.bank.writes();
         boolean fresh = full || dWho[i] != p || dGen[i] != watchGen[i] || dInv[i] == null;
-        boolean invRead = fresh || invWrites != dInvWrites[i];
-        boolean bankRead = fresh || bankWrites != dBankWrites[i];
-        if (!invRead && !bankRead) {
-            return;
-        }
-        dInvWrites[i] = invWrites;
-        dBankWrites[i] = bankWrites;
         int invN = FeedTick.UNCHANGED;
-        if (invRead) {
+        if (fresh || invWrites != dInvWrites[i]) {
+            dInvWrites[i] = invWrites;
             int n = items(p.inventory, true);
             if (fresh || !Arrays.equals(inv, 0, 3 * n, dInv[i], 0, dInv[i].length)) {
                 dInv[i] = Arrays.copyOf(inv, 3 * n);
@@ -502,19 +564,146 @@ public final class FeedRecorder {
             }
         }
         int bankN = FeedTick.UNCHANGED;
-        if (bankRead) {
+        if (fresh || bankWrites != dBankWrites[i]) {
+            dBankWrites[i] = bankWrites;
             int n = items(p.bank, false);
             if (fresh || !Arrays.equals(bank, 0, 3 * n, dBank[i], 0, dBank[i].length)) {
                 dBank[i] = Arrays.copyOf(bank, 3 * n);
                 bankN = n;
             }
         }
-        if (invN == FeedTick.UNCHANGED && bankN == FeedTick.UNCHANGED) {
+        FeedTick.More more = i < probeGen.length && probeGen[i] != 0 ? more(p, i, fresh) : null;
+        if (invN == FeedTick.UNCHANGED && bankN == FeedTick.UNCHANGED && more == null) {
             return;
         }
         dWho[i] = p;
         dGen[i] = watchGen[i];
-        t.detail(i, watchGen[i], p.username, inv, invN, bank, bankN);
+        t.detail(i, watchGen[i], p.username, inv, invN, bank, bankN, more);
+    }
+
+    /**
+     * The parts of {@code p}, probed at index {@code i}, past its inventory and bank that differ from their last copy, or
+     * every one when {@code fresh} or not yet copied under the probe's generation; null for none. The skills, fatigue
+     * and equipment are compared each sample; the quests and cache are read only when they took a write.
+     */
+    private FeedTick.More more(Player p, int i, boolean fresh) {
+        Probed c = probed[i];
+        if (fresh || c == null || c.who != p) {
+            c = probed[i] = new Probed(p, probeGen[i]);
+            fresh = true;
+        }
+        int parts = 0;
+        if (fresh || !Arrays.equals(p.level, c.level) || !Arrays.equals(p.maxLevel, c.max) || !Arrays.equals(p.xp, c.xp)) {
+            c.level = p.level.clone();
+            c.max = p.maxLevel.clone();
+            c.xp = p.xp.clone();
+            parts |= FeedWire.DETAIL_SKILLS;
+        }
+        long questWrites = p.questWrites();
+        if (questWrites != c.questWrites) {
+            c.questWrites = questWrites;
+            int[] quests = quests(p);
+            if (fresh || !Arrays.equals(quests, c.quests)) {
+                c.quests = quests;
+                parts |= FeedWire.DETAIL_QUESTS;
+            }
+        }
+        long cacheWrites = p.cache.writes();
+        if (cacheWrites != c.cacheWrites || p.lastSpellCast != c.lastSpellCast || p.openPkPoints != c.openPkPoints) {
+            c.cacheWrites = cacheWrites;
+            c.lastSpellCast = p.lastSpellCast;
+            c.openPkPoints = p.openPkPoints;
+            Object[] cache = cache(p);
+            if (fresh || !Arrays.equals(cache, c.cache)) {
+                c.cache = cache;
+                parts |= FeedWire.DETAIL_CACHE;
+            }
+        }
+        if (fresh || p.fatigue != c.fatigue) {
+            c.fatigue = p.fatigue;
+            parts |= FeedWire.DETAIL_FATIGUE;
+        }
+        if (equipmentTab && (fresh || !wears(p.equipment, c.equipment))) {
+            c.equipment = equipment(p.equipment);
+            parts |= FeedWire.DETAIL_EQUIPMENT;
+        }
+        if (parts == 0) {
+            return null;
+        }
+        boolean skills = (parts & FeedWire.DETAIL_SKILLS) != 0;
+        return new FeedTick.More(c.gen, parts, skills ? c.level : null, skills ? c.max : null, skills ? c.xp : null,
+                (parts & FeedWire.DETAIL_QUESTS) != 0 ? c.quests : null, (parts & FeedWire.DETAIL_CACHE) != 0 ? c.cache : null,
+                c.fatigue, (parts & FeedWire.DETAIL_EQUIPMENT) != 0 ? c.equipment : null);
+    }
+
+    /** {@code p}'s quests' ids and stages in pairs, ascending by id. */
+    private static int[] quests(Player p) {
+        int[] out = new int[2 * p.quests.size()];
+        int k = 0;
+        for (Map.Entry<Integer, Integer> q : p.quests.entrySet()) {
+            out[k++] = q.getKey();
+            out[k++] = q.getValue();
+        }
+        return out;
+    }
+
+    /**
+     * {@code p}'s cache as a save writes it ({@code Logins.rowOf}): without the user's flags, with its open PK points where
+     * the world keeps them and its last spell's time; keys and values in pairs, ascending by key, a value of a type no
+     * save keeps as its string as the store writes it.
+     */
+    private Object[] cache(Player p) {
+        java.util.TreeMap<String, Object> m = new java.util.TreeMap<>(p.cache);
+        m.keySet().removeAll(fastrsc.server.persist.CharacterStore.Flag.NAMES);
+        if (openPkPoints) {
+            m.put("openpk_points", p.openPkPoints);
+        }
+        m.put("last_spell_cast", p.lastSpellCast);
+        Object[] out = new Object[2 * m.size()];
+        int k = 0;
+        for (Map.Entry<String, Object> e : m.entrySet()) {
+            out[k++] = e.getKey();
+            Object v = e.getValue();
+            out[k++] = v instanceof Integer || v instanceof Long || v instanceof Boolean || v instanceof String ? v : String.valueOf(v);
+        }
+        return out;
+    }
+
+    /** Whether {@code worn}'s items are those of {@code copy}, as {@link #equipment} lays them out. */
+    private static boolean wears(Item[] worn, int[] copy) {
+        int k = 0;
+        for (int s = 0; s < worn.length; s++) {
+            Item it = worn[s];
+            if (it == null) {
+                continue;
+            }
+            if (k + 4 > copy.length || copy[k] != s || copy[k + 1] != it.id || copy[k + 2] != Math.max(0, it.amount)
+                    || copy[k + 3] != (it.noted ? FeedTick.DETAIL_NOTED : 0)) {
+                return false;
+            }
+            k += 4;
+        }
+        return k == copy.length;
+    }
+
+    /** The items of {@code worn}, by slot: its slot, id, amount and {@link FeedTick#DETAIL_NOTED} bit, four ints each. */
+    private static int[] equipment(Item[] worn) {
+        int n = 0;
+        for (Item it : worn) {
+            n += it != null ? 1 : 0;
+        }
+        int[] out = new int[4 * n];
+        int k = 0;
+        for (int s = 0; s < worn.length; s++) {
+            Item it = worn[s];
+            if (it != null) {
+                out[k++] = s;
+                out[k++] = it.id;
+                out[k++] = Math.max(0, it.amount);
+                out[k++] = it.noted ? FeedTick.DETAIL_NOTED : 0;
+            }
+        }
+        return out;
     }
 
     /** {@code items} into {@link #inv} (the inventory's, {@code carried}) or {@link #bank}, three ints each; their count. */

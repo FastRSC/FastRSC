@@ -33,17 +33,22 @@ import java.util.Objects;
  *
  * <p>{@link #DETAILS}, sent only to a reader that watches players ({@code PUT /v1/feed/watch}), so a reader that never
  * asks never meets one: the tick, the count of records, then each: the player's key, its name (0 for none: the player
- * gone from the world; else {@code 2(n + 1)} and {@code n} bytes of UTF-8), and with a name the bits of the lists that
- * follow ({@link #DETAIL_INV}, {@link #DETAIL_BANK}), then the inventory's count and each item's id, amount and bits (1
- * a bank note, 2 wielded), then the bank's the same. A list left out is as the reader's last record of the player left
- * it. A reader is sent both of a player it has just begun to watch, and after a full snapshot.
+ * gone from the world; else {@code 2(n + 1)} and {@code n} bytes of UTF-8), and with a name the bits of the parts that
+ * follow ({@link #DETAIL_INV} to {@link #DETAIL_EQUIPMENT}), in the bits' order: the inventory's count and each item's
+ * id, amount and bits (1 a bank note, 2 wielded); the bank's the same; the skills' count and each one's current
+ * level, max level and experience in quarter points; the quests' count and each one's id and stage as a
+ * {@link Buf#nint}; the cache's count and each entry's key as a name is written, its kind (0 int, 1 string, 2 boolean,
+ * 3 long) and its value: an int's a {@link Buf#nint}, a string's as a name is written, a boolean's 0 or 1, a long's
+ * eight bytes from the highest; the fatigue; the equipment's count and each item's slot, id, amount and bits. A part
+ * left out is as the reader's last record of the player left it. A reader is sent the inventory and bank of a player
+ * it has just begun to watch, and after a full snapshot, with every other part the feed has of it.
  */
 final class FeedWire {
 
     private FeedWire() {}
 
     /** The format the hello names: {@code WorldWire.FORMAT}, which a reader of any other refuses. */
-    static final int FORMAT = 9;
+    static final int FORMAT = 10;
     static final int HELLO = 1;
     static final int TICK = 2;
     /** A frame of watched players' inventories and banks; 3 is the browser's deflated frame, which a feed never sends. */
@@ -52,6 +57,13 @@ final class FeedWire {
     static final int DETAIL_INV = 1;
     static final int DETAIL_BANK = 2;
     static final int DETAIL_BOTH = DETAIL_INV | DETAIL_BANK;
+    /** A details record's bits for the parts a probed player's alone carry ({@link FeedTick.More}). */
+    static final int DETAIL_SKILLS = 4;
+    static final int DETAIL_QUESTS = 8;
+    static final int DETAIL_CACHE = 16;
+    static final int DETAIL_FATIGUE = 32;
+    static final int DETAIL_EQUIPMENT = 64;
+    static final int DETAIL_MORE = DETAIL_SKILLS | DETAIL_QUESTS | DETAIL_CACHE | DETAIL_FATIGUE | DETAIL_EQUIPMENT;
 
     /** A step's tile offsets by direction, {@code Mob.direction}'s 0 to 7 (Formulae.java:134-164). */
     static final int[] DX = {0, 1, 1, 1, 0, -1, -1, -1};
@@ -136,6 +148,15 @@ final class FeedWire {
             System.arraycopy(utf8, 0, b, n, utf8.length);
             n += utf8.length;
             table.put(s, strings++);
+        }
+
+        /** {@code s} as {@code 2(n + 1)} and its {@code n} bytes of UTF-8, never a back reference. */
+        void plain(String s) {
+            byte[] utf8 = s.getBytes(StandardCharsets.UTF_8);
+            uvarint(2L * (utf8.length + 1));
+            room(utf8.length);
+            System.arraycopy(utf8, 0, b, n, utf8.length);
+            n += utf8.length;
         }
 
         void newSection() {
@@ -277,11 +298,7 @@ final class FeedWire {
                 out.uvarint(0);
                 continue;
             }
-            byte[] utf8 = d.name().getBytes(StandardCharsets.UTF_8);
-            out.uvarint(2L * (utf8.length + 1));
-            for (byte c : utf8) {
-                out.u8(c);
-            }
+            out.plain(d.name());
             int lists = d.lists();
             out.uvarint(lists);
             for (int list = DETAIL_INV; list <= DETAIL_BANK; list <<= 1) {
@@ -291,6 +308,58 @@ final class FeedWire {
                 int[] items = list == DETAIL_INV ? d.inv() : d.bank();
                 out.uvarint(items.length / 3);
                 for (int v : items) {
+                    out.uvarint(Math.max(0, v));
+                }
+            }
+            if ((lists & DETAIL_SKILLS) != 0) {
+                long[] k = d.skills();
+                out.uvarint(k.length / 3);
+                for (long v : k) {
+                    out.uvarint(Math.max(0, v));
+                }
+            }
+            if ((lists & DETAIL_QUESTS) != 0) {
+                int[] q = d.quests();
+                out.uvarint(q.length / 2);
+                for (int i = 0; i < q.length; i += 2) {
+                    out.uvarint(Math.max(0, q[i]));
+                    out.nint((long) q[i + 1]);
+                }
+            }
+            if ((lists & DETAIL_CACHE) != 0) {
+                Object[] c = d.cache();
+                out.uvarint(c.length / 2);
+                for (int i = 0; i < c.length; i += 2) {
+                    out.plain((String) c[i]);
+                    switch (c[i + 1]) {
+                        case Integer v -> {
+                            out.uvarint(0);
+                            out.nint((long) v);
+                        }
+                        case Boolean v -> {
+                            out.uvarint(2);
+                            out.uvarint(v ? 1 : 0);
+                        }
+                        case Long v -> {
+                            out.uvarint(3);
+                            for (int shift = 56; shift >= 0; shift -= 8) {
+                                out.u8((int) (v >>> shift));
+                            }
+                        }
+                        default -> {
+                            out.uvarint(1);
+                            out.plain((String) c[i + 1]);
+                        }
+                    }
+                }
+            }
+            if ((lists & DETAIL_FATIGUE) != 0) {
+                out.uvarint(Math.max(0, d.fatigue()));
+            }
+            if ((lists & DETAIL_EQUIPMENT) != 0) {
+                int[] e = d.equipment();
+                out.uvarint(e.length / 4);
+                for (int v : e) {
                     out.uvarint(Math.max(0, v));
                 }
             }

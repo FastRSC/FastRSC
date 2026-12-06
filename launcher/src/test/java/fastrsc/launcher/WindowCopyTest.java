@@ -1,8 +1,10 @@
 package fastrsc.launcher;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.datatransfer.Clipboard;
@@ -65,6 +67,8 @@ class WindowCopyTest {
             int at = List.of(parts).indexOf(labelled(parts, name));
             JButton copy = assertInstanceOf(JButton.class, parts[at + 2], name + "'s Copy beside its value");
             assertEquals("Copy", copy.getText());
+            assertFalse(copy.isRequestFocusEnabled(), name + "'s Copy takes no focus from a click");
+            assertTrue(copy.isFocusable(), name + "'s Copy reached by Tab");
             int width = copy.getPreferredSize().width;
             copy.doClick(0);
             assertEquals(full.get(name), text(), name);

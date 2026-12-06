@@ -328,7 +328,7 @@ public final class Market {
                 all.addAll(e.own);
             }
             // One joint: the players an operation writes are written afterwards only together, should it meet an outage.
-            saves.add(new CharacterStore.ToSave(t.row(), t.release(), t.periodic(), t.group(), all, 1));
+            saves.add(new CharacterStore.ToSave(t.row(), t.release(), t.periodic(), t.group(), all, 1, t.staffEdits()));
             world.audit.text('T', world.savePass, m.databaseId + "\t" + m.username + "\tauction\t" + e.cluster + "\t" + members + "\t");
         }
         world.audit.flush();

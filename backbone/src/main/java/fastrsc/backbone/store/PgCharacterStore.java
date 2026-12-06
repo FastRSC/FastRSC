@@ -385,6 +385,8 @@ public final class PgCharacterStore implements WorldStore {
         List<fastrsc.server.persist.Handover> handovers = List.of();
         /** The cluster of linked characters it is written with, within its group; 0 for none ({@code ToSave.joint}). */
         long joint;
+        /** The staff edits made to the character not yet known stored, marked made in the transaction that writes it. */
+        List<fastrsc.server.persist.StaffEditDone> staffEdits = List.of();
         /** The audit log's flush when it was asked for, which its commit waits for; 0 for none. */
         long auditFlush;
         /**
@@ -1357,6 +1359,48 @@ public final class PgCharacterStore implements WorldStore {
             }
             return null;
         }));
+    }
+
+    /** A stored character as one read under its row's lock sees it, with the save sequence it was read at. */
+    public record StoredRow(CharacterRow row, long seq) {}
+
+    /**
+     * The character {@code characterId} as a login reads it, with its save sequence: for a write of a character no world
+     * holds, made by the caller under its session's and its row's locks (docs/staff-edits.md §3); null without it.
+     */
+    public static StoredRow readStored(Connection c, long characterId, CacheKeys keys) throws SQLException {
+        short realm;
+        try (PreparedStatement p = c.prepareStatement("SELECT realm FROM characters WHERE id = ?")) {
+            p.setLong(1, characterId);
+            try (ResultSet rs = p.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                realm = rs.getShort(1);
+            }
+        }
+        try (PreparedStatement p = c.prepareStatement(READ_BY_ID)) {
+            p.setBytes(1, null);
+            p.setShort(2, realm);
+            p.setLong(3, characterId);
+            Read r = readAccount(c, p, keys);
+            return r == null || r.stored() == null ? null : new StoredRow(r.stored().row(), r.stored().seq());
+        }
+    }
+
+    /**
+     * {@code next} written over {@code stored}, read by {@link #readStored} under the locks the caller still holds, of a
+     * character no session holds (its holder 0); its save sequence moved on, so a login that read it before reads it again
+     * at its claim. Thrown when the row moved since the read or is held, which the caller's locks and test rule out.
+     */
+    public static void writeStored(Connection c, CacheKeys keys, StoredRow stored, CharacterRow next) throws SQLException {
+        keys.add(CharacterRows.Batch.keysOf(next));
+        CharacterRows.Batch b = new CharacterRows.Batch(keys);
+        b.add(0, 0, stored.seq(), false, stored.row(), next);
+        if (!b.flushCharacters(c).isEmpty()) {
+            throw new IllegalStateException("character " + next.id() + " moved while its session and row were locked");
+        }
+        b.flushDependents(c, Set.of());
     }
 
     /** {@code r} with one container's slots changed by {@code change}, each other slot at its number ({@link CharacterRows#EMPTY}). */
@@ -2444,12 +2488,14 @@ public final class PgCharacterStore implements WorldStore {
             // A group's saves wait for the log's flush whatever asked for them: a lazy commit a crash of the database
             // lost would leave its members to be written again one at a time, each from its own image, so an item passed
             // between them could be held by both or neither (docs/item-integrity.md §3).
-            w.periodic = s.periodic() && !s.release() && s.group() == 0;
+            // A save carrying staff edits waits for the log too: the edits and their marks are durable once it is answered.
+            w.periodic = s.periodic() && !s.release() && s.group() == 0 && s.staffEdits().isEmpty();
             Held queuedBehind = held.get(row.id());
             w.after = queuedBehind == null ? null : queuedBehind.pending;
             w.hash = hash(row.username());
             w.handovers = s.handovers();
             w.joint = s.joint();
+            w.staffEdits = s.staffEdits();
             if (s.group() == 0) {
                 byLane.computeIfAbsent(lane(w.hash), k -> new ArrayList<>()).add(w);
             } else {
@@ -2545,6 +2591,32 @@ public final class PgCharacterStore implements WorldStore {
                 p.close();
             }
         }
+    }
+
+    /**
+     * The staff edits the written characters' saves carry, each marked made with its staff row while it is still pending at
+     * the attempt this world was posted, in the transaction that writes the character as the edit left it; a character
+     * whose session was lost writes none (docs/staff-edits.md §4).
+     */
+    private void writeStaffEdits(Connection c, List<Change> changes, Outcome o) throws SQLException {
+        for (Change ch : changes) {
+            if (o.lost.contains(ch.held.image.id())) {
+                continue;
+            }
+            Set<String> seen = new HashSet<>();
+            for (Write w : ch.writes) {
+                for (fastrsc.server.persist.StaffEditDone d : w.staffEdits) {
+                    if (seen.add(d.requestId())) {
+                        var _ = StaffEditRows.made(c, node.number(), d.requestId(), d.before(), d.after(), d.line());
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public CompletableFuture<Void> staffEditNotMade(String requestId, int attempt, String line) {
+        return on("staff edit", requestId.hashCode(), () -> db.tx(c -> StaffEditRows.notMade(c, requestId, attempt, line))).thenApply(x -> null);
     }
 
     /** One of a held character's writes alone, on its lane; refused at once when this world holds no session for it. */
@@ -2795,6 +2867,7 @@ public final class PgCharacterStore implements WorldStore {
                 skip.addAll(missed);
                 rows.flushDependents(c, skip);
                 writeHandovers(c, changes, o);
+                writeStaffEdits(c, changes, o);
                 if (op != null) {
                     // The operation's player's session lost: nothing of the group is written, so its answer, the loss,
                     // is that of a transaction that wrote nothing.
@@ -3281,6 +3354,7 @@ public final class PgCharacterStore implements WorldStore {
             w.hash = hash(row.username());
             w.handovers = t.handovers();
             w.joint = t.joint();
+            w.staffEdits = t.staffEdits();
             writes.add(w);
             on.add((int) Math.floorMod(w.hash, (long) lanes.length));
         }

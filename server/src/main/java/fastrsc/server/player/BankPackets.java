@@ -140,10 +140,6 @@ final class BankPackets {
         return true;
     }
 
-    /** {@code ItemDefinition.isNoteable} (ItemDefinition.java:470). */
-    private static boolean noteable(ItemDef d) {
-        return !d.isStackable() && (!d.isUntradable() || d.isNoteable());
-    }
 
     /**
      * {@code Bank.withdrawItemToInventory} (Bank.java:452-529): from the last stack of the id, as much as fits; for a
@@ -169,7 +165,7 @@ final class BankPackets {
         if (def == null) {
             return;
         }
-        boolean withdrawNoted = wantsNotes && noteable(def);
+        boolean withdrawNoted = wantsNotes && Items.noteable(def);
         int required = items.requiredInventorySlots(p, bankItem.id, amountToWithdraw, withdrawNoted);
         int free = Player.INVENTORY_SIZE - p.inventory.size();
         boolean limitedSlots = false;

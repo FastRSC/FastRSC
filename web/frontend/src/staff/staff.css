@@ -51,7 +51,7 @@
     gap: 10px;
     padding: 10px 12px;
 }
-.st-find {
+.st-spawn-find {
     flex: 1;
     max-width: 420px;
     background: var(--ov-surface-solid);
@@ -499,4 +499,115 @@
     .st-hand > :nth-child(n + 6) {
         display: none;
     }
+}
+
+/* Edits: the staged edit's bar, the rows picked to edit, and the fields under them. */
+.ov .st-editbar {
+    display: flex;
+    flex-direction: row;
+    overflow: visible;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    position: sticky;
+    top: 8px;
+    z-index: 5;
+}
+.st-edit-what {
+    font-weight: 600;
+}
+.st-editbar .spacer {
+    flex: 1;
+}
+.st-item {
+    grid-template-columns: 44px minmax(0, 1fr) 110px;
+}
+.st-stat {
+    grid-template-columns: minmax(0, 1fr) 64px 64px;
+}
+.st-stat > :first-child {
+    text-transform: capitalize;
+}
+.st-item > *,
+.st-stat > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ov .st-pick {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--ov-line);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.ov .st-pick.on {
+    background: var(--ov-hover);
+}
+.st-edit-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.st-edit-inline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+.ov .st-num-field {
+    height: 28px;
+    background: var(--ov-surface-solid);
+}
+.st-num-field input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+.st-spawn-find {
+    position: relative;
+    flex: 0 1 260px;
+    min-width: 140px;
+}
+.st-spawn-find .st-reason {
+    width: 100%;
+}
+.st-matches {
+    position: absolute;
+    top: 30px;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ov-line);
+    border-radius: 6px;
+    background: var(--ov-surface-solid);
+}
+.ov .st-match {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.ov .st-match:hover {
+    background: var(--ov-hover);
 }

@@ -217,7 +217,7 @@ public final class FeedWorld {
     private final Map<Long, WorldWire.PlayerDetails> details = new HashMap<>();
     /**
      * Every record the feed sent of a player whose row is there, watched or not, with what the ones after it left out
-     * filled in: what a record that leaves a list out stands on. The feed sends a
+     * filled in: what a record that leaves a part out stands on. The feed sends a
      * player's records in order from the one with both lists it sends when its watch of the player begins, and a record
      * whose list is not held here is one sent before that, passed over.
      */
@@ -475,8 +475,13 @@ public final class FeedWorld {
                     } else if (!name.isString()) {
                         throw new BadFrame("details whose name is not a string: " + p);
                     } else {
-                        players.add(new WorldWire.PlayerDetails(
-                                key, name.asString(), held(p.path("inv")), held(p.path("bank"))));
+                        JsonNode fatigue = p.path("fatigue");
+                        if (!fatigue.isMissingNode() && !(fatigue.isIntegralNumber() && fatigue.asLong() >= 0)) {
+                            throw new BadFrame("details whose fatigue is not a count: " + p);
+                        }
+                        players.add(new WorldWire.PlayerDetails(key, name.asString(), held(p.path("inv")), held(p.path("bank")),
+                                skills(p.path("skills")), quests(p.path("quests")), cache(p.path("cache")),
+                                fatigue.isMissingNode() ? null : fatigue.asLong(), worn(p.path("equipment"))));
                     }
                 }
                 yield new WorldWire.Details(d.path("tick").asLong(), List.copyOf(players));
@@ -504,9 +509,87 @@ public final class FeedWorld {
         return List.copyOf(out);
     }
 
+    /** A JSON details record's skills, each {@code [current, max, xp]}; null for none sent. */
+    private static @Nullable List<WorldWire.Skill> skills(JsonNode skills) {
+        if (skills.isMissingNode()) {
+            return null;
+        }
+        List<WorldWire.Skill> out = new ArrayList<>();
+        for (JsonNode k : list(skills, "skills")) {
+            long[] v = numbers(k, 3, 3, "a skill ");
+            out.add(new WorldWire.Skill(v[0], v[1], v[2]));
+        }
+        return List.copyOf(out);
+    }
+
+    /** A JSON details record's quests, each {@code [id, stage]}, the stage -1 for complete; null for none sent. */
+    private static @Nullable List<WorldWire.QuestStage> quests(JsonNode quests) {
+        if (quests.isMissingNode()) {
+            return null;
+        }
+        List<WorldWire.QuestStage> out = new ArrayList<>();
+        for (JsonNode q : list(quests, "quests")) {
+            if (!q.isArray() || q.size() != 2 || !q.get(0).isIntegralNumber() || q.get(0).asLong() < 0
+                    || !q.get(1).isIntegralNumber()) {
+                throw new BadFrame("a quest " + q);
+            }
+            out.add(new WorldWire.QuestStage(q.get(0).asLong(), q.get(1).asLong()));
+        }
+        return List.copyOf(out);
+    }
+
+    /** A JSON details record's cache, each {@code [key, kind, value]} ({@link WorldWire#CACHE_KINDS}); null for none sent. */
+    private static @Nullable Map<String, Object> cache(JsonNode cache) {
+        if (cache.isMissingNode()) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (JsonNode e : list(cache, "cache entries")) {
+            if (!e.isArray() || e.size() != 3 || !e.get(0).isString() || !e.get(1).isIntegralNumber()) {
+                throw new BadFrame("a cache entry " + e);
+            }
+            JsonNode v = e.get(2);
+            Object value = switch (Math.clamp(e.get(1).asLong(), -1, 4)) {
+                case 0 -> v.isInt() ? (Object) v.asInt() : null;
+                case 1 -> v.isString() ? v.asString() : null;
+                case 2 -> v.isBoolean() ? v.asBoolean() : null;
+                case 3 -> v.isInt() || v.isLong() ? v.asLong() : null;
+                default -> null;
+            };
+            if (value == null || out.put(e.get(0).asString(), value) != null) {
+                throw new BadFrame("a cache entry " + e);
+            }
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** A JSON details record's equipment, each {@code [slot, id, amount, bits]}; null for none sent. */
+    private static @Nullable List<WorldWire.Worn> worn(JsonNode worn) {
+        if (worn.isMissingNode()) {
+            return null;
+        }
+        List<WorldWire.Worn> out = new ArrayList<>();
+        for (JsonNode w : list(worn, "items worn")) {
+            long[] v = numbers(w, 4, 4, "an item worn ");
+            out.add(new WorldWire.Worn(v[0], v[1], v[2], v[3]));
+        }
+        return List.copyOf(out);
+    }
+
+    private static JsonNode list(JsonNode n, String what) {
+        if (!n.isArray()) {
+            throw new BadFrame(what + " " + n);
+        }
+        if (n.size() > WorldWire.MAX_HELD) {
+            throw new BadFrame(n.size() + " " + what);
+        }
+        return n;
+    }
+
     /**
      * A details frame: each record kept for its key while its player's row is there, and a gone one dropping it and
-     * passed on; a record of a key with no player row, which the frame's tick frame took out, is passed over.
+     * passed on; a record of a key with no player row, which the frame's tick frame took out, is passed over. A record
+     * passed on holds the lists the key's records left, or neither where this one carries neither.
      */
     private Change details(WorldWire.Details d) {
         if (!live) {
@@ -520,19 +603,23 @@ public final class FeedWorld {
                 held.remove(p.key());
                 kept.add(p);
             } else if (rows.get("players").containsKey(p.key())) {
-                if (p.inventory() == null || p.bank() == null) {
-                    WorldWire.PlayerDetails was = held.get(p.key());
-                    if (was == null) {
-                        continue;
-                    }
+                WorldWire.PlayerDetails was = held.get(p.key());
+                if (was == null && (p.inventory() == null || p.bank() == null)) {
+                    continue;
+                }
+                if (was != null && p.parts() != WorldWire.DETAILS_ALL) {
                     p = new WorldWire.PlayerDetails(p.key(), p.name(), p.inventory() != null ? p.inventory() : was.inventory(),
-                            p.bank() != null ? p.bank() : was.bank());
+                            p.bank() != null ? p.bank() : was.bank(), p.skills() != null ? p.skills() : was.skills(),
+                            p.quests() != null ? p.quests() : was.quests(), p.cache() != null ? p.cache() : was.cache(),
+                            p.fatigue() != null ? p.fatigue() : was.fatigue(), p.equipment() != null ? p.equipment() : was.equipment());
                 }
                 held.put(p.key(), p);
                 if (watched.contains(p.key())) {
                     details.put(p.key(), p);
                 }
-                kept.add(p);
+                kept.add(r.inventory() != null || r.bank() != null ? p
+                        : new WorldWire.PlayerDetails(p.key(), p.name(), null, null, p.skills(), p.quests(), p.cache(), p.fatigue(),
+                                p.equipment()));
             }
         }
         return kept.isEmpty() ? Change.NONE : Change.details(List.copyOf(kept));

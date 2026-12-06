@@ -258,6 +258,19 @@ public final class Wire {
                     out.writeLong(f.version());
                     out.writeInt(f.world());
                 }
+                case StaffOrder.CharacterEdit e -> {
+                    out.writeByte(11);
+                    out.writeUTF(e.requestId());
+                    out.writeInt(e.attempt());
+                    out.writeInt(e.world());
+                    out.writeLong(e.epoch());
+                    out.writeLong(e.characterId());
+                    out.writeUTF(e.username());
+                    out.writeUTF(e.issuerName());
+                    out.writeInt(e.issuerGroup());
+                    out.writeBoolean(e.own());
+                    e.edit().write(out);
+                }
             }
         });
     }
@@ -318,6 +331,8 @@ public final class Wire {
                     yield new StaffOrder.FilterWordsChanged(fastrsc.server.player.WordFilter.Kind.values()[kind], lines(in), lines(in),
                             in.readLong(), in.readInt());
                 }
+                case 11 -> new StaffOrder.CharacterEdit(in.readUTF(), in.readInt(), in.readInt(), in.readLong(), in.readLong(), in.readUTF(),
+                        in.readUTF(), in.readInt(), in.readBoolean(), fastrsc.server.staff.StaffEdit.read(in));
                 default -> throw new IllegalArgumentException("not a staff order");
             });
         });

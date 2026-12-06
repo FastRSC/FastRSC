@@ -2,7 +2,6 @@ package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.testing.TestInputs;
@@ -55,8 +54,8 @@ class RealmCard3dTest {
     @Test
     void aRealmWithItsInputsServesItsFramesAndItsPreview() throws Exception {
         SequencedMap<String, List<Integer>> realms = new LinkedHashMap<>();
-        realms.put("radium", List.of(1));
         realms.put("kimchi", List.of(1001));
+        realms.put("radium", List.of(1));
         f = new WebFixture(dir, realms,
                 "map.realm.kimchi.data_root = " + TestInputs.dataRoot(),
                 "map.realm.kimchi.conf = rsccoleslaw.conf",
@@ -97,12 +96,14 @@ class RealmCard3dTest {
         assertEquals(404, bytes("/api/realms/radium/card.jpg").statusCode(), "radium has no card");
         assertEquals(404, bytes("/api/realms/nowhere/card.jpg").statusCode(), "nor a key of no realm's");
 
-        String page = f.get("/worlds/kimchi").body();
+        // No world is up, so the busiest realm is the first, kimchi: every page's preview is its card.
         long at = RealmCard3d.frame(System.currentTimeMillis());
-        assertTrue(page.contains("/api/realms/kimchi/card.jpg?v=" + at) || page.contains("/api/realms/kimchi/card.jpg?v=" + (at - 1)),
-                "kimchi's preview is its 3D card's frame of now: " + page);
-        assertTrue(page.contains("content=\"image/jpeg\""), "of its type");
-        assertFalse(f.get("/worlds/radium").body().contains("og:image"), "radium's page names no image");
+        for (String path : List.of("/", "/worlds/radium")) {
+            String page = f.get(path).body();
+            assertTrue(page.contains("/api/realms/kimchi/card.jpg?v=" + at) || page.contains("/api/realms/kimchi/card.jpg?v=" + (at - 1)),
+                    path + ": kimchi's 3D card's frame of now: " + page);
+            assertTrue(page.contains("content=\"image/jpeg\""), path + ": of its type");
+        }
     }
 
     private HttpResponse<byte[]> bytes(String path) throws Exception {

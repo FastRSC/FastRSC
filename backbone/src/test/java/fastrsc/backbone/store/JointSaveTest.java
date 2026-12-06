@@ -339,6 +339,25 @@ class JointSaveTest {
     }
 
     /**
+     * An autosave carrying a staff edit's mark waits for the log as any other save does: durable once answered, so the world
+     * takes the edit off its player only when a crash of the database can no longer lose it (docs/staff-edits.md §4).
+     */
+    @Test
+    void an_autosave_carrying_staff_edits_is_durable_once_answered() throws Exception {
+        try (PgCharacterStore single = new PgCharacterStore(one, Fixtures.defaults(), 1)) {
+            CharacterRow alice = held(single, "Alice");
+            CharacterStore.Asked lazy = single.saveAll(List.of(new CharacterStore.ToSave(Fixtures.played(alice, 1), false, true, 0, List.of(), 0)));
+            lazy.saves().getFirst().join();
+            assertFalse(lazy.durable().getFirst().isDone(), "a plain autosave is answered before the log holds it");
+            CharacterStore.Asked carrying = single.saveAll(List.of(new CharacterStore.ToSave(Fixtures.played(alice, 2), false, true, 0, List.of(), 0,
+                    List.of(new fastrsc.server.persist.StaffEditDone(java.util.UUID.randomUUID().toString(), 1, "{}", "{}", "made")))));
+            carrying.saves().getFirst().join();
+            assertTrue(carrying.durable().getFirst().isDone() && !carrying.durable().getFirst().isCompletedExceptionally(),
+                    "one carrying a staff edit is durable once answered");
+        }
+    }
+
+    /**
      * A database that crashes loses the commits that did not wait for its log's flush, and ends every connection. Stood in
      * for here by putting the character's row back as it was before a lazy autosave, its save sequence with it, and ending
      * the store's connections: the next save finds a save sequence its image does not have, reads what is stored and

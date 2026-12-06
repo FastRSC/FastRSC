@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A character online on a world as the world's feed shows it, for the staff character page: its tile, hits, combat
- * level and, as the feed sends them for a player it is asked about ({@link WorldHub#probe}), its inventory and bank. A
+ * level and, as the feed sends them for a player it is asked about ({@link WorldHub#probe}), its inventory, bank,
+ * skills, quests, cache, fatigue and, on a world with the equipment tab, equipment. A
  * staff member of group {@code group} sees it as {@link StaffScope} would show it them on the map: invisible staff of a
  * senior group not at all.
  */
@@ -40,8 +41,12 @@ public final class CharacterLive implements AutoCloseable {
 
     /**
      * What the feed shows of the character now: {@code {"world", "x", "y", "floor", "hp", "maxHp", "combat", "inCombat",
-     * "inventory", "bank"}}, each stack {@code {"item", "amount", "noted", "worn"}}, a list null until the feed has sent
-     * it; null while the world's feed does not show it. Its details are asked of the feed from the first call on.
+     * "inventory", "bank", "skills", "quests", "cache", "fatigue", "equipment"}}, each stack {@code {"item", "amount",
+     * "noted", "worn"}}, each skill {@code {"current", "max", "experience"}} in the game's order, each quest
+     * {@code {"id", "stage"}}, each cache entry {@code {"key", "type", "value"}} by key as a save stores it, each item
+     * worn {@code {"slot", "item", "amount", "noted"}}, as the stored character's; each of the details null until the
+     * feed has sent it; null while the world's feed does not show it. Its details are asked of the feed from the first
+     * call on.
      */
     public synchronized @Nullable Map<String, Object> now() {
         FeedWorld w = feed();
@@ -64,8 +69,16 @@ public final class CharacterLive implements AutoCloseable {
         Object fighting = row.size() > WorldWire.IN_COMBAT ? row.get(WorldWire.IN_COMBAT) : null;
         o.put("inCombat", Boolean.TRUE.equals(fighting) || fighting instanceof Number n && n.longValue() != 0);
         WorldWire.PlayerDetails d = w.details(key);
-        o.put("inventory", d == null || d.gone() ? null : stacks(d.inventory()));
-        o.put("bank", d == null || d.gone() ? null : stacks(d.bank()));
+        if (d != null && d.gone()) {
+            d = null;
+        }
+        o.put("inventory", d == null ? null : stacks(d.inventory()));
+        o.put("bank", d == null ? null : stacks(d.bank()));
+        o.put("skills", d == null || d.skills() == null ? null : skills(d.skills()));
+        o.put("quests", d == null || d.quests() == null ? null : quests(d.quests()));
+        o.put("cache", d == null || d.cache() == null ? null : cache(d.cache()));
+        o.put("fatigue", d == null ? null : d.fatigue());
+        o.put("equipment", d == null || d.equipment() == null ? null : worn(d.equipment()));
         return o;
     }
 
@@ -113,6 +126,60 @@ public final class CharacterLive implements AutoCloseable {
             s.put("amount", h.amount());
             s.put("noted", (h.bits() & WorldWire.HELD_NOTED) != 0);
             s.put("worn", (h.bits() & WorldWire.HELD_WIELDED) != 0);
+            out.add(s);
+        }
+        return out;
+    }
+
+    private static List<Map<String, Object>> skills(List<WorldWire.Skill> skills) {
+        List<Map<String, Object>> out = new ArrayList<>(skills.size());
+        for (WorldWire.Skill k : skills) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("current", k.current());
+            s.put("max", k.max());
+            s.put("experience", k.xp());
+            out.add(s);
+        }
+        return out;
+    }
+
+    private static List<Map<String, Object>> quests(List<WorldWire.QuestStage> quests) {
+        List<Map<String, Object>> out = new ArrayList<>(quests.size());
+        for (WorldWire.QuestStage q : quests) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("id", q.id());
+            s.put("stage", q.stage());
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** The cache by key, each value as its string, as the stored character's ({@code StaffReads.CacheEntry}). */
+    private static List<Map<String, Object>> cache(Map<String, Object> cache) {
+        List<Map<String, Object>> out = new ArrayList<>(cache.size());
+        for (Map.Entry<String, Object> e : new java.util.TreeMap<>(cache).entrySet()) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("key", e.getKey());
+            s.put("type", switch (e.getValue()) {
+                case Integer _ -> "int";
+                case Boolean _ -> "boolean";
+                case Long _ -> "long";
+                default -> "string";
+            });
+            s.put("value", String.valueOf(e.getValue()));
+            out.add(s);
+        }
+        return out;
+    }
+
+    private static List<Map<String, Object>> worn(List<WorldWire.Worn> worn) {
+        List<Map<String, Object>> out = new ArrayList<>(worn.size());
+        for (WorldWire.Worn w : worn) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("slot", w.slot());
+            s.put("item", w.id());
+            s.put("amount", w.amount());
+            s.put("noted", (w.bits() & WorldWire.HELD_NOTED) != 0);
             out.add(s);
         }
         return out;

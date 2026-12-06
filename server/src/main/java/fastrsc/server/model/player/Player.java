@@ -61,6 +61,7 @@ public final class Player extends fastrsc.server.model.Mob {
     /** Each preset's 30 inventory and 14 equipment slots; null for an empty one. */
     public final Item[][] presetInventory = new Item[BANK_PRESETS][INVENTORY_SIZE];
     public final Item[][] presetEquipment = new Item[BANK_PRESETS][EQUIPMENT_SLOTS];
+    /** The quests' stages by quest id; changed only through {@link #setQuestStage}. */
     public final Map<Integer, Integer> quests = new TreeMap<>();
     public int questPoints;
     /** The NPC kills by NPC id; changed only through {@link #putKills}. */
@@ -240,6 +241,7 @@ public final class Player extends fastrsc.server.model.Mob {
     public fastrsc.server.net.Pcap.Recorder pcap;
     /** {@code questStages}' key order: a ConcurrentHashMap (Player.java:113), which is only ever put into. */
     public final ConcurrentHashOrder questOrder = new ConcurrentHashOrder();
+    private long questWrites;
     /** {@code Player.unregisterRequest}: asked for during the tick, decided at its logout phase. */
     public boolean unregisterRequested;
     /** The request's {@code UnregisterForcefulness}. */
@@ -345,6 +347,16 @@ public final class Player extends fastrsc.server.model.Mob {
     public long committedPass = -1;
     /** What this player took from other characters since its last save was taken, which that save carries; null for none. */
     public java.util.List<fastrsc.server.persist.Handover> handovers;
+    /**
+     * The staff edits made to this player (docs/staff-edits.md §4) whose save has not yet committed: every save taken
+     * carries all of them, and one that commits takes off those it carried. Null for none.
+     */
+    public java.util.List<fastrsc.server.persist.StaffEditDone> staffEdits;
+    /**
+     * The ids of the staff edits made to this player this session, each with its refusal (empty for one made): an edit
+     * delivered again is made once. Null for none.
+     */
+    public java.util.Map<String, String> staffEditsMade;
     /** Whose next saves commit together with this player's (a trade's, a duel's, the auction house's); null for none. */
     public fastrsc.server.login.Joint joint;
     /**
@@ -717,9 +729,15 @@ public final class Player extends fastrsc.server.model.Mob {
 
     /** {@code getQuestStages().put}. */
     public void setQuestStage(int id, int stage) {
+        questWrites++;
         if (quests.put(id, stage) == null) {
             questOrder.putNew(id);
         }
+    }
+
+    /** How many stages {@link #setQuestStage} has set; never negative. */
+    public long questWrites() {
+        return questWrites;
     }
 
     /** {@code getKillCache().put}: a first put takes its place in {@link #killsPut}. */

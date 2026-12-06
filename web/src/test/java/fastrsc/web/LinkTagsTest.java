@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A page's link-preview tags ({@link LinkTags}, sent by {@link SiteBoot}): each route's title, counts and realm card,
- * the busiest world's realm for a page of no realm, and, over a served website ({@link WebFixture}), the tags in the page
+ * A page's link-preview tags ({@link LinkTags}, sent by {@link SiteBoot}): every page the home page's title, counts and
+ * the busiest world's realm's card, and, over a served website ({@link WebFixture}), the tags in the page
  * with absolute, escaped URLs, no image named for a realm without a 3D card (its image, {@code RealmCard3dTest}).
  */
 class LinkTagsTest {
@@ -58,28 +58,15 @@ class LinkTagsTest {
     private static final List<MapSettings.Realm> REALMS = List.of(realm("radium", "Radium", 1, 2), realm("kimchi", "Kimchi", 1001));
 
     @Test
-    void eachPagesTitleCountsAndRealm() {
+    void everyPageHasTheHomePagesCard() {
         List<Map<String, Object>> listing = List.of(world(1, "radium", 3), world(2, "radium", null), world(1001, "kimchi", 12));
         assertEquals(new LinkTags.Card("FastRSC · RSC botting server", "Radium: 3 online · Kimchi: 12 online", "kimchi"),
-                LinkTags.card("/", null, REALMS, listing));
-        assertEquals(new LinkTags.Card("Radium · FastRSC", "3 online", "radium"), LinkTags.card("/worlds/radium", null, REALMS, listing));
-        assertEquals(new LinkTags.Card("Radium · World 1 · FastRSC", "3 online", "radium"), LinkTags.card("/play/1", null, REALMS, listing));
-        assertEquals(new LinkTags.Card("Radium · World 2 · FastRSC", "Offline", "radium"), LinkTags.card("/play/2", null, REALMS, listing));
-        assertEquals(new LinkTags.Card("Radium · Map · FastRSC", "3 online", "radium"), LinkTags.card("/map", "2", REALMS, listing));
-        assertEquals(new LinkTags.Card("Kimchi · Play · FastRSC", "12 online", "kimchi"), LinkTags.card("/play/web", "1001", REALMS, listing));
-        assertEquals(new LinkTags.Card("Radium · Hiscores · FastRSC", "3 online", "radium"),
-                LinkTags.card("/hiscores/radium", null, REALMS, listing));
-        assertEquals("Map · FastRSC", LinkTags.card("/map/", null, REALMS, listing).title());
-        assertEquals("kimchi", LinkTags.card("/map", "77", REALMS, listing).realm(), "a world of no realm's: the busiest");
-        assertEquals("Play · FastRSC", LinkTags.card("/play/77", null, REALMS, listing).title());
-        assertEquals("Play · FastRSC", LinkTags.card("/worlds/nowhere", null, REALMS, listing).title());
-        assertEquals("FAQ · FastRSC", LinkTags.card("/faq", null, REALMS, listing).title());
-        assertEquals("Characters · FastRSC", LinkTags.card("/characters/radium/Wren", null, REALMS, listing).title());
-        assertNull(LinkTags.card("/", null, REALMS, List.of(world(1, "radium", null))).description(), "no count known");
+                LinkTags.card(REALMS, listing));
+        assertNull(LinkTags.card(REALMS, List.of(world(1, "radium", null))).description(), "no count known");
     }
 
     @Test
-    void aPageOfNoRealmShowsTheRealmOfTheBusiestWorld() {
+    void theImageIsTheRealmOfTheBusiestWorld() {
         assertEquals("kimchi", LinkTags.busiest(REALMS,
                 List.of(world(1, "radium", 5), world(2, "radium", 5), world(1001, "kimchi", 9))),
                 "the busiest world's, not the busiest realm's: 9 over 5 and 5");
@@ -111,13 +98,13 @@ class LinkTagsTest {
             assertNull(meta(page, "twitter:card"), path);
             assertEquals("FastRSC", meta(page, "og:site_name"));
             assertEquals("#e9b949", meta(page, "theme-color"));
+            assertEquals("FastRSC · RSC botting server", meta(page, "og:title"), path);
+            assertNull(meta(page, "og:description"), path + ": no world is up, no count");
             assertTrue(page.indexOf("og:url") < page.indexOf("</head>"), "in the head");
         }
         String home = f.get("/").body();
         assertEquals("FastRSC · RSC botting server", meta(home, "og:title"));
         assertNull(meta(home, "og:description"), "no world is up: no count");
-        assertEquals("Kimchi · World 1001 · FastRSC", meta(f.get("/play/1001").body(), "og:title"));
-        assertEquals("Offline", meta(f.get("/play/1001").body(), "og:description"));
         assertFalse(home.contains("a&b"), "every attribute escaped");
     }
 }

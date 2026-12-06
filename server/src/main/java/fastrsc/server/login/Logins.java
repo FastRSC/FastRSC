@@ -514,10 +514,12 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 boolean release = sv.logout();
                 Joint j = p.joint;
                 int group = j == null ? 0 : groups.get(j);
-                boolean periodic = sv.periodic() && !release && !p.durableSave;
+                List<fastrsc.server.persist.StaffEditDone> edits = staffEdits(p);
+                // A save carrying staff edits is never a lazy one: the edits' marks ride its commit (docs/staff-edits.md §4).
+                boolean periodic = sv.periodic() && !release && !p.durableSave && edits.isEmpty();
                 List<fastrsc.server.persist.Handover> rides = rides(p);
                 CharacterRow row = built.get(i);
-                rows.add(new CharacterStore.ToSave(row, release, periodic, group, rides, j == null ? 0 : jointIds.get(j)));
+                rows.add(new CharacterStore.ToSave(row, release, periodic, group, rides, j == null ? 0 : jointIds.get(j), edits));
                 if (release) {
                     historyClosed(p, row);
                     fence.asked(p, true);
@@ -548,6 +550,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 Joint j = joints.get(i);
                 Cluster c = j == null ? null : clusters.get(j);
                 List<fastrsc.server.persist.Handover> rides = rows.get(i).handovers();
+                List<fastrsc.server.persist.StaffEditDone> carried = rows.get(i).staffEdits();
                 java.util.concurrent.CompletableFuture<Void> durable = done.durable().get(i);
                 handoff.then(done.saves().get(i), (v, e) -> {
                     if (j != null) {
@@ -555,6 +558,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                     }
                     touch(sv.player().usernameHash);
                     answered(sv.player(), pass, c, rides, e);
+                    if (e == null) {
+                        staffEditsStored(sv.player(), carried, durable);
+                    }
                     world.metrics.saved(System.nanoTime() - asked, e == null ? fastrsc.server.ops.WorldMetrics.Saved.WRITTEN
                             : fastrsc.server.persist.Unreachable.is(cause(e)) ? fastrsc.server.ops.WorldMetrics.Saved.UNREACHABLE
                             : cause(e) instanceof fastrsc.server.persist.SessionLost ? fastrsc.server.ops.WorldMetrics.Saved.SESSION_LOST
@@ -984,6 +990,37 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         List<fastrsc.server.persist.Handover> rides = List.copyOf(p.handovers);
         p.handovers.clear();
         return rides;
+    }
+
+    /**
+     * The staff edits made to {@code p} not yet known stored, which every save taken carries, whatever became of an earlier
+     * one: a save built after an edit holds the edit, so it holds the edit's mark too, and the store marks an edit once
+     * (docs/staff-edits.md §4).
+     */
+    private static List<fastrsc.server.persist.StaffEditDone> staffEdits(Player p) {
+        return p.staffEdits == null || p.staffEdits.isEmpty() ? List.of() : List.copyOf(p.staffEdits);
+    }
+
+    /**
+     * {@code carried}, the staff edits a save of {@code p}'s that committed carried, known stored once that commit is
+     * durable ({@code durable}), as {@link #committed} counts it: until then every save keeps carrying them, so a commit a
+     * crash of the database lost leaves them to the next.
+     */
+    private void staffEditsStored(Player p, List<fastrsc.server.persist.StaffEditDone> carried,
+            java.util.concurrent.CompletableFuture<Void> durable) {
+        if (carried.isEmpty()) {
+            return;
+        }
+        Runnable stored = () -> {
+            if (p.staffEdits != null) {
+                p.staffEdits.removeAll(carried);
+            }
+        };
+        if (durable.state() == java.util.concurrent.Future.State.SUCCESS) {
+            stored.run();
+        } else {
+            durable.thenRun(() -> madeDurable.add(stored));
+        }
     }
 
     /**
@@ -2385,7 +2422,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     @Override
     public CharacterStore.ToSave operationRow(Player p, List<fastrsc.server.model.player.Item> inventory,
             List<fastrsc.server.model.player.Item> bank) {
-        return new CharacterStore.ToSave(rowOf(p, false, inventory, bank), false, false, 0, rides(p), 0);
+        return new CharacterStore.ToSave(rowOf(p, false, inventory, bank), false, false, 0, rides(p), 0, staffEdits(p));
     }
 
     /** The player as the store keeps it, {@code PlayerService.savePlayer} (PlayerService.java). */
@@ -3509,7 +3546,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 int group = j == null ? 0 : groups.computeIfAbsent(j, k -> ++groupCount);
                 List<fastrsc.server.persist.Handover> rides = rides(p);
                 CharacterRow row = built.get(p);
-                rows.add(new CharacterStore.ToSave(row, false, false, group, rides, group));
+                rows.add(new CharacterStore.ToSave(row, false, false, group, rides, group, staffEdits(p)));
                 historyClosed(p, row);
                 asked.add(p);
                 Cluster c = j == null ? null : clusters.computeIfAbsent(j, k -> new Cluster(world.audit.number(), k));

@@ -91,9 +91,18 @@ public interface CharacterStore extends AutoCloseable {
      * from others since its last save was taken: a store that keeps such rows writes them in this save's transaction, a
      * deliberate deviation (design §2, D-handover-rows), and any other drops them. {@code joint}, within a group, names
      * the cluster of linked characters the save belongs to (0 for none): when the group meets the database out of reach,
-     * each cluster's members are written afterwards only with the rest of that cluster until it commits.
+     * each cluster's members are written afterwards only with the rest of that cluster until it commits. {@code staffEdits}
+     * are the staff edits made to the player not yet known stored ({@link StaffEditDone}); any store but one that keeps
+     * staff edits drops them.
      */
-    record ToSave(CharacterRow row, boolean release, boolean periodic, int group, java.util.List<Handover> handovers, long joint) {}
+    record ToSave(CharacterRow row, boolean release, boolean periodic, int group, java.util.List<Handover> handovers, long joint,
+            java.util.List<StaffEditDone> staffEdits) {
+
+        /** A save that carries no staff edit. */
+        public ToSave(CharacterRow row, boolean release, boolean periodic, int group, java.util.List<Handover> handovers, long joint) {
+            this(row, release, periodic, group, handovers, joint, java.util.List.of());
+        }
+    }
 
     /**
      * The world's audit log as a commit sees it (docs/item-integrity.md §14.6): a commit of saves must not reach the
@@ -309,6 +318,15 @@ public interface CharacterStore extends AutoCloseable {
     @CheckResult
     default CompletableFuture<Renamed> rename(Rename r, Renaming how, Runnable outOfReach) {
         return unreachable("renames an account");
+    }
+
+    /**
+     * A staff edit posted to this world (docs/staff-edits.md §4) that it did not make: refused with {@code line}, or with
+     * {@code line} null missed, no player here holding the session it was posted to. Written only while the edit is still
+     * the one posted ({@code attempt}) and not yet answered; off the game thread, retried through an outage.
+     */
+    default CompletableFuture<Void> staffEditNotMade(String requestId, int attempt, String line) {
+        return CompletableFuture.completedFuture(null);
     }
 
     /** The epoch of the session this world's claim holds of the account named by {@code usernameHash}; 0 for none. */

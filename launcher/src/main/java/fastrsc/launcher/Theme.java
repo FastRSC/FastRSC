@@ -5,6 +5,7 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.util.FontUtils;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -216,6 +217,20 @@ final class Theme {
                 + "; disabledBackground:" + hex(over(RAISED, ACCENT, 0.5)) + "; disabledBorderColor:" + hex(over(RAISED, ACCENT, 0.5))
                 + "; disabledText:" + hex(over(over(RAISED, ACCENT, 0.5), ON_ACCENT, 0.5)));
         b.setFont(font(FONT_SEMIBOLD, Font.PLAIN, FS_BODY));
+        return b;
+    }
+
+    /**
+     * {@code b} as the site's link in running text ({@code .info-sec a}): the accent's text colour, underlined, in the body
+     * face at {@code size}, the hand over it; no frame or fill, but the focus ring when the keyboard reaches it.
+     */
+    static JButton link(JButton b, float size) {
+        b.putClientProperty(FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_BORDERLESS);
+        b.putClientProperty(FlatClientProperties.STYLE, "hoverBackground:" + hex(alpha(WHITE, 0)) + "; pressedBackground:"
+                + hex(alpha(WHITE, 0)) + "; margin:1,2,1,2");
+        b.setForeground(ACCENT_TEXT);
+        b.setFont(font(FONT, Font.PLAIN, size).deriveFont(Map.of(TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON)));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return b;
     }
 

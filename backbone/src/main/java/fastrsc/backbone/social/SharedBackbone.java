@@ -193,6 +193,7 @@ public final class SharedBackbone implements Backbone {
                     fastrsc.server.social.StaffOrder.IpSanctionsReloaded _, fastrsc.server.social.StaffOrder.AccountChanged _,
                     fastrsc.server.social.StaffOrder.RenameParked _, fastrsc.server.social.StaffOrder.Told _,
                     fastrsc.server.social.StaffOrder.FilterWordsChanged _ -> "";
+            case fastrsc.server.social.StaffOrder.CharacterEdit _ -> throw new IllegalArgumentException("a staff edit is the website's to post");
         };
         endpoint.post(Message.of(Message.EVERY_WORLD, Wire.STAFF, Wire.staff(new Wire.Staff(to, o))));
     }
@@ -482,6 +483,10 @@ public final class SharedBackbone implements Backbone {
                 } else if (s.order() instanceof fastrsc.server.social.StaffOrder.RenameParked r) {
                     if (r.heldWorld() == self.number()) {
                         staff.apply(r);
+                    }
+                } else if (s.order() instanceof fastrsc.server.social.StaffOrder.CharacterEdit e) {
+                    if (e.world() == self.number()) {
+                        staff.apply(e);
                     }
                 } else if (s.realm().isEmpty() || s.realm().equals(realm)
                         || s.order() instanceof fastrsc.server.social.StaffOrder.CharacterMade) {

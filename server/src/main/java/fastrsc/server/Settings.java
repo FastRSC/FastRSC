@@ -240,6 +240,11 @@ public record Settings(boolean testCapability, boolean lockstep, Optional<Long> 
                 accountRecovery(raw));
     }
 
+    /** {@code uncapped_experience} as {@link #read} takes it, for the operator's tools that read a world's conf without booting it. */
+    public static boolean uncappedExperience(ConfSettings raw) {
+        return strictBool(raw, "uncapped_experience");
+    }
+
     /** {@code account_recovery} as {@link #read} takes it, for the operator's tools that read a world's conf without booting it. */
     public static boolean accountRecovery(ConfSettings raw) {
         return strictBool(raw, "account_recovery", true);

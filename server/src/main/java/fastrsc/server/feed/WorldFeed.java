@@ -68,7 +68,10 @@ import java.util.function.Consumer;
  * then after each sample's tick frame those of the players it watches that changed in the sample, and a record without
  * a name for one that left the world; after a full snapshot, every watched player's. While any reader reads, the game
  * thread compares every player's inventory and bank at each sampled tick's cleanup with what it last copied and copies
- * only a change, and the feed's thread keeps every player's, so no watch waits for a tick.
+ * only a change, and the feed's thread keeps every player's, so no watch waits for a tick. A watched player's skills,
+ * quests, cache, fatigue and, on a world with the equipment tab, equipment are copied likewise, but only while some
+ * reader watches it ({@link #probed}): they come with the first sample taken after the watch, unless another reader
+ * watches the player already, and every record after a watch's or a full snapshot's carries them whole.
  */
 public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
 
@@ -228,19 +231,45 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     private final Map<Integer, Details> details = new java.util.HashMap<>();
 
     /**
-     * A watched player's inventory and bank, three ints an item (its id, amount and {@link FeedTick#DETAIL_NOTED} and
-     * {@link FeedTick#DETAIL_WIELDED} bits), or with a null name, the player gone from the world; {@code lists} the
-     * {@link FeedWire#DETAIL_INV} and {@link FeedWire#DETAIL_BANK} bits of those its sample changed, which a binary
-     * reader is sent alone.
+     * The players some reader watches, whose details past the inventory and bank the game thread copies: pairs of an
+     * index and the generation it was last added under, ascending by index ({@link FeedRecorder.Handoff#probed}).
      */
-    record Details(int key, String name, int[] inv, int[] bank, int lists) {
+    private volatile int[] probed = FeedRecorder.NO_WATCH;
+    /** The last generation {@link #probed} gave an index; under its own lock, which a new probe is made under. */
+    private int probeGens;
+    private final Object probing = new Object();
+    /** The probe the kept details were last pruned for. */
+    private int[] pruned = FeedRecorder.NO_WATCH;
+
+    /**
+     * A watched player's details, or with a null name, the player gone from the world: its inventory and bank, three ints
+     * an item (its id, amount and {@link FeedTick#DETAIL_NOTED} and {@link FeedTick#DETAIL_WIELDED} bits); while probed,
+     * as copied under the probe's generation {@code gen}, its skills (current, max level and experience in quarter
+     * points, three longs a skill), quests, cache and equipment as {@link FeedTick.More} lays them out, each null and the
+     * fatigue -1 until copied; {@code lists} the {@link FeedWire#DETAIL_INV} to {@link FeedWire#DETAIL_EQUIPMENT} bits of
+     * the parts its sample changed, which a binary reader is sent alone.
+     */
+    record Details(int key, String name, int[] inv, int[] bank, long[] skills, int[] quests, Object[] cache, int fatigue,
+            int[] equipment, int gen, int lists) {
         static Details gone(int key) {
-            return new Details(key, null, new int[0], new int[0], FeedWire.DETAIL_BOTH);
+            return new Details(key, null, new int[0], new int[0], null, null, null, -1, null, 0, FeedWire.DETAIL_BOTH);
         }
 
-        /** Both lists, for a reader that holds neither. */
+        /** The bits of the parts it holds. */
+        int held() {
+            return FeedWire.DETAIL_BOTH | (skills != null ? FeedWire.DETAIL_SKILLS : 0) | (quests != null ? FeedWire.DETAIL_QUESTS : 0)
+                    | (cache != null ? FeedWire.DETAIL_CACHE : 0) | (fatigue >= 0 ? FeedWire.DETAIL_FATIGUE : 0)
+                    | (equipment != null ? FeedWire.DETAIL_EQUIPMENT : 0);
+        }
+
+        /** Every part it holds, for a reader that holds none. */
         Details whole() {
-            return lists == FeedWire.DETAIL_BOTH ? this : new Details(key, name, inv, bank, FeedWire.DETAIL_BOTH);
+            return lists == held() ? this : new Details(key, name, inv, bank, skills, quests, cache, fatigue, equipment, gen, held());
+        }
+
+        /** Its inventory and bank alone. */
+        Details listsOnly() {
+            return new Details(key, name, inv, bank, null, null, null, -1, null, 0, lists & FeedWire.DETAIL_BOTH);
         }
     }
 
@@ -331,6 +360,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         return watched;
     }
 
+    @Override
+    public int[] probed() {
+        return probed;
+    }
+
     // ---- the feed's thread ----
 
     private void run() {
@@ -380,7 +414,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
                 if (java.util.Arrays.binarySearch(r.watching, k) >= 0) {
                     continue;
                 }
-                Details d = details.get(k);
+                Details d = current(details.get(k));
                 if (d != null && d.name() != null) {
                     out.add(d.whole());
                 } else {
@@ -501,6 +535,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         if (readers.isEmpty()) {
             details.clear();
         }
+        int[] probe = probed;
+        if (probe != pruned) {
+            details.replaceAll((k, d) -> current(d));
+            pruned = probe;
+        }
         Map<Integer, Details> out = new java.util.HashMap<>();
         for (int n = 0; n < t.details; n++) {
             int o = t.detailAt[n];
@@ -520,7 +559,23 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
                     : java.util.Arrays.copyOfRange(d, o + FeedTick.D_INV + 1, o + FeedTick.D_INV + 1 + 3 * invN);
             int[] bank = bankN == FeedTick.UNCHANGED ? was.bank() : java.util.Arrays.copyOfRange(d, b + 1, b + 1 + 3 * bankN);
             int lists = (invN == FeedTick.UNCHANGED ? 0 : FeedWire.DETAIL_INV) | (bankN == FeedTick.UNCHANGED ? 0 : FeedWire.DETAIL_BANK);
-            Details rec = new Details(key, t.detailName[n], inv, bank, lists);
+            int gen = probeGen(probe, key);
+            FeedTick.More m = t.detailMore[n];
+            if (m != null && (gen == 0 || m.gen() != gen)) {
+                // Copied under a probe since dropped: the game thread copies the player afresh under the new one.
+                m = null;
+            }
+            int parts = m == null ? 0 : m.parts();
+            boolean kept = gen != 0 && was != null && was.name() != null && was.gen() == gen;
+            long[] skills = (parts & FeedWire.DETAIL_SKILLS) != 0 ? skills(m) : kept ? was.skills() : null;
+            int[] quests = (parts & FeedWire.DETAIL_QUESTS) != 0 ? m.quests() : kept ? was.quests() : null;
+            Object[] cache = (parts & FeedWire.DETAIL_CACHE) != 0 ? m.cache() : kept ? was.cache() : null;
+            int fatigue = (parts & FeedWire.DETAIL_FATIGUE) != 0 ? m.fatigue() : kept ? was.fatigue() : -1;
+            int[] equipment = (parts & FeedWire.DETAIL_EQUIPMENT) != 0 ? m.equipment() : kept ? was.equipment() : null;
+            if ((lists | parts) == 0) {
+                continue;
+            }
+            Details rec = new Details(key, t.detailName[n], inv, bank, skills, quests, cache, fatigue, equipment, gen, lists | parts);
             details.put(key, rec);
             out.put(key, rec);
         }
@@ -530,6 +585,72 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             }
         }
         return out;
+    }
+
+    /** Each skill's current level, max level and experience in quarter points as stored, three longs a skill. */
+    private static long[] skills(FeedTick.More m) {
+        long[] out = new long[3 * m.level().length];
+        for (int k = 0; k < m.level().length; k++) {
+            out[3 * k] = m.level()[k];
+            out[3 * k + 1] = m.max()[k];
+            out[3 * k + 2] = fastrsc.server.player.Xp.stored(m.xp()[k]);
+        }
+        return out;
+    }
+
+    /** The generation {@code probe} gives player {@code key}; 0 for one it does not probe. */
+    private static int probeGen(int[] probe, int key) {
+        int lo = 0;
+        int hi = probe.length / 2 - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            int at = probe[2 * mid];
+            if (at < key) {
+                lo = mid + 1;
+            } else if (at > key) {
+                hi = mid - 1;
+            } else {
+                return probe[2 * mid + 1];
+            }
+        }
+        return 0;
+    }
+
+    /** {@code d} without the parts copied under a probe of its player since dropped; null for null. */
+    private Details current(Details d) {
+        if (d == null || d.name() == null || d.gen() == 0 || d.gen() == probeGen(probed, d.key())) {
+            return d;
+        }
+        return d.listsOnly();
+    }
+
+    /**
+     * Makes {@link #probed} anew from every reader's watch: an index still watched keeps its generation, one newly
+     * watched takes the next.
+     */
+    private void reprobe() {
+        synchronized (probing) {
+            java.util.BitSet on = new java.util.BitSet();
+            for (Reader r : readers) {
+                for (int k : r.asked) {
+                    on.set(k);
+                }
+            }
+            int[] was = probed;
+            int[] next = new int[2 * on.cardinality()];
+            int n = 0;
+            int w = 0;
+            for (int i = on.nextSetBit(0); i >= 0; i = on.nextSetBit(i + 1)) {
+                while (w < was.length && was[w] < i) {
+                    w += 2;
+                }
+                next[n++] = i;
+                next[n++] = w < was.length && was[w] == i ? was[w + 1] : ++probeGens;
+            }
+            if (!java.util.Arrays.equals(next, was)) {
+                probed = next;
+            }
+        }
     }
 
     private static int[] everyPlayer() {
@@ -551,9 +672,9 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         }
         List<Details> out = new ArrayList<>();
         for (int k : r.watching) {
-            Details d = full ? details.get(k) : sampled.get(k);
+            Details d = full ? current(details.get(k)) : sampled.get(k);
             if (d == null && r.fresh.contains(k)) {
-                d = details.get(k);
+                d = current(details.get(k));
             }
             if (d != null && !(full && d.name() == null)) {
                 out.add(full || r.fresh.contains(k) ? d.whole() : d);
@@ -588,6 +709,47 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             if (d.name() != null && (d.lists() & FeedWire.DETAIL_BANK) != 0) {
                 j.out.append(",\"bank\":");
                 items(j, d.bank());
+            }
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_SKILLS) != 0) {
+                j.out.append(",\"skills\":[");
+                long[] k = d.skills();
+                for (int i = 0; i < k.length; i += 3) {
+                    j.out.append(i > 0 ? ",[" : "[").append(k[i]).append(',').append(k[i + 1]).append(',').append(k[i + 2]).append(']');
+                }
+                j.out.append(']');
+            }
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_QUESTS) != 0) {
+                j.out.append(",\"quests\":[");
+                int[] q = d.quests();
+                for (int i = 0; i < q.length; i += 2) {
+                    j.out.append(i > 0 ? ",[" : "[").append(q[i]).append(',').append(q[i + 1]).append(']');
+                }
+                j.out.append(']');
+            }
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_CACHE) != 0) {
+                j.out.append(",\"cache\":[");
+                Object[] c = d.cache();
+                for (int i = 0; i < c.length; i += 2) {
+                    j.out.append(i > 0 ? ",[" : "[");
+                    j.string((String) c[i]);
+                    Object v = c[i + 1];
+                    j.out.append(',').append(v instanceof Integer ? 0 : v instanceof Boolean ? 2 : v instanceof Long ? 3 : 1).append(',');
+                    j.value(v);
+                    j.out.append(']');
+                }
+                j.out.append(']');
+            }
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_FATIGUE) != 0) {
+                j.out.append(",\"fatigue\":").append(d.fatigue());
+            }
+            if (d.name() != null && (d.lists() & FeedWire.DETAIL_EQUIPMENT) != 0) {
+                j.out.append(",\"equipment\":[");
+                int[] e = d.equipment();
+                for (int i = 0; i < e.length; i += 4) {
+                    j.out.append(i > 0 ? ",[" : "[").append(e[i]).append(',').append(e[i + 1]).append(',').append(e[i + 2]).append(',')
+                            .append(e[i + 3]).append(']');
+                }
+                j.out.append(']');
             }
             j.out.append('}');
         }
@@ -1243,6 +1405,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         final java.util.concurrent.atomic.AtomicReference<int[]> pending = new java.util.concurrent.atomic.AtomicReference<>();
         /** The feed thread's: the players it watches, ascending, and those of them it has just begun to watch. */
         int[] watching = FeedRecorder.NO_WATCH;
+        /** The players its last watch named, ascending, from the watch on: what {@link #probed} is made of. */
+        volatile int[] asked = FeedRecorder.NO_WATCH;
         final Set<Integer> fresh = new java.util.HashSet<>();
 
         Reader(int capacity, boolean binary, String id) {
@@ -1271,6 +1435,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     void unsubscribe(Reader r) {
         readers.remove(r);
         readersById.remove(r.id, r);
+        reprobe();
     }
 
     /**
@@ -1279,7 +1444,10 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
      * ({@link #answerWatches}).
      */
     void watch(Reader r, int[] players) {
-        r.pending.set(java.util.Arrays.stream(players).sorted().distinct().toArray());
+        int[] want = java.util.Arrays.stream(players).sorted().distinct().toArray();
+        r.asked = want;
+        reprobe();
+        r.pending.set(want);
         wake.release();
     }
 

@@ -417,4 +417,105 @@ class StaffPageBrowserTest {
         assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type':"
                 + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
     }
+
+    /**
+     * An online character's page, a Moderator's: its world's map embedded, following it (Near, a player of the world fed by
+     * {@code e2e/fakes.py}), no Recenter while it does; once the follow ends, Recenter in the embed's corner, which follows
+     * the character again and goes; on a phone, Recenter and Pop out apart.
+     */
+    @Tag("browser")
+    static class EmbeddedMap {
+
+        private static final String FRAME = "document.querySelector('.st-map iframe')";
+        private static final String SEARCH = FRAME + ".contentWindow.location.search";
+        private static final String RECENTER = FRAME + ".contentDocument.querySelector('.embed-ctl button')";
+
+        @TempDir
+        Path dir;
+
+        private WebFixture f;
+        private Chromium browser;
+        private Process feed;
+
+        @AfterEach
+        void down() {
+            if (browser != null) {
+                browser.close();
+            }
+            if (f != null) {
+                f.close();
+            }
+            if (feed != null) {
+                feed.destroy();
+            }
+        }
+
+        @Test
+        void recenterFollowsTheCharacterAgain() throws Exception {
+            int port;
+            try (java.net.ServerSocket s = new java.net.ServerSocket(0)) {
+                port = s.getLocalPort();
+            }
+            feed = new ProcessBuilder("python3", "-I", Path.of("frontend/e2e/fakes.py").toAbsolutePath().toString(),
+                    String.valueOf(port), "2", "kimchi", "640")
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+            int p = port;
+            WebFixture.eventually(() -> {
+                try (java.net.Socket _ = new java.net.Socket("127.0.0.1", p)) {
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }, 15_000, "the feed of world 2 up");
+            java.util.SequencedMap<String, java.util.List<Integer>> realms = new java.util.LinkedHashMap<>();
+            realms.put("radium", java.util.List.of(1));
+            realms.put("kimchi", java.util.List.of(2));
+            f = new WebFixture(dir, realms, "map.realm.kimchi.worlds = 2=127.0.0.1:" + port);
+            f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
+            try (java.sql.Connection c = f.operator.deployment().db().connection()) {
+                int kimchi = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'kimchi'");
+                try (java.sql.Statement s = c.createStatement()) {
+                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (2, " + kimchi
+                            + ", '2', 1, true, now() + interval '1 hour', now(), 'kimchi-2') ON CONFLICT (number) DO UPDATE"
+                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link");
+                }
+                HomeDemoHost.character(c, "Near", "kimchi", kimchi, 18, 30, new java.util.Random(3), 2, true,
+                        System.currentTimeMillis(), null, 0);
+                c.commit();
+            }
+            f.start();
+            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+            f.signIn(browser, site, "Kestrel", "/news");
+
+            browser.navigate(site + "/staff/c/kimchi/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
+            assertFalse(browser.eval(RECENTER + " != null").asBoolean(), "no Recenter while the map follows the character");
+            endFollow();
+            browser.screenshot(SHOTS.resolve("staff-map-recenter.png"));
+            browser.eval(RECENTER + ".click()");
+            browser.waitFor(SEARCH + ".includes('follow=1') && " + RECENTER + " == null");
+            assertTrue(browser.eval(SEARCH + ".includes('player=Near')").asBoolean(), browser.eval(SEARCH).asString());
+
+            browser.viewport(390, 844, true);
+            browser.navigate(site + "/staff/c/kimchi/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')");
+            endFollow();
+            browser.eval(FRAME + ".scrollIntoView({block: 'center'})");
+            String apart = "(() => { const f = " + FRAME + ".getBoundingClientRect(); const r = " + RECENTER + ".getBoundingClientRect();"
+                    + " const p = document.querySelector('.st-map .cd-open').getBoundingClientRect();"
+                    + " return f.left + r.right <= p.left || p.right <= f.left + r.left"
+                    + " || f.top + r.bottom <= p.top || p.bottom <= f.top + r.top; })()";
+            assertTrue(browser.eval(apart).asBoolean(), "Recenter and Pop out apart on a phone");
+            browser.screenshot(SHOTS.resolve("staff-map-recenter-phone.png"));
+        }
+
+        /** The follow ended as Escape ends it, by the selection's going: Recenter shown. */
+        private void endFollow() throws Exception {
+            browser.eval(FRAME + ".contentWindow.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))");
+            browser.waitFor("!" + SEARCH + ".includes('follow=1') && " + RECENTER + " != null");
+        }
+    }
 }

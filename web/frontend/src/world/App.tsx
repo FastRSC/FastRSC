@@ -1155,14 +1155,13 @@ export default function App({
         [following, pickedIndex, pick, panTo],
     );
     // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
-    const namedRef = useRef(namedPlayer());
-    useEffect(() => {
-        const named = namedRef.current;
-        if (named == null || !isStaff) return;
-        const p = liveWorld.players.find((e) => e.name?.toLowerCase() === named.name);
-        if (!p) return;
-        namedRef.current = null;
-        afterPaint(() => {
+    const [named] = useState(namedPlayer);
+    const namedLive = useMemo(
+        () => (named && isStaff ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null) : null),
+        [named, isStaff, liveWorld.players],
+    );
+    const pickNamed = useCallback(
+        (p: MapEntity, follow: boolean) => {
             const sel = pick({
                 kind: "player",
                 name: p.name,
@@ -1170,10 +1169,28 @@ export default function App({
                 serverIndex: p.serverIndex,
                 inCombat: p.inCombat,
             });
-            if (named.follow) setFollowFor(sel);
+            if (follow) setFollowFor(sel);
             panTo({x: p.x, z: p.z, floor: Math.floor(p.z / FLOOR_HEIGHT)});
+        },
+        [pick, panTo],
+    );
+    const namedRef = useRef(named);
+    const [namedPicked, setNamedPicked] = useState(false);
+    useEffect(() => {
+        const n = namedRef.current;
+        if (n == null || namedLive == null) return;
+        namedRef.current = null;
+        afterPaint(() => {
+            pickNamed(namedLive, n.follow);
+            setNamedPicked(true);
         });
-    }, [isStaff, liveWorld.players, pick, panTo]);
+    }, [namedLive, pickNamed]);
+    // The embedded map's way back to the named player, once picked, while the camera is off them and the world shows them.
+    const recenter =
+        embedded &&
+        namedPicked &&
+        namedLive != null &&
+        !(following && pickedLive?.serverIndex === namedLive.serverIndex);
     // What a card's portrait, inventory and bank draw with, fetched once a login may open one: its first open waits for
     // no sprite.
     const mayHold = isStaff || ownKey !== "";
@@ -1511,6 +1528,14 @@ export default function App({
                     />
                 )}
             </div>
+            {recenter && (
+                <div className="ov embed-ctl">
+                    <button type="button" className="btn surface" onClick={() => pickNamed(namedLive, true)}>
+                        <Icon name="follow" />
+                        Recenter
+                    </button>
+                </div>
+            )}
             <div className="ov ov-grid map-card-layer" data-layout={layout}>
                 {transports.card}
             </div>

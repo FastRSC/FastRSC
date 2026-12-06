@@ -11,16 +11,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Supplier;
 
 /**
  * The launcher with no window (docs/launcher-tunnel.md §3.2), for a machine with no display: no class of AWT, Swing or
- * FlatLaf is loaded on its paths. {@code tunnel} signs in by the device code it prints, then holds the realms' ports and
- * the links in the foreground until it is stopped; the rest do what the window's controls do, on the same files.
+ * FlatLaf is loaded on its paths. {@code tunnel} updates the launcher as the window's start does, then signs in by the
+ * device code it prints and holds the realms' ports and the links in the foreground until it is stopped; the rest do
+ * what the window's controls do, on the same files.
  *
  * <pre>
- * tunnel [--update]                       run; --update installs a newer launcher first, for the next start
+ * tunnel [--no-update]                    run, updating first (--no-update: only says a newer launcher is out)
  * token [--regenerate]                    the machine token; --regenerate makes a new one and writes it to every client
  * characters                              each character's world in each realm, by its file
  * world &lt;character&gt; &lt;realm&gt; &lt;n|default&gt;   a character's world in a realm
@@ -34,6 +37,10 @@ final class Headless {
 
     static final List<String> COMMANDS = List.of("tunnel", "token", "characters", "world", "ports", "connection");
 
+    /** Each command's own options. */
+    private static final Map<String, List<String>> FLAGS =
+            Map.of("tunnel", List.of("--no-update"), "token", List.of("--regenerate"));
+
     private final SiteApi api;
     private final Places places;
     private final List<byte[]> trusted;
@@ -43,16 +50,21 @@ final class Headless {
     private final PrintStream err = System.err;
     private volatile MachineStore.Machine machine;
 
+    /** The newer launcher just installed, run in this one's place: its exit status; empty when it did not start. */
+    private final Supplier<OptionalInt> successor;
+
     /** The links' options: the launcher's, or a test's. */
     private final openrsc.botlink.BotLink.Options linkOptions;
 
-    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label) {
-        this(api, places, trusted, token, label, Tunnel.linkOptions());
+    Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label,
+            Supplier<OptionalInt> successor) {
+        this(api, places, trusted, token, label, Tunnel.linkOptions(), successor);
     }
 
     Headless(SiteApi api, Places places, List<byte[]> trusted, MachineToken token, String label,
-            openrsc.botlink.BotLink.Options linkOptions) {
+            openrsc.botlink.BotLink.Options linkOptions, Supplier<OptionalInt> successor) {
         this.linkOptions = linkOptions;
+        this.successor = successor;
         this.api = api;
         this.places = places;
         this.trusted = trusted;
@@ -62,11 +74,17 @@ final class Headless {
 
     /** {@code command} with its {@code words}: the exit status. */
     int run(String command, List<String> words) {
+        for (String w : words) {
+            if (w.startsWith("--") && !FLAGS.getOrDefault(command, List.of()).contains(w)) {
+                err.println("unknown option " + w);
+                return usage();
+            }
+        }
         try {
             return switch (command) {
-                case "tunnel" -> tunnel(words.contains("--update"));
+                case "tunnel" -> words.stream().allMatch("--no-update"::equals) ? tunnel(words.isEmpty()) : usage();
                 case "token" -> token(words);
-                case "characters" -> characters();
+                case "characters" -> characters(words);
                 case "world" -> world(words);
                 case "ports" -> ports(words);
                 case "connection" -> connection(words);
@@ -79,7 +97,7 @@ final class Headless {
     }
 
     private int usage() {
-        err.println("usage: fastrsc-launcher tunnel [--update] | token [--regenerate] | characters"
+        err.println("usage: fastrsc-launcher tunnel [--no-update] | token [--regenerate] | characters"
                 + " | world <character> <realm> <n|default> | ports [<realm> <port>] | connection <realm> [<character>]");
         return 2;
     }
@@ -98,7 +116,10 @@ final class Headless {
         return 0;
     }
 
-    private int characters() throws IOException {
+    private int characters(List<String> words) throws IOException {
+        if (!words.isEmpty()) {
+            return usage();
+        }
         Characters c = new Characters(places.characters());
         for (String name : c.names()) {
             StringBuilder b = new StringBuilder(name);
@@ -191,11 +212,15 @@ final class Headless {
     }
 
     /**
-     * Signed in, the release checked, then the ports and the links held until the process is stopped: SIGTERM lets
-     * every client go, each channel closed as a client's leaving closes it, then the links.
+     * The release checked, a newer launcher run in this one's place, else signed in, then the ports and the links held
+     * until the process is stopped: SIGTERM lets every client go, each channel closed as a client's leaving closes it,
+     * then the links.
      */
     private int tunnel(boolean update) throws IOException {
-        checkRelease(update);
+        OptionalInt handedOver = checkRelease(update);
+        if (handedOver.isPresent()) {
+            return handedOver.getAsInt();
+        }
         MachineStore store = new MachineStore(places.machineFile());
         machine = store.load(api.site.toString());
         if (machine == null) {
@@ -260,34 +285,40 @@ final class Headless {
     }
 
     /**
-     * The latest release, checked and recorded as the window checks it; a newer launcher in it reported, and installed
-     * for the next start with {@code --update}. A running tunnel never changes to another launcher: the next start hands
-     * over to the one installed ({@link Updater#handOver}).
+     * The latest release, checked and recorded as the window checks it. A newer launcher in it installed and run in this
+     * one's place before anything is bound, as the window's start does: its exit status. With {@code update} false only
+     * reported. A check, an install or a start that fails is said, and this launcher runs on: empty.
      */
-    private void checkRelease(boolean update) {
+    private OptionalInt checkRelease(boolean update) {
         Release r;
         try {
             r = Updater.take(api, trusted, places);
         } catch (IOException | Release.Refused e) {
             err.println("No release checked: " + e.getMessage());
-            return;
+            return OptionalInt.empty();
         }
-        Release.Launcher l = r.launcher();
-        if (l == null || !Updater.newer(l.version(), Main.VERSION)) {
+        String newer = Updater.updateAtStart(r, Main.VERSION, places.os(), places.arch());
+        if (newer == null) {
             out.println("Launcher " + Main.VERSION + ": the latest.");
-            return;
+            return OptionalInt.empty();
         }
         if (!update) {
-            out.println("Launcher " + l.version() + " is out (this is " + Main.VERSION + "): run with --update to install it.");
-            return;
+            out.println("Launcher " + newer + " is out (this is " + Main.VERSION + ").");
+            return OptionalInt.empty();
         }
+        out.println("Launcher " + newer + " is out (this is " + Main.VERSION + "): updating.");
         try {
             if (Updater.install(r, Main.VERSION, places, new Installer(api, places.clients()))) {
-                out.println("Launcher " + l.version() + " installed: it runs from the next start.");
+                OptionalInt status = successor.get();
+                if (status.isPresent()) {
+                    return status;
+                }
             }
+            err.println("Launcher " + newer + " could not be started.");
         } catch (IOException e) {
-            err.println("Launcher " + l.version() + " could not be installed: " + e.getMessage());
+            err.println("Launcher " + newer + " could not be installed: " + e.getMessage());
         }
+        return OptionalInt.empty();
     }
 
     /** The release taken last, verified again; null for none. */

@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from "react";
+import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import {Icon} from "@world3d/ui/icons";
 import {ClearableInput} from "@world3d/ui/ClearableInput";
 import {ApiError, checkName, createAccount, type Me, type Realm} from "./api";
@@ -36,9 +36,15 @@ interface NameState {
 /**
  * A name for a new account, its availability asked as it is typed: a mark at the field's end (a spinner while asked, a
  * check when free, a cross when not), why not on the one line under it, which is always there; Create, which only a free
- * name enables, and none while the user's next account is still to come (the line says when).
+ * name enables, and none while the user's next account is still to come (the line says when). `first`, the user's next
+ * step: the field lit and focused.
  */
-export function NewAccount({me, onMade}: {me: Me; onMade: (name: string) => void}) {
+export function NewAccount({me, first = false, onMade}: {me: Me; first?: boolean; onMade: (name: string) => void}) {
+    const whyId = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (first) inputRef.current?.focus();
+    }, [first]);
     const [name, setName] = useState("");
     const [check, setCheck] = useState<NameState | null>(null);
     const [busy, setBusy] = useState(false);
@@ -103,7 +109,7 @@ export function NewAccount({me, onMade}: {me: Me; onMade: (name: string) => void
     };
     return (
         <form
-            className="ch-new"
+            className={"ch-new" + (first ? " first" : "")}
             onSubmit={(e) => {
                 e.preventDefault();
                 submit();
@@ -113,11 +119,12 @@ export function NewAccount({me, onMade}: {me: Me; onMade: (name: string) => void
                 <label className={"field name-field " + (state?.state ?? "")}>
                     <Icon name="user" />
                     <input
+                        ref={inputRef}
                         value={name}
                         maxLength={12}
                         placeholder="New account"
                         aria-label="New account"
-                        aria-describedby="new-account-why"
+                        aria-describedby={whyId}
                         aria-invalid={state?.state === "refused"}
                         spellCheck={false}
                         autoComplete="off"
@@ -138,7 +145,7 @@ export function NewAccount({me, onMade}: {me: Me; onMade: (name: string) => void
                     Create
                 </button>
             </div>
-            <div className="ch-new-why" id="new-account-why" aria-live="polite">
+            <div className="ch-new-why" id={whyId} aria-live="polite">
                 {why}
             </div>
         </form>
@@ -166,7 +173,8 @@ function slide(el: HTMLElement, from: DOMRect): void {
  * character there, searched, filtered by online and sorted by its headings (by name to start; on a phone, by a sort
  * control), each row the whole of it a link; a character's detail beside it (`?c=<account name>` on the play page,
  * `base`), or in its place on a phone. Brought to the front (Play in browser), a row plays its character at once
- * instead, and no detail is shown.
+ * instead, and no detail is shown; a new account there, which plays at once too, comes after the table, or first and lit
+ * while the realm has no character of the user's.
  */
 export function Characters({
     me,
@@ -178,6 +186,7 @@ export function Characters({
     world,
     front = null,
     onBack,
+    onMade,
 }: {
     me: Me;
     realms: Realm[];
@@ -194,6 +203,8 @@ export function Characters({
     /** Brought to the front, over the page, from where they stood; null in the page. */
     front?: DOMRect | null;
     onBack?: () => void;
+    /** An account made at the front, before its character is played. */
+    onMade?: (name: string) => void;
 }) {
     const sectionRef = useRef<HTMLElement>(null);
     const leavingRef = useRef<DOMRect | null>(null);
@@ -247,6 +258,16 @@ export function Characters({
         document.querySelector(".ch-row.fresh")?.scrollIntoView({block: "nearest"});
     });
     const s = sanction(me.user, now);
+    const newAccount = shown && (
+        <NewAccount
+            me={me}
+            first={here.length === 0}
+            onMade={(name) => {
+                onMade?.(name);
+                navigate(playHref(world, name));
+            }}
+        />
+    );
     return (
         <>
             <section
@@ -274,6 +295,7 @@ export function Characters({
                         {s.until != null && <span className="num">until {new Date(s.until).toLocaleString()}</span>}
                     </div>
                 )}
+                {here.length === 0 && newAccount}
                 <div className="ch-split">
                     <section className="card ch-table">
                         <div className="cf">
@@ -366,6 +388,7 @@ export function Characters({
                         </aside>
                     )}
                 </div>
+                {here.length > 0 && newAccount}
             </section>
             {shown && <div className="ch-backdrop" onClick={back} aria-hidden />}
             {front && <div className="ch-held" style={{height: front.height}} aria-hidden />}

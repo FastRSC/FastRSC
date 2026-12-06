@@ -36,7 +36,7 @@ public final class Database implements AutoCloseable {
             "V15__login_tokens", "V16__online_limit", "V17__see_private", "V18__launcher",
             "V19__ip_sanction_list_for_good", "V20__realm_names", "V21__public_handles", "V22__character_list",
             "V23__identity_cleanup", "V24__operator_sessions", "V25__account_recovery",
-            "V26__world_links", "V27__staff_sorts");
+            "V26__world_links", "V27__staff_sorts", "V28__staff_edits");
     /** The advisory lock key migrations take, so JVMs booting together migrate once. */
     static final long MIGRATION_LOCK = 0x6661_7374_7273_6331L;
     private static final int RETRIES = 3;

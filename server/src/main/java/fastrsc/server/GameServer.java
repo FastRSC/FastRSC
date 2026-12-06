@@ -114,6 +114,8 @@ public final class GameServer implements AutoCloseable {
     private final fastrsc.server.login.WorldEntry worldEntry;
     private final fastrsc.server.view.ViewUpdater viewUpdater;
     private final fastrsc.server.player.PlayerTick playerTick;
+    /** The website's staff edits made to this world's players (docs/staff-edits.md §4). */
+    private final fastrsc.server.staff.LiveEdits liveEdits;
     private final fastrsc.server.combat.Combat combat;
     private final fastrsc.server.npc.NpcDeath npcDeath;
     private final Countdown countdown;
@@ -322,6 +324,7 @@ public final class GameServer implements AutoCloseable {
         this.combat = playerTick.combat();
         logins.poison = combat.poison;
         fastrsc.server.player.Packets packets = playerTick.packets();
+        this.liveEdits = new fastrsc.server.staff.LiveEdits(world, packets, playerTick.actions());
         fastrsc.server.action.Content.find().ifPresent(c -> packets.triggers(c.triggers(new fastrsc.server.action.Content.Engine(world,
                 settings, packets.items(), combat, playerTick.actions(), worldEntry, i -> playerSlots[i], this::byIndex, List.copyOf(plugins),
                 packets.natives(), dataRoot, packets.shops(), packets.spells(), packets.clans(), packets.globalChat(), packets.chat()))));
@@ -1651,6 +1654,68 @@ public final class GameServer implements AutoCloseable {
             case fastrsc.server.social.StaffOrder.IpSanctionsCleared c -> filter.clearedElsewhere(c);
             case fastrsc.server.social.StaffOrder.IpSanctionsReloaded r -> filter.reloadedElsewhere(r);
             case fastrsc.server.social.StaffOrder.FilterWordsChanged f -> world.wordFilter.changedElsewhere(f);
+            case fastrsc.server.social.StaffOrder.CharacterEdit e -> characterEdit(e);
+        }
+    }
+
+    /**
+     * The website's staff edit of a character this world was posted as holding (docs/staff-edits.md §4), made to its
+     * player while that player holds the session at the edit's epoch: once, whatever the deliveries, its mark riding every
+     * save of the player until one commits, and a durable save asked at once. A claim here at that epoch whose player has
+     * not joined, or a player whose auction house operation is in flight, keeps it for a later boundary. With no player of
+     * that session here, or one leaving, whose final row is taken or about to be, the edit is answered missed, and the
+     * website picks again where the character is.
+     */
+    private void characterEdit(fastrsc.server.social.StaffOrder.CharacterEdit e) {
+        long hash = Logins.usernameToHash(e.username());
+        Player p = byHash.get(hash);
+        long epoch = store.epochOf(hash);
+        if (epoch == e.epoch() && (p == null || p.auction != null)) {
+            editsWaiting.putIfAbsent(e, world.gameTime());
+            return;
+        }
+        editsWaiting.remove(e);
+        if (epoch != e.epoch() || p.removed || p.unregistering || p.departing || !p.membership.inWorld() || p.databaseId != e.characterId()) {
+            var _ = store.staffEditNotMade(e.requestId(), e.attempt(), null);
+            return;
+        }
+        if (p.staffEditsMade == null) {
+            p.staffEditsMade = new java.util.HashMap<>();
+        }
+        // Delivered again, or posted again at a later attempt: made once. A refusal is answered again at this attempt; an
+        // edit made is marked by the save that stores it, whatever the attempt.
+        if (p.staffEditsMade.containsKey(e.requestId())) {
+            String refused = p.staffEditsMade.get(e.requestId());
+            if (!refused.isEmpty()) {
+                var _ = store.staffEditNotMade(e.requestId(), e.attempt(), refused);
+            }
+            return;
+        }
+        fastrsc.server.staff.LiveEdits.Made m = liveEdits.apply(p, e);
+        p.staffEditsMade.put(e.requestId(), m.refused() == null ? "" : m.refused());
+        if (m.refused() != null) {
+            var _ = store.staffEditNotMade(e.requestId(), e.attempt(), m.refused());
+            return;
+        }
+        if (p.staffEdits == null) {
+            p.staffEdits = new ArrayList<>();
+        }
+        p.staffEdits.add(new fastrsc.server.persist.StaffEditDone(e.requestId(), e.attempt(), m.before(), m.after(), m.line()));
+        autosave(p);
+    }
+
+    /** The staff edits kept for a later boundary, each looked at again at every one; missed once kept past {@link #EDIT_WAIT_MS}. */
+    private void editsAfterJoins() {
+        if (editsWaiting.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<fastrsc.server.social.StaffOrder.CharacterEdit, Long> w : List.copyOf(editsWaiting.entrySet())) {
+            if (world.gameTime() - w.getValue() > EDIT_WAIT_MS) {
+                editsWaiting.remove(w.getKey());
+                var _ = store.staffEditNotMade(w.getKey().requestId(), w.getKey().attempt(), null);
+            } else {
+                characterEdit(w.getKey());
+            }
         }
     }
 
@@ -1666,6 +1731,7 @@ public final class GameServer implements AutoCloseable {
             accountPlay.change(p);
         }
         renamesAfterJoins();
+        editsAfterJoins();
     }
 
     /**
@@ -1875,6 +1941,11 @@ public final class GameServer implements AutoCloseable {
             }
         });
     }
+
+    /** The staff edits kept for a later boundary, each with the game time it first came. */
+    private final Map<fastrsc.server.social.StaffOrder.CharacterEdit, Long> editsWaiting = new java.util.LinkedHashMap<>();
+    /** How long a staff edit waits for its player to join or its auction house operation to end, in game time. */
+    static final long EDIT_WAIT_MS = 30_000;
 
     /** The renames parked with this world's claims whose players had not joined at their arrival. */
     private final List<fastrsc.server.social.StaffOrder.RenameParked> renamesBeforeJoin = new ArrayList<>();

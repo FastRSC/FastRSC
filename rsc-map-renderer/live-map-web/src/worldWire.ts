@@ -16,7 +16,7 @@ import {decodeRow, type PoolKey, type WorldPoolMaps} from "./worldPools.ts";
  * The format this page reads. A socket's first binary frame is a hello, its kind and then its format as a varint; it is
  * never deflated. A hello of any other format is refused.
  */
-export const FORMAT = 9;
+export const FORMAT = 10;
 
 export const HELLO = 1;
 export const TICK = 2;

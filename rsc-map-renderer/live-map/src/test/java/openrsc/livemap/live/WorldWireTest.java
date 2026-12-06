@@ -750,21 +750,25 @@ class WorldWireTest {
     }
 
     /**
-     * A record may leave both lists out; bits naming a list past the bank, or a list the frame stops before, are
-     * malformed.
+     * A record may leave every part out; bits past {@link WorldWire#DETAILS_ALL}, or naming a part the frame stops
+     * before, are malformed.
      */
     @Test
     void aDetailsRecordsBitsAreBounded() {
         WorldWire.PlayerDetails neither = new WorldWire.PlayerDetails(9, "Di", null, null);
         byte[] none = WorldWire.details(4711, List.of(neither));
         assertEquals(
-                new WorldWire.Details(4711, List.of(neither)), new WorldWire.Decoder().decode(none), "no list follows");
+                new WorldWire.Details(4711, List.of(neither)), new WorldWire.Decoder().decode(none), "no part follows");
         assertEquals(0, none[none.length - 1], "the record ends with its bits");
-        for (int bits : new int[] {4, 7}) {
+        for (int bits : new int[] {WorldWire.DETAILS_SKILLS, WorldWire.DETAILS_EQUIPMENT, WorldWire.DETAILS_ALL}) {
             byte[] bad = none.clone();
             bad[bad.length - 1] = (byte) bits;
             assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(bad), "bits " + bits);
         }
+        byte[] past = Arrays.copyOf(none, none.length + 1);
+        past[none.length - 1] = (byte) 0x80;
+        past[none.length] = 1;
+        assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(past), "bits 128");
         byte[] withInventory = WorldWire.details(
                 4711, List.of(new WorldWire.PlayerDetails(9, "Di", List.of(new WorldWire.Held(10, 25, 0)), null)));
         byte[] cut = Arrays.copyOf(withInventory, none.length);
@@ -773,5 +777,78 @@ class WorldWireTest {
                 WorldWire.Malformed.class,
                 () -> new WorldWire.Decoder().decode(cut),
                 "the inventory named and not there");
+    }
+
+    /** A record's skills, quests, cache of every kind, fatigue and equipment read as written, each part on its own too. */
+    @Test
+    void aDetailsRecordsOtherPartsReadAsWritten() {
+        Map<String, Object> cache = new LinkedHashMap<>();
+        cache.put("a_long", Long.MIN_VALUE);
+        cache.put("b_int", -7);
+        cache.put("c_bool", true);
+        cache.put("d_off", false);
+        cache.put("e_str", "näme");
+        cache.put("f_max", Long.MAX_VALUE);
+        WorldWire.PlayerDetails all = new WorldWire.PlayerDetails(
+                3,
+                "Bob",
+                List.of(new WorldWire.Held(10, 25, 0)),
+                List.of(),
+                List.of(new WorldWire.Skill(1, 99, 52_000_000), new WorldWire.Skill(10, 10, 4_600)),
+                List.of(new WorldWire.QuestStage(0, -1), new WorldWire.QuestStage(17, 3)),
+                cache,
+                150_000L,
+                List.of(new WorldWire.Worn(0, 1277, 1, 0), new WorldWire.Worn(12, 11, 500, 0)));
+        List<WorldWire.PlayerDetails> players = List.of(
+                all,
+                new WorldWire.PlayerDetails(4, "Ann", null, null, List.of(), null, null, null, null),
+                new WorldWire.PlayerDetails(5, "Cy", null, null, null, List.of(), null, null, null),
+                new WorldWire.PlayerDetails(6, "Di", null, null, null, null, Map.of(), null, null),
+                new WorldWire.PlayerDetails(7, "Ed", null, null, null, null, null, 0L, null),
+                new WorldWire.PlayerDetails(8, "Fy", null, null, null, null, null, null, List.of()),
+                new WorldWire.PlayerDetails(9, null, List.of(), List.of()));
+        assertEquals(WorldWire.DETAILS_ALL, all.parts());
+        WorldWire.Details d = (WorldWire.Details) new WorldWire.Decoder().decode(WorldWire.details(4711, players));
+        assertEquals(new WorldWire.Details(4711, players), d);
+        assertEquals(
+                List.copyOf(cache.keySet()),
+                List.copyOf(d.players().get(0).cache().keySet()),
+                "the cache in its order");
+        assertEquals(Integer.class, d.players().get(0).cache().get("b_int").getClass());
+        assertEquals(Long.class, d.players().get(0).cache().get("a_long").getClass());
+        assertNull(d.players().get(6).skills(), "a gone record's other parts");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> WorldWire.details(
+                        1,
+                        List.of(new WorldWire.PlayerDetails(
+                                3, "Bob", null, null, null, null, Map.of("k", 1.5), null, null))),
+                "a cache value of no kind");
+    }
+
+    /** A cache value of no kind, or an int past an int's range, is malformed. */
+    @Test
+    void aDetailsCacheValueIsOfItsKind() {
+        byte[] frame = WorldWire.details(
+                1,
+                List.of(new WorldWire.PlayerDetails(3, "Bob", null, null, null, null, Map.of("k", true), null, null)));
+        assertEquals(1, frame[frame.length - 1], "a true boolean ends it");
+        assertEquals(2, frame[frame.length - 2], "of the boolean kind");
+        byte[] kind = frame.clone();
+        kind[kind.length - 2] = 4;
+        assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(kind), "kind 4");
+        byte[] bool = frame.clone();
+        bool[bool.length - 1] = 2;
+        assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(bool), "a boolean of 2");
+        byte[] wide = WorldWire.details(
+                1,
+                List.of(new WorldWire.PlayerDetails(
+                        3, "Bob", null, null, null, null, Map.of("k", (long) Integer.MAX_VALUE + 1), null, null)));
+        assertEquals(3, wide[wide.length - 9], "of the long kind");
+        byte[] zigzag = {(byte) 0x81, (byte) 0x80, (byte) 0x80, (byte) 0x80, 0x10};
+        byte[] asInt = Arrays.copyOf(wide, wide.length - 8 + zigzag.length);
+        asInt[wide.length - 9] = 0;
+        System.arraycopy(zigzag, 0, asInt, wide.length - 8, zigzag.length);
+        assertThrows(WorldWire.Malformed.class, () -> new WorldWire.Decoder().decode(asInt), "an int past 2^31");
     }
 }

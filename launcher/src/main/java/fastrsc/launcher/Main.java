@@ -6,12 +6,15 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.function.Supplier;
 
 /**
  * The launcher (docs/launcher.md): double-clicked, it opens its window ({@link Window}). For a test:
  *
  * <pre>
- * java -jar fastrsc-launcher.jar [ * java -jar fastrsc-launcher.jar [tunnel] [--sitelt;command * java -jar fastrsc-launcher.jar [tunnel] [--sitegt;] [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
+ * java -jar fastrsc-launcher.jar [&lt;command&gt;] [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
  *     [--home &lt;dir&gt;] [--client-java &lt;java&gt;]
  * </pre>
  *
@@ -33,28 +36,21 @@ public final class Main {
     /** This launcher's version, its jar's {@code Implementation-Version}; 0 for classes not from the jar. */
     static final String VERSION = java.util.Objects.requireNonNullElse(Main.class.getPackage().getImplementationVersion(), "0");
 
+    /** The options that take a value; after a command, every other word is the command's own. */
+    static final List<String> VALUED = List.of("--site", "--release", "--trust-key", "--home", "--client-java");
+
     /** The command line's options. */
     record Options(URI site, URI release, List<byte[]> trusted, Path home, Path clientJava) {}
 
     private Main() {}
 
     public static void main(String[] args) {
-        String command = args.length > 0 && Headless.COMMANDS.contains(args[0]) ? args[0] : null;
-        List<String> words = new ArrayList<>();
+        Line line = line(args);
+        String command = line.command();
+        List<String> words = line.words();
+        args = line.options();
         if (command != null) {
             System.setProperty("java.awt.headless", "true");
-            List<String> options = new ArrayList<>();
-            for (int i = 1; i < args.length; i++) {
-                if (args[i].startsWith("--") && !args[i].equals("--update") && !args[i].equals("--regenerate")) {
-                    options.add(args[i]);
-                    if (i + 1 < args.length) {
-                        options.add(args[++i]);
-                    }
-                } else {
-                    words.add(args[i]);
-                }
-            }
-            args = options.toArray(new String[0]);
         }
         Options o;
         try {
@@ -79,15 +75,8 @@ public final class Main {
         }
         String[] given = args;
         List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), args);
-        if (newer != null) {
-            try {
-                ProcessBuilder b = new ProcessBuilder(newer).inheritIO();
-                b.environment().put(Updater.HANDED_OVER, VERSION);
-                b.start();
-                return;
-            } catch (java.io.IOException e) {
-                // this launcher runs on
-            }
+        if (newer != null && Updater.start(newer, VERSION, Map.of()) != null) {
+            return;
         }
         // Swing is reached through Window alone, so the headless commands' classes load none of it.
         Window.open(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel(false), token,
@@ -97,35 +86,48 @@ public final class Main {
 
     /**
      * A command with no window: run by the newer launcher installed, when there is one, as a child this one waits for,
-     * so a service manager keeps one process to stop; else here.
+     * so a service manager keeps one process to stop; else here, where {@code tunnel} updates the same way.
      */
     private static int headless(String command, List<String> words, Options o, Places places, MachineToken token,
             String[] options) {
         List<String> all = new ArrayList<>(List.of(command));
         all.addAll(words);
         all.addAll(List.of(options));
-        List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), all.toArray(new String[0]));
-        if (newer != null) {
-            try {
-                ProcessBuilder b = new ProcessBuilder(newer).inheritIO();
-                b.environment().put(Updater.HANDED_OVER, VERSION);
-                Process p = b.start();
-                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                    p.destroy();
-                    try {
-                        p.waitFor();
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                }));
-                return p.waitFor();
-            } catch (java.io.IOException e) {
-                // this launcher runs it
-            } catch (InterruptedException e) {
-                return 1;
+        String[] given = all.toArray(new String[0]);
+        List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), given);
+        Process next = newer == null ? null : Updater.start(newer, VERSION, Map.of());
+        if (next != null) {
+            return Updater.follow(next);
+        }
+        Updater.endWithParent();
+        Supplier<OptionalInt> successor = () -> {
+            Process p = Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, Map.of());
+            return p == null ? OptionalInt.empty() : OptionalInt.of(Updater.follow(p));
+        };
+        return new Headless(new SiteApi(o.site(), o.release()), places, o.trusted(), token, machineLabel(true), successor)
+                .run(command, words);
+    }
+
+    /** A command line: its headless command or null, the command's own words, and the options. */
+    record Line(String command, List<String> words, String[] options) {}
+
+    static Line line(String[] args) {
+        if (args.length == 0 || !Headless.COMMANDS.contains(args[0])) {
+            return new Line(null, List.of(), args);
+        }
+        List<String> words = new ArrayList<>();
+        List<String> options = new ArrayList<>();
+        for (int i = 1; i < args.length; i++) {
+            if (VALUED.contains(args[i])) {
+                options.add(args[i]);
+                if (i + 1 < args.length) {
+                    options.add(args[++i]);
+                }
+            } else {
+                words.add(args[i]);
             }
         }
-        return new Headless(new SiteApi(o.site(), o.release()), places, o.trusted(), token, machineLabel(true)).run(command, words);
+        return new Line(args[0], List.copyOf(words), options.toArray(new String[0]));
     }
 
     static Options options(String[] args) {

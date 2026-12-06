@@ -16,16 +16,9 @@ import org.springframework.web.util.UriUtils;
 /**
  * The link-preview tags a page is sent with (Open Graph and Twitter's, read by Discord and the like, which run no
  * script): {@code og:site_name}, {@code og:type}, {@code og:title}, {@code og:description} while a count is known,
- * {@code og:url}, {@code og:image} with its size, {@code twitter:card} and {@code theme-color}.
- *
- * <ul>
- *   <li>{@code /}: {@link #HEADLINE}, each realm's online count, the image of the realm of the world with the most
- *       players now ({@link #busiest});
- *   <li>{@code /worlds/<realm>} and {@code /hiscores/<realm>}: the realm's name, its count and image; {@code
- *       /play/<world>}: the realm's name and the world, the world's count, the realm's image;
- *   <li>{@code /map}, and the browser client's page, with {@code ?world=<n>}: the world's realm's name, count and image;
- *   <li>any other page: its name, as the top bar has it, the counts and image as {@code /}'s.
- * </ul>
+ * {@code og:url}, {@code og:image} with its size, {@code twitter:card} and {@code theme-color}. Every page's card is the
+ * home page's: {@link #HEADLINE}, each realm's online count, the image of the realm of the world with the most players
+ * now ({@link #busiest}); only {@code og:url} is the page's own.
  *
  * Every URL is absolute, on {@code site.public_url}, else on the request's own scheme and host. The image is {@link
  * RealmCard3d}'s, its {@code ?v=} the frame of now ({@link RealmCard3d#frame}), which that image is; a realm without a
@@ -39,20 +32,6 @@ final class LinkTags {
     /** The site's accent (rsc-map-renderer viewer tokens.css, --ov-accent). */
     static final String THEME = "#e9b949";
 
-    /** The top bar's and the pages' own names, by a route's first segment (web/frontend SiteBar.tsx, content.ts). */
-    private static final Map<String, String> PAGES = Map.ofEntries(
-            Map.entry("worlds", "Play"),
-            Map.entry("play", "Play"),
-            Map.entry("map", "Map"),
-            Map.entry("rules", "Rules"),
-            Map.entry("hiscores", "Hiscores"),
-            Map.entry("faq", "FAQ"),
-            Map.entry("news", "News"),
-            Map.entry("login", "Log in"),
-            Map.entry("characters", "Characters"),
-            Map.entry("account", "Account"),
-            Map.entry("welcome", "Welcome"));
-
     private LinkTags() {}
 
     /** What a page's card says and shows: its image the card of realm {@code realm}, none for null. */
@@ -65,7 +44,7 @@ final class LinkTags {
     static String of(HttpServletRequest request, MapSettings settings, @Nullable URI publicUrl, boolean forwardedHttps,
             List<Map<String, Object>> listing, Predicate<String> hasCard, long nowMs) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        Card card = card(path, request.getParameter("world"), settings.realms(), listing);
+        Card card = card(settings.realms(), listing);
         String base = base(publicUrl, request, forwardedHttps);
         String query = request.getQueryString();
         Map<String, String> tags = new LinkedHashMap<>();
@@ -105,42 +84,9 @@ final class LinkTags {
         return scheme + "://" + (host == null || host.isBlank() ? request.getServerName() + ":" + request.getServerPort() : host);
     }
 
-    /** The card of the page at {@code path} ({@code world} its {@code ?world=}, null for none). */
-    static Card card(String path, @Nullable String world, List<MapSettings.Realm> realms, List<Map<String, Object>> listing) {
-        String[] seg = path.replaceAll("^/+|/+$", "").split("/+");
-        String first = seg[0];
-        MapSettings.Realm realm = null;
-        Integer number = null;
-        if (seg.length == 2 && (first.equals("worlds") || first.equals("hiscores"))) {
-            realm = realms.stream().filter(r -> r.key().equals(seg[1])).findFirst().orElse(null);
-        } else if (seg.length == 2 && first.equals("play") && seg[1].matches("[0-9]{1,9}")) {
-            number = Integer.valueOf(seg[1]);
-        } else if ((first.equals("map") || (seg.length == 2 && first.equals("play"))) && world != null
-                && world.matches("[0-9]{1,9}")) {
-            number = Integer.valueOf(world);
-        }
-        if (number != null) {
-            int n = number;
-            realm = realms.stream().filter(r -> r.worlds().stream().anyMatch(a -> a.world() == n)).findFirst().orElse(null);
-            if (realm == null) {
-                number = null;
-            }
-        }
-        String page = first.isEmpty() ? null : PAGES.get(first);
-        if (realm == null) {
-            String key = busiest(realms, listing);
-            return new Card(page == null ? HEADLINE : page + " · " + SITE, counts(realms, listing), key);
-        }
-        String title;
-        String description;
-        if (number != null && first.equals("play") && seg.length == 2 && !seg[1].equals("web")) {
-            title = realm.name() + " · World " + number + " · " + SITE;
-            description = worldCount(listing, number);
-        } else {
-            title = (first.equals("worlds") ? realm.name() : realm.name() + " · " + page) + " · " + SITE;
-            description = realmCount(realm.key(), listing);
-        }
-        return new Card(title, description, realm.key());
+    /** Every page's card: the headline, each realm's count, the busiest world's realm's image. */
+    static Card card(List<MapSettings.Realm> realms, List<Map<String, Object>> listing) {
+        return new Card(HEADLINE, counts(realms, listing), busiest(realms, listing));
     }
 
     /**
@@ -180,15 +126,5 @@ final class LinkTags {
             }
         }
         return sum == null ? null : sum + " online";
-    }
-
-    /** "5 online", or "Offline" while the world's count is not known. */
-    private static String worldCount(List<Map<String, Object>> listing, int number) {
-        for (Map<String, Object> w : listing) {
-            if (Integer.valueOf(number).equals(w.get("world")) && w.get("players") instanceof Integer n) {
-                return n + " online";
-            }
-        }
-        return "Offline";
     }
 }

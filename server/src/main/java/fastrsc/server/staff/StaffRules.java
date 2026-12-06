@@ -95,7 +95,34 @@ public final class StaffRules {
          * {@code ::viewipmutes} and {@code ::ipmute} read and change them, which are Super Moderator's
          * (SuperModerator.java:36-38, :60-75).
          */
-        IP_SANCTIONS(SUPER_MOD);
+        IP_SANCTIONS(SUPER_MOD),
+        /**
+         * A character's items removed, an amount lowered, moved between its inventory, bank and equipment, or dropped, on
+         * the website, as {@code ::ritem}, {@code ::rbitem} and {@code ::wipeinventory} remove them, which are Admin's
+         * (Admins.java:86-88).
+         */
+        EDIT_ITEMS(ADMIN),
+        /**
+         * Items made in a character's inventory or bank on the website, as {@code ::item} and {@code ::bankitem} make them
+         * (Admins.java:86-88): a capability of its own, so a deployment can raise it above removing items.
+         */
+        SPAWN_ITEMS(ADMIN),
+        /**
+         * A character's levels set on the website, as {@code ::setstat} and {@code ::setcurstat} set another player's, which
+         * is Admin's (Admins.java:86-88, Event.java:1166-1169).
+         */
+        EDIT_STATS(ADMIN),
+        /** A character moved on the website, as {@code ::teleport} moves another player (Event.java:124-126). */
+        EDIT_LOCATION(MOD),
+        /** A character's fatigue set on the website, as {@code ::fatigue} sets it, which is Moderator's (Moderator.java:49-51). */
+        EDIT_FATIGUE(MOD),
+        /** A character's quest stages set on the website, as {@code ::setquest} sets them, which is Super Moderator's (SuperModerator.java:37-39). */
+        EDIT_QUESTS(SUPER_MOD),
+        /**
+         * A character's cache keys set or removed on the website, as {@code ::setcache} and {@code ::deletecache} do, which
+         * are Super Moderator's (SuperModerator.java:37-39).
+         */
+        EDIT_CACHE(SUPER_MOD);
 
         private final int defaultMin;
 

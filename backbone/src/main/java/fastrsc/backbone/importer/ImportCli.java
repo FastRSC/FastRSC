@@ -148,7 +148,7 @@ public final class ImportCli {
     }
 
     /** {@code World.maxBankSize} (World.java:147, ItemId.java:1661). */
-    static int maxBankSize(ServerConfig sc) {
+    public static int maxBankSize(ServerConfig sc) {
         return sc.game().memberWorld() ? (sc.bank().wantCustomBanks() ? 1592 : 192) : 48;
     }
 

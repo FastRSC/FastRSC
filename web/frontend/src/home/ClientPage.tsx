@@ -16,8 +16,9 @@ import {WorldPanel} from "./WorldPanel";
  * Without a world the world panel is open to pick one. The frame logs the signed-in user's client in as a character of
  * theirs with a login token: `&character=<account name>`, the account's character in the world's realm, kept across a
  * pick, else the one playAs picks in the world's realm; a user with none there, by the latest answer asked for, is sent
- * to the realm's page (`/worlds/<realm>`), where a character is made. The frame
- * is not drawn until the user is known, so its first load already names the character. The site's links load their
+ * to the realm's page (`/worlds/<realm>`), where a character is made. The frame is not drawn until the user is known,
+ * nor while a character asked for is still to come in the user's answer (an account just made, as the character panel
+ * makes one), so its first load already names the character. The site's links load their
  * pages afresh, so leaving the page while a character plays asks first (the frame's `beforeunload`). The page's title is
  * the world's, `World <n>`, and while the client has a character logged in (its `rscPlaying` message) `<name> - World
  * <n>`, the name as the game shows it.
@@ -57,6 +58,14 @@ export function ClientPage({
     // while the user is asked for again (their first character just made), the stage waits for the answer instead.
     const none = realm != null && me != null && playing == null;
     const noCharacter = none && !meSettling;
+    // A character asked for that the user's answer lacks while it is asked again (an account just made): the stage waits
+    // for the answer rather than log in another.
+    const awaited =
+        meSettling &&
+        realm != null &&
+        me != null &&
+        character != null &&
+        !rows(me.user.accounts).some((c) => c.realm === realm.key && sameName(c.account, character));
     useEffect(() => {
         if (noCharacter) navigate(`/worlds/${encodeURIComponent(realm.key)}`, true);
     }, [noCharacter, realm]);
@@ -192,7 +201,7 @@ export function ClientPage({
                 ref={stageRef}
                 style={panelLeft != null ? ({"--cl-panel-left": `${panelLeft}px`} as CSSProperties) : undefined}
             >
-                {world != null && me != null && !none && (
+                {world != null && me != null && !none && !awaited && (
                     // eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the client is this origin's own page, framed by it alone
                     <iframe
                         key={frameKey}
@@ -206,7 +215,7 @@ export function ClientPage({
                         }}
                     />
                 )}
-                {world != null && me != null && !noCharacter && frameIn !== frameKey && <SkFill />}
+                {world != null && me != null && !noCharacter && (awaited || frameIn !== frameKey) && <SkFill />}
                 {open === "worlds" && (
                     <WorldPanel
                         className="cl-worlds"
@@ -221,11 +230,15 @@ export function ClientPage({
                 {open === "characters" && me && realm && (
                     <CharacterPanel
                         className="cl-characters"
-                        accounts={me.user.accounts}
+                        me={me}
                         realm={realm.key}
                         playing={playing}
                         href={(name) => playHref(world, name)}
                         onPick={pickCharacter}
+                        onMade={(name) => {
+                            reloadMe();
+                            pickCharacter(name);
+                        }}
                         onClose={() => setOpen(null)}
                     />
                 )}

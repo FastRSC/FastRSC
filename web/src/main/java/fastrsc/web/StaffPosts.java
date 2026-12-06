@@ -42,7 +42,12 @@ final class StaffPosts implements AutoCloseable {
 
     /** {@code text}, what {@code staff} changed, posted as a staff line. */
     void changed(StaffActor staff, String text) {
-        OpsEvent e = new OpsEvent.StaffAction(Instant.now(), WORLD, staff.group(), staff.name(), text);
+        changed(staff.name(), staff.group(), text);
+    }
+
+    /** {@code text}, what the staff member {@code name} of {@code group} changed, posted as a staff line. */
+    void changed(String name, int group, String text) {
+        OpsEvent e = new OpsEvent.StaffAction(Instant.now(), WORLD, group, name, text);
         for (DiscordWebhooks s : sinks) {
             s.accept(e);
         }

@@ -567,12 +567,15 @@ public final class WorldHub {
 
     /**
      * Sends each viewer inspecting a player of {@code details}, or with its pointer on one, its record, while its scope
-     * still lets it.
+     * still lets it; a record without the lists, none.
      */
     private void sendDetails(FeedWorld world, List<WorldWire.PlayerDetails> details) {
         for (Audience a : audiences.get(world).values()) {
             for (Watcher w : a.watchers()) {
                 for (WorldWire.PlayerDetails d : details) {
+                    if (!d.gone() && d.inventory() == null) {
+                        continue;
+                    }
                     synchronized (w) {
                         if ((w.inspected != d.key() && w.peeked != d.key()) || w.world != world.number()) {
                             continue;

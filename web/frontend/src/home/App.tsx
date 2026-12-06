@@ -185,6 +185,10 @@ export function App({realms}: {realms: Realm[]}) {
             route.page === "worlds" ? route.realm : (realms.find((r) => r.worlds.includes(route.world))?.key ?? null);
         const base = route.page === "worlds" ? `/worlds/${encodeURIComponent(route.realm)}` : `/play/${route.world}`;
         const shownRealm = realms.find((r) => r.key === playRealm);
+        const madeHere = (name: string) => {
+            setMade(name);
+            me.reload();
+        };
         // The world the play page shows, as Play picks it.
         const playWorld =
             route.page === "play" ? route.world : shownRealm ? defaultWorld(shownRealm.worlds, worlds) : null;
@@ -206,10 +210,8 @@ export function App({realms}: {realms: Realm[]}) {
                         user != null && playRealm != null ? (
                             <NewAccount
                                 me={user}
-                                onMade={(name) => {
-                                    setMade(name);
-                                    me.reload();
-                                }}
+                                first={!rows(user.user.accounts).some((c) => c.realm === playRealm)}
+                                onMade={madeHere}
                             />
                         ) : null
                     }
@@ -225,6 +227,7 @@ export function App({realms}: {realms: Realm[]}) {
                         world={playWorld}
                         front={picking?.at === path.split("?")[0] ? picking.from : null}
                         onBack={() => setPicking(null)}
+                        onMade={madeHere}
                     />
                 )}
             </>

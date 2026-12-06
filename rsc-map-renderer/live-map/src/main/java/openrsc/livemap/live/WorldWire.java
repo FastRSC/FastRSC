@@ -77,13 +77,34 @@ public final class WorldWire {
      * The format of the frames, which a hello names: the one this class writes and reads. A reader refuses a hello of
      * any other ({@link UnknownFormat}).
      */
-    public static final int FORMAT = 9;
+    public static final int FORMAT = 10;
 
     /** A {@link Details} record's bit: its inventory follows. */
     public static final int DETAILS_INVENTORY = 1;
 
     /** A {@link Details} record's bit: its bank follows. */
     public static final int DETAILS_BANK = 2;
+
+    /** A {@link Details} record's bit: its skills follow. */
+    public static final int DETAILS_SKILLS = 4;
+
+    /** A {@link Details} record's bit: its quests' stages follow. */
+    public static final int DETAILS_QUESTS = 8;
+
+    /** A {@link Details} record's bit: its cache follows. */
+    public static final int DETAILS_CACHE = 16;
+
+    /** A {@link Details} record's bit: its fatigue follows. */
+    public static final int DETAILS_FATIGUE = 32;
+
+    /** A {@link Details} record's bit: its equipment follows. */
+    public static final int DETAILS_EQUIPMENT = 64;
+
+    /** Every {@link Details} record's bit; a reader takes any other as malformed. */
+    public static final int DETAILS_ALL = 127;
+
+    /** A {@link Details} record's cache value's kinds, by their number. */
+    public static final List<String> CACHE_KINDS = List.of("int", "string", "boolean", "long");
 
     public static final int HELLO = 1;
     public static final int TICK = 2;
@@ -94,7 +115,7 @@ public final class WorldWire {
      * a reader that never asks never meets one.
      */
     public static final int DETAILS = 4;
-    /** The most stacks a {@link Details} record's inventory or bank holds, past which a reader takes it as malformed. */
+    /** The most entries any list of a {@link Details} record holds, past which a reader takes it as malformed. */
     public static final int MAX_HELD = 10_000;
     /** The most bytes a deflated frame may inflate to. */
     static final int MAX_INFLATED = 64 << 20;
@@ -239,32 +260,69 @@ public final class WorldWire {
     /** A held stack's bit: an inventory item wielded, on a world that wields from the inventory. */
     public static final long HELD_WIELDED = 2;
 
+    /** A skill: its current level, its level as trained ({@code max}) and its experience in quarter points. */
+    public record Skill(long current, long max, long xp) {}
+
+    /** A quest's stage, by the quest's id: 0 not started, -1 complete. */
+    public record QuestStage(long id, long stage) {}
+
+    /** An item in an equipment slot, the slot its definition's wield position; its bits a {@link Held}'s. */
+    public record Worn(long slot, long id, long amount, long bits) {}
+
     /**
-     * One player's inventory, in its order, and bank, in its order, under the key its row goes by; {@code name} the
-     * player's, or null for a key whose player has left the world, when both lists are empty. A list null is one the
-     * record leaves out: as the last record of the key left it.
+     * One player's details under the key its row goes by: its inventory, in its order; its bank, in its order; its
+     * skills, in the game's order; its quests' stages; its cache, by key, each value an {@code Integer}, {@code Long},
+     * {@code Boolean} or {@code String} ({@link #CACHE_KINDS}); its fatigue; and its equipment, by slot. {@code name} is
+     * the player's, or null for a key whose player has left the world, when the inventory and bank are empty and the
+     * rest null. A part null is one the record leaves out: as the last record of the key left it.
      */
     public record PlayerDetails(
             long key,
             @Nullable String name,
             @Nullable List<Held> inventory,
-            @Nullable List<Held> bank) {
+            @Nullable List<Held> bank,
+            @Nullable List<Skill> skills,
+            @Nullable List<QuestStage> quests,
+            @Nullable Map<String, Object> cache,
+            @Nullable Long fatigue,
+            @Nullable List<Worn> equipment) {
+
+        /** A record of an inventory and a bank, every other part left out. */
+        public PlayerDetails(
+                long key, @Nullable String name, @Nullable List<Held> inventory, @Nullable List<Held> bank) {
+            this(key, name, inventory, bank, null, null, null, null, null);
+        }
 
         public boolean gone() {
             return name == null;
+        }
+
+        /** The {@code DETAILS_} bits of the parts this record holds. */
+        public int parts() {
+            return (inventory != null ? DETAILS_INVENTORY : 0)
+                    | (bank != null ? DETAILS_BANK : 0)
+                    | (skills != null ? DETAILS_SKILLS : 0)
+                    | (quests != null ? DETAILS_QUESTS : 0)
+                    | (cache != null ? DETAILS_CACHE : 0)
+                    | (fatigue != null ? DETAILS_FATIGUE : 0)
+                    | (equipment != null ? DETAILS_EQUIPMENT : 0);
         }
     }
 
     /**
      * What the players a reader asked a world feed for hold, as of the sample of tick {@code tick}: each one new to the
      * reader's asking, or changed, or gone. Its bytes: {@link #DETAILS}, the tick, the count, then each player's key, its
-     * name as a string without back references (0 for gone), and unless gone the {@link #DETAILS_INVENTORY} and
-     * {@link #DETAILS_BANK} bits of the lists that follow, then the inventory's count and each stack's id, amount and
-     * bits, then the bank's likewise, every number a varint.
+     * name as a string without back references (0 for gone), and unless gone the {@code DETAILS_} bits of the parts that
+     * follow, in the bits' order: the inventory's count and each stack's id, amount and bits; the bank's likewise; the
+     * skills' count and each one's current level, max level and experience; the quests' count and each one's id and
+     * stage (a nullable number); the cache's count and each entry's key (a string without back references), its kind
+     * ({@link #CACHE_KINDS}) and its value: an int's a nullable number, a long's eight bytes from the highest, a
+     * boolean's 0 or 1, a string's a string without back references; the fatigue; the equipment's count and each item's
+     * slot, id, amount and bits. Every number not said otherwise is a varint.
      */
     public record Details(long tick, List<PlayerDetails> players) implements Frame {}
 
-    /** A {@link Details} frame of {@code players}, as a world feed writes it: a null list left out. */
+    /** A {@link Details} frame of {@code players}, as a world feed writes it: a null part left out. */
     public static byte[] details(long tick, List<PlayerDetails> players) {
         Buf out = new Buf(64);
         out.u8(DETAILS);
@@ -274,18 +332,75 @@ public final class WorldWire {
         for (PlayerDetails p : players) {
             out.uvarint(p.key());
             out.nstring(p.name(), null, seen);
-            if (!p.gone()) {
-                out.uvarint((p.inventory() != null ? DETAILS_INVENTORY : 0) | (p.bank() != null ? DETAILS_BANK : 0));
-                for (List<Held> held : Arrays.asList(p.inventory(), p.bank())) {
-                    if (held == null) {
-                        continue;
+            if (p.gone()) {
+                continue;
+            }
+            out.uvarint(p.parts());
+            for (List<Held> held : Arrays.asList(p.inventory(), p.bank())) {
+                if (held == null) {
+                    continue;
+                }
+                out.uvarint(held.size());
+                for (Held h : held) {
+                    out.uvarint(h.id());
+                    out.uvarint(h.amount());
+                    out.uvarint(h.bits());
+                }
+            }
+            if (p.skills() != null) {
+                out.uvarint(p.skills().size());
+                for (Skill k : p.skills()) {
+                    out.uvarint(k.current());
+                    out.uvarint(k.max());
+                    out.uvarint(k.xp());
+                }
+            }
+            if (p.quests() != null) {
+                out.uvarint(p.quests().size());
+                for (QuestStage q : p.quests()) {
+                    out.uvarint(q.id());
+                    out.nint(q.stage());
+                }
+            }
+            if (p.cache() != null) {
+                out.uvarint(p.cache().size());
+                for (Map.Entry<String, Object> e : p.cache().entrySet()) {
+                    out.nstring(e.getKey(), null, seen);
+                    switch (e.getValue()) {
+                        case Integer v -> {
+                            out.uvarint(0);
+                            out.nint((long) v);
+                        }
+                        case String v -> {
+                            out.uvarint(1);
+                            out.nstring(v, null, seen);
+                        }
+                        case Boolean v -> {
+                            out.uvarint(2);
+                            out.uvarint(v ? 1 : 0);
+                        }
+                        case Long v -> {
+                            out.uvarint(3);
+                            for (int shift = 56; shift >= 0; shift -= 8) {
+                                out.u8((int) (v >>> shift));
+                            }
+                        }
+                        default ->
+                            throw new IllegalArgumentException(
+                                    "a cache value of " + e.getValue().getClass() + ": " + e.getKey());
                     }
-                    out.uvarint(held.size());
-                    for (Held h : held) {
-                        out.uvarint(h.id());
-                        out.uvarint(h.amount());
-                        out.uvarint(h.bits());
-                    }
+                }
+            }
+            if (p.fatigue() != null) {
+                out.uvarint(p.fatigue());
+            }
+            if (p.equipment() != null) {
+                out.uvarint(p.equipment().size());
+                for (Worn w : p.equipment()) {
+                    out.uvarint(w.slot());
+                    out.uvarint(w.id());
+                    out.uvarint(w.amount());
+                    out.uvarint(w.bits());
                 }
             }
         }
@@ -1606,26 +1721,121 @@ public final class WorldWire {
                     players.add(new PlayerDetails(key, null, List.of(), List.of()));
                     continue;
                 }
-                long lists = in.uvarint();
-                if (lists > (DETAILS_INVENTORY | DETAILS_BANK)) {
-                    throw new Malformed("details lists " + lists);
+                long parts = in.uvarint();
+                if (parts > DETAILS_ALL) {
+                    throw new Malformed("details parts " + parts);
                 }
-                List<Held> inventory = (lists & DETAILS_INVENTORY) != 0 ? held(in) : null;
-                players.add(new PlayerDetails(key, name, inventory, (lists & DETAILS_BANK) != 0 ? held(in) : null));
+                List<Held> inventory = (parts & DETAILS_INVENTORY) != 0 ? held(in) : null;
+                List<Held> bank = (parts & DETAILS_BANK) != 0 ? held(in) : null;
+                List<Skill> skills = (parts & DETAILS_SKILLS) != 0 ? skills(in) : null;
+                List<QuestStage> quests = (parts & DETAILS_QUESTS) != 0 ? quests(in) : null;
+                Map<String, Object> cache = (parts & DETAILS_CACHE) != 0 ? cache(in) : null;
+                Long fatigue = (parts & DETAILS_FATIGUE) != 0 ? in.uvarint() : null;
+                List<Worn> equipment = (parts & DETAILS_EQUIPMENT) != 0 ? equipment(in) : null;
+                players.add(new PlayerDetails(key, name, inventory, bank, skills, quests, cache, fatigue, equipment));
             }
             return new Details(tick, List.copyOf(players));
         }
 
-        private static List<Held> held(In in) {
+        private static int entries(In in, String what) {
             int n = in.count();
             if (n > MAX_HELD) {
-                throw new Malformed(n + " stacks held");
+                throw new Malformed(n + " " + what);
             }
+            return n;
+        }
+
+        private static List<Held> held(In in) {
+            int n = entries(in, "stacks held");
             List<Held> out = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
                 out.add(new Held(in.uvarint(), in.uvarint(), in.uvarint()));
             }
             return List.copyOf(out);
+        }
+
+        private static List<Skill> skills(In in) {
+            int n = entries(in, "skills");
+            List<Skill> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                out.add(new Skill(in.uvarint(), in.uvarint(), in.uvarint()));
+            }
+            return List.copyOf(out);
+        }
+
+        private static List<QuestStage> quests(In in) {
+            int n = entries(in, "quests");
+            List<QuestStage> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                long id = in.uvarint();
+                out.add(new QuestStage(id, number(in)));
+            }
+            return List.copyOf(out);
+        }
+
+        private static Map<String, Object> cache(In in) {
+            int n = entries(in, "cache entries");
+            Map<String, Object> out = new LinkedHashMap<>();
+            for (int i = 0; i < n; i++) {
+                String key = in.nstring(new ArrayList<>());
+                if (key == null) {
+                    throw new Malformed("a cache entry without a key");
+                }
+                long kind = in.uvarint();
+                Object value = switch ((int) Math.min(kind, Integer.MAX_VALUE)) {
+                    case 0 -> {
+                        long v = number(in);
+                        if (v != (int) v) {
+                            throw new Malformed("an int cache value " + v);
+                        }
+                        yield (int) v;
+                    }
+                    case 1 -> {
+                        String v = in.nstring(new ArrayList<>());
+                        if (v == null) {
+                            throw new Malformed("a null string cache value");
+                        }
+                        yield v;
+                    }
+                    case 2 -> {
+                        long v = in.uvarint();
+                        if (v > 1) {
+                            throw new Malformed("a boolean cache value " + v);
+                        }
+                        yield v == 1;
+                    }
+                    case 3 -> {
+                        long v = 0;
+                        for (int b = 0; b < 8; b++) {
+                            v = v << 8 | in.u8();
+                        }
+                        yield v;
+                    }
+                    default -> throw new Malformed("a cache value of kind " + kind);
+                };
+                if (out.put(key, value) != null) {
+                    throw new Malformed("the cache key " + key + " twice");
+                }
+            }
+            return Collections.unmodifiableMap(out);
+        }
+
+        private static List<Worn> equipment(In in) {
+            int n = entries(in, "items worn");
+            List<Worn> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                out.add(new Worn(in.uvarint(), in.uvarint(), in.uvarint(), in.uvarint()));
+            }
+            return List.copyOf(out);
+        }
+
+        /** A nullable number that may not be null. */
+        private static long number(In in) {
+            Long v = in.nint();
+            if (v == null) {
+                throw new Malformed("a null number");
+            }
+            return v;
         }
 
         private Tick tick(In in) {

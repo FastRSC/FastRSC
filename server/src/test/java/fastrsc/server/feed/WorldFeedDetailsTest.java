@@ -17,8 +17,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The details of watched players: each reader's watch, the inventory and bank the game thread copies only for the
- * players some reader watches and only when they change, the records each reader is sent after its tick frames, and
- * that watching reads and changes nothing else. On a world of the data root's Uranium conf, the cleanup played by
+ * players some reader watches and only when they change, the skills, quests, cache, fatigue and equipment it copies only
+ * for the players a reader watches, the records each reader is sent after its tick frames, and that watching reads and
+ * changes nothing else. On a world of the data root's Uranium conf, the cleanup played by
  * {@link #tick} as {@code WorldFeedTest} plays it.
  */
 class WorldFeedDetailsTest {
@@ -113,6 +114,23 @@ class WorldFeedDetailsTest {
         return out;
     }
 
+    /**
+     * The players' records of every details frame among {@code frames}, as {@link #records}, each with its key, name,
+     * inventory and bank alone: a named record that carries neither list left out.
+     */
+    private static List<Map<String, Object>> lists(List<Map<String, Object>> frames) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> r : records(frames)) {
+            if (r.get("name") != null && !r.containsKey("inv") && !r.containsKey("bank")) {
+                continue;
+            }
+            Map<String, Object> m = new java.util.LinkedHashMap<>(r);
+            m.keySet().retainAll(List.of("key", "name", "inv", "bank"));
+            out.add(m);
+        }
+        return out;
+    }
+
     private static Map<String, Object> record(long key, String name, List<List<Long>> inv, List<List<Long>> bank) {
         Map<String, Object> m = new java.util.LinkedHashMap<>();
         m.put("key", key);
@@ -159,22 +177,22 @@ class WorldFeedDetailsTest {
                 List.of(item(BRONZE_ARROWS, 300, 0)))), records(f));
 
         sample();
-        assertEquals(List.of(), details(frames(r)), "nothing changed");
+        assertEquals(List.of(), lists(frames(r)), "nothing changed");
 
         a.inventory.getFirst().setAmount(30);
         sample();
         assertEquals(List.of(item(COINS, 30, 0), item(IRON_SHORT_SWORD, 1, FeedTick.DETAIL_WIELDED)),
-                records(frames(r)).getFirst().get("inv"), "an amount");
+                lists(frames(r)).getFirst().get("inv"), "an amount");
         a.inventory.get(1).setWielded(false);
         sample();
-        assertEquals(item(IRON_SHORT_SWORD, 1, 0), ((List<?>) records(frames(r)).getFirst().get("inv")).get(1), "unwielded");
+        assertEquals(item(IRON_SHORT_SWORD, 1, 0), ((List<?>) lists(frames(r)).getFirst().get("inv")).get(1), "unwielded");
         a.bank.add(new Item(COINS, 1_000, false, false));
         sample();
-        assertEquals(List.of(item(BRONZE_ARROWS, 300, 0), item(COINS, 1_000, 0)), records(frames(r)).getFirst().get("bank"),
+        assertEquals(List.of(item(BRONZE_ARROWS, 300, 0), item(COINS, 1_000, 0)), lists(frames(r)).getFirst().get("bank"),
                 "a bank deposit");
         a.inventory.add(new Item(COINS, 2, true, false));
         sample();
-        assertEquals(item(COINS, 2, FeedTick.DETAIL_NOTED), ((List<?>) records(frames(r)).getFirst().get("inv")).get(2), "a note");
+        assertEquals(item(COINS, 2, FeedTick.DETAIL_NOTED), ((List<?>) lists(frames(r)).getFirst().get("inv")).get(2), "a note");
 
         b.inventory.getFirst().setAmount(1);
         sample();
@@ -196,8 +214,10 @@ class WorldFeedDetailsTest {
 
         feed.watch(r2, new int[] {0});
         sample();
-        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), records(frames(r2)),
-                "kept from the other reader's watch");
+        List<Map<String, Object>> sent = records(frames(r2));
+        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), lists(List.of(Map.of("e", "details",
+                "d", Map.of("players", sent)))), "kept from the other reader's watch");
+        assertTrue(sent.getFirst().containsKey("skills"), "with what the other reader's watch copied of the rest: " + sent);
         assertEquals(List.of(), records(frames(r1)), "nothing new for the first");
     }
 
@@ -224,7 +244,7 @@ class WorldFeedDetailsTest {
         Player c = join("Charlie", 0, 121, 648);
         c.inventory.add(new Item(COINS, 25, false, false));
         sample();
-        assertEquals(List.of(record(0, "Charlie", List.of(item(COINS, 25, 0)), List.of())), records(frames(r)));
+        assertEquals(List.of(record(0, "Charlie", List.of(item(COINS, 25, 0)), List.of())), lists(frames(r)));
     }
 
     /**
@@ -249,7 +269,7 @@ class WorldFeedDetailsTest {
         List<Map<String, Object>> f = frames(late);
         assertEquals(List.of("tick", "details"), f.stream().map(m -> m.get("e")).toList());
         assertEquals(Boolean.TRUE, ((Map<?, ?>) f.getFirst().get("d")).get("full"));
-        assertEquals(List.of(record(1, "Bravo", List.of(), List.of(item(BRONZE_ARROWS, 5, 0)))), records(f));
+        assertEquals(List.of(record(1, "Bravo", List.of(), List.of(item(BRONZE_ARROWS, 5, 0)))), lists(f));
 
         WorldFeed.Reader behind = feed.subscribe(4);
         feed.watch(behind, new int[] {0});
@@ -266,7 +286,8 @@ class WorldFeedDetailsTest {
             }
         }
         assertTrue(full >= 0 && full + 1 < f.size(), "a full snapshot, and a frame after it: " + f);
-        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), records(f.subList(full + 1, full + 2)));
+        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), lists(f.subList(full + 1, full + 2)));
+        assertTrue(records(f.subList(full + 1, full + 2)).getFirst().containsKey("skills"), "every part after a full snapshot");
     }
 
     /** A player taken off a reader's watch and watched again is sent its details again, at once. */
@@ -284,7 +305,7 @@ class WorldFeedDetailsTest {
         assertEquals(List.of(), records(frames(r)));
         feed.watch(r, new int[] {0});
         sample();
-        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), records(frames(r)));
+        assertEquals(List.of(record(0, "Alpha", List.of(item(COINS, 25, 0)), List.of())), lists(frames(r)));
     }
 
     /**
@@ -337,6 +358,11 @@ class WorldFeedDetailsTest {
         a.inventory.add(new Item(IRON_SHORT_SWORD, 1, false, true));
         b.bank.add(new Item(BRONZE_ARROWS, 300, false, false));
         b.inventory.add(new Item(COINS, 3, true, false));
+        a.cache.put("an_int", -3);
+        a.cache.put("a_long", Long.MIN_VALUE);
+        a.cache.put("a_bool", true);
+        a.cache.put("a_string", "a \"line\"");
+        a.setQuestStage(3, -1);
         WorldFeed.Reader json = feed.subscribe(64);
         WorldFeed.Reader binary = feed.subscribe(64, true);
         feed.watch(json, new int[] {0, 1});
@@ -456,5 +482,144 @@ class WorldFeedDetailsTest {
             }
         }
         return out;
+    }
+
+    /**
+     * A watched player's skills, quests, cache and fatigue come with the first sample after the watch, whole, and after
+     * that each only in a sample that changed it; the cache as a save writes it, without the user's flags. A world
+     * without the equipment tab sends no equipment.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aWatchedPlayersOtherPartsComeWithTheNextSampleThenEachOnlyOnAChange() {
+        Player a = join("Alpha", 0, 120, 648);
+        a.inventory.add(new Item(COINS, 25, false, false));
+        a.setQuestStage(2, 1);
+        a.cache.put("ticket", 5);
+        a.cache.put("mute_expires", 1L);
+        a.fatigue = 1_200;
+        a.xp[0] = 400;
+        WorldFeed.Reader r = feed.subscribe(64);
+        sample();
+        frames(r);
+
+        feed.watch(r, new int[] {0});
+        feed.answerWatches();
+        Map<String, Object> first = records(frames(r)).getFirst();
+        assertEquals(List.of("key", "name", "inv", "bank"), List.copyOf(first.keySet()), "the lists kept, at once");
+
+        sample();
+        List<Map<String, Object>> sent = records(frames(r));
+        assertEquals(1, sent.size());
+        Map<String, Object> more = sent.getFirst();
+        assertEquals(List.of("key", "name", "skills", "quests", "cache", "fatigue"), List.copyOf(more.keySet()),
+                "the rest with the next sample, the lists unchanged left out");
+        List<List<Long>> skills = (List<List<Long>>) more.get("skills");
+        assertEquals(a.level.length, skills.size());
+        assertEquals(List.of((long) a.level[0], (long) a.maxLevel[0], 400L), skills.getFirst());
+        assertEquals(List.of(List.of(2L, 1L)), more.get("quests"));
+        assertEquals(List.of(List.of("last_spell_cast", 3L, 0L), List.of("ticket", 0L, 5L)), more.get("cache"),
+                "no user flag; the last spell's time a save writes");
+        assertEquals(1_200L, more.get("fatigue"));
+
+        sample();
+        assertEquals(List.of(), records(frames(r)), "nothing changed");
+        a.level[3]--;
+        sample();
+        assertEquals(List.of("key", "name", "skills"), List.copyOf(records(frames(r)).getFirst().keySet()), "a level");
+        a.xp[1] += 4;
+        sample();
+        assertEquals(List.of("key", "name", "skills"), List.copyOf(records(frames(r)).getFirst().keySet()), "experience");
+        a.setQuestStage(2, -1);
+        sample();
+        assertEquals(List.of(List.of(2L, -1L)), records(frames(r)).getFirst().get("quests"), "a quest's stage");
+        a.setQuestStage(2, -1);
+        sample();
+        assertEquals(List.of(), records(frames(r)), "a stage set as it was");
+        a.cache.put("ticket", 6);
+        sample();
+        assertEquals(List.of(List.of("last_spell_cast", 3L, 0L), List.of("ticket", 0L, 6L)),
+                records(frames(r)).getFirst().get("cache"), "a cache value");
+        a.cache.put("global_mute", 9L);
+        sample();
+        assertEquals(List.of(), records(frames(r)), "a user flag alone");
+        a.lastSpellCast = 77;
+        sample();
+        assertEquals(List.of(List.of("last_spell_cast", 3L, 77L), List.of("ticket", 0L, 6L)),
+                records(frames(r)).getFirst().get("cache"), "a spell cast");
+        a.fatigue = 1_300;
+        sample();
+        assertEquals(List.of(Map.of("key", 0L, "name", "Alpha", "fatigue", 1_300L)), records(frames(r)), "fatigue");
+    }
+
+    /** A player nobody watches has none of its other parts copied; one unwatched and watched again is copied afresh. */
+    @Test
+    void onlyAWatchedPlayersOtherPartsAreCopied() {
+        Player a = join("Alpha", 0, 120, 648);
+        join("Bravo", 1, 123, 650);
+        WorldFeed.Reader r = feed.subscribe(64);
+        feed.watch(r, new int[] {0});
+        tick();
+        FeedTick t = feed.readyForTest();
+        assertEquals(2, t.details, "both players' lists");
+        assertTrue(t.detailMore[0] != null && t.detail[t.detailAt[0] + FeedTick.D_INDEX] == 0, "Alpha's other parts");
+        assertEquals(null, t.detailMore[1], "not Bravo's");
+        feed.applyForTest(t);
+        frames(r);
+
+        feed.watch(r, new int[] {});
+        a.fatigue = 5;
+        sample();
+        assertEquals(List.of(), records(frames(r)));
+        tick();
+        t = feed.readyForTest();
+        assertEquals(0, t.details, "Alpha is no longer probed");
+        feed.applyForTest(t);
+
+        feed.watch(r, new int[] {0});
+        sample();
+        List<Map<String, Object>> sent = records(frames(r));
+        assertEquals(2, sent.size(), "the lists at once, the rest with the sample: " + sent);
+        assertEquals(List.of("key", "name", "inv", "bank"), List.copyOf(sent.getFirst().keySet()));
+        assertTrue(sent.get(1).keySet().containsAll(List.of("skills", "quests", "cache", "fatigue")), "whole again: " + sent);
+        assertEquals(5L, sent.get(1).get("fatigue"));
+    }
+
+    /**
+     * On a world with the equipment tab a watched player's equipment comes too, each item at its slot, and again when
+     * an amount changes; the binary frames carry the same.
+     */
+    @Test
+    void onATabWorldTheEquipmentComes() throws Exception {
+        world = TestWorld.of("rsccoleslaw.conf");
+        assertTrue(world.config.custom().wantEquipmentTab());
+        feed = new WorldFeed(new WorldFeed.Identity(1, "coleslaw", "1", 1), log::add);
+        recorder = feed.recorder(world);
+        Player a = join("Alpha", 0, 120, 648);
+        a.equipment[4] = new Item(IRON_SHORT_SWORD, 1, false, false);
+        a.equipment[12] = new Item(BRONZE_ARROWS, 250, false, false);
+        WorldFeed.Reader json = feed.subscribe(64);
+        WorldFeed.Reader binary = feed.subscribe(64, true);
+        feed.watch(json, new int[] {0});
+        feed.watch(binary, new int[] {0});
+        FeedBinary read = new FeedBinary();
+        List<Map<String, Object>> fromJson = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            if (i == 2) {
+                a.equipment[12].setAmount(249);
+            }
+            sample();
+            fromJson.addAll(details(frames(json)));
+            for (byte[] f; (f = binary.frames.poll()) != null; ) {
+                read.apply(f);
+            }
+        }
+        assertEquals(2, fromJson.size(), "the first copy, the arrow spent");
+        List<Map<String, Object>> recs = records(List.of(Map.of("e", "details", "d", fromJson.getFirst())));
+        assertEquals(List.of(List.of(4L, (long) IRON_SHORT_SWORD, 1L, 0L), List.of(12L, (long) BRONZE_ARROWS, 250L, 0L)),
+                recs.getFirst().get("equipment"));
+        recs = records(List.of(Map.of("e", "details", "d", fromJson.get(1))));
+        assertEquals(List.of("key", "name", "equipment"), List.copyOf(recs.getFirst().keySet()));
+        assertEquals(fromJson, read.details);
     }
 }

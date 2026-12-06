@@ -88,6 +88,52 @@ class CharacterLiveTest {
         assertTrue(asked.getLast().isEmpty(), "the asking ends with the view");
     }
 
+    /**
+     * The skills, quests, cache, fatigue and equipment follow as the feed sends them, each as the stored character's, a
+     * record that leaves a part out keeping what came before; a JSON feed's records the same.
+     */
+    @Test
+    void theOtherDetailsFollowEachKeptUntilSentAgain() {
+        start();
+        try (CharacterLive live = new CharacterLive(hub, 3, "Wren", StaffRules.MOD)) {
+            assertNull(live.now().get("skills"), "nothing until the feed has sent it");
+            Map<String, Object> cache = new java.util.LinkedHashMap<>();
+            cache.put("ticket", 5);
+            cache.put("last_spell_cast", 77L);
+            cache.put("a_flag", true);
+            cache.put("a_name", "Wren");
+            publish(new WorldWire.Details(101, List.of(new WorldWire.PlayerDetails(0, "Wren", List.of(), List.of(),
+                    List.of(new WorldWire.Skill(9, 10, 4_600), new WorldWire.Skill(1, 1, 0)),
+                    List.of(new WorldWire.QuestStage(2, -1), new WorldWire.QuestStage(7, 3)), cache, 1_200L,
+                    List.of(new WorldWire.Worn(4, 1277, 1, 0))))));
+            Map<String, Object> now = live.now();
+            assertEquals(List.of(Map.of("current", 9L, "max", 10L, "experience", 4_600L),
+                    Map.of("current", 1L, "max", 1L, "experience", 0L)), now.get("skills"));
+            assertEquals(List.of(Map.of("id", 2L, "stage", -1L), Map.of("id", 7L, "stage", 3L)), now.get("quests"));
+            assertEquals(List.of(Map.of("key", "a_flag", "type", "boolean", "value", "true"),
+                    Map.of("key", "a_name", "type", "string", "value", "Wren"),
+                    Map.of("key", "last_spell_cast", "type", "long", "value", "77"),
+                    Map.of("key", "ticket", "type", "int", "value", "5")), now.get("cache"), "by key");
+            assertEquals(1_200L, now.get("fatigue"));
+            assertEquals(List.of(Map.of("slot", 4L, "item", 1277L, "amount", 1L, "noted", false)), now.get("equipment"));
+
+            publish(new WorldWire.Details(102, List.of(new WorldWire.PlayerDetails(0, "Wren", null, null, null, null, null,
+                    1_300L, null))));
+            now = live.now();
+            assertEquals(1_300L, now.get("fatigue"));
+            assertEquals(2, ((List<?>) now.get("skills")).size(), "the skills kept");
+            assertEquals(List.of(), now.get("inventory"), "the inventory kept");
+
+            publish("{\"e\":\"details\",\"d\":{\"tick\":103,\"players\":[{\"key\":0,\"name\":\"Wren\",\"quests\":[[2,-1]],"
+                    + "\"cache\":[[\"ticket\",0,6]],\"skills\":[[8,10,4700]]}]}}");
+            now = live.now();
+            assertEquals(List.of(Map.of("id", 2L, "stage", -1L)), now.get("quests"));
+            assertEquals(List.of(Map.of("key", "ticket", "type", "int", "value", "6")), now.get("cache"));
+            assertEquals(List.of(Map.of("current", 8L, "max", 10L, "experience", 4_700L)), now.get("skills"));
+            assertEquals(1_300L, now.get("fatigue"), "the fatigue kept");
+        }
+    }
+
     @Test
     void invisibleSeniorStaffAreNotShown() {
         start();

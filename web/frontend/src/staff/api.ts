@@ -406,6 +406,11 @@ export interface CharacterLive {
     inCombat: boolean;
     inventory: {item: number; amount: number; noted: boolean; worn: boolean}[] | null;
     bank: {item: number; amount: number; noted: boolean; worn: boolean}[] | null;
+    skills: CharacterState["skills"] | null;
+    quests: CharacterState["quests"] | null;
+    cache: CharacterState["cache"] | null;
+    fatigue: number | null;
+    equipment: StoredEquipped[] | null;
 }
 
 const characterPath = (realm: string, name: string) =>
@@ -431,3 +436,54 @@ export const fetchCharacterLog = (realm: string, name: string, kinds: string, cu
 
 /** The live stream's address: server-sent `live`, `unseen`, `gone` and `offline` events. */
 export const characterLiveUrl = (realm: string, name: string) => `${characterPath(realm, name)}/live`;
+
+/** Where an item edit takes from or puts to. */
+export type Box = "inventory" | "bank" | "equipment";
+
+/**
+ * A staff edit of a character (docs/staff-edits.md): an item op names the slot, the item and the amount the page saw
+ * there, so an edit of a slot that has moved since is refused.
+ */
+export type StaffEdit =
+    | {kind: "remove"; from: Box; slot: number; item: number; noted: boolean; expected: number; amount: number}
+    | {kind: "spawn"; to: "inventory" | "bank"; item: number; noted: boolean; amount: number}
+    | {
+          kind: "move";
+          from: Box;
+          slot: number;
+          item: number;
+          noted: boolean;
+          expected: number;
+          amount: number;
+          to: "inventory" | "bank";
+      }
+    | {kind: "drop"; slot: number; item: number; noted: boolean; expected: number; amount: number}
+    | {kind: "stat"; skill: number; current: number; max: number}
+    | {kind: "location"; x: number; y: number}
+    | {kind: "quest"; quest: number; stage: number}
+    | {kind: "cache"; key: string; type: "int" | "string" | "boolean" | "long" | null; value: string | null}
+    | {kind: "fatigue"; percent: number};
+
+/** An edit as it stands: pending (202) until the world holding the character makes or refuses it. */
+export interface EditOutcome {
+    id: string;
+    status: "pending" | "applied" | "refused";
+    line: string | null;
+    op: StaffEdit;
+    before: Record<string, unknown> | null;
+    after: Record<string, unknown> | null;
+    world: number | null;
+    issuer: string;
+    atMs: number;
+}
+
+/** `edit` of the character, by the id the page drew for it: sent again with the same id, the first's outcome. */
+export const sendEdit = (realm: string, name: string, id: string, edit: StaffEdit) =>
+    json<EditOutcome>(`${characterPath(realm, name)}/edits`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({id, edit}),
+    });
+
+/** The edit `id` once made or refused, or as it stands after the server's wait. */
+export const fetchEdit = (id: string) => json<EditOutcome>(`/api/staff/edits/${encodeURIComponent(id)}`);

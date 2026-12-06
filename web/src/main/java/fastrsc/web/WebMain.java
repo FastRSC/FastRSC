@@ -71,16 +71,18 @@ public final class WebMain implements AutoCloseable {
     private final Backend backend;
     private final ScheduledExecutorService timer;
     private final StaffPosts posts;
+    private final StaffEditsHub edits;
     private final StallWatch stalls;
     private @Nullable AdminApi http;
     private boolean closing;
 
     private WebMain(
-            MapService map, Backend backend, ScheduledExecutorService timer, StaffPosts posts, StallWatch stalls) {
+            MapService map, Backend backend, ScheduledExecutorService timer, StaffPosts posts, StaffEditsHub edits, StallWatch stalls) {
         this.map = map;
         this.backend = backend;
         this.timer = timer;
         this.posts = posts;
+        this.edits = edits;
         this.stalls = stalls;
     }
 
@@ -193,10 +195,12 @@ public final class WebMain implements AutoCloseable {
         configurations.add(UserAdminEndpoints.class);
         configurations.add(IpSanctionEndpoints.class);
         configurations.add(StaffEndpoints.class);
+        configurations.add(StaffEditEndpoints.class);
         configurations.add(LauncherEndpoints.class);
         configurations.add(SiteBoot.class);
         WebSessions sessions = new WebSessions(backend, settings.mapPolicy());
         StaffPosts posts = new StaffPosts(log);
+        StaffEditsHub edits = new StaffEditsHub(posts, log);
         configurations.addAll(routes);
         MapService map;
         try {
@@ -211,6 +215,7 @@ public final class WebMain implements AutoCloseable {
                                 beans.registerSingleton("fastrscBackend", backend);
                                 beans.registerSingleton("fastrscSessions", sessions);
                                 beans.registerSingleton("fastrscStaffPosts", posts);
+                                beans.registerSingleton("fastrscStaffEdits", edits);
                                 beans.registerSingleton("fastrscSite", settings.site());
                                 beans.registerSingleton("fastrscMapPolicy", settings.mapPolicy());
                                 beans.registerSingleton("fastrscWorldCapacity", settings.capacity());
@@ -250,7 +255,7 @@ public final class WebMain implements AutoCloseable {
             throw e;
         }
         WebMain web = new WebMain(
-                map, backend, timer, posts, new StallWatch(SLOW, LoggerFactory.getLogger(StallWatch.class)::warn));
+                map, backend, timer, posts, edits, new StallWatch(SLOW, LoggerFactory.getLogger(StallWatch.class)::warn));
         made.set(web);
         try {
             backend.start(timer);
@@ -268,6 +273,7 @@ public final class WebMain implements AutoCloseable {
     private synchronized void opened(Operator op, WebSettings settings) {
         if (!closing) {
             posts.opened(op);
+            edits.opened(op);
         }
         AdminApi.Settings s = settings.adminHttp();
         if (s == null || http != null || closing) {
@@ -310,6 +316,7 @@ public final class WebMain implements AutoCloseable {
         timer.shutdownNow();
         stalls.close();
         map.close();
+        edits.close();
         posts.close();
         backend.close();
         AdminApi h;

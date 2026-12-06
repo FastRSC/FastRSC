@@ -32,6 +32,22 @@ import {
 } from "./api";
 import {ActionRows, actionPage, Failed, firstToCome, Head, More, usePages, when} from "./common";
 import {
+    anyPower,
+    CacheEdit,
+    type EditCell,
+    EditBar,
+    type Editor,
+    type EditPowers,
+    editPowers,
+    FatigueField,
+    ItemRows,
+    LocationField,
+    QuestStage,
+    Spawn,
+    StatRows,
+    useEditor,
+} from "./Edits";
+import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
     CACHE_COLUMNS,
@@ -61,6 +77,17 @@ import {ACTION_COLS, RowsToCome} from "./toCome";
 const MAX_FATIGUE = 150000;
 
 const IRON = ["—", "Ironman", "Ultimate", "Hardcore"];
+
+/** The fatigue as the client shows it, in whole per cent. */
+const fatiguePercent = (fatigue: number) =>
+    Math.floor((Math.min(Math.max(fatigue, 0), MAX_FATIGUE) * 100) / MAX_FATIGUE);
+
+/** The page in its editing mode: what the viewer may edit, the editor, and whether the character is online. */
+interface Editing {
+    powers: EditPowers;
+    editor: Editor;
+    online: boolean;
+}
 
 /** The players' group: a lesser number is staff's. */
 const USER = 10;
@@ -132,28 +159,32 @@ const PANELS: {key: PanelTab; label: string}[] = [
     {key: "bank", label: "Bank"},
 ];
 
-/** The game's own panels of the character: as last saved, its inventory and bank as its world shows them while online. */
+/** The game's own panels of the character: as last saved, or as its world shows them while online. */
 function Panels({
     s,
     live,
     facts,
     combatLevel,
+    edit,
 }: {
     s: CharacterState;
     live: CharacterLive | null;
     facts: ItemFacts | undefined;
     combatLevel: number;
+    edit: Editing | null;
 }) {
     const [tab, setTab] = useState<PanelTab>("stats");
     const skills = useMemo<StatsSkill[]>(() => {
-        const names = skillNames(s.skills.length);
-        return s.skills.map((k, i) => ({
+        const of = live?.skills ?? s.skills;
+        const names = skillNames(of.length);
+        return of.map((k, i) => ({
             key: names[i] ?? `skill${i}`,
             level: k.current,
             maxLevel: k.max,
             xp: k.experience,
         }));
-    }, [s]);
+    }, [s, live]);
+    const fatigue = live?.fatigue ?? s.fatigue;
     const inventory = useMemo<PackCell[]>(
         () =>
             live?.inventory?.map((h) => ({id: h.item, amount: h.amount, worn: h.worn, noted: h.noted})) ??
@@ -167,12 +198,36 @@ function Panels({
     const worn = useMemo(
         () =>
             wornItems(
-                [...inventory.filter((c) => c.worn), ...s.equipment.map((e) => ({id: e.item, amount: e.amount}))],
+                [
+                    ...inventory.filter((c) => c.worn),
+                    ...(live?.equipment ?? s.equipment).map((e) => ({id: e.item, amount: e.amount})),
+                ],
                 facts,
             ),
-        [inventory, s, facts],
+        [inventory, s, live, facts],
     );
     const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
+    const names = useMemo(() => skillNames(s.skills.length), [s]);
+    const packCells = useMemo<EditCell[]>(
+        () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted})),
+        [inventory],
+    );
+    const bankCells = useMemo<EditCell[]>(
+        () => bank.map((c) => ({slot: c.slot, item: c.id, amount: c.amount, noted: false})),
+        [bank],
+    );
+    const wornCells = useMemo<EditCell[]>(
+        () =>
+            (live?.equipment ?? s.equipment).map((e) => ({
+                slot: e.slot,
+                item: e.item,
+                amount: e.amount,
+                noted: e.noted,
+            })),
+        [s, live],
+    );
+    const items = edit?.powers.items === true;
+    const spawn = edit?.powers.spawn === true;
     return (
         <section className="card st-card st-panels">
             <div className="cd-tabs" role="tablist" aria-label="Panels">
@@ -193,24 +248,60 @@ function Panels({
             <div className="cd-panes st-panes">
                 <section className={"cd-pane" + (tab === "stats" ? " on" : "")} aria-label="Stats">
                     <h3 className="cd-pane-title">Stats</h3>
-                    <StatsPanel
-                        skills={skills}
-                        questPoints={s.questPoints}
-                        fatigue={Math.floor((Math.min(Math.max(s.fatigue, 0), MAX_FATIGUE) * 100) / MAX_FATIGUE)}
-                        combatLevel={combatLevel}
-                    />
+                    {edit?.powers.stats ? (
+                        <StatRows names={names} skills={live?.skills ?? s.skills} editor={edit.editor} />
+                    ) : (
+                        <StatsPanel
+                            skills={skills}
+                            questPoints={s.questPoints}
+                            fatigue={fatiguePercent(fatigue)}
+                            combatLevel={combatLevel}
+                        />
+                    )}
                 </section>
                 <section className={"cd-pane" + (tab === "inventory" ? " on" : "")} aria-label="Inventory">
                     <h3 className="cd-pane-title">Inventory</h3>
-                    <InventoryGrid items={inventory} defs={facts} name={itemName} />
+                    {edit && spawn && <Spawn to="inventory" facts={facts} editor={edit.editor} />}
+                    {edit && items ? (
+                        <ItemRows
+                            box="inventory"
+                            cells={packCells}
+                            facts={facts}
+                            online={edit.online}
+                            editor={edit.editor}
+                        />
+                    ) : (
+                        <InventoryGrid items={inventory} defs={facts} name={itemName} />
+                    )}
                 </section>
                 <section className={"cd-pane cd-equipment" + (tab === "equipment" ? " on" : "")} aria-label="Equipment">
                     <h3 className="cd-pane-title">Equipment</h3>
-                    <EquipmentDoll worn={worn} defs={facts} />
+                    {edit && items ? (
+                        <ItemRows
+                            box="equipment"
+                            cells={wornCells}
+                            facts={facts}
+                            online={edit.online}
+                            editor={edit.editor}
+                        />
+                    ) : (
+                        <EquipmentDoll worn={worn} defs={facts} />
+                    )}
                 </section>
                 <section className={"cd-pane insp-bank" + (tab === "bank" ? " on" : "")} aria-label="Bank">
                     <h3 className="cd-pane-title">Bank</h3>
-                    <BankGrid bank={bank} defs={facts} name={itemName} />
+                    {edit && spawn && <Spawn to="bank" facts={facts} editor={edit.editor} />}
+                    {edit && items ? (
+                        <ItemRows
+                            box="bank"
+                            cells={bankCells}
+                            facts={facts}
+                            online={edit.online}
+                            editor={edit.editor}
+                        />
+                    ) : (
+                        <BankGrid bank={bank} defs={facts} name={itemName} />
+                    )}
                 </section>
             </div>
         </section>
@@ -219,10 +310,26 @@ function Panels({
 
 type DataTab = "quests" | "cache" | "kills" | "presets";
 
-/** What else the save holds: quests and their stages, the cache, the kills by NPC, the bank presets. */
-function Saved({p, facts, npcs}: {p: CharacterPage; facts: ItemFacts | undefined; npcs: ReadonlyMap<number, string>}) {
+/**
+ * What else the save holds: quests and their stages, the cache, the kills by NPC, the bank presets; the quests and cache
+ * as its world shows them while online.
+ */
+function Saved({
+    p,
+    live,
+    facts,
+    npcs,
+    edit,
+}: {
+    p: CharacterPage;
+    live: CharacterLive | null;
+    facts: ItemFacts | undefined;
+    npcs: ReadonlyMap<number, string>;
+    edit: Editing | null;
+}) {
     const s = p.state;
     const [tab, setTab] = useState<DataTab>("quests");
+    const [picked, setPicked] = useState<string | null>(null);
     const [questSort, setQuestSort] = useState(QUESTS_FIRST);
     const [cacheSort, setCacheSort] = useState(CACHE_FIRST);
     const [killSort, setKillSort] = useState(KILLS_FIRST);
@@ -233,7 +340,8 @@ function Saved({p, facts, npcs}: {p: CharacterPage; facts: ItemFacts | undefined
         {key: "kills", label: "Kills"},
         {key: "presets", label: "Presets"},
     ];
-    const stages = new Map(s.quests.map((q) => [q.id, q.stage]));
+    const stages = new Map((live?.quests ?? s.quests).map((q) => [q.id, q.stage]));
+    const cache = live?.cache ?? s.cache;
     const quests = sortQuests(
         (p.questList ?? []).map((q) => ({...q, stage: stages.get(q.quest) ?? 0})),
         questSort,
@@ -272,11 +380,40 @@ function Saved({p, facts, npcs}: {p: CharacterPage; facts: ItemFacts | undefined
                     />
                     {quests.map((q) => {
                         const stage = q.stage;
-                        return (
-                            <div key={q.quest} className="st-row st-quests">
+                        const cells = (
+                            <>
                                 <span className={stage < 0 ? "good" : stage === 0 ? "muted" : ""}>{q.name}</span>
                                 <span className="num muted r">{q.questPoints}</span>
                                 <span className="num r">{questStageLabel(stage)}</span>
+                            </>
+                        );
+                        if (!edit?.powers.quests) {
+                            return (
+                                <div key={q.quest} className="st-row st-quests">
+                                    {cells}
+                                </div>
+                            );
+                        }
+                        const on = picked === `q${q.quest}`;
+                        return (
+                            <div key={q.quest}>
+                                <button
+                                    type="button"
+                                    className={"st-row st-quests st-pick" + (on ? " on" : "")}
+                                    aria-pressed={on}
+                                    onClick={() => setPicked(on ? null : `q${q.quest}`)}
+                                >
+                                    {cells}
+                                </button>
+                                {on && (
+                                    <QuestStage
+                                        key={stage}
+                                        quest={q.quest}
+                                        name={q.name}
+                                        stage={stage}
+                                        editor={edit.editor}
+                                    />
+                                )}
                             </div>
                         );
                     })}
@@ -291,14 +428,38 @@ function Saved({p, facts, npcs}: {p: CharacterPage; facts: ItemFacts | undefined
                         rest={0}
                         onSort={(c) => setCacheSort(sortClick(cacheSort, c.key, c.desc ?? false))}
                     />
-                    {sortCache(s.cache, cacheSort).map((c) => (
-                        <div key={c.key} className="st-row st-cache">
-                            <span className="num">{c.key}</span>
-                            <span className="muted">{c.type}</span>
-                            <span className="num r">{c.value}</span>
-                        </div>
-                    ))}
-                    {s.cache.length === 0 && <div className="st-empty muted">—</div>}
+                    {sortCache(cache, cacheSort).map((c) => {
+                        const cells = (
+                            <>
+                                <span className="num">{c.key}</span>
+                                <span className="muted">{c.type}</span>
+                                <span className="num r">{c.value}</span>
+                            </>
+                        );
+                        if (!edit?.powers.cache) {
+                            return (
+                                <div key={c.key} className="st-row st-cache">
+                                    {cells}
+                                </div>
+                            );
+                        }
+                        const on = picked === `c${c.key}`;
+                        return (
+                            <div key={c.key}>
+                                <button
+                                    type="button"
+                                    className={"st-row st-cache st-pick" + (on ? " on" : "")}
+                                    aria-pressed={on}
+                                    onClick={() => setPicked(on ? null : `c${c.key}`)}
+                                >
+                                    {cells}
+                                </button>
+                                {on && <CacheEdit key={c.value} entry={c} editor={edit.editor} />}
+                            </div>
+                        );
+                    })}
+                    {cache.length === 0 && <div className="st-empty muted">—</div>}
+                    {edit?.powers.cache && <CacheEdit entry={null} editor={edit.editor} />}
                 </>
             )}
             {tab === "kills" && (
@@ -703,6 +864,9 @@ export function Character({
     const npcs = useNpcNames(root);
     const p = page.data;
     const live = useLive(realm, name, p?.identity.online != null && capabilities.includes("character"));
+    const powers = useMemo(() => editPowers(capabilities), [capabilities]);
+    const [editing, setEditing] = useState(false);
+    const editor = useEditor(realm, name, page.reload);
     if (page.error != null) {
         return (
             <section className="card st-card">
@@ -720,6 +884,7 @@ export function Character({
     const id = p.identity;
     const s = p.state;
     const tile = live ?? (s ? {x: s.x, y: s.y % 944, floor: Math.floor(s.y / 944)} : null);
+    const edit: Editing | null = editing && s ? {powers, editor, online: id.online != null} : null;
     return (
         <>
             <section className="card st-player">
@@ -736,6 +901,16 @@ export function Character({
                         <span className="muted">offline</span>
                     )}
                     <span className="spacer" />
+                    {s && anyPower(powers) && (
+                        <button
+                            type="button"
+                            className={"btn sm" + (editing ? " primary" : "")}
+                            aria-pressed={editing}
+                            onClick={() => setEditing(!editing)}
+                        >
+                            Edit
+                        </button>
+                    )}
                     <a className="btn sm" href={playerHref({account: id.account}, id.realm)} onClick={follow}>
                         Player
                     </a>
@@ -770,17 +945,35 @@ export function Character({
                     )}
                     {tile && (
                         <Fact label={live ? "Tile" : "Saved tile"}>
-                            <span className="num">
-                                {tile.x}, {tile.y}
-                                {tile.floor > 0 && ` · floor ${tile.floor}`}
-                            </span>
+                            {edit?.powers.location ? (
+                                <LocationField
+                                    key={`${tile.x},${tile.y},${tile.floor}`}
+                                    x={tile.x}
+                                    y={tile.y}
+                                    floor={tile.floor}
+                                    editor={editor}
+                                />
+                            ) : (
+                                <span className="num">
+                                    {tile.x}, {tile.y}
+                                    {tile.floor > 0 && ` · floor ${tile.floor}`}
+                                </span>
+                            )}
                         </Fact>
                     )}
                     {s && (
                         <Fact label="Fatigue">
-                            <span className="num">
-                                {num(s.fatigue)} · {Math.floor((Math.min(s.fatigue, MAX_FATIGUE) * 100) / MAX_FATIGUE)}%
-                            </span>
+                            {edit?.powers.fatigue ? (
+                                <FatigueField
+                                    key={live?.fatigue ?? s.fatigue}
+                                    percent={fatiguePercent(live?.fatigue ?? s.fatigue)}
+                                    editor={editor}
+                                />
+                            ) : (
+                                <span className="num">
+                                    {num(live?.fatigue ?? s.fatigue)} · {fatiguePercent(live?.fatigue ?? s.fatigue)}%
+                                </span>
+                            )}
                         </Fact>
                     )}
                     {s && (
@@ -839,11 +1032,14 @@ export function Character({
                     )}
                 </div>
             </section>
+            <EditBar editor={editor} />
             <div className="st-cgrid">
                 <Where p={p} realm={realmRow} />
-                {s && <Panels s={s} live={live} facts={facts} combatLevel={live?.combat ?? id.combatLevel} />}
+                {s && (
+                    <Panels s={s} live={live} facts={facts} combatLevel={live?.combat ?? id.combatLevel} edit={edit} />
+                )}
             </div>
-            <Saved p={p} facts={facts} npcs={npcs} />
+            <Saved p={p} live={live} facts={facts} npcs={npcs} edit={edit} />
             <Logs realm={realm} name={id.account} staff={id.rank < USER} facts={facts} capabilities={capabilities} />
         </>
     );

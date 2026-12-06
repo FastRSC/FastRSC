@@ -185,9 +185,14 @@ final class Updater {
      */
     static Process restart(Places places, String own, List<byte[]> trusted, Path ownJava, String[] args, java.util.Map<String, String> env) {
         List<String> cmd = newerLauncher(places, own, trusted, ownJava, args);
-        if (cmd == null) {
-            return null;
-        }
+        return cmd == null ? null : start(cmd, own, env);
+    }
+
+    /**
+     * {@code cmd}, a newer launcher's ({@link #handOver}, {@link #restart}), started as a launcher handed over to by
+     * version {@code own}, {@code env} added to its environment; null when it did not start.
+     */
+    static Process start(List<String> cmd, String own, java.util.Map<String, String> env) {
         try {
             ProcessBuilder b = new ProcessBuilder(cmd).inheritIO();
             b.environment().remove(SPLASH);
@@ -196,6 +201,37 @@ final class Updater {
             return b.start();
         } catch (IOException e) {
             return null;
+        }
+    }
+
+    /**
+     * A headless launcher's wait for the launcher it handed over to, so a service manager keeps watching one process:
+     * {@code successor}'s exit status. Stopped, this launcher stops {@code successor} and ends with its status.
+     */
+    static int follow(Process successor) {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            successor.destroy();
+            try {
+                Runtime.getRuntime().halt(successor.waitFor());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "successor"));
+        try {
+            return successor.waitFor();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 1;
+        }
+    }
+
+    /**
+     * A headless launcher handed over to ends when the launcher that started it ends, however that one ended, so no
+     * tunnel is left holding the ports.
+     */
+    static void endWithParent() {
+        if (System.getenv(HANDED_OVER) != null) {
+            ProcessHandle.current().parent().ifPresent(p -> p.onExit().thenRun(() -> System.exit(1)));
         }
     }
 

@@ -170,14 +170,14 @@ FastRSC ports kimchi 43600  # move one, from the next start
 
 ### Updating
 
-At each start `tunnel` checks the latest release and says when a newer launcher is out. Add `--update` to install it:
+At each start `tunnel` checks the latest release, installs a newer launcher and runs it in its place, as the window
+does. `--no-update` only says when one is out:
 
 ```sh
-FastRSC tunnel --update
+FastRSC tunnel --no-update
 ```
 
-The newer launcher runs from the next start. The files you installed are never changed: updates go into the launcher's
-data folder.
+The files you installed are never changed: updates go into the launcher's data folder.
 
 ### Options
 
@@ -253,7 +253,7 @@ Sign in once in a terminal first, then stop it: the service starts signed in.
 Description=FastRSC launcher
 
 [Service]
-ExecStart=%h/.local/opt/FastRSC/bin/FastRSC tunnel --update
+ExecStart=%h/.local/opt/FastRSC/bin/FastRSC tunnel
 Restart=on-failure
 RestartSec=10
 
@@ -268,13 +268,13 @@ loginctl enable-linger "$USER"        # keep it running while you are logged out
 journalctl --user -u fastrsc-launcher -f
 ```
 
-For the Flatpak, use `ExecStart=/usr/bin/flatpak run io.github.fastrsc.Launcher tunnel --update`.
+For the Flatpak, use `ExecStart=/usr/bin/flatpak run io.github.fastrsc.Launcher tunnel`.
 
 **Windows.** To start it with no window when you log on, save this as `fastrsc-launcher.cmd` in your Startup folder
 (press Win+R and open `shell:startup`):
 
 ```bat
-@start "" "%LOCALAPPDATA%\FastRSC\runtime\bin\javaw.exe" -jar "%LOCALAPPDATA%\FastRSC\app\fastrsc-launcher.jar" tunnel --update
+@start "" "%LOCALAPPDATA%\FastRSC\runtime\bin\javaw.exe" -jar "%LOCALAPPDATA%\FastRSC\app\fastrsc-launcher.jar" tunnel
 ```
 
 **macOS (launchd).** Save as `~/Library/LaunchAgents/io.github.fastrsc.launcher.plist`:
@@ -289,7 +289,6 @@ For the Flatpak, use `ExecStart=/usr/bin/flatpak run io.github.fastrsc.Launcher 
   <array>
     <string>/Applications/FastRSC.app/Contents/MacOS/FastRSC</string>
     <string>tunnel</string>
-    <string>--update</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

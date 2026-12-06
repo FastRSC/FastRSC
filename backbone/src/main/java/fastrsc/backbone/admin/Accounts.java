@@ -260,6 +260,11 @@ public final class Accounts {
         return loginHistory;
     }
 
+    /** The deployment's cache key dictionary as the tools hold it. */
+    fastrsc.backbone.store.CacheKeys keys() {
+        return keys;
+    }
+
     /**
      * The staff reads on the deployment's own pool, as the admin API serves the login history; a host serving the log
      * search makes its own on a pool of its own ({@link StaffReads}).
@@ -1427,6 +1432,11 @@ public final class Accounts {
 
     private static boolean until(long until, long now) {
         return until == -1 || until > now;
+    }
+
+    /** Whether a user whose {@code banned_until_ms} is {@code until} is banned now, as {@link #staffActor} reads it. */
+    boolean bannedNow(long until) {
+        return until(until, clock.getAsLong());
     }
 
     private static String mapField(String key, String value) {
