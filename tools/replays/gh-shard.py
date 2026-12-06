@@ -301,9 +301,14 @@ def combine(directory, out, reference=False):
         sys.exit(f'gh-shard: no shard-<n>.log in {directory}')
     os.makedirs(out, exist_ok=True)
     totals, rows, stopped, compared, phases, verdicts, results = {}, [], [], 0, [], {}, {}
+    selected = set()
     with open(os.path.join(out, 'report.txt'), 'w', encoding='utf-8') as r:
         for log in logs:
             s = sections(os.path.join(directory, log))
+            for line in s.get('files', []):
+                m = re.match(r'#\d+ (.*)$', line.rstrip('\n'))
+                if m:
+                    selected.add(key(m.group(1)).lstrip('/'))
             block = None
             for line in s.get('report', []):
                 m = CV.RESULT.match(line.rstrip('\n'))
@@ -352,7 +357,7 @@ def combine(directory, out, reference=False):
     with open(os.path.join(out, 'not-clean.list'), 'w', encoding='utf-8') as f:
         f.writelines(p + '\n' for p, v in sorted(verdicts.items()) if v != 'CLEAN')
     if reference:
-        return sorted_for_reference(verdicts, results, stopped)
+        return sorted_for_reference(verdicts, results, stopped, sorted(selected - verdicts.keys()))
     verdict = lambda line: line.split(' ', 1)[0]
     newly_diverged = [x for x in rows if verdict(x[3]) == 'CLEAN' and verdict(x[2]) != 'CLEAN']
     newly_clean = [x for x in rows if verdict(x[3]) != 'CLEAN' and verdict(x[2]) == 'CLEAN']
@@ -379,7 +384,7 @@ def combine(directory, out, reference=False):
     return 0
 
 
-def sorted_for_reference(verdicts, results, stopped):
+def sorted_for_reference(verdicts, results, stopped, absent):
     """A run into a reference server's jar, sorted as docs/upstream-tracking.md §3.3 sorts it."""
     corpus = lambda path: path.split('/')[1] if path.startswith('fastrsc-corpus/') else path.split('/')[0]
     clean = [p for p, v in verdicts.items() if v == 'CLEAN']
@@ -413,9 +418,13 @@ def sorted_for_reference(verdicts, results, stopped):
         for p in other:
             print(f'  {p}')
             print(f'      {results[p][0]}')
+    if absent:
+        print(f'dealt to a shard, no verdict in its report: {len(absent)}')
+        for p in absent:
+            print(f'  {p}')
     for log in stopped:
         print(f'{log}: no comparison (the shard stopped before it)')
-    return 1 if at_init or later or other or stopped else 0
+    return 1 if at_init or later or other or absent or stopped else 0
 
 
 JUNIT = re.compile(r'<testsuite\b[^>]*?\btests="(\d+)"[^>]*?\bskipped="(\d+)"[^>]*?\bfailures="(\d+)"[^>]*?\berrors="(\d+)"')

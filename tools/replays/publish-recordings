@@ -339,8 +339,10 @@ def main():
             missing = quick - {r[0] for r in recordings}
             if missing:
                 die(f'{len(missing)} quick-tier recording(s) are not in the set')
+            # Directories only: an extraction leaves its <root>.lock and <root>.manifest beside the root.
+            embedded = '/tmp/openrsc-server-embedded-user'
             roots = a.data_root or sorted(
-                os.path.join('/tmp/openrsc-server-embedded-user', d) for d in os.listdir('/tmp/openrsc-server-embedded-user'))
+                p for p in (os.path.join(embedded, d) for d in os.listdir(embedded)) if os.path.isdir(p))
             head = [f'# fastrsc replay recordings: set {a.set}', f'# zone {a.zone}', f'# locale {a.locale}']
             names = set()
             for r in roots:
