@@ -25,6 +25,7 @@ import orsc.graphics.three.RSModel;
 import orsc.graphics.three.Scene;
 import orsc.graphics.three.SectorProvider;
 import orsc.graphics.three.World;
+import orsc.graphics.two.Fonts;
 import orsc.graphics.two.HeadlessSurface;
 
 /**
@@ -165,6 +166,12 @@ public final class WorldRenderer {
         applyProjection();
 
         loadTextures();
+        // The client's fonts, for the lines over heads and the damage on a hit splat; a cache without its library
+        // draws neither.
+        File library = new File(defs.config.cacheDir, "video" + File.separator + "library.orsc");
+        if (library.isFile()) {
+            Fonts.load(unpackArchive(library.getPath()));
+        }
         if (!defs.config.S_WANT_CUSTOM_SPRITES) {
             sprites.loadAuthentic(surface);
         }
@@ -536,7 +543,7 @@ public final class WorldRenderer {
             }
             return payload;
         } catch (Exception e) {
-            throw new IllegalStateException("Failed to read model archive: " + path, e);
+            throw new IllegalStateException("Failed to read archive: " + path, e);
         }
     }
 
@@ -565,15 +572,54 @@ public final class WorldRenderer {
      * {@code hair}, {@code top}, {@code bottom} and {@code skin} index the client's colour tables.
      */
     public void addPlayer(int tileX, int tileZ, int dir, int[] layers, int hair, int top, int bottom, int skin) {
-        sprites.players.add(new EntitySprites.Player(layers.clone(), hair, top, bottom, skin, dir));
-        standing(EntitySprites.PLAYER + sprites.players.size() - 1, tileX, tileZ, 0, 145, 220);
+        addPlayer(
+                tileX * TILE + TILE / 2,
+                tileZ * TILE + TILE / 2,
+                dir,
+                0,
+                layers,
+                hair,
+                top,
+                bottom,
+                skin,
+                Overhead.NONE);
     }
 
-    /** Adds NPC {@code id} standing on local tile {@code tileX, tileZ}, facing {@code dir} as {@link #addPlayer}'s. */
+    /**
+     * Adds a player at local world units {@code x, z} (a tile's centre is {@code tile * 128 + 64}), facing {@code dir}
+     * as {@link #addPlayer(int, int, int, int[], int, int, int, int)}'s, in the walk-cycle frame its {@code stepFrame}
+     * picks ({@link MobGait}), with {@code over} drawn over it.
+     */
+    public void addPlayer(
+            int x,
+            int z,
+            int dir,
+            int stepFrame,
+            int[] layers,
+            int hair,
+            int top,
+            int bottom,
+            int skin,
+            Overhead over) {
+        sprites.players.add(new EntitySprites.Player(layers.clone(), hair, top, bottom, skin, dir, stepFrame, over));
+        standing(EntitySprites.PLAYER + sprites.players.size() - 1, x, z, 0, 145, 220);
+    }
+
+    /** Adds NPC {@code id} standing on local tile {@code tileX, tileZ}, facing {@code dir} as a player's. */
     public void addNpc(int tileX, int tileZ, int dir, int id) {
-        sprites.npcs.add(new EntitySprites.Npc(id, dir));
+        addNpc(tileX * TILE + TILE / 2, tileZ * TILE + TILE / 2, dir, 0, id, Overhead.NONE);
+    }
+
+    /** Adds NPC {@code id} at local world units {@code x, z}, as {@link #addPlayer(int, int, int, int, int[], int, int, int, int, Overhead)} a player. */
+    public void addNpc(int x, int z, int dir, int stepFrame, int id, Overhead over) {
+        sprites.npcs.add(new EntitySprites.Npc(id, dir, stepFrame, over));
         var def = defs.getNpcDef(id);
-        standing(EntitySprites.NPC + sprites.npcs.size() - 1, tileX, tileZ, 0, def.getCamera1(), def.getCamera2());
+        standing(EntitySprites.NPC + sprites.npcs.size() - 1, x, z, 0, def.getCamera1(), def.getCamera2());
+    }
+
+    /** Sets the client's frame counter, a frame every 20 ms, which picks a fighter's frame of its stance. */
+    public void setFrameCounter(int frameCounter) {
+        sprites.frameCounter = frameCounter;
     }
 
     /** Adds ground item {@code id} lying on local tile {@code tileX, tileZ}: on the scenery there, as the client lifts it. */
@@ -582,15 +628,14 @@ public final class WorldRenderer {
             return;
         }
         int lift = itemHeights.getOrDefault(tileKey(tileX, tileZ), 0);
-        standing(EntitySprites.ITEM + id, tileX, tileZ, lift, 96, 64);
+        standing(EntitySprites.ITEM + id, tileX * TILE + TILE / 2, tileZ * TILE + TILE / 2, lift, 96, 64);
     }
 
-    private void standing(int id, int tileX, int tileZ, int lift, int spriteWidth, int spriteHeight) {
+    /** A scene sprite standing at local world units {@code x, z}, on the ground there as the client stands it. */
+    private void standing(int id, int x, int z, int lift, int spriteWidth, int spriteHeight) {
         if (scene.spriteCount() >= SPRITES) {
             return;
         }
-        int x = tileX * TILE + TILE / 2;
-        int z = tileZ * TILE + TILE / 2;
         scene.drawSprite(id, z, 0, x, -world.getElevation(x, z) - lift, spriteWidth, spriteHeight);
     }
 
@@ -649,6 +694,7 @@ public final class WorldRenderer {
         Arrays.fill(surface.pixelData, SENTINEL);
 
         sprites.cameraRotation = (yaw1024 >> 2) & 255;
+        sprites.beginFrame();
         scene.setCamera(camX, camY, camZ, pitch1024, yaw1024, roll1024, zoom);
         scene.endScene(0);
 
@@ -663,6 +709,8 @@ public final class WorldRenderer {
                 }
             }
         }
+        // Over the finished scene, as the client draws it (mudclient.java:2750-2812).
+        sprites.drawOverlay(surface);
     }
 
     /**

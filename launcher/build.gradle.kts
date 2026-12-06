@@ -2,9 +2,9 @@
 // signed release, and is the local server they log in to, carrying each login to its world over a link. It stands alone
 // but for :prelogin (the login's decoding) and :net (the connections: accepting, reading, writing in order), both shared
 // with the server, rsc-map-renderer's bot-link (MIT), the links, from the build settings.gradle.kts includes, and the
-// libraries packed into the jar with it: FlatLaf (Apache-2.0), its look, without its native libraries; zstd-jni
-// (BSD-2-Clause), bot-link's compression, with its native libraries for every system the launcher ships for. The jar
-// runs on Java 26 or later, bot-link's.
+// libraries packed into the jar with it: FlatLaf (Apache-2.0), its look, without its native libraries, in Noto Sans (SIL
+// OFL 1.1, in its resources beside its licence); zstd-jni (BSD-2-Clause), bot-link's compression, with its native
+// libraries for every system the launcher ships for. The jar runs on Java 26 or later, bot-link's.
 plugins {
     java
 }

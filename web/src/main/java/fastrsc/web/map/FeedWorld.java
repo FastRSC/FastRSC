@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import openrsc.bot.render.MobGait;
 import openrsc.livemap.live.WorldWire;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
@@ -218,6 +219,35 @@ public final class FeedWorld {
     private boolean live;
     /** The last few seconds' tick frames: each one's tick and when it was read, oldest first. */
     private final Deque<long[]> arrivals = new ArrayDeque<>();
+    /**
+     * The players' and NPCs' walks as the public's game client steps them ({@link MobGait}), by key: each row the public
+     * is sent, as its frames are read, a mob new to the public placed where it first shows.
+     */
+    private final Map<String, Map<Long, Walk>> gaits = Map.of("players", new HashMap<>(), "npcs", new HashMap<>());
+
+    /**
+     * A mob's walk ({@link MobGait}), the tick since which the public's client has held it, before which it was sent none
+     * of the mob's hits, lines and bubbles, and its hits bar's steps of 30 as of its last hit, the only time the client
+     * learns its hits (mudclient.java:6603, 6803; PacketHandler.java:1916, 2686), -1 for none.
+     */
+    private static final class Walk {
+        final MobGait gait;
+        long since;
+        @Nullable Long hitTick;
+        int hitBar = -1;
+
+        Walk(MobGait gait, long since) {
+            this.gait = gait;
+            this.since = since;
+        }
+    }
+
+    /**
+     * A player's or NPC's walk as the public's game client has it at a moment ({@link #gait}): {@code gait} stepped to
+     * then, {@code since} the tick from which the client was sent the mob's hits, lines and bubbles, and {@code hitBar}
+     * its hits bar's steps of 30 as of its last hit, -1 for none.
+     */
+    public record Walked(MobGait gait, long since, int hitBar) {}
 
     /** Who asks the feed for the details of the players {@link #watch} names; null asks nobody. */
     private volatile java.util.function.@Nullable Consumer<Set<Long>> asker;
@@ -527,6 +557,7 @@ public final class FeedWorld {
         }
         Map<String, Set<Long>> keys = new LinkedHashMap<>();
         Map<String, Set<Long>> renewed = new LinkedHashMap<>();
+        Map<String, Map<Long, List<@Nullable Object>>> befores = new HashMap<>();
         for (String cls : CLASSES) {
             Map<Long, List<@Nullable Object>> pool = rows.get(cls);
             Set<Long> touched = new HashSet<>();
@@ -535,6 +566,7 @@ public final class FeedWorld {
             if (full) {
                 touched.addAll(pool.keySet());
                 before = new HashMap<>(pool);
+                befores.put(cls, before);
                 pool.clear();
             }
             WorldWire.ClassDelta c = t.classes().get(cls);
@@ -587,6 +619,8 @@ public final class FeedWorld {
                 renewed.put(cls, others);
             }
         }
+        walk("players", keys, renewed, befores.getOrDefault("players", Map.of()), full, read);
+        walk("npcs", keys, renewed, befores.getOrDefault("npcs", Map.of()), full, read);
         // A record is its login's: another mob at the key, or none, holds nothing the record says.
         details.keySet()
                 .removeIf(k -> !rows.get("players").containsKey(k)
@@ -613,6 +647,101 @@ public final class FeedWorld {
                 List.copyOf(t.bubbles()),
                 List.copyOf(t.ticks()),
                 List.copyOf(t.memory()));
+    }
+
+    /**
+     * The frame's word of each player or NPC of {@code cls} it touched, read at {@code read}: a mob the public is not
+     * sent (gone, flagged or on a hidden tile) dropped, as the public's client drops it, and a mob new at its key
+     * ({@code renewed}) placed afresh; the rest sent on to where they stand now, as the client walks a mob it holds to
+     * wherever it is sent next, however far (mudclient.java:2321-2328), a full snapshot's too. A full snapshot's hit,
+     * line or bubble that the row before it had not may have come while the mob was hidden: the walk holds none from
+     * before the snapshot ({@code since}), as {@link ScopedPool} sends the public none.
+     */
+    private void walk(
+            String cls,
+            Map<String, Set<Long>> keys,
+            Map<String, Set<Long>> renewed,
+            Map<Long, List<@Nullable Object>> before,
+            boolean full,
+            long read) {
+        Map<Long, Walk> walks = gaits.get(cls);
+        Map<Long, List<@Nullable Object>> pool = rows.get(cls);
+        Set<Long> others = full ? Set.of() : renewed.getOrDefault(cls, Set.of());
+        for (long key : keys.getOrDefault(cls, Set.of())) {
+            List<@Nullable Object> row = pool.get(key);
+            if (others.contains(key)) {
+                walks.remove(key);
+            }
+            if (row == null || PublicScope.hidden(row)) {
+                walks.remove(key);
+                continue;
+            }
+            int x = (int) (long) (Long) row.get(WorldWire.X) * TILE_UNITS + TILE_UNITS / 2;
+            int z = (int) (long) (Long) row.get(WorldWire.Z) * TILE_UNITS + TILE_UNITS / 2;
+            int dir = at(row, WorldWire.DIR) instanceof Long d && d >= 0 && d <= 9 ? d.intValue() : 0;
+            int npc = cls.equals("npcs") && at(row, WorldWire.ID) instanceof Long id ? id.intValue() : -1;
+            Walk w = walks.get(key);
+            if (w == null) {
+                w = new Walk(MobGait.placed(x, z, dir, npc, read), tick);
+                walks.put(key, w);
+            } else {
+                w.gait.sent(x, z, dir, npc, read);
+                List<@Nullable Object> was = before.get(key);
+                if (full && was != null && newEvents(was, row)) {
+                    w.since = tick;
+                }
+            }
+            Object hit = at(row, WorldWire.DMG_TICK);
+            if (hit instanceof Long h && !h.equals(w.hitTick)) {
+                w.hitTick = h;
+                Long bar = PublicScope.barStep(at(row, WorldWire.HP), at(row, WorldWire.MAX_HP));
+                w.hitBar = bar == null ? -1 : bar.intValue();
+            }
+        }
+    }
+
+    /** Whether {@code now} holds a hit, line or bubble that {@code before} has not. */
+    private static boolean newEvents(List<@Nullable Object> before, List<@Nullable Object> now) {
+        for (int col : new int[] {WorldWire.DMG_TICK, WorldWire.MSG_TICK, WorldWire.BUBBLE_TICK}) {
+            if (at(now, col) != null && !java.util.Objects.equals(at(before, col), at(now, col))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A tile's world units, as the game client counts them. */
+    public static final int TILE_UNITS = 128;
+
+    /**
+     * Where the public's game client has the player or NPC {@code key} of {@code cls} at wall-clock {@code nowMs}, its
+     * walk stepped on from the last frame read; null for one the public is not sent.
+     */
+    public synchronized @Nullable Walked gait(String cls, long key, long nowMs) {
+        Map<Long, Walk> walks = gaits.get(cls);
+        Walk w = walks == null ? null : walks.get(key);
+        if (w == null) {
+            return null;
+        }
+        MobGait now = w.gait.copy();
+        now.stepTo(nowMs);
+        return new Walked(now, w.since, w.hitBar);
+    }
+
+    /**
+     * When the first frame read of the last few seconds' that was at tick {@code at} or after it was read: when the
+     * public's game client was sent what happened at {@code at}; null for a tick before them or after the last.
+     */
+    public synchronized @Nullable Long readAt(long at) {
+        if (arrivals.isEmpty() || at < arrivals.getFirst()[0] - interval) {
+            return null;
+        }
+        for (long[] a : arrivals) {
+            if (a[0] >= at) {
+                return a[1];
+            }
+        }
+        return null;
     }
 
     /**
@@ -685,6 +814,7 @@ public final class FeedWorld {
         details.clear();
         held.clear();
         arrivals.clear();
+        gaits.values().forEach(Map::clear);
         ticksKept.clear();
         memoryKept.clear();
         Map<String, Set<Long>> keys = new LinkedHashMap<>();

@@ -28,4 +28,24 @@ public class Fonts {
         fontData[tmpFontDataHead] = bytes;
         return tmpFontDataHead++;
     }
+
+    /** The client's fonts, by its library archive's names (mudclient.java:889-896). */
+    private static final String[] FONTS = {
+        "h11p.jf", "h12b.jf", "h12p.jf", "h13b.jf", "h14b.jf", "h16b.jf", "h20b.jf", "h24b.jf"
+    };
+
+    /** Reads the client's fonts from its library archive {@code library}, once for every surface: they are the same in every cache. */
+    public static synchronized void load(byte[] library) {
+        if (tmpFontDataHead > 0) {
+            return;
+        }
+        for (String f : FONTS) {
+            addFont(com.openrsc.data.DataOperations.loadData(f, 0, library));
+        }
+    }
+
+    /** Whether the fonts are read. */
+    public static synchronized boolean loaded() {
+        return tmpFontDataHead > 0;
+    }
 }

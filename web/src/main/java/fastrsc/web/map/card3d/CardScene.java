@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import openrsc.bot.render.Overhead;
 import openrsc.maprender.bake.RealmScene;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
@@ -14,18 +15,27 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A crowd to draw cards of, as a file: its floor, the players, NPCs and ground items ({@code z} absolute), the places
  * whose scenery or boundary is not the locs' ({@link RealmScene.Change}: {@code id} -1 for the locs' one gone), the camera
- * (else one fitted to the players; its {@code y} else the ground's under it), and the cards to draw of it, each a
- * {@link CardAngle}, a size and a zoom (else the camera's):
+ * (else one fitted to the players; its {@code y} else the ground's under it), the client's frame counter, and the cards
+ * to draw of it, each a {@link CardAngle}, a size and a zoom (else the camera's). A player or NPC may stand between
+ * tiles ({@code at}, world units, else its tile's centre), in the walk-cycle frame of its step frame ({@code step}),
+ * with a line over its head ({@code msg}), an action bubble's item ({@code bubble}), a hits bar's green steps of 30
+ * ({@code bar}) and a hit splat's damage ({@code hit}):
  *
  * <pre>
- * {"floor": 0, "camera": {"x": 0, "z": 0, "y": 0, "zoom": 0},
- *  "mobs": [{"kind": "PLAYER", "id": 0, "x": 0, "z": 0, "dir": 0, "look": "1,2,…|2,8,14,0"}, …],
+ * {"floor": 0, "camera": {"x": 0, "z": 0, "y": 0, "zoom": 0}, "frame": 0,
+ *  "mobs": [{"kind": "PLAYER", "id": 0, "x": 0, "z": 0, "dir": 0, "look": "1,2,…|2,8,14,0",
+ *            "at": [0, 0], "step": 0, "msg": "Hello", "bubble": 0, "bar": 30, "hit": 0}, …],
  *  "scenery": [{"boundary": true, "id": 2, "x": 0, "z": 0, "dir": 0}, …],
  *  "cards": [{"angle": "y0p45", "w": 480, "h": 252, "zoom": 9.5}, …]}
  * </pre>
  */
 public record CardScene(
-        int floor, @Nullable Camera camera, List<CardRender.Mob> mobs, List<RealmScene.Change> scenery, List<Card> cards) {
+        int floor,
+        @Nullable Camera camera,
+        List<CardRender.Mob> mobs,
+        List<RealmScene.Change> scenery,
+        List<Card> cards,
+        int frameCounter) {
 
     /** The file's camera: {@code y} null for the ground's under it. */
     public record Camera(double x, double z, @Nullable Double y, double zoom) {}
@@ -45,9 +55,16 @@ public record CardScene(
                 : null;
         List<CardRender.Mob> mobs = new ArrayList<>();
         for (JsonNode m : s.path("mobs")) {
-            mobs.add(new CardRender.Mob(CardRender.Kind.valueOf(m.get("kind").asString()), m.path("id").asInt(0),
-                    m.get("x").asInt(), m.get("z").asInt(), m.path("dir").asInt(-1),
-                    m.path("look").isString() ? m.get("look").asString() : null));
+            int x = m.get("x").asInt();
+            int z = m.get("z").asInt();
+            JsonNode at = m.path("at");
+            Overhead over = new Overhead(m.path("msg").isString() ? m.get("msg").asString() : null,
+                    m.path("bubble").asInt(-1), m.path("bar").asInt(-1), m.path("hit").asInt(-1));
+            mobs.add(new CardRender.Mob(CardRender.Kind.valueOf(m.get("kind").asString()), m.path("id").asInt(0), x, z,
+                    m.path("dir").asInt(-1), m.path("look").isString() ? m.get("look").asString() : null,
+                    at.isArray() ? at.get(0).asInt() : x * CardRender.TILE + CardRender.TILE / 2,
+                    at.isArray() ? at.get(1).asInt() : z * CardRender.TILE + CardRender.TILE / 2,
+                    m.path("step").asInt(0), over));
         }
         List<RealmScene.Change> scenery = new ArrayList<>();
         for (JsonNode o : s.path("scenery")) {
@@ -58,7 +75,8 @@ public record CardScene(
         for (JsonNode k : s.path("cards")) {
             cards.add(new Card(k.get("angle").asString(), k.get("w").asInt(), k.get("h").asInt(), k.path("zoom").asDouble(0)));
         }
-        return new CardScene(floor, camera, List.copyOf(mobs), List.copyOf(scenery), List.copyOf(cards));
+        return new CardScene(
+                floor, camera, List.copyOf(mobs), List.copyOf(scenery), List.copyOf(cards), s.path("frame").asInt(0));
     }
 
     /** The players' tiles, {@code x, z} pairs floor-local. */

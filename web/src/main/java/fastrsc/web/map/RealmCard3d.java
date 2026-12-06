@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import openrsc.bot.render.MobGait;
+import openrsc.bot.render.Overhead;
 import openrsc.gamedata.world.CollisionMap;
 import openrsc.livemap.live.WorldWire;
 import openrsc.maprender.bake.RealmScene;
@@ -215,9 +217,11 @@ public class RealmCard3d {
                 Crowd c = crowd(r, n / ANGLES_PER_CROWD, angles);
                 CardAngle angle = angles.get(Math.floorMod(n, ANGLES_PER_CROWD));
                 FeedWorld w = c.world() == null ? null : worlds.feed(c.world());
-                List<CardRender.Mob> mobs = w == null ? List.of() : mobs(w);
+                long now = System.currentTimeMillis();
+                List<CardRender.Mob> mobs = w == null ? List.of() : mobs(w, now);
                 List<RealmScene.Change> scenery = w == null ? List.of() : scenery(w);
-                return CardEncoder.jpeg(r.draw(c.camera(), angle, mobs, scenery), QUALITY);
+                int frameCounter = Math.floorMod(Math.floorDiv(now, MobGait.FRAME_MS), Integer.MAX_VALUE);
+                return CardEncoder.jpeg(r.draw(c.camera(), angle, mobs, scenery, frameCounter), QUALITY);
             }
         }
 
@@ -257,8 +261,12 @@ public class RealmCard3d {
         }
     }
 
-    /** The players, NPCs and ground items of {@code w} that the public map shows. */
-    static List<CardRender.Mob> mobs(FeedWorld w) {
+    /**
+     * The players, NPCs and ground items of {@code w} that the public map shows, as the public's game client has them at
+     * wall-clock {@code nowMs}: a player or NPC where its walk has brought it ({@link FeedWorld#gait}), facing the way
+     * it walks or was last sent, with what the client still shows over it ({@link #overhead}).
+     */
+    static List<CardRender.Mob> mobs(FeedWorld w, long nowMs) {
         List<CardRender.Mob> out = new ArrayList<>();
         synchronized (w) {
             for (String cls : WorldWire.MOBS) {
@@ -276,11 +284,72 @@ public class RealmCard3d {
                     int id = at(v, WorldWire.ID) instanceof Long i ? i.intValue() : 0;
                     int dir = at(v, WorldWire.DIR) instanceof Long d ? d.intValue() : -1;
                     String look = at(v, WorldWire.LOOK) instanceof String s ? s : null;
-                    out.add(new CardRender.Mob(kind, id, x.intValue(), z.intValue(), dir, look));
+                    FeedWorld.Walked walked = kind == CardRender.Kind.ITEM ? null : w.gait(cls, k, nowMs);
+                    if (walked == null) {
+                        out.add(new CardRender.Mob(kind, id, x.intValue(), z.intValue(), dir, look));
+                        continue;
+                    }
+                    MobGait g = walked.gait();
+                    int tx = Math.floorDiv(g.x(), FeedWorld.TILE_UNITS);
+                    int tz = Math.floorDiv(g.z(), FeedWorld.TILE_UNITS);
+                    out.add(new CardRender.Mob(kind, id, tx, tz, g.direction(), look, g.x(), g.z(), g.stepFrame(),
+                            overhead(w, kind, v, walked, nowMs)));
                 }
             }
         }
         return out;
+    }
+
+    /**
+     * How many client frames a line over a head and an action bubble show, and a hits bar and a hit splat after a hit:
+     * a line's and a bubble's timers start at 150 (PacketHandler.java:1896, 2614, 2644, 2666), the combat timer at 200
+     * (PacketHandler.java:1916, 2686), each counted down a frame at a time (mudclient.java:11831-11841), the bar drawn
+     * while the combat timer runs and the splat while it is above 150 (mudclient.java:6795-6823).
+     */
+    static final int LINE_FRAMES = 150;
+    static final int BAR_FRAMES = 200;
+    static final int SPLAT_FRAMES = 50;
+
+    /**
+     * What the public's game client still draws over the mob of public row {@code v}, walking as {@code walked}, at
+     * wall-clock {@code nowMs}: its line over its head and its action bubble while their timers run, its hits bar as of
+     * its last hit for a while after it and that hit's splat for the first of it, each timed from when the frame of its
+     * tick was read; none from before the client held the mob.
+     */
+    static Overhead overhead(
+            FeedWorld w, CardRender.Kind kind, List<@Nullable Object> v, FeedWorld.Walked walked, long nowMs) {
+        long since = walked.since();
+        String message = at(v, WorldWire.MSG) instanceof String m && !m.isEmpty()
+                        && shown(w, at(v, WorldWire.MSG_TICK), since, nowMs, LINE_FRAMES)
+                ? m
+                : null;
+        int bubble = kind == CardRender.Kind.PLAYER && at(v, WorldWire.BUBBLE) instanceof Long b && b >= 0
+                        && shown(w, at(v, WorldWire.BUBBLE_TICK), since, nowMs, LINE_FRAMES)
+                ? b.intValue()
+                : -1;
+        int bar = -1;
+        int damage = -1;
+        if (shown(w, at(v, WorldWire.DMG_TICK), since, nowMs, BAR_FRAMES)) {
+            bar = walked.hitBar();
+            if (at(v, WorldWire.DMG) instanceof Long d
+                    && shown(w, at(v, WorldWire.DMG_TICK), since, nowMs, SPLAT_FRAMES)) {
+                damage = d.intValue();
+            }
+        }
+        return new Overhead(message, bubble, bar, damage);
+    }
+
+    /**
+     * Whether something of tick {@code tick}, not before {@code since}, still shows {@code frames} client frames from
+     * when its frame was read.
+     */
+    private static boolean shown(FeedWorld w, @Nullable Object tick, long since, long nowMs, int frames) {
+        if (!(tick instanceof Long t) || t < since) {
+            return false;
+        }
+        Long read = w.readAt(t);
+        return read != null
+                && Math.floorDiv(nowMs, MobGait.FRAME_MS) - Math.floorDiv(read, MobGait.FRAME_MS) < frames;
     }
 
     /**

@@ -20,9 +20,11 @@ import org.junit.jupiter.api.Test;
  * The cards draw a fixed crowd exactly as they did: a live crowd of players, NPCs and ground items on the test data
  * root's Coleslaw realm with the client's own cache, at several angles, zooms and sizes (the fixture's scene.json), the
  * building the crowd stands in open and the others roofed; the first two of them on its Uranium realm, whose client
- * draws from the authentic sprites; and a door opened and a fire lit on the Coleslaw realm (scenery.json). Each card is
- * compared pixel for pixel with its golden image (golden/, golden/uranium/ and golden/scenery/). Any pixel that differs
- * fails it; the cards drawn are left in build/card3d-golden/ to look at.
+ * draws from the authentic sprites; a door opened and a fire lit on the Coleslaw realm (scenery.json); and players and
+ * NPCs walking between tiles in their walk-cycle frames, fighting in their combat frames, under a line, an action bubble,
+ * hits bars and hit splats (motion.json), the first card of them on the Uranium realm too. Each card is compared pixel
+ * for pixel with its golden image (golden/, golden/uranium/, golden/scenery/, golden/motion/ and golden/motion/uranium/).
+ * Any pixel that differs fails it; the cards drawn are left in build/card3d-golden/ to look at.
  *
  * <p>A change meant to alter the cards draws them again ({@code ./gradlew :web:cardTool --args="cards ROOT CONF
  * clients/openrsc/Client_Base/Cache web/src/test/resources/fastrsc/web/map/card3d/fixture/scene.json OUT"}, or this
@@ -50,7 +52,8 @@ class CardGoldenTest {
     @Test
     void anAuthenticRealmsCardsMatchTheirGoldenImages() throws IOException, URISyntaxException {
         CardScene all = CardScene.read(fixture().resolve("scene.json"));
-        CardScene scene = new CardScene(all.floor(), all.camera(), all.mobs(), all.scenery(), all.cards().subList(0, 2));
+        CardScene scene = new CardScene(
+                all.floor(), all.camera(), all.mobs(), all.scenery(), all.cards().subList(0, 2), all.frameCounter());
         assertEquals(List.of(), unlike(AUTHENTIC_CONF, scene, "golden/uranium", "uranium-"),
                 "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
     }
@@ -60,6 +63,17 @@ class CardGoldenTest {
         CardScene scene = CardScene.read(fixture().resolve("scenery.json"));
         assertEquals(2, scene.scenery().size(), "a door opened and a fire lit");
         assertEquals(List.of(), unlike(CONF, scene, "golden/scenery", "scenery-"),
+                "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
+    }
+
+    @Test
+    void aCardDrawsMobsWalkingAndFightingAndWhatIsOverThem() throws IOException, URISyntaxException {
+        CardScene scene = CardScene.read(fixture().resolve("motion.json"));
+        assertEquals(List.of(), unlike(CONF, scene, "golden/motion", "motion-"),
+                "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
+        CardScene first = new CardScene(scene.floor(), scene.camera(), scene.mobs(), scene.scenery(),
+                scene.cards().subList(0, 1), scene.frameCounter());
+        assertEquals(List.of(), unlike(AUTHENTIC_CONF, first, "golden/motion/uranium", "motion-uranium-"),
                 "cards unlike their golden images (drawn into " + Path.of("build/card3d-golden").toAbsolutePath() + ")");
     }
 

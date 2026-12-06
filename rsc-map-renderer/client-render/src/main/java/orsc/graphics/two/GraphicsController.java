@@ -1081,4 +1081,449 @@ public class GraphicsController {
             return false;
         }
     }
+
+    // The client's text, translucent boxes and sprites drawn at their own size, for what it draws over the mobs
+    // (GraphicsController.java at 273e630b6). The game's text has its shadow: the client is logged in.
+
+    /** Font {@code font}'s line height (GraphicsController.java:2333-2345). */
+    public final int fontHeight(int font) {
+        return switch (font) {
+            case 0 -> 12;
+            case 1 -> 14;
+            case 2 -> 14;
+            case 3 -> 15;
+            case 4 -> 15;
+            case 5 -> 19;
+            case 6 -> 24;
+            case 7 -> 29;
+            default -> Fonts.fontData[font][8] - 1;
+        };
+    }
+
+    /** How wide {@code str} is in font {@code font}, its colour and position codes left out (GraphicsController.java:2611-2632). */
+    public final int stringWidth(int font, String str) {
+        int width = 0;
+        byte[] fontData = Fonts.fontData[font];
+        for (int i = 0; i < str.length(); ++i) {
+            if (str.charAt(i) == '@' && 4 + i < str.length() && str.charAt(i + 4) == '@') {
+                i += 4;
+            } else if (str.charAt(i) == '~' && i + 4 < str.length() && str.charAt(i + 4) == '~') {
+                i += 4;
+            } else {
+                char c = str.charAt(i);
+                if (c >= Fonts.inputFilterCharFontAddr.length) {
+                    c = ' ';
+                }
+                width += fontData[Fonts.inputFilterCharFontAddr[c] + 7];
+            }
+        }
+        return width;
+    }
+
+    /**
+     * {@code str} centred on {@code x}, broken at a space into lines no wider than {@code wrapWidth}, each a line lower
+     * (GraphicsController.java:805-898); {@code fixedColours} carries a colour code across the break, as the client
+     * does under the server's {@code want_fixed_overhead_chat}.
+     */
+    public final void drawWrappedCenteredString(
+            String str, int x, int y, int wrapWidth, int font, int color, boolean fixedColours) {
+        int width = 0;
+        byte[] fontData = Fonts.fontData[font];
+        int lastLineTerm = 0;
+        int lastBreak = 0;
+        for (int i = 0; str.length() > i; ++i) {
+            if (str.charAt(i) == '@' && 4 + i < str.length() && str.charAt(i + 4) == '@') {
+                i += 4;
+            } else if (str.charAt(i) == '~' && str.length() > 4 + i && str.charAt(4 + i) == '~') {
+                i += 4;
+            } else {
+                char c = str.charAt(i);
+                if (c >= Fonts.inputFilterCharFontAddr.length) {
+                    c = ' ';
+                }
+                width += fontData[7 + Fonts.inputFilterCharFontAddr[c]];
+            }
+            if (str.charAt(i) == ' ') {
+                lastBreak = i;
+            }
+            if (width > wrapWidth) {
+                int lineEndsAt = lastBreak;
+                if (lastBreak <= lastLineTerm) {
+                    lineEndsAt = lastBreak = i;
+                }
+                drawColoredStringCentered(
+                        x,
+                        carried(str, lastLineTerm, fixedColours) + str.substring(lastLineTerm, lineEndsAt),
+                        color,
+                        font,
+                        y);
+                lastLineTerm = i = 1 + lastBreak;
+                y += fontHeight(font);
+                width = 0;
+            }
+        }
+        if (width > 0) {
+            drawColoredStringCentered(
+                    x, carried(str, lastLineTerm, fixedColours) + str.substring(lastLineTerm), color, font, y);
+        }
+    }
+
+    /** The last colour code before {@code end}, when colours carry across a line's break; else none. */
+    private static String carried(String str, int end, boolean fixedColours) {
+        if (!fixedColours) {
+            return "";
+        }
+        java.util.regex.Matcher match =
+                java.util.regex.Pattern.compile("(@.{3}@)").matcher(new StringBuilder(str.substring(0, end)).reverse());
+        return match.find() ? new StringBuilder(match.group(0)).reverse().toString() : "";
+    }
+
+    /** {@code str} centred on {@code x} (GraphicsController.java:1710-1730). */
+    public final void drawColoredStringCentered(int x, String str, int color, int font, int y) {
+        drawColoredString(x - stringWidth(font, str) / 2, y, str, font, color);
+    }
+
+    /** {@code str} from {@code x}, its baseline {@code y}, read for colour and position codes (GraphicsController.java:1486-1708). */
+    public final void drawColoredString(int x, int y, String str, int font, int color) {
+        byte[] fontData = Fonts.fontData[font];
+        for (int i = 0; str.length() > i; ++i) {
+            if (str.charAt(i) == '@' && i + 4 < str.length() && str.charAt(i + 4) == '@') {
+                color = codeColour(str.substring(i + 1, i + 4), color);
+                i += 4;
+            } else if (str.charAt(i) == '~' && 4 + i < str.length() && str.charAt(4 + i) == '~') {
+                char a = str.charAt(i + 1);
+                char b = str.charAt(i + 2);
+                char c = str.charAt(i + 3);
+                if (a >= '0' && a <= '9' && b >= '0' && b <= '9' && c >= '0' && c <= '9') {
+                    x = Integer.parseInt(str.substring(i + 1, i + 4));
+                }
+                i += 4;
+            } else if (str.charAt(i) == '~' && i + 5 < str.length() && str.charAt(i + 5) == '~') {
+                String digits = str.substring(i + 1, i + 5);
+                if (digits.chars().allMatch(ch -> ch >= '0' && ch <= '9')) {
+                    x = Integer.parseInt(digits);
+                }
+                i += 5;
+            } else {
+                char here = str.charAt(i);
+                if (here == 160) {
+                    here = ' ';
+                }
+                if (here >= Fonts.inputFilterCharFontAddr.length) {
+                    here = ' ';
+                }
+                int addr = Fonts.inputFilterCharFontAddr[here];
+                if (!Fonts.fontAntiAliased[font] && color != 0) {
+                    plotCharacter(Fonts.fontAntiAliased[font], fontData, 1 + x, 0, addr, y);
+                    plotCharacter(Fonts.fontAntiAliased[font], fontData, x, 0, addr, y + 1);
+                }
+                plotCharacter(Fonts.fontAntiAliased[font], fontData, x, color, addr, y);
+                x += fontData[addr + 7];
+            }
+        }
+    }
+
+    /** The colour code {@code key}'s colour (GraphicsController.java:1520-1580); {@code color} for none. */
+    private static int codeColour(String key, int color) {
+        return switch (key.toLowerCase(Locale.ROOT)) {
+            case "red" -> 0xFF0000;
+            case "lre", "ora" -> 0xFF9040;
+            case "yel" -> 0xFFFF00;
+            case "gre" -> 0x00FF00;
+            case "blu" -> 0x0000FF;
+            case "cya" -> 0x00FFFF;
+            case "mag" -> 0xFF00FF;
+            case "whi" -> 0xFFFFFF;
+            case "bla" -> 0x000000;
+            case "dre" -> 0xC00000;
+            case "ran" -> (int) (0xFFFFFF * Math.random());
+            case "or1" -> 0xFFB000;
+            case "or2" -> 0xFF7000;
+            case "or3" -> 0xFF3000;
+            case "gr1" -> 0xC0FF00;
+            case "gr2" -> 0x80FF00;
+            case "gr3" -> 0x40FF00;
+            case "bl1" -> 0x4040ff;
+            case "bl2" -> 0x0040ff;
+            case "bl3" -> 0x4000ff;
+            case "dgr" -> 0x00c000;
+            case "dbl" -> 0x0000c0;
+            case "dcy" -> 0x00c0c0;
+            case "dor" -> 0xc06020;
+            case "sub" -> 0xEEDDDD;
+            case "eve" -> 0x4D33BD;
+            case "sil" -> 0xC0C0C0;
+            case "pre" -> 0x44eadf;
+            case "cla" -> 0x7CADDA;
+            case "pin" -> 0xFF8ED9;
+            default -> color;
+        };
+    }
+
+    /** One glyph of a font, clipped (GraphicsController.java:150-202). */
+    private void plotCharacter(boolean antiAliased, byte[] fontData, int x, int color, int indexAddr, int y) {
+        int width = fontData[indexAddr + 3];
+        int height = fontData[indexAddr + 4];
+        int left = x + fontData[indexAddr + 5];
+        int top = y - fontData[indexAddr + 6];
+        int dataAddr = (fontData[indexAddr] << 14) + (fontData[indexAddr + 1] << 7) + fontData[indexAddr + 2];
+        int startPixel = left + top * this.width2;
+        int rowStride = this.width2 - width;
+        if (top < this.clipTop) {
+            int lost = this.clipTop - top;
+            dataAddr += lost * width;
+            startPixel += this.width2 * lost;
+            height -= lost;
+            top = this.clipTop;
+        }
+        if (top + height >= this.clipBottom) {
+            height -= 1 + top + height - this.clipBottom;
+        }
+        int srcStride = 0;
+        if (this.clipLeft > left) {
+            int lost = this.clipLeft - left;
+            srcStride += lost;
+            width -= lost;
+            dataAddr += lost;
+            left = this.clipLeft;
+            rowStride += lost;
+            startPixel += lost;
+        }
+        if (this.clipRight <= width + left) {
+            int lost = width + left - this.clipRight + 1;
+            rowStride += lost;
+            srcStride += lost;
+            width -= lost;
+        }
+        if (width > 0 && height > 0) {
+            if (antiAliased) {
+                plotLetterAntialiased(fontData, color, width, startPixel, height, srcStride, rowStride, dataAddr);
+            } else {
+                plotLetter(color, startPixel, rowStride, height, width, dataAddr, fontData, srcStride);
+            }
+        }
+    }
+
+    /** GraphicsController.java:2350-2410. */
+    private void plotLetter(
+            int color, int destHead, int rowStride, int height, int width, int srcHead, byte[] src, int srcStride) {
+        int[] dest = this.pixelData;
+        for (int i = -height; i < 0; ++i) {
+            for (int j = -width; j < 0; ++j) {
+                if (src[srcHead++] != 0) {
+                    dest[destHead++] = color;
+                } else {
+                    ++destHead;
+                }
+            }
+            srcHead += srcStride;
+            destHead += rowStride;
+        }
+    }
+
+    /** GraphicsController.java:2412-2445. */
+    private void plotLetterAntialiased(
+            byte[] src, int color, int width, int destHead, int height, int srcStride, int rowStride, int srcHead) {
+        int[] dest = this.pixelData;
+        for (int i = -height; i < 0; ++i) {
+            for (int j = -width; j < 0; ++j) {
+                int alpha = 0xFF & src[srcHead++];
+                if (alpha <= 30) {
+                    ++destHead;
+                } else if (alpha < 230) {
+                    int invAlpha = 256 - alpha;
+                    int destColor = dest[destHead];
+                    dest[destHead++] = (FastMath.bitwiseAnd(
+                                            0xFF00FF00,
+                                            FastMath.bitwiseAnd(0xFF00FF, color) * alpha
+                                                    + FastMath.bitwiseAnd(destColor, 0xFF00FF) * invAlpha)
+                                    + FastMath.bitwiseAnd(
+                                            invAlpha * FastMath.bitwiseAnd(0xFF00, destColor)
+                                                    + alpha * FastMath.bitwiseAnd(0xFF00, color),
+                                            0xFF0000))
+                            >> 8;
+                } else {
+                    dest[destHead++] = color;
+                }
+            }
+            srcHead += srcStride;
+            destHead += rowStride;
+        }
+    }
+
+    /** A box of {@code color} at {@code alpha} of 256 over what is drawn, clipped (GraphicsController.java:1360-1414). */
+    public final void drawBoxAlpha(int x, int y, int width, int height, int color, int alpha) {
+        if (y < this.clipTop) {
+            height -= this.clipTop - y;
+            y = this.clipTop;
+        }
+        if (this.clipLeft > x) {
+            width -= this.clipLeft - x;
+            x = this.clipLeft;
+        }
+        if (this.clipRight < x + width) {
+            width = this.clipRight - x;
+        }
+        if (this.clipBottom < height + y) {
+            height = this.clipBottom - y;
+        }
+        int mixOld = 256 - alpha;
+        int n3 = alpha * (color >> 16 & 255);
+        int n2 = ((color & 'ￄ') >> 8) * alpha;
+        int n1 = alpha * (color & 255);
+        int lineStride = this.width2 - width;
+        int pxi = x + this.width2 * y;
+        for (int yi = 0; yi < height; yi++) {
+            for (int xi = -width; xi < 0; ++xi) {
+                int o1 = mixOld * (this.pixelData[pxi] & 255);
+                int o3 = mixOld * ((0xFF0000 & this.pixelData[pxi]) >> 16);
+                int o2 = mixOld * ((0xFF00 & this.pixelData[pxi]) >> 8);
+                this.pixelData[pxi++] = ((o1 + n1) >> 8) + (((o2 + n2) >> 8) << 8) + (((n3 + o3) >> 8) << 16);
+            }
+            pxi += lineStride;
+        }
+    }
+
+    /** {@code sprite} at its own size, its black see-through, clipped (GraphicsController.java:2090-2157). */
+    public final void drawSprite(Sprite sprite, int x, int y) {
+        if (sprite.requiresShift()) {
+            x += sprite.getXShift();
+            y += sprite.getYShift();
+        }
+        int destHead = y * this.width2 + x;
+        int srcHead = 0;
+        int height = sprite.getHeight();
+        int width = sprite.getWidth();
+        int destStride = this.width2 - width;
+        int srcStride = 0;
+        if (this.clipTop > y) {
+            int lost = this.clipTop - y;
+            height -= lost;
+            y = this.clipTop;
+            destHead += this.width2 * lost;
+            srcHead += lost * width;
+        }
+        if (y + height >= this.clipBottom) {
+            height -= 1 + (height + y - this.clipBottom);
+        }
+        if (x < this.clipLeft) {
+            int lost = this.clipLeft - x;
+            srcHead += lost;
+            destStride += lost;
+            width -= lost;
+            srcStride += lost;
+            x = this.clipLeft;
+            destHead += lost;
+        }
+        if (x + width >= this.clipRight) {
+            int lost = x + width - this.clipRight + 1;
+            width -= lost;
+            srcStride += lost;
+            destStride += lost;
+        }
+        if (width > 0 && height > 0) {
+            int[] src = sprite.getPixels();
+            for (int row = -height; row < 0; row++) {
+                for (int col = -width; col < 0; col++) {
+                    int c = src[srcHead++];
+                    if (c == 0) {
+                        ++destHead;
+                    } else {
+                        this.pixelData[destHead++] = c;
+                    }
+                }
+                srcHead += srcStride;
+                destHead += destStride;
+            }
+        }
+    }
+
+    /**
+     * {@code sprite} scaled to {@code width} by {@code height} at {@code x, y}, at {@code alpha} of 256 over what is
+     * drawn, its black see-through, clipped (GraphicsController.java:218-302, 2658-2700).
+     */
+    public final void spriteClipping(Sprite sprite, int height, int x, int width, int y, int alpha) {
+        int spriteWidth = sprite.getWidth();
+        int spriteHeight = sprite.getHeight();
+        int srcStartX = 0;
+        int srcStartY = 0;
+        int scaleX = (spriteWidth << 16) / width;
+        int scaleY = (spriteHeight << 16) / height;
+        if (sprite.requiresShift()) {
+            int fullWidth = sprite.getSomething1();
+            int fullHeight = sprite.getSomething2();
+            if (fullWidth == 0 || fullHeight == 0) {
+                return;
+            }
+            scaleY = (fullHeight << 16) / height;
+            y += (fullHeight + height * sprite.getYShift() - 1) / fullHeight;
+            x += (fullWidth + sprite.getXShift() * width - 1) / fullWidth;
+            scaleX = (fullWidth << 16) / width;
+            if (width * sprite.getXShift() % fullWidth != 0) {
+                srcStartX = ((fullWidth - sprite.getXShift() * width % fullWidth) << 16) / width;
+            }
+            if (sprite.getYShift() * height % fullHeight != 0) {
+                srcStartY = ((fullHeight - sprite.getYShift() * height % fullHeight) << 16) / height;
+            }
+            width = width * (sprite.getWidth() - (srcStartX >> 16)) / fullWidth;
+            height = (sprite.getHeight() - (srcStartY >> 16)) * height / fullHeight;
+        }
+        int destHead = y * this.width2 + x;
+        if (this.clipTop > y) {
+            int lost = this.clipTop - y;
+            height -= lost;
+            y = 0;
+            destHead += this.width2 * lost;
+            srcStartY += scaleY * lost;
+        }
+        int destStride = this.width2 - width;
+        if (x < this.clipLeft) {
+            int lost = this.clipLeft - x;
+            x = 0;
+            srcStartX += lost * scaleX;
+            destHead += lost;
+            width -= lost;
+            destStride += lost;
+        }
+        if (y + height >= this.clipBottom) {
+            height -= 1 + height + (y - this.clipBottom);
+        }
+        if (x + width >= this.clipRight) {
+            int lost = 1 + x + (width - this.clipRight);
+            destStride += lost;
+            width -= lost;
+        }
+        int[] src = sprite.getPixels();
+        int alphaInverse = 256 - alpha;
+        int firstColumn = srcStartX;
+        try {
+            for (int i = -height; i < 0; i++) {
+                int rowOffset = spriteWidth * (srcStartY >> 16);
+                srcStartY += scaleY;
+                for (int j = -width; j < 0; ++j) {
+                    int newColor = src[rowOffset + (srcStartX >> 16)];
+                    srcStartX += scaleX;
+                    if (newColor == 0) {
+                        ++destHead;
+                    } else {
+                        int oldColor = this.pixelData[destHead];
+                        this.pixelData[destHead++] = (FastMath.bitwiseAnd(
+                                                FastMath.bitwiseAnd(0xFF00, oldColor) * alphaInverse
+                                                        + FastMath.bitwiseAnd(0xFF00, newColor) * alpha,
+                                                0xFF0000)
+                                        + FastMath.bitwiseAnd(
+                                                FastMath.bitwiseAnd(newColor, 0xFF00FF) * alpha
+                                                        + alphaInverse * FastMath.bitwiseAnd(0xFF00FF, oldColor),
+                                                -16711936))
+                                >> 8;
+                    }
+                }
+                destHead += destStride;
+                srcStartX = firstColumn;
+            }
+        } catch (ArrayIndexOutOfBoundsException e) {
+            // The client gives up on a sprite whose scaled rows run off its pixels, as it does
+            // (GraphicsController.java:2694).
+        }
+    }
 }

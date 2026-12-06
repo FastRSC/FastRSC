@@ -1,0 +1,20 @@
+{
+"floor": 0,
+"camera": {"x": 146.5, "z": 510.5, "zoom": 6},
+"frame": 46,
+"mobs": [
+{"kind": "PLAYER", "x": 145, "z": 510, "dir": 2, "look": "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0", "at": [18576, 65344], "step": 8},
+{"kind": "PLAYER", "x": 147, "z": 509, "dir": 5, "look": "1,2,3,0,0,0,0,0,0,0,0,0|4,1,6,2", "at": [18920, 65176], "step": 14},
+{"kind": "PLAYER", "x": 146, "z": 512, "dir": 8, "look": "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0", "bar": 18, "hit": 3},
+{"kind": "NPC", "id": 65, "x": 146, "z": 512, "dir": 9, "bar": 25, "hit": 0},
+{"kind": "PLAYER", "x": 144, "z": 508, "dir": 4, "look": "1,2,3,0,0,0,0,0,0,0,0,0|0,3,9,1", "msg": "Selling lobsters"},
+{"kind": "PLAYER", "x": 148, "z": 508, "dir": 4, "look": "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0", "bubble": 156},
+{"kind": "NPC", "id": 95, "x": 143, "z": 511, "dir": 6, "at": [18432, 65472], "step": 10},
+{"kind": "NPC", "id": 95, "x": 149, "z": 511, "dir": 4, "msg": "Hello there, a fine day to walk the lanes of the town and talk to all who pass"}
+],
+"cards": [
+{"angle": "y0p45", "w": 480, "h": 252, "zoom": 6},
+{"angle": "y135p55", "w": 480, "h": 252, "zoom": 6},
+{"angle": "y270p45", "w": 320, "h": 320, "zoom": 6}
+]
+}

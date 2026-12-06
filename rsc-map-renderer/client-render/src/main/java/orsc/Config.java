@@ -30,6 +30,8 @@ public final class Config {
     public boolean S_WANT_OPENPK_POINTS;
     public boolean S_ALLOW_BEARDED_LADIES;
     public boolean S_PRIDE_MONTH;
+    /** A line over a head keeps its colour across its breaks (Config.java:122). */
+    public boolean S_WANT_FIXED_OVERHEAD_CHAT;
 
     public Config(String cacheDir) {
         this.cacheDir = cacheDir;

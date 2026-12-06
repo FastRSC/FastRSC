@@ -13,6 +13,8 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
+import openrsc.bot.render.MobGait;
+import openrsc.bot.render.Overhead;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
 import openrsc.maprender.bake.RealmScene;
@@ -26,8 +28,23 @@ import orsc.Config;
  */
 public final class CardRender implements AutoCloseable {
 
-    /** A player, NPC or ground item, {@code z} absolute; {@code look} a player's worn layers and colours. */
-    public record Mob(Kind kind, int id, int x, int z, int dir, @Nullable String look) {}
+    /**
+     * A player, NPC or ground item on tile {@code x, z} ({@code z} absolute), facing {@code dir}; {@code look} a player's
+     * worn layers and colours. A player or NPC stands at world units {@code unitX, unitZ} ({@code unitZ} absolute; a
+     * tile's centre is {@code tile * 128 + 64}), on its way between tiles while it walks, in the walk-cycle frame its
+     * {@code stepFrame} picks ({@link MobGait}), with {@code over} drawn over it.
+     */
+    public record Mob(Kind kind, int id, int x, int z, int dir, @Nullable String look, int unitX, int unitZ, int stepFrame,
+            Overhead over) {
+
+        /** One standing at its tile's centre, in its first walk-cycle frame, with nothing over it. */
+        public Mob(Kind kind, int id, int x, int z, int dir, @Nullable String look) {
+            this(kind, id, x, z, dir, look, x * TILE + TILE / 2, z * TILE + TILE / 2, 0, Overhead.NONE);
+        }
+    }
+
+    /** A tile's world units. */
+    static final int TILE = 128;
 
     public enum Kind {
         PLAYER,
@@ -85,6 +102,7 @@ public final class CardRender implements AutoCloseable {
             k.S_WANT_OPENPK_POINTS = c.custom().wantOpenpkPoints();
             k.S_ALLOW_BEARDED_LADIES = c.client().allowBeardedLadies();
             k.S_PRIDE_MONTH = c.events().prideMonth() && now.getMonth() == Month.JUNE;
+            k.S_WANT_FIXED_OVERHEAD_CHAT = c.custom().fixOverheadChat();
             return new EntityHandler(k, c.game().memberWorld());
         }
 
@@ -121,22 +139,25 @@ public final class CardRender implements AutoCloseable {
 
     /**
      * The card of {@code mobs} that {@code cam} sees from {@code angle}, the realm's scenery and boundaries as {@code
-     * scenery} says they stand now ({@link RealmScene#change}).
+     * scenery} says they stand now ({@link RealmScene#change}), the client's frame counter at {@code frameCounter}.
      */
-    public BufferedImage draw(CardCamera cam, CardAngle angle, List<Mob> mobs, List<RealmScene.Change> scenery) {
+    public BufferedImage draw(
+            CardCamera cam, CardAngle angle, List<Mob> mobs, List<RealmScene.Change> scenery, int frameCounter) {
         int floor = cam.floor();
         scene.show(floor, (int) Math.floor(cam.x()), (int) Math.floor(cam.z()));
         scene.change(scenery);
+        scene.setFrameCounter(frameCounter);
         long base = (long) floor * CardCamera.FLOOR_HEIGHT;
         for (Mob m : mobs) {
             if (m.z() < base || m.z() >= base + CardCamera.FLOOR_HEIGHT) {
                 continue;
             }
             int z = (int) (m.z() - base);
+            int unitZ = (int) (m.unitZ() - base * TILE);
             int dir = m.dir() >= 0 && m.dir() <= 9 ? m.dir() : 0;
             switch (m.kind()) {
-                case PLAYER -> player(m, z, dir);
-                case NPC -> scene.addNpc(m.x(), z, dir, m.id());
+                case PLAYER -> player(m, unitZ, dir);
+                case NPC -> scene.addNpc(m.unitX(), unitZ, dir, m.stepFrame(), m.id(), m.over());
                 case ITEM -> scene.addItem(m.x(), z, m.id());
             }
         }
@@ -154,7 +175,7 @@ public final class CardRender implements AutoCloseable {
     }
 
     /** A player of {@code look} {@code "<12 layers>|<hair>,<top>,<bottom>,<skin>"}; one without a look is not drawn. */
-    private void player(Mob m, int z, int dir) {
+    private void player(Mob m, int unitZ, int dir) {
         if (m.look() == null || m.look().isEmpty()) {
             return;
         }
@@ -165,7 +186,8 @@ public final class CardRender implements AutoCloseable {
             layers[i] = parse(ls[i]);
         }
         String[] cs = halves.length > 1 ? halves[1].split(",") : new String[0];
-        scene.addPlayer(m.x(), z, dir, layers, colour(cs, 0), colour(cs, 1), colour(cs, 2), colour(cs, 3));
+        scene.addPlayer(m.unitX(), unitZ, dir, m.stepFrame(), layers, colour(cs, 0), colour(cs, 1), colour(cs, 2),
+                colour(cs, 3), m.over());
     }
 
     private static int colour(String[] cs, int i) {

@@ -7,17 +7,21 @@ import com.openrsc.client.entityhandling.defs.extras.AnimationDef;
 import com.openrsc.client.model.Sprite;
 import java.util.ArrayList;
 import java.util.List;
+import orsc.graphics.two.Fonts;
 import orsc.graphics.two.HeadlessSurface;
 
 /**
  * The players, NPCs and ground items of one frame, painted as the client paints its scene sprites: a player's or NPC's
- * worn layers in the order its facing asks for, recoloured, a fighter in its combat stance, an item's picture. Each
- * stands still: no walking frame, no chat, no health bar. Ids follow the client's: players from 5000, NPCs from 20000,
- * items from 40000 plus the item id.
+ * worn layers in the order its facing asks for, recoloured, in the walk-cycle frame its step frame picks, a fighter in
+ * the frame of its combat stance the client's frame counter picks, an item's picture; and what the client draws over
+ * them ({@link Overhead}): a hit splat with the sprite, then, once the scene is drawn ({@link #drawOverlay}), the lines
+ * over heads, the action bubbles and the hits bars. Ids follow the client's: players from 5000, NPCs from 20000, items
+ * from 40000 plus the item id.
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6632">mudclient.drawPlayer</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6381">mudclient.drawNPC</a>
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L6116">mudclient.drawItemAt</a>
+ * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L2750">mudclient.drawCharacterOverlay</a>
  */
 final class EntitySprites implements HeadlessSurface.EntityPainter {
 
@@ -25,10 +29,25 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     static final int NPC = 20000;
     static final int ITEM = 40000;
 
-    /** A player's look: the 12 worn layers' animation ids plus one (0 for none), and its colours' indices. */
-    record Player(int[] layers, int hair, int top, int bottom, int skin, int dir) {}
+    /**
+     * A player's look: the 12 worn layers' animation ids plus one (0 for none), and its colours' indices; its facing,
+     * its step frame ({@link MobGait#stepFrame}) and what goes over it.
+     */
+    record Player(int[] layers, int hair, int top, int bottom, int skin, int dir, int stepFrame, Overhead over) {}
 
-    record Npc(int id, int dir) {}
+    record Npc(int id, int dir, int stepFrame, Overhead over) {}
+
+    /** The client's frames of a walk's four steps and of the two combat stances' eight (mudclient.java:98-99, 398). */
+    private static final int[] WALK = {0, 1, 2, 1};
+
+    private static final int[] COMBAT_A = {0, 1, 2, 1, 0, 0, 0, 0};
+    private static final int[] COMBAT_B = {0, 0, 0, 0, 0, 1, 2, 1};
+    /** The client's media sprites (mudclient.java:61, 14360-14366) and their custom sprites' places (EntityHandler.java:431-441). */
+    private static final int SPRITE_MEDIA = 2000;
+
+    private static final int CLIPPING = SPRITE_MEDIA + 9;
+    private static final int DAMAGE_GIVEN = SPRITE_MEDIA + 11;
+    private static final int DAMAGE_TAKEN = SPRITE_MEDIA + 12;
 
     private static final int[][] LAYER_ORDER = {
         {11, 2, 9, 7, 1, 6, 10, 0, 5, 8, 3, 4},
@@ -59,6 +78,15 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     final List<Npc> npcs = new ArrayList<>();
     /** The camera's yaw in 256ths of a turn, which turns the sprites' facings. */
     int cameraRotation;
+    /** The client's frame counter, which picks a fighter's frame of its stance. */
+    int frameCounter;
+    /** The lines over heads, the bubbles and the bars the frame's sprites asked for, in the order they were drawn. */
+    private final List<Dialog> dialogs = new ArrayList<>();
+
+    private final List<int[]> bubbles = new ArrayList<>();
+    private final List<int[]> bars = new ArrayList<>();
+
+    private record Dialog(String text, int x, int y, int halfWidth, int height) {}
 
     /** The client's sprite numbers: its items' pictures from {@code mudclient.spriteItem}. */
     private static final int SPRITE_ITEM = 2150;
@@ -109,6 +137,8 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
             pictures = Math.max(pictures, defs.getItemDef(i).spriteID + 1);
         }
         load(surface, SPRITE_ITEM, pictures);
+        load(surface, CLIPPING, 1);
+        load(surface, DAMAGE_GIVEN, 3);
         this.firstFrame = first;
     }
 
@@ -142,6 +172,22 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
     void clear() {
         players.clear();
         npcs.clear();
+        beginFrame();
+    }
+
+    /** Forgets what the last frame drew over its sprites. */
+    void beginFrame() {
+        dialogs.clear();
+        bubbles.clear();
+        bars.clear();
+    }
+
+    /** A GUI sprite: the media sprite {@code media} from the authentic archive, else the custom one at {@code location}. */
+    private Sprite gui(HeadlessSurface surface, int media, String location) {
+        if (firstFrame == null) {
+            return surface.spriteSelectCustomLoc(location);
+        }
+        return media < surface.sprites.length ? surface.sprites[media] : null;
     }
 
     @Override
@@ -172,18 +218,20 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
         boolean mirror = wanted >= 5;
         int actual = mirror ? 8 - wanted : wanted;
         int order = wanted;
+        int frame = WALK[npc.stepFrame() / Math.max(1, def.getWalkModel()) % 4] + actual * 3;
         if (npc.dir() == 8) {
             mirror = false;
             actual = 5;
             order = 2;
             x -= overlayMovement * def.getCombatSprite() / 100;
+            frame = actual * 3 + COMBAT_A[frameCounter / Math.max(1, def.getCombatModel() - 1) % 8];
         } else if (npc.dir() == 9) {
             mirror = true;
             actual = 5;
             order = 2;
             x += def.getCombatSprite() * overlayMovement / 100;
+            frame = COMBAT_B[frameCounter / Math.max(1, def.getCombatModel()) % 8] + actual * 3;
         }
-        int frame = actual * 3;
         for (int lay = 0; lay < 12; lay++) {
             int animId = def.getSprite(LAYER_ORDER[order][lay]);
             if (animId < 0) {
@@ -225,6 +273,23 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                     skew,
                     1);
         }
+        Overhead over = npc.over();
+        dialog(surface, over, x + width / 2, y);
+        int fighting = npc.dir() == 9 ? 1 : npc.dir() == 8 ? -1 : 0;
+        if (over.healthStep() >= 0) {
+            bars.add(new int[] {width / 2 + x + fighting * overlayMovement * 20 / 100, y, over.healthStep()});
+        }
+        if (over.damage() >= 0) {
+            int at = x + fighting * overlayMovement * 10 / 100;
+            splat(
+                    surface,
+                    gui(surface, DAMAGE_TAKEN, "GUI:9"),
+                    at - (12 - width / 2),
+                    y + height / 2 - 12,
+                    over.damage(),
+                    width / 2 - 1 + at,
+                    5 + y + height / 2);
+        }
     }
 
     private void player(
@@ -232,18 +297,20 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
         int wanted = ((p.dir() & 7) + (cameraRotation + 16) / 32) & 7;
         boolean mirror = wanted >= 5;
         int actual = mirror ? 8 - wanted : wanted;
-        if (p.dir() == 8) {
+        int frame = WALK[p.stepFrame() / 6 % 4] + actual * 3;
+        if (p.dir() == 9) {
             wanted = 2;
+            actual = 5;
+            x += overlayMovement * 5 / 100;
+            mirror = true;
+            frame = COMBAT_B[frameCounter / 6 % 8] + actual * 3;
+        } else if (p.dir() == 8) {
+            x -= overlayMovement * 5 / 100;
             actual = 5;
             mirror = false;
-            x -= overlayMovement * 5 / 100;
-        } else if (p.dir() == 9) {
             wanted = 2;
-            actual = 5;
-            mirror = true;
-            x += overlayMovement * 5 / 100;
+            frame = COMBAT_A[frameCounter / 5 % 8] + actual * 3;
         }
-        int frame = actual * 3;
         for (int lay = 0; lay < 12; lay++) {
             int slot = LAYER_ORDER[wanted][lay];
             int animId = p.layers()[slot] - 1;
@@ -262,7 +329,7 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                 if (anim.hasF()) {
                     variant = frame + 15;
                 } else if (slot == 4 || slot == 3) {
-                    variant = actual * 3 + 2;
+                    variant = actual * 3 + WALK[(p.stepFrame() / 6 + 2) % 4];
                     int[][] offsets = slot == 4
                             ? new int[][] {{-22, -3}, {0, -8}, {26, -5}}
                             : new int[][] {{22, 3}, {0, 8}, {-26, 5}};
@@ -295,6 +362,113 @@ final class EntitySprites implements HeadlessSurface.EntityPainter {
                     mirror,
                     skew,
                     1);
+        }
+        Overhead over = p.over();
+        dialog(surface, over, width / 2 + x, y);
+        if (over.bubbleItem() >= 0) {
+            bubbles.add(new int[] {x + width / 2, y, overlayMovement, over.bubbleItem()});
+        }
+        int fighting = p.dir() == 9 ? 1 : p.dir() == 8 ? -1 : 0;
+        if (over.healthStep() >= 0) {
+            bars.add(new int[] {width / 2 + x + fighting * overlayMovement * 20 / 100, y, over.healthStep()});
+        }
+        if (over.damage() >= 0) {
+            int at = x + fighting * overlayMovement * 10 / 100;
+            splat(
+                    surface,
+                    gui(surface, DAMAGE_GIVEN, "GUI:8"),
+                    width / 2 + at - 12,
+                    height / 2 + (y - 12),
+                    over.damage(),
+                    width / 2 + (at - 1),
+                    height / 2 + y + 5);
+        }
+    }
+
+    /** The line over a head, kept for the overlay at {@code x, y}, as wide as the client lays it out (mudclient.java:6762-6773). */
+    private void dialog(HeadlessSurface surface, Overhead over, int x, int y) {
+        if (over.message() == null || !Fonts.loaded()) {
+            return;
+        }
+        int wide = surface.stringWidth(1, over.message());
+        dialogs.add(new Dialog(over.message(), x, y, Math.min(150, wide / 2), wide / 300 * surface.fontHeight(1)));
+    }
+
+    /** A hit splat: its sprite, and the damage in white over it (mudclient.java:6816-6819, 6602-6605). */
+    private static void splat(HeadlessSurface surface, Sprite sprite, int x, int y, int damage, int textX, int textY) {
+        if (sprite != null) {
+            surface.drawSprite(sprite, x, y);
+        }
+        if (Fonts.loaded()) {
+            surface.drawColoredStringCentered(textX, String.valueOf(damage), 0xFFFFFF, 3, textY);
+        }
+    }
+
+    /**
+     * What the client draws over the scene once it is drawn: each line over a head, moved up above any it would overlap
+     * that was laid out before it, in yellow and wrapped at 300 px; each action bubble, its item on the clipping
+     * sprite; each hits bar, green for its steps and red for the rest of its 30 (mudclient.java:2750-2812).
+     */
+    void drawOverlay(HeadlessSurface surface) {
+        int minLineHeight = surface.fontHeight(1);
+        int[] laidY = new int[dialogs.size()];
+        for (int i = 0; i < dialogs.size(); ++i) {
+            Dialog d = dialogs.get(i);
+            int y = d.y();
+            boolean collided = true;
+            while (collided) {
+                collided = false;
+                for (int j = 0; j < i; ++j) {
+                    Dialog o = dialogs.get(j);
+                    if (laidY[j] - minLineHeight < y + d.height()
+                            && y - minLineHeight < laidY[j] + o.height()
+                            && o.x() + o.halfWidth() > d.x() - d.halfWidth()
+                            && d.halfWidth() + d.x() > o.x() - o.halfWidth()
+                            && laidY[j] - d.height() - minLineHeight < y) {
+                        y = laidY[j] - (minLineHeight + d.height());
+                        collided = true;
+                    }
+                }
+            }
+            laidY[i] = y;
+            surface.drawWrappedCenteredString(
+                    d.text(), d.x(), y, 300, 1, 0xFFFF00, defs.config.S_WANT_FIXED_OVERHEAD_CHAT);
+        }
+        Sprite clipping = gui(surface, CLIPPING, "clipping:0");
+        for (int[] b : bubbles) {
+            int centerX = b[0];
+            int scale = b[2];
+            ItemDef def = defs.getItemDef(b[3]);
+            int width = scale * 39 / 100;
+            int offsetY = scale * 27 / 100;
+            int centerY = b[1] - offsetY;
+            if (clipping != null && width > 0 && offsetY > 0) {
+                surface.spriteClipping(clipping, offsetY, centerX - width / 2, width, centerY, 85);
+            }
+            Sprite picture = def == null ? null : picture(surface, def);
+            int w = scale * 36 / 100;
+            int h = scale * 24 / 100;
+            if (picture != null && w > 0 && h > 0) {
+                surface.drawSpriteClipping(
+                        picture,
+                        centerX - w / 2,
+                        centerY - h / 2 + offsetY / 2,
+                        w,
+                        h,
+                        def.getPictureMask(),
+                        0,
+                        def.getBlueMask(),
+                        false,
+                        0,
+                        1);
+            }
+        }
+        for (int[] bar : bars) {
+            int x = bar[0];
+            int y = bar[1];
+            int step = bar[2];
+            surface.drawBoxAlpha(x - 15, y - 3, step, 5, 0x00FF00, 192);
+            surface.drawBoxAlpha(step - 15 + x, y - 3, 30 - step, 5, 0xFF0000, 192);
         }
     }
 

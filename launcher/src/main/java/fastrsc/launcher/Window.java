@@ -53,6 +53,7 @@ import javax.swing.Timer;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellEditor;
+import javax.swing.table.TableCellRenderer;
 
 /**
  * The launcher's window (docs/launcher-tunnel.md §3.1, its layout the user's): a tab a realm, the characters under it,
@@ -80,7 +81,7 @@ final class Window {
 
     private final JFrame frame = new JFrame("FastRSC");
     private final JButton account = new JButton("Sign in");
-    private final JPanel tabs = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)));
+    private final JPanel tabs = Theme.segments(new GridLayout(1, 0, 2, 0));
     private final ButtonGroup tabGroup = new ButtonGroup();
     private final Rows rows = new Rows();
     private final JTable table = new JTable(rows);
@@ -147,7 +148,7 @@ final class Window {
         top.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
                 BorderFactory.createEmptyBorder(8, 20, 8, 16)));
         JLabel brand = new JLabel("FastRSC");
-        brand.setFont(brand.getFont().deriveFont(Font.BOLD, 18f));
+        brand.setFont(Theme.font(Theme.FONT, Font.BOLD, 18f));
         top.add(brand, BorderLayout.WEST);
         // The website account's name, the server's text: never Swing's HTML.
         account.putClientProperty("html.disable", Boolean.TRUE);
@@ -157,7 +158,8 @@ final class Window {
 
         table.setRowHeight(36);
         table.setShowGrid(false);
-        table.setIntercellSpacing(new Dimension(0, 0));
+        table.setShowHorizontalLines(true);
+        table.setIntercellSpacing(new Dimension(0, 1));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
@@ -169,6 +171,17 @@ final class Window {
         DefaultTableCellRenderer plain = new DefaultTableCellRenderer();
         plain.putClientProperty("html.disable", Boolean.TRUE);
         table.setDefaultRenderer(String.class, plain);
+        table.getColumnModel().getColumn(0).setCellRenderer(new NameRenderer());
+        table.getColumnModel().getColumn(2).setCellRenderer(new OnlineRenderer());
+        TableCellRenderer head = table.getTableHeader().getDefaultRenderer();
+        table.getTableHeader().setDefaultRenderer((t, value, selected, focus, row, column) -> {
+            Component c = head.getTableCellRendererComponent(t, value == null ? "" : value.toString().toUpperCase(Locale.ROOT),
+                    selected, focus, row, column);
+            if (c instanceof JLabel l) {
+                l.setHorizontalAlignment(javax.swing.SwingConstants.LEADING);
+            }
+            return c;
+        });
         clientBox.setRenderer(text(c -> c == null ? "" : c.name()));
         Theme.primary(play);
 
@@ -182,7 +195,9 @@ final class Window {
         JPanel codeCard = Theme.clear(new JPanel(new GridBagLayout()));
         codeCard.add(codeBox);
         JPanel list = Theme.clear(new JPanel(new BorderLayout(0, 12)));
-        list.add(tabs, BorderLayout.NORTH);
+        JPanel tabRow = Theme.clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
+        tabRow.add(tabs);
+        list.add(tabRow, BorderLayout.NORTH);
         list.add(new JScrollPane(table), BorderLayout.CENTER);
         buildCustom();
         list.add(custom, BorderLayout.SOUTH);
@@ -716,8 +731,8 @@ final class Window {
         if (tabs.getComponentCount() != keys.size()) {
             tabs.removeAll();
             for (String k : keys) {
-                JToggleButton b = new JToggleButton(cap(k));
-                b.setPreferredSize(new Dimension(Math.max(96, b.getPreferredSize().width), 32));
+                JToggleButton b = Theme.segment(new JToggleButton(cap(k)));
+                b.setPreferredSize(new Dimension(Math.max(96, b.getPreferredSize().width), 26));
                 b.setSelected(k.equals(realm));
                 b.addActionListener(e -> {
                     realm = k;
@@ -1036,6 +1051,32 @@ final class Window {
 
         List<Choice> choices() {
             return choices;
+        }
+    }
+
+    /** A character's name, in the weight the site sets names in its tables. */
+    private static final class NameRenderer extends DefaultTableCellRenderer {
+        NameRenderer() {
+            putClientProperty("html.disable", Boolean.TRUE);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object value, boolean selected, boolean focus, int row,
+                int column) {
+            Component c = super.getTableCellRendererComponent(t, value, selected, focus, row, column);
+            c.setFont(Theme.font(Theme.FONT_SEMIBOLD, Font.PLAIN, Theme.FS_BODY));
+            return c;
+        }
+    }
+
+    /** Where a character is online; its dash, offline, in the site's third ink. */
+    private static final class OnlineRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable t, Object value, boolean selected, boolean focus, int row,
+                int column) {
+            Component c = super.getTableCellRendererComponent(t, value, selected, focus, row, column);
+            c.setForeground("—".equals(value) ? Theme.TEXT_3 : Theme.TEXT);
+            return c;
         }
     }
 

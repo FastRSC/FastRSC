@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import openrsc.bot.render.Overhead;
 import openrsc.bot.render.WorldRenderer;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.WorldProfile;
@@ -258,20 +259,56 @@ public final class RealmScene implements AutoCloseable {
         return holds(Math.floorDiv(x, TILE), Math.floorDiv(z, TILE)) ? renderer.elevation(lx, lz) : 0;
     }
 
-    /** Adds a player as {@link WorldRenderer#addPlayer} does, when its tile is held. */
+    /** Adds a player standing on tile {@code x, z} as {@link WorldRenderer#addPlayer} does, when its tile is held. */
     public void addPlayer(int x, int z, int dir, int[] layers, int hair, int top, int bottom, int skin) {
-        if (holds(x, z)) {
-            renderer.addPlayer(x - originX, z - originZ, dir, layers, hair, top, bottom, skin);
-            occupy(x - originX, z - originZ);
+        addPlayer(x * TILE + TILE / 2, z * TILE + TILE / 2, dir, 0, layers, hair, top, bottom, skin, Overhead.NONE);
+    }
+
+    /**
+     * Adds a player at world units {@code x, z}, in the walk-cycle frame {@code stepFrame} picks and with {@code over}
+     * over it, as {@link WorldRenderer#addPlayer} does, when the tile it stands on is held.
+     */
+    public void addPlayer(
+            int x,
+            int z,
+            int dir,
+            int stepFrame,
+            int[] layers,
+            int hair,
+            int top,
+            int bottom,
+            int skin,
+            Overhead over) {
+        int tx = Math.floorDiv(x, TILE);
+        int tz = Math.floorDiv(z, TILE);
+        if (holds(tx, tz)) {
+            renderer.addPlayer(
+                    x - originX * TILE, z - originZ * TILE, dir, stepFrame, layers, hair, top, bottom, skin, over);
+            occupy(tx - originX, tz - originZ);
         }
     }
 
-    /** Adds NPC {@code id} as {@link WorldRenderer#addNpc} does, when its tile is held and the NPC is defined. */
+    /** Adds NPC {@code id} standing on tile {@code x, z} as {@link WorldRenderer#addNpc} does, when its tile is held. */
     public void addNpc(int x, int z, int dir, int id) {
-        if (holds(x, z) && renderer.defs().getNpcDef(id) != null) {
-            renderer.addNpc(x - originX, z - originZ, dir, id);
-            occupy(x - originX, z - originZ);
+        addNpc(x * TILE + TILE / 2, z * TILE + TILE / 2, dir, 0, id, Overhead.NONE);
+    }
+
+    /**
+     * Adds NPC {@code id} at world units {@code x, z} as {@link #addPlayer(int, int, int, int, int[], int, int, int, int,
+     * Overhead)} a player, when the tile it stands on is held and the NPC is defined.
+     */
+    public void addNpc(int x, int z, int dir, int stepFrame, int id, Overhead over) {
+        int tx = Math.floorDiv(x, TILE);
+        int tz = Math.floorDiv(z, TILE);
+        if (holds(tx, tz) && renderer.defs().getNpcDef(id) != null) {
+            renderer.addNpc(x - originX * TILE, z - originZ * TILE, dir, stepFrame, id, over);
+            occupy(tx - originX, tz - originZ);
         }
+    }
+
+    /** Sets the client's frame counter, which picks a fighter's frame of its stance ({@link WorldRenderer#setFrameCounter}). */
+    public void setFrameCounter(int frameCounter) {
+        renderer.setFrameCounter(frameCounter);
     }
 
     /** Adds ground item {@code id} as {@link WorldRenderer#addItem} does, when its tile is held. */
