@@ -28,6 +28,8 @@ final class FakeLauncher implements GameSession.Backend, HttpApi.Backend {
     final RsaKeys rsa = Tunnel.launcherKeys();
     final FakeLink link = new FakeLink();
     final List<String> log = new CopyOnWriteArrayList<>();
+    /** How many times a client's {@code ::world} told the launcher it wrote a world. */
+    final java.util.concurrent.atomic.AtomicInteger worldsSet = new java.util.concurrent.atomic.AtomicInteger();
     volatile Directory directory;
 
     FakeLauncher(Path dir) throws IOException {
@@ -80,6 +82,11 @@ final class FakeLauncher implements GameSession.Backend, HttpApi.Backend {
     @Override
     public void log(String line) {
         log.add(line);
+    }
+
+    @Override
+    public void worldSet() {
+        worldsSet.incrementAndGet();
     }
 
     /** A world JVM's link: each OPEN answered with {@link #status} and {@link #code}, each channel's bytes kept. */

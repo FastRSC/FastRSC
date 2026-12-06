@@ -353,7 +353,9 @@ class StaffPageBrowserTest {
     /**
      * Wren's character page, as a Moderator, from the characters' list: who it is, its stored panels by tab, its save's
      * quests and cache, its logs by tab, no address, the lookup's staff row naming the account, and no row's id in the
-     * page or its address.
+     * page or its address. The page's map, a chunk of its own, is in the page and following Wren's ghost before the page is
+     * read for ids: the map's own attributes ({@code data-control}, {@code data-region}, {@code data-layout}, {@code
+     * data-follow}, the inspector's {@code data-kind}) are allowed.
      */
     private void character() throws Exception {
         browser.waitFor("location.pathname === '/staff/c/radium/Wren' && document.querySelector('.st-who h1')?.textContent === 'Wren'"
@@ -376,9 +378,10 @@ class StaffPageBrowserTest {
         assertEquals(java.util.List.of("character_page"), f.query("SELECT s.detail ->> 'op' FROM staff_actions s JOIN accounts a ON a.id = s.account_id"
                 + " WHERE s.action = 'staff_read' AND a.username = 'Wren' AND s.detail ->> 'op' = 'character_page' LIMIT 1"),
                 "the lookup's staff row");
+        browser.waitFor("document.querySelector('.st-map .world-app')?.dataset.follow === 'ghost'");
         assertEquals("[]", browser.eval("JSON.stringify([...document.querySelectorAll('*')].flatMap(e => [...e.attributes])"
-                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-tip' && n !== 'data-sort'"
-                + " && n !== 'data-slot'))").asString(), "no row's id in the page");
+                + ".map(a => a.name).filter(n => n.startsWith('data-') && !['data-staff', 'data-world', 'data-tip', 'data-sort', 'data-slot',"
+                + " 'data-control', 'data-region', 'data-layout', 'data-follow', 'data-kind'].includes(n)))").asString(), "no row's id in the page");
         browser.screenshot(SHOTS.resolve("staff-character.png"));
     }
 

@@ -117,11 +117,12 @@ jobs:
           go-version: "1.23"
           cache: false
       # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS, IdleRSC and
-      # the launcher's jar, which runs on any Java 26 or later; and Plutonium for every system, as Go cross-builds it.
+      # the launcher's jar, which runs on any Java 26 or later; and Plutonium for every system, as Go cross-builds it,
+      # with its container image's build context (the linux-x64 build the zip holds, and a linux-arm64 one).
       - name: Build
         run: |
           tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
-            :clients:plutonium:dist)
+            :clients:plutonium:dist :clients:plutonium:image)
           if [ -f launcher/build.gradle.kts ]; then tasks+=(:launcher:jar); fi
           ./gradlew -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 "${tasks[@]}"
       - name: Package
@@ -139,15 +140,38 @@ jobs:
           name: dist-java
           path: dist/
           if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-plutonium
+          path: clients/go/plutonium/build/image/
+          if-no-files-found: error
 
-  # The launcher's container image (tools/launcher/docker/Dockerfile): the jar above, on a runtime jlinked from the
-  # packages' JDK, for linux/amd64 and linux/arm64, pushed as ghcr.io/<owner>/fastrsc-launcher:<version> with this job's
-  # GITHUB_TOKEN and attested there. The same build goes to Docker Hub as $DOCKERHUB_IMAGE:<version> too when the
-  # repository has the variable DOCKERHUB_IMAGE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN; without them that
-  # push is skipped, with a notice. `latest` moves only once the release is published (image-latest.yml).
+  # The container images, for linux/amd64 and linux/arm64, each pushed as ghcr.io/<owner>/fastrsc-<name>:<version> with
+  # this job's GITHUB_TOKEN and attested there: the launcher's (tools/launcher/docker/Dockerfile), the jar above on a
+  # runtime jlinked from the packages' JDK; Plutonium's (tools/launcher/docker/plutonium/Dockerfile), the java job's
+  # Plutonium builds, the linux-x64 one the bytes of its zip's. The same build goes to Docker Hub too, as
+  # <its variable's value>:<version> (DOCKERHUB_IMAGE, DOCKERHUB_PLUTONIUM_IMAGE), when the repository has that variable
+  # and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN; without them that push is skipped, with a notice. `latest` moves only once
+  # the release is published (image-latest.yml).
   image:
-    name: Launcher container image
+    name: Container image (${{ matrix.name }})
     needs: [tag, java]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: launcher
+            artifact: dist-java
+            dockerfile: tools/launcher/docker/Dockerfile
+            description: "The FastRSC launcher without a window: fastrsc-cli tunnel"
+            licenses: AGPL-3.0-only
+            hub: DOCKERHUB_IMAGE
+          - name: plutonium
+            artifact: image-plutonium
+            dockerfile: tools/launcher/docker/plutonium/Dockerfile
+            description: "Plutonium, a headless bot, playing through a FastRSC launcher"
+            licenses: MIT AND AGPL-3.0-only
+            hub: DOCKERHUB_PLUTONIUM_IMAGE
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -157,9 +181,11 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.tag.outputs.version }}
+      NAME: ${{ matrix.name }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+      DOCKERHUB_IMAGE: ${{ vars[matrix.hub] }}
+      HUB_VARIABLE: ${{ matrix.hub }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,26 +193,37 @@ jobs:
           sparse-checkout: tools/launcher
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: dist-java
+          name: ${{ matrix.artifact }}
           path: ${{ runner.temp }}/dist
       - name: Build context and names
         id: names
         shell: bash
         run: |
-          [ -f "$RUNNER_TEMP/dist/fastrsc-launcher.jar" ] || { echo "the java job built no launcher jar" >&2; exit 1; }
-          mkdir -p "$RUNNER_TEMP/context"
-          cp "$RUNNER_TEMP/dist/fastrsc-launcher.jar" "$RUNNER_TEMP/context/"
-          ghcr=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher
+          args="VERSION=$VERSION"$'\n'"REVISION=$GITHUB_SHA"$'\n'"SOURCE=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          if [ "$NAME" = launcher ]; then
+            [ -f "$RUNNER_TEMP/dist/fastrsc-launcher.jar" ] || { echo "the java job built no launcher jar" >&2; exit 1; }
+            mkdir -p "$RUNNER_TEMP/context"
+            cp "$RUNNER_TEMP/dist/fastrsc-launcher.jar" "$RUNNER_TEMP/context/"
+            args+=$'\n'"MODULES=$(sed -n 's/^MODULES=//p' tools/launcher/package)"
+          else
+            for f in linux-amd64/plutonium linux-arm64/plutonium plutonium/data/RSA.json entrypoint; do
+              [ -f "$RUNNER_TEMP/dist/$f" ] || { echo "the java job's image context has no $f" >&2; exit 1; }
+            done
+            mv "$RUNNER_TEMP/dist" "$RUNNER_TEMP/context"
+          fi
+          ghcr=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-$NAME
           tags=$ghcr:$VERSION
           if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ] && [ -n "$DOCKERHUB_IMAGE" ]; then
             tags+=$'\n'docker.io/$DOCKERHUB_IMAGE:$VERSION
             echo "dockerhub=docker.io/$DOCKERHUB_IMAGE" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice title=Docker Hub skipped::the repository has not all of the variable DOCKERHUB_IMAGE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN: the image goes to $ghcr alone"
+            echo "::notice title=Docker Hub skipped::the repository has not all of the variable $HUB_VARIABLE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN: the image goes to $ghcr alone"
           fi
           {
             echo "ghcr=$ghcr"
-            echo "modules=$(sed -n 's/^MODULES=//p' tools/launcher/package)"
+            echo "args<<EOF"
+            echo "$args"
+            echo "EOF"
             echo "tags<<EOF"
             echo "$tags"
             echo "EOF"
@@ -208,20 +245,16 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ runner.temp }}/context
-          file: tools/launcher/docker/Dockerfile
+          file: ${{ matrix.dockerfile }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.names.outputs.tags }}
-          build-args: |
-            VERSION=${{ env.VERSION }}
-            REVISION=${{ github.sha }}
-            SOURCE=${{ github.server_url }}/${{ github.repository }}
-            MODULES=${{ steps.names.outputs.modules }}
+          build-args: ${{ steps.names.outputs.args }}
           # The images' labels say these too; GitHub's package page reads a multi-platform image's from its index.
           annotations: |
             index:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            index:org.opencontainers.image.description=The FastRSC launcher without a window: fastrsc-cli tunnel
-            index:org.opencontainers.image.licenses=AGPL-3.0-only
+            index:org.opencontainers.image.description=${{ matrix.description }}
+            index:org.opencontainers.image.licenses=${{ matrix.licenses }}
             index:org.opencontainers.image.version=${{ env.VERSION }}
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -424,7 +457,7 @@ jobs:
           - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
           - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
           - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
-          - **Docker:** \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}\`
+          - **Docker:** \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}\`, and Plutonium beside it: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-plutonium:${TAG#v}\`
 
           EOF
           gh release create "$TAG" dist/* --repo "$REPO" --draft --verify-tag --title "$TAG" \

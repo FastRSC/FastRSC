@@ -301,9 +301,10 @@ class SoakTest {
                     false, Map.of(PICKAXE, Rule.NO_MORE, HandOvers.AIR_RUNE, Rule.NO_MORE, HandOvers.LAW_RUNE, Rule.NO_MORE), null,
                     r -> HandOvers.telegrabRace(r.one.w, r.c("ra"), r.c("rb"), r.c("rc"), PICKAXE, X, Y)),
             // A goblin's kill leaves the victim's coins on the ground; another, whose levels keep the goblins off it,
-            // takes them once its client sees them.
+            // takes them once its client sees them. The victim's one hit is its maximum too, so no restoration raises it
+            // while it wins a fight.
             new Activity("death to an NPC", false, List.of("na", "nb"), List.of(), w -> {
-                        w.give("na", COINS, 1_000).at("na", 116, 632).at("nb", 115, 632).skill("na", KilledWorld.HITS, 1, 10);
+                        w.give("na", COINS, 1_000).at("na", 116, 632).at("nb", 115, 632).skill("na", KilledWorld.HITS, 1, 1);
                         for (int skill : new int[] {KilledWorld.ATTACK, KilledWorld.DEFENSE, KilledWorld.STRENGTH, KilledWorld.HITS}) {
                             w.skill("nb", skill, 99, 99);
                         }

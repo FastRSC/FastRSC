@@ -20,7 +20,7 @@ Connect to the realm's port and log in as usual, with:
 
 ## Worlds
 
-`<Realm>/characters/<name>.properties` holds `world=<number>` or `world=default`. It is read at each login.
+In game, `::world 3` sets the world for the next login (`::world default` for the default).
 
 ## API
 

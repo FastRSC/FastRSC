@@ -1,0 +1,250 @@
+#!/bin/bash
+# The Plutonium image's entry point (docs/launcher.md §6.7): sets up its folder, /plutonium, the working directory, as
+# the launcher sets up a Plutonium folder (launcher/src/main/java/fastrsc/launcher/ClientConfigs.java), waits for the
+# launcher, then runs Plutonium there with the arguments given.
+#
+#   FASTRSC_HOST        the launcher's host: launcher, the compose service, by default
+#   FASTRSC_PORT        the realm's port; else FASTRSC_REALM's (radium by default), from the launcher.json beside the
+#                       token file
+#   FASTRSC_TOKEN       the machine token; else the one in FASTRSC_TOKEN_FILE (/data/FastRSC/.token: the launcher's
+#                       volume, mounted read-only)
+#   FASTRSC_CHARACTERS  characters, comma separated: accounts/<Name>.toml made for each that has none, enabled
+#
+# Every accounts/*.toml gets the token as its [account] pass, and settings.toml (the install's copied when missing) the
+# launcher's address as its [server] address: those lines alone, every other byte of the files kept. Any other line
+# and file is the user's, and an account file is made only where none of that name is. Until there is a token, a port,
+# an account file and the launcher answering on the port, it waits, saying why once. -h, --help and -v run Plutonium at
+# once.
+set -euo pipefail
+install=/opt/plutonium
+folder=/plutonium
+interval=${FASTRSC_WAIT_SECONDS:-5}
+
+case ${1:-} in
+  -h | --help | -v) exec "$install/plutonium" "$@" ;;
+esac
+
+trap 'exit 143' TERM INT
+
+# Characters.java's rule for a name a file takes.
+NAME='^[A-Za-z0-9_-]([A-Za-z0-9 _-]{0,18}[A-Za-z0-9_-])?$'
+TOKEN='^[a-z0-9]{20}$'
+
+die() { echo "plutonium: $*" >&2; exit 2; }
+
+# REPLY: $1 without the whitespace around it.
+trim() {
+  local s=$1
+  s=${s#"${s%%[![:space:]]*}"}
+  REPLY=${s%"${s##*[![:space:]]}"}
+}
+
+# REPLY: $1 as a TOML basic string.
+toml() {
+  local s=${1//\\/\\\\}
+  REPLY="\"${s//\"/\\\"}\""
+}
+
+# $2 written over the file $1 at once, only its owner reading it.
+write_private() {
+  local tmp
+  tmp=$(mktemp "$(dirname "$1")/.fastrsc.XXXXXX")
+  printf '%s' "$2" > "$tmp"
+  mv -f "$tmp" "$1"
+}
+
+# ClientConfigs.Lines.set, Style.TOML: in the file $1, key $3's line under [$2] made `$3 = $4`, the line it is on
+# rewritten, else one added at the section's end (the section made at the file's end where it has none), ending as the
+# file's first line does. Every other byte of the file is kept.
+set_line() {
+  local file=$1 section=$2 key=$3 value=$4
+  [[ $value != *$'\n'* && $value != *$'\r'* ]] || die "a setting's value holds a line break"
+  local -a lines=() ends=()
+  local l rc
+  if [[ -f $file ]]; then
+    while :; do
+      rc=0
+      IFS= read -r l || rc=$?
+      if ((rc != 0)); then
+        if [[ -n $l ]]; then lines+=("$l"); ends+=(""); fi
+        break
+      fi
+      if [[ $l == *$'\r' ]]; then lines+=("${l%$'\r'}"); ends+=($'\r\n'); else lines+=("$l"); ends+=($'\n'); fi
+    done < "$file"
+  fi
+  local eol=$'\n' e
+  for e in "${ends[@]}"; do
+    if [[ -n $e ]]; then eol=$e; break; fi
+  done
+  local line="$key = $value" in='' section_end=-1 done='' i s k
+  for ((i = 0; i < ${#lines[@]}; i++)); do
+    trim "${lines[i]}"; s=$REPLY
+    if [[ $s == '['* ]]; then
+      if [[ $in == "$section" ]] && ((section_end < 0)); then section_end=$i; fi
+      while [[ $s == '['* ]]; do s=${s#\[}; done
+      trim "${s%%]*}"; in=$REPLY
+      continue
+    fi
+    [[ $s != '#'* && $s != ';'* && $s != '!'* && $s == ?*=* ]] || continue
+    trim "${s%%=*}"; k=$REPLY
+    [[ ${k,,} == "${key,,}" && $in == "$section" ]] || continue
+    if [[ -z $done ]]; then lines[i]=$line; done=1; fi
+  done
+  if [[ -z $done ]]; then
+    local at=${#lines[@]}
+    if ((section_end < 0)) && [[ $in != "$section" ]]; then
+      if ((at > 0)) && [[ -n ${lines[at - 1]//[[:space:]]/} ]]; then add "$at" ""; at=${#lines[@]}; fi
+      add "$at" "[$section]"
+      add "$((at + 1))" "$line"
+    else
+      ((section_end < 0)) || at=$section_end
+      while ((at > 0)) && [[ -z ${lines[at - 1]//[[:space:]]/} ]]; do at=$((at - 1)); done
+      add "$at" "$line"
+    fi
+  fi
+  local text=''
+  for ((i = 0; i < ${#lines[@]}; i++)); do text+=${lines[i]}${ends[i]}; done
+  write_private "$file" "$text"
+}
+
+# The line $2 as line $1 of set_line's file, ending as its first does; the line before given an ending where it had
+# none.
+add() {
+  local at=$1
+  if ((at > 0)) && [[ -z ${ends[at - 1]} ]]; then ends[at - 1]=$eol; fi
+  lines=("${lines[@]:0:at}" "$2" "${lines[@]:at}")
+  ends=("${ends[@]:0:at}" "$eol" "${ends[@]:at}")
+}
+
+# REPLY: the account file of the name $1 in accounts/, whatever its case; empty for none.
+account_file() {
+  local f stem
+  REPLY=''
+  for f in "$folder"/accounts/*.toml; do
+    [[ -f $f ]] || continue
+    stem=$(basename "$f" .toml)
+    if [[ ${stem,,} == "${1,,}" ]]; then REPLY=$f; return; fi
+  done
+}
+
+# REPLY: the token, from FASTRSC_TOKEN or its file; empty, with why in WHY, while there is none.
+read_token() {
+  REPLY=''
+  if [[ -n ${FASTRSC_TOKEN:-} ]]; then
+    [[ $FASTRSC_TOKEN =~ $TOKEN ]] || die "FASTRSC_TOKEN is not a machine token (20 of a-z and 0-9)"
+    REPLY=$FASTRSC_TOKEN
+    return
+  fi
+  local file=${FASTRSC_TOKEN_FILE:-/data/FastRSC/.token} t
+  if [[ ! -e $file ]]; then
+    WHY="no machine token at $file yet: the launcher writes it there, in its volume, mounted read-only"
+  elif ! t=$(cat "$file" 2>/dev/null); then
+    WHY="cannot read $file: this container's user is uid $(id -u), the launcher's 10001"
+  else
+    trim "$t"
+    if [[ $REPLY =~ $TOKEN ]]; then return; fi
+    REPLY=''
+    WHY="$file holds no machine token yet"
+  fi
+}
+
+# REPLY: the realm's port, from FASTRSC_PORT or launcher.json; empty, with why in WHY, while there is none.
+read_port() {
+  REPLY=''
+  if [[ -n ${FASTRSC_PORT:-} ]]; then
+    [[ $FASTRSC_PORT =~ ^[0-9]{1,5}$ ]] && ((FASTRSC_PORT > 0 && FASTRSC_PORT < 65536)) ||
+      die "FASTRSC_PORT is not a port: $FASTRSC_PORT"
+    REPLY=$FASTRSC_PORT
+    return
+  fi
+  local realm=${FASTRSC_REALM:-radium} values l key=''
+  realm=${realm,,}
+  values=$(dirname "${FASTRSC_TOKEN_FILE:-/data/FastRSC/.token}")/launcher.json
+  if [[ -r $values ]]; then
+    # FolderFiles.values: each realm's "key" line before its "port" line, one value a line.
+    while IFS= read -r l; do
+      if [[ $l =~ ^[[:space:]]*\"key\":[[:space:]]*\"([^\"]*)\" ]]; then
+        key=${BASH_REMATCH[1]}
+      elif [[ $key == "$realm" && $l =~ ^[[:space:]]*\"port\":[[:space:]]*([0-9]+) ]]; then
+        REPLY=${BASH_REMATCH[1]}
+        return
+      fi
+    done < "$values"
+  fi
+  WHY="no port for the realm $realm in $values yet: the launcher writes it once signed in (its log has the sign-in"
+  WHY+=" code), or set FASTRSC_PORT"
+}
+
+# The folder's files, as ClientConfigs.write makes a Plutonium folder for the characters in FASTRSC_CHARACTERS.
+configure() {
+  local token=$1 address=$2 name f
+  mkdir -p "$folder/accounts"
+  local -a names=()
+  IFS=, read -r -a names <<<"${FASTRSC_CHARACTERS:-}"
+  for name in "${names[@]}"; do
+    trim "$name"; name=$REPLY
+    [[ -n $name ]] || continue
+    account_file "$name"
+    [[ -z $REPLY ]] || continue
+    write_private "$folder/accounts/$name.toml" \
+      "# Written for you to edit; the container sets its pass line at each start.
+# Plutonium runs every account enabled here, each its [script] of scripts/.
+[account]
+user = \"$name\"
+pass = \"\"
+autologin = true
+enabled = true
+debug = true
+
+[script]
+name = \"skip_tutorial.py\"
+"
+    echo "plutonium: made accounts/$name.toml"
+  done
+  toml "$token"
+  local pass=$REPLY
+  for f in "$folder"/accounts/*.toml; do
+    [[ ! -f $f ]] || set_line "$f" account pass "$pass"
+  done
+  [[ -e $folder/settings.toml ]] || cp "$install/settings.toml" "$folder/settings.toml"
+  toml "$address"
+  set_line "$folder/settings.toml" server address "$REPLY"
+}
+
+host=${FASTRSC_HOST:-launcher}
+IFS=, read -r -a names <<<"${FASTRSC_CHARACTERS:-}"
+for name in "${names[@]}"; do
+  trim "$name"
+  [[ -z $REPLY || $REPLY =~ $NAME ]] || die "FASTRSC_CHARACTERS: not a character's name: '$REPLY'"
+done
+
+said='' configured='' port=''
+say() {
+  if [[ $1 != "$said" ]]; then echo "plutonium: waiting: $1"; said=$1; fi
+}
+while :; do
+  WHY=''
+  read_token; token=$REPLY
+  if [[ -n $token ]]; then read_port; port=$REPLY; fi
+  if [[ -n $token && -n $port ]]; then
+    if [[ $configured != "$token $port" ]]; then
+      configure "$token" "$host:$port"
+      configured="$token $port"
+    fi
+    if ! compgen -G "$folder/accounts/*.toml" > /dev/null; then
+      WHY="no account files: set FASTRSC_CHARACTERS, or put <Name>.toml files in $folder/accounts"
+    elif ! timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$host" "$port" 2>/dev/null; then
+      WHY="the launcher at $host:$port does not answer (signed in yet? its log has the sign-in code)"
+    else
+      break
+    fi
+  fi
+  say "$WHY"
+  sleep "$interval" &
+  wait $! || true
+done
+
+# Again for any account file put in while it waited.
+configure "$token" "$host:$port"
+echo "plutonium: the launcher at $host:$port; accounts: $(cd "$folder/accounts" && ls -- *.toml | tr '\n' ' ')"
+exec "$install/plutonium" "$@"

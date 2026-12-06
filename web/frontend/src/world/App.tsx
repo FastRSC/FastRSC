@@ -1724,185 +1724,193 @@ export default function App({
                     </button>
                 </div>
             )}
-            <div className="ov ov-grid map-card-layer" data-layout={layout}>
-                {transports.card}
-            </div>
-            <div className="ov ov-grid" data-layout={layout}>
-                <header className="r-top topbar surface" data-region="top">
-                    <SiteBrand inApp={false} />
-                    <SiteNav tab="map" inApp={false} />
-                    <button
-                        ref={worldButtonRef}
-                        type="button"
-                        className={"btn world-btn" + (start === "worlds" ? " open" : "")}
-                        aria-haspopup="dialog"
-                        aria-expanded={start === "worlds"}
-                        data-control="world-button"
-                        onClick={() => openStart(start === "worlds" ? null : "worlds")}
-                    >
-                        <span className={dotClass} aria-hidden="true" />
-                        <b>{watching != null ? `World ${watching}` : "World"}</b>
-                        {!narrow && watchedRow && <span className="realm">{watchedRow.realm.name}</span>}
-                        {/* The count's place is kept while it is to come, and as it changes. */}
-                        {!narrow && (
-                            <span className="count">
-                                {watchedRow?.info?.live ? (watchedFull ? FULL : watchedRow.info.players) : ""}
-                            </span>
-                        )}
-                        <Icon name="chev" />
-                    </button>
-                    <div className="field search" data-control="search-field">
-                        <Icon name="search" />
-                        <SearchBox
-                            key={realm.root}
-                            spawns={spawns}
-                            extra={playerHits}
-                            keep={isStaff ? undefined : outsideDrawnEntry}
-                            npcDetail={isStaff ? undefined : npcLevel}
-                            onGo={onSearchGo}
-                            onMarks={setMarks}
-                            resultsHost={startShows === "search" ? resultsHost : null}
-                            onQueryChange={onSearchQuery}
-                            onTextSettled={unfoldResults}
-                            onFocus={() => {
-                                if (searchHasQuery) openStart("search");
-                            }}
-                            placeholder="Search"
-                            inputRef={searchInputRef}
-                            selectedKey={selectedKey?.replace(/^pl:/, "player:") ?? null}
-                            onEscape={() => {
-                                if (!picked) return false;
-                                setSelection(null);
-                                return true;
-                            }}
-                        />
-                        {hover && !narrow && <span className="kbd">/</span>}
+            {/* Embedded, the view alone: none of the page's chrome is made, nor kept up behind it. */}
+            {!embedded && (
+                <>
+                    <div className="ov ov-grid map-card-layer" data-layout={layout}>
+                        {transports.card}
                     </div>
-                    <span className="spacer" />
-                    {!narrow && viewToggle(false)}
-                    {/* The site's user, a link to their account page, as the map's session has it; while signed out its Log in, the
-                        site's sign-in (loginHref). */}
-                    {staff ? (
-                        <UserLink
-                            name={staff.username ?? "?"}
-                            on={false}
-                            inApp={false}
-                            control="account"
-                            tag={isStaff ? <span className="pill">Staff</span> : undefined}
-                        />
-                    ) : site ? (
-                        <a className="btn hm-login" href={loginHref(site)} data-control="login">
-                            <PageIcon name="discord" />
-                            Log in
-                        </a>
-                    ) : (
-                        <Sk className="sk-btn hm-user-wait" />
-                    )}
-                    {holding && (
-                        <div className="topbar-progress" role="progressbar" aria-valuenow={percent}>
-                            {/* A new load's bar is a new element: it starts where it starts, never easing back. */}
-                            <i key={bar.n} style={{width: `${percent}%`}} />
-                        </div>
-                    )}
-                </header>
-                {!narrow && startPanel && (
-                    <div className="r-start" data-region="start">
-                        {startPanel}
-                    </div>
-                )}
-                {!narrow && worldsPanel && worldsAt && (
-                    <div
-                        className="r-worlds"
-                        style={
-                            {
-                                "--worlds-left": `${worldsAt.left}px`,
-                                "--worlds-top": `${worldsAt.top}px`,
-                            } as CSSProperties
-                        }
-                    >
-                        {worldsPanel}
-                    </div>
-                )}
-                <div className="r-center" data-region="center">
-                    {showLoader && (
-                        <div className="loader surface" role="status" data-control="loader">
-                            <h2>Loading</h2>
-                            <div className="bar">
-                                <i key={bar.n} style={{width: `${percent}%`}} />
+                    <div className="ov ov-grid" data-layout={layout}>
+                        <header className="r-top topbar surface" data-region="top">
+                            <SiteBrand inApp={false} />
+                            <SiteNav tab="map" inApp={false} />
+                            <button
+                                ref={worldButtonRef}
+                                type="button"
+                                className={"btn world-btn" + (start === "worlds" ? " open" : "")}
+                                aria-haspopup="dialog"
+                                aria-expanded={start === "worlds"}
+                                data-control="world-button"
+                                onClick={() => openStart(start === "worlds" ? null : "worlds")}
+                            >
+                                <span className={dotClass} aria-hidden="true" />
+                                <b>{watching != null ? `World ${watching}` : "World"}</b>
+                                {!narrow && watchedRow && <span className="realm">{watchedRow.realm.name}</span>}
+                                {/* The count's place is kept while it is to come, and as it changes. */}
+                                {!narrow && (
+                                    <span className="count">
+                                        {watchedRow?.info?.live ? (watchedFull ? FULL : watchedRow.info.players) : ""}
+                                    </span>
+                                )}
+                                <Icon name="chev" />
+                            </button>
+                            <div className="field search" data-control="search-field">
+                                <Icon name="search" />
+                                <SearchBox
+                                    key={realm.root}
+                                    spawns={spawns}
+                                    extra={playerHits}
+                                    keep={isStaff ? undefined : outsideDrawnEntry}
+                                    npcDetail={isStaff ? undefined : npcLevel}
+                                    onGo={onSearchGo}
+                                    onMarks={setMarks}
+                                    resultsHost={startShows === "search" ? resultsHost : null}
+                                    onQueryChange={onSearchQuery}
+                                    onTextSettled={unfoldResults}
+                                    onFocus={() => {
+                                        if (searchHasQuery) openStart("search");
+                                    }}
+                                    placeholder="Search"
+                                    inputRef={searchInputRef}
+                                    selectedKey={selectedKey?.replace(/^pl:/, "player:") ?? null}
+                                    onEscape={() => {
+                                        if (!picked) return false;
+                                        setSelection(null);
+                                        return true;
+                                    }}
+                                />
+                                {hover && !narrow && <span className="kbd">/</span>}
                             </div>
+                            <span className="spacer" />
+                            {!narrow && viewToggle(false)}
+                            {/* The site's user, a link to their account page, as the map's session has it; while signed out its Log in, the
+                        site's sign-in (loginHref). */}
+                            {staff ? (
+                                <UserLink
+                                    name={staff.username ?? "?"}
+                                    on={false}
+                                    inApp={false}
+                                    control="account"
+                                    tag={isStaff ? <span className="pill">Staff</span> : undefined}
+                                />
+                            ) : site ? (
+                                <a className="btn hm-login" href={loginHref(site)} data-control="login">
+                                    <PageIcon name="discord" />
+                                    Log in
+                                </a>
+                            ) : (
+                                <Sk className="sk-btn hm-user-wait" />
+                            )}
+                            {holding && (
+                                <div className="topbar-progress" role="progressbar" aria-valuenow={percent}>
+                                    {/* A new load's bar is a new element: it starts where it starts, never easing back. */}
+                                    <i key={bar.n} style={{width: `${percent}%`}} />
+                                </div>
+                            )}
+                        </header>
+                        {!narrow && startPanel && (
+                            <div className="r-start" data-region="start">
+                                {startPanel}
+                            </div>
+                        )}
+                        {!narrow && worldsPanel && worldsAt && (
+                            <div
+                                className="r-worlds"
+                                style={
+                                    {
+                                        "--worlds-left": `${worldsAt.left}px`,
+                                        "--worlds-top": `${worldsAt.top}px`,
+                                    } as CSSProperties
+                                }
+                            >
+                                {worldsPanel}
+                            </div>
+                        )}
+                        <div className="r-center" data-region="center">
+                            {showLoader && (
+                                <div className="loader surface" role="status" data-control="loader">
+                                    <h2>Loading</h2>
+                                    <div className="bar">
+                                        <i key={bar.n} style={{width: `${percent}%`}} />
+                                    </div>
+                                </div>
+                            )}
+                            <Toasts toasts={toasts} onDismiss={dismiss} />
                         </div>
-                    )}
-                    <Toasts toasts={toasts} onDismiss={dismiss} />
-                </div>
-                {/*
+                        {/*
                   The chat box at the map's bottom left, under the start column too, and the tick graph at its bottom
                   right, under the end column too: the columns' panels stop above whichever is under them.
                 */}
-                <div className="r-bottom" data-region="bottom" ref={setBottomBar}>
-                    {chatShown && <WorldChat feed={chat} onPanToPlayer={panToPlayer} localToggle={isStaff} />}
-                    {fogTuneShown && <FogTuner onClose={() => setFogTuneClosed(true)} />}
-                    {watching != null && (
-                        <div className="r-tick" data-region="tick">
-                            <TickGraph times={tickTimes} compact={layout !== "wide"} world={watchedRow?.info} />
+                        <div className="r-bottom" data-region="bottom" ref={setBottomBar}>
+                            {chatShown && <WorldChat feed={chat} onPanToPlayer={panToPlayer} localToggle={isStaff} />}
+                            {fogTuneShown && <FogTuner onClose={() => setFogTuneClosed(true)} />}
+                            {watching != null && (
+                                <div className="r-tick" data-region="tick">
+                                    <TickGraph times={tickTimes} compact={layout !== "wide"} world={watchedRow?.info} />
+                                </div>
+                            )}
+                        </div>
+                        {!narrow && endPanel && (
+                            <div className="r-end" data-region="end">
+                                {endPanel}
+                            </div>
+                        )}
+                        <CameraRail
+                            view={shownView}
+                            compassHost={setCompassHost}
+                            top={narrow && viewToggle(true)}
+                            buttons={
+                                <>
+                                    <button
+                                        type="button"
+                                        className={"btn" + (end === "layers" ? " on" : "")}
+                                        aria-pressed={end === "layers"}
+                                        aria-label="Layers"
+                                        data-control="layers"
+                                        onClick={() => openEnd(end === "layers" ? null : "layers")}
+                                    >
+                                        <Icon name="layers" />
+                                    </button>
+                                    {isStaff && (
+                                        <button
+                                            type="button"
+                                            className={"btn" + (end === "players" ? " on" : "")}
+                                            aria-pressed={end === "players"}
+                                            aria-label="Players"
+                                            data-control="players"
+                                            onClick={() => openEnd(end === "players" ? null : "players")}
+                                        >
+                                            <Icon name="users" />
+                                        </button>
+                                    )}
+                                </>
+                            }
+                            floor={floor}
+                            onFloor={floorCtl.setterFor("chrome")}
+                            onZoom={hover ? zoomBy : undefined}
+                        />
+                        {!footless && (
+                            <footer className="r-foot foot" data-region="foot">
+                                <span className="spacer" />
+                                {hover && <HoverReadout store={hoverText} />}
+                                {shownView === "map" && leaflet && <ScaleBar map={leaflet} />}
+                            </footer>
+                        )}
+                        {sheetPanel && (
+                            <BottomSheet
+                                key={(worldsPanel ? "worlds" : startShows) ?? end ?? "sheet"}
+                                onClose={closeSheet}
+                            >
+                                {sheetPanel}
+                            </BottomSheet>
+                        )}
+                    </div>
+                    {narrow && (
+                        <div className="ov site-tabs">
+                            <SiteTabBar tab="map" inApp={false} />
                         </div>
                     )}
-                </div>
-                {!narrow && endPanel && (
-                    <div className="r-end" data-region="end">
-                        {endPanel}
-                    </div>
-                )}
-                <CameraRail
-                    view={shownView}
-                    compassHost={setCompassHost}
-                    top={narrow && viewToggle(true)}
-                    buttons={
-                        <>
-                            <button
-                                type="button"
-                                className={"btn" + (end === "layers" ? " on" : "")}
-                                aria-pressed={end === "layers"}
-                                aria-label="Layers"
-                                data-control="layers"
-                                onClick={() => openEnd(end === "layers" ? null : "layers")}
-                            >
-                                <Icon name="layers" />
-                            </button>
-                            {isStaff && (
-                                <button
-                                    type="button"
-                                    className={"btn" + (end === "players" ? " on" : "")}
-                                    aria-pressed={end === "players"}
-                                    aria-label="Players"
-                                    data-control="players"
-                                    onClick={() => openEnd(end === "players" ? null : "players")}
-                                >
-                                    <Icon name="users" />
-                                </button>
-                            )}
-                        </>
-                    }
-                    floor={floor}
-                    onFloor={floorCtl.setterFor("chrome")}
-                    onZoom={hover ? zoomBy : undefined}
-                />
-                {!footless && (
-                    <footer className="r-foot foot" data-region="foot">
-                        <span className="spacer" />
-                        {hover && <HoverReadout store={hoverText} />}
-                        {shownView === "map" && leaflet && <ScaleBar map={leaflet} />}
-                    </footer>
-                )}
-                {sheetPanel && (
-                    <BottomSheet key={(worldsPanel ? "worlds" : startShows) ?? end ?? "sheet"} onClose={closeSheet}>
-                        {sheetPanel}
-                    </BottomSheet>
-                )}
-            </div>
-            {narrow && (
-                <div className="ov site-tabs">
-                    <SiteTabBar tab="map" inApp={false} />
-                </div>
+                </>
             )}
         </div>
     );

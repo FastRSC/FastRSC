@@ -233,6 +233,11 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     }
 
     @Override
+    public void worldSet() {
+        listeners.forEach(Runnable::run);
+    }
+
+    @Override
     public byte[] configs(String realm) throws IOException {
         byte[] c = configs.get(realm);
         if (c != null) {

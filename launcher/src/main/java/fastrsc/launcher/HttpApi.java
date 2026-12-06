@@ -137,13 +137,18 @@ final class HttpApi {
         return new Request(start[0], start[1], headers, body);
     }
 
+    private static final java.util.regex.Pattern LOOPBACK_HOST =
+            java.util.regex.Pattern.compile("(?i)(127\\.0\\.0\\.1|\\[::1]|localhost):[1-9][0-9]{0,4}");
+
     Response answer(Request q) {
         if (q.headers().containsKey("origin")) {
             return new Response(403, error("origin", "a request from a web page is refused"));
         }
+        // A page's DNS rebinding names its own host; a loopback name on any port is a client of this machine's, or of a
+        // container's port published under another number.
         String host = q.headers().get("host");
-        if (host == null || !(host.equals("127.0.0.1:" + port) || host.equalsIgnoreCase("localhost:" + port))) {
-            return new Response(421, error("host", "Host must be 127.0.0.1:" + port + " or localhost:" + port));
+        if (host == null || !LOOPBACK_HOST.matcher(host).matches()) {
+            return new Response(421, error("host", "Host must be 127.0.0.1, [::1] or localhost, with a port"));
         }
         if (q.method().equals("OPTIONS")) {
             return new Response(405, error("method", "no preflight is answered"));

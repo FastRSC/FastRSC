@@ -70,6 +70,8 @@ public final class ChannelFrames {
         private final BigInteger exponent;
         private final BigInteger modulus;
         private final ByteArrayOutputStream pending = new ByteArrayOutputStream();
+        /** Frames {@link #inject}ed while a frame of the world's was part-way in: they follow it. */
+        private final java.util.List<byte[]> injected = new java.util.ArrayList<>();
 
         /** @param cipher an ISAAC family's outbound cipher; null for any other */
         public Outbound(FrameReader.Framing framing, Isaac cipher) {
@@ -92,7 +94,11 @@ public final class ChannelFrames {
             void frame(byte[] f);
         }
 
-        public void feed(byte[] b, int off, int n, Sink out) {
+        /**
+         * The world's bytes, each frame they complete handed to {@code out} in order, and after the first any frame
+         * {@link #inject}ed while one was part-way in.
+         */
+        public synchronized void feed(byte[] b, int off, int n, Sink out) {
             pending.write(b, off, n);
             byte[] all = pending.toByteArray();
             int at = 0;
@@ -105,19 +111,41 @@ public final class ChannelFrames {
                 if (exponent != null && framing == FrameReader.Framing.CUSTOM && size > 2 && f[2] == CONFIGS) {
                     f = withKey(f, exponent, modulus);
                 }
-                if (cipher != null && size > 1) {
-                    int op = f[0] == 1 ? 1 : 2;
-                    f[op] = (byte) cipher.encode(f[op] & 0xFF);
-                }
-                out.frame(f);
+                out.frame(cipher(f));
                 at += size;
+                for (byte[] i : injected) {
+                    out.frame(cipher(i));
+                }
+                injected.clear();
             }
             pending.reset();
             pending.write(all, at, all.length - at);
         }
 
+        /**
+         * A frame of the launcher's own, whole and in the clear as the world would send it, handed to {@code out} between
+         * the world's frames: at once when none is part-way in, else right after that one, so no frame is split and an
+         * ISAAC family's cipher stays in step.
+         */
+        public synchronized void inject(byte[] frame, Sink out) {
+            if (pending.size() == 0) {
+                out.frame(cipher(frame.clone()));
+            } else {
+                injected.add(frame.clone());
+            }
+        }
+
+        /** {@code f} with an ISAAC family's opcode ciphered, the cipher's next value spent. */
+        private byte[] cipher(byte[] f) {
+            if (cipher != null && f.length > 1) {
+                int op = f[0] == 1 ? 1 : 2;
+                f[op] = (byte) cipher.encode(f[op] & 0xFF);
+            }
+            return f;
+        }
+
         /** A frame cut part-way by a lost link: dropped, as the next starts a frame. */
-        public void discardPartial() {
+        public synchronized void discardPartial() {
             pending.reset();
         }
 

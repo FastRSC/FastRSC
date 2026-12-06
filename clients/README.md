@@ -125,7 +125,7 @@ Kept small, so pulls merge cleanly: new files and small hooks rather than rewrit
 | APOS | `:clients:apos:assemble` | `java/apos/build/apos/`: `java -jar bot.jar` there | Java 8 or later to run |
 | IdleRSC | `:clients:idlersc:idlersc`; `:clients:idlersc:dist` the release's zip | `idlersc/app/build/libs/app.jar`; `java/idlersc/build/dist/client-idlersc.zip` | a Java 21 toolchain, the network (its own Gradle 8.14 wrapper) |
 | rsc-c | `:clients:rsc-c:mudclient`; `:clients:rsc-c:mudclientWindows`; `:clients:rsc-c:dist` the release's zips | `native/rsc-c/build/rsc-c/native/mudclient` beside its `cache/`; `.../windows/mudclient.exe`; `native/rsc-c/build/dist/rsc-c-<system>.zip`, Linux and Windows on Linux, both Macs on macOS | make, a C compiler, SDL2's development files, mingw-w64 (i686) for Windows, SDL2's framework on macOS (`-Prsc-c.sdl2Framework`) |
-| Plutonium | `:clients:plutonium:plutonium`; `:clients:plutonium:dist` the release's zips | `go/plutonium/build/plutonium/plutonium`; `go/plutonium/build/dist/plutonium-<system>.zip` for Linux, Windows and both Macs | Go 1.21 or later |
+| Plutonium | `:clients:plutonium:plutonium`; `:clients:plutonium:dist` the release's zips; `:clients:plutonium:image` its container image's build context | `go/plutonium/build/plutonium/plutonium`; `go/plutonium/build/dist/plutonium-<system>.zip` for Linux, Windows and both Macs; `go/plutonium/build/image/` (`tools/launcher/docker/plutonium`) | Go 1.21 or later |
 
 The first three are part of `assemble`; the last three are not, as they need what the build does not provide. rsc-c's
 other targets (the web with Emscripten, Android, the consoles) are its own `Makefile.*` and `build-*.sh`, run by hand in

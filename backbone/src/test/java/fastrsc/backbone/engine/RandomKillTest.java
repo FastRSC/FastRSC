@@ -297,9 +297,10 @@ class RandomKillTest {
                         p.one.logOut(p.c("rc"), "rc");
                     }),
             // A goblin's kill leaves the victim's coins on the ground; another, whose levels keep the goblins off it,
-            // takes them once its client sees them.
+            // takes them once its client sees them. The victim's one hit is its maximum too, so no restoration raises it
+            // while it wins a fight.
             new Kind("death to an NPC", List.of("na", "nb"), List.of(), w -> {
-                        w.give("na", COINS, 1_000).at("na", 116, 632).at("nb", 115, 632).skill("na", KilledWorld.HITS, 1, 10);
+                        w.give("na", COINS, 1_000).at("na", 116, 632).at("nb", 115, 632).skill("na", KilledWorld.HITS, 1, 1);
                         for (int skill : new int[] {KilledWorld.ATTACK, KilledWorld.DEFENSE, KilledWorld.STRENGTH, KilledWorld.HITS}) {
                             w.skill("nb", skill, 99, 99);
                         }

@@ -104,12 +104,15 @@ class HttpApiTest {
     }
 
     @Test
-    void the_host_must_be_this_port_on_loopback() throws Exception {
+    void the_host_must_be_loopback_on_any_port() throws Exception {
         String key = "X-Api-Key: " + FakeLauncher.TOKEN + "\r\n";
         assertEquals(421, status(send(get("/worlds", key))), "none");
         assertEquals(421, status(send(get("/worlds", "Host: evil.example:" + PORT + "\r\n" + key))), "rebound DNS");
         assertEquals(421, status(send(get("/worlds", "Host: 127.0.0.1\r\n" + key))), "no port");
-        assertEquals(421, status(send(get("/worlds", "Host: 127.0.0.1:1\r\n" + key))), "another port");
+        assertEquals(200, status(send(get("/worlds", "Host: 127.0.0.1:1\r\n" + key))), "another port: a published one");
+        assertEquals(200, status(send(get("/worlds", "Host: [::1]:" + PORT + "\r\n" + key))), "IPv6 loopback");
+        assertEquals(421, status(send(get("/worlds", "Host: 127.0.0.2:" + PORT + "\r\n" + key))), "not loopback's address");
+        assertEquals(421, status(send(get("/worlds", "Host: localhost.evil.example:" + PORT + "\r\n" + key))), "a name");
     }
 
     @Test

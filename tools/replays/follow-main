@@ -18,8 +18,8 @@
 # replayed again the next time, once.
 #
 # Each result is posted to a Discord webhook when FASTRSC_REPLAYS_WEBHOOK names a file holding its URL (default
-# ~/.config/fastrsc-replays/discord-webhook, when it exists): the line and the first moved recordings. A failed post is
-# logged and changes nothing else.
+# ~/.config/fastrsc-replays/discord-webhook, when it exists): the line and the first moved recordings. A clean one is
+# silent: Discord shows it but sends no notification. A failed post is logged and changes nothing else.
 #
 # One at a time: a start while another runs exits at once. It exits as gh-replays did: 1 when anything moved or failed.
 set -euo pipefail
@@ -161,7 +161,11 @@ for l, expected, actual in moved[:10]:
     text += f'\n- {l} ({expected} -> {actual})'
 if len(moved) > 10:
     text += f'\nand {len(moved) - 10} more'
-print(json.dumps({'content': text[:1990], 'allowed_mentions': {'parse': []}}))
+post = {'content': text[:1990], 'allowed_mentions': {'parse': []}}
+# A clean result is posted silently (SUPPRESS_NOTIFICATIONS): it pings no one's phone. A move or a failure pings.
+if ' clean: ' in lines[0]:
+    post['flags'] = 1 << 12
+print(json.dumps(post))
 EOF
   if ! printf 'url = "%s"\n' "$(head -n 1 "$WEBHOOK")" |
       curl -sS -o /dev/null --fail --max-time 30 -K - -H 'Content-Type: application/json' \

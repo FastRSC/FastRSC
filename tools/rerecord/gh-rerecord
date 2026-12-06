@@ -62,6 +62,7 @@ fetch() {
   done
   [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
+  need_completed "$run"
   [ -f "$KEY" ] || die "no age key at $KEY"
   [ -n "$outroot" ] || need_corpus
   mkdir -p "$outroot"
@@ -166,7 +167,7 @@ run() {
   run=$(dispatch "$title" -f "plan=$plan" -f "reference=$reference" -f "tag=$tag" "${args[@]}")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
-  gh run watch "$run" -R "$REPO" --interval 60 > /dev/null 2>&1 || true
+  await_run "$run" 60
   fetch "$run" --out "$outroot"
 }
 
@@ -175,7 +176,7 @@ cmd=${1:-}
 case $cmd in
   run) run "$@" ;;
   fetch) fetch "$@" ;;
-  watch) gh run watch "${1:-$(default_run)}" -R "$REPO" --interval 60 --exit-status ;;
+  watch) follow_run "${1:-$(default_run)}" 60 ;;
   list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
   clean) clean ;;
   *) usage ;;

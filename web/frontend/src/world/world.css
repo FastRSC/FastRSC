@@ -656,9 +656,6 @@
     inset: 0;
     outline: none;
 }
-.world-app.embedded > .ov:not(.embed-ctl) {
-    display: none;
-}
 .embed-ctl {
     position: absolute;
     left: 8px;

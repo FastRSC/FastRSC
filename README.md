@@ -94,11 +94,9 @@ as the password. `tunnel` prints all of it once the ports are open, with the lau
 compiled in; `fastrsc-cli connection` prints the same for one realm. `fastrsc-cli token --regenerate` makes a new token
 and writes it into the account files of every client the launcher set up.
 
-### Characters' worlds
+### Worlds
 
-Each character has a world per realm, `default` or a number, kept in
-`~/FastRSC/<Realm>/characters/<name>.properties` as one line, `world=3` or `world=default`.
-Switch worlds with `fastrsc-cli world` or by updating the file.
+In game, `::world 3` sets the world for the next login (`::world default` for the default).
 
 ### Keeping it running
 
@@ -110,18 +108,35 @@ to keep it running; signed out, its sign-in code is in the service's log.
 The image `ghcr.io/fastrsc/fastrsc-launcher` (linux/amd64, linux/arm64) runs `fastrsc-cli tunnel`:
 
 ```sh
-docker run -it --name fastrsc --restart unless-stopped -v fastrsc:/data \
+docker run -d --name fastrsc --restart unless-stopped -v fastrsc:/data \
   -p 127.0.0.1:43594:43594 -p 127.0.0.1:43595:43595 \
   ghcr.io/fastrsc/fastrsc-launcher
 ```
 
-- `-it` shows the sign-in code on the first start; Ctrl+P Ctrl+Q leaves it running. Started with `-d` instead,
-  `docker logs fastrsc` shows the code and, once signed in, the connection details.
-- Publish each port on `127.0.0.1` only, with the same number on both sides.
-- The volume `/data` keeps the sign-in, the machine token and the settings. Run the other commands in the container:
-  `docker exec fastrsc fastrsc-cli token`.
-- The launcher in the image never updates itself. To update: `docker pull ghcr.io/fastrsc/fastrsc-launcher`, then
-  remove the container and run the same command. Tags: `latest` and each release's version (`0.2.6`).
+- `docker logs fastrsc` shows the sign-in code, then the connection details.
+- Publish each port on `127.0.0.1` only.
+- Run the other commands in the container: `docker exec fastrsc fastrsc-cli token`.
+
+#### Plutonium in Docker
+
+[`tools/launcher/docker/compose.yaml`](tools/launcher/docker/compose.yaml) runs the launcher and Plutonium
+(`ghcr.io/fastrsc/fastrsc-plutonium`) together. Set `FASTRSC_CHARACTERS` in it, then:
+
+```sh
+docker compose up -d
+docker compose logs launcher                      # the sign-in code
+docker compose exec launcher fastrsc-cli token    # other commands
+```
+
+| Environment | |
+|---|---|
+| `FASTRSC_CHARACTERS` | characters, comma separated: each gets `accounts/<Name>.toml`, enabled, unless it has one |
+| `FASTRSC_REALM` | the realm, `radium` by default; or `FASTRSC_PORT`, its port |
+| `FASTRSC_HOST` | the launcher, `launcher` by default |
+| `FASTRSC_TOKEN` | the machine token; by default read from the launcher's volume |
+
+The volume `plutonium` is Plutonium's folder: `accounts/`, your `scripts/`, `settings.toml`, `logs/`. An account runs
+its file's `[script]`, `skip_tutorial.py` until you change it.
 
 ## Building from source
 

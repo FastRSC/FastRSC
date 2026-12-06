@@ -152,20 +152,25 @@ class FlushAtCloseLiveTest {
         return n;
     }
 
-    /** The custom frames to the end of the stream: the numbered messages' numbers in arrival order; the last frame's opcode. */
+    /**
+     * The whole custom frames to the end of the stream: the numbered messages' numbers in arrival order; the last whole
+     * frame's opcode. A stop that cuts a client off ends its stream wherever the kernel's send buffer ends, a frame's
+     * middle too, and a close with bytes still unread on the server's side resets the connection: either ends the frames.
+     */
     private static int readToEnd(Socket s, List<Integer> numbers) throws IOException {
         DataInputStream d = new DataInputStream(new BufferedInputStream(s.getInputStream(), 1 << 16));
         int last = -1;
         while (true) {
-            int length;
+            int opcode;
+            byte[] payload;
             try {
-                length = d.readUnsignedShort();
+                int length = d.readUnsignedShort();
+                opcode = d.readUnsignedByte();
+                payload = new byte[length - 3];
+                d.readFully(payload);
             } catch (EOFException | java.net.SocketException e) {
-                // A close with bytes still unread on the server's side resets the connection.
                 return last;
             }
-            int opcode = d.readUnsignedByte();
-            byte[] payload = d.readNBytes(length - 3);
             if (opcode == MESSAGE) {
                 Matcher m = NUMBERED.matcher(new String(payload, StandardCharsets.ISO_8859_1));
                 if (m.find()) {

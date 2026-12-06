@@ -1,8 +1,9 @@
-# The launcher's container image tagged `latest` once its release is published and is the repository's latest release:
-# release.yml pushes and attests ghcr.io/<owner>/fastrsc-launcher:<version> (and Docker Hub's when set up) while the
-# release is a draft, and tools/release checks it before signing; a draft it refuses never becomes `latest`. The tag is
-# the version's manifest itself, its digest unchanged, so the attestation of the version is the attestation of `latest`.
-# tools/release watches this run and checks the digests. Every action is pinned by its commit.
+# The container images tagged `latest` once their release is published and is the repository's latest release:
+# release.yml pushes and attests ghcr.io/<owner>/fastrsc-launcher:<version> and
+# ghcr.io/<owner>/fastrsc-plutonium:<version> (and Docker Hub's when set up) while the release is a draft, and
+# tools/release checks them before signing; a draft it refuses never becomes `latest`. The tag is the version's manifest itself, its digest unchanged, so the attestation of
+# the version is the attestation of `latest`. tools/release watches this run and checks the digests. Every action is
+# pinned by its commit.
 name: Image latest
 run-name: Image latest ${{ github.event.release.tag_name || inputs.tag }}
 
@@ -19,7 +20,7 @@ permissions: {}
 
 jobs:
   latest:
-    name: Tag the image latest
+    name: Tag the images latest
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -30,6 +31,7 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+      DOCKERHUB_PLUTONIUM_IMAGE: ${{ vars.DOCKERHUB_PLUTONIUM_IMAGE }}
     steps:
       - name: The repository's latest release
         id: names
@@ -44,12 +46,17 @@ jobs:
             exit 0
           fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "ghcr=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher" >> "$GITHUB_OUTPUT"
-          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ] && [ -n "$DOCKERHUB_IMAGE" ]; then
-            echo "dockerhub=docker.io/$DOCKERHUB_IMAGE" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=Docker Hub skipped::the repository has not all of the variable DOCKERHUB_IMAGE and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN"
-          fi
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          echo "ghcr=ghcr.io/$owner/fastrsc-launcher ghcr.io/$owner/fastrsc-plutonium" >> "$GITHUB_OUTPUT"
+          hub=''
+          for v in DOCKERHUB_IMAGE DOCKERHUB_PLUTONIUM_IMAGE; do
+            if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ] && [ -n "${!v}" ]; then
+              hub+=" docker.io/${!v}"
+            else
+              echo "::notice title=Docker Hub skipped::the repository has not all of the variable $v and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN"
+            fi
+          done
+          echo "dockerhub=${hub# }" >> "$GITHUB_OUTPUT"
       - if: steps.names.outputs.version != ''
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - if: steps.names.outputs.version != ''
@@ -63,7 +70,7 @@ jobs:
         with:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ env.DOCKERHUB_TOKEN }}
-      # The version's index as it is, under the tag latest: the same digest. Docker Hub's from its own copy, which
+      # Each version's index as it is, under the tag latest: the same digest. Docker Hub's from its own copy, which
       # release.yml pushed with the same digest.
       - name: latest
         if: steps.names.outputs.version != ''
@@ -72,7 +79,7 @@ jobs:
           GHCR: ${{ steps.names.outputs.ghcr }}
           DOCKERHUB: ${{ steps.names.outputs.dockerhub }}
         run: |
-          for image in "$GHCR" $DOCKERHUB; do
+          for image in $GHCR $DOCKERHUB; do
             digest=$(docker buildx imagetools inspect "$image:$VERSION" --format '{{json .Manifest.Digest}}' | tr -d '"')
             docker buildx imagetools create --tag "$image:latest" "$image@$digest"
             now=$(docker buildx imagetools inspect "$image:latest" --format '{{json .Manifest.Digest}}' | tr -d '"')

@@ -346,6 +346,52 @@ dispatch() {
   echo "$run"
 }
 
+# run_status <run>: the run's status as GitHub says it (queued, in_progress, completed, ...), or nothing when GitHub did
+# not answer.
+run_status() { gh run view "$1" -R "$REPO" --json status --jq .status 2> /dev/null || true; }
+
+# await_run <run> <seconds> [shown]: back once the run has completed, as `gh run view` says: `gh run watch`, polling
+# every <seconds>, follows it meanwhile (its progress on stdout with `shown`), and a watch that ends before the run did
+# (a transient API error, a dropped connection) is started again. Dies after AWAIT_TRIES looks in a row that GitHub did
+# not answer.
+AWAIT_TRIES=${AWAIT_TRIES:-15}
+await_run() {
+  local run=$1 every=$2 shown=${3:-} status unanswered=0
+  while true; do
+    if [ -n "$shown" ]; then
+      gh run watch "$run" -R "$REPO" --interval "$every" || true
+    else
+      gh run watch "$run" -R "$REPO" --interval "$every" > /dev/null 2>&1 || true
+    fi
+    status=$(run_status "$run")
+    case $status in
+      completed) return 0 ;;
+      '')
+        unanswered=$((unanswered + 1))
+        [ "$unanswered" -lt "$AWAIT_TRIES" ] ||
+          die "run $run: GitHub did not say its status $AWAIT_TRIES times in a row; $TOOL watch $run, then $TOOL fetch $run" ;;
+      *)
+        unanswered=0
+        echo "$TOOL: the watch of run $run ended with the run $status: watching again" >&2 ;;
+    esac
+    sleep "$every"
+  done
+}
+
+# follow_run <run> <seconds>: await_run, its progress shown, then whether the run succeeded.
+follow_run() {
+  await_run "$1" "$2" shown
+  [ "$(gh run view "$1" -R "$REPO" --json conclusion --jq .conclusion)" = success ]
+}
+
+# need_completed <run>: dies unless the run has completed: until then its results are not all there.
+need_completed() {
+  local status
+  status=$(run_status "$1")
+  [ -n "$status" ] || die "run $1: GitHub did not say its status"
+  [ "$status" = completed ] || die "run $1 is $status, not completed: $TOOL watch $1, then $TOOL fetch $1"
+}
+
 # new_tag: a word that finds a run among those in flight, the last of its name: RUN_TAG. A run's name is its words
 # joined by ` · `: the workflow, what ran, `lab` and its commit's first 7 digits for a lab branch, the options, the tag.
 new_tag() { echo "$RUN_TAG"; }

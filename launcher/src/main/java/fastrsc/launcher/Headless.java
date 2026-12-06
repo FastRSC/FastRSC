@@ -247,22 +247,32 @@ final class Headless {
             return handedOver.getAsInt();
         }
         MachineStore store = new MachineStore(places.machineFile());
-        Tunnel tunnel = open(store);
-        if (tunnel == null) {
-            return 1;
-        }
         CountDownLatch stopped = new CountDownLatch(1);
         CountDownLatch closed = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicReference<Tunnel> opened = new java.util.concurrent.atomic.AtomicReference<>();
+        // Installed before the sign-in, so a stop while it waits for one is as clean as a stop once the ports are open.
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             stopped.countDown();
-            tunnel.close();
+            Tunnel t = opened.get();
+            if (t != null) {
+                t.close();
+            }
             closed.countDown();
             // A stop asked for is a clean exit: 0, not the 143 a JVM ends a SIGTERM with; a sign-out keeps its 1.
             if (!failing.get()) {
                 Runtime.getRuntime().halt(0);
             }
         }, "stop"));
+        Tunnel tunnel = open(store);
+        if (tunnel == null) {
+            failing.set(true);
+            return 1;
+        }
+        opened.set(tunnel);
+        if (stopped.getCount() == 0) {
+            tunnel.close();
+        }
         while (stopped.getCount() > 0) {
             try {
                 if (stopped.await(5, java.util.concurrent.TimeUnit.SECONDS)) {

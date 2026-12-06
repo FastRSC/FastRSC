@@ -141,6 +141,7 @@ fetch() {
   done
   [ -n "$run" ] || run=$(default_run completed)
   [ -n "$run" ] || die "no finished run of $WF"
+  need_completed "$run"
   [ -f "$KEY" ] || die "no age key at $KEY"
   drop_run "$run"
   out=${out:-$(out_dir "$run")}
@@ -268,7 +269,7 @@ run() {
     -f "tag=$tag" "${extra[@]}")
   echo "run $run ($title, $shards shard(s)): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0
-  gh run watch "$run" -R "$REPO" --interval 20 > /dev/null 2>&1 || true
+  await_run "$run" 20
   fetch "$run" "${out[@]}"
 }
 
@@ -295,7 +296,7 @@ cmd=${1:-}
 [ $# -gt 0 ] && shift
 case $cmd in
   run) run "$@" ;;
-  watch) gh run watch "${1:-$(default_run)}" -R "$REPO" --interval 20 --exit-status ;;
+  watch) follow_run "${1:-$(default_run)}" 20 ;;
   fetch) fetch "$@" ;;
   list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
   inputs) inputs "$@" ;;

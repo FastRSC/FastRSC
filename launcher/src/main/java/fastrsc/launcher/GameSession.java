@@ -11,10 +11,12 @@ import fastrsc.server.net.Frame;
 import fastrsc.server.net.FrameDecoder;
 import fastrsc.server.net.FrameReader;
 import fastrsc.server.net.PreLoginGate;
+import fastrsc.server.protocol.ClientCommand;
 import fastrsc.server.protocol.Families;
 import fastrsc.server.protocol.Isaac;
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
@@ -35,7 +37,8 @@ import openrsc.botlink.LinkPool;
  *       answered with the realm's configs carrying the launcher's RSA key: as the world's {@code PreLogin} does.
  *   <li>The login, decrypted with the launcher's key: its password must be the machine token, its character the
  *       user's; the world is the character's file's for the realm.
- *   <li>The channel's OPENED is the login's answer. After it every frame goes whole, the client's ISAAC kept here.
+ *   <li>The channel's OPENED is the login's answer. After it every frame goes whole, the client's ISAAC kept here,
+ *       but for {@code ::world}, which the launcher answers itself ({@link WorldCommand}).
  * </ol>
  */
 final class GameSession {
@@ -56,6 +59,8 @@ final class GameSession {
     private static final int RECOVERY_ATTEMPT = 8;
     private static final int RELOGIN = 19;
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** {@code ::world}'s answer when the character's file could not be written. */
+    static final String NOT_SET = "Your world could not be set";
     /** Every session's close after the world ended the channel, on one thread. */
     private static final ScheduledThreadPoolExecutor TIMERS = timers();
 
@@ -90,6 +95,9 @@ final class GameSession {
                 throws IOException;
 
         void log(String line);
+
+        /** A character's world written by its client's {@code ::world}: the window shows it now. */
+        void worldSet();
     }
 
     /** A login's channel, as {@link Backend#open} opened it. */
@@ -136,8 +144,14 @@ final class GameSession {
     private final List<byte[]> betweenLinks = new ArrayList<>();
     private int betweenBytes;
 
-    private Directory.World world;
-    private ChannelFrames.Outbound outbound;
+    /** {@code ::world} lines read, answered in order off the IO thread. */
+    private final ArrayDeque<String> commands = new ArrayDeque<>();
+    private boolean answering;
+
+    private volatile Directory.World world;
+    /** The world an upgraded login goes to: {@link #chosen}, or a {@code ::world}'s since ({@link Characters#upgraded}). */
+    private String upgradedTo;
+    private volatile ChannelFrames.Outbound outbound;
 
     /**
      * @param accepted when the connection was accepted ({@link System#nanoTime}), which the session id's timer counts from
@@ -171,6 +185,18 @@ final class GameSession {
             frame(f.opcode(), f.payload(), f.length());
             return;
         }
+        if (!released) {
+            String line = ClientCommand.command(login.version(), f.opcode(), f.payload());
+            if (line != null && WorldCommand.is(line)) {
+                // Answered off the IO thread, since it writes a file and its messages go out between the world's frames.
+                commands.add(line);
+                if (!answering) {
+                    answering = true;
+                    Thread.ofVirtual().name("::world " + Usernames.sanitize(login.username())).start(this::answerCommands);
+                }
+                return;
+            }
+        }
         byte[] b = ChannelFrames.encode(f.opcode(), f.payload(), f.head());
         if (between) {
             if (betweenBytes + b.length <= BETWEEN_LINKS_MAX) {
@@ -181,6 +207,53 @@ final class GameSession {
             carried.send(b, 0, b.length);
         } else if (!opened) {
             afterLogin.add(b);
+        }
+    }
+
+    /**
+     * Each {@code ::world} read, in order: the character's file written, and its answer sent to the client as the world's
+     * game messages would be, between the world's frames (a channel's frames go on as they come).
+     */
+    private void answerCommands() {
+        String name = Usernames.sanitize(login.username());
+        while (true) {
+            String line;
+            synchronized (this) {
+                line = commands.poll();
+                if (line == null) {
+                    answering = false;
+                    return;
+                }
+            }
+            List<String> messages;
+            Directory d = backend.directory();
+            String character = d.character(name);
+            Directory.World on = world;
+            if (character == null || on == null) {
+                messages = List.of(NOT_SET);
+            } else {
+                try {
+                    Characters files = backend.characters();
+                    String next = chosen != null ? files.upgraded(character, realm, chosen) : files.world(character, realm);
+                    WorldCommand.Answer a = WorldCommand.answer(line, character, realm, on.world(), next, d, files);
+                    messages = a.messages();
+                    if (a.written() != null) {
+                        if (chosen != null) {
+                            files.commanded(character, realm, chosen, a.written());
+                        }
+                        backend.worldSet();
+                    }
+                } catch (IOException | IllegalArgumentException e) {
+                    backend.log(name + "'s world could not be written: " + e.getMessage());
+                    messages = List.of(NOT_SET);
+                }
+            }
+            ChannelFrames.Outbound o = outbound;
+            if (o != null) {
+                for (String m : messages) {
+                    o.inject(ClientCommand.serverMessage(login.version(), m), this::toClient);
+                }
+            }
         }
     }
 
@@ -433,10 +506,10 @@ final class GameSession {
             }
             install(framing);
         }
-        if (chosen != null) {
+        if (upgradedTo != null) {
             // The upgrade's choice kept once its login is in, so the window, a reconnect and a plain login agree.
             try {
-                backend.characters().write(backend.directory().character(name), realm, chosen);
+                backend.characters().write(backend.directory().character(name), realm, upgradedTo);
             } catch (IOException | IllegalArgumentException e) {
                 backend.log(name + "'s world could not be written: " + e.getMessage());
             }
@@ -479,7 +552,8 @@ final class GameSession {
         Directory d = backend.directory();
         String name = d.character(Usernames.sanitize(login.username()));
         if (chosen != null) {
-            return Characters.number(chosen) ? d.world(realm, Integer.parseInt(chosen)) : d.defaultWorld(realm);
+            upgradedTo = backend.characters().upgraded(name, realm, chosen);
+            return Characters.number(upgradedTo) ? d.world(realm, Integer.parseInt(upgradedTo)) : d.defaultWorld(realm);
         }
         String w = backend.characters().world(name, realm);
         Directory.World named = Characters.number(w) ? d.world(realm, Integer.parseInt(w)) : null;

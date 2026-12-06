@@ -275,12 +275,13 @@ class WorldDeathPathsTest {
     static final class DeathToAnNpc {
         /**
          * Row 7: a player killed by a goblin leaves its coins on the ground as nobody's; another takes them and leaves.
-         * The taker's levels keep the goblins off it.
+         * The taker's levels keep the goblins off it. The victim at one hit still wins about one fight in twelve; its one
+         * hit is its maximum too, so no restoration raises it meanwhile.
          */
         @Test
         void the_coins_of_a_death_to_an_npc_are_stored_once(@TempDir Path dir) throws Exception {
             try (KilledWorld w = KilledWorld.with(dir, "victim", "taker")) {
-                w.give("victim", COINS, 1000).at("victim", 116, 632).at("taker", 115, 632).skill("victim", KilledWorld.HITS, 1, 10);
+                w.give("victim", COINS, 1000).at("victim", 116, 632).at("taker", 115, 632).skill("victim", KilledWorld.HITS, 1, 1);
                 for (int skill : new int[] {KilledWorld.ATTACK, KilledWorld.DEFENSE, KilledWorld.STRENGTH, KilledWorld.HITS}) {
                     w.skill("taker", skill, 99, 99);
                 }

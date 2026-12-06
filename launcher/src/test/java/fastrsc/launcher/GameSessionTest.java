@@ -29,12 +29,12 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Logins ended on a realm's port (docs/launcher-tunnel.md §4), each block encrypted as its client encrypts it with the
  * key the launcher hands out: the custom client's and a 235 client's; then the frames carried whole both ways. What a
- * client sees is what the world's own port would show it (§4.1): the pre-login requests answered as the world answers
+ * client sees is what the world's own port would show it (§13): the pre-login requests answered as the world answers
  * them, no wait for a login, the forced close after the world ends a channel, and a link's gap passed over.
  */
 class GameSessionTest {
 
-    private static final int[] KEYS = {0x11223344, -2, 0x7fffffff, 9};
+    static final int[] KEYS = {0x11223344, -2, 0x7fffffff, 9};
 
     @TempDir
     Path dir;
@@ -187,6 +187,11 @@ class GameSessionTest {
 
     /** A 235 client's login frame (LoginPacketHandler.java:105-196): the RSA block, the XTEA block under its keys. */
     static byte[] login235(RsaKeys rsa, String password, String username) {
+        return login235(235, rsa, password, username);
+    }
+
+    /** {@link #login235(RsaKeys, String, String)} of a client of {@code version}, 233 to 235. */
+    static byte[] login235(int version, RsaKeys rsa, String password, String username) {
         ByteBuffer plain = ByteBuffer.allocate(61);
         plain.put((byte) 10);
         for (int k : KEYS) {
@@ -207,7 +212,7 @@ class GameSessionTest {
         x.writeBytes(username.getBytes(StandardCharsets.UTF_8));
         byte[] xtea = encipher(x.toByteArray(), KEYS);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        out.writeBytes(new byte[] {0, 0, 0, 0, (byte) 235});
+        out.writeBytes(new byte[] {0, 0, 0, 0, (byte) version});
         out.write(block.length >> 8);
         out.write(block.length);
         out.writeBytes(block);
@@ -393,7 +398,7 @@ class GameSessionTest {
         assertNull(launcher.link.opens.poll(200, TimeUnit.MILLISECONDS));
     }
 
-    // ---- what a direct connection would see (docs/launcher-tunnel.md §4.1) ----
+    // ---- what a direct connection would see (docs/launcher-tunnel.md §13) ----
 
     /** A frame as the transport reads it off a connection with no player. */
     private static fastrsc.server.net.Frame frame(byte[] wire, FrameReader.Head head) {

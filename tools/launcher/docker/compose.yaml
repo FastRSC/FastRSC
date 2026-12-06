@@ -1,0 +1,34 @@
+# The FastRSC launcher and Plutonium together (the README's Docker section).
+#
+#   docker compose up -d
+#   docker compose logs launcher      # the sign-in code, then the connection details
+#
+# Plutonium waits until the launcher is signed in. Its folder is the volume plutonium: accounts/<Name>.toml for each
+# character, your scripts in scripts/, settings.toml, the logs.
+services:
+  launcher:
+    image: ghcr.io/fastrsc/fastrsc-launcher
+    restart: unless-stopped
+    volumes:
+      - fastrsc:/data
+    # For clients on this machine too:
+    # ports:
+    #   - 127.0.0.1:43594:43594
+    #   - 127.0.0.1:43595:43595
+
+  plutonium:
+    image: ghcr.io/fastrsc/fastrsc-plutonium
+    restart: unless-stopped
+    depends_on:
+      - launcher
+    environment:
+      FASTRSC_REALM: radium
+      # Your characters, comma separated: each gets accounts/<Name>.toml, enabled, unless it has one.
+      FASTRSC_CHARACTERS: ""
+    volumes:
+      - plutonium:/plutonium
+      - fastrsc:/data:ro
+
+volumes:
+  fastrsc:
+  plutonium:

@@ -30,6 +30,9 @@ class SessionIdTimerLiveTest {
     /** How late past 640 ms the id may come on a builder busy with other test JVMs. */
     private static final long LATE_MS = 100;
 
+    /** How soon after the connect a frame is sent for the server to read it before the timer runs, half its 640 ms. */
+    private static final long FIRST_MS = 320;
+
     /** One connection's two directions, whatever carries them. */
     private interface Pipe extends AutoCloseable {
         void send(byte[] b) throws IOException;
@@ -61,19 +64,7 @@ class SessionIdTimerLiveTest {
                 String name = new String[] {"TCP", "ws://", "wss://"}[wire];
                 // First, so that no timed connection is the wire's first, whose TLS handshake on wss:// loads and compiles
                 // JSSE on both ends.
-                try (Pipe p = pipe(live.server, wire)) {
-                    // Any other frame first: no id (RSCConnectionHandler.java:67). Opcode 33, a byte before it.
-                    p.send(new byte[] {2, 5, 33});
-                    CompletableFuture<Integer> got = CompletableFuture.supplyAsync(() -> {
-                        try {
-                            return p.in().read();
-                        } catch (IOException e) {
-                            return -2;
-                        }
-                    });
-                    Thread.sleep(1500);
-                    assertTrue(!got.isDone(), name + ": nothing to a client that sent a frame first, got " + got.getNow(null));
-                }
+                sentFirst(live.server, wire, name);
                 long t0 = System.nanoTime();
                 try (Pipe p = pipe(live.server, wire)) {
                     long open = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
@@ -95,6 +86,39 @@ class SessionIdTimerLiveTest {
                 }
             }
         }
+    }
+
+    /**
+     * Any other frame first: no id (RSCConnectionHandler.java:67). Opcode 33, a byte before it. First means read before the
+     * timer runs, 640 ms from the accept whatever the handshake (RSCConnectionHandler.java:37-46): a connection whose wire
+     * took longer than {@link #FIRST_MS} to open and take the frame, a cold TLS handshake on a busy builder, tests nothing,
+     * so it is left and another made.
+     */
+    private static void sentFirst(GameServer server, int wire, String name) throws Exception {
+        java.util.List<Long> late = new java.util.ArrayList<>();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            long t0 = System.nanoTime();
+            try (Pipe p = pipe(server, wire)) {
+                p.send(new byte[] {2, 5, 33});
+                long sent = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+                if (sent > FIRST_MS) {
+                    late.add(sent);
+                    continue;
+                }
+                CompletableFuture<Integer> got = CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return p.in().read();
+                    } catch (IOException e) {
+                        return -2;
+                    }
+                });
+                Thread.sleep(1500);
+                assertTrue(!got.isDone(), name + ": nothing to a client that sent a frame first, " + sent
+                        + " ms after the connect, got " + got.getNow(null));
+                return;
+            }
+        }
+        throw new AssertionError(name + ": no frame sent within " + FIRST_MS + " ms of the connect, sent after " + late + " ms");
     }
 
     /**
