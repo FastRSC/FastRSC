@@ -269,6 +269,12 @@
 .ov .btn:hover {
     background: var(--ov-hover);
 }
+.ov .btn.surface {
+    background: var(--ov-surface);
+}
+.ov .btn.surface:hover {
+    background-image: linear-gradient(var(--ov-hover), var(--ov-hover));
+}
 .ov .btn.ghost {
     border-color: transparent;
 }
@@ -961,7 +967,8 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-    .ov .surface {
+    .ov .surface,
+    .ov .btn.surface {
         background: var(--ov-surface-solid);
         backdrop-filter: none;
     }

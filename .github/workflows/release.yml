@@ -311,7 +311,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         # On the tag the first job made or found, never a new one. The tag as its title, and notes that link the launchers,
-        # this release's own files: the owner adds to them on the draft; tools/sign-release publishes it as it finds it.
+        # this release's own files: tools/release publishes it as it finds it.
         run: |
           at="https://github.com/$REPO/releases/download/$TAG"
           cat >"$RUNNER_TEMP/notes.md" <<EOF
