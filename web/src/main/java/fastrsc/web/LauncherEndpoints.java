@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  * ({@code /token}); the signed-in user types its user code and approves ({@code /link}) or refuses ({@code /deny}) with
  * the session cookie; once approved the poll gets the session's token, which signs in the launcher's links (docs/bot-
  * transport.md §12.2) and, sent as {@code Authorization: Bearer}, opens this API's reads of the user's characters and the
- * worlds and its own sign-out, and nothing else of the website. The user lists their sessions ({@code /api/me/sessions})
+ * worlds, its own label and its own sign-out, and nothing else of the website. The user lists their sessions ({@code /api/me/sessions})
  * and revokes one with the cookie. Tokens travel in bodies and the header alone; every answer is {@code no-store}.
  */
 @RestController
@@ -201,6 +201,23 @@ class LauncherEndpoints {
             out.add(o);
         }
         return out;
+    }
+
+    public record LabelBody(@Nullable String label) {}
+
+    /**
+     * The launcher's or runner's own session called {@code {"label"}} from now, checked as a sign-in's label: answers
+     * {@code {"label"}}, the label kept; 400 a label out of shape.
+     */
+    @PostMapping("/api/launcher/label")
+    ResponseEntity<Map<String, Object>> label(@RequestBody(required = false) @Nullable LabelBody body, HttpServletRequest request) {
+        on();
+        Launchers.Resolved m = bearer(request);
+        String label = backend.call(op -> op.accounts().launchers().relabel(m.user(), m.handle(), body == null ? null : body.label()));
+        if (label == null) {
+            throw new SiteEndpoints.Unauthorized();
+        }
+        return ok(Map.of("label", label));
     }
 
     /** The launcher's or runner's own sign-out: its session revoked, the characters it logged in logged out (Accounts#logOut). */

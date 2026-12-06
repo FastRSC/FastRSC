@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * The website's routes the launcher calls (docs/launcher.md §4.5): its sign-in (a device code and its polls), the user's characters and the
- * worlds' addresses, its sign-out, the public facts it shows, and the release's files. The session's token goes in the
+ * worlds' addresses, its label, its sign-out, the public facts it shows, and the release's files. The session's token goes in the
  * {@code Authorization} header, never a URL; nothing here logs a token.
  *
  * <p>A call rides out a restart of the website: one answered 502, 503 or 504, or whose connection failed, is sent again
@@ -101,18 +101,30 @@ final class SiteApi {
     final URI site;
     /** The folder the release's manifest is read from (docs/launcher.md §6.1). */
     final URI release;
+    /** This machine's label, which a session signed in under another takes at its first read ({@link #me}); null for none. */
+    private final String label;
+    private final java.util.concurrent.atomic.AtomicBoolean relabelled = new java.util.concurrent.atomic.AtomicBoolean();
     private final HttpClient http;
     private final Transport transport;
     private final Clock clock;
 
     SiteApi(URI site, URI release) {
-        this(site, release, null, Clock.SYSTEM);
+        this(site, release, null);
+    }
+
+    SiteApi(URI site, URI release, String label) {
+        this(site, release, label, null, Clock.SYSTEM);
+    }
+
+    SiteApi(URI site, URI release, Transport transport, Clock clock) {
+        this(site, release, null, transport, clock);
     }
 
     /** {@code transport} null for the HTTP client's own. */
-    SiteApi(URI site, URI release, Transport transport, Clock clock) {
+    SiteApi(URI site, URI release, String label, Transport transport, Clock clock) {
         this.site = site;
         this.release = release;
+        this.label = label;
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
         this.transport = transport != null ? transport : r -> http.send(r, HttpResponse.BodyHandlers.ofInputStream());
         this.clock = clock;
@@ -156,8 +168,15 @@ final class SiteApi {
         for (Map<String, Object> w : Json.maps(o, "worlds")) {
             worlds.add(new WorldLink((int) Json.number(w, "world"), Json.stringOr(w, "realm", ""), Json.string(w, "link")));
         }
-        Map<String, Object> session = Json.map(o, "session");
-        return new Me(Json.string(Json.map(o, "user"), "name"), Json.string(session, "label"), characters, worlds);
+        String sessionLabel = Json.string(Json.map(o, "session"), "label");
+        if (label != null && !label.equals(sessionLabel) && relabelled.compareAndSet(false, true)) {
+            try {
+                sessionLabel = Json.string(post("/api/launcher/label", token, Map.of("label", label), true), "label");
+            } catch (IOException e) {
+                // the session keeps the label it has until the launcher's next start
+            }
+        }
+        return new Me(Json.string(Json.map(o, "user"), "name"), sessionLabel, characters, worlds);
     }
 
     void signOut(String token) throws IOException {

@@ -396,6 +396,47 @@ class LauncherEndpointsTest {
         assertEquals(401, me(token).statusCode());
     }
 
+    private HttpResponse<String> relabel(String token, String label) throws Exception {
+        return f.send("POST", "/api/launcher/label", WebFixture.MAPPER.writeValueAsString(Map.of("label", label)),
+                "Authorization", "Bearer " + token);
+    }
+
+    @Test
+    void a_token_renames_its_own_session_alone() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String mine = launcher(cookie);
+        String sibling = launcher(cookie);
+        String kestrels = launcher(WebFixture.cookie(WebFixture.token(f.login("Kestrel"))));
+
+        HttpResponse<String> r = relabel(mine, "  Linux launcher on nas ");
+        assertEquals(200, r.statusCode(), r.body());
+        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals("Linux launcher on nas", json(r).path("label").asString(), "stripped as a sign-in's");
+        assertEquals("Linux launcher on nas", json(me(mine)).path("session").path("label").asString());
+        assertEquals("box", json(me(sibling)).path("session").path("label").asString(), "the user's other session");
+        assertEquals("box", json(me(kestrels)).path("session").path("label").asString(), "another user's");
+        assertEquals(List.of("Linux launcher on nas", "box"), List.of(json(f.get("/api/me/sessions", "Cookie", cookie)).path("launchers")
+                .valueStream().map(l -> l.path("label").asString()).sorted().toArray(String[]::new)),
+                "the Sessions card's labels");
+
+        assertEquals(400, relabel(mine, "x".repeat(65)).statusCode(), "a label too long");
+        for (String hidden : List.of("box‮exe.cmd", "a​b", "a b", "a\u0007b", " ")) {
+            assertEquals(400, relabel(mine, hidden).statusCode(), "a label out of shape: " + hidden.codePoints().boxed().toList());
+        }
+        assertEquals("Linux launcher on nas", json(me(mine)).path("session").path("label").asString(), "kept through refusals");
+
+        assertEquals(401, relabel("A".repeat(20), "stolen").statusCode(), "a token of no session");
+        String cookieToken = WebFixture.token(f.login("Wren"));
+        assertEquals(401, relabel(cookieToken, "stolen").statusCode(), "a website session's token");
+        assertEquals(403, f.send("POST", "/api/launcher/label", null, "Authorization", "Bearer " + mine).statusCode(),
+                "a write carries JSON");
+        assertEquals(0, count("session_tokens WHERE label = 'stolen'"));
+
+        assertEquals(200, f.send("POST", "/api/launcher/signout", "{}", "Authorization", "Bearer " + mine).statusCode());
+        assertEquals(401, relabel(mine, "after").statusCode(), "a revoked session");
+    }
+
     @Test
     void the_approval_pages_are_a_signed_in_users() throws Exception {
         start();

@@ -111,7 +111,7 @@ Enter WDJB-MJHT at https://fastrsc.spud.best/link
 
 Open that address on any device where you are signed in to the website, type the code and press **Approve**. The code
 works for 10 minutes. The launcher prints `Signed in.` and opens the ports. The sign-in is kept, so the next start
-skips this step. It shows on the website's account page as `<system> launcher (headless)`, where you can sign it out.
+skips this step. It shows on the website's account page as `<system> launcher (headless) on <host name>`, where you can sign it out.
 
 ### Running the tunnel
 

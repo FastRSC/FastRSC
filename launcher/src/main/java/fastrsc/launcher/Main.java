@@ -79,7 +79,8 @@ public final class Main {
             return;
         }
         // Swing is reached through Window alone, so the headless commands' classes load none of it.
-        Window.open(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), machineLabel(false), token,
+        String label = MachineLabel.of(false);
+        Window.open(new SiteApi(o.site(), o.release(), label), places, o.trusted(), o.clientJava(), label, token,
                 env -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, env),
                 () -> Updater.relaunch(Launch.ownJava(), given));
     }
@@ -104,7 +105,8 @@ public final class Main {
             Process p = Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, Map.of());
             return p == null ? OptionalInt.empty() : OptionalInt.of(Updater.follow(p));
         };
-        return new Headless(new SiteApi(o.site(), o.release()), places, o.trusted(), token, machineLabel(true), successor)
+        String label = MachineLabel.of(true);
+        return new Headless(new SiteApi(o.site(), o.release(), label), places, o.trusted(), token, label, successor)
                 .run(command, words);
     }
 
@@ -178,17 +180,5 @@ public final class Main {
     static boolean loopback(URI site) {
         String h = site.getHost().toLowerCase(Locale.ROOT);
         return h.equals("localhost") || h.equals("127.0.0.1") || h.equals("[::1]") || h.equals("::1");
-    }
-
-    /**
-     * What this machine is called in the user's list: its system's name and {@code launcher}, {@code (headless)} after
-     * it for the headless commands. Nothing of the machine's own, such as its host name, leaves it.
-     */
-    static String machineLabel(boolean headless) {
-        String name = System.getProperty("os.name", "").replaceAll("[^\\p{Alnum} ]", "").strip();
-        String os = name.toLowerCase(Locale.ROOT);
-        String system = os.startsWith("windows") ? "Windows" : os.startsWith("mac") ? "macOS" : os.startsWith("linux") ? "Linux"
-                : name.isEmpty() ? "Java" : name.substring(0, Math.min(32, name.length()));
-        return system + " launcher" + (headless ? " (headless)" : "");
     }
 }

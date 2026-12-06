@@ -317,6 +317,25 @@ public final class Launchers {
         });
     }
 
+    /**
+     * The session of handle {@code handle} of user {@code user} called {@code label} from now, as kept ({@link #label}):
+     * the label kept; null for none of theirs. Refused for a label out of shape ({@link Accounts.Refusal#RULES}).
+     */
+    public String relabel(long user, String handle, String label) {
+        String l = label(label);
+        return db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("UPDATE session_tokens SET label = ? WHERE handle = ? AND user_id = ? AND kind IN"
+                    + " ('launcher', 'runner') RETURNING label")) {
+                p.setString(1, l);
+                p.setString(2, handle);
+                p.setLong(3, user);
+                try (ResultSet rs = p.executeQuery()) {
+                    return rs.next() ? rs.getString(1) : null;
+                }
+            }
+        });
+    }
+
     /** User {@code user}'s launcher and runner sessions, the one used last first. */
     public List<Session> sessions(long user) {
         return db.snapshot(c -> {

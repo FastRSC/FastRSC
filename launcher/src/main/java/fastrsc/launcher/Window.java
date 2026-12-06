@@ -73,7 +73,7 @@ import javax.swing.table.TableCellRenderer;
  * characters under it, each with its world for that realm (its file's line, written at once when chosen) and where it is
  * online, a world set for all of them shown or the selected ones at once, the client, its Folder and Play; the account
  * menu with the settings (the machine token, each realm's port). Signed out, the sign-in screen alone ({@link
- * SignInScreen}) above the status line. Every call to the website and every install runs on one
+ * SignInScreen}), its code waiting for approval, above the status line. Every call to the website and every install runs on one
  * worker thread; the window is changed on Swing's.
  */
 final class Window {
@@ -119,8 +119,11 @@ final class Window {
     private final Bar bar = new Bar(BarMotion.hidden(System.currentTimeMillis()));
     /** The characters signed in; signed out, the sign-in screen. */
     private final JPanel center = new JPanel(new CardLayout());
-    private final SignInScreen signInScreen = new SignInScreen(this::signIn, this::openLinkPage,
-            Toolkit.getDefaultToolkit()::getSystemClipboard);
+    private final SignInScreen signInScreen;
+    /** A sign-in is under way, on its own thread. */
+    private final AtomicBoolean signingIn = new AtomicBoolean();
+    /** What the status line says of the sign-in's last failure; null while none is said. */
+    private volatile String signInFailure;
     /** The Client row, its Folder and Play: signed in only. */
     private final JPanel actions = Theme.clear(new JPanel(new BorderLayout()));
 
@@ -163,6 +166,9 @@ final class Window {
         this.token = token;
         this.store = new MachineStore(places.machineFile());
         this.characters = new Characters(places.characters());
+        URI link = api.at("/link");
+        this.signInScreen = new SignInScreen(link.getHost() + (link.getPort() == -1 ? "" : ":" + link.getPort()) + link.getPath(),
+                this::openLinkPage, Toolkit.getDefaultToolkit()::getSystemClipboard);
         this.tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token, characters, line -> {});
         loadSettings();
         realm = remembered.realm();
@@ -367,6 +373,7 @@ final class Window {
         if (note != null) {
             fail(note);
         }
+        startSignIn();
 
         tunnel.onChange(() -> SwingUtilities.invokeLater(this::showDirectory));
         new Timer(5000, e -> {
@@ -441,7 +448,6 @@ final class Window {
                     return;
                 }
                 forget();
-                note = "Signed out: sign in again.";
             } catch (IOException e) {
                 splash.fail("The website cannot be reached: " + e.getMessage());
                 return;
@@ -451,6 +457,7 @@ final class Window {
         if (!failed.isEmpty()) {
             note = String.join("; ", failed.values());
         }
+        startSignIn();
         splash.settle(400);
         SwingUtilities.invokeLater(() -> {
             splash.close();
@@ -520,7 +527,6 @@ final class Window {
         } catch (SiteApi.Failed e) {
             if (e.status == 401) {
                 forget();
-                say("Signed out: sign in again.");
             } else {
                 siteFailure = e.getMessage();
                 fail(siteFailure);
@@ -622,37 +628,54 @@ final class Window {
     }
 
     /**
-     * A sign-in: the code the website gave shown large in Sign in's place, with the one line that says where to type it,
-     * until it is approved, lapses or fails; the browser opened at that page, which the code is never part of. Approved,
-     * the window; else Sign in again, with what went wrong on the status line.
+     * Signed out, sign-ins one after another on a thread of their own until one is approved ({@link SignIn#untilApproved}):
+     * each code shown on the sign-in screen, a lapsed or refused one replaced at once. The browser is not opened: the
+     * screen's link opens the page. Approved, the sign-in saved and the window shown. Nothing while signed in or while one
+     * is under way.
      */
-    private void signIn() {
-        frame.getRootPane().requestFocusInWindow();
-        say(" ");
-        work.submit(() -> {
+    private void startSignIn() {
+        if (machine != null || !signingIn.compareAndSet(false, true)) {
+            return;
+        }
+        Thread.ofPlatform().daemon().name("launcher-sign-in").start(() -> {
             try {
-                MachineStore.Machine m = SignIn.run(api, label, this::showCode, this::browse, Duration.ofMinutes(10));
-                store.save(m);
-                machine = m;
-                say("Signed in.");
-                refresh();
-            } catch (SignIn.Denied e) {
-                say(" ");
-            } catch (IOException e) {
-                fail("Not signed in: " + e.getMessage());
-            } finally {
-                SwingUtilities.invokeLater(() -> {
-                    signInScreen.showButton();
-                    showSignedIn();
+                MachineStore.Machine m = SignIn.untilApproved(code -> {
+                    MachineStore.Machine signed = SignIn.run(api, label, code, uri -> {}, Duration.ofMinutes(10));
+                    store.save(signed);
+                    return signed;
+                }, this::showCode, () -> SwingUtilities.invokeLater(signInScreen::showWaiting), this::signInFailed,
+                        Thread::sleep);
+                work.submit(() -> {
+                    machine = m;
+                    say(SIGNED_IN);
+                    refresh();
+                    SwingUtilities.invokeLater(this::showSignedIn);
                 });
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                signingIn.set(false);
             }
         });
     }
 
+    /** {@code userCode} on the sign-in screen, the sign-in's failure no longer said. */
     private void showCode(String userCode) {
-        URI link = api.at("/link");
-        String where = link.getHost() + (link.getPort() == -1 ? "" : ":" + link.getPort()) + link.getPath();
-        SwingUtilities.invokeLater(() -> signInScreen.showCode(where, userCode));
+        SwingUtilities.invokeLater(() -> {
+            signInScreen.showCode(userCode);
+            String was = signInFailure;
+            signInFailure = null;
+            if (was != null && status.getText().equals(was)) {
+                status.setText(" ");
+            }
+        });
+    }
+
+    private static final String SIGNED_IN = "Signed in.";
+
+    private void signInFailed(String text) {
+        signInFailure = text;
+        fail(text);
     }
 
     /** {@link SignIn}'s page, off Swing's thread, which an opener may hold up. */
@@ -669,8 +692,8 @@ final class Window {
             } catch (IOException e) {
                 // signed out here all the same; the site's list still shows the machine to revoke
             }
+            say(" ");
             forget();
-            say("Signed out.");
         });
     }
 
@@ -682,7 +705,13 @@ final class Window {
         }
         machine = null;
         tunnel.signedOut();
-        SwingUtilities.invokeLater(this::showSignedIn);
+        SwingUtilities.invokeLater(() -> {
+            if (status.getText().equals(SIGNED_IN)) {
+                status.setText(" ");
+            }
+            showSignedIn();
+        });
+        startSignIn();
     }
 
     private void browse(URI uri) {
