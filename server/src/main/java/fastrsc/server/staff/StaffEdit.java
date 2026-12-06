@@ -48,7 +48,13 @@ public sealed interface StaffEdit {
      * group the edit was posted with.
      */
     static String notAllowed(StaffRules rules, String issuer, int group, StaffEdit e) {
-        return rules.allows(group, e.capability()) ? null : issuer + "'s group (" + group + ") may not " + e.capability().key();
+        if (!rules.allows(group, e.capability())) {
+            return issuer + "'s group (" + group + ") may not " + e.capability().key();
+        }
+        if (e instanceof Equip q && q.force() && !rules.allows(group, StaffRules.Capability.FORCE_EQUIP)) {
+            return issuer + "'s group (" + group + ") may not " + StaffRules.Capability.FORCE_EQUIP.key();
+        }
+        return null;
     }
 
     /**
@@ -61,7 +67,8 @@ public sealed interface StaffEdit {
 
     /** Whether the edit is of items. */
     default boolean items() {
-        return this instanceof Remove || this instanceof Spawn || this instanceof Move || this instanceof Drop;
+        return this instanceof Remove || this instanceof Spawn || this instanceof Move || this instanceof Drop || this instanceof Equip
+                || this instanceof Unequip;
     }
 
     /** {@code amount} of the item in the slot taken away; the slot holds {@code expected} of it. */
@@ -93,12 +100,15 @@ public sealed interface StaffEdit {
         }
     }
 
-    /** {@code amount} of the item in the slot moved to the container {@code to}. */
+    /**
+     * {@code amount} of the item in the slot moved between the inventory and the bank; a worn item leaves its equipment slot
+     * only by an {@link Unequip}.
+     */
     record Move(Box from, int slot, int item, boolean noted, int expected, int amount, Box to) implements StaffEdit {
         public Move {
             slotted(slot, item, expected, amount);
-            if (from == to || to == Box.EQUIPMENT) {
-                throw new IllegalArgumentException("an item moves to the inventory or the bank, from another container");
+            if (from == to || from == Box.EQUIPMENT || to == Box.EQUIPMENT) {
+                throw new IllegalArgumentException("an item moves between the inventory and the bank");
             }
         }
 
@@ -112,6 +122,39 @@ public sealed interface StaffEdit {
     record Drop(int slot, int item, boolean noted, int expected, int amount) implements StaffEdit {
         public Drop {
             slotted(slot, item, expected, amount);
+        }
+
+        @Override
+        public StaffRules.Capability capability() {
+            return StaffRules.Capability.EDIT_ITEMS;
+        }
+    }
+
+    /**
+     * The inventory slot's item put on, through the game's own wield; {@code force} passes its quest requirements, never its
+     * level requirements, which the login's check would take it off for, nor any slot or room rule.
+     */
+    record Equip(int slot, int item, boolean noted, int expected, boolean force) implements StaffEdit {
+        public Equip {
+            slotted(slot, item, expected, expected);
+        }
+
+        @Override
+        public StaffRules.Capability capability() {
+            return StaffRules.Capability.EDIT_ITEMS;
+        }
+    }
+
+    /**
+     * The worn item taken off through the game's own unwield, whole: the equipment tab's slot's into the inventory, or an
+     * inventory slot's wielded item unwielded in place.
+     */
+    record Unequip(Box from, int slot, int item, boolean noted, int expected) implements StaffEdit {
+        public Unequip {
+            slotted(slot, item, expected, expected);
+            if (from == Box.BANK) {
+                throw new IllegalArgumentException("an item is taken off from the equipment tab or the inventory");
+            }
         }
 
         @Override
@@ -233,6 +276,10 @@ public sealed interface StaffEdit {
             case Quest q -> o.s("kind", "quest").i("quest", q.quest()).i("stage", q.stage());
             case Cache c -> o.s("kind", "cache").s("key", c.key()).s("type", c.type()).s("value", c.value());
             case Fatigue f -> o.s("kind", "fatigue").i("percent", f.percent());
+            case Equip q -> o.s("kind", "equip").i("slot", q.slot()).i("item", q.item()).b("noted", q.noted()).i("expected", q.expected())
+                    .b("force", q.force());
+            case Unequip u -> o.s("kind", "unequip").s("from", u.from().key()).i("slot", u.slot()).i("item", u.item()).b("noted", u.noted())
+                    .i("expected", u.expected());
         }
         return o.done();
     }
@@ -251,6 +298,8 @@ public sealed interface StaffEdit {
             case "quest" -> new Quest(num(o, "quest"), num(o, "stage"));
             case "cache" -> new Cache(text(o, "key"), text(o, "type"), text(o, "value"));
             case "fatigue" -> new Fatigue(num(o, "percent"));
+            case "equip" -> new Equip(num(o, "slot"), num(o, "item"), flag(o, "noted"), num(o, "expected"), flag(o, "force"));
+            case "unequip" -> new Unequip(box(o, "from"), num(o, "slot"), num(o, "item"), flag(o, "noted"), num(o, "expected"));
             default -> throw new IllegalArgumentException("no staff edit is of the kind " + kind);
         };
     }
@@ -341,6 +390,15 @@ public sealed interface StaffEdit {
                 out.writeByte(9);
                 out.writeInt(f.percent());
             }
+            case Equip q -> {
+                out.writeByte(10);
+                slotted(out, Box.INVENTORY, q.slot(), q.item(), q.noted(), q.expected(), q.expected());
+                out.writeBoolean(q.force());
+            }
+            case Unequip u -> {
+                out.writeByte(11);
+                slotted(out, u.from(), u.slot(), u.item(), u.noted(), u.expected(), u.expected());
+            }
         }
     }
 
@@ -372,6 +430,24 @@ public sealed interface StaffEdit {
                 yield in.readBoolean() ? new Cache(key, in.readUTF(), in.readUTF()) : new Cache(key, null, null);
             }
             case 9 -> new Fatigue(in.readInt());
+            case 10 -> {
+                var _ = box(in);
+                int slot = in.readInt();
+                int item = in.readInt();
+                boolean noted = in.readBoolean();
+                int expected = in.readInt();
+                var _ = in.readInt();
+                yield new Equip(slot, item, noted, expected, in.readBoolean());
+            }
+            case 11 -> {
+                Box from = box(in);
+                int slot = in.readInt();
+                int item = in.readInt();
+                boolean noted = in.readBoolean();
+                int expected = in.readInt();
+                var _ = in.readInt();
+                yield new Unequip(from, slot, item, noted, expected);
+            }
             default -> throw new IllegalArgumentException("not a staff edit");
         };
     }

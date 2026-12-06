@@ -93,8 +93,9 @@ function CharacterRow({c, realm, ips}: {c: ListedCharacter; realm: string; ips: 
 /**
  * A realm's characters, newest made first until a heading sorts them (`?sort=`, `?desc=`), with no search needed: the
  * realm chosen (the first while none is), and the start of an account's name or a former name narrowing them, or for
- * those who see addresses an address; addresses for those who see addresses; the world an offline character was last
- * on, muted. An account opens its character's page, a user its player's.
+ * those who see addresses an address, and Online (`?online=1`) those online now alone; addresses for those who see
+ * addresses; the world an offline character was last on, muted. An account opens its character's page, a user its
+ * player's.
  */
 export function Characters({
     realms,
@@ -109,25 +110,36 @@ export function Characters({
     const asked = query.get("realm");
     const realm = realms.find((r) => r.key === asked)?.key ?? realms.at(0)?.key ?? "";
     const q = query.get("q")?.trim() ?? "";
+    const online = query.get("online") === "1";
     const ips = capabilities.includes("see_private");
     const cls = "st-clist" + (ips ? " ips" : "");
     const columns = characterColumns(ips);
     const sort = readSort(search, columns, CHARACTERS_FIRST);
-    const sortTo = (next: typeof sort) => navigate(charactersHref(realm, q, next), true);
+    const sortTo = (next: typeof sort) => navigate(charactersHref(realm, q, next, online), true);
     const pages = usePages(
-        (cursor) => fetchCharacters({realm, q, sort, cursor}).then((p) => ({rows: p.characters, cursor: p.cursor})),
-        `${realm}\n${q}\n${sort.by}\n${sort.desc}`,
+        (cursor) =>
+            fetchCharacters({realm, q, online, sort, cursor}).then((p) => ({rows: p.characters, cursor: p.cursor})),
+        `${realm}\n${q}\n${online}\n${sort.by}\n${sort.desc}`,
     );
     return (
         <section className="card st-card">
             <div className="st-tools">
-                <RealmSwitch realms={realms} shown={realm} href={(r) => charactersHref(r, q, sort)} />
+                <RealmSwitch realms={realms} shown={realm} href={(r) => charactersHref(r, q, sort, online)} />
                 <NameFilter
                     key={realm}
                     applied={q}
                     label="Account"
-                    go={(next) => navigate(charactersHref(realm, next, sort), true)}
+                    go={(next) => navigate(charactersHref(realm, next, sort, online), true)}
                 />
+                <button
+                    type="button"
+                    className={"btn cf-online" + (online ? " on" : "")}
+                    aria-pressed={online}
+                    onClick={() => navigate(charactersHref(realm, q, sort, !online), true)}
+                >
+                    <span className="dot" />
+                    Online
+                </button>
                 <PhoneSort columns={columns} sort={sort} onSort={sortTo} />
             </div>
             {pages.error != null && <Failed error={pages.error} />}

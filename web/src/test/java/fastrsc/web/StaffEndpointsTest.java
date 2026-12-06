@@ -156,6 +156,7 @@ class StaffEndpointsTest {
                 Map.entry("/api/staff/players/sessions", "/api/staff/players/sessions?user=" + wrenUser),
                 Map.entry("/api/staff/accounts/{name}/characters/{realm}", "/api/staff/accounts/Wren/characters/radium"),
                 Map.entry("/api/staff/actions", "/api/staff/actions"),
+                Map.entry("/api/staff/actions/kinds", "/api/staff/actions/kinds"),
                 Map.entry("/api/staff/ips", "/api/staff/ips"),
                 Map.entry("/api/staff/logs", "/api/staff/logs"),
                 Map.entry("/api/staff/reports", "/api/staff/reports"),
@@ -588,6 +589,24 @@ class StaffEndpointsTest {
         assertEquals("handle", lookup.path("by").asString());
         assertEquals(handle("Wren"), lookup.path("found").path(0).asString(), "the found ids show as handles: " + lookup);
         assertEquals(1, lookup.path("found").size());
+
+        JsonNode either = read("/api/staff/actions?action=user_lookup&action=" + URLEncoder.encode("staff_read", StandardCharsets.UTF_8)
+                + "&issuer=Heron", admin, 200).path("actions");
+        List<String> seen = new ArrayList<>();
+        either.forEach(r -> seen.add(r.path("action").asString()));
+        assertTrue(seen.contains("user_lookup") && seen.contains("staff_read") && seen.stream().allMatch(s -> s.equals("user_lookup")
+                || s.equals("staff_read")), "a row of either action: " + seen);
+        f.query("INSERT INTO staff_actions (world, issuer, issuer_user_id, action, detail) SELECT 0, 'Heron', user_id, 'a,b', '{}'::jsonb"
+                + " FROM accounts WHERE username = 'Heron' RETURNING id");
+        assertEquals(1, read("/api/staff/actions?action=" + URLEncoder.encode("a,b", StandardCharsets.UTF_8), admin, 200).path("actions").size(),
+                "a value is never split");
+        List<String> kinds = new ArrayList<>();
+        read("/api/staff/actions/kinds", admin, 200).path("actions").forEach(k -> kinds.add(k.asString()));
+        assertTrue(kinds.containsAll(List.of("a,b", "staff_read", "user_lookup")), "every action the audit holds: " + kinds);
+        assertEquals(kinds.stream().sorted().distinct().count(), kinds.size(), "each once: " + kinds);
+        List<String> modKinds = new ArrayList<>();
+        read("/api/staff/actions/kinds", mod, 200).path("actions").forEach(k -> modKinds.add(k.asString()));
+        assertFalse(modKinds.contains("user_lookup"), "a Moderator's own rows' actions alone: " + modKinds);
 
         String bad = read("/api/staff/actions?cursor=AAAA", admin, 400).toString();
         assertFalse(bad.matches(".*\\d.*"), "a refused cursor's answer echoes none of it: " + bad);

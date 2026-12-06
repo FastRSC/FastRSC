@@ -43,35 +43,27 @@ public final class Items {
     private final ServerConfig config;
     private final WorldEntry entry;
     private final boolean tab;
+    private final Wield wield;
 
     Items(GameWorld world, WorldEntry entry) {
         this.world = world;
         this.config = world.config;
         this.entry = entry;
         this.tab = config.custom().wantEquipmentTab();
+        this.wield = new Wield(world.image.definitions(), config, entry::skillName);
         if (config.retro().shortMaxStacks()) {
             throw new UnsupportedOperationException("short_max_stacks is not modelled");
         }
     }
 
-    /** {@code Equipment.chainBodyIds} and {@code chainTopIds}, pair by pair (Equipment.java:23-42). */
-    private static final int[] CHAIN_BODY = {113, 7, 114, 431, 115, 116, 400, 1368};
-    private static final int[] CHAIN_TOP = {1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537};
-
-    private boolean formFitting() {
-        return config.custom().wantCustomSprites() && config.custom().formFittingChainmail();
+    /** The rules of putting an item on, which a staff equip of a stored character reads too. */
+    public Wield wield() {
+        return wield;
     }
 
     /** A chain top taken off becomes its body, with form-fitting chainmail; any other id stays. */
     private int chainBodyOf(int id) {
-        if (formFitting()) {
-            for (int i = 0; i < CHAIN_TOP.length; i++) {
-                if (CHAIN_TOP[i] == id) {
-                    return CHAIN_BODY[i];
-                }
-            }
-        }
-        return id;
+        return wield.chainBodyOf(id);
     }
 
     /**
@@ -81,17 +73,7 @@ public final class Items {
      */
     @CheckResult
     private Item formFit(Player p, Item item, Source from) {
-        if (!formFitting()) {
-            return item;
-        }
-        int swapped = -1;
-        int[] mine = p.male ? CHAIN_TOP : CHAIN_BODY;
-        int[] theirs = p.male ? CHAIN_BODY : CHAIN_TOP;
-        for (int i = 0; i < mine.length; i++) {
-            if (mine[i] == item.id) {
-                swapped = theirs[i];
-            }
-        }
+        int swapped = wield.formFitSwap(item.id, p.male);
         if (swapped < 0) {
             return item;
         }
@@ -805,13 +787,7 @@ public final class Items {
 
     /** {@code Item.wieldingAffectsItem} (Item.java:243-253). */
     private boolean affects(Item wearing, Item other) {
-        ItemDef w = def(wearing.id);
-        ItemDef o = def(other.id);
-        if (!o.isWearable() || !w.isWearable()) {
-            return false;
-        }
-        List<Integer> affected = world.image.definitions().itemAffectedTypes().get(w.wearableId());
-        return affected != null && affected.contains(o.wearableId());
+        return wield.affects(wearing.id, other.id);
     }
 
     /** {@code EquipRequest.RequestType} and {@code UnequipRequest.RequestType}: where the item comes from or goes to. */
@@ -839,6 +815,12 @@ public final class Items {
      */
     @CheckResult
     public boolean equip(Player p, Item item, Source from, boolean update, boolean sound) {
+        return equip(p, item, from, update, sound, false);
+    }
+
+    /** As {@link #equip(Player, Item, Source, boolean, boolean)}, the quest requirements passed when {@code skipQuests}. */
+    @CheckResult
+    public boolean equip(Player p, Item item, Source from, boolean update, boolean sound, boolean skipQuests) {
         if (item.noted) {
             return false;
         }
@@ -846,7 +828,7 @@ public final class Items {
         if (item == null) {
             return false;
         }
-        if (!ableToEquip(p, item)) {
+        if (!ableToEquip(p, item, skipQuests)) {
             return false;
         }
         boolean done = switch (from) {
@@ -880,7 +862,7 @@ public final class Items {
     @CheckResult
     private boolean equipItemFromInventory(Player p, Item item, boolean update) {
         if (tab) {
-            List<Item> conflicting = conflicting(p, item, def(item.id));
+            List<Item> conflicting = conflicting(p, item);
             if (Player.INVENTORY_SIZE - p.inventory.size() + 1 < conflicting.size()) {
                 message(p, "You need more inventory space to equip that.");
                 return false;
@@ -925,7 +907,7 @@ public final class Items {
             return false;
         }
         ItemDef d = def(item.id);
-        List<Item> conflicting = conflicting(p, item, d);
+        List<Item> conflicting = conflicting(p, item);
         if (maxBankSize() - p.bank.size() < conflicting.size()) {
             message(p, "You need more bank space to equip that.");
             return false;
@@ -966,15 +948,19 @@ public final class Items {
     }
 
     /** {@code gatherConflictingItems} (Equipment.java:527-541): a stack of the same id is no conflict. */
-    private List<Item> conflicting(Player p, Item item, ItemDef d) {
+    private List<Item> conflicting(Player p, Item item) {
         List<Item> out = new ArrayList<>();
-        for (Item worn : p.equipment) {
-            if (worn != null && affects(item, worn)) {
-                if (d.isStackable() && item.id == worn.id) {
-                    continue;
-                }
-                out.add(worn);
-            }
+        for (int slot : wield.conflicting(wornIds(p), item.id)) {
+            out.add(p.equipment[slot]);
+        }
+        return out;
+    }
+
+    /** The equipment tab's item ids by slot, -1 for an empty slot. */
+    public static int[] wornIds(Player p) {
+        int[] out = new int[p.equipment.length];
+        for (int slot = 0; slot < out.length; slot++) {
+            out[slot] = p.equipment[slot] == null ? -1 : p.equipment[slot].id;
         }
         return out;
     }
@@ -1207,85 +1193,42 @@ public final class Items {
     }
 
     /** {@code Equipment.ableToEquip} (Equipment.java:614-771), sending upstream's refusal lines. */
-    boolean ableToEquip(Player p, Item item) {
-        ItemDef d = def(item.id);
-        boolean hasRequirement = !config.retro().noLevelRequirementWield();
-        int requiredLevel = hasRequirement ? d.requiredLevel() : 1;
-        int requiredSkill = d.requiredSkillIndex();
-        String lower = d.name().toLowerCase();
-        Integer optionalLevel = null;
-        Integer optionalSkill = null;
-        boolean able = true;
-        ServerConfig.Checks c = config.checks();
-        boolean bypass = !c.strictCheckAll() && lower.startsWith("poisoned")
-                && ((lower.endsWith("throwing dart") && !c.strictPdartCheck())
-                        || (lower.endsWith("throwing knife") && !c.strictPknifeCheck())
-                        || (lower.endsWith("spear") && !c.strictPspearCheck()));
-        if (lower.endsWith("spear") || lower.endsWith("throwing knife")) {
-            optionalLevel = requiredLevel <= 10 ? requiredLevel : requiredLevel + 5;
-            optionalSkill = 0;
+    boolean ableToEquip(Player p, Item item, boolean skipQuests) {
+        List<String> no = wield.refusal(wearer(p), item.id, skipQuests);
+        for (String line : no) {
+            message(p, line);
         }
-        if (item.id == 1000 || lower.contains("battlestaff")) {
-            optionalLevel = requiredLevel;
-            optionalSkill = 0;
-        }
-        if (optionalLevel != null && !hasRequirement) {
-            optionalLevel = 1;
-        }
-        if (p.maxLevel[requiredSkill] < requiredLevel && !bypass) {
-            message(p, "You are not a high enough level to use this item");
-            message(p, "You need to have a " + entry.skillName(requiredSkill) + " level of " + requiredLevel);
-            able = false;
-        }
-        if (optionalSkill != null && p.maxLevel[optionalSkill] < optionalLevel && !bypass) {
-            message(p, "You are not a high enough level to use this item");
-            message(p, "You need to have a " + entry.skillName(optionalSkill) + " level of " + optionalLevel);
-            able = false;
-        }
-        if (d.isFemaleOnly() && p.male) {
-            message(p, "It doesn't fit!");
-            message(p, "Perhaps I should get someone to adjust it for me");
-            able = false;
-        }
-        boolean questFree = config.custom().equipQuestItemsWithoutQuests();
-        int id = item.id;
-        if (!questFree && (id == 401 || id == 407) && stage(p, 16) != -1) {
-            return refuse(p, "you need to complete the dragon slayer quest");
-        } else if (!questFree && id == 593 && stage(p, 18) != -1) {
-            return refuse(p, "you need to complete the Lost city of zanaris quest");
-        } else if (!questFree && id == 594 && stage(p, 19) != -1) {
-            return refuse(p, "you need to complete the Hero's guild entry quest");
-        } else if (!questFree && id == 1278 && stage(p, 49) != -1) {
-            return refuse(p, "you need to complete the legend's guild quest");
-        } else if (id == 1217 && (hasEquipped(p, 1213) || hasEquipped(p, 1214))
-                || id == 1218 && (hasEquipped(p, 1213) || hasEquipped(p, 1215))
-                || id == 1216 && (hasEquipped(p, 1214) || hasEquipped(p, 1215))) {
-            message(p, "you may not wield this staff while wearing a cape of another god");
-            return false;
-        } else if (id == 1215 && (hasEquipped(p, 1216) || hasEquipped(p, 1218))
-                || id == 1214 && (hasEquipped(p, 1216) || hasEquipped(p, 1217))
-                || id == 1213 && (hasEquipped(p, 1217) || hasEquipped(p, 1218))) {
-            message(p, "you may not wear this cape while wielding staffs of the other gods");
-            return false;
-        } else if ((id == 1290 || id == 1291 || id == 1554 || id == 1292 || id == 1557) && p.ironMan != 1) {
-            message(p, "You need to be an Ironman to wear this");
-            return false;
-        } else if ((id == 1293 || id == 1294 || id == 1555 || id == 1295 || id == 1558) && p.ironMan != 2) {
-            message(p, "You need to be an Ultimate Ironman to wear this");
-            return false;
-        } else if ((id == 1296 || id == 1297 || id == 1556 || id == 1298 || id == 1559) && p.ironMan != 3) {
-            message(p, "You need to be a Hardcore Ironman to wear this");
-            return false;
-        } else if (id == 2254 && stage(p, 49) != -1) {
-            return refuse(p, "you need to complete the Legends Quest");
-        }
-        return able;
+        return no.isEmpty();
     }
 
-    private boolean refuse(Player p, String second) {
-        message(p, "you have not earned the right to wear this yet");
-        message(p, second);
-        return false;
+    /** What the wield rules read of a player in play. */
+    public Wield.Wearer wearer(Player p) {
+        return new Wield.Wearer() {
+            @Override
+            public int maxLevel(int skill) {
+                return p.maxLevel[skill];
+            }
+
+            @Override
+            public int questStage(int quest) {
+                return stage(p, quest);
+            }
+
+            @Override
+            public boolean male() {
+                return p.male;
+            }
+
+            @Override
+            public int ironMan() {
+                return p.ironMan;
+            }
+
+            @Override
+            public boolean wearing(int id) {
+                return hasEquipped(p, id);
+            }
+        };
     }
 
     private static int stage(Player p, int quest) {

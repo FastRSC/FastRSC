@@ -7,6 +7,7 @@ export {npcDetailRows} from "./npcDetails";
 export {idRow} from "./idRow";
 export {VirtualClock} from "./capture";
 export type {PickedEntity, PickedItem} from "./picked";
+export type {TileMenu, TileMenuEntry} from "./tileMenu";
 export {OVERLAY_BAND, boxPerimeter, drapeGate, overlay} from "./World3DOverlays";
 export {fetchFloorComponents} from "./World3DComponents";
 export type {FloorComponents} from "./World3DComponents";

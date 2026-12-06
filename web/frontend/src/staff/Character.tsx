@@ -6,6 +6,7 @@ import {PanelTabIcon} from "@livemap/PanelTabIcon";
 import {questStageLabel} from "@livemap/quests";
 import type {StatsSkill} from "@livemap/StatsPanel";
 import {fetchNpcDefs, setAssetRoot} from "@world3d/api";
+import type {WornSlot} from "@world3d/wornSlots";
 import type {Realm} from "../home/api";
 import {useItemFacts, wornItems} from "../home/CharacterDetail";
 import {PageIcon} from "../home/icons";
@@ -17,6 +18,7 @@ import {SkFill} from "../home/Skeleton";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import {useNow, useOnce} from "../home/useData";
 import {
+    type Box,
     characterLiveUrl,
     fetchActions,
     fetchCharacterLog,
@@ -42,7 +44,7 @@ import {
     QuestStage,
     useEditor,
 } from "./Edits";
-import {bankCellAt, FatigueFact, GridEdit, ItemRows, packCellAt, StatsEdit, TileFact} from "./InPlace";
+import {bankCellAt, DollEdit, FatigueFact, GridEdit, packCellAt, StatsEdit, TileFact} from "./InPlace";
 import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
@@ -205,7 +207,7 @@ function Panels({
     const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
     const names = useMemo(() => skillNames(s.skills.length), [s]);
     const packCells = useMemo<EditCell[]>(
-        () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted})),
+        () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted, worn: c.worn})),
         [inventory],
     );
     const wornCells = useMemo<EditCell[]>(
@@ -218,6 +220,14 @@ function Panels({
             })),
         [s, live],
     );
+    // What the doll's slot shows, as `worn` puts it there: the last worn stack whose item names the slot.
+    const wornAt = (slot: WornSlot): {box: Box; cell: EditCell} | null => {
+        const all: {box: Box; cell: EditCell}[] = [
+            ...packCells.filter((_, i) => inventory[i]?.worn).map((cell) => ({box: "inventory" as const, cell})),
+            ...wornCells.map((cell) => ({box: "equipment" as const, cell})),
+        ];
+        return all.filter((w) => facts?.[String(w.cell.item)]?.slot === slot).at(-1) ?? null;
+    };
     const items = edit?.powers.items === true;
     const spawn = edit?.powers.spawn === true;
     return (
@@ -260,35 +270,34 @@ function Panels({
                         facts={facts}
                         online={edit?.online === true}
                         editor={items ? edit.editor : null}
+                        force={edit?.powers.forceEquip === true}
                     >
-                        <InventoryGrid items={inventory} defs={facts} name={itemName} />
+                        {(open) => <InventoryGrid items={inventory} defs={facts} name={itemName} onClick={open} />}
                     </GridEdit>
                 </section>
                 <section className={"cd-pane cd-equipment" + (tab === "equipment" ? " on" : "")} aria-label="Equipment">
                     <h3 className="cd-pane-title">Equipment</h3>
-                    {edit && items ? (
-                        <ItemRows
-                            box="equipment"
-                            cells={wornCells}
-                            facts={facts}
-                            online={edit.online}
-                            editor={edit.editor}
-                        />
-                    ) : (
-                        <EquipmentDoll worn={worn} defs={facts} />
-                    )}
+                    <DollEdit
+                        wornAt={wornAt}
+                        facts={facts}
+                        online={edit?.online === true}
+                        editor={items ? edit.editor : null}
+                        force={edit?.powers.forceEquip === true}
+                    >
+                        {(open) => <EquipmentDoll worn={worn} defs={facts} onClick={open} />}
+                    </DollEdit>
                 </section>
                 <section className={"cd-pane insp-bank" + (tab === "bank" ? " on" : "")} aria-label="Bank">
                     <h3 className="cd-pane-title">Bank</h3>
                     <GridEdit
                         box="bank"
-                        cellAt={bankCellAt(bank, itemName, facts)}
+                        cellAt={bankCellAt(bank)}
                         spawn={spawn}
                         facts={facts}
                         online={edit?.online === true}
                         editor={items ? edit.editor : null}
                     >
-                        <BankGrid bank={bank} defs={facts} name={itemName} />
+                        {(open) => <BankGrid bank={bank} defs={facts} name={itemName} onClick={open} />}
                     </GridEdit>
                 </section>
             </div>
@@ -696,7 +705,7 @@ function GivenRows({
 }) {
     const pages = usePages(
         (cursor) =>
-            fetchActions({issuer: name, account: "", action: "", fromMs: null, toMs: null, sort, cursor}).then(
+            fetchActions({issuer: name, account: "", actions: [], fromMs: null, toMs: null, sort, cursor}).then(
                 actionPage,
             ),
         `${name}\n${sort.by}\n${sort.desc}`,
@@ -945,7 +954,9 @@ export function Character({
                             <span className="num">
                                 {live.hp}/{live.maxHp}
                             </span>
-                            {live.inCombat && <span className="st-gave">fighting</span>}
+                            <span className="st-gave" style={{visibility: live.inCombat ? "visible" : "hidden"}}>
+                                fighting
+                            </span>
                         </Fact>
                     )}
                     {tile && (

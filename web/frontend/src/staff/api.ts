@@ -106,10 +106,11 @@ export interface SessionPage {
     cursor: string | null;
 }
 
-function query(path: string, params: Record<string, string | number | null | undefined>): string {
+function query(path: string, params: Record<string, string | number | readonly string[] | null | undefined>): string {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) {
-        if (v != null && v !== "") p.set(k, String(v));
+        if (Array.isArray(v)) for (const each of v as readonly string[]) p.append(k, each);
+        else if (v != null && v !== "") p.set(k, String(v));
     }
     const s = p.toString();
     return s ? `${path}?${s}` : path;
@@ -227,7 +228,8 @@ export const fetchSessions = (user: string, sort: Sort<SessionSort>, cursor: str
 export interface AuditFilter {
     issuer: string;
     account: string;
-    action: string;
+    /** A row of any of them; every action when none. */
+    actions: readonly string[];
     /** `YYYY-MM-DD`, UTC days, `to` included. */
     from: string;
     to: string;
@@ -236,7 +238,7 @@ export interface AuditFilter {
 export const fetchActions = (f: {
     issuer: string;
     account: string;
-    action: string;
+    actions: readonly string[];
     fromMs: number | null;
     toMs: number | null;
     sort: Sort<ActionSort>;
@@ -246,13 +248,16 @@ export const fetchActions = (f: {
         query("/api/staff/actions", {
             issuer: f.issuer,
             account: f.account,
-            action: f.action,
+            action: f.actions,
             from: f.fromMs,
             to: f.toMs,
             ...sortParams(f.sort),
             cursor: f.cursor,
         }),
     );
+
+/** The actions the audit holds, each once, in order: what its action filter offers. */
+export const fetchActionKinds = () => json<{actions: string[]}>("/api/staff/actions/kinds").then((r) => r.actions);
 
 /** A character of a realm's list: its user by handle and label; its last address only for those who see addresses. */
 export interface ListedCharacter {
@@ -275,11 +280,24 @@ export interface ListedCharacter {
 
 /**
  * Every character of `realm`, in `sort`'s order; where `q` is given, those of the accounts whose name or a former name
- * starts with it, or (for those who see addresses) an address the account was made from or last logged in from.
+ * starts with it, or (for those who see addresses) an address the account was made from or last logged in from; where
+ * `online`, those online now alone.
  */
-export const fetchCharacters = (f: {realm: string; q: string; sort: Sort<CharacterSort>; cursor: string | null}) =>
+export const fetchCharacters = (f: {
+    realm: string;
+    q: string;
+    online: boolean;
+    sort: Sort<CharacterSort>;
+    cursor: string | null;
+}) =>
     json<{characters: ListedCharacter[]; cursor: string | null}>(
-        query("/api/staff/characters", {realm: f.realm, q: f.q, ...sortParams(f.sort), cursor: f.cursor}),
+        query("/api/staff/characters", {
+            realm: f.realm,
+            q: f.q,
+            online: f.online ? "true" : null,
+            ...sortParams(f.sort),
+            cursor: f.cursor,
+        }),
     );
 
 /** A user's provider login, its user by handle and label; no subject. */
@@ -449,7 +467,7 @@ export type StaffEdit =
     | {kind: "spawn"; to: "inventory" | "bank"; item: number; noted: boolean; amount: number}
     | {
           kind: "move";
-          from: Box;
+          from: "inventory" | "bank";
           slot: number;
           item: number;
           noted: boolean;
@@ -462,7 +480,9 @@ export type StaffEdit =
     | {kind: "location"; x: number; y: number}
     | {kind: "quest"; quest: number; stage: number}
     | {kind: "cache"; key: string; type: "int" | "string" | "boolean" | "long" | null; value: string | null}
-    | {kind: "fatigue"; percent: number};
+    | {kind: "fatigue"; percent: number}
+    | {kind: "equip"; slot: number; item: number; noted: boolean; expected: number; force: boolean}
+    | {kind: "unequip"; from: "inventory" | "equipment"; slot: number; item: number; noted: boolean; expected: number};
 
 /** An edit as it stands: pending (202) until the world holding the character makes or refuses it. */
 export interface EditOutcome {

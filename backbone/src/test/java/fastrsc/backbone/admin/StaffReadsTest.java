@@ -116,7 +116,7 @@ class StaffReadsTest {
             Map<String, Capability> needs = new LinkedHashMap<>();
             Map<String, Runnable> calls = new LinkedHashMap<>();
             needs.put("characters", Capability.SEARCH);
-            calls.put("characters", () -> reads.characters(a, Fixtures.RADIUM, null, null, null, null, 10));
+            calls.put("characters", () -> reads.characters(a, Fixtures.RADIUM, null, false, null, null, null, 10));
             needs.put("user logins", Capability.SEARCH);
             calls.put("user logins", () -> reads.userLogins(a, null, null, null, null, 10));
             needs.put("account", Capability.ACCOUNT);
@@ -133,6 +133,8 @@ class StaffReadsTest {
             calls.put("history", () -> reads.history(a, "Victim", null, null, null, 10));
             needs.put("actions", Capability.AUDIT_OWN);
             calls.put("actions", () -> reads.actions(a, null, null, null, null, null, null, null, null, 10));
+            needs.put("action kinds", Capability.AUDIT_OWN);
+            calls.put("action kinds", () -> reads.actionKinds(a));
             needs.put("reports", Capability.REPORTS);
             calls.put("reports", () -> reads.reports(a, null, 10));
             needs.put("report", Capability.REPORTS);
@@ -273,7 +275,7 @@ class StaffReadsTest {
         assertEquals(3, Pg.one(url, "SELECT rank FROM users WHERE id = " + user));
         assertEquals(admin.userId(), Pg.one(url, "SELECT issuer_user_id FROM staff_actions WHERE action = 'setgroup' AND user_id = " + user));
         assertEquals(1, Pg.one(url, "SELECT count(*) FROM staff_actions WHERE action = 'setgroup' AND detail ->> 'from' = '10'"));
-        assertEquals(List.of("setgroup"), reads.actions(owner, "Grp1", null, "setgroup", null, null, null, null, null, 10).rows().stream()
+        assertEquals(List.of("setgroup"), reads.actions(owner, "Grp1", null, List.of("setgroup"), null, null, null, null, null, 10).rows().stream()
                 .map(StaffReads.StaffRow::action).toList(), "the audit finds it by its issuer");
 
         for (Runnable refused : List.<Runnable>of(
@@ -363,14 +365,14 @@ class StaffReadsTest {
         if (rules.allows(a.group(), Capability.CHARACTER)) {
             assertEquals(ips ? "10.9.9.9" : null, reads.character(a, "Victim", Fixtures.RADIUM).lastIp(), who);
         }
-        List<String> byIp = reads.characters(a, Fixtures.KIMCHI, "10.9.9.9", null, null, null, 10).rows().stream().map(h -> h.account() + " " + h.lastIp())
+        List<String> byIp = reads.characters(a, Fixtures.KIMCHI, "10.9.9.9", false, null, null, null, 10).rows().stream().map(h -> h.account() + " " + h.lastIp())
                 .toList();
         assertEquals(ips ? List.of("Victim 10.9.9.8") : List.of(), byIp, who + ": the account whose Radium character was last on it");
-        assertEquals(byIp, reads.characters(a, Fixtures.KIMCHI, "/10.9.9.9:43594", null, null, null, 10).rows().stream()
+        assertEquals(byIp, reads.characters(a, Fixtures.KIMCHI, "/10.9.9.9:43594", false, null, null, null, 10).rows().stream()
                 .map(h -> h.account() + " " + h.lastIp()).toList(), who + ": any form of the address finds it");
-        assertEquals(ips ? List.of("Victim") : List.of(), reads.characters(a, Fixtures.RADIUM, "10.1.1.1", null, null, null, 10).rows().stream()
+        assertEquals(ips ? List.of("Victim") : List.of(), reads.characters(a, Fixtures.RADIUM, "10.1.1.1", false, null, null, null, 10).rows().stream()
                 .map(StaffReads.ListedCharacter::account).toList(), who + ": the account made from it");
-        assertEquals(ips ? "10.9.9.9" : null, reads.characters(a, Fixtures.RADIUM, "Vic", null, null, null, 10).rows().getFirst().lastIp(), who);
+        assertEquals(ips ? "10.9.9.9" : null, reads.characters(a, Fixtures.RADIUM, "Vic", false, null, null, null, 10).rows().getFirst().lastIp(), who);
         StaffReads.Player player = reads.player(a, "Victim", null);
         StaffReads.PlayerAccount mine = player.accounts().getFirst();
         assertEquals(ips ? "10.1.1.1" : null, mine.creationIp(), who);
@@ -509,7 +511,7 @@ class StaffReadsTest {
         assertTrue(own.stream().anyMatch(s -> s.action().equals("map_session")), "a map session's rows are its staff member's");
         assertEquals(Accounts.Refusal.FORBIDDEN, assertThrows(Accounts.Refused.class,
                 () -> reads.actions(mod, "Grp1", null, null, null, null, null, null, null, 10)).kind());
-        List<StaffReads.StaffRow> everyone = reads.actions(admin, null, null, StaffReads.ACTION, null, null, null, null, null, 100).rows();
+        List<StaffReads.StaffRow> everyone = reads.actions(admin, null, null, List.of(StaffReads.ACTION), null, null, null, null, null, 100).rows();
         assertTrue(everyone.stream().anyMatch(s -> s.issuerUserId() == mod.userId()));
         assertTrue(everyone.stream().anyMatch(s -> s.issuerUserId() == admin.userId()));
 
@@ -519,6 +521,68 @@ class StaffReadsTest {
         ids.addAll(second.rows().stream().map(StaffReads.StaffRow::id).toList());
         List<Long> all = reads.actions(admin, "Grp3", null, null, null, null, null, null, null, 100).rows().stream().map(StaffReads.StaffRow::id).toList();
         assertEquals(all.subList(0, ids.size()), ids, "the cursor pages newest first");
+    }
+
+    /**
+     * The audit by several actions: a row of any of them, newest first, paged by the cursor alike; more than the most
+     * refused. The actions it holds, each once in order, everyone's for an Admin and a Moderator's own rows' below.
+     */
+    @Test
+    void the_audit_by_several_actions_and_the_actions_it_holds() {
+        StaffActor mod = actor(3);
+        StaffActor admin = actor(1);
+        reads.reports(mod, null, 1);
+        reads.reports(admin, null, 1);
+        Pg.exec(url, "INSERT INTO staff_actions (world, issuer, issuer_user_id, action, detail) SELECT 1, 'Grp1', " + admin.userId()
+                + ", a, '{}'::jsonb FROM unnest(ARRAY['kick', 'mute', 'staff_log 3', 'kick', 'mute', 'kick']) a");
+        List<String> picked = List.of("kick", "staff_log 3");
+        List<Long> want = new ArrayList<>();
+        List<Long> kicks = new ArrayList<>();
+        deployment.db().snapshot(c -> {
+            try (var s = c.createStatement(); var rs = s.executeQuery("SELECT id, action FROM staff_actions WHERE action IN ('kick', 'staff_log 3')"
+                    + " ORDER BY at DESC, id DESC")) {
+                while (rs.next()) {
+                    want.add(rs.getLong(1));
+                    if (rs.getString(2).equals("kick")) {
+                        kicks.add(rs.getLong(1));
+                    }
+                }
+            }
+            return null;
+        });
+        assertEquals(4, want.size());
+        List<Long> got = new ArrayList<>();
+        String cursor = null;
+        do {
+            StaffReads.Page<StaffReads.StaffRow> page = reads.actions(admin, null, null, picked, null, null, null, null, cursor, 3);
+            page.rows().forEach(r -> {
+                assertTrue(picked.contains(r.action()), r.action());
+                got.add(r.id());
+            });
+            cursor = page.next();
+        } while (cursor != null);
+        assertEquals(want, got, "the rows of either action, newest first, a page at a time");
+        assertEquals(kicks, reads.actions(admin, null, null, List.of("kick"), null, null, null, null, null, 10).rows().stream()
+                .map(StaffReads.StaffRow::id).toList(), "one action alone");
+        assertEquals(List.of(), reads.actions(mod, null, null, picked, null, null, null, null, null, 10).rows(), "a Moderator's own alone");
+        List<String> many = java.util.stream.IntStream.rangeClosed(0, StaffReads.MAX_ACTIONS).mapToObj(i -> "a" + i).toList();
+        assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class,
+                () -> reads.actions(admin, null, null, many, null, null, null, null, null, 10)).kind());
+
+        List<String> held = new ArrayList<>();
+        deployment.db().snapshot(c -> {
+            try (var s = c.createStatement(); var rs = s.executeQuery("SELECT DISTINCT action FROM staff_actions ORDER BY action")) {
+                while (rs.next()) {
+                    held.add(rs.getString(1));
+                }
+            }
+            return null;
+        });
+        assertTrue(held.containsAll(List.of("kick", "mute", "staff_log 3", StaffReads.ACTION)), String.valueOf(held));
+        assertEquals(held, reads.actionKinds(admin), "every action the audit holds, each once, in order");
+        List<String> own = reads.actionKinds(mod);
+        assertTrue(own.contains(StaffReads.ACTION), String.valueOf(own));
+        assertFalse(own.contains("kick"), "a Moderator's own rows' actions alone: " + own);
     }
 
     /**
@@ -602,18 +666,18 @@ class StaffReadsTest {
         List<String> got = new ArrayList<>();
         String cursor = null;
         do {
-            StaffReads.Page<StaffReads.ListedCharacter> page = reads.characters(mod, Fixtures.RADIUM, null, null, null, cursor, 500);
+            StaffReads.Page<StaffReads.ListedCharacter> page = reads.characters(mod, Fixtures.RADIUM, null, false, null, null, cursor, 500);
             page.rows().forEach(r -> got.add(r.account()));
             cursor = page.next();
         } while (cursor != null);
         assertEquals(3_002, want.size());
         assertEquals(want, got);
-        assertEquals(want.stream().filter(n -> n.startsWith("Bulk1")).limit(3).toList(), reads.characters(mod, Fixtures.RADIUM, "bULK1", null, null, null, 3)
+        assertEquals(want.stream().filter(n -> n.startsWith("Bulk1")).limit(3).toList(), reads.characters(mod, Fixtures.RADIUM, "bULK1", false, null, null, null, 3)
                 .rows().stream().map(StaffReads.ListedCharacter::account).toList(), "the names starting so, newest first");
 
         String plan = deployment.db().snapshot(c -> {
             StringBuilder out = new StringBuilder();
-            try (var p = c.prepareStatement("EXPLAIN " + StaffReads.characterPage(StaffReads.Match.ALL, false, StaffReads.characterColumns(7).pick(null, null), true))) {
+            try (var p = c.prepareStatement("EXPLAIN " + StaffReads.characterPage(StaffReads.Match.ALL, false, false, StaffReads.characterColumns(7).pick(null, null), true))) {
                 p.setDouble(1, 30);
                 p.setShort(2, (short) Pg.one(url, "SELECT id FROM realms WHERE name = '" + Fixtures.RADIUM + "'"));
                 p.setLong(3, 1800000500L);
@@ -671,15 +735,15 @@ class StaffReadsTest {
         StaffActor mod = actor(3);
         StaffActor admin = actor(1);
 
-        assertTrue(names(reads.characters(mod, Fixtures.RADIUM, "bulk70", null, null, null, 500)).contains("Bulk70 null"),
+        assertTrue(names(reads.characters(mod, Fixtures.RADIUM, "bulk70", false, null, null, null, 500)).contains("Bulk70 null"),
                 "matched by its own name, its former name Bulkier not shown");
-        assertEquals(List.of("Bulk70 Oldname70", "Bulk7 Oldname7"), names(reads.characters(mod, Fixtures.RADIUM, "OLDNAME", null, null, null, 10)),
+        assertEquals(List.of("Bulk70 Oldname70", "Bulk7 Oldname7"), names(reads.characters(mod, Fixtures.RADIUM, "OLDNAME", false, null, null, null, 10)),
                 "by a former name, newest first, that name beside the account");
-        assertEquals(List.of("Bulk70 Bulkier"), names(reads.characters(mod, Fixtures.RADIUM, "bulki", null, null, null, 10)));
+        assertEquals(List.of("Bulk70 Bulkier"), names(reads.characters(mod, Fixtures.RADIUM, "bulki", false, null, null, null, 10)));
         List<String> paged = new ArrayList<>();
         String cursor = null;
         do {
-            StaffReads.Page<StaffReads.ListedCharacter> page = reads.characters(mod, Fixtures.KIMCHI, "bulk12", null, null, cursor, 40);
+            StaffReads.Page<StaffReads.ListedCharacter> page = reads.characters(mod, Fixtures.KIMCHI, "bulk12", false, null, null, cursor, 40);
             page.rows().forEach(r -> paged.add(r.account()));
             cursor = page.next();
         } while (cursor != null);
@@ -691,11 +755,11 @@ class StaffReadsTest {
         }
         assertEquals(want, paged, "a filter's pages, newest first, none twice");
 
-        assertEquals(List.of("Bulk9 10.4.4.4"), ips(reads.characters(admin, Fixtures.KIMCHI, "10.4.4.4", null, null, null, 10)), "by the last address");
-        assertEquals(List.of("Bulk9 10.5.5.5"), ips(reads.characters(admin, Fixtures.RADIUM, " 10.4.4.4:43594 ", null, null, null, 10)),
+        assertEquals(List.of("Bulk9 10.4.4.4"), ips(reads.characters(admin, Fixtures.KIMCHI, "10.4.4.4", false, null, null, null, 10)), "by the last address");
+        assertEquals(List.of("Bulk9 10.5.5.5"), ips(reads.characters(admin, Fixtures.RADIUM, " 10.4.4.4:43594 ", false, null, null, null, 10)),
                 "the account's character in each realm, any form of the address");
-        assertEquals(List.of("Bulk11 10.5.5.5"), ips(reads.characters(admin, Fixtures.RADIUM, "10.3.3.3", null, null, null, 10)), "by the creation address");
-        assertEquals(List.of(), reads.characters(mod, Fixtures.KIMCHI, "10.4.4.4", null, null, null, 10).rows(), "no address below Admin");
+        assertEquals(List.of("Bulk11 10.5.5.5"), ips(reads.characters(admin, Fixtures.RADIUM, "10.3.3.3", false, null, null, null, 10)), "by the creation address");
+        assertEquals(List.of(), reads.characters(mod, Fixtures.KIMCHI, "10.4.4.4", false, null, null, null, 10).rows(), "no address below Admin");
         Map<String, Object> row = lastRead();
         assertEquals("10.4.4.4", ((Map<?, ?>) ((Map<?, ?>) row.get("detail")).get("args")).get("q"), "the read's row names the filter: " + row);
 
@@ -706,6 +770,87 @@ class StaffReadsTest {
         String many = plan(StaffReads.Match.MANY, "bulk1%", radium);
         assertTrue(many.contains("Index Scan Backward using accounts_created"), many);
         assertFalse(many.contains("Seq Scan on characters"), many);
+    }
+
+    /**
+     * The characters online alone: those whose account's session a live world of the realm holds with the realm's
+     * character, every 20th of 3,000 accounts here; not one held by a world that is down, nor one whose session holds
+     * another realm's character. Each row says it is online; the pages run to the end, none twice, in every order, alone
+     * and with a name's start, whether few accounts or many match it. The first page is found from the live worlds'
+     * sessions by {@code game_sessions_held}, not by reading every character.
+     */
+    @Test
+    void the_characters_online_alone() throws Exception {
+        bulk(3000);
+        short radium = (short) Pg.one(url, "SELECT id FROM realms WHERE name = '" + Fixtures.RADIUM + "'");
+        Pg.exec(url, "UPDATE worlds SET heartbeat = now() + interval '1 hour' WHERE number = 3");
+        Pg.exec(url, "INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) VALUES (4, " + radium
+                + ", 'Four', 1, false, now(), now())");
+        Pg.exec(url, "INSERT INTO game_sessions (account_id, epoch) SELECT id, 1 FROM accounts WHERE username LIKE 'Bulk%'");
+        Pg.exec(url, "UPDATE game_sessions s SET world = 3, instance = w.instance FROM accounts a, worlds w WHERE a.id = s.account_id"
+                + " AND w.number = 3 AND (substring(a.username FROM '^Bulk([0-9]+)$')::int % 20 = 0 OR a.username = 'Bulk11')");
+        Pg.exec(url, "UPDATE game_sessions s SET world = 4, instance = 1 FROM accounts a WHERE a.id = s.account_id AND a.username = 'Bulk7'");
+        Pg.exec(url, "UPDATE characters ch SET holder = 1 FROM accounts a WHERE a.id = ch.account_id AND ch.realm = " + radium
+                + " AND (substring(a.username FROM '^Bulk([0-9]+)$')::int % 20 = 0 OR a.username = 'Bulk7')");
+        Pg.exec(url, "ANALYZE");
+        StaffActor mod = actor(3);
+
+        List<String> all = new ArrayList<>();
+        deployment.db().snapshot(c -> {
+            try (var st = c.createStatement(); var rs = st.executeQuery("SELECT a.username FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                    + " WHERE ch.realm = " + radium + " ORDER BY a.created_ws DESC, a.id DESC")) {
+                while (rs.next()) {
+                    all.add(rs.getString(1));
+                }
+            }
+            return null;
+        });
+        List<String> online = all.stream().filter(n -> n.matches("Bulk[0-9]+") && Integer.parseInt(n.substring(4)) % 20 == 0).toList();
+        assertEquals(150, online.size());
+        assertEquals(online, pages(mod, null, null, null, 40), "newest first, a page at a time, none twice");
+        assertEquals(online.stream().sorted(java.util.Comparator.comparing(String::toLowerCase)).toList(), pages(mod, null, "account", null, 40),
+                "by name");
+        assertEquals(online.stream().sorted(java.util.Comparator.comparing(String::toLowerCase)).toList(), pages(mod, null, "world", null, 40),
+                "by world, all on Three");
+        assertEquals(online.stream().filter(n -> n.startsWith("Bulk1")).toList(), pages(mod, "bulk1", null, null, 7), "with many names matched");
+        assertEquals(online.stream().filter(n -> n.startsWith("Bulk29")).toList(), pages(mod, "bulk29", null, null, 2), "with a few matched");
+        for (StaffReads.ListedCharacter r : reads.characters(mod, Fixtures.RADIUM, null, true, null, null, null, 500).rows()) {
+            assertEquals(new StaffReads.Online(3, "Three"), r.online(), r.account());
+        }
+        assertEquals(List.of(), reads.characters(mod, Fixtures.KIMCHI, null, true, null, null, null, 10).rows(), "none online in Kimchi");
+        assertEquals(Boolean.TRUE, ((Map<?, ?>) ((Map<?, ?>) lastRead().get("detail")).get("args")).get("online"), "the read's row names the filter");
+
+        String plan = deployment.db().snapshot(c -> {
+            StringBuilder text = new StringBuilder();
+            try (var p = c.prepareStatement("EXPLAIN ANALYZE " + StaffReads.characterPage(StaffReads.Match.ALL, false, true,
+                    StaffReads.characterColumns(7).pick(null, null), false))) {
+                p.setDouble(1, 30);
+                p.setShort(2, radium);
+                p.setInt(3, 101);
+                try (var rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        text.append(rs.getString(1)).append('\n');
+                    }
+                }
+            }
+            return text.toString();
+        });
+        System.out.println(plan);
+        assertTrue(plan.contains("game_sessions_held"), plan);
+        assertFalse(plan.contains("Seq Scan on characters"), plan);
+    }
+
+    /** Every page of Radium's online characters in an order, {@code q} narrowing them, read {@code limit} at a time. */
+    private List<String> pages(StaffActor a, String q, String sort, Boolean desc, int limit) {
+        List<String> out = new ArrayList<>();
+        String cursor = null;
+        do {
+            StaffReads.Page<StaffReads.ListedCharacter> page = reads.characters(a, Fixtures.RADIUM, q, true, sort, desc, cursor, limit);
+            assertTrue(page.rows().size() <= limit);
+            page.rows().forEach(r -> out.add(r.account()));
+            cursor = page.next();
+        } while (cursor != null);
+        return out;
     }
 
     private static List<String> names(StaffReads.Page<StaffReads.ListedCharacter> page) {
@@ -723,7 +868,7 @@ class StaffReadsTest {
     private String plan(StaffReads.Match match, String pattern, short realm) throws Exception {
         String out = deployment.db().snapshot(c -> {
             StringBuilder text = new StringBuilder();
-            try (var p = c.prepareStatement("EXPLAIN ANALYZE " + StaffReads.characterPage(match, false, StaffReads.characterColumns(7).pick(null, null), false))) {
+            try (var p = c.prepareStatement("EXPLAIN ANALYZE " + StaffReads.characterPage(match, false, false, StaffReads.characterColumns(7).pick(null, null), false))) {
                 int k = 1;
                 p.setString(k++, pattern);
                 p.setString(k++, pattern);

@@ -46,9 +46,13 @@ void test("a staff read's line: its operation and arguments, then its counts; no
 
 void test("the audit's filters through its address, unknown and malformed ones dropped", () => {
     assert.deepEqual(readAudit(""), NO_FILTER);
-    const f = {issuer: "Kestrel", account: "", action: "staff_read", from: "2026-11-30", to: ""};
-    assert.equal(auditHref(f), "/staff/audit?issuer=Kestrel&action=staff_read&from=2026-11-30");
+    const f = {issuer: "Kestrel", account: "", actions: ["staff_read"], from: "2026-11-30", to: ""};
+    assert.equal(auditHref(f), "/staff/audit?issuer=Kestrel&from=2026-11-30&action=staff_read");
     assert.deepEqual(readAudit("?issuer=Kestrel&action=staff_read&from=2026-11-30"), f);
+    const two = {...NO_FILTER, actions: ["ban", "staff_log 3"]};
+    assert.equal(auditHref(two), "/staff/audit?action=ban&action=staff_log+3");
+    assert.deepEqual(readAudit("?action=ban&action=staff_log+3&action=ban&action="), two, "each once, none empty");
+    assert.deepEqual(readAudit("?action=a%2Cb").actions, ["a,b"], "a value is never split");
     assert.deepEqual(readAudit("?from=yesterday&x=1"), NO_FILTER);
     assert.equal(auditHref(NO_FILTER), "/staff/audit");
 });
@@ -125,9 +129,14 @@ void test("a player, or a staff rank below the viewer's, may be banned or muted"
     assert.equal(maySanction(0, 10), true);
 });
 
-void test("the lists' addresses: the realm always, a name only where one is typed", () => {
+void test("the lists' addresses: the realm always, a name only where one is typed, online only where on", () => {
     assert.equal(charactersHref("radium", ""), "/staff/characters?realm=radium");
     assert.equal(charactersHref("radium", " Cob Stone "), "/staff/characters?realm=radium&q=Cob+Stone");
+    assert.equal(charactersHref("radium", "", CHARACTERS_FIRST, false), "/staff/characters?realm=radium");
+    assert.equal(
+        charactersHref("radium", "cob", {by: "world", desc: false}, true),
+        "/staff/characters?realm=radium&q=cob&online=1&sort=world&desc=false",
+    );
     assert.equal(loginsHref("  "), "/staff/logins");
     assert.equal(loginsHref("wren"), "/staff/logins?q=wren");
 });

@@ -44,7 +44,11 @@ import java.util.function.LongSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
+import openrsc.gamedata.ServerConf;
+import openrsc.gamedata.defs.ExtraDefs;
+import openrsc.gamedata.defs.ItemDefs;
 import openrsc.mapbake.BakedTree;
+import openrsc.mapbake.ItemViews;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -132,7 +136,7 @@ final class WebFixture implements AutoCloseable {
             String key = r.getKey();
             String label = Character.toUpperCase(key.charAt(0)) + key.substring(1);
             Path bake = dir.resolve(one ? "bake" : "bake-" + key);
-            bake(bake, key);
+            bake(bake, key, conf == null ? fastrsc.testing.TestInputs.dataRoot() : null);
             for (int w : r.getValue()) {
                 deployment.addAll(List.of("world." + w + ".name = " + label + " " + w, "world." + w + ".realm = " + key,
                         "world." + w + ".data_root = " + (conf == null ? fastrsc.testing.TestInputs.dataRoot() : "root"),
@@ -378,14 +382,30 @@ final class WebFixture implements AutoCloseable {
 
     /** A stand-in bake of {@code key}: each file a bake holds, its contents its path, and a gzipped items file. */
     static void bake(Path bakeDir, String key) throws Exception {
+        bake(bakeDir, key, null);
+    }
+
+    /**
+     * As above, its items' definitions ({@code api/items/defs} and {@code defs-full}) the game's of {@code dataRoot}'s
+     * server tree where one is given, as a bake of it writes them.
+     */
+    static void bake(Path bakeDir, String key, @Nullable Path dataRoot) throws Exception {
         Path files = Files.createDirectories(bakeDir.resolve("staging"));
         for (String f : BakedTree.required(false)) {
             Path out = files.resolve(f);
             Files.createDirectories(out.getParent());
             Files.writeString(out, f + " of " + key);
         }
+        if (dataRoot != null) {
+            ServerConf conf = ServerConf.at(dataRoot.resolve("conf/server"));
+            ItemDefs defs = ItemDefs.load(conf.defs().resolve("ItemDefs.json"), conf.defs().resolve("ItemDefsCustom.json"));
+            Map<Integer, List<Integer>> affected = ExtraDefs.load(conf).affectedTypes().byType();
+            Files.write(files.resolve("api/items/defs"), MAPPER.writeValueAsBytes(ItemViews.names(defs)));
+            Files.write(files.resolve("api/items/defs-full"), MAPPER.writeValueAsBytes(
+                    ItemViews.full(defs, type -> affected.getOrDefault(type, List.of()))));
+        }
         try (GZIPOutputStream gz = new GZIPOutputStream(Files.newOutputStream(files.resolve("api/items/defs.gz")))) {
-            gz.write(("api/items/defs of " + key).getBytes(StandardCharsets.UTF_8));
+            gz.write(Files.readAllBytes(files.resolve("api/items/defs")));
         }
         String hash = BakedTree.hash(files);
         Files.move(files, bakeDir.resolve(hash));

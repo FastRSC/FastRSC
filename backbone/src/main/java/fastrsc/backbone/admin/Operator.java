@@ -121,9 +121,10 @@ public final class Operator implements AutoCloseable {
                     ServerConfig sc = ImportCli.conf(w);
                     fastrsc.world.defs.Definitions defs = fastrsc.world.defs.DefinitionLoader.load(w.dataRoot().resolve("conf/server"), sc)
                             .definitions();
+                    SkillTable skills = SkillTable.of(sc);
                     return new fastrsc.server.staff.StoredEdits(defs, ImportCli.maxBankSize(sc), sc.game().restrictItemId(),
                             sc.game().playerLevelLimit(), fastrsc.server.Settings.uncappedExperience(raw), sc.game().wantFatigue(),
-                            !sc.custom().wantOpenpkPoints(), SkillTable.of(sc).names());
+                            !sc.custom().wantOpenpkPoints(), skills.names(), new fastrsc.server.player.Wield(defs, sc, skills.shortNames()::get));
                 } catch (Exception e) {
                     throw new IllegalStateException("world " + w.number() + "'s conf could not be read: " + e.getMessage(), e);
                 }

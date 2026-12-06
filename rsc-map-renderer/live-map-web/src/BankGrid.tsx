@@ -1,4 +1,4 @@
-import {memo, useLayoutEffect, useMemo, useState} from "react";
+import {memo, type MouseEvent, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {ClearableInput} from "@world3d/ui/ClearableInput";
 import type {BankSlot} from "./api";
 import {thousands} from "./format";
@@ -105,18 +105,22 @@ function useSlotsThatFit(el: HTMLElement | null): {fill: number; whole: number} 
  * does. A bank not yet known (null) is that grid of empty slots, breathing, the tools already there, so the stacks fill
  * in place; an empty bank says `emptyNote` over its empty slots ("Bank empty" without it), and a search that matches
  * nothing says so. `defs` prices the stacks for the value order; `name` is kept from render to render, or the order
- * is worked out again each time.
+ * is worked out again each time. Each stack's cell carries its bank slot in `data-slot`; with `onClick`, each is a
+ * button that reports its click (from the pointer or the keyboard) with its stack, and only the stacks that changed
+ * are drawn again while `onClick` is kept from render to render.
  */
 export const BankGrid = memo(function BankGrid({
     bank,
     defs,
     name,
     emptyNote = "Bank empty",
+    onClick,
 }: {
     bank: readonly BankSlot[] | null;
     defs: ItemFacts | undefined;
     name: (id: number) => string;
     emptyNote?: string;
+    onClick?: (e: MouseEvent<HTMLElement>, stack: BankSlot) => void;
 }) {
     const atlas = useItemAtlas();
     const defsFull = defs;
@@ -127,6 +131,20 @@ export const BankGrid = memo(function BankGrid({
     const shown = useMemo(
         () => (bank ? bankShown(bank, name, defsFull, filter, sort) : []),
         [bank, name, defsFull, filter, sort],
+    );
+    // One handler for every cell, kept while `onClick` is, which finds the cell's stack in the bank as it is now.
+    const stacksRef = useRef(new Map<number, BankSlot>());
+    useLayoutEffect(() => {
+        stacksRef.current = new Map(bank?.map((s) => [s.slot, s]));
+    }, [bank]);
+    const cellClick = useMemo(
+        () =>
+            onClick &&
+            ((e: MouseEvent<HTMLElement>) => {
+                const s = stacksRef.current.get(Number(e.currentTarget.dataset.slot));
+                if (s) onClick(e, s);
+            }),
+        [onClick],
     );
     const empty = Math.max(fit.fill, Math.ceil(shown.length / BANK_COLUMNS) * BANK_COLUMNS) - shown.length;
     // Only the empty slots past the foot would scroll: none to scroll to.
@@ -153,7 +171,9 @@ export const BankGrid = memo(function BankGrid({
                             count={s.amount}
                             banked
                             native
+                            slot={s.slot}
                             tip={`${name(s.id)} ${thousands(s.amount)}`}
+                            onClick={cellClick}
                         />
                     ))}
                     {Array.from({length: empty}, (_, i) => (

@@ -87,6 +87,40 @@ class StaffEditsEngineTest {
         return new Deployment(url, worlds, Operator.open(config, dir), Database.open(Deployed.database(url)), RsaKeys.load(root));
     }
 
+    /** As {@link #boot}, the world one of {@code realm} on {@code conf} with the conf settings {@code more}, the website's rules read alike. */
+    private static Deployment bootOn(Path dir, String conf, String realm, java.util.Map<String, String> more, String... names) throws Exception {
+        Path root = Deployed.dataRoot();
+        String url = Pg.fresh();
+        Deployed.accountsOf(url, root, conf, realm, names);
+        java.util.Properties props = Deployed.propertiesOf(url, root, dir, 1, conf, realm);
+        java.util.Map<String, String> overrides = new java.util.LinkedHashMap<>();
+        overrides.put("server_name", Deployed.name(1));
+        overrides.put("server_port", "0");
+        overrides.put("session_id_sender_timer", "0");
+        overrides.putAll(more);
+        StringBuilder line = new StringBuilder(props.getProperty("world.1.overrides"));
+        more.forEach((k, v) -> line.append(", ").append(k).append('=').append(v));
+        props.setProperty("world.1.overrides", line.toString());
+        Path config = dir.resolve("tools.properties");
+        try (Writer w = Files.newBufferedWriter(config)) {
+            props.store(w, "the deployment");
+        }
+        fastrsc.backbone.DeploymentConfig dc = new fastrsc.backbone.DeploymentConfig(Deployed.database(url), false, Fixtures.EXPIRY,
+                Duration.ofSeconds(2), Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI),
+                List.of(new fastrsc.backbone.DeploymentConfig.World(1, Deployed.name(1), realm, root, conf, overrides, false, 4, dir, true)),
+                java.util.Map.of(), "off");
+        Worlds worlds = Worlds.boot(dc);
+        return new Deployment(url, worlds, Operator.open(config, dir), Database.open(Deployed.database(url)), RsaKeys.load(root));
+    }
+
+    /** The character's stored row, as a login reads it. */
+    private static fastrsc.server.persist.CharacterRow row(Database db, String name) {
+        long character = Long.parseLong(query(db, "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                + " WHERE a.username = '" + name + "'").getFirst());
+        fastrsc.backbone.store.CacheKeys keys = new fastrsc.backbone.store.CacheKeys(db);
+        return db.snapshot(c -> fastrsc.backbone.store.PgCharacterStore.readStored(c, character, keys)).row();
+    }
+
     private static List<String> query(Database db, String sql) {
         return db.idempotent(c -> {
             List<String> out = new ArrayList<>();
@@ -506,5 +540,543 @@ class StaffEditsEngineTest {
     private static boolean reaped(Database db, fastrsc.backbone.WorldNode node) {
         update(db, "UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 7");
         return node.deployment().reapStale(7, node.instance());
+    }
+
+    /**
+     * Equip: an inventory item put on through the game's own wield, offline on the stored row and online by the world, on a
+     * realm without the equipment tab (wielded in place) and one with it (moved into its slot), each conserving the count.
+     * What it takes off comes off as the game's does, a two-hander's shield among them; the game's refusals refuse it whole
+     * with the game's lines: a level never forced, a quest passed by {@code force_equip} alone, an item of members only on a
+     * free world, a full inventory for what comes off; a staked item is not put on during a duel's fight. The forced flag is
+     * in the staff row. An equip racing a login is made once.
+     * Website edits are a deliberate deviation (design §2, D-staff-edits).
+     */
+    static class Equip {
+
+        private static final int WOODEN_SHIELD = 4;
+        private static final int IRON_2H = 77;
+        private static final int RUNE_BODY = 401;
+        private static final int DEFENSE = 1;
+        private static final int CHAIN_TOP = 1530;
+        private static final int CHAIN_BODY = 113;
+        private static final int DRAGON_SQUARE = 1278;
+        private static final int BATTLESTAFF = 614;
+        private static final int ATTACK = 0;
+        private static final int MAGIC = 6;
+        private static final int AGILITY = 16;
+        /** An id past the realm's last item definition. */
+        private static final int UNDEFINED = 5000;
+
+        private static StaffEdits.Outcome make(Deployment d, StaffActor a, String name, String realm, StaffEdit e, Client keep) throws Exception {
+            String request = id();
+            StaffEdits.Outcome o = d.edits().submit(a, request, name, realm, e);
+            return o.done() ? o : settled(d, a, request, keep);
+        }
+
+        private static StaffEdit.Equip equip(int slot, int item, boolean force) {
+            return new StaffEdit.Equip(slot, item, false, 1, force);
+        }
+
+        private static StaffEdit.Spawn spawn(int item, int amount) {
+            return new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, item, false, amount);
+        }
+
+        /** The stored inventory in slot order: each item's id, amount and whether it is worn. */
+        private static List<String> inventory(fastrsc.server.persist.CharacterRow r) {
+            return r.inventory().stream().sorted(java.util.Comparator.comparingInt(fastrsc.server.persist.CharacterRow.Slot::slot))
+                    .map(s -> s.id() + "x" + s.amount() + (s.wielded() ? " worn" : "")).toList();
+        }
+
+        /** The stored equipment tab in slot order: each slot, its item's id and amount. */
+        private static List<String> equipment(fastrsc.server.persist.CharacterRow r) {
+            return r.equipment().stream().sorted(java.util.Comparator.comparingInt(fastrsc.server.persist.CharacterRow.Slot::slot))
+                    .map(s -> s.slot() + ":" + s.id() + "x" + s.amount()).toList();
+        }
+
+        /** Applied, and each item it moved, by the id it started as, held in the same amount before and after. */
+        private static void conserved(StaffEdits.Outcome o) {
+            assertEquals("applied", o.status(), o.line());
+            assertEquals(byItem(o.beforeObject()), byItem(o.afterObject()), "each item moved is conserved: " + o.line());
+            assertTrue(total(o.beforeObject()) > 0, o.before());
+        }
+
+        private static java.util.Map<String, Long> byItem(Object counts) {
+            java.util.Map<String, Long> out = new java.util.TreeMap<>();
+            for (var e : ((java.util.Map<?, ?>) counts).entrySet()) {
+                out.merge(String.valueOf(e.getKey()).split(" ")[0], ((Number) e.getValue()).longValue(), Long::sum);
+            }
+            return out;
+        }
+
+        /** What the outcome counts of the item, by the id it started as, in the container. */
+        private static long held(Object counts, int item, String box) {
+            return ((Number) ((java.util.Map<?, ?>) counts).get(item + " " + box)).longValue();
+        }
+
+        private static int appearance(GameServer w, int item) {
+            return GameServers.world(w).image.definitions().item(item).appearanceId();
+        }
+
+        @Test
+        void withoutTheTabAnEquipWieldsInPlace(@TempDir Path dir) throws Exception {
+            try (Deployment d = boot(dir, "Heron", "Wren", "Kestrel", "Owl")) {
+                String realm = Fixtures.RADIUM;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                StaffActor mod = staff(d.db(), "Kestrel", MOD);
+                for (int item : List.of(WOODEN_SHIELD, IRON_2H, RUNE_BODY)) {
+                    assertEquals("applied", make(d, admin, "wren", realm, spawn(item, 1), null).status());
+                }
+
+                // Offline: the shield wielded, then the two-hander, which takes the shield off.
+                StaffEdits.Outcome o = make(d, admin, "wren", realm, equip(0, WOODEN_SHIELD, false), null);
+                conserved(o);
+                assertEquals(null, o.world(), "made on the stored row");
+                assertEquals(1L, held(o.afterObject(), WOODEN_SHIELD, "worn"), o.after());
+                assertEquals(List.of("4x1 worn", "77x1", "401x1"), inventory(row(d.db(), "Wren")));
+                conserved(make(d, admin, "wren", realm, equip(1, IRON_2H, false), null));
+                assertEquals(List.of("4x1", "77x1 worn", "401x1"), inventory(row(d.db(), "Wren")), "the two-hander takes the shield off");
+                o = make(d, admin, "wren", realm, equip(1, IRON_2H, false), null);
+                assertEquals("refused", o.status(), o.line());
+                assertTrue(o.line().contains("already worn"), o.line());
+
+                // The requirements: a level is never forced; a quest is, under force_equip alone.
+                o = make(d, admin, "wren", realm, equip(2, RUNE_BODY, false), null);
+                assertEquals("refused", o.status(), o.line());
+                assertTrue(o.line().contains("You are not a high enough level to use this item"), o.line());
+                o = make(d, admin, "wren", realm, equip(2, RUNE_BODY, true), null);
+                assertEquals("refused", o.status(), "force passes no level: " + o.line());
+                assertTrue(o.line().contains("You are not a high enough level to use this item"), o.line());
+                assertEquals("applied", make(d, admin, "wren", realm, new StaffEdit.Stat(DEFENSE, 40, 40), null).status());
+                o = make(d, admin, "wren", realm, equip(2, RUNE_BODY, false), null);
+                assertEquals("refused", o.status(), o.line());
+                assertTrue(o.line().contains("you need to complete the dragon slayer quest"), o.line());
+                update(d.db(), "INSERT INTO staff_rules (capability, min_group) VALUES ('force_equip', " + StaffRules.OWNER + ")");
+                Accounts.Refused unforced = assertThrows(Accounts.Refused.class,
+                        () -> d.edits().submit(admin, id(), "wren", realm, equip(2, RUNE_BODY, true)));
+                assertEquals(Accounts.Refusal.FORBIDDEN, unforced.kind());
+                assertTrue(unforced.getMessage().contains("may not force_equip"), unforced.getMessage());
+                update(d.db(), "DELETE FROM staff_rules WHERE capability = 'force_equip'");
+                Accounts.Refused below = assertThrows(Accounts.Refused.class,
+                        () -> d.edits().submit(mod, id(), "wren", realm, equip(0, WOODEN_SHIELD, false)));
+                assertEquals(Accounts.Refusal.FORBIDDEN, below.kind(), "a Moderator equips nothing");
+                String forced = id();
+                o = d.edits().submit(admin, forced, "wren", realm, equip(2, RUNE_BODY, true));
+                conserved(o);
+                assertTrue(o.line().contains("forced"), o.line());
+                assertEquals(List.of("true"), query(d.db(), "SELECT detail->'op'->>'force' FROM staff_actions WHERE detail->>'request' = '" + forced + "'"));
+                assertEquals(List.of("4x1", "77x1 worn", "401x1 worn"), inventory(row(d.db(), "Wren")));
+
+                // Online: the forced body still worn after the login's check, which reads levels alone.
+                try (Client wren = logIn(d, "Wren"); Client owl = logIn(d, "Owl")) {
+                    GameServer w = d.server();
+                    java.util.function.Function<Player, List<Boolean>> wielded = p -> {
+                        List<Boolean> out = new ArrayList<>();
+                        for (int i = 0; i < p.inventory.size(); i++) {
+                            out.add(p.inventory.get(i).wielded);
+                        }
+                        return out;
+                    };
+                    assertEquals(List.of(false, true, true), of(w, "Wren", wielded));
+                    assertEquals("applied", make(d, admin, "wren", realm, spawn(BRONZE_AXE, 1), wren).status());
+                    o = make(d, admin, "wren", realm, equip(3, BRONZE_AXE, false), wren);
+                    conserved(o);
+                    assertEquals(1, (int) o.world(), "made by the world holding it");
+                    assertEquals(List.of(false, false, true, true), of(w, "Wren", wielded), "the axe takes the two-hander off");
+                    int weapon = GameServers.world(w).image.definitions().item(BRONZE_AXE).wornItemIndex();
+                    assertEquals(appearance(w, BRONZE_AXE), (int) of(w, "Wren", p -> p.wornItems[weapon]), "the axe shown");
+
+                    // A duel being fought: a staked item is not put on.
+                    w.call(() -> {
+                        Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                        Player q = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl"));
+                        p.duel.recipient = q;
+                        p.duel.active = true;
+                        p.duel.confirmAccepted = true;
+                        p.duel.offer.add(new Item(WOODEN_SHIELD, 1, false, false));
+                        q.duel.recipient = p;
+                        q.duel.active = true;
+                        q.duel.confirmAccepted = true;
+                        return null;
+                    }, 10_000);
+                    o = make(d, admin, "wren", realm, equip(0, WOODEN_SHIELD, false), wren);
+                    assertEquals("refused", o.status(), o.line());
+                    assertTrue(o.line().contains("staked"), o.line());
+                    w.call(() -> {
+                        GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren")).duel.resetAll();
+                        GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl")).duel.resetAll();
+                        return null;
+                    }, 10_000);
+
+                    assertTrue(wren.logOut(WAIT));
+                    waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, owl, "Wren's final save");
+                }
+                assertEquals(List.of("4x1", "77x1", "401x1 worn", "87x1 worn"), inventory(row(d.db(), "Wren")), "stored as worn in play");
+            }
+        }
+
+        @Test
+        void withTheTabAnEquipMovesItIntoItsSlot(@TempDir Path dir) throws Exception {
+            try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of("member_world", "false"), "Heron", "Wren",
+                    "Robin", "Finch")) {
+                String realm = Fixtures.KIMCHI;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                assertTrue(row(d.db(), "Wren").appearance().male(), "a man");
+                for (int item : List.of(WOODEN_SHIELD, IRON_2H, CHAIN_TOP, DRAGON_SQUARE)) {
+                    assertEquals("applied", make(d, admin, "wren", realm, spawn(item, 1), null).status());
+                }
+
+                // Offline: into the slot, what it takes off back into the inventory after it, a man's chain top worn as its body.
+                conserved(make(d, admin, "wren", realm, equip(0, WOODEN_SHIELD, false), null));
+                assertEquals(List.of("77x1", "1530x1", "1278x1"), inventory(row(d.db(), "Wren")));
+                assertEquals(List.of("3:4x1"), equipment(row(d.db(), "Wren")));
+                conserved(make(d, admin, "wren", realm, equip(0, IRON_2H, false), null));
+                assertEquals(List.of("1530x1", "1278x1", "4x1"), inventory(row(d.db(), "Wren")), "the two-hander takes the shield off");
+                assertEquals(List.of("4:77x1"), equipment(row(d.db(), "Wren")));
+                conserved(make(d, admin, "wren", realm, equip(0, CHAIN_TOP, false), null));
+                assertEquals(List.of("1278x1", "4x1"), inventory(row(d.db(), "Wren")));
+                assertEquals(List.of("4:77x1", "6:" + CHAIN_BODY + "x1"), equipment(row(d.db(), "Wren")));
+                StaffEdits.Outcome o = make(d, admin, "wren", realm, equip(0, DRAGON_SQUARE, true), null);
+                assertEquals("refused", o.status(), o.line());
+                assertEquals(fastrsc.server.player.Wield.MEMBERS, o.line(), "an item of members only on a free world, forced or not");
+
+                // A full inventory: a two-hander over an axe and a shield has room for one of the two.
+                for (String name : List.of("finch", "robin")) {
+                    for (int item : List.of(BRONZE_AXE, WOODEN_SHIELD, IRON_2H)) {
+                        assertEquals("applied", make(d, admin, name, realm, spawn(item, 1), null).status());
+                    }
+                    conserved(make(d, admin, name, realm, equip(0, BRONZE_AXE, false), null));
+                    conserved(make(d, admin, name, realm, equip(0, WOODEN_SHIELD, false), null));
+                    assertEquals("applied", make(d, admin, name, realm, spawn(BRONZE_AXE, 29), null).status());
+                    o = make(d, admin, name, realm, equip(0, IRON_2H, false), null);
+                    assertEquals("refused", o.status(), o.line());
+                    assertEquals(fastrsc.server.player.Wield.NO_INVENTORY_ROOM, o.line());
+                    o = make(d, admin, name, realm, new StaffEdit.Unequip(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, false, 1), null);
+                    assertEquals("refused", o.status(), o.line());
+                    assertEquals(fastrsc.server.player.Wield.NO_UNEQUIP_ROOM, o.line(), "an unequip into a full inventory");
+                    assertEquals(List.of("3:4x1", "4:87x1"), equipment(row(d.db(), name.substring(0, 1).toUpperCase() + name.substring(1))));
+                }
+                assertEquals("applied", make(d, admin, "robin", realm, new StaffEdit.Remove(StaffEdit.Box.INVENTORY, 1, BRONZE_AXE, false, 1, 1), null).status());
+                conserved(make(d, admin, "robin", realm, equip(0, IRON_2H, false), null));
+
+                // Online, the same edits: the world leaves what the stored row's equip left.
+                try (Client finch = logIn(d, "Finch")) {
+                    GameServer w = d.server();
+                    assertEquals("applied", make(d, admin, "finch", realm, new StaffEdit.Remove(StaffEdit.Box.INVENTORY, 1, BRONZE_AXE, false, 1, 1),
+                            finch).status());
+                    o = make(d, admin, "finch", realm, equip(0, IRON_2H, false), finch);
+                    conserved(o);
+                    assertEquals(1, (int) o.world(), "made by the world holding it");
+                    assertEquals(List.of(-1, IRON_2H), of(w, "Finch", p -> List.of(p.equipment[3] == null ? -1 : p.equipment[3].id,
+                            p.equipment[4] == null ? -1 : p.equipment[4].id)));
+                    assertEquals(appearance(w, IRON_2H), (int) of(w, "Finch", p -> p.wornItems[4]), "the two-hander shown");
+                    assertTrue(finch.logOut(WAIT));
+                }
+                waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                        + " WHERE a.username = 'Finch' AND s.world IS NULL").size() == 1, null, "Finch's final save");
+                fastrsc.server.persist.CharacterRow finch = row(d.db(), "Finch");
+                fastrsc.server.persist.CharacterRow robin = row(d.db(), "Robin");
+                assertEquals(inventory(robin), inventory(finch), "the live equip's inventory, the stored one's");
+                assertEquals(equipment(robin), equipment(finch), "the live equip's equipment, the stored one's");
+                assertEquals(List.of("4:77x1"), equipment(finch));
+            }
+        }
+
+        /**
+         * On a realm with the equipment tab the login's level check reads a battlestaff's second level on agility: an equip
+         * it would take off again is refused, forced or not, and one passing both stays worn through a login. An item of no
+         * definition is refused for good, put on or taken off.
+         */
+        @Test
+        void anEquipTheLoginWouldTakeOffIsRefused(@TempDir Path dir) throws Exception {
+            try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren", "Owl")) {
+                String realm = Fixtures.KIMCHI;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                for (int skill : List.of(ATTACK, MAGIC)) {
+                    assertEquals("applied", make(d, admin, "wren", realm, new StaffEdit.Stat(skill, 30, 30), null).status());
+                }
+                assertEquals("applied", make(d, admin, "wren", realm, spawn(BATTLESTAFF, 1), null).status());
+                for (boolean force : List.of(false, true)) {
+                    StaffEdits.Outcome o = make(d, admin, "wren", realm, equip(0, BATTLESTAFF, force), null);
+                    assertEquals("refused", o.status(), o.line());
+                    assertEquals("the login's level check would take it off again: a spear, throwing knife or staff also needs its level in Agility",
+                            o.line(), "forced " + force);
+                }
+                assertEquals("applied", make(d, admin, "wren", realm, new StaffEdit.Stat(AGILITY, 30, 30), null).status());
+                conserved(make(d, admin, "wren", realm, equip(0, BATTLESTAFF, false), null));
+                assertEquals(List.of("4:" + BATTLESTAFF + "x1"), equipment(row(d.db(), "Wren")));
+                try (Client wren = logIn(d, "Wren"); Client owl = logIn(d, "Owl")) {
+                    assertEquals(BATTLESTAFF, (int) of(d.server(), "Wren", p -> p.equipment[4] == null ? -1 : p.equipment[4].id),
+                            "still worn after the login's check");
+                    assertTrue(wren.logOut(WAIT));
+                    waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, owl, "Wren's final save");
+                }
+                assertEquals(List.of("4:" + BATTLESTAFF + "x1"), equipment(row(d.db(), "Wren")));
+
+                // An item of no definition on the stored row.
+                assertEquals("applied", make(d, admin, "wren", realm, spawn(WOODEN_SHIELD, 1), null).status());
+                update(d.db(), "UPDATE characters SET inv_item[1] = " + UNDEFINED + ", eq_item[1] = " + UNDEFINED
+                        + " WHERE account_id = (SELECT id FROM accounts WHERE username = 'Wren')");
+                StaffEdits.Outcome o = make(d, admin, "wren", realm, new StaffEdit.Equip(0, UNDEFINED, false, 1, false), null);
+                assertEquals("refused", o.status(), o.line());
+                assertEquals(fastrsc.server.player.Wield.UNKNOWN_ITEM, o.line());
+                o = make(d, admin, "wren", realm, new StaffEdit.Unequip(StaffEdit.Box.EQUIPMENT, 4, UNDEFINED, false, 1), null);
+                assertEquals("refused", o.status(), o.line());
+                assertEquals(fastrsc.server.player.Wield.UNKNOWN_ITEM, o.line());
+            }
+        }
+
+        /** An equip racing a login, as {@code anEditRacingALoginIsMadeOnce}: made once, on whichever side wins. */
+        @Test
+        void anEquipRacingALoginIsMadeOnce(@TempDir Path dir) throws Exception {
+            try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren")) {
+                String realm = Fixtures.KIMCHI;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+                for (int round = 0; round < 2; round++) {
+                    assertEquals("applied", make(d, admin, "wren", realm, spawn(WOODEN_SHIELD, 1), null).status());
+                    Client wren;
+                    CompletableFuture<StaffEdits.Outcome> edit;
+                    String request = id();
+                    try (Connection hold = DriverManager.getConnection(d.url(), "postgres", null)) {
+                        hold.setAutoCommit(false);
+                        try (PreparedStatement p = hold.prepareStatement("SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                                + " WHERE a.username = 'Wren' FOR UPDATE")) {
+                            p.executeQuery().close();
+                        }
+                        wren = Client.connect(d.server().port(), "Wren");
+                        wren.sendLogin(Deployed.PASSWORD, d.keys());
+                        edit = CompletableFuture.supplyAsync(() -> d.edits().submit(admin, request, "wren", realm, equip(0, WOODEN_SHIELD, false)));
+                        waitFor(() -> Pg.one(d.url(), "SELECT count(*) FROM pg_locks WHERE NOT granted") >= 1, null, "a waiter on the session");
+                        Thread.sleep(100L * round);
+                        hold.commit();
+                    }
+                    assertEquals(0x40, wren.answer() & 0x40, "the login made");
+                    int r = round;
+                    try (Client c = wren) {
+                        StaffEdits.Outcome o = edit.get();
+                        o = o.done() ? o : settled(d, admin, request, c);
+                        conserved(o);
+                        waitFor(() -> of(d.server(), "Wren", p -> p) != null, c, "Wren in the world");
+                        assertEquals(List.of(r, WOODEN_SHIELD), of(d.server(), "Wren", p -> List.of(count(p.inventory, WOODEN_SHIELD),
+                                p.equipment[3] == null ? -1 : p.equipment[3].id)), "round " + round + ": made once, " + o.world());
+                        assertTrue(c.logOut(WAIT));
+                    }
+                    waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, null, "Wren's final save");
+                    assertEquals(List.of(round, 0, 1), stored(d.db(), "Wren", WOODEN_SHIELD));
+                }
+            }
+        }
+    }
+
+    /**
+     * Unequip: a worn item taken off through the game's own unwield, offline on the stored row and online by the world, on a
+     * realm without the equipment tab (unwielded in place) and one with it (out of its slot into the inventory, whole), each
+     * conserving the count. A woman's chain top comes off as its body; a worn stack comes off whole; a full inventory
+     * refuses it with the game's line; a staked item is not taken off during a duel's fight; the live and stored unequips
+     * leave twin characters alike; one racing a login is made once.
+     * Website edits are a deliberate deviation (design §2, D-staff-edits).
+     */
+    static class Unequip {
+
+        private static final int WOODEN_SHIELD = 4;
+        private static final int IRON_2H = 77;
+        private static final int CHAIN_TOP = 1530;
+        private static final int CHAIN_BODY = 113;
+        private static final int BRONZE_DART = 1013;
+
+        private static StaffEdit.Unequip off(StaffEdit.Box from, int slot, int item, int amount) {
+            return new StaffEdit.Unequip(from, slot, item, false, amount);
+        }
+
+        @Test
+        void withoutTheTabAnUnequipUnwieldsInPlace(@TempDir Path dir) throws Exception {
+            try (Deployment d = boot(dir, "Heron", "Wren", "Kestrel", "Owl")) {
+                String realm = Fixtures.RADIUM;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                StaffActor mod = staff(d.db(), "Kestrel", MOD);
+                assertEquals("applied", Equip.make(d, admin, "wren", realm, Equip.spawn(WOODEN_SHIELD, 1), null).status());
+                assertEquals("applied", Equip.make(d, admin, "wren", realm, Equip.spawn(BRONZE_DART, 50), null).status());
+                Equip.conserved(Equip.make(d, admin, "wren", realm, Equip.equip(0, WOODEN_SHIELD, false), null));
+                Equip.conserved(Equip.make(d, admin, "wren", realm, new StaffEdit.Equip(1, BRONZE_DART, false, 50, false), null));
+                assertEquals(List.of("4x1 worn", "1013x50 worn"), Equip.inventory(row(d.db(), "Wren")));
+
+                // Offline: unwielded in place, a stack whole; again, refused.
+                StaffEdits.Outcome o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.INVENTORY, 0, WOODEN_SHIELD, 1), null);
+                Equip.conserved(o);
+                assertEquals(null, o.world(), "made on the stored row");
+                Equip.conserved(Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.INVENTORY, 1, BRONZE_DART, 50), null));
+                assertEquals(List.of("4x1", "1013x50"), Equip.inventory(row(d.db(), "Wren")));
+                o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.INVENTORY, 0, WOODEN_SHIELD, 1), null);
+                assertEquals("refused", o.status(), o.line());
+                assertTrue(o.line().contains("not worn"), o.line());
+                o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), null);
+                assertEquals("refused", o.status(), "no equipment tab: " + o.line());
+                Accounts.Refused below = assertThrows(Accounts.Refused.class,
+                        () -> d.edits().submit(mod, id(), "wren", realm, off(StaffEdit.Box.INVENTORY, 0, WOODEN_SHIELD, 1)));
+                assertEquals(Accounts.Refusal.FORBIDDEN, below.kind(), "a Moderator unequips nothing");
+
+                // Online.
+                Equip.conserved(Equip.make(d, admin, "wren", realm, Equip.equip(0, WOODEN_SHIELD, false), null));
+                try (Client wren = logIn(d, "Wren"); Client owl = logIn(d, "Owl")) {
+                    GameServer w = d.server();
+                    int shieldSlot = GameServers.world(w).image.definitions().item(WOODEN_SHIELD).wornItemIndex();
+                    assertEquals(Equip.appearance(w, WOODEN_SHIELD), (int) of(w, "Wren", p -> p.wornItems[shieldSlot]), "the shield shown");
+
+                    // A duel being fought: a staked item is not taken off.
+                    w.call(() -> {
+                        Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                        Player q = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl"));
+                        p.duel.recipient = q;
+                        p.duel.active = true;
+                        p.duel.confirmAccepted = true;
+                        p.duel.offer.add(new Item(WOODEN_SHIELD, 1, false, false));
+                        q.duel.recipient = p;
+                        q.duel.active = true;
+                        q.duel.confirmAccepted = true;
+                        return null;
+                    }, 10_000);
+                    o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.INVENTORY, 0, WOODEN_SHIELD, 1), wren);
+                    assertEquals("refused", o.status(), o.line());
+                    assertTrue(o.line().contains("staked"), o.line());
+                    w.call(() -> {
+                        GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren")).duel.resetAll();
+                        GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Owl")).duel.resetAll();
+                        return null;
+                    }, 10_000);
+
+                    o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.INVENTORY, 0, WOODEN_SHIELD, 1), wren);
+                    Equip.conserved(o);
+                    assertEquals(1, (int) o.world(), "made by the world holding it");
+                    assertEquals(false, of(w, "Wren", p -> p.inventory.get(0).wielded));
+                    assertEquals(0, (int) of(w, "Wren", p -> p.wornItems[shieldSlot]), "the shield no longer shown");
+                    assertTrue(wren.logOut(WAIT));
+                    waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, owl, "Wren's final save");
+                }
+                assertEquals(List.of("4x1", "1013x50"), Equip.inventory(row(d.db(), "Wren")));
+            }
+        }
+
+        @Test
+        void withTheTabAnUnequipTakesItOutOfItsSlot(@TempDir Path dir) throws Exception {
+            try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren", "Robin", "Finch", "Lark")) {
+                String realm = Fixtures.KIMCHI;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                update(d.db(), "UPDATE characters SET male = false WHERE account_id = (SELECT id FROM accounts WHERE username = 'Robin')");
+
+                // Offline: the shield and a stack of darts out of their slots, whole, into the inventory.
+                for (int[] it : new int[][] {{WOODEN_SHIELD, 1}, {BRONZE_DART, 50}}) {
+                    assertEquals("applied", Equip.make(d, admin, "wren", realm, Equip.spawn(it[0], it[1]), null).status());
+                }
+                Equip.conserved(Equip.make(d, admin, "wren", realm, Equip.equip(0, WOODEN_SHIELD, false), null));
+                Equip.conserved(Equip.make(d, admin, "wren", realm, new StaffEdit.Equip(0, BRONZE_DART, false, 50, false), null));
+                assertEquals(List.of("3:4x1", "4:1013x50"), Equip.equipment(row(d.db(), "Wren")));
+                StaffEdits.Outcome o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 4, BRONZE_DART, 50), null);
+                Equip.conserved(o);
+                assertEquals(null, o.world(), "made on the stored row");
+                Equip.conserved(Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), null));
+                assertEquals(List.of("1013x50", "4x1"), Equip.inventory(row(d.db(), "Wren")));
+                assertEquals(List.of(), Equip.equipment(row(d.db(), "Wren")));
+                o = Equip.make(d, admin, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), null);
+                assertEquals("refused", o.status(), "the slot is empty: " + o.line());
+                Accounts.Refused move = assertThrows(Accounts.Refused.class, () -> StaffEdits.edit(
+                        "{\"kind\": \"move\", \"from\": \"equipment\", \"slot\": 3, \"item\": 4, \"expected\": 1, \"amount\": 1, \"to\": \"inventory\"}"));
+                assertEquals(Accounts.Refusal.RULES, move.kind(), "a worn item leaves its slot only by an unequip");
+
+                // A woman's chain body is worn as its top, and comes off as the body.
+                assertEquals("applied", Equip.make(d, admin, "robin", realm, Equip.spawn(CHAIN_BODY, 1), null).status());
+                Equip.conserved(Equip.make(d, admin, "robin", realm, Equip.equip(0, CHAIN_BODY, false), null));
+                assertEquals(List.of("6:" + CHAIN_TOP + "x1"), Equip.equipment(row(d.db(), "Robin")));
+                Equip.conserved(Equip.make(d, admin, "robin", realm, off(StaffEdit.Box.EQUIPMENT, 6, CHAIN_TOP, 1), null));
+                assertEquals(List.of(CHAIN_BODY + "x1"), Equip.inventory(row(d.db(), "Robin")));
+                assertEquals(List.of(), Equip.equipment(row(d.db(), "Robin")));
+
+                // A full inventory refuses it with the game's line; twins, one offline and one online, then left alike.
+                for (String name : List.of("finch", "lark")) {
+                    for (int item : List.of(BRONZE_AXE, WOODEN_SHIELD, IRON_2H)) {
+                        assertEquals("applied", Equip.make(d, admin, name, realm, Equip.spawn(item, 1), null).status());
+                    }
+                    Equip.conserved(Equip.make(d, admin, name, realm, Equip.equip(0, BRONZE_AXE, false), null));
+                    Equip.conserved(Equip.make(d, admin, name, realm, Equip.equip(0, WOODEN_SHIELD, false), null));
+                    assertEquals("applied", Equip.make(d, admin, name, realm, Equip.spawn(BRONZE_AXE, 29), null).status());
+                    o = Equip.make(d, admin, name, realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), null);
+                    assertEquals(fastrsc.server.player.Wield.NO_UNEQUIP_ROOM, o.line());
+                    assertEquals("applied", Equip.make(d, admin, name, realm, new StaffEdit.Remove(StaffEdit.Box.INVENTORY, 1, BRONZE_AXE, false, 1, 1),
+                            null).status());
+                }
+                Equip.conserved(Equip.make(d, admin, "lark", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), null));
+                try (Client finch = logIn(d, "Finch")) {
+                    GameServer w = d.server();
+                    assertEquals("applied", Equip.make(d, admin, "finch", realm, Equip.spawn(WOODEN_SHIELD, 1), finch).status());
+                    o = Equip.make(d, admin, "finch", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), finch);
+                    assertEquals(fastrsc.server.player.Wield.NO_UNEQUIP_ROOM, o.line(), "online too");
+                    int last = of(w, "Finch", p -> p.inventory.size() - 1);
+                    assertEquals("applied", Equip.make(d, admin, "finch", realm, new StaffEdit.Remove(StaffEdit.Box.INVENTORY, last, WOODEN_SHIELD, false,
+                            1, 1), finch).status());
+                    o = Equip.make(d, admin, "finch", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1), finch);
+                    Equip.conserved(o);
+                    assertEquals(1, (int) o.world(), "made by the world holding it");
+                    assertEquals(List.of(-1, BRONZE_AXE), of(w, "Finch", p -> List.of(p.equipment[3] == null ? -1 : p.equipment[3].id,
+                            p.equipment[4] == null ? -1 : p.equipment[4].id)));
+                    int shieldSprite = GameServers.world(w).image.definitions().item(WOODEN_SHIELD).wornItemIndex();
+                    assertEquals(0, (int) of(w, "Finch", p -> p.wornItems[shieldSprite]), "the shield no longer shown");
+                    assertTrue(finch.logOut(WAIT));
+                }
+                waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                        + " WHERE a.username = 'Finch' AND s.world IS NULL").size() == 1, null, "Finch's final save");
+                assertEquals(Equip.inventory(row(d.db(), "Lark")), Equip.inventory(row(d.db(), "Finch")), "the live unequip's inventory, the stored one's");
+                assertEquals(Equip.equipment(row(d.db(), "Lark")), Equip.equipment(row(d.db(), "Finch")), "the live unequip's equipment, the stored one's");
+                assertEquals(List.of("4:87x1"), Equip.equipment(row(d.db(), "Finch")));
+            }
+        }
+
+        /** An unequip racing a login, as {@code anEditRacingALoginIsMadeOnce}: made once, on whichever side wins. */
+        @Test
+        void anUnequipRacingALoginIsMadeOnce(@TempDir Path dir) throws Exception {
+            try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren")) {
+                String realm = Fixtures.KIMCHI;
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                update(d.db(), "INSERT INTO game_sessions (account_id) SELECT id FROM accounts WHERE username = 'Wren' ON CONFLICT DO NOTHING");
+                for (int round = 0; round < 2; round++) {
+                    assertEquals("applied", Equip.make(d, admin, "wren", realm, Equip.spawn(WOODEN_SHIELD, 1), null).status());
+                    int last = round;
+                    Equip.conserved(Equip.make(d, admin, "wren", realm, Equip.equip(last, WOODEN_SHIELD, false), null));
+                    Client wren;
+                    CompletableFuture<StaffEdits.Outcome> edit;
+                    String request = id();
+                    try (Connection hold = DriverManager.getConnection(d.url(), "postgres", null)) {
+                        hold.setAutoCommit(false);
+                        try (PreparedStatement p = hold.prepareStatement("SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                                + " WHERE a.username = 'Wren' FOR UPDATE")) {
+                            p.executeQuery().close();
+                        }
+                        wren = Client.connect(d.server().port(), "Wren");
+                        wren.sendLogin(Deployed.PASSWORD, d.keys());
+                        edit = CompletableFuture.supplyAsync(() -> d.edits().submit(admin, request, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 3,
+                                WOODEN_SHIELD, 1)));
+                        waitFor(() -> Pg.one(d.url(), "SELECT count(*) FROM pg_locks WHERE NOT granted") >= 1, null, "a waiter on the session");
+                        Thread.sleep(100L * round);
+                        hold.commit();
+                    }
+                    assertEquals(0x40, wren.answer() & 0x40, "the login made");
+                    int r = round;
+                    try (Client c = wren) {
+                        StaffEdits.Outcome o = edit.get();
+                        o = o.done() ? o : settled(d, admin, request, c);
+                        Equip.conserved(o);
+                        waitFor(() -> of(d.server(), "Wren", p -> p) != null, c, "Wren in the world");
+                        assertEquals(List.of(r + 1, -1), of(d.server(), "Wren", p -> List.of(count(p.inventory, WOODEN_SHIELD),
+                                p.equipment[3] == null ? -1 : p.equipment[3].id)), "round " + round + ": made once, " + o.world());
+                        assertTrue(c.logOut(WAIT));
+                    }
+                    waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, null, "Wren's final save");
+                    assertEquals(List.of(round + 1, 0, 0), stored(d.db(), "Wren", WOODEN_SHIELD));
+                }
+            }
+        }
     }
 }

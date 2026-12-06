@@ -1,3 +1,4 @@
+import type {MouseEvent} from "react";
 import {wholeThousands} from "@world3d/numbers";
 import {ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@world3d/ItemIcon";
 import {showsStackCount} from "@world3d/stackCount";
@@ -22,9 +23,18 @@ function GameIcon({atlas, id}: {atlas: ItemAtlasIndex | null; id: number}) {
 /**
  * The equipment tab's paper doll: `worn` in their slots of the custom client's grid, each with its count where the game
  * shows one, and the empty slots an item worn leaves no use for (a 2-hander's shield) showing that item dimmed, by its
- * `defs` ({@link ItemFacts} `blocks`).
+ * `defs` ({@link ItemFacts} `blocks`). Each slot carries its name in `data-slot`. With `onClick`, every slot is a button
+ * that reports its click with its slot's name, from the pointer or the keyboard.
  */
-export function EquipmentDoll({worn, defs}: {worn: readonly WornItem[]; defs: ItemFacts | undefined}) {
+export function EquipmentDoll({
+    worn,
+    defs,
+    onClick,
+}: {
+    worn: readonly WornItem[];
+    defs: ItemFacts | undefined;
+    onClick?: (e: MouseEvent<HTMLElement>, slot: WornSlot) => void;
+}) {
     const atlas = useItemAtlas();
     const bySlot = new Map(worn.map((w) => [w.slot, w]));
     // The empty slots something worn leaves no use for, by what, as the bake derives it.
@@ -42,26 +52,34 @@ export function EquipmentDoll({worn, defs}: {worn: readonly WornItem[]; defs: It
                 const name = w ? (defs?.[String(w.id)]?.name ?? "Item") : slot;
                 const by = w ? undefined : blockedBy.get(slot);
                 const byName = by ? (defs?.[String(by.id)]?.name ?? "Item") : null;
-                return (
-                    <span
-                        key={i}
-                        className={"slot" + (w ? "" : " empty") + (by ? " blocked" : "")}
-                        aria-label={w ? name : byName ? `${slot}, blocked by ${byName}` : `${slot}, empty`}
-                        data-tip={
-                            w
-                                ? w.amount > 1
-                                    ? `${name} ${wholeThousands(w.amount)}`
-                                    : name
-                                : byName
-                                  ? `Blocked by ${byName}`
-                                  : undefined
-                        }
-                    >
+                const cell = {
+                    className: "slot" + (w ? "" : " empty") + (by ? " blocked" : ""),
+                    "aria-label": w ? name : byName ? `${slot}, blocked by ${byName}` : `${slot}, empty`,
+                    "data-slot": slot,
+                    "data-tip": w
+                        ? w.amount > 1
+                            ? `${name} ${wholeThousands(w.amount)}`
+                            : name
+                        : byName
+                          ? `Blocked by ${byName}`
+                          : undefined,
+                };
+                const body = (
+                    <>
                         {w && <GameIcon atlas={atlas} id={w.id} />}
                         {by && <GameIcon atlas={atlas} id={by.id} />}
                         {w && showsStackCount(w.amount, defs?.[String(w.id)]?.stackable, false) && (
                             <StackCount n={w.amount} />
                         )}
+                    </>
+                );
+                return onClick ? (
+                    <button key={i} type="button" {...cell} onClick={(e) => onClick(e, slot)}>
+                        {body}
+                    </button>
+                ) : (
+                    <span key={i} {...cell}>
+                        {body}
                     </span>
                 );
             })}

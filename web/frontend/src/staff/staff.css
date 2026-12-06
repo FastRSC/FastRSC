@@ -287,6 +287,52 @@
     font-size: 13px;
 }
 
+/*
+ * An IP ban or mute given: the address, the length (and a custom length's minutes), the reason and the buttons on one
+ * line of controls a control's height, wrapping on a phone; what came of it on a line below.
+ */
+.st-ipform {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+}
+.st-ipform-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.ov .st-ipform .field {
+    height: var(--ov-ctl-h);
+    background: var(--ov-surface-solid);
+}
+.st-ip-target {
+    flex: 1 1 200px;
+    max-width: 300px;
+}
+.st-ip-reason {
+    flex: 2 1 240px;
+}
+.ov .st-ipform .st-minutes {
+    flex: 0 0 104px;
+}
+.st-ip-acts {
+    display: flex;
+    gap: 10px;
+}
+.st-ip-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--ov-text-2);
+}
+.st-ip-status:empty {
+    display: none;
+}
+
 /* The audit's filters: a row of labelled fields, the button on their line. */
 .st-filters {
     display: flex;
@@ -306,6 +352,30 @@
 }
 .st-filter .field {
     background: var(--ov-surface-solid);
+}
+/* The actions' button among the fields, and its menu over the page, a list of rows each with its check's slot. */
+.ov .st-actions-btn {
+    min-width: 120px;
+    justify-content: space-between;
+    background: var(--ov-surface-solid);
+}
+.ov .st-actions-btn.on {
+    background: var(--ov-selected);
+}
+.st-actions-at {
+    z-index: 30;
+}
+.ov .st-actions-menu {
+    min-width: max(var(--anchor-width), 200px);
+    max-height: min(360px, var(--available-height));
+    padding: 6px 0;
+    overflow-y: auto;
+    outline: none;
+    scrollbar-width: thin;
+}
+.ov .st-actions-menu .list-row {
+    outline: none;
+    user-select: none;
 }
 
 /* A character: its map beside the game's panels, then its save's tables and its logs. */
@@ -443,6 +513,13 @@
     .st-find {
         max-width: none;
     }
+    /* The name fills its row beside the realm and Online; the sort takes the next. */
+    .st-tools > .st-find {
+        flex: 1 1 0;
+    }
+    .st-tools > .cf-online {
+        flex: none;
+    }
     .st-clist,
     .st-clist.ips {
         grid-template-columns: minmax(0, 1fr) 64px 56px;
@@ -496,6 +573,26 @@
         flex: 1 1 140px;
         width: auto;
     }
+    .st-ipform {
+        padding: 12px;
+    }
+    .st-ip-target {
+        flex-basis: 100%;
+        max-width: none;
+    }
+    .st-ip-reason {
+        flex-basis: 160px;
+    }
+    .st-ip-acts {
+        flex: 1 1 100%;
+    }
+    .st-ip-acts > .btn {
+        flex: 1;
+    }
+    /* Above the tab bar at the screen's foot. */
+    .ov .st-actions-menu {
+        max-height: min(360px, calc(var(--available-height) - 60px - env(safe-area-inset-bottom, 0px)));
+    }
     .st-who h1 {
         font-size: 20px;
     }
@@ -546,14 +643,6 @@
 .st-editbar .spacer {
     flex: 1;
 }
-.st-item {
-    grid-template-columns: 44px minmax(0, 1fr) 110px;
-}
-.st-item > * {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 .ov .st-pick {
     width: 100%;
     border: 0;
@@ -590,8 +679,13 @@
     text-underline-offset: 3px;
 }
 .st-grid-edit.on .slot-grid > .slot:not(.slot-none),
-.st-grid-edit.spawn .slot-grid > .slot.slot-none {
+.st-grid-edit.spawn .slot-grid > .slot.slot-none,
+.st-doll-edit.on .insp-equipment .slot:not(.empty) {
     cursor: pointer;
+}
+/* The paper doll's wrapper takes the pane's width, as the doll does in it. */
+.cd-equipment > .st-doll-edit {
+    align-self: stretch;
 }
 .st-inplace-menu .st-edit-row {
     padding: 0;

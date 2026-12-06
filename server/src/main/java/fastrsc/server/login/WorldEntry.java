@@ -480,31 +480,9 @@ public final class WorldEntry {
         }
     }
 
-    /** The level half of the login check: the item's own requirement and the spear, knife and staff one. */
+    /** The level half of the login check ({@link fastrsc.server.player.Wield#meetsLoginLevels}). */
     private boolean meetsLevels(Player p, int id, ItemDef d) {
-        int requiredLevel = d.requiredLevel();
-        String lower = d.name().toLowerCase();
-        ServerConfig.Checks c = config.checks();
-        boolean bypass = !c.strictCheckAll() && lower.startsWith("poisoned")
-                && ((lower.endsWith("throwing dart") && !c.strictPdartCheck())
-                        || (lower.endsWith("throwing knife") && !c.strictPknifeCheck())
-                        || (lower.endsWith("spear") && !c.strictPspearCheck()));
-        if (bypass) {
-            return true;
-        }
-        Integer optionalLevel = null;
-        if (lower.endsWith("spear") || lower.endsWith("throwing knife")) {
-            optionalLevel = requiredLevel <= 10 ? requiredLevel : requiredLevel + 5;
-        }
-        if (id == 1000 || lower.contains("battlestaff")) {
-            optionalLevel = requiredLevel;
-        }
-        // The equipment-tab check reads agility for the optional level, the inventory one attack (Player.java:1064-1078, :1141-1153).
-        int optionalSkill = config.custom().wantEquipmentTab() ? 16 : 0;
-        if (p.maxLevel[d.requiredSkillIndex()] < requiredLevel) {
-            return false;
-        }
-        return optionalLevel == null || p.maxLevel[optionalSkill] >= optionalLevel;
+        return fastrsc.server.player.Wield.meetsLoginLevels(config, d, id, skill -> p.maxLevel[skill]);
     }
 
     /** {@link #stats(ServerConfig, Player)} under this world's settings. */

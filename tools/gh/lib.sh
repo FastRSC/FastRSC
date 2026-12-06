@@ -114,8 +114,19 @@ push_private() {
   tree=$(git --git-dir "$tmp/git" mktree < "$tmp/tree")
   commit=$(git --git-dir "$tmp/git" -c user.name='fastrsc replays' -c user.email=replays@fastrsc.invalid \
     commit-tree "$tree" -m "$msg")
-  git --git-dir "$tmp/git" push -q "$(repo_of "$branch")" "+$commit:refs/heads/$branch" 2> "$tmp/err" ||
-    die "push to $branch failed: $(cat "$tmp/err")"
+  # One push at a time from this machine, a refused pack write tried again: GitHub drops concurrent pushes' packs into
+  # a large repository ("unable to write file ... pack").
+  local try
+  mkdir -p "$KEYS"
+  for try in 1 2 3 4; do
+    if flock "$KEYS/push.lock" git --git-dir "$tmp/git" push -q "$(repo_of "$branch")" "+$commit:refs/heads/$branch" \
+        2> "$tmp/err"; then
+      break
+    fi
+    grep -q 'unable to write file\|index-pack failed' "$tmp/err" && [ "$try" -lt 4 ] ||
+      die "push to $branch failed: $(cat "$tmp/err")"
+    sleep $((try * 20))
+  done
   [ "$(repo_of "$branch")" != "$SCRATCH_URL" ] || echo "$branch" >> "$SCRATCH/sent"
 }
 

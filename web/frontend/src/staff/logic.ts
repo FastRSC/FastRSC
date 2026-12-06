@@ -49,7 +49,7 @@ export function givableGroups(viewer: number, target: number): {id: number; name
     return viewer < target ? GROUPS.filter((g) => g.id > viewer) : [];
 }
 
-export const NO_FILTER: AuditFilter = {issuer: "", account: "", action: "", from: "", to: ""};
+export const NO_FILTER: AuditFilter = {issuer: "", account: "", actions: [], from: "", to: ""};
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -63,7 +63,7 @@ export function readAudit(search: string): AuditFilter {
     return {
         issuer: q.get("issuer") ?? "",
         account: q.get("account") ?? "",
-        action: q.get("action") ?? "",
+        actions: [...new Set(q.getAll("action").filter((a) => a.trim() !== ""))],
         from: day("from"),
         to: day("to"),
     };
@@ -72,10 +72,11 @@ export function readAudit(search: string): AuditFilter {
 /** The audit page's address for `f` in `sort`, the empty filters and the first order left out. */
 export function auditHref(f: AuditFilter, sort: Sort<ActionSort> = ACTIONS_FIRST): string {
     const q = new URLSearchParams();
-    for (const k of ["issuer", "account", "action", "from", "to"] as const) {
+    for (const k of ["issuer", "account", "from", "to"] as const) {
         const v = f[k].trim();
         if (v !== "") q.set(k, v);
     }
+    for (const a of f.actions) q.append("action", a);
     setSort(q, sort, ACTIONS_FIRST);
     const s = q.toString();
     return `/staff/audit${s ? `?${s}` : ""}`;
@@ -152,10 +153,19 @@ export function maySanction(viewer: number, target: number): boolean {
     return target === 10 || viewer < target;
 }
 
-/** The characters page's address: the realm, the start of an account's name where one is given, and the order. */
-export function charactersHref(realm: string, q: string, sort: Sort<CharacterSort> = CHARACTERS_FIRST): string {
+/**
+ * The characters page's address: the realm, the start of an account's name where one is given, those online alone where
+ * asked, and the order.
+ */
+export function charactersHref(
+    realm: string,
+    q: string,
+    sort: Sort<CharacterSort> = CHARACTERS_FIRST,
+    online = false,
+): string {
     const p = new URLSearchParams({realm});
     if (q.trim() !== "") p.set("q", q.trim());
+    if (online) p.set("online", "1");
     setSort(p, sort, CHARACTERS_FIRST);
     return `/staff/characters?${p.toString()}`;
 }

@@ -35,15 +35,13 @@
 # A dispatched run succeeds when its machinery did: verdicts that moved from the expected ones, and failed authentic
 # tests, are in its artifacts (authentic.rc, the tests' Gradle exit status), which gh-replays fetch reads and exits 1
 # on, so that GitHub mails no one for them. A step that fails otherwise (a clone, a decryption, the build, a shard that
-# wrote no verdicts) fails the run. The nightly fails on moved verdicts and failed authentic tests too: its mail is
-# the point.
+# wrote no verdicts) fails the run. A run with `nightly` (tools/replays/nightly, the full set and the authentic tests
+# over the lab's main each night) fails on moved verdicts and failed authentic tests too.
 name: Replays
 run-name: >-
-  Replays · ${{ inputs.tier || 'full' }} · ${{ inputs.branch || inputs.source || inputs.ref || github.ref_name }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.files && ' · files' || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.probes && ' · probes' || '' }}${{ inputs.reference && format(' · against {0}', inputs.reference) || '' }}${{ github.event_name == 'schedule' && ' · nightly' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
+  Replays · ${{ inputs.tier || 'full' }} · ${{ inputs.branch || inputs.source || inputs.ref || github.ref_name }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.files && ' · files' || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.probes && ' · probes' || '' }}${{ inputs.reference && format(' · against {0}', inputs.reference) || '' }}${{ inputs.nightly && ' · nightly' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
-  schedule:
-    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
       tier:
@@ -99,6 +97,10 @@ on:
         description: "Each recording alone under JaCoCo's agent, its own .exec encrypted in the artifacts, for tools/replays/quick-tier.py"
         type: boolean
         default: false
+      nightly:
+        description: "Set by gh-replays run --nightly: the authentic tests too, and the run fails on moved verdicts and failed authentic tests"
+        type: boolean
+        default: false
       tag:
         description: "Set by gh-replays: a word in the run's name that finds it among the runs in flight"
         required: false
@@ -109,6 +111,7 @@ permissions:
 
 env:
   TIER: ${{ inputs.tier || 'full' }}
+  NIGHTLY: ${{ inputs.nightly && '1' || '' }}
   # tools/fcov's report reads the .exec files with the same version's jacococli.
   JACOCO_AGENT: https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar
   JACOCO_AGENT_SHA256: 37ae2f374ad77e85c59c6e5b46565226c3ac3cb460ac19de0bcb844ac2f43e33
@@ -392,12 +395,12 @@ jobs:
             exit 1
           fi
           { echo "### Shard $SHARD (of $SHARDS)"; echo; cat "$WORK/summary.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$(cat "$WORK/status")" = same ] || [ "$GITHUB_EVENT_NAME" != schedule ]
+          [ "$(cat "$WORK/status")" = same ] || [ -z "$NIGHTLY" ]
 
   authentic:
     name: Authentic behaviour (rscplus archives)
     # Beside the build and then the shards: runs are not queued, and GitHub's 20 concurrent jobs are shared by them all.
-    if: github.event_name == 'schedule' || inputs.authentic
+    if: inputs.authentic || inputs.nightly
     runs-on: ubuntu-latest
     timeout-minutes: 90
     # For the reference jar, from the recordings repository, and a lab branch's tree. Only first-party actions run here,
@@ -512,7 +515,7 @@ jobs:
           fi
           echo "$rc" > "$RUNNER_TEMP/out/authentic.rc"
           [ "$rc" = 0 ] || echo "the authentic tests: Gradle exit $rc"
-          [ "$rc" = 0 ] || [ "$GITHUB_EVENT_NAME" != schedule ]
+          [ "$rc" = 0 ] || [ -z "$NIGHTLY" ]
       # The tests' exit status (authentic.rc) and a lab branch's encrypted log.
       - name: Encrypted log
         if: ${{ always() }}

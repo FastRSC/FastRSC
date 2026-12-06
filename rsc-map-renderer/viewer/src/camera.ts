@@ -76,6 +76,16 @@ export function compassCamera(
 }
 
 /**
+ * Where the 3D view aims, at height 0, to show what stands `y` units up at (`x`, `z`) at its centre: where the view's
+ * line through it meets that plane, for a camera `pitch` over the ground and at `yaw` round it (radians), which sits
+ * towards (sin yaw, cos yaw) of its target. A pitch near flat counts as one whose sine is 0.05, so the aim stays near.
+ */
+export function groundAim(x: number, y: number, z: number, pitch: number, yaw: number): {x: number; z: number} {
+    const ahead = (Math.cos(pitch) * y) / Math.max(0.05, Math.sin(pitch));
+    return {x: x - Math.sin(yaw) * ahead, z: z - Math.cos(yaw) * ahead};
+}
+
+/**
  * The camera the URL names, as the page writes it, north up at {@link HOME_PITCH} where it names no yaw or pitch; null
  * without x and z, or without a zoom when no `defaultZoom` (tiles) is given.
  */

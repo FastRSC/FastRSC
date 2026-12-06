@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {ClearableInput} from "@world3d/ui/ClearableInput";
 import {Icon} from "@world3d/ui/icons";
 import {sortClick} from "../home/logic";
 import {PhoneSort, SortHead} from "../home/SortHead";
@@ -51,7 +52,7 @@ function Give({viewer, onSet}: {viewer: number; onSet: () => void}) {
     const button = (kind: Kind, label: string, cls: string) => (
         <button
             type="button"
-            className={`btn sm ${cls}`}
+            className={`btn ${cls}`}
             disabled={state.busy || minutes == null || target.trim() === ""}
             onClick={() => run(kind)}
         >
@@ -59,71 +60,89 @@ function Give({viewer, onSet}: {viewer: number; onSet: () => void}) {
         </button>
     );
     return (
-        <div className="st-sanction">
-            <label className="field st-reason">
-                <input
-                    aria-label="IP or account"
-                    placeholder="IP or account"
-                    maxLength={64}
-                    spellCheck={false}
-                    value={target}
-                    onChange={(e) => {
-                        setTarget(e.target.value);
-                        changed();
-                    }}
-                />
-            </label>
-            <label className="field st-rank-field">
-                <select
-                    aria-label="Length"
-                    value={length}
-                    onChange={(e) => {
-                        setLength(e.target.value);
-                        changed();
-                    }}
-                >
-                    <option value="" disabled>
-                        Length
-                    </option>
-                    {ipDurations(viewer).map((d) => (
-                        <option key={d.minutes} value={d.minutes}>
-                            {d.label}
-                        </option>
-                    ))}
-                    <option value={CUSTOM}>Custom</option>
-                </select>
-                <Icon name="chev" size={14} />
-            </label>
-            {length === CUSTOM && (
-                <label className="field st-minutes">
-                    <input
-                        aria-label="Minutes"
-                        placeholder="Minutes"
-                        inputMode="numeric"
-                        value={custom}
+        <div className="st-ipform">
+            <div className="st-ipform-row">
+                <label className="field st-ip-target">
+                    <ClearableInput
+                        aria-label="IP or account"
+                        placeholder="IP or account"
+                        maxLength={64}
+                        spellCheck={false}
+                        autoComplete="off"
+                        value={target}
                         onChange={(e) => {
-                            setCustom(e.target.value);
+                            setTarget(e.target.value);
                             changed();
                         }}
                     />
                 </label>
-            )}
-            <label className="field st-reason">
-                <input
-                    aria-label="Reason"
-                    placeholder="Reason"
-                    maxLength={128}
-                    value={reason}
-                    onChange={(e) => {
-                        setReason(e.target.value);
-                        changed();
-                    }}
-                />
-            </label>
-            {button("mute", "Mute IP", "")}
-            {button("ban", "Ban IP", "danger")}
-            <Problem error={state.error} />
-            {state.done && <span className="st-done">{state.done}</span>}
+                <label className="field st-rank-field">
+                    <select
+                        aria-label="Length"
+                        value={length}
+                        onChange={(e) => {
+                            setLength(e.target.value);
+                            changed();
+                        }}
+                    >
+                        <option value="" disabled>
+                            Length
+                        </option>
+                        {ipDurations(viewer).map((d) => (
+                            <option key={d.minutes} value={d.minutes}>
+                                {d.label}
+                            </option>
+                        ))}
+                        <option value={CUSTOM}>Custom</option>
+                    </select>
+                    <Icon name="chev" size={14} />
+                </label>
+                {length === CUSTOM && (
+                    <label className="field st-minutes">
+                        <input
+                            aria-label="Minutes"
+                            placeholder="Minutes"
+                            inputMode="numeric"
+                            value={custom}
+                            onChange={(e) => {
+                                setCustom(e.target.value);
+                                changed();
+                            }}
+                        />
+                    </label>
+                )}
+                <label className="field st-ip-reason">
+                    <ClearableInput
+                        aria-label="Reason"
+                        placeholder="Reason"
+                        maxLength={128}
+                        autoComplete="off"
+                        value={reason}
+                        onChange={(e) => {
+                            setReason(e.target.value);
+                            changed();
+                        }}
+                    />
+                </label>
+                <span className="st-ip-acts">
+                    {button("mute", "Mute IP", "")}
+                    {button("ban", "Ban IP", "danger")}
+                </span>
+            </div>
+            <p className="st-ip-status" role="status">
+                {state.error != null ? (
+                    <Problem error={state.error} />
+                ) : (
+                    state.done && (
+                        <>
+                            <span className="ok">
+                                <Icon name="check" size={14} />
+                            </span>
+                            <span className="st-done">{state.done}</span>
+                        </>
+                    )
+                )}
+            </p>
         </div>
     );
 }
@@ -204,7 +223,7 @@ export function Ips({viewerRank}: {viewerRank: number}) {
     }
     return (
         <>
-            <section className="card st-card">
+            <section className="card">
                 <Give viewer={viewerRank} onSet={lists.reload} />
             </section>
             {lists.data && (

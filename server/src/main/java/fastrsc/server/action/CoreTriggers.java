@@ -54,10 +54,6 @@ public final class CoreTriggers implements Triggers {
     /** Every NPC an {@code EscapeNpcTrigger} plugin's block names (ShiloVillageNazastarool, the Legends Quest NPCs). */
     private static final int[] ESCAPE_BLOCKED = {613, 614, 615, 663, 761, 762, 766, 769};
 
-    /** {@code ItemId.SLAVES_ROBE_BOTTOM}, {@code SLAVES_ROBE_TOP}; {@code Quests.TOURIST_TRAP}. */
-    private static final int SLAVES_ROBE_BOTTOM = 1022;
-    private static final int SLAVES_ROBE_TOP = 1023;
-    private static final int TOURIST_TRAP = 43;
     /** {@code ItemId.SLEEPING_BAG}, {@code DRAGONSTONE_RING}, {@code DRAGONSTONE_CROWN}. */
     private static final int SLEEPING_BAG = 1263;
     private static final int DRAGONSTONE_RING = 543;
@@ -166,8 +162,7 @@ public final class CoreTriggers implements Triggers {
             Item item = (Item) data[2];
             Items.Source to = (Items.Source) data[3];
             // RemoveObjTrigger: Tourist Trap blocks the slave robes in its cave (Tourist_Trap_Mechanism.java:38-41).
-            if ((item.id == SLAVES_ROBE_BOTTOM || item.id == SLAVES_ROBE_TOP) && player.inBounds(49, 3600, 95, 3647)
-                    && player.quests.getOrDefault(TOURIST_TRAP, 0) != -1) {
+            if (fastrsc.server.player.Wield.touristTrapHolds(item.id, player.x, player.y, items.wearer(player))) {
                 throw new fastrsc.server.Unreachable("RemoveObjTrigger: Tourist_Trap_Mechanism is content's, which every jar ships and which takes this trigger");
             }
             world.events.add(new PluginEvent(player, "Default.onRemoveObj", () -> items.unequip(player, item, to, true, true)));

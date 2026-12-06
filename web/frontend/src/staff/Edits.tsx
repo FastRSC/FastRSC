@@ -9,6 +9,7 @@ import {Problem} from "./Player";
 /** The capabilities an edit needs, by its kind (`StaffRules`): what the page offers the viewer. */
 export interface EditPowers {
     items: boolean;
+    forceEquip: boolean;
     spawn: boolean;
     stats: boolean;
     location: boolean;
@@ -20,6 +21,7 @@ export interface EditPowers {
 export function editPowers(capabilities: readonly string[]): EditPowers {
     return {
         items: capabilities.includes("edit_items"),
+        forceEquip: capabilities.includes("force_equip"),
         spawn: capabilities.includes("spawn_items"),
         stats: capabilities.includes("edit_stats"),
         location: capabilities.includes("edit_location"),
@@ -202,6 +204,7 @@ export interface EditCell {
     item: number;
     amount: number;
     noted: boolean;
+    worn?: boolean;
 }
 
 export const BOX_NAME: Record<Box, string> = {inventory: "Inventory", bank: "Bank", equipment: "Equipment"};

@@ -40,8 +40,9 @@ export type SlotDrag = Pick<
  * where `banked`, else the pack's yellow. `className` is added to the cell's own. A cell with none of `onClick`,
  * `onContextMenu` and `drag` is only shown, at full strength; `off` makes it a dimmed button that does nothing, for a
  * stack that cannot be acted on where the others can. `native` draws the sprite at the game's size, else it is fitted
- * to the window's smaller slots. A cell whose props are the same as before is not drawn again: a bank of hundreds
- * redraws only the stacks that changed. Its `tip` shows through the {@link SlotTips} of the element it is in.
+ * to the window's smaller slots. `slot` is its slot's number, in `data-slot`. A cell whose props are the same as before
+ * is not drawn again: a bank of hundreds redraws only the stacks that changed. Its `tip` shows through the
+ * {@link SlotTips} of the element it is in.
  */
 export const ItemSlot = memo(function ItemSlot(props: {
     atlas: ItemAtlasIndex | null;
@@ -53,8 +54,9 @@ export const ItemSlot = memo(function ItemSlot(props: {
     native?: boolean;
     off?: boolean;
     className?: string;
+    slot?: number;
     tip: string;
-    onClick?: () => void;
+    onClick?: (e: MouseEvent<HTMLElement>) => void;
     onContextMenu?: (e: MouseEvent) => void;
     drag?: SlotDrag;
 }) {
@@ -75,7 +77,7 @@ export const ItemSlot = memo(function ItemSlot(props: {
     );
     if (!props.off && !props.onClick && !props.onContextMenu && !props.drag) {
         return (
-            <span className={className} data-tip={props.tip} role="img" aria-label={props.tip}>
+            <span className={className} data-slot={props.slot} data-tip={props.tip} role="img" aria-label={props.tip}>
                 {body}
             </span>
         );
@@ -84,6 +86,7 @@ export const ItemSlot = memo(function ItemSlot(props: {
         <button
             type="button"
             className={className}
+            data-slot={props.slot}
             data-tip={props.tip}
             aria-label={props.tip}
             disabled={props.off}
@@ -111,7 +114,9 @@ export interface PackCell {
  * An inventory as the game lays it out: `items` in order, five to a row, then empty slots up to `slots` in all. Null is
  * one not yet known: every slot empty, breathing, so the stacks fill in place. A stack's count shows as the game's does
  * ({@link showsStackCount}), by its item's `defs`; `name` names an item in its tip, by default its `defs` name.
- * `cellClass` adds a class to a cell, and `onContextMenu` gives every cell a right click.
+ * Each stack's cell carries its index, its slot, in `data-slot`. `cellClass` adds a class to a cell; `onClick` and
+ * `onContextMenu` make every stack's cell a button that reports its click (from the pointer or the keyboard) or its
+ * right click with its stack.
  */
 export function InventoryGrid<C extends PackCell>({
     items,
@@ -119,6 +124,7 @@ export function InventoryGrid<C extends PackCell>({
     name,
     slots = INVENTORY_SLOTS,
     cellClass,
+    onClick,
     onContextMenu,
 }: {
     items: readonly C[] | null;
@@ -126,6 +132,7 @@ export function InventoryGrid<C extends PackCell>({
     name?: (id: number) => string;
     slots?: number;
     cellClass?: (cell: C) => string | undefined;
+    onClick?: (e: MouseEvent<HTMLElement>, cell: C) => void;
     onContextMenu?: (e: MouseEvent, cell: C) => void;
 }) {
     const atlas = useItemAtlas();
@@ -151,10 +158,12 @@ export function InventoryGrid<C extends PackCell>({
                     noted={c.noted}
                     native
                     className={cellClass?.(c)}
+                    slot={i}
                     tip={
                         (c.amount > 1 ? `${named(c.id)} ${wholeThousands(c.amount)}` : named(c.id)) +
                         (c.worn ? " (worn)" : "")
                     }
+                    onClick={onClick && ((e) => onClick(e, c))}
                     onContextMenu={onContextMenu && ((e) => onContextMenu(e, c))}
                 />
             ))}

@@ -329,6 +329,42 @@ class StaffEditsReviewTest {
     }
 
     /**
+     * A forced equip picked again is checked again against {@code force_equip} as it stands: one withdrawn since is refused,
+     * and the same equip unforced is not; an equip, its flag with it, and an unequip read back from their JSON and the bus as
+     * they were written.
+     */
+    @Test
+    void aForcedEquipPickedAgainIsCheckedAgainstForce(@TempDir Path dir) throws Exception {
+        try (Dep d = boot(dir, "Heron", "Wren")) {
+            StaffActor heron = staff(d.db(), "Heron", StaffRules.ADMIN);
+            StaffEdit.Equip forced = new StaffEdit.Equip(0, COINS, false, 1, true);
+            assertEquals(forced, StaffEdits.edit(forced.json()), "the JSON's round trip");
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            forced.write(new java.io.DataOutputStream(bytes));
+            assertEquals(forced, StaffEdit.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()))), "the bus's");
+            for (StaffEdit.Unequip off : List.of(new StaffEdit.Unequip(StaffEdit.Box.EQUIPMENT, 4, COINS, false, 50),
+                    new StaffEdit.Unequip(StaffEdit.Box.INVENTORY, 2, COINS, false, 1))) {
+                assertEquals(off, StaffEdits.edit(off.json()), "an unequip's JSON round trip");
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                off.write(new java.io.DataOutputStream(out));
+                assertEquals(off, StaffEdit.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(out.toByteArray()))), "and the bus's");
+            }
+            assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> StaffEdits.edit(
+                    "{\"kind\": \"unequip\", \"from\": \"bank\", \"slot\": 0, \"item\": 10, \"expected\": 1}")).kind(), "nothing is worn in the bank");
+            String withdrawn = missed(d.db(), heron.userId(), "Heron", StaffRules.ADMIN, "Wren", forced);
+            String plain = missed(d.db(), heron.userId(), "Heron", StaffRules.ADMIN, "Wren", new StaffEdit.Equip(0, COINS, false, 1, false));
+            update(d.db(), "INSERT INTO staff_rules (capability, min_group) VALUES ('force_equip', " + StaffRules.OWNER + ")");
+            d.op().staffEdits().sweep(null);
+            StaffEdits.Outcome f = d.op().staffEdits().outcome(heron, withdrawn);
+            assertEquals("refused", f.status(), f.line());
+            assertTrue(f.line().contains("may not force_equip"), f.line());
+            StaffEdits.Outcome p = d.op().staffEdits().outcome(heron, plain);
+            assertEquals("refused", p.status(), "the slot holds nothing, but force is no reason: " + p.line());
+            assertTrue(p.line().contains("no longer holds"), p.line());
+        }
+    }
+
+    /**
      * A stored write needs the character's row held by no session; made, it moves the session's epoch on and drops its
      * resume token, as a stored item's change outside a save does.
      */

@@ -66,7 +66,7 @@ public final class LiveEdits {
             List<String> closed = new ArrayList<>();
             if (e.items()) {
                 if (!world.config.custom().wantEquipmentTab() && (e instanceof StaffEdit.Remove r && r.from() == StaffEdit.Box.EQUIPMENT
-                        || e instanceof StaffEdit.Move m && m.from() == StaffEdit.Box.EQUIPMENT)) {
+                        || e instanceof StaffEdit.Unequip u && u.from() == StaffEdit.Box.EQUIPMENT)) {
                     return Made.refused("this realm has no equipment tab");
                 }
                 String staked = staked(p, e);
@@ -85,6 +85,8 @@ public final class LiveEdits {
                 case StaffEdit.Quest x -> quest(p, x);
                 case StaffEdit.Cache x -> cache(p, x);
                 case StaffEdit.Fatigue x -> fatigue(p, x);
+                case StaffEdit.Equip x -> equip(p, x);
+                case StaffEdit.Unequip x -> unequip(p, x);
             };
             if (closed.isEmpty()) {
                 return m;
@@ -98,8 +100,8 @@ public final class LiveEdits {
     }
 
     /**
-     * Why an item edit is refused during a duel's fight: it takes away an item of an id staked, which the fight's end hands
-     * over; null otherwise.
+     * Why an item edit is refused during a duel's fight: it takes away, puts on or takes off an item of an id staked, which
+     * the fight's end hands over; null otherwise.
      */
     private static String staked(Player p, StaffEdit e) {
         if (!p.duel.dueling()) {
@@ -109,6 +111,8 @@ public final class LiveEdits {
             case StaffEdit.Remove x when x.from() != StaffEdit.Box.BANK -> x.item();
             case StaffEdit.Move x when x.from() != StaffEdit.Box.BANK -> x.item();
             case StaffEdit.Drop x -> x.item();
+            case StaffEdit.Equip x -> x.item();
+            case StaffEdit.Unequip x -> x.item();
             default -> -1;
         };
         return taken >= 0 && p.duel.countOffered(taken) > 0 ? "the item is staked in a duel being fought" : null;
@@ -264,16 +268,15 @@ public final class LiveEdits {
         if (it == null) {
             return Made.refused(gone(x.from()));
         }
-        boolean noted = x.to() == StaffEdit.Box.INVENTORY && x.from() != StaffEdit.Box.BANK && x.noted();
         // Source and destination differ, so the slot the take frees is never the room the put needs: checked first,
-        // nothing is taken that cannot be put.
-        String room = room(p, x.to(), x.item(), x.amount(), noted);
+        // nothing is taken that cannot be put. A withdrawal from the bank is never noted.
+        String room = room(p, x.to(), x.item(), x.amount(), false);
         if (room != null) {
             return Made.refused(room);
         }
         String before = counts(p, x.item());
         take(p, x.from(), x.slot(), it, x.amount());
-        put(p, x.to(), x.item(), x.amount(), noted);
+        put(p, x.to(), x.item(), x.amount(), false);
         tell(p, "Your items have been modified by an admin");
         return new Made(before, counts(p, x.item()),
                 "moved " + x.amount() + " " + name(x.item()) + " from the " + x.from().key() + " to the " + x.to().key(), null);
@@ -292,6 +295,109 @@ public final class LiveEdits {
         String after = counts(p, x.item());
         after = after.substring(0, after.length() - 1) + ",\"ground\":" + x.amount() + "}";
         return new Made(before, after, "dropped " + x.amount() + " " + name(x.item()) + " at (" + p.x + ", " + p.y + ")", null);
+    }
+
+    /**
+     * The inventory slot's item put on through the game's own wield, {@code Default.onWearObj}'s, and so its sound,
+     * stats, slot, appearance and inventory as a player's own equip sends them. Refused first, whole, for anything the
+     * player's equip would refuse or the wield would let fall ({@link fastrsc.server.player.Wield#staffRefusal}); a forced
+     * equip passes the quest requirements only, a deliberate deviation (design §2, D-staff-edits).
+     */
+    private Made equip(Player p, StaffEdit.Equip x) {
+        Item it = holding(p, StaffEdit.Box.INVENTORY, x.slot(), x.item(), x.noted(), x.expected());
+        if (it == null) {
+            return Made.refused(gone(StaffEdit.Box.INVENTORY));
+        }
+        String pass = passCheck(p);
+        if (pass != null) {
+            return Made.refused(pass);
+        }
+        var wield = items.wield();
+        List<fastrsc.server.player.Wield.Held> inv = new ArrayList<>(p.inventory.size());
+        for (int i = 0; i < p.inventory.size(); i++) {
+            Item h = p.inventory.get(i);
+            inv.add(new fastrsc.server.player.Wield.Held(h.id, h.amount, h.noted, h.wielded));
+        }
+        int[] wornAmount = new int[p.equipment.length];
+        for (int s = 0; s < wornAmount.length; s++) {
+            wornAmount[s] = p.equipment[s] == null ? 0 : p.equipment[s].amount;
+        }
+        String no = wield.staffRefusal(items.wearer(p), inv, Items.wornIds(p), wornAmount, x.slot(), x.force(),
+                id -> Items.known(items.def(id), id, world.config.game().restrictItemId(), p.profile.maxItemId()));
+        if (no != null) {
+            return Made.refused(no);
+        }
+        int on = wield.putOn(x.item(), p.male);
+        var moves = wield.equipMoves(p.male, inv, Items.wornIds(p), x.slot());
+        String before = StoredEdits.movedCounts(moves, counter(p));
+        if (!items.equip(p, it, fastrsc.server.player.Items.Source.INVENTORY, true, true, x.force())) {
+            throw new IllegalStateException("the wield refused an equip its rules let through");
+        }
+        tell(p, "Your items have been modified by an admin");
+        return new Made(before, StoredEdits.movedCounts(moves, counter(p)), "equipped " + name(on) + (x.force() ? ", forced" : ""), null);
+    }
+
+    /**
+     * {@code ItemEquip.passCheck} (ItemEquip.java:84-93), which the equip and unequip packets both pass: the packet dropped
+     * while the player is busy out of combat, refused with its line in a duel without weapons; null when it passes.
+     */
+    private static String passCheck(Player p) {
+        if (p.busy && !p.inCombat()) {
+            return "the player is busy";
+        }
+        if (p.duel.active && p.duel.options[fastrsc.server.model.player.Duel.NO_WEAPONS]) {
+            return "No extra items may be worn during this duel!";
+        }
+        return null;
+    }
+
+    /**
+     * The worn item taken off through the game's own unwield, {@code Default.onRemoveObj}'s: whole, the equipment tab's into
+     * the inventory as the chain body a top comes off as, an inventory item unwielded in place; its sound, stats, slot,
+     * appearance and inventory as a player's own unequip sends them. Refused first, whole, for anything the player's
+     * unequip would refuse or hand to a quest's scene, or the add would let fall ({@link fastrsc.server.player.Wield#staffUnequipRefusal}).
+     */
+    private Made unequip(Player p, StaffEdit.Unequip x) {
+        Item it = holding(p, x.from(), x.slot(), x.item(), x.noted(), x.expected());
+        if (it == null) {
+            return Made.refused(gone(x.from()));
+        }
+        String pass = passCheck(p);
+        if (pass != null) {
+            return Made.refused(pass);
+        }
+        var wield = items.wield();
+        boolean fromTab = x.from() == StaffEdit.Box.EQUIPMENT;
+        String no = wield.staffUnequipRefusal(items.wearer(p), fromTab, new fastrsc.server.player.Wield.Held(it.id, it.amount, it.noted, it.wielded),
+                p.inventory.size(), id -> Items.known(items.def(id), id, world.config.game().restrictItemId(), p.profile.maxItemId()), p.x, p.y);
+        if (no != null) {
+            return Made.refused(no);
+        }
+        var moves = wield.unequipMoves(x.item());
+        String before = StoredEdits.movedCounts(moves, counter(p));
+        if (!items.unequip(p, it, fromTab ? Items.Source.EQUIPMENT : Items.Source.INVENTORY, true, true)) {
+            throw new IllegalStateException("the unwield refused an unequip its rules let through");
+        }
+        tell(p, "Your items have been modified by an admin");
+        return new Made(before, StoredEdits.movedCounts(moves, counter(p)), "unequipped " + name(x.item()), null);
+    }
+
+    /** How much of an id the player holds in a container, as {@link StoredEdits#movedCounts} reads it. */
+    private static StoredEdits.Counter counter(Player p) {
+        return (box, id) -> {
+            long n = 0;
+            List<Item> l = switch (box) {
+                case "inventory", "worn" -> p.inventory;
+                case "bank" -> p.bank;
+                default -> java.util.Arrays.asList(p.equipment);
+            };
+            for (Item i : l) {
+                if (i != null && i.id == id && (!box.equals("inventory") || !i.wielded) && (!box.equals("worn") || i.wielded)) {
+                    n += i.amount;
+                }
+            }
+            return n;
+        };
     }
 
     // ---- the rest ----

@@ -23,8 +23,10 @@ import tools.jackson.databind.JsonNode;
  * nothing; clicks a skill's level, which turns into a field where the number was, its size, focused with the number
  * selected, nothing moved, stages a new level with Enter, confirms it from its before and after and sees it made;
  * spawns coins found by id from an empty inventory slot; clicks the stack's cell and sets its amount lower; sets the
- * fatigue where it is shown; each written once to the stored character. A Moderator's page offers the tile and fatigue
- * alone. The editing mode fits a phone's width. Run by {@code :web:browserTest}; each step's capture is in
+ * fatigue where it is shown; each written once to the stored character. The paper doll stays as it was in the editing
+ * mode, a worn item's slot clicked opening its amount over the slot; an inventory and a bank stack open from the
+ * keyboard, Escape giving the focus back to the cell. A Moderator's page offers the tile and fatigue alone. The editing
+ * mode fits a phone's width. Run by {@code :web:browserTest}; each step's capture is in
  * {@code web/build/browser/}.
  */
 @Tag("browser")
@@ -103,7 +105,7 @@ class StaffEditBrowserTest {
         browser.waitFor("document.querySelector('.st-facts .st-inplace-num.on') != null");
         assertEquals(2, browser.eval("document.querySelectorAll('.st-facts .st-inplace-num.on').length").asInt(),
                 "the tile and the fatigue");
-        assertFalse(browser.eval("document.querySelector('.st-edit-stats, .st-grid-edit.on, .st-item') != null").asBoolean(),
+        assertFalse(browser.eval("document.querySelector('.st-edit-stats, .st-grid-edit.on, .st-doll-edit.on') != null").asBoolean(),
                 "no items or stats for a Moderator");
         assertEquals(200, browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type': 'application/json'},"
                 + " body: '{}'}).then(r => r.status)").asInt());
@@ -158,7 +160,7 @@ class StaffEditBrowserTest {
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Inventory').click()");
         clickOn("document.querySelector('.cd-pane.on .slot-grid .slot.slot-none')");
         browser.waitFor("document.activeElement?.matches('.st-inplace-spawn .st-spawn-find input')");
-        // The fixture's stand-in bake names no item: coins are found by their id.
+        // Coins found by their id.
         browser.send("Input.insertText", Map.of("text", "10"));
         String coinsMatch = "[...document.querySelectorAll('.st-match')].find(m => m.querySelector('.num')?.textContent === '10')";
         browser.waitFor(coinsMatch + " != null");
@@ -174,7 +176,7 @@ class StaffEditBrowserTest {
 
         // The stack's cell clicked: its amount over the cell, set lower with Enter.
         int now = coins + 1000;
-        String coinsCell = "[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].find(c => c.dataset.tip === 'Item "
+        String coinsCell = "[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].find(c => c.dataset.tip === 'Coins "
                 + String.format(java.util.Locale.ROOT, "%,d", now) + "')";
         browser.waitFor(coinsCell + " != null");
         browser.eval(SETTLED);
@@ -190,7 +192,7 @@ class StaffEditBrowserTest {
         click(".st-editbar button", "Confirm");
         browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
         assertEquals(400, storedCoins(), "set to 400");
-        browser.waitFor("[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].some(c => c.dataset.tip === 'Item 400')");
+        browser.waitFor("[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].some(c => c.dataset.tip === 'Coins 400')");
         assertEquals("3", f.query("SELECT count(*) FROM staff_actions WHERE action = 'staff_edit'").getFirst(), "a staff row each");
 
         // The fatigue, where the facts show it.
@@ -204,6 +206,63 @@ class StaffEditBrowserTest {
         assertEquals("75000", f.query("SELECT ch.fatigue FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'")
                 .getFirst());
         browser.screenshot(SHOTS.resolve("staff-edit-desktop.png"));
+
+        // The paper doll in the editing mode: as it was, its slots where they were.
+        browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Equipment').click()");
+        String worn = "document.querySelector('.cd-pane.on .insp-equipment .slot:not(.empty)')";
+        browser.waitFor(worn + " != null");
+        toggleEdit();
+        browser.waitFor("document.querySelector('.st-doll-edit.on') == null");
+        browser.eval(SETTLED);
+        JsonNode slot = rect(worn);
+        String wornSlot = browser.eval(worn + ".dataset.slot").asString();
+        browser.eval(WATCH_SHIFTS);
+        toggleEdit();
+        browser.waitFor("document.querySelector('.st-doll-edit.on .insp-equipment button.slot') != null");
+        assertStill("the doll as it was");
+        for (int i = 0; i < 4; i++) {
+            assertEquals(slot.get(i).asDouble(), rect(worn).get(i).asDouble(), 0.01, "the slot where it was, side " + i);
+        }
+        // A worn item's slot clicked: its amount over the slot's top, its ops under it.
+        clickOn(worn);
+        browser.waitFor(FIELD + " != null");
+        JsonNode over = browser.eval(FIELD);
+        assertEquals(slot.get(0).asDouble(), over.get(0).asDouble(), 0.5, "the field from the slot's left");
+        assertEquals(slot.get(1).asDouble(), over.get(1).asDouble(), 0.5, "the field at the slot's top");
+        assertTrue(over.get(5).asBoolean(), "the amount selected");
+        assertTrue(browser.eval("document.querySelector('.st-doll-edit .st-inplace-menu') != null").asBoolean(), "its ops");
+        assertStill("nothing moved");
+        browser.screenshot(SHOTS.resolve("staff-edit-doll.png"));
+        key("Escape");
+        browser.waitFor(FIELD + " == null");
+        assertEquals(wornSlot, browser.eval("document.activeElement?.closest('.insp-equipment')"
+                + " && document.activeElement.dataset.slot").asString(), "the focus back on the slot");
+
+        // An inventory stack opened from the keyboard: Enter on its cell, Escape back to the cell.
+        browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Inventory').click()");
+        browser.waitFor(coinsCell400() + " != null");
+        browser.eval(SETTLED);
+        browser.eval(WATCH_SHIFTS);
+        browser.eval(coinsCell400() + ".focus()");
+        press("Enter", "\r", 13);
+        browser.waitFor(FIELD + "?.[4] === '400'");
+        assertStill("nothing moved");
+        browser.screenshot(SHOTS.resolve("staff-edit-keyboard.png"));
+        key("Escape");
+        browser.waitFor(FIELD + " == null");
+        assertTrue(browser.eval("document.activeElement === " + coinsCell400()).asBoolean(), "the focus back on the cell");
+
+        // A bank stack, the same with Space.
+        browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Bank').click()");
+        String banked = "document.querySelector('.cd-pane.on .slot-grid .slot[data-slot]')";
+        browser.waitFor(banked + " != null");
+        String bankedAmount = browser.eval(banked + ".dataset.tip.replace(/^.* /, '').replaceAll(',', '')").asString();
+        browser.eval(banked + ".focus()");
+        press(" ", " ", 32);
+        browser.waitFor(FIELD + "?.[4] === '" + bankedAmount + "'");
+        key("Escape");
+        browser.waitFor(FIELD + " == null");
+        assertTrue(browser.eval("document.activeElement === " + banked).asBoolean(), "the focus back on the bank cell");
 
         browser.viewport(390, 844, true);
         browser.navigate(site + "/staff/c/radium/Wren");
@@ -222,6 +281,29 @@ class StaffEditBrowserTest {
         browser.eval("document.querySelector('.st-editbar').scrollIntoView({block: 'start'})");
         assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
         browser.screenshot(SHOTS.resolve("staff-edit-phone-confirm.png"));
+    }
+
+    /** The inventory's coins cell, once the coins are 400. */
+    private static String coinsCell400() {
+        return "[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].find(c => c.dataset.tip === 'Coins 400')";
+    }
+
+    /** The page's Edit button pressed, turning the editing mode on or off. */
+    private void toggleEdit() throws Exception {
+        browser.eval("[...document.querySelectorAll('.st-who button')].find(b => b.textContent === 'Edit').click()");
+    }
+
+    /** The box of the element {@code element} evaluates to: x, y, width and height. */
+    private JsonNode rect(String element) throws Exception {
+        return browser.eval("(() => { const b = (" + element + ").getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })()");
+    }
+
+    /** {@code key} pressed and released as a keyboard does, typing {@code text}: a focused button takes it as a click. */
+    private void press(String key, String text, int code) throws Exception {
+        browser.send("Input.dispatchKeyEvent", Map.of("type", "keyDown", "key", key, "code", key.equals(" ") ? "Space" : key,
+                "text", text, "windowsVirtualKeyCode", code));
+        browser.send("Input.dispatchKeyEvent", Map.of("type", "keyUp", "key", key, "code", key.equals(" ") ? "Space" : key,
+                "windowsVirtualKeyCode", code));
     }
 
     /** No layout shift since {@link #WATCH_SHIFTS}. */

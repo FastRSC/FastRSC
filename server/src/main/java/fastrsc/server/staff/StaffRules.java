@@ -97,11 +97,16 @@ public final class StaffRules {
          */
         IP_SANCTIONS(SUPER_MOD),
         /**
-         * A character's items removed, an amount lowered, moved between its inventory, bank and equipment, or dropped, on
+         * A character's items removed, an amount lowered, moved between its inventory and bank, put on, taken off, or dropped, on
          * the website, as {@code ::ritem}, {@code ::rbitem} and {@code ::wipeinventory} remove them, which are Admin's
          * (Admins.java:86-88).
          */
         EDIT_ITEMS(ADMIN),
+        /**
+         * An item put on a character on the website past its quest requirements, which the game's own wield refuses: a
+         * capability of its own beside {@code edit_items}, as Admin's by default.
+         */
+        FORCE_EQUIP(ADMIN),
         /**
          * Items made in a character's inventory or bank on the website, as {@code ::item} and {@code ::bankitem} make them
          * (Admins.java:86-88): a capability of its own, so a deployment can raise it above removing items.

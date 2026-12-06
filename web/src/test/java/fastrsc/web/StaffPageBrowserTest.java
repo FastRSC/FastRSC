@@ -21,11 +21,12 @@ import org.junit.jupiter.api.io.TempDir;
  * name and opens its character's page (its stored panels, its save's quests, its logs), and from there their player's
  * page in that realm: the user, its accounts' characters in one realm at a time by the realm
  * switch, the activity and the sessions, no address, no rank to set; the audit, their own rows alone, filtered by
- * action; a realm's characters and the logins, each newest first with no search, the characters a page at a time and
+ * actions from its menu; a realm's characters and the logins, each newest first with no search, the characters a page at a time and
  * narrowed by a name or a former name, never by an address, no address, no row's id in the page; then mutes the player
  * from its page, and shadow mutes them for a custom length; a ban for good waits for its confirmation, then is refused
  * for want of a fresh sign-in; bans the player for an hour and lifts the ban. An Admin sets the player's rank from its
- * page once signed in again, and sees the characters' addresses and finds them by one. Run by {@code
+ * page once signed in again, and sees the characters' addresses and finds them by one; bans an IP, the form's controls one
+ * height on one line with its message below them, and lifts it. Run by {@code
  * :web:browserTest}, which needs a Chromium ({@link Chromium}); each step's capture is in {@code web/build/browser/}.
  */
 @Tag("browser")
@@ -133,12 +134,7 @@ class StaffPageBrowserTest {
         String issuers = browser.eval("[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) > :nth-child(3)')].map(e => e.textContent)"
                 + ".join(',')").asString();
         assertTrue(issuers.matches("Kestrel(,Kestrel)*"), "a Moderator's own rows: " + issuers);
-        browser.eval("(() => { const i = [...document.querySelectorAll('.st-filter')].find(l => l.textContent.startsWith('Action'))"
-                + ".querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'staff_read');"
-                + " i.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('.st-filters').requestSubmit(); })()");
-        browser.waitFor("location.search === '?action=staff_read' && document.querySelector('.st-act.st-row:not([aria-hidden])') != null"
-                + " && [...document.querySelectorAll('.st-act.st-row .st-action')].every(e => e.textContent === 'staff_read')");
-        browser.screenshot(SHOTS.resolve("staff-audit.png"));
+        actionFilter();
         lists();
 
         browser.navigate(site + "/staff/p/Wren");
@@ -254,14 +250,27 @@ class StaffPageBrowserTest {
         browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'IPs').click()");
         browser.waitFor("location.pathname === '/staff/ips' && document.querySelectorAll('.st-card .card-title').length === 2");
         type("input[aria-label=\"IP or account\"]", "10.7.7.7");
-        browser.eval("(() => { const s = document.querySelector('.st-sanction select');"
-                + " Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '60');"
-                + " s.dispatchEvent(new Event('change', {bubbles: true})); })()");
-        press("Ban IP");
+        ipLength("custom");
+        browser.waitFor("document.querySelector('.st-ipform input[aria-label=\"Minutes\"]') != null");
+        assertOneLineOfControls("with a custom length's minutes");
+        ipLength("60");
+        browser.waitFor("[...document.querySelectorAll('.st-ipform button')].find(b => b.textContent === 'Ban IP')?.disabled === false");
+        browser.eval("[...document.querySelectorAll('.st-ipform button')].find(b => b.textContent === 'Ban IP').click()");
         browser.waitFor("[...document.querySelectorAll('.st-ips.st-row')].some(r => r.textContent.includes('10.7.7.7'))");
-        assertEquals("IP 10.7.7.7 has been banned for 60 minutes.", browser.eval("document.querySelector('.st-done').textContent").asString());
+        assertEquals("IP 10.7.7.7 has been banned for 60 minutes.", browser.eval("document.querySelector('.st-ip-status .st-done').textContent").asString());
         assertEquals(java.util.List.of("10.7.7.7"), f.query("SELECT host FROM ip_sanctions WHERE kind = 'ban'"));
+        assertOneLineOfControls("after a ban");
+        assertTrue(browser.eval("document.querySelector('.st-ip-status').getBoundingClientRect().top"
+                + " >= document.querySelector('.st-ipform-row').getBoundingClientRect().bottom").asBoolean(), "the message on a line below the controls");
         browser.screenshot(SHOTS.resolve("staff-ips.png"));
+        browser.viewport(390, 844, true);
+        browser.waitFor("document.querySelector('.st-ip-acts').getBoundingClientRect().width > 300");
+        assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
+        assertTrue(browser.eval("(() => { const h = [...document.querySelectorAll('.st-ipform-row > .field, .st-ip-acts > .btn')]"
+                + ".map(e => e.getBoundingClientRect().height); return h.every(x => Math.abs(x - h[0]) < 0.5); })()").asBoolean(),
+                "a phone's wrapped controls, one height");
+        browser.screenshot(SHOTS.resolve("staff-ips-phone.png"));
+        browser.viewport(1440, 900, false);
         browser.eval("[...document.querySelectorAll('.st-ips.st-row')].find(r => r.textContent.includes('10.7.7.7')).querySelector('button').click()");
         browser.waitFor("![...document.querySelectorAll('.st-ips.st-row')].some(r => r.textContent.includes('10.7.7.7'))");
         assertEquals(java.util.List.of(), f.query("SELECT host FROM ip_sanctions"), "an Admin's lift");
@@ -309,8 +318,8 @@ class StaffPageBrowserTest {
         assertTrue(browser.eval("[..." + rows + "].some(r => r.querySelector('a.st-link').textContent === 'Wren')").asBoolean(),
                 "every character, Wren among them");
         assertEquals("[]", browser.eval("JSON.stringify([...document.querySelectorAll('*')].flatMap(e => [...e.attributes])"
-                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-sort'))").asString(),
-                "no row's id in the page");
+                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-sort'"
+                + " && n !== 'data-slot'))").asString(), "no row's id in the page");
 
         f.query("INSERT INTO account_former_names (account_id, ord, former_name, change_type, changed_ws, changed_by, reason)"
                 + " SELECT id, 0, 'Oldlister', 1, 1000, 'Kestrel', '' FROM accounts WHERE username = 'Lister3' RETURNING account_id");
@@ -368,9 +377,84 @@ class StaffPageBrowserTest {
                 + " WHERE s.action = 'staff_read' AND a.username = 'Wren' AND s.detail ->> 'op' = 'character_page' LIMIT 1"),
                 "the lookup's staff row");
         assertEquals("[]", browser.eval("JSON.stringify([...document.querySelectorAll('*')].flatMap(e => [...e.attributes])"
-                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-tip' && n !== 'data-sort'))")
-                .asString(), "no row's id in the page");
+                + ".map(a => a.name).filter(n => n.startsWith('data-') && n !== 'data-staff' && n !== 'data-world' && n !== 'data-tip' && n !== 'data-sort'"
+                + " && n !== 'data-slot'))").asString(), "no row's id in the page");
         browser.screenshot(SHOTS.resolve("staff-character.png"));
+    }
+
+    /**
+     * The audit's action menu, a Moderator's: opened over the page with nothing under it moved; staff_read checked, the
+     * rows that action's alone; map_session checked too, the rows of either, kept by a reload; Escape and a click
+     * outside close it.
+     */
+    private void actionFilter() throws Exception {
+        String menu = "document.querySelector('.st-actions-menu')";
+        String item = "[...document.querySelectorAll('.st-actions-menu [role=menuitemcheckbox]')].find(e => e.textContent === '%s')";
+        String rows = "[...document.querySelectorAll('.st-act.st-row:not([aria-hidden]) .st-action')].map(e => e.textContent)";
+        assertEquals("Action", browser.eval("document.querySelector('.st-actions-btn').textContent").asString());
+        String before = browser.eval("JSON.stringify([document.querySelector('.st-filters').getBoundingClientRect(),"
+                + " document.querySelector('.st-act.st-row').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString();
+        clickOn("document.querySelector('.st-actions-btn')");
+        browser.waitFor(menu + " != null && " + String.format(item, "staff_read") + " != null && " + String.format(item, "map_session") + " != null");
+        assertEquals(before, browser.eval("JSON.stringify([document.querySelector('.st-filters').getBoundingClientRect(),"
+                + " document.querySelector('.st-act.st-row').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString(),
+                "nothing moves as the menu opens");
+        clickOn(String.format(item, "staff_read"));
+        browser.waitFor("location.search === '?action=staff_read' && document.querySelector('.st-actions-btn').textContent === '1 action'"
+                + " && document.querySelector('.st-act.st-row:not([aria-hidden])') != null && " + rows + ".every(a => a === 'staff_read')");
+        assertTrue(browser.eval(menu + " != null").asBoolean(), "the menu stays open to check another");
+        clickOn(String.format(item, "map_session"));
+        String both = rows + ".every(a => a === 'staff_read' || a === 'map_session') && " + rows + ".includes('staff_read') && " + rows
+                + ".includes('map_session')";
+        browser.waitFor("location.search === '?action=map_session&action=staff_read' && document.querySelector('.st-actions-btn').textContent"
+                + " === '2 actions' && " + both);
+        browser.screenshot(SHOTS.resolve("staff-audit.png"));
+        key("Escape");
+        browser.waitFor(menu + " == null");
+        browser.navigate(site + "/staff/audit?action=map_session&action=staff_read");
+        browser.waitFor("document.querySelector('.st-act.st-row:not([aria-hidden])') != null && " + both);
+        assertEquals("2 actions", browser.eval("document.querySelector('.st-actions-btn').textContent").asString(), "a reload keeps them");
+        clickOn("document.querySelector('.st-actions-btn')");
+        browser.waitFor(menu + " != null && " + String.format(item, "staff_read") + " != null");
+        assertEquals("map_session,staff_read", browser.eval("[...document.querySelectorAll('.st-actions-menu [aria-checked=true]')]"
+                + ".map(e => e.textContent).join(',')").asString());
+        clickOn("document.querySelector('.st-act.st-row:not([aria-hidden]) .st-act-detail')");
+        browser.waitFor(menu + " == null");
+    }
+
+    /** A click at the middle of the element {@code element} (an expression) names, as a mouse makes it. */
+    private void clickOn(String element) throws Exception {
+        browser.eval("(" + element + ").scrollIntoView({block: 'nearest'})");
+        var at = browser.eval("(() => { const r = (" + element + ").getBoundingClientRect();"
+                + " return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()");
+        for (String type : java.util.List.of("mouseMoved", "mousePressed", "mouseReleased")) {
+            browser.send("Input.dispatchMouseEvent", java.util.Map.of("type", type, "x", at.path("x").asDouble(), "y", at.path("y").asDouble(),
+                    "button", type.equals("mouseMoved") ? "none" : "left", "clickCount", 1));
+        }
+    }
+
+    private void key(String key) throws Exception {
+        for (String type : java.util.List.of("keyDown", "keyUp")) {
+            browser.send("Input.dispatchKeyEvent", java.util.Map.of("type", type, "key", key, "code", key));
+        }
+    }
+
+    /** The IPs page's length {@code value} chosen. */
+    private void ipLength(String value) throws Exception {
+        browser.eval("(() => { const s = document.querySelector('.st-ipform select');"
+                + " Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '" + value + "');"
+                + " s.dispatchEvent(new Event('change', {bubbles: true})); })()");
+    }
+
+    /** The IPs form's fields and buttons, one height on one line, inside the card's padding. */
+    private void assertOneLineOfControls(String when) throws Exception {
+        String boxes = browser.eval("JSON.stringify([...document.querySelectorAll('.st-ipform-row > .field, .st-ip-acts > .btn')].map(e => {"
+                + " const r = e.getBoundingClientRect(); return [r.top, r.height]; }))").asString();
+        assertTrue(browser.eval("(() => { const b = " + boxes + "; return b.length >= 5 && b.every(([t, h]) => Math.abs(t - b[0][0]) < 0.5"
+                + " && Math.abs(h - b[0][1]) < 0.5); })()").asBoolean(), "one height on one line " + when + ": " + boxes);
+        assertTrue(browser.eval("(() => { const c = document.querySelector('.st-ipform').closest('.card').getBoundingClientRect();"
+                + " const f = document.querySelector('.st-ipform-row > .field').getBoundingClientRect(); return f.left - c.left >= 12"
+                + " && f.top - c.top >= 12; })()").asBoolean(), "the card's padding around them " + when);
     }
 
     /** The player page's ban or mute: {@code minutes} chosen, {@code reason} typed, the button labelled {@code act} pressed. */

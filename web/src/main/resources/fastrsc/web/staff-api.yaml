@@ -125,6 +125,10 @@ paths:
             The start of an account's name or of one of its former names, or (for an Admin) an IP address the account was
             made from or one of its characters last logged in from, in any form; every character when absent.
           schema: {type: string, maxLength: 64}
+        - name: online
+          in: query
+          description: True for the characters online now alone, each on a live world of the realm; with q and any sort.
+          schema: {type: boolean, default: false}
         - name: sort
           in: query
           description: >-
@@ -373,7 +377,14 @@ paths:
       parameters:
         - {name: issuer, in: query, description: An issuer's account name., schema: {type: string}}
         - {name: account, in: query, description: The account a row is about., schema: {type: string}}
-        - {name: action, in: query, description: "staff_actions.action, e.g. ban, staff_command, staff_read.", schema: {type: string}}
+        - name: action
+          in: query
+          description: >-
+            staff_actions.action, e.g. ban, staff_command, staff_read; repeated for a row of any of them, each value whole
+            (never split); every action when absent. At most 100.
+          style: form
+          explode: true
+          schema: {type: array, items: {type: string}}
         - {name: from, in: query, description: "Epoch ms, inclusive.", schema: {type: integer}}
         - {name: to, in: query, description: "Epoch ms, exclusive.", schema: {type: integer}}
         - $ref: "#/components/parameters/ActionSort"
@@ -390,6 +401,27 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/DatabaseUnavailable"}
+  /api/staff/actions/kinds:
+    get:
+      operationId: actionKinds
+      x-rank: player_moderator
+      x-capability: audit_own
+      summary: >-
+        The actions the audit holds, each once, in order: what its action filter offers. Below audit_all those of the
+        caller's own rows alone.
+      responses:
+        "200":
+          description: The actions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [actions]
+                properties:
+                  actions: {type: array, items: {type: string}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
         "503": {$ref: "#/components/responses/DatabaseUnavailable"}
   /api/staff/ips:
     get:

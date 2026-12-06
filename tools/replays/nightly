@@ -1,0 +1,134 @@
+#!/bin/bash
+# nightly: the full replay set and the authentic tests over the lab's main, once a night, on GitHub's runners
+# (docs/replay-checks.md §4). A systemd user timer starts it (ops/).
+#
+#   nightly [--force]
+#
+# Fetches origin. When origin/main is the commit the last nightly replayed, the night only says so (--force replays it
+# again). Otherwise it makes a detached worktree of that commit (.worktrees/nightly-replays of this repository), runs
+# its own `gh-replays run --branch --nightly` there (the full set and the authentic tests; gh-replays fetches the run),
+# and removes the worktree.
+#
+# Each night writes $FASTRSC_DATA/nightly/<date>/ (<date>.<n> for another run that day):
+#   summary   one line: `<date> <commit> <verdict> (run <id>)`, the verdict `clean`, `MOVED` with how many moved each
+#             way and the authentic tests' result, `AUTHENTIC FAILED`, or `FAILED` and why; then each recording that
+#             moved, how, and its expected and actual verdict;
+#   log       what gh-replays printed (the run's own logs are in $FASTRSC_DATA/gh-replays/<run>/).
+# latest points at the newest night's directory, and history holds every night's line. A night whose run came to no
+# verdict (its machinery, the network) is not remembered as replayed: the next one replays that commit again.
+#
+# One at a time: a start while another runs exits at once. It exits as gh-replays did: 1 when anything moved or failed.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+TOOL=nightly
+# shellcheck source=../lab-env.sh
+. "$here/../lab-env.sh"
+need_var FASTRSC_DATA
+
+force=''
+case ${1:-} in
+  '') ;;
+  --force) force=1 ;;
+  *) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac
+
+repo=$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")
+wt=$repo/.worktrees/nightly-replays
+base=$FASTRSC_DATA/nightly
+mkdir -p "$base"
+exec 9>> "$base/lock"
+flock -n 9 || { echo "nightly: another one is running"; exit 0; }
+
+# The worktree is this tool's alone, and the lock is held: one left by a run that was killed goes.
+drop_worktree() {
+  if [ -e "$wt" ]; then git -C "$repo" worktree remove --force "$wt" || true; fi
+}
+drop_worktree
+trap drop_worktree EXIT
+
+day=$(date +%F)
+dir=$base/$day
+n=1
+while [ -e "$dir" ]; do n=$((n + 1)); dir=$base/$day.$n; done
+mkdir -p "$dir"
+ln -sfn "$(basename "$dir")" "$base/latest"
+
+say() {  # say <line> [<file>]: the night's line, then the file's lines, into summary; the line into history
+  printf '%s\n' "$1" | cat - "${2:-/dev/null}" > "$dir/summary"
+  printf '%s\n' "$1" >> "$base/history"
+  cat "$dir/summary"
+}
+
+if ! git -C "$repo" fetch -q origin > "$dir/log" 2>&1; then
+  say "$day - FAILED: fetching origin: $(tail -n 1 "$dir/log")"
+  exit 1
+fi
+sha=$(git -C "$repo" rev-parse --verify 'origin/main^{commit}')
+
+last='' lastdir=''
+[ -f "$base/last" ] && read -r last lastdir < "$base/last"
+if [ -z "$force" ] && [ "$last" = "$sha" ]; then
+  echo "origin/main is ${sha:0:9}, replayed in $lastdir" > "$dir/log"
+  said=$(head -1 "$base/$lastdir/summary" 2>/dev/null | cut -d' ' -f3- || true)
+  say "$day ${sha:0:9} unchanged since $lastdir: ${said:-no summary}"
+  exit 0
+fi
+
+# --force: a worktree of this path whose directory is gone is still registered.
+if ! git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
+  say "$day ${sha:0:9} FAILED: the worktree: $(tail -n 1 "$dir/log")"
+  exit 1
+fi
+rc=0
+(cd "$wt" && tools/replays/gh-replays run --branch HEAD --nightly) > "$dir/log" 2>&1 || rc=$?
+
+# The verdict, from gh-replays' output: the line, `ok` when the run came to a verdict, and the moved recordings.
+python3 -I - "$dir/log" "$day ${sha:0:9}" > "$dir/parsed" <<'EOF'
+import re, sys
+log, head = open(sys.argv[1], encoding='utf-8', errors='replace').read().splitlines(), sys.argv[2]
+run = next((m.group(1) for l in log if (m := re.match(r'run (\d+)[ :]', l))), None)
+counts = next((l for l in log if re.match(r'\d+ shards, \d+ recordings compared: ', l)), None)
+groups, moved, group, cur = {}, [], None, None
+for l in log:
+    if m := re.match(r'(newly DIVERGED|newly CLEAN|changed) \(.*\): (\d+)$', l):
+        group, cur = m.group(1), None
+        groups[group] = int(m.group(2))
+    elif group and re.match(r'  \S', l):
+        cur = [group, l.strip(), '', '']
+        moved.append(cur)
+    elif cur and (m := re.match(r'      (actual|expected):\s+(.*)', l)):
+        cur[2 if m.group(1) == 'actual' else 3] = m.group(2)
+    elif not l.startswith('      '):
+        group = cur = None
+authentic = next((l.removeprefix('gh-replays: ').split(' (')[0] for l in log
+                  if l == 'the authentic tests passed' or l.startswith('gh-replays: the authentic tests')),
+                 'the authentic tests: no result')
+broken = [l for l in log if re.search(r'no comparison \(the shard stopped|shards came back|a step outside the verdicts', l)]
+tail = f' (run {run})' if run else ''
+if counts is None or broken:
+    why = (broken or [l for l in log if l.startswith('gh-replays: ')] or log[-1:] or ['no output'])[-1]
+    print(f'{head} FAILED: {why.removeprefix("gh-replays: ")}{tail}')
+    print('failed')
+else:
+    total = counts.split(': ', 1)[1]
+    if groups:
+        how = ', '.join(f'{groups[g]} {g}' for g in ('newly DIVERGED', 'newly CLEAN', 'changed') if g in groups)
+        print(f'{head} MOVED: {how}; {authentic}; {total}{tail}')
+    elif authentic != 'the authentic tests passed':
+        print(f'{head} AUTHENTIC FAILED: {authentic}; every recording as expected, {total}{tail}')
+    else:
+        print(f'{head} clean: every recording as expected, {total}; {authentic}{tail}')
+    print('ok')
+for g, path, actual, expected in moved[:200]:
+    print(f'{g}: {path}\n    expected: {expected}\n    actual:   {actual}')
+if len(moved) > 200:
+    print(f'... and {len(moved) - 200} more (log)')
+EOF
+line=$(sed -n 1p "$dir/parsed")
+state=$(sed -n 2p "$dir/parsed")
+sed -n '3,$p' "$dir/parsed" > "$dir/moved"
+rm -f "$dir/parsed"
+say "$line" "$dir/moved"
+rm -f "$dir/moved"
+[ "$state" != ok ] || echo "$sha $(basename "$dir")" > "$base/last"
+exit "$rc"

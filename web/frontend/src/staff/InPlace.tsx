@@ -7,14 +7,12 @@ import {
     useRef,
     useState,
 } from "react";
-import {bankShown, type Sort} from "@livemap/BankGrid";
-import {thousands} from "@livemap/format";
 import type {ItemFacts} from "@livemap/ItemGrid";
 import {StatsPanel, type StatsSkill} from "@livemap/StatsPanel";
 import {statsLayout} from "@livemap/statsLayout";
+import type {WornSlot} from "@world3d/wornSlots";
 import {num} from "../home/numbers";
 import type {Box, StaffEdit} from "./api";
-import {Head} from "./common";
 import {BOX_NAME, type EditCell, type Editor, Spawn, whole} from "./Edits";
 
 /*
@@ -496,32 +494,34 @@ export function TileFact({x, y, floor, editor}: {x: number; y: number; floor: nu
 
 /**
  * A stack's amount over `locate`'s field spot and what can be done with it in a menu under its `under` box: set to the
- * amount (Enter, or leaving the field with it changed), remove that many, move that many to the bank or the inventory,
- * or drop them while the character is online. Each op names the slot, the item and the amount shown, so one of a slot
- * that has changed since is refused.
+ * amount (Enter, or leaving the field with it changed), remove that many, move that many between the inventory and the
+ * bank, put an unworn wearable on (forced past its quest requirements with `force`), take a worn one off, or drop them
+ * while the character is online. A worn item leaves its slot only by Unequip. Each op names the slot, the item and the
+ * amount shown, so one of a slot that has changed since is refused.
  */
 function ItemEdit({
     wrap,
     locate,
-    look,
     box,
     cell,
     facts,
     online,
+    force,
     editor,
     onClose,
 }: {
     wrap: HTMLElement;
     locate: () => {field: Spot; under: DOMRect} | null;
-    look: "count" | "text";
     box: Box;
     cell: EditCell;
     facts: ItemFacts | undefined;
     online: boolean;
+    force: boolean;
     editor: Editor;
     onClose: () => void;
 }) {
     const [amount, setAmount] = useState(String(cell.amount));
+    const [forced, setForced] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
     const n = whole(amount);
     const c = cell;
@@ -544,28 +544,45 @@ function ItemEdit({
             cls: "danger",
         },
     ];
-    if (box !== "bank") {
+    if (box === "inventory") {
         ops.push({
             label: "To bank",
             ok: some,
             run: () =>
                 n != null &&
                 stage(
-                    {kind: "move", from: box, ...base, amount: n, to: "bank"},
+                    {kind: "move", from: "inventory", ...base, amount: n, to: "bank"},
                     `${num(c.amount - n)} · bank +${num(n)}`,
                 ),
         });
     }
-    if (box !== "inventory") {
+    if (box === "bank") {
         ops.push({
             label: "To inventory",
             ok: some,
             run: () =>
                 n != null &&
                 stage(
-                    {kind: "move", from: box, ...base, amount: n, to: "inventory"},
+                    {kind: "move", from: "bank", ...base, amount: n, to: "inventory"},
                     `${num(c.amount - n)} · inventory +${num(n)}`,
                 ),
+        });
+    }
+    const wearable = box === "inventory" && !c.noted && c.worn !== true && facts?.[String(c.item)]?.wearable === true;
+    if (wearable) {
+        ops.push({
+            label: "Equip",
+            ok: true,
+            run: () =>
+                stage({kind: "equip", ...base, force: force && forced}, force && forced ? "worn · forced" : "worn"),
+        });
+    }
+    if (box === "equipment" || (box === "inventory" && c.worn === true)) {
+        ops.push({
+            label: "Unequip",
+            ok: true,
+            run: () =>
+                stage({kind: "unequip", from: box === "equipment" ? "equipment" : "inventory", ...base}, "not worn"),
         });
     }
     if (box === "inventory" && online) {
@@ -581,7 +598,7 @@ function ItemEdit({
             <Field
                 wrap={wrap}
                 locate={() => locate()?.field ?? null}
-                className={look === "count" ? "count" : undefined}
+                className="count"
                 label="Amount"
                 value={amount}
                 onChange={setAmount}
@@ -622,6 +639,12 @@ function ItemEdit({
                         {o.label}
                     </button>
                 ))}
+                {wearable && force && (
+                    <label className="st-check">
+                        <input type="checkbox" checked={forced} onChange={(e) => setForced(e.target.checked)} />
+                        Force
+                    </label>
+                )}
             </div>
         </>
     );
@@ -697,75 +720,129 @@ function SpawnMenu({
  */
 const COUNT_BAND = 18;
 
+/** A stack's cell `el`, opened: the band over its top for its amount's field, where its count is, and under it its ops. */
+const cellSpot = (el: HTMLElement) => (): {field: Spot; under: DOMRect} | null => {
+    if (!el.isConnected) return null;
+    const r = el.getBoundingClientRect();
+    const band = new DOMRect(r.x, r.y, r.width, Math.min(COUNT_BAND, r.height));
+    return {field: {rect: band, font: el.querySelector(".slot-count")}, under: r};
+};
+
+/** A stack's cell opened in a box, and its stack in it. */
+interface OpenCell {
+    el: HTMLElement;
+    box: Box;
+    cell: EditCell;
+}
+
 /**
- * An item grid of the game's (`children`: the inventory's or the bank's) the same in editing mode: while `editor` is
- * given, a stack's cell clicked opens its amount over the cell's top, where the count is, and its ops under it, and with
- * `spawn` an empty slot clicked opens a new stack's search under it. `cellAt` names the stack a cell shows, by the cell
- * and its index among the grid's.
+ * The open stack's amount and ops over its cell ({@link ItemEdit}); closed, the focus goes back to the cell where it was
+ * in the edit.
+ */
+function CellEdit({
+    wrap,
+    open,
+    facts,
+    online,
+    force,
+    editor,
+    onClose,
+}: {
+    wrap: HTMLElement;
+    open: OpenCell;
+    facts: ItemFacts | undefined;
+    online: boolean;
+    force: boolean;
+    editor: Editor;
+    onClose: () => void;
+}) {
+    return (
+        <ItemEdit
+            key={`${open.box}/${open.cell.slot}/${open.cell.item}/${open.cell.amount}`}
+            wrap={wrap}
+            locate={cellSpot(open.el)}
+            box={open.box}
+            cell={open.cell}
+            facts={facts}
+            online={online}
+            force={force}
+            editor={editor}
+            onClose={() => {
+                if (document.activeElement && wrap.contains(document.activeElement))
+                    open.el.focus({preventScroll: true});
+                onClose();
+            }}
+        />
+    );
+}
+
+/**
+ * An item grid of the game's (`children`, given what opens a stack's cell: the inventory's or the bank's) the same in
+ * editing mode: while `editor` is given, a stack's cell clicked, or given Enter, opens its amount over the cell's top,
+ * where the count is, and its ops under it ({@link CellEdit}); with `spawn`, an empty slot clicked opens a new stack's
+ * search under it. `cellAt` names the stack of a cell's `data-slot`.
  */
 export function GridEdit({
     box,
     cellAt,
     facts,
     online,
+    force = false,
     editor,
     spawn,
     children,
 }: {
     box: "inventory" | "bank";
-    cellAt: (slot: HTMLElement, index: number) => EditCell | null;
+    cellAt: (slot: number) => EditCell | null;
     facts: ItemFacts | undefined;
     online: boolean;
+    /** Whether the viewer may force an equip past its quest requirements (`force_equip`). */
+    force?: boolean;
     editor: Editor | null;
     spawn: boolean;
-    children: ReactNode;
+    children: (open: ((e: MouseEvent<HTMLElement>) => void) | undefined) => ReactNode;
 }) {
     const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
-    const [open, setOpen] = useState<{el: HTMLElement; cell: EditCell | null} | null>(null);
-    const onClick = (e: MouseEvent) => {
-        if (!(e.target instanceof Element)) return;
-        const slot = e.target.closest<HTMLElement>(".slot-grid > .slot");
-        const grid = slot?.parentElement;
-        if (!slot || !grid || !wrap?.contains(grid)) return;
-        const empty = slot.classList.contains("slot-none");
-        const cell = empty ? null : cellAt(slot, Array.prototype.indexOf.call(grid.children, slot));
-        if (empty ? !spawn : !cell) return;
-        e.stopPropagation();
-        setOpen({el: slot, cell});
+    const [open, setOpen] = useState<OpenCell | null>(null);
+    const [spawning, setSpawning] = useState<HTMLElement | null>(null);
+    const openCell = (e: MouseEvent<HTMLElement>) => {
+        const el = e.currentTarget;
+        const cell = cellAt(Number(el.dataset.slot));
+        if (!cell) return;
+        setSpawning(null);
+        setOpen({el, box, cell});
     };
-    const under = (el: HTMLElement) => (el.isConnected ? el.getBoundingClientRect() : null);
+    const onEmptyClick = (e: MouseEvent) => {
+        const slot = e.target instanceof Element ? e.target.closest<HTMLElement>(".slot-grid > .slot.slot-none") : null;
+        if (!slot || !wrap?.contains(slot)) return;
+        e.stopPropagation();
+        setOpen(null);
+        setSpawning(slot);
+    };
     return (
         <div
             ref={setWrap}
             className={"st-inplace st-grid-edit" + (editor ? " on" : "") + (editor && spawn ? " spawn" : "")}
-            onClickCapture={editor ? onClick : undefined}
+            onClickCapture={editor && spawn ? onEmptyClick : undefined}
         >
-            {children}
-            {open && wrap && editor && !open.cell && (
+            {children(editor ? openCell : undefined)}
+            {spawning && wrap && editor && (
                 <SpawnMenu
                     wrap={wrap}
-                    under={() => under(open.el)}
+                    under={() => (spawning.isConnected ? spawning.getBoundingClientRect() : null)}
                     to={box}
                     facts={facts}
                     editor={editor}
-                    onClose={() => setOpen(null)}
+                    onClose={() => setSpawning(null)}
                 />
             )}
-            {open?.cell && wrap && editor && (
-                <ItemEdit
-                    key={open.cell.slot}
+            {open && wrap && editor && (
+                <CellEdit
                     wrap={wrap}
-                    locate={() => {
-                        const r = under(open.el);
-                        if (!r) return null;
-                        const band = new DOMRect(r.x, r.y, r.width, Math.min(COUNT_BAND, r.height));
-                        return {field: {rect: band, font: open.el.querySelector(".slot-count")}, under: r};
-                    }}
-                    look="count"
-                    box={box}
-                    cell={open.cell}
+                    open={open}
                     facts={facts}
                     online={online}
+                    force={force}
                     editor={editor}
                     onClose={() => setOpen(null)}
                 />
@@ -774,91 +851,56 @@ export function GridEdit({
     );
 }
 
-/** The inventory's stack a cell of its grid shows: the grid lays them out in order. */
-export const packCellAt = (cells: readonly EditCell[]) => (_: HTMLElement, i: number) => cells[i] ?? null;
+/** The inventory's stack of a cell's slot: the grid lays them out in order. */
+export const packCellAt = (cells: readonly EditCell[]) => (slot: number) => cells[slot] ?? null;
 
-/**
- * The bank's stack a cell of its grid shows: the grid's order is its search and its sort's (`bankShown`), read from its
- * tools, the cell's tip checked against the stack found.
- */
+/** The bank's stack of a cell's slot. */
 export const bankCellAt =
-    (
-        bank: readonly {slot: number; id: number; amount: number}[],
-        name: (id: number) => string,
-        facts: ItemFacts | undefined,
-    ) =>
-    (el: HTMLElement, i: number): EditCell | null => {
-        const tools = el.closest(".st-grid-edit")?.querySelector(".bank-tools");
-        const filter = tools?.querySelector("input")?.value ?? "";
-        const sort = (tools?.querySelector("select")?.value ?? "bank") as Sort;
-        const s = bankShown(bank, name, facts, filter, sort).at(i);
-        if (!s || el.dataset.tip !== `${name(s.id)} ${thousands(s.amount)}`) return null;
-        return {slot: s.slot, item: s.id, amount: s.amount, noted: false};
+    (bank: readonly {slot: number; id: number; amount: number}[]) =>
+    (slot: number): EditCell | null => {
+        const s = bank.find((b) => b.slot === slot);
+        return s ? {slot: s.slot, item: s.id, amount: s.amount, noted: false} : null;
     };
 
 /**
- * A container's slots as rows to edit, for one the game draws no grid of here: a row clicked opens its amount over the
- * amount shown and its ops under the row.
+ * The paper doll (`children`, given what opens a slot) the same in editing mode: while `editor` is given, a worn item's
+ * slot clicked, or given Enter, opens its amount over the slot's top and its ops under it, as a grid's stack does
+ * ({@link CellEdit}). `wornAt` names the stack a slot shows and the container it is in.
  */
-export function ItemRows({
-    box,
-    cells,
+export function DollEdit({
+    wornAt,
     facts,
     online,
+    force = false,
     editor,
+    children,
 }: {
-    box: Box;
-    cells: readonly EditCell[];
+    wornAt: (slot: WornSlot) => {box: Box; cell: EditCell} | null;
     facts: ItemFacts | undefined;
     online: boolean;
-    editor: Editor;
+    /** As {@link GridEdit}'s: what a menu it opens offers under `force_equip`. */
+    force?: boolean;
+    editor: Editor | null;
+    children: (open: ((e: MouseEvent<HTMLElement>, slot: WornSlot) => void) | undefined) => ReactNode;
 }) {
     const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
-    const [picked, setPicked] = useState<number | null>(null);
-    const name = (c: EditCell) => (facts?.[String(c.item)]?.name ?? `Item ${c.item}`) + (c.noted ? " (noted)" : "");
-    const cell = cells.find((c) => c.slot === picked) ?? null;
+    const [open, setOpen] = useState<OpenCell | null>(null);
+    const openSlot = (e: MouseEvent<HTMLElement>, slot: WornSlot) => {
+        const at = wornAt(slot);
+        if (at) setOpen({el: e.currentTarget, ...at});
+    };
     return (
-        <div ref={setWrap} className="st-inplace st-items">
-            <Head className="st-item">
-                <span className="r">Slot</span>
-                <span>Item</span>
-                <span className="r">Amount</span>
-            </Head>
-            {cells.map((c) => (
-                <button
-                    key={c.slot}
-                    type="button"
-                    data-slot={c.slot}
-                    className={"st-row st-item st-pick" + (c.slot === picked ? " on" : "")}
-                    aria-pressed={c.slot === picked}
-                    onClick={() => setPicked(c.slot === picked ? null : c.slot)}
-                >
-                    <span className="num muted r">{c.slot}</span>
-                    <span>{name(c)}</span>
-                    <span className="num r">{num(c.amount)}</span>
-                </button>
-            ))}
-            {cells.length === 0 && <div className="st-empty muted">—</div>}
-            {cell && wrap && (
-                <ItemEdit
-                    key={`${cell.slot}/${cell.item}/${cell.amount}`}
+        <div ref={setWrap} className={"st-inplace st-doll-edit" + (editor ? " on" : "")}>
+            {children(editor ? openSlot : undefined)}
+            {open && wrap && editor && (
+                <CellEdit
                     wrap={wrap}
-                    locate={() => {
-                        const row = wrap.querySelector(`[data-slot="${cell.slot}"]`);
-                        const shown = row?.lastElementChild;
-                        if (!row || !shown) return null;
-                        return {
-                            field: {rect: shown.getBoundingClientRect(), font: shown},
-                            under: row.getBoundingClientRect(),
-                        };
-                    }}
-                    look="text"
-                    box={box}
-                    cell={cell}
+                    open={open}
                     facts={facts}
                     online={online}
+                    force={force}
                     editor={editor}
-                    onClose={() => setPicked(null)}
+                    onClose={() => setOpen(null)}
                 />
             )}
         </div>

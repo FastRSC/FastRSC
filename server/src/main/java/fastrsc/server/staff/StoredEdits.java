@@ -23,9 +23,10 @@ import java.util.TreeMap;
  * @param fatigue {@code want_fatigue}
  * @param quests whether quest stages are kept: not on a world with {@code want_openpk_points} (Player.java:2852-2854)
  * @param skills the realm's skill names
+ * @param wield the realm's rules of putting an item on, the ones its worlds' equip reads
  */
 public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, int levelLimit, boolean uncappedExperience,
-        boolean fatigue, boolean quests, List<String> skills) {
+        boolean fatigue, boolean quests, List<String> skills, fastrsc.server.player.Wield wield) {
 
     public static final int INVENTORY_SIZE = fastrsc.server.model.player.Player.INVENTORY_SIZE;
 
@@ -53,6 +54,8 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
             case StaffEdit.Quest x -> quest(r, x);
             case StaffEdit.Cache x -> cache(r, x);
             case StaffEdit.Fatigue x -> fatigue(r, x);
+            case StaffEdit.Equip x -> equip(r, x);
+            case StaffEdit.Unequip x -> unequip(r, x);
         };
     }
 
@@ -128,7 +131,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
     }
 
     /** The refusal of an item no container may be given, live or stored. */
-    public static final String UNKNOWN_ITEM = "no such item on this realm";
+    public static final String UNKNOWN_ITEM = fastrsc.server.player.Wield.UNKNOWN_ITEM;
 
     private String name(int id) {
         ItemDef d = def(id);
@@ -280,22 +283,209 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         if (not != null) {
             return Result.refused(not);
         }
-        // Into the inventory it goes as it was: noted from the bank never, as a withdrawal; the bank keeps no notes.
-        boolean noted = x.to() == StaffEdit.Box.INVENTORY && x.from() != StaffEdit.Box.BANK && x.noted();
+        // A withdrawal from the bank is never noted; the bank keeps no notes.
         String before = counts(b.inventory, b.bank, b.equipment, x.item());
         // The source taken first: the slot it frees counts for the destination, as the world's take-then-add does.
         take(b, x.from(), x.slot(), x.amount());
-        String room = x.to() == StaffEdit.Box.INVENTORY ? inventoryRoom(b.inventory, x.item(), x.amount(), noted) : bankRoom(b.bank, x.item());
+        String room = x.to() == StaffEdit.Box.INVENTORY ? inventoryRoom(b.inventory, x.item(), x.amount(), false) : bankRoom(b.bank, x.item());
         if (room != null) {
             return Result.refused(room);
         }
         if (x.to() == StaffEdit.Box.INVENTORY) {
-            inventoryPut(b.inventory, x.item(), x.amount(), noted);
+            inventoryPut(b.inventory, x.item(), x.amount(), false);
         } else {
             bankPut(b.bank, x.item(), x.amount());
         }
         return new Result(b.row(r), before, counts(b.inventory, b.bank, b.equipment, x.item()),
                 "moved " + x.amount() + " " + name(x.item()) + " from the " + x.from().key() + " to the " + x.to().key(), null);
+    }
+
+    /**
+     * What a world's equip of the inventory slot's item would leave ({@code Items.equip}, from the inventory), refused whole
+     * where the world's would refuse or let anything fall ({@link fastrsc.server.player.Wield#staffRefusal}). With the
+     * equipment tab: a form-fitting swap first, the swapped item put where an add puts it; what comes off taken from the
+     * tab in slot order; the last unnoted stack of the id taken out; what came off added to the inventory, a chain top as
+     * its body; the item into its slot, onto a stack of its id there. Without: each wielded inventory item it affects
+     * unwielded, then it wielded. A forced equip passes the quest requirements only,
+     * a deliberate deviation (design §2, D-staff-edits).
+     */
+    private Result equip(CharacterRow r, StaffEdit.Equip x) {
+        Boxes b = new Boxes(r);
+        String not = stillHolds(b, StaffEdit.Box.INVENTORY, x.slot(), x.item(), x.noted(), x.expected());
+        if (not != null) {
+            return Result.refused(not);
+        }
+        List<fastrsc.server.player.Wield.Held> inv = new ArrayList<>(b.inventory.size());
+        for (CharacterRow.Slot s : b.inventory) {
+            inv.add(new fastrsc.server.player.Wield.Held(s.id(), s.amount(), s.noted(), s.wielded()));
+        }
+        int[] worn = new int[fastrsc.server.model.player.Player.EQUIPMENT_SLOTS];
+        int[] wornAmount = new int[worn.length];
+        java.util.Arrays.fill(worn, -1);
+        for (CharacterRow.Slot s : b.equipment) {
+            if (s.slot() >= 0 && s.slot() < worn.length) {
+                worn[s.slot()] = s.id();
+                wornAmount[s.slot()] = s.amount();
+            }
+        }
+        boolean male = r.appearance().male();
+        String no = wield.staffRefusal(wearer(r, b, male), inv, worn, wornAmount, x.slot(), x.force(), id -> unknown(id) == null);
+        if (no != null) {
+            return Result.refused(no);
+        }
+        int on = wield.putOn(x.item(), male);
+        var moves = wield.equipMoves(male, inv, worn, x.slot());
+        String before = movedCounts(moves, counter(b));
+        if (wield.tab()) {
+            if (on != x.item()) {
+                b.inventory.remove(x.slot());
+                inventoryPut(b.inventory, on, 1, false);
+            }
+            List<CharacterRow.Slot> off = new ArrayList<>();
+            for (int slot : wield.conflicting(worn, on)) {
+                CharacterRow.Slot s = b.at(StaffEdit.Box.EQUIPMENT, slot);
+                b.equipment.remove(s);
+                off.add(s);
+            }
+            int last = -1;
+            for (int i = b.inventory.size() - 1; i >= 0 && last < 0; i--) {
+                if (b.inventory.get(i).id() == on && !b.inventory.get(i).noted()) {
+                    last = i;
+                }
+            }
+            CharacterRow.Slot put = b.inventory.remove(last);
+            for (CharacterRow.Slot s : off) {
+                inventoryPut(b.inventory, wield.chainBodyOf(s.id()), s.amount(), false);
+            }
+            int slot = def(on).wornItemIndex();
+            CharacterRow.Slot there = b.at(StaffEdit.Box.EQUIPMENT, slot);
+            if (there == null) {
+                b.equipment.add(new CharacterRow.Slot(slot, on, put.amount(), false, false));
+            } else if (there.id() == on && def(on).isStackable()) {
+                b.equipment.set(b.equipment.indexOf(there), new CharacterRow.Slot(slot, on, there.amount() + put.amount(), false, there.wielded()));
+            } else {
+                throw new IllegalStateException("the slot an equip puts on is still filled after what it takes off");
+            }
+        } else {
+            for (int i = 0; i < b.inventory.size(); i++) {
+                CharacterRow.Slot s = b.inventory.get(i);
+                if (s.wielded() && wield.affects(on, s.id())) {
+                    b.inventory.set(i, new CharacterRow.Slot(s.slot(), s.id(), s.amount(), s.noted(), false));
+                }
+            }
+            CharacterRow.Slot s = b.inventory.get(x.slot());
+            b.inventory.set(x.slot(), new CharacterRow.Slot(s.slot(), s.id(), s.amount(), s.noted(), true));
+        }
+        return new Result(b.row(r), before, movedCounts(moves, counter(b)), "equipped " + name(on) + (x.force() ? ", forced" : ""), null);
+    }
+
+    /**
+     * What a world's unequip of the worn item would leave ({@code Items.unequip}), refused whole where the world's would
+     * refuse ({@link fastrsc.server.player.Wield#staffUnequipRefusal}): the equipment tab's item, whole, out of its slot and
+     * added to the inventory, a chain top as its body; an inventory item unwielded in place.
+     */
+    private Result unequip(CharacterRow r, StaffEdit.Unequip x) {
+        Boxes b = new Boxes(r);
+        String not = stillHolds(b, x.from(), x.slot(), x.item(), x.noted(), x.expected());
+        if (not != null) {
+            return Result.refused(not);
+        }
+        boolean fromTab = x.from() == StaffEdit.Box.EQUIPMENT;
+        CharacterRow.Slot s = b.at(x.from(), x.slot());
+        String no = wield.staffUnequipRefusal(wearer(r, b, r.appearance().male()), fromTab,
+                new fastrsc.server.player.Wield.Held(s.id(), s.amount(), s.noted(), s.wielded()), b.inventory.size(), id -> unknown(id) == null,
+                r.x(), r.y());
+        if (no != null) {
+            return Result.refused(no);
+        }
+        int off = wield.chainBodyOf(x.item());
+        var moves = wield.unequipMoves(x.item());
+        String before = movedCounts(moves, counter(b));
+        if (fromTab) {
+            b.equipment.remove(s);
+            inventoryPut(b.inventory, off, s.amount(), s.noted());
+        } else {
+            b.inventory.set(x.slot(), new CharacterRow.Slot(s.slot(), s.id(), s.amount(), s.noted(), false));
+        }
+        return new Result(b.row(r), before, movedCounts(moves, counter(b)), "unequipped " + name(x.item()), null);
+    }
+
+    /** What the wield rules read of a stored character, its containers as {@code b} holds them. */
+    private fastrsc.server.player.Wield.Wearer wearer(CharacterRow r, Boxes b, boolean male) {
+        boolean tab = wield.tab();
+        return new fastrsc.server.player.Wield.Wearer() {
+            @Override
+            public int maxLevel(int skill) {
+                return r.maxLevel()[skill];
+            }
+
+            @Override
+            public int questStage(int quest) {
+                return r.quests().getOrDefault(quest, 0);
+            }
+
+            @Override
+            public boolean male() {
+                return male;
+            }
+
+            @Override
+            public int ironMan() {
+                return r.ironMan() == null ? 0 : r.ironMan().mode();
+            }
+
+            /** {@code Items.hasEquipped}: the equipment tab on a realm with it, else the inventory's wielded items. */
+            @Override
+            public boolean wearing(int id) {
+                if (tab) {
+                    return b.equipment.stream().anyMatch(s -> s.id() == id);
+                }
+                return b.inventory.stream().anyMatch(s -> s.id() == id && s.wielded());
+            }
+        };
+    }
+
+    /** How much of an id a character holds in a container: the inventory unworn, worn in the inventory, the bank, the equipment tab. */
+    interface Counter {
+        long count(String box, int id);
+    }
+
+    static final java.util.List<String> MOVED_BOXES = java.util.List.of("inventory", "worn", "bank", "equipment");
+
+    /**
+     * What an equip or an unequip read and left of every item it moves ({@link fastrsc.server.player.Wield#equipMoves}), as a
+     * JSON object: for each, by the id it starts as, how much of it and of the ids it may end as each container holds, under
+     * the keys "id container". Live and stored alike.
+     */
+    static String movedCounts(java.util.Map<Integer, java.util.Set<Integer>> moves, Counter c) {
+        StaffEdit.Json j = new StaffEdit.Json();
+        for (var m : moves.entrySet()) {
+            for (String box : MOVED_BOXES) {
+                long n = 0;
+                for (int id : m.getValue()) {
+                    n += c.count(box, id);
+                }
+                j.i(m.getKey() + " " + box, n);
+            }
+        }
+        return j.done();
+    }
+
+    private static Counter counter(Boxes b) {
+        return (box, id) -> {
+            long n = 0;
+            List<CharacterRow.Slot> l = switch (box) {
+                case "inventory", "worn" -> b.inventory;
+                case "bank" -> b.bank;
+                default -> b.equipment;
+            };
+            for (CharacterRow.Slot s : l) {
+                if (s.id() == id && (!box.equals("inventory") || !s.wielded()) && (!box.equals("worn") || s.wielded())) {
+                    n += s.amount();
+                }
+            }
+            return n;
+        };
     }
 
     // ---- the rest ----

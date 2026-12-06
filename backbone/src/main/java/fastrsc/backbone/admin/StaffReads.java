@@ -50,6 +50,8 @@ public final class StaffReads {
     public static final String ACTION = "staff_read";
     static final long DAY = 86_400;
     private static final int MAX_PAGE = 500;
+    /** The most actions the audit is filtered by at once. */
+    static final int MAX_ACTIONS = 100;
     /** How long either side of a report its two characters' lines are its evidence. */
     static final long EVIDENCE_WS = 300;
     /** How far before a report its two characters' trades with each other are looked for. */
@@ -782,15 +784,20 @@ public final class StaffReads {
     }
 
     /**
-     * The staff audit: staff rows, newest first, by issuer, account, action and time (epoch ms, {@code toMs} not
-     * included), each optional. Below {@link Capability#AUDIT_ALL} a staff member sees their own rows alone, and naming
-     * another issuer is refused.
+     * The staff audit: staff rows, newest first, by issuer, account, actions (a row of any of them; every action when
+     * none) and time (epoch ms, {@code toMs} not included), each optional. Below {@link Capability#AUDIT_ALL} a staff
+     * member sees their own rows alone, and naming another issuer is refused.
      */
-    public Page<StaffRow> actions(StaffActor a, String issuer, String account, String action, Long fromMs, Long toMs, String sort,
-            Boolean desc, String cursor, int limit) {
+    public Page<StaffRow> actions(StaffActor a, String issuer, String account, List<String> actions, Long fromMs, Long toMs,
+            String sort, Boolean desc, String cursor, int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        Map<String, Object> args = args("issuer", issuer, "account", account, "action", action, "from_ms", fromMs, "to_ms", toMs, "sort",
-                sort, "desc", desc, "cursor", cursor, "limit", n);
+        List<String> named = actions == null ? List.of() : actions.stream().filter(x -> x != null && !x.isBlank()).map(String::strip)
+                .distinct().toList();
+        if (named.size() > MAX_ACTIONS) {
+            throw new Accounts.Refused(Accounts.Refusal.RULES, "at most " + MAX_ACTIONS + " actions");
+        }
+        Map<String, Object> args = args("issuer", issuer, "account", account, "action", named.isEmpty() ? null : named, "from_ms", fromMs,
+                "to_ms", toMs, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
         return read(a, "actions", Capability.AUDIT_OWN, args, (c, v, audit) -> {
             List<String> where = new ArrayList<>();
             List<Object> binds = new ArrayList<>();
@@ -815,9 +822,9 @@ public final class StaffReads {
                 where.add("s.account_id = ?");
                 binds.add(id);
             }
-            if (action != null) {
-                where.add("s.action = ?");
-                binds.add(action);
+            if (!named.isEmpty()) {
+                where.add("s.action = ANY (?)");
+                binds.add(c.createArrayOf("text", named.toArray()));
             }
             if (fromMs != null) {
                 where.add("s.at >= to_timestamp(?::bigint / 1000.0)");
@@ -835,13 +842,45 @@ public final class StaffReads {
     }
 
     /**
+     * The actions the audit holds, each once, in order: what its action filter offers. Below {@link Capability#AUDIT_ALL}
+     * those of the caller's own rows alone.
+     */
+    public List<String> actionKinds(StaffActor a) {
+        return read(a, "action_kinds", Capability.AUDIT_OWN, args(), (c, v, audit) -> {
+            boolean all = v.allows(Capability.AUDIT_ALL);
+            // Every action once from staff_actions_action (action, id): each step the next action past the last.
+            String sql = all
+                    ? "WITH RECURSIVE k(action) AS ((SELECT action FROM staff_actions ORDER BY action LIMIT 1) UNION ALL"
+                            + " SELECT (SELECT s.action FROM staff_actions s WHERE s.action > k.action ORDER BY s.action LIMIT 1)"
+                            + " FROM k WHERE k.action IS NOT NULL) SELECT action FROM k WHERE action IS NOT NULL"
+                    : "SELECT DISTINCT action FROM staff_actions WHERE issuer_user_id = ? ORDER BY action";
+            List<String> out = new ArrayList<>();
+            try (PreparedStatement p = c.prepareStatement(sql)) {
+                if (!all) {
+                    p.setLong(1, a.userId());
+                }
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        out.add(rs.getString(1));
+                    }
+                }
+            }
+            audit.rows(out.size());
+            return out;
+        });
+    }
+
+    /**
      * Every character of {@code realm}, newest made first; where {@code name} is given, those of the accounts whose name
      * or a former name starts with it, and for those who see addresses, of those made from it or with a character last
-     * logged in from it, where it is an address. Addresses for those who see addresses alone.
+     * logged in from it, where it is an address; where {@code onlineNow}, those online now alone. Addresses for those who
+     * see addresses alone.
      */
-    public Page<ListedCharacter> characters(StaffActor a, String realm, String name, String sort, Boolean desc, String cursor, int limit) {
+    public Page<ListedCharacter> characters(StaffActor a, String realm, String name, boolean onlineNow, String sort, Boolean desc, String cursor,
+            int limit) {
         int n = Math.clamp(limit, 1, MAX_PAGE);
-        Map<String, Object> args = args("realm", realm, "q", name, "sort", sort, "desc", desc, "cursor", cursor, "limit", n);
+        Map<String, Object> args = args("realm", realm, "q", name, "online", onlineNow ? Boolean.TRUE : null, "sort", sort, "desc", desc, "cursor",
+                cursor, "limit", n);
         return read(a, "characters", Capability.SEARCH, args, (c, v, audit) -> {
             String r = arg("realm", realm);
             short id;
@@ -864,7 +903,7 @@ public final class StaffReads {
             List<ListedCharacter> rows = new ArrayList<>();
             Object[] last = null;
             boolean more = false;
-            try (PreparedStatement p = c.prepareStatement(characterPage(match, ip != null, order, after != null))) {
+            try (PreparedStatement p = c.prepareStatement(characterPage(match, ip != null, onlineNow, order, after != null))) {
                 int k = 1;
                 if (match != Match.ALL) {
                     p.setString(k++, starts);
@@ -977,9 +1016,11 @@ public final class StaffReads {
      * realm)}, stopping at the page's last; in another order, all are read and sorted. The planner cannot tell how many
      * accounts a filter matches, so the count picks the statement. A character is online where its account's session is
      * held by a live world of its realm, as {@link Users} counts it; its last session's world is {@code
-     * character_last_world}'s.
+     * character_last_world}'s. Where {@code online}, the same joins are inner, so the rows are those the row's world
+     * says are online, found from the realm's live worlds by {@code game_sessions_held} and sorted.
      */
-    static String characterPage(Match match, boolean byIp, Order.Sorted order, boolean after) {
+    static String characterPage(Match match, boolean byIp, boolean online, Order.Sorted order, boolean after) {
+        String join = online ? " JOIN" : " LEFT JOIN";
         return "SELECT a.id, a.created_ws, a.username, u.handle, u.label, u.rank, ch.skill_max, ch.last_login_ws, ch.last_ip, w.number,"
                 + " w.name, " + (match == Match.ALL ? "NULL" : "CASE WHEN lower(a.username) LIKE ? ESCAPE '\\' THEN NULL ELSE"
                         + " (SELECT f.former_name FROM account_former_names f WHERE f.account_id = a.id AND lower(f.former_name) LIKE ?"
@@ -987,8 +1028,8 @@ public final class StaffReads {
                 + ", lw.world" + order.select()
                 + (match == Match.FEW ? " FROM unnest(?::bigint[]) m(id) JOIN characters ch ON ch.account_id = m.id" : " FROM characters ch")
                 + " JOIN accounts a ON a.id = ch.account_id JOIN users u ON u.id = a.user_id"
-                + " LEFT JOIN game_sessions s ON s.account_id = ch.account_id"
-                + " LEFT JOIN worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
+                + join + " game_sessions s ON s.account_id = ch.account_id" + (online ? " AND s.world IS NOT NULL" : "")
+                + join + " worlds w ON w.number = s.world AND w.realm = ch.realm AND w.up AND w.instance = s.instance"
                 + " AND w.heartbeat > now() - make_interval(secs => ?) AND ch.holder <> 0"
                 + " LEFT JOIN character_last_world lw ON lw.character_id = ch.id"
                 + " WHERE ch.realm = ?"

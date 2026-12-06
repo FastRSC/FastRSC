@@ -99,10 +99,13 @@ class StaffEndpoints {
     /** A login history item's ids: its own (its world instance's and its number there), its account's, character's and user's. */
     private static final Set<String> SESSION_IDS = Set.of("id", "accountId", "characterId", "userId");
 
-    /** The staff audit; below {@code audit_all} the caller's own rows alone. Times are epoch ms, {@code to} not included. */
+    /**
+     * The staff audit; below {@code audit_all} the caller's own rows alone. {@code action} repeated for a row of any of
+     * them, each whole: a value is never split. Times are epoch ms, {@code to} not included.
+     */
     @GetMapping("/api/staff/actions")
     ResponseEntity<Map<String, Object>> actions(@RequestParam(required = false) @Nullable String issuer,
-            @RequestParam(required = false) @Nullable String account, @RequestParam(required = false) @Nullable String action,
+            @RequestParam(required = false) @Nullable String account,
             @RequestParam(required = false) @Nullable String from, @RequestParam(required = false) @Nullable String to,
             @RequestParam(required = false) @Nullable String sort,
             @RequestParam(required = false) @Nullable String desc, @RequestParam(required = false) @Nullable String cursor, @RequestParam(required = false) @Nullable String limit,
@@ -113,24 +116,35 @@ class StaffEndpoints {
         int n = number("limit", limit, PAGE);
         String after = Cursors.open(cursor);
         Boolean way = way(desc);
-        return ok(actions(backend.call(op -> op.accounts().staffReads().actions(a, blank(issuer), blank(account), blank(action), fromMs,
+        String[] named = request.getParameterValues("action");
+        List<String> actions = named == null ? List.of() : List.of(named);
+        return ok(actions(backend.call(op -> op.accounts().staffReads().actions(a, blank(issuer), blank(account), actions, fromMs,
                 toMs, blank(sort), way, after, n))));
+    }
+
+    /** The actions the audit holds, each once, in order, for its filter; below {@code audit_all} those of the caller's own rows. */
+    @GetMapping("/api/staff/actions/kinds")
+    ResponseEntity<Map<String, Object>> actionKinds(HttpServletRequest request) {
+        StaffActor a = actor(request);
+        return ok(Map.of("actions", backend.call(op -> op.accounts().staffReads().actionKinds(a))));
     }
 
     /**
      * Every character of a realm, newest made first; {@code q} the start of an account's name or a former name, or for
-     * those who see addresses an address.
+     * those who see addresses an address; {@code online} true for those online now alone.
      */
     @GetMapping("/api/staff/characters")
     ResponseEntity<Map<String, Object>> characters(@RequestParam(required = false) @Nullable String realm,
-            @RequestParam(required = false) @Nullable String q, @RequestParam(required = false) @Nullable String sort,
+            @RequestParam(required = false) @Nullable String q, @RequestParam(required = false) @Nullable String online,
+            @RequestParam(required = false) @Nullable String sort,
             @RequestParam(required = false) @Nullable String desc, @RequestParam(required = false) @Nullable String cursor,
             @RequestParam(required = false) @Nullable String limit, HttpServletRequest request) {
         StaffActor a = actor(request);
         String after = Cursors.open(cursor);
         int n = number("limit", limit, PAGE);
+        boolean now = Boolean.TRUE.equals(flag("online", online));
         Boolean way = way(desc);
-        return ok(page("characters", backend.call(op -> op.accounts().staffReads().characters(a, realm, blank(q), blank(sort), way, after,
+        return ok(page("characters", backend.call(op -> op.accounts().staffReads().characters(a, realm, blank(q), now, blank(sort), way, after,
                 n))));
     }
 
@@ -381,13 +395,18 @@ class StaffEndpoints {
 
     /** A list's way, {@code desc}: true for the other way round from the lowest first, false not; null for its column's first way. */
     private static @Nullable Boolean way(@Nullable String desc) {
-        if (desc == null || desc.isBlank()) {
+        return flag("desc", desc);
+    }
+
+    /** A parameter that is true or false; null where it is absent. */
+    private static @Nullable Boolean flag(String name, @Nullable String value) {
+        if (value == null || value.isBlank()) {
             return null;
         }
-        return switch (desc.strip()) {
+        return switch (value.strip()) {
             case "true" -> Boolean.TRUE;
             case "false" -> Boolean.FALSE;
-            default -> throw new Accounts.Refused(Accounts.Refusal.RULES, "desc is true or false");
+            default -> throw new Accounts.Refused(Accounts.Refusal.RULES, name + " is true or false");
         };
     }
 

@@ -54,7 +54,8 @@ import {TwoFingerGesture} from "./twoFingerGesture";
 import {DataTips, Tooltip} from "./ui/Tooltip";
 import {CameraRail} from "./ui/CameraRail";
 import {useLayoutClass} from "./ui/useLayoutClass";
-import {HOME_PITCH, HOME_YAW} from "./camera";
+import {groundAim, HOME_PITCH, HOME_YAW} from "./camera";
+import {botMenu, menuWanted as menuWantedBy, type TileMenu, tileMenuEntries} from "./tileMenu";
 import {landCamera} from "./landCamera";
 import {differingEdges, differingObjects, edgeOverrides, objectOverrides} from "./sceneryOverlay";
 import type {LiveSceneryRow, SceneryOverride} from "./sceneryOverlay";
@@ -764,6 +765,12 @@ export interface World3DViewProps {
     walkTool?: boolean;
     /** A right click opens the menu of every action under the cursor for the selected bot, as `walkTool` does. */
     menu?: boolean;
+    /**
+     * The host's own entries for the ground tile under a right click or a held finger (z absolute), in the stock menu
+     * after the selected bot's actions where `menu`, `walkTool` or `useItem` offer them, and before Cancel; with none,
+     * and no bot's, no menu opens.
+     */
+    tileMenu?: TileMenu;
     /** A left click on the ground reports its tile through `onTilePick`; entity and label clicks keep their meaning. */
     pickTool?: boolean;
     onTilePick?: (tile: {x: number; z: number; floor: number}) => void;
@@ -2516,12 +2523,19 @@ export function World3DView(props: World3DViewProps) {
         // Sent where a verb's dir field means nothing, so repeating a command reads as a new one.
         let clickNonce = 1;
 
+        // The host's entries for the ground tile under the pointer, ranked last.
+        const hostEntries = (L: ReturnType<typeof resolveLayers>): MenuEntry[] =>
+            L?.tile
+                ? tileMenuEntries(propsRef.current.tileMenu, L.tile.x, L.tile.z, kindsFor(stateRef.current.floor).plane)
+                : [];
+
         const buildEntries = (clientX: number, clientY: number): MenuEntry[] => {
             const user = propsRef.current.selectedBot;
             const manifest = stateRef.current.manifest;
-            if (!user || !manifest) return [];
+            if (!manifest) return [];
             const L = resolveLayers(clientX, clientY);
             if (!L) return [];
+            if (!user || !botMenu(propsRef.current)) return hostEntries(L);
             const plane = kindsFor(stateRef.current.floor).plane;
             const zAbs = (zl: number) => zl + plane * 944;
             const useIt = propsRef.current.useItem ?? null;
@@ -2776,15 +2790,12 @@ export function World3DView(props: World3DViewProps) {
                     },
                 });
             }
+            entries.push(...hostEntries(L));
             entries.sort((a, b) => a.prio - b.prio);
             return entries;
         };
 
-        const menuWanted = () => {
-            const p = propsRef.current;
-            if (!p.selectedBot) return false;
-            return p.menu || p.walkTool || p.useItem ? true : false;
-        };
+        const menuWanted = () => menuWantedBy(propsRef.current);
 
         const openMenu = (clientX: number, clientY: number) => {
             const entries = buildEntries(clientX, clientY);
@@ -5785,9 +5796,12 @@ export function World3DView(props: World3DViewProps) {
                     const b = held ?? followedEntity(entityLayer.current(t), fol);
                     if (b) {
                         const wp = toWorld(b.x, b.z);
+                        // The target sits at height 0: aimed under the entity's feet, they stand at the view's
+                        // centre whatever the ground's height there.
+                        const {x: gx, z: gz} = groundAim(wp.x, wp.y, wp.z, pitch, yaw);
                         // Cut, rather than ease, to an entity first seen, seen again, or gone far off at once (a
                         // teleport, a ladder): easing would sweep the camera across the map.
-                        const far = Math.hypot(wp.x - target.x, wp.z - target.z) > FOLLOW_CUT_TILES * 128;
+                        const far = Math.hypot(gx - target.x, gz - target.z) > FOLLOW_CUT_TILES * 128;
                         const framing = propsRef.current.framing;
                         // A stall counts as a tenth of a second shown, so the camera never jumps after one.
                         const maxDt = 0.1 * (framing?.rate ?? 1);
@@ -5801,9 +5815,9 @@ export function World3DView(props: World3DViewProps) {
                             // A frame-rate independent ease (time constant 0.12 s) glides over the pauses between
                             // entity updates; a cut (dt 0) snaps.
                             const k = dt > 0 ? 1 - Math.exp(-dt / 0.12) : 1;
-                            target.x += (wp.x - target.x) * k;
+                            target.x += (gx - target.x) * k;
                             target.y = 0;
-                            target.z += (wp.z - target.z) * k;
+                            target.z += (gz - target.z) * k;
                         }
                         applyCamera();
                         followPrevT = t;

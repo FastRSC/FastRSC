@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cameraFromUrl, fitCamera, sameCamera} from "../../viewer/src/camera.ts";
+import {cameraFromUrl, fitCamera, groundAim, sameCamera} from "../../viewer/src/camera.ts";
 
 const LAND = {x0: 0, z0: 2, x1: 767, z1: 909};
 
@@ -49,4 +49,30 @@ void test("a camera in the URL is read back as written; none without x, z and zo
     assert.ok(sameCamera(cam, {x: 516.9, z: 514.8, zoom: 785.6, yaw: 0, pitch: 45}));
     (globalThis as {location?: unknown}).location = {search: "?x=516.9&z=514.8"};
     assert.equal(cameraFromUrl(), null);
+});
+
+void test("the follow's aim under a raised point puts it on the view's line through the aim", () => {
+    for (const [pitchDeg, yawDeg] of [
+        [45, 0],
+        [30, 90],
+        [70, 200],
+        [89, 330],
+    ]) {
+        const pitch = (pitchDeg * Math.PI) / 180;
+        const yaw = (yawDeg * Math.PI) / 180;
+        const [x, y, z] = [5000, 640, 7000];
+        const aim = groundAim(x, y, z, pitch, yaw);
+        // The camera sits back along (sin yaw cos pitch, sin pitch, cos yaw cos pitch) from its aim.
+        const view = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+        const off = [x - aim.x, y, z - aim.z];
+        const cross = [
+            off[1] * view[2] - off[2] * view[1],
+            off[2] * view[0] - off[0] * view[2],
+            off[0] * view[1] - off[1] * view[0],
+        ];
+        assert.ok(Math.hypot(...cross) < 1e-6, `${pitchDeg}°/${yawDeg}°: ${cross.join(", ")}`);
+    }
+    assert.deepEqual(groundAim(5000, 0, 7000, Math.PI / 4, 1), {x: 5000, z: 7000});
+    const flat = groundAim(5000, 640, 7000, 0, 0);
+    assert.ok(Number.isFinite(flat.z) && 7000 - flat.z <= 640 / 0.05 + 1e-6);
 });
