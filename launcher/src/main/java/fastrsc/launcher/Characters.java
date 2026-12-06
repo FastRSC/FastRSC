@@ -55,6 +55,11 @@ final class Characters {
         this.folders = folders;
     }
 
+    /** {@code ~/FastRSC}, the realms' folders' folder. */
+    Path folders() {
+        return folders;
+    }
+
     /** {@code realm}'s characters' files' folder, in the folder {@link Places#folders(String)} gives the realm. */
     Path folder(String realm) {
         return folders.resolve(Places.realmFolder(realm.toLowerCase(Locale.ROOT))).resolve(FOLDER);

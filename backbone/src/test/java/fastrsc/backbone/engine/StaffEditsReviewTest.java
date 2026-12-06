@@ -306,6 +306,29 @@ class StaffEditsReviewTest {
     }
 
     /**
+     * A move out of the equipment, which no edit reads any more, left pending to a world whose session has ended: refused
+     * for good at the sweep's first look, with its reason, and nothing made.
+     */
+    @Test
+    void aMoveOutOfTheEquipmentLeftPendingIsRefusedForGood(@TempDir Path dir) throws Exception {
+        try (Dep d = boot(dir, "Heron", "Wren")) {
+            StaffActor admin = staff(d.db(), "Heron", StaffRules.ADMIN);
+            String old = UUID.randomUUID().toString();
+            update(d.db(), "INSERT INTO staff_edits (request_id, character_id, account_id, issuer_user, issuer_name, issuer_group, op, status,"
+                    + " world, epoch, updated_at) SELECT '" + old + "'::uuid, ch.id, ch.account_id, " + admin.userId() + ", 'Heron', "
+                    + StaffRules.ADMIN + ", '{\"kind\": \"move\", \"from\": \"equipment\", \"slot\": 3, \"item\": 10, \"noted\": false,"
+                    + " \"expected\": 1, \"amount\": 1, \"to\": \"inventory\"}'::jsonb, 'pending', 1, 7, now() - interval '1 hour'"
+                    + " FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'");
+            d.op().staffEdits().sweep(null);
+            StaffEdits.Outcome o = d.op().staffEdits().outcome(admin, old);
+            assertEquals("refused", o.status(), o.line());
+            assertEquals("not made: an item moves between the inventory and the bank", o.line());
+            assertEquals(List.of("0"), query(d.db(), "SELECT failures FROM staff_edits WHERE request_id = '" + old + "'"), "refused at the first look");
+            assertEquals(List.of(0, 0), stored(d.db(), "Wren", COINS));
+        }
+    }
+
+    /**
      * An edit picked again is checked again against its issuer's rank and ban as they stand: an Admin banned since, or
      * demoted below the capability, makes nothing.
      */

@@ -3,7 +3,7 @@
 #
 #   gh-replays run [--tier full|quick] [--ref REF | --branch [REF] | --source src/ID] [--reference JAR]
 #                  [--files LIST|CORPUS|PATH]... [--shards N] [--phases] [--fresh-loaders] [--coverage | --probes]
-#                  [--no-authentic] [--nightly] [--no-watch] [--out DIR]
+#                  [--no-authentic] [--strict] [--no-watch] [--out DIR]
 #       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does (into DIR). Exits 1
 #       when a recording's verdict is not the expected one.
 #       --ref       a commit, branch or tag of the GitHub repository, built there.
@@ -28,10 +28,10 @@
 #       --probes    each recording replayed alone under JaCoCo's agent, its own .exec (gh-shard.sh, PROBES=1): the fetch
 #                   writes runs/shard-<n>/lane-<k>/, each .exec beside its recording's .path, which
 #                   tools/replays/quick-tier.py reads (docs/replay-checks.md §2).
-#       --nightly   as the nightly runs (tools/replays/nightly): the authentic tests too, and the run fails on GitHub on
-#                   moved verdicts and failed authentic tests, as a dispatched run otherwise does only when its
-#                   machinery fails. Only where GitHub's main has the workflow's `nightly` input; else the run is an
-#                   ordinary one, and says so.
+#       --strict    as tools/replays/follow-main runs: the authentic tests too, and the run fails on GitHub on moved
+#                   verdicts and failed authentic tests, as a dispatched run otherwise does only when its machinery
+#                   fails. Only where GitHub's main has the workflow's `strict` input; else the run is an ordinary one,
+#                   and says so.
 #       Each run also cleans as `clean` does.
 #   gh-replays rerun [RUN] (--moved | --not-clean | LIST|CORPUS|PATH...) [run's options]
 #       Replays again, on the source of RUN (default: the run `run` last started from this checkout, else the latest
@@ -52,7 +52,7 @@
 #       classes/, src/, commit.txt, confs.json and split.log; and a probes run's runs/. Prints the run's verdicts: the
 #       counts, then what moved from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved,
 #       when the authentic tests failed (authentic.rc), or when the run failed, which a dispatched run does only when its
-#       machinery did (replays.yml), never for a verdict, unless it is a nightly one. A run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
+#       machinery did (replays.yml), never for a verdict, unless it is a strict one. A run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
 #       it: the CLEAN recordings, valid at the jar; those diverging at INIT, by corpus; those diverging later, each with
 #       its first finding; the rest.
 #   gh-replays list [N]
@@ -171,7 +171,7 @@ fetch() {
     rc=1
   fi
   # A dispatched run fails only when its machinery did (replays.yml): moved verdicts and failed authentic tests are
-  # the artifacts' to tell. A nightly one fails on them too.
+  # the artifacts' to tell. A strict one fails on them too.
   if [ "$authentic" != 0 ]; then
     local arc
     arc=$(cat "$enc/replays-authentic/authentic.rc" 2>/dev/null || echo none)
@@ -182,7 +182,7 @@ fetch() {
          rc=1 ;;
     esac
   fi
-  if [ "$conclusion" != success ] && [ "$event" != schedule ] && [[ " $title " != *" · nightly · "* ]]; then
+  if [ "$conclusion" != success ] && [ "$event" != schedule ] && [[ " $title " != *" · strict · "* ]]; then
     echo "gh-replays: run $run $conclusion: a step outside the verdicts and tests failed (GitHub's log names it)"
     rc=1
   fi
@@ -243,7 +243,7 @@ probes() {
 
 run() {
   local args=() watch=1 tier=full ref='' branch='' source='' reference='' files=() selection='' coverage='' probes=''
-  local nightly=''
+  local strict=''
   local out=()
   while [ $# -gt 0 ]; do
     case $1 in
@@ -260,7 +260,7 @@ run() {
       --coverage) coverage=1; args+=(-f coverage=true); shift ;;
       --probes) probes=1; args+=(-f probes=true); shift ;;
       --no-authentic) args+=(-f authentic=false); shift ;;
-      --nightly) nightly=1; shift ;;
+      --strict) strict=1; shift ;;
       --no-watch) watch=0; shift ;;
       --out) out=(--out "$2"); shift 2 ;;
       *) usage ;;
@@ -290,19 +290,19 @@ run() {
     selection=$(send_selection "${files[@]}")
     args+=(-f "files=$selection")
   fi
-  if [ -n "$nightly" ]; then
-    if has_input nightly; then
-      args+=(-f nightly=true)
+  if [ -n "$strict" ]; then
+    if has_input strict; then
+      args+=(-f strict=true)
     else
-      nightly=''
-      echo "$TOOL: GitHub's $WF has no nightly input yet: the run fails on GitHub only when its machinery does" >&2
+      strict=''
+      echo "$TOOL: GitHub's $WF has no strict input yet: the run fails on GitHub only when its machinery does" >&2
     fi
   fi
   clean
   local tag title run
   tag=$(new_tag)
   title="Replays · $tier · $who${sha:+ · $sha}${selection:+ · files}${coverage:+ · coverage}${probes:+ · probes}"
-  title+="${reference:+ · against $reference}${nightly:+ · nightly} · $tag"
+  title+="${reference:+ · against $reference}${strict:+ · strict} · $tag"
   run=$(dispatch "$title" "${args[@]}" -f "tag=$tag")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0

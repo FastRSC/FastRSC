@@ -1,4 +1,4 @@
-import {type ReactNode, useEffect, useMemo, useState} from "react";
+import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {BankGrid} from "@livemap/BankGrid";
 import {EquipmentDoll} from "@livemap/EquipmentDoll";
 import {InventoryGrid, type ItemFacts, type PackCell} from "@livemap/ItemGrid";
@@ -44,7 +44,18 @@ import {
     QuestStage,
     useEditor,
 } from "./Edits";
-import {bankCellAt, DollEdit, FatigueFact, GridEdit, packCellAt, StatsEdit, TileFact} from "./InPlace";
+import {
+    bankCellAt,
+    DollEdit,
+    FatigueFact,
+    GridEdit,
+    packCellAt,
+    stageTile,
+    StatsEdit,
+    type Tile,
+    TileFact,
+} from "./InPlace";
+import {TELEPORT_PARAM, teleportAsked} from "../world/teleport";
 import {
     ACTION_COLUMNS,
     ACTIONS_FIRST,
@@ -56,6 +67,7 @@ import {
     HANDOVERS_FIRST,
     KILL_COLUMNS,
     KILLS_FIRST,
+    offlineHref,
     playerHref,
     QUEST_COLUMNS,
     QUESTS_FIRST,
@@ -795,14 +807,28 @@ function Logs({
 /**
  * The character's world map, following it, or its ghost where it was last saved while it is offline. The frame keeps the
  * address it opened at while the page shows the character on that world: a newer save would reload it, and the map
- * itself follows the character, a logout to its ghost and a login back.
+ * itself follows the character, a logout to its ghost and a login back. With `onTeleport`, a ground tile's menu in the
+ * map offers "Teleport player", which hands the tile to it.
  */
-function Followed({pop}: {pop: string}) {
-    const [frame] = useState(`${pop}&embed=1`);
+function Followed({pop, onTeleport}: {pop: string; onTeleport: ((to: Tile) => void) | null}) {
+    const [frame] = useState(`${pop}&embed=1${onTeleport ? `&${TELEPORT_PARAM}=1` : ""}`);
+    const frameRef = useRef<HTMLIFrameElement>(null);
+    const teleportRef = useRef(onTeleport);
+    useEffect(() => {
+        teleportRef.current = onTeleport;
+    });
+    useEffect(() => {
+        const heard = (e: MessageEvent) => {
+            const to = teleportAsked(e, frameRef.current?.contentWindow);
+            if (to) teleportRef.current?.(to);
+        };
+        window.addEventListener("message", heard);
+        return () => window.removeEventListener("message", heard);
+    }, []);
     return (
         <section className="card st-map">
             {/* eslint-disable-next-line @eslint-react/dom-no-missing-iframe-sandbox -- the map is this origin's own page */}
-            <iframe aria-label="Map" src={frame} />
+            <iframe ref={frameRef} aria-label="Map" src={frame} />
             <a className="btn surface cd-open" href={pop} target="_blank" rel="noopener">
                 <PageIcon name="map" />
                 Pop out
@@ -812,20 +838,41 @@ function Followed({pop}: {pop: string}) {
 }
 
 /**
- * Where the character is: its world's map following it while online, else on its ghost where it was last saved, in the
- * world it was last on (the realm's first when that is not one of the realm's); the realm's map where no world is known.
+ * Where the character is: its world's map following it while online, else on its ghost, as its save looks, where it was
+ * last saved, in the world it was last on (the realm's first when that is not one of the realm's); the realm's map where
+ * no world is known.
  */
-function Where({p, realm}: {p: CharacterPage; realm: Realm | null}) {
+function Where({
+    p,
+    realm,
+    onTeleport,
+}: {
+    p: CharacterPage;
+    realm: Realm | null;
+    onTeleport: ((to: Tile) => void) | null;
+}) {
     const id = p.identity;
     const s = p.state;
     const at = s ? {x: s.x, z: s.y} : null;
     if (id.online) {
-        return <Followed key={`${id.online.world}\n${id.account}`} pop={followHref(id.online.world, id.account, at)} />;
+        return (
+            <Followed
+                key={`${id.online.world}\n${id.account}`}
+                pop={followHref(id.online.world, id.account, at)}
+                onTeleport={onTeleport}
+            />
+        );
     }
     if (!s || !realm) return null;
     const world = id.lastWorld != null && realm.worlds.includes(id.lastWorld) ? id.lastWorld : realm.worlds.at(0);
     if (world != null) {
-        return <Followed key={`${world}\n${id.account}`} pop={`${followHref(world, id.account, at)}&offline=1`} />;
+        return (
+            <Followed
+                key={`${world}\n${id.account}`}
+                pop={offlineHref(world, id.account, {x: s.x, z: s.y}, p.look)}
+                onTeleport={onTeleport}
+            />
+        );
     }
     return (
         <section className="card st-map">
@@ -899,6 +946,14 @@ export function Character({
     const s = p.state;
     const tile = live ?? (s ? {x: s.x, y: s.y % 944, floor: Math.floor(s.y / 944)} : null);
     const edit: Editing | null = editing && s ? {powers, editor, online: id.online != null} : null;
+    // The map's "Teleport player": the Tile fact's edit, staged as if the tile were typed there.
+    const teleport =
+        powers.location && tile
+            ? (to: Tile) => {
+                  setEditing(true);
+                  stageTile(editor, tile, to);
+              }
+            : null;
     return (
         <>
             <section className="card st-player">
@@ -1036,7 +1091,7 @@ export function Character({
             </section>
             <EditBar editor={editor} />
             <div className="st-cgrid">
-                <Where p={p} realm={realmRow} />
+                <Where p={p} realm={realmRow} onTeleport={teleport} />
                 {s && (
                     <Panels s={s} live={live} facts={facts} combatLevel={live?.combat ?? id.combatLevel} edit={edit} />
                 )}

@@ -528,11 +528,7 @@ public final class FeedRecorder {
         r[o + FeedTick.P_BUBBLE] = p.actionBubble;
         r[o + FeedTick.P_LOOK] = look ? 1 : 0;
         if (look) {
-            System.arraycopy(p.wornItems, 0, r, o + FeedTick.P_WORN, Player.WORN_SLOTS);
-            r[o + FeedTick.P_COLOURS] = p.shownHairColour();
-            r[o + FeedTick.P_COLOURS + 1] = p.shownTopColour();
-            r[o + FeedTick.P_COLOURS + 2] = p.shownTrouserColour();
-            r[o + FeedTick.P_COLOURS + 3] = p.shownSkinColour(Integer.MAX_VALUE);
+            fastrsc.server.player.Look.of(p, r, o + FeedTick.P_WORN);
         }
         r[o + FeedTick.P_EQUIP_SET] = gear ? 1 : 0;
         if (gear) {

@@ -219,11 +219,19 @@ final class Json {
     /** {@code v} written as JSON: a map, an iterable, a string, a number, a boolean or null. */
     static String write(Object v) {
         StringBuilder b = new StringBuilder();
-        write(b, v);
+        write(b, v, null);
         return b.toString();
     }
 
-    private static void write(StringBuilder b, Object v) {
+    /** {@code v} written as {@link #write} writes it, each member and element on a line of its own, indented by two. */
+    static String pretty(Object v) {
+        StringBuilder b = new StringBuilder();
+        write(b, v, "\n");
+        return b.toString();
+    }
+
+    /** @param line null for one line; else the line break and indent of {@code v}'s own line */
+    private static void write(StringBuilder b, Object v, String line) {
         if (v == null) {
             b.append("null");
         } else if (v instanceof String str) {
@@ -232,26 +240,40 @@ final class Json {
             b.append(v);
         } else if (v instanceof Map<?, ?> m) {
             b.append('{');
+            String inner = line == null ? null : line + "  ";
             boolean first = true;
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 if (!first) {
                     b.append(',');
                 }
                 first = false;
+                if (inner != null) {
+                    b.append(inner);
+                }
                 quote(b, String.valueOf(e.getKey()));
-                b.append(':');
-                write(b, e.getValue());
+                b.append(inner == null ? ":" : ": ");
+                write(b, e.getValue(), inner);
+            }
+            if (line != null && !first) {
+                b.append(line);
             }
             b.append('}');
         } else if (v instanceof Iterable<?> l) {
             b.append('[');
+            String inner = line == null ? null : line + "  ";
             boolean first = true;
             for (Object o : l) {
                 if (!first) {
                     b.append(',');
                 }
                 first = false;
-                write(b, o);
+                if (inner != null) {
+                    b.append(inner);
+                }
+                write(b, o, inner);
+            }
+            if (line != null && !first) {
+                b.append(line);
             }
             b.append(']');
         } else {

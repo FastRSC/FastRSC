@@ -11,10 +11,13 @@ import fastrsc.backbone.importer.ImportPolicy;
 import fastrsc.backbone.importer.Importer;
 import fastrsc.backbone.importer.WebsiteExport;
 import fastrsc.server.login.SkillTable;
+import fastrsc.server.persist.CharacterRow;
 import fastrsc.world.config.ServerConfig;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.function.Supplier;
@@ -179,6 +182,49 @@ public final class Operator implements AutoCloseable {
             out.put(realm, rules);
         }
         return out;
+    }
+
+    private final Map<String, fastrsc.server.player.Look.Rules> looks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The world feed's appearance token of a character as its last save stored it, the look a world gives it as it
+     * loads it ({@link fastrsc.server.player.Look}), by the rules and definitions of the first world of {@code realm} in
+     * the config; null where the realm has no world there, or that world's data root holds no game data.
+     */
+    public String look(String realm, StaffReads.CharacterState s) {
+        fastrsc.server.player.Look.Rules rules = looks.computeIfAbsent(realm, this::lookRules);
+        if (rules == null) {
+            return null;
+        }
+        List<CharacterRow.Slot> inventory = new ArrayList<>(s.inventory().size());
+        for (int i = 0; i < s.inventory().size(); i++) {
+            StaffReads.Slot x = s.inventory().get(i);
+            inventory.add(new CharacterRow.Slot(i, x.item(), (int) x.amount(), Boolean.TRUE.equals(x.noted()), Boolean.TRUE.equals(x.worn())));
+        }
+        List<CharacterRow.Slot> equipment = new ArrayList<>(s.equipment().size());
+        for (StaffReads.Equipped x : s.equipment()) {
+            equipment.add(new CharacterRow.Slot(x.slot(), x.item(), (int) x.amount(), x.noted(), false));
+        }
+        return fastrsc.server.player.Look.token(rules.stored(s.appearance(), inventory, equipment), 0, true);
+    }
+
+    private fastrsc.server.player.Look.Rules lookRules(String realm) {
+        for (DeploymentConfig.World w : config.worlds()) {
+            if (w.realm().equals(realm)) {
+                if (!java.nio.file.Files.isDirectory(w.dataRoot().resolve("conf/server"))) {
+                    return null;
+                }
+                ServerConfig sc;
+                try {
+                    sc = ImportCli.conf(w);
+                } catch (Exception e) {
+                    throw new IllegalStateException("world " + w.number() + "'s conf could not be read: " + e.getMessage(), e);
+                }
+                return new fastrsc.server.player.Look.Rules(storedEdits.computeIfAbsent(realm, this::storedEdits).defs(),
+                        sc.custom().wantEquipmentTab(), sc.custom().wantCustomSprites());
+            }
+        }
+        return null;
     }
 
     /**

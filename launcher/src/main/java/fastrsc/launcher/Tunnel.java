@@ -98,6 +98,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
                 characters.ensure(realm, d.characterNames(realm));
             }
         }
+        publish();
         listeners.forEach(Runnable::run);
     }
 
@@ -130,6 +131,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
      * with why.
      */
     synchronized Map<String, String> listen(Map<String, Integer> wanted) {
+        this.wanted = new LinkedHashMap<>(wanted);
         Map<String, String> failed = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> e : wanted.entrySet()) {
             LocalPort was = ports.get(e.getKey());
@@ -148,7 +150,44 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
                 log.accept(e.getKey() + "'s port: " + x.getMessage());
             }
         }
+        publish();
         return failed;
+    }
+
+    /** The ports last asked of {@link #listen}, by realm; null before the first. */
+    private Map<String, Integer> wanted;
+    /** Whether {@link Places#LAUNCHER_FILE} says this launcher holds ports: its {@link #close} then says it holds none. */
+    private boolean published;
+
+    /**
+     * The launcher's files in {@code ~/FastRSC} rewritten where they differ ({@link FolderFiles}): the readme, and {@link
+     * Places#LAUNCHER_FILE}'s values, each realm's port and whether this launcher holds it. Only by a launcher that holds
+     * a port, so one that bound none (another holds them) leaves the files to that one.
+     */
+    private synchronized void publish() {
+        if (wanted == null || ports.isEmpty() && !published) {
+            return;
+        }
+        List<FolderFiles.Realm> realms = new ArrayList<>();
+        for (SiteApi.Realm r : directory.realms()) {
+            String key = r.key().toLowerCase(Locale.ROOT);
+            Integer want = wanted.get(key);
+            LocalPort held = ports.get(key);
+            if (want != null || held != null) {
+                realms.add(new FolderFiles.Realm(key, r.authentic(), held != null ? held.port() : want, held != null));
+            }
+        }
+        java.nio.file.Path folders = characters.folders();
+        try {
+            if (FolderFiles.writeChanged(folders.resolve(Places.README_FILE), FolderFiles.readme())) {
+                log.accept("Wrote " + folders.resolve(Places.README_FILE));
+            }
+            FolderFiles.writeChanged(folders.resolve(Places.LAUNCHER_FILE), FolderFiles.values(Main.VERSION, folders,
+                    token.file(), rsa, realms).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            published = !ports.isEmpty();
+        } catch (IOException e) {
+            log.accept("The launcher's files in " + folders + " could not be written: " + e.getMessage());
+        }
     }
 
     /** The port realm {@code realm} is on now; 0 for none. */
@@ -332,6 +371,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     public synchronized void close() {
         ports.values().forEach(LocalPort::close);
         ports.clear();
+        publish();
         closeLinks();
     }
 

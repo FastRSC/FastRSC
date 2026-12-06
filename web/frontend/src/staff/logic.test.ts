@@ -25,6 +25,7 @@ import {
     givableGroups,
     loginsHref,
     maySanction,
+    offlineHref,
     playerHref,
     NO_FILTER,
     readAudit,
@@ -301,4 +302,16 @@ void test("a character's saved tables: quests done first by stage, a cache's num
         ).map((k) => k.npc),
         [2, 1],
     );
+});
+
+void test("an offline character's map names its tile, offline, and the look its ghost is drawn with where known", () => {
+    const at = {x: 120, z: 648};
+    const look = "1,2,3,0,0,0,0,0,0,0,0,0|2,8,14,0";
+    const q = new URLSearchParams(offlineHref(2, "Near", at, look).split("?")[1]);
+    assert.deepEqual(
+        [q.get("world"), q.get("player"), q.get("x"), q.get("z"), q.get("offline")],
+        ["2", "Near", "120", "648", "1"],
+    );
+    assert.equal(q.get("look"), look);
+    assert.equal(new URLSearchParams(offlineHref(2, "Near", at, null).split("?")[1]).has("look"), false);
 });

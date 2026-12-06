@@ -1691,7 +1691,14 @@ public final class GameServer implements AutoCloseable {
             }
             return;
         }
-        fastrsc.server.staff.LiveEdits.Made m = liveEdits.apply(p, e);
+        fastrsc.server.staff.LiveEdits.Made m;
+        try {
+            m = liveEdits.apply(p, e);
+        } catch (IllegalStateException bug) {
+            // The engine refused what the edit's rules let through: the rules and the engine disagree, a programming bug.
+            failFast("staff edit " + e.requestId() + " broke an engine invariant", bug, List.of(p));
+            return;
+        }
         p.staffEditsMade.put(e.requestId(), m.refused() == null ? "" : m.refused());
         if (m.refused() != null) {
             var _ = store.staffEditNotMade(e.requestId(), e.attempt(), m.refused());

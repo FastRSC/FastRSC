@@ -508,7 +508,7 @@ class StaffPageBrowserTest {
      * the character again and goes; on a phone, Recenter and Pop out apart. Beside the panels, the map stays as it is
      * through the panels' tabs and an edit of the character. A logout leaves the follow on the character's ghost and a
      * login follows the character again, the frame never loaded again; an offline character's page opens the map on its
-     * ghost.
+     * ghost. "Teleport player" on the map's tile menu is the Tile fact's edit, for those who may move characters.
      */
     @Tag("browser")
     static class EmbeddedMap {
@@ -516,6 +516,13 @@ class StaffPageBrowserTest {
         private static final String FRAME = "document.querySelector('.st-map iframe')";
         private static final String SEARCH = FRAME + ".contentWindow.location.search";
         private static final String RECENTER = FRAME + ".contentDocument.querySelector('.embed-ctl button')";
+        /**
+         * The map following the ghost of the character it opened offline. The frame's address names {@code follow=1} from
+         * the start, before the map has picked the ghost (an Escape then has nothing to let go of); the address the map
+         * writes itself, which always names the floor, says it follows.
+         */
+        private static final String GHOST_FOLLOWED = FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH
+                + ".includes('floor=')";
 
         @TempDir
         Path dir;
@@ -600,7 +607,7 @@ class StaffPageBrowserTest {
             String site = nearOnKimchi(false);
             away(true);
             browser.navigate(site + "/staff/c/kimchi/Near");
-            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1')");
+            browser.waitFor(GHOST_FOLLOWED);
             String src = browser.eval(FRAME + ".getAttribute('src')").asString();
             String[] tile = f.query("SELECT ch.x, ch.y FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Near'")
                     .getFirst().split(" ");
@@ -619,27 +626,29 @@ class StaffPageBrowserTest {
         }
 
         /**
-         * The map beside the panels, both one height whichever tab is open, nothing below them moving; an edit made while
-         * the map follows the character, which reads the page again with the character saved elsewhere, leaves the map's
-         * frame as it was, never loaded again. The world holding the character is this test's: the edit is posted to it
-         * and made by the test, as the world makes it.
+         * An offline character's page opened fresh: its ghost has the look its save shows, its stored colours and what its
+         * inventory wields on a realm without the equipment tab, handed to the 3D view from the frame's address. Near
+         * logging in: the ghost gone for the player.
          */
         @Test
-        void tabsAndEditsLeaveTheMapAlone() throws Exception {
+        void anOfflineCharactersGhostWearsItsLook() throws Exception {
             int port = feed("1", "radium");
             f = WebFixture.gameData(dir, "map.worlds = 1=127.0.0.1:" + port);
             f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
             try (java.sql.Connection c = f.operator.deployment().db().connection()) {
                 int radium = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'radium'");
                 try (java.sql.Statement s = c.createStatement()) {
-                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link, staff_edits) VALUES (1, "
-                            + radium + ", '1', 1, true, now() + interval '1 hour', now(), 'radium-1', 1) ON CONFLICT (number) DO UPDATE"
-                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link, staff_edits = 1");
+                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) VALUES (1, " + radium
+                            + ", '1', 1, true, now() + interval '1 hour', now(), 'radium-1') ON CONFLICT (number) DO UPDATE"
+                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link");
                 }
-                HomeDemoHost.character(c, "Near", "radium", radium, 18, 30, new java.util.Random(3), 1, true,
+                HomeDemoHost.character(c, "Near", "radium", radium, 18, 30, new java.util.Random(3), 1, false,
                         System.currentTimeMillis(), null, 0);
+                // A large iron helmet wielded (appearance 14) and an iron short sword carried; colours and a head of its own.
                 try (java.sql.Statement s = c.createStatement()) {
-                    s.execute("UPDATE game_sessions SET epoch = 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Near')");
+                    s.execute("UPDATE characters ch SET inv_item = '{6,1}', inv_amount = '{1,1}', inv_noted = '{f,f}', inv_worn = '{t,f}',"
+                            + " hair_colour = 5, top_colour = 3, trouser_colour = 9, skin_colour = 2, head_sprite = 4, body_sprite = 2"
+                            + " FROM accounts a WHERE a.id = ch.account_id AND a.username = 'Near'");
                 }
                 c.commit();
             }
@@ -647,7 +656,33 @@ class StaffPageBrowserTest {
             String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
             browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
             f.signIn(browser, site, "Kestrel", "/news");
+            away(true);
 
+            browser.navigate(site + "/staff/c/radium/Near");
+            browser.waitFor(GHOST_FOLLOWED);
+            String look = "14,2,3,0,0,0,0,0,0,0,0,0|5,3,9,2";
+            assertEquals(look, browser.eval("new URLSearchParams(" + SEARCH + ").get('look')").asString(), "the frame's address");
+            String ghosts = "JSON.stringify(" + FRAME + ".contentWindow.__mapGhosts?.() ?? null)";
+            browser.waitFor(ghosts + ".includes('\"appearance\":\"" + look + "\"')");
+            String[] tile = f.query("SELECT ch.x, ch.y FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Near'")
+                    .getFirst().split(" ");
+            assertEquals("[{\"name\":\"Near\",\"x\":" + tile[0] + ",\"z\":" + tile[1] + ",\"floor\":" + Integer.parseInt(tile[1]) / 944
+                    + ",\"appearance\":\"" + look + "\"}]", browser.eval(ghosts).asString(), "the ghost handed to the 3D view");
+            browser.screenshot(SHOTS.resolve("staff-map-ghost-look.png"));
+
+            away(false);
+            browser.waitFor(SEARCH + ".includes('pl=') && " + ghosts + " === '[]'");
+        }
+
+        /**
+         * The map beside the panels, both one height whichever tab is open, nothing below them moving; an edit made while
+         * the map follows the character, which reads the page again with the character saved elsewhere, leaves the map's
+         * frame as it was, never loaded again. The world holding the character is this test's: the edit is posted to it
+         * and made by the test, as the world makes it.
+         */
+        @Test
+        void tabsAndEditsLeaveTheMapAlone() throws Exception {
+            String site = nearOnRadium();
             browser.navigate(site + "/staff/c/radium/Near");
             browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('follow=1') && " + SEARCH + ".includes('pl=')"
                     + " && document.querySelector('.stats-panel') != null");
@@ -695,6 +730,86 @@ class StaffPageBrowserTest {
             browser.eval("new Promise(r => setTimeout(r, 1000))");
             assertEquals(src, browser.eval(FRAME + ".getAttribute('src')").asString(), "the map's frame at its first address");
             assertEquals(0, browser.eval("window.frameLoads").asInt(), "the map's frame never loaded again");
+        }
+
+        /**
+         * "Teleport player" on a tile of the map, for a Moderator, who may move characters: the frame's address offers it,
+         * and the tile it hands the page (as the map does, from the frame, on the page's origin) is the Tile fact's edit,
+         * staged with editing turned on, confirmed and posted to the character's world like a tile typed there. The same
+         * message from another window stages nothing. For a Player Moderator, who may not, the address offers none and the
+         * message stages nothing.
+         */
+        @Test
+        void teleportPlayerIsTheTileEdit() throws Exception {
+            String site = nearOnRadium();
+            browser.navigate(site + "/staff/c/radium/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('pl=') && document.querySelector('.st-facts') != null");
+            String src = browser.eval(FRAME + ".getAttribute('src')").asString();
+            assertTrue(src.contains("teleport=1"), src);
+            String bar = "document.querySelector('.st-editbar')";
+            browser.eval("window.postMessage({teleport: {x: 130, y: 640, floor: 1}}, location.origin)");
+            browser.eval("new Promise(r => setTimeout(r, 500))");
+            assertFalse(browser.eval(bar + " != null").asBoolean(), "the page's own message stages nothing");
+
+            browser.eval(FRAME + ".contentWindow.eval('parent.postMessage({teleport: {x: 130, y: 640, floor: 1}}, location.origin)')");
+            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Confirm')");
+            String staged = browser.eval(bar + ".textContent").asString();
+            assertTrue(staged.contains("Tile") && staged.contains("130, 640 · floor 1"), staged);
+            assertEquals("true", browser.eval("[...document.querySelectorAll('.st-who button')].find(b => b.textContent === 'Edit')"
+                    + ".getAttribute('aria-pressed')").asString(), "editing turned on");
+            browser.screenshot(SHOTS.resolve("staff-map-teleport.png"));
+            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Confirm').click()");
+            WebFixture.eventually(() -> {
+                try {
+                    return !f.query("SELECT 1 FROM staff_edits WHERE status = 'pending' AND world = 1").isEmpty();
+                } catch (Exception e) {
+                    return false;
+                }
+            }, 10_000, "the edit posted to world 1");
+            assertEquals(java.util.List.of("location 130 1584 Kestrel"),
+                    f.query("SELECT op->>'kind', op->>'x', op->>'y', issuer_name FROM staff_edits"), "the Tile fact's edit, Kestrel's");
+
+            browser.close();
+            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile-pmod")));
+            f.signIn(browser, site, "Sable", "/news");
+            browser.navigate(site + "/staff/c/radium/Near");
+            browser.waitFor(FRAME + " != null && " + SEARCH + ".includes('pl=')");
+            src = browser.eval(FRAME + ".getAttribute('src')").asString();
+            assertFalse(src.contains("teleport"), src);
+            browser.eval(FRAME + ".contentWindow.eval('parent.postMessage({teleport: {x: 130, y: 640, floor: 1}}, location.origin)')");
+            browser.eval("new Promise(r => setTimeout(r, 500))");
+            assertFalse(browser.eval(bar + " != null").asBoolean(), "nothing staged for a Player Moderator");
+        }
+
+        /**
+         * Kestrel signed in on a site of one realm with Near online on radium's world 1, fed by {@code e2e/fakes.py} and
+         * taking staff edits (the test makes them, as the world would), and Sable a Player Moderator: the site's address.
+         */
+        private String nearOnRadium() throws Exception {
+            int port = feed("1", "radium");
+            f = WebFixture.gameData(dir, "map.worlds = 1=127.0.0.1:" + port);
+            f.operator.accounts().create("Near", WebFixture.PASSWORD, "10.4.4.4");
+            f.operator.accounts().create("Sable", WebFixture.PASSWORD, "10.4.4.5");
+            f.operator.accounts().setGroup("Sable", "Player Moderator", false);
+            try (java.sql.Connection c = f.operator.deployment().db().connection()) {
+                int radium = (int) HomeDemoHost.one(c, "SELECT id FROM realms WHERE name = 'radium'");
+                try (java.sql.Statement s = c.createStatement()) {
+                    s.execute("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link, staff_edits) VALUES (1, "
+                            + radium + ", '1', 1, true, now() + interval '1 hour', now(), 'radium-1', 1) ON CONFLICT (number) DO UPDATE"
+                            + " SET up = true, instance = 1, heartbeat = excluded.heartbeat, link = excluded.link, staff_edits = 1");
+                }
+                HomeDemoHost.character(c, "Near", "radium", radium, 18, 30, new java.util.Random(3), 1, true,
+                        System.currentTimeMillis(), null, 0);
+                try (java.sql.Statement s = c.createStatement()) {
+                    s.execute("UPDATE game_sessions SET epoch = 1 WHERE account_id = (SELECT id FROM accounts WHERE username = 'Near')");
+                }
+                c.commit();
+            }
+            f.start();
+            String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
+            browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
+            f.signIn(browser, site, "Kestrel", "/news");
+            return site;
         }
 
         /**

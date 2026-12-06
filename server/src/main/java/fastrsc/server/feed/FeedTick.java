@@ -30,9 +30,9 @@ final class FeedTick {
     static final int P_BUBBLE = 10;
     /** 1 when its look follows (it changed, or the player is new to the feed), else 0 and the feed keeps the last. */
     static final int P_LOOK = 11;
-    /** {@code Player.wornItems}' 12 sprites, then the hair, top, trouser and skin colours as an appearance shows them. */
+    /** Its look ({@link fastrsc.server.player.Look}): {@code Player.wornItems}' 12 sprites, then the four colours. */
     static final int P_WORN = 12;
-    static final int P_COLOURS = 24;
+    static final int P_COLOURS = P_WORN + fastrsc.server.player.Look.SPRITES;
     /** 1 when what it wears follows (it changed, or the player is new to the feed), else 0 and the feed keeps the last. */
     static final int P_EQUIP_SET = 28;
     /**

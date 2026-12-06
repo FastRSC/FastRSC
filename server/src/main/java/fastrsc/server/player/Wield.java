@@ -290,6 +290,9 @@ public final class Wield {
         if (it.wielded()) {
             return "the item is already worn";
         }
+        if (!d.isStackable() && it.amount() != 1) {
+            return MISCOUNTED;
+        }
         if (membersRefused(d)) {
             return MEMBERS;
         }
@@ -319,12 +322,37 @@ public final class Wield {
             if (!clientKnows.test(chainBodyOf(worn[slot]))) {
                 return "the player's client does not know an item that would come off";
             }
+            if (!def(worn[slot]).isStackable() && wornAmount[slot] != 1) {
+                return MISCOUNTED;
+            }
+        }
+        if (!slotTakes(worn, off, id)) {
+            return SLOT_FILLED;
         }
         int slot = def(id).wornItemIndex();
         if (worn[slot] == id && (long) wornAmount[slot] + lastAmount(inventory, id) > Integer.MAX_VALUE) {
             return "the worn stack has no room for it";
         }
         return null;
+    }
+
+    /** The refusal of an item that does not stack held more than one to a slot: a row no game path writes. */
+    public static final String MISCOUNTED = "a slot holds more than one of an item that does not stack";
+
+    /** The refusal of an equip whose slot would still hold an item it does not take off. */
+    public static final String SLOT_FILLED = "the slot it is worn in holds an item it does not take off";
+
+    /**
+     * Whether {@code equipmentAdd} puts {@code id} into its slot once the slots {@code off} are emptied: the slot then
+     * empty, or holding a stack of the same stackable item.
+     */
+    public boolean slotTakes(int[] worn, List<Integer> off, int id) {
+        ItemDef d = def(id);
+        int slot = d.wornItemIndex();
+        if (slot < 0 || slot >= worn.length) {
+            return false;
+        }
+        return worn[slot] < 0 || off.contains(slot) || d.isStackable() && worn[slot] == id;
     }
 
     /** {@code unequipItem}'s refusal of a full inventory (Equipment.java:210-212). */
@@ -364,6 +392,9 @@ public final class Wield {
         }
         if (!fromTab && !it.wielded() || !def(it.id()).isWearable()) {
             return "the item is not worn";
+        }
+        if (!def(it.id()).isStackable() && it.amount() != 1) {
+            return MISCOUNTED;
         }
         if (touristTrapHolds(it.id(), x, y, w)) {
             return "a slave robe comes off in Tourist Trap's mining cave only by the player's own hand";

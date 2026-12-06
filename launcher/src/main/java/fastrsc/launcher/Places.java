@@ -7,9 +7,10 @@ import java.util.Map;
 /**
  * Where the launcher keeps things on this machine (docs/launcher.md §5.1), and which system and processor it is on.
  * {@code config} holds the machine token and the settings; {@code data} the installed clients, the last verified release
- * and the logs; {@code folders}, {@code ~/FastRSC}, the machine token's file and a folder a realm ({@link
- * #folders(String)}), which holds its characters' files ({@link Characters}) and a folder for each client the user runs
- * and edits the files of ({@link Release.Client#folder}). A home given on the command line holds all three, for a test.
+ * and the logs; {@code folders}, {@code ~/FastRSC}, the machine token's file, the launcher's readme and the values it
+ * refers to ({@link #README_FILE}, {@link #LAUNCHER_FILE}), and a folder a realm ({@link #folders(String)}), which holds
+ * its characters' files ({@link Characters}) and a folder for each client the user runs and edits the files of ({@link
+ * Release.Client#folder}). A home given on the command line holds all three, for a test.
  */
 record Places(Path config, Path data, Path folders, String os, String arch) {
 
@@ -89,15 +90,22 @@ record Places(Path config, Path data, Path folders, String os, String arch) {
         return folders.resolve(realmFolder(realm));
     }
 
+    /** How a client uses the launcher, for a person or a coding agent, in {@code ~/FastRSC} ({@link FolderFiles}). */
+    static final String README_FILE = "README.md";
+    /** This machine's values the readme refers to, in {@code ~/FastRSC} ({@link FolderFiles}). */
+    static final String LAUNCHER_FILE = "launcher.json";
+
     private static final java.util.regex.Pattern RESERVED = java.util.regex.Pattern.compile(
-            "(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\..*)?");
+            "(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\..*)?|" + java.util.regex.Pattern.quote(README_FILE) + "|"
+                    + java.util.regex.Pattern.quote(LAUNCHER_FILE));
 
     /**
      * The name of {@code realm}'s folder, the same on every system: its key with its first letter capital, as the
      * launcher's tabs show it ({@code Kimchi}). So that Windows, macOS and Linux all take it, each character but a
      * letter, a digit, a space, {@code .}, {@code _} or {@code -} is made {@code _} and the dots and spaces it starts or
-     * ends with dropped first, and {@code _} is put before a name left empty or one Windows keeps for a device ({@code
-     * Con}, {@code Com1}).
+     * ends with dropped first, and {@code _} is put before a name left empty, one Windows keeps for a device ({@code
+     * Con}, {@code Com1}), or one of the launcher's own files beside the realms' folders ({@link #README_FILE}, {@link
+     * #LAUNCHER_FILE}, any case).
      */
     static String realmFolder(String realm) {
         String name = realm.replaceAll("[^A-Za-z0-9 ._-]", "_").replaceAll("^[. ]+|[. ]+$", "");

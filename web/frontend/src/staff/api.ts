@@ -384,6 +384,8 @@ export interface CharacterPage {
     identity: CharacterIdentity;
     /** Null below the character capability. */
     state: CharacterState | null;
+    /** The look its last save shows, as the world feed's appearance token; null without the state or the realm's game data. */
+    look: string | null;
     questList?: {quest: number; name: string; members: boolean; questPoints: number}[];
 }
 

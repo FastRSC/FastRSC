@@ -798,12 +798,9 @@ public final class Player extends fastrsc.server.model.Mob {
         return x >= x1 && x <= x2 && y >= y1 && y <= y2;
     }
 
-    /** {@code PlayerAppearance.getSprites} (PlayerAppearance.java): head, body, the legs' 3, the rest nothing. */
+    /** {@code PlayerAppearance.getSprites} ({@link fastrsc.server.player.Look#base}). */
     public void resetWornItems() {
-        java.util.Arrays.fill(wornItems, 0);
-        wornItems[0] = headSprite;
-        wornItems[1] = bodySprite;
-        wornItems[2] = 3;
+        fastrsc.server.player.Look.base(wornItems, headSprite, bodySprite);
         appearanceChanged = true;
     }
 }

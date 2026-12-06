@@ -199,6 +199,9 @@ The files you installed are never changed: updates go into the launcher's data f
 On every system, `~/FastRSC` holds the token (`.token`; `FASTRSC_TOKEN_FILE` names another file) and a folder per realm
 with its characters' files (`Radium/characters`) and each client's own folder (`Radium/APOS`) in it.
 
+`~/FastRSC/README.md` says how to run a client, bot or script through the launcher, and `~/FastRSC/launcher.json` holds
+this machine's ports and paths for it; the launcher rewrites both, so edits to them are replaced.
+
 ### Running it on your system
 
 **Linux, tar.gz.** Unpack it somewhere of its own (not your home folder, where `~/FastRSC` is the clients' folder):

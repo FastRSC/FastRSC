@@ -468,6 +468,25 @@ export function FatigueFact({fatigue, percent, editor}: {fatigue: number; percen
 
 const tileText = (x: number, y: number, floor: number) => `${x}, ${y}${floor > 0 ? ` · floor ${floor}` : ""}`;
 
+/** A tile as the game names it: x, its row on its floor (y, 0 to 943) and the floor (0 to 3). */
+export interface Tile {
+    x: number;
+    y: number;
+    floor: number;
+}
+
+/** The character moved from `from` to `to` (the Tile fact's edit), staged for confirming; a tile off the floors is not. */
+export function stageTile(editor: Editor, from: Tile, to: Tile) {
+    if (!Number.isInteger(to.x) || !Number.isInteger(to.y) || !Number.isInteger(to.floor)) return;
+    if (to.y < 0 || to.y >= 944 || to.floor < 0 || to.floor > 3) return;
+    editor.stage({
+        edit: {kind: "location", x: to.x, y: to.floor * 944 + to.y},
+        what: "Tile",
+        before: tileText(from.x, from.y, from.floor),
+        after: tileText(to.x, to.y, to.floor),
+    });
+}
+
 /**
  * The character's tile in the header's facts: x, y within its floor, and the floor; editable while `editor` is given as
  * the text shown, its numbers read in order, the floor kept where only two are typed.
@@ -477,13 +496,7 @@ export function TileFact({x, y, floor, editor}: {x: number; y: number; floor: nu
         const n = (t.match(/-?\d+/g) ?? []).map(Number);
         if (!editor || n.length < 2 || n.length > 3) return;
         const [nx, ny, nf = floor] = n;
-        if (ny < 0 || ny >= 944 || nf < 0 || nf > 3) return;
-        editor.stage({
-            edit: {kind: "location", x: nx, y: nf * 944 + ny},
-            what: "Tile",
-            before: tileText(x, y, floor),
-            after: tileText(nx, ny, nf),
-        });
+        stageTile(editor, {x, y, floor}, {x: nx, y: ny, floor: nf});
     };
     return (
         <span className="num">

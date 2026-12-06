@@ -360,7 +360,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
             int slot = def(on).wornItemIndex();
             CharacterRow.Slot there = b.at(StaffEdit.Box.EQUIPMENT, slot);
             if (there == null) {
-                b.equipment.add(new CharacterRow.Slot(slot, on, put.amount(), false, false));
+                b.equipment.add(new CharacterRow.Slot(slot, on, put.amount(), false, true));
             } else if (there.id() == on && def(on).isStackable()) {
                 b.equipment.set(b.equipment.indexOf(there), new CharacterRow.Slot(slot, on, there.amount() + put.amount(), false, there.wielded()));
             } else {

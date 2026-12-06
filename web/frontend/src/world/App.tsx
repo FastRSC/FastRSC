@@ -57,6 +57,7 @@ import {
     resolveNpc,
     type Observer,
     type Selection,
+    type TileMenu,
     selectionOf,
     spawnsByIndex,
     writeFocus,
@@ -124,6 +125,7 @@ import {
 } from "@livemap";
 import {type Realm, realmOf} from "./realms";
 import {gameTile, gameTileText} from "./gameTile";
+import {askTeleport, TELEPORT_PARAM} from "./teleport";
 import {readThing, writeThing} from "./thingParam";
 import {TickGraph} from "./TickGraph";
 import {DEFAULT_TICK_MS, TickTimes} from "./tickTimes";
@@ -236,13 +238,14 @@ function initialSelection(): Selection | null {
 
 /**
  * The player the URL names by name (`player=`), lower-cased, and as written; whether it asks to follow it; and, with
- * `offline=1`, the tile (`x`, `z` absolute) it was last at, where the embedded map draws its ghost.
+ * `offline=1`, the tile (`x`, `z` absolute) it was last at, where the embedded map draws its ghost, with the look
+ * (`look`, the world feed's appearance token) it is drawn with where the URL gives one.
  */
 function namedPlayer(): {
     name: string;
     label: string;
     follow: boolean;
-    offlineAt: {x: number; z: number} | null;
+    offlineAt: {x: number; z: number; appearance: string | null} | null;
 } | null {
     const q = new URLSearchParams(location.search);
     const name = q.get(PLAYER_NAME_PARAM);
@@ -251,11 +254,12 @@ function namedPlayer(): {
     const z = Number(q.get("z"));
     const offline =
         q.get(OFFLINE_PARAM) === "1" && q.has("x") && q.has("z") && Number.isInteger(x) && Number.isInteger(z);
+    const look = q.get(LOOK_PARAM);
     return {
         name: name.toLowerCase(),
         label: name,
         follow: q.get(FOLLOW_PARAM) === "1",
-        offlineAt: offline ? {x, z} : null,
+        offlineAt: offline ? {x, z, appearance: look != null && LOOK_TOKEN.test(look) ? look : null} : null,
     };
 }
 
@@ -272,8 +276,14 @@ const FOLLOW_PARAM = "follow";
 const PLAYER_NAME_PARAM = "player";
 /** The named player is offline: the embedded map holds on its ghost at the address's tile until its world shows it. */
 const OFFLINE_PARAM = "offline";
+/** The offline named player's look, its ghost's: the world feed's appearance token. */
+const LOOK_PARAM = "look";
+/** An appearance token: twelve sprites, or none, then the four colours. */
+const LOOK_TOKEN = /^(\d+(,\d+){11})?\|\d+(,\d+){3}$/;
 /** The map shown inside another page (the staff character page, `embed=1`): the view alone, without the site's bars or panels. */
 const embedded = new URLSearchParams(location.search).get("embed") === "1";
+/** The embedded map's page may move the character: a ground tile's menu offers "Teleport player" there. */
+const teleportOffered = embedded && new URLSearchParams(location.search).get(TELEPORT_PARAM) === "1";
 
 function initialView(): View {
     return new URLSearchParams(location.search).get("tab") === "map" ? "map" : "world";
@@ -1122,8 +1132,8 @@ export default function App({
     );
     // Where the named player was last seen, or saved as the address says while it is offline: the embedded map draws
     // its ghost there while its world does not show it.
-    const [namedLast, setNamedLast] = useState<{x: number; z: number; appearance: string | null} | null>(() =>
-        named?.offlineAt ? {...named.offlineAt, appearance: null} : null,
+    const [namedLast, setNamedLast] = useState<{x: number; z: number; appearance: string | null} | null>(
+        () => named?.offlineAt ?? null,
     );
     if (
         namedLive &&
@@ -1263,6 +1273,14 @@ export default function App({
     // The embedded map's way back to the named player, or its ghost, once picked, while the camera is off them.
     const recenter = embedded && namedPicked && (namedLive != null || ghostAt != null) && !followsNamed;
     const recenterTo = () => (namedLive ? pickNamed(namedLive, true) : followGhost());
+    // A ground tile's "Teleport player", for staff on a page that may move the character: the page stages the move.
+    const tileMenu = useMemo<TileMenu | undefined>(
+        () =>
+            teleportOffered && isStaff
+                ? (tile) => [{verb: "Teleport player", run: () => askTeleport(gameTile(tile))}]
+                : undefined,
+        [isStaff],
+    );
     // The named player's ghost, drawn as an offline bot is, its last look kept.
     const ghosts = useMemo<Observer[]>(
         () =>
@@ -1285,6 +1303,12 @@ export default function App({
                 : NO_BOTS,
         [ghostAt, named],
     );
+    // The ghosts the 3D view is handed, for a headless check to find each one's look.
+    useEffect(() => {
+        Object.assign(window, {
+            __mapGhosts: () => ghosts.map((g) => ({name: g.username, ...g.position, appearance: g.appearance})),
+        });
+    }, [ghosts]);
     // What a card's portrait, inventory and bank draw with, fetched once a login may open one: its first open waits for
     // no sprite.
     const mayHold = isStaff || ownKey !== "";
@@ -1603,6 +1627,7 @@ export default function App({
                         follow={followGoing ? followKey : null}
                         followAt={followGoing ? followHeld : null}
                         ghosts={ghosts}
+                        tileMenu={tileMenu}
                         onFollowBreak={() => setFollowFor(null)}
                         onPick={transports.onPickInView}
                         onHoverText={setHoverText}
@@ -1921,6 +1946,7 @@ function RealmViews({
     follow,
     followAt,
     ghosts,
+    tileMenu,
     onFollowBreak,
     onPick,
     onHoverText,
@@ -1968,6 +1994,8 @@ function RealmViews({
     followAt: {x: number; z: number} | null;
     /** Offline players the 3D view draws as ghosts. */
     ghosts: Observer[];
+    /** The page's entries for a ground tile's menu in the 3D view. */
+    tileMenu: TileMenu | undefined;
     onFollowBreak: () => void;
     onPick: (pick: PickedEntity | null) => void;
     onHoverText: (text: string) => void;
@@ -2155,6 +2183,7 @@ function RealmViews({
                             writeUrl={false}
                             sharedView={sharedView}
                             observers={ghosts}
+                            tileMenu={tileMenu}
                             world={world}
                             worldReady={seeded}
                             floorIndex={floor}

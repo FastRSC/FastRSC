@@ -1171,7 +1171,8 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         row[HP] = r[o + FeedTick.P_HITS];
         row[MAX_HP] = r[o + FeedTick.P_MAX_HITS];
         row[COMBAT] = r[o + FeedTick.P_COMBAT] >= 0 ? r[o + FeedTick.P_COMBAT] : null;
-        row[LOOK] = r[o + FeedTick.P_LOOK] != 0 ? look(r, o, (bits & FeedTick.NO_SPRITES) != 0) : fresh ? null : was[LOOK];
+        row[LOOK] = r[o + FeedTick.P_LOOK] != 0 ? fastrsc.server.player.Look.token(r, o + FeedTick.P_WORN, (bits & FeedTick.NO_SPRITES) == 0)
+                : fresh ? null : was[LOOK];
         row[SKULLED] = (bits & FeedTick.SKULLED) != 0 ? 1 : null;
         int line = events(row, fresh ? null : was, t.tick, r[o + FeedTick.P_DAMAGE], (String) t.playerRefs[refs + 1], r[o + FeedTick.P_BUBBLE],
                 bits);
@@ -1346,22 +1347,6 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             row[BUBBLE_TICK] = was[BUBBLE_TICK];
         }
         return lineFlags;
-    }
-
-    /** The renderer's appearance token ({@code Appearance.token}): the sprites, then {@code |hair,top,trousers,skin}. */
-    private static String look(int[] r, int o, boolean noSprites) {
-        StringBuilder sb = new StringBuilder(64);
-        if (!noSprites) {
-            for (int s = 0; s < 12; s++) {
-                if (s > 0) {
-                    sb.append(',');
-                }
-                sb.append(r[o + FeedTick.P_WORN + s]);
-            }
-        }
-        int c = o + FeedTick.P_COLOURS;
-        return sb.append('|').append(r[c]).append(',').append(r[c + 1]).append(',').append(r[c + 2]).append(',').append(r[c + 3])
-                .toString();
     }
 
     /** One class's changes in a sample: rows new or replacing another mob's, rows changed with what they were, keys gone. */

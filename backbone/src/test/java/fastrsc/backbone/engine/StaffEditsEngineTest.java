@@ -441,6 +441,19 @@ class StaffEditsEngineTest {
         }
     }
 
+    /** Waits until at least {@code n} lock requests wait in the database: each waiter on the held session row adds one. */
+    private static void waiters(Deployment d, int n, String what) throws Exception {
+        waitFor(() -> Pg.one(d.url(), "SELECT count(*) FROM pg_locks WHERE NOT granted") >= n, null, what);
+    }
+
+    /** Wren's login sent, then waited for until its claim is the {@code n}th waiter on the held session row. */
+    private static Client loginWaiting(Deployment d, int n) throws Exception {
+        Client wren = Client.connect(d.server().port(), "Wren");
+        wren.sendLogin(Deployed.PASSWORD, d.keys());
+        waiters(d, n, "the login's claim waiting on the session");
+        return wren;
+    }
+
     /**
      * An edit racing a login: the session's lock held while the login's claim and the edit both wait on it, then let go.
      * Whichever takes it first, the item is made once: written to the stored row the login then reads, or posted to the
@@ -561,6 +574,8 @@ class StaffEditsEngineTest {
         private static final int CHAIN_BODY = 113;
         private static final int DRAGON_SQUARE = 1278;
         private static final int BATTLESTAFF = 614;
+        /** Worn in the head's slot; a shield's slot holding one is a row no game path writes. */
+        private static final int MEDIUM_HELMET = 104;
         private static final int ATTACK = 0;
         private static final int MAGIC = 6;
         private static final int AGILITY = 16;
@@ -730,6 +745,9 @@ class StaffEditsEngineTest {
                 conserved(make(d, admin, "wren", realm, equip(0, WOODEN_SHIELD, false), null));
                 assertEquals(List.of("77x1", "1530x1", "1278x1"), inventory(row(d.db(), "Wren")));
                 assertEquals(List.of("3:4x1"), equipment(row(d.db(), "Wren")));
+                long wrenUser = Long.parseLong(query(d.db(), "SELECT user_id FROM accounts WHERE username = 'Wren'").getFirst());
+                assertEquals(List.of(new fastrsc.backbone.admin.Users.Stack(WOODEN_SHIELD, 1, false, true)),
+                        d.op().accounts().users().character(wrenUser, realm, "Wren").worn(), "worn, as the player's own page lists it");
                 conserved(make(d, admin, "wren", realm, equip(0, IRON_2H, false), null));
                 assertEquals(List.of("1530x1", "1278x1", "4x1"), inventory(row(d.db(), "Wren")), "the two-hander takes the shield off");
                 assertEquals(List.of("4:77x1"), equipment(row(d.db(), "Wren")));
@@ -814,6 +832,23 @@ class StaffEditsEngineTest {
                 }
                 assertEquals(List.of("4:" + BATTLESTAFF + "x1"), equipment(row(d.db(), "Wren")));
 
+                // Rows no game path writes, refused alike on both paths by the shared rules: a slot holding more than one of an
+                // item that does not stack, and a slot holding an item that putting another on would not take off.
+                String owl = "WHERE account_id = (SELECT id FROM accounts WHERE username = 'Owl')";
+                waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                        + " WHERE a.username = 'Owl' AND s.world IS NULL").size() == 1, null, "Owl's final save");
+                assertEquals("applied", make(d, admin, "owl", realm, spawn(WOODEN_SHIELD, 2), null).status());
+                conserved(make(d, admin, "owl", realm, equip(0, WOODEN_SHIELD, false), null));
+                update(d.db(), "UPDATE characters SET eq_amount[1] = 2 " + owl);
+                StaffEdits.Outcome bad = make(d, admin, "owl", realm, new StaffEdit.Unequip(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, false, 2), null);
+                assertEquals(fastrsc.server.player.Wield.MISCOUNTED, bad.line(), bad.status());
+                update(d.db(), "UPDATE characters SET eq_amount[1] = 1, inv_amount[1] = 2 " + owl);
+                bad = make(d, admin, "owl", realm, new StaffEdit.Equip(0, WOODEN_SHIELD, false, 2, false), null);
+                assertEquals(fastrsc.server.player.Wield.MISCOUNTED, bad.line(), bad.status());
+                update(d.db(), "UPDATE characters SET inv_amount[1] = 1, eq_item[1] = " + MEDIUM_HELMET + " " + owl);
+                bad = make(d, admin, "owl", realm, equip(0, WOODEN_SHIELD, false), null);
+                assertEquals(fastrsc.server.player.Wield.SLOT_FILLED, bad.line(), bad.status());
+
                 // An item of no definition on the stored row.
                 assertEquals("applied", make(d, admin, "wren", realm, spawn(WOODEN_SHIELD, 1), null).status());
                 update(d.db(), "UPDATE characters SET inv_item[1] = " + UNDEFINED + ", eq_item[1] = " + UNDEFINED
@@ -827,7 +862,10 @@ class StaffEditsEngineTest {
             }
         }
 
-        /** An equip racing a login, as {@code anEditRacingALoginIsMadeOnce}: made once, on whichever side wins. */
+        /**
+         * An equip racing a login, as {@code anEditRacingALoginIsMadeOnce}, the order forced by which waits on the session
+         * first: the edit, made on the stored row the login then reads; then the login, its world making the edit. Once each.
+         */
         @Test
         void anEquipRacingALoginIsMadeOnce(@TempDir Path dir) throws Exception {
             try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren")) {
@@ -842,14 +880,20 @@ class StaffEditsEngineTest {
                     try (Connection hold = DriverManager.getConnection(d.url(), "postgres", null)) {
                         hold.setAutoCommit(false);
                         try (PreparedStatement p = hold.prepareStatement("SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
-                                + " WHERE a.username = 'Wren' FOR UPDATE")) {
+                                + " WHERE a.username = 'Wren' FOR UPDATE OF s")) {
                             p.executeQuery().close();
                         }
-                        wren = Client.connect(d.server().port(), "Wren");
-                        wren.sendLogin(Deployed.PASSWORD, d.keys());
-                        edit = CompletableFuture.supplyAsync(() -> d.edits().submit(admin, request, "wren", realm, equip(0, WOODEN_SHIELD, false)));
-                        waitFor(() -> Pg.one(d.url(), "SELECT count(*) FROM pg_locks WHERE NOT granted") >= 1, null, "a waiter on the session");
-                        Thread.sleep(100L * round);
+                        java.util.function.Supplier<CompletableFuture<StaffEdits.Outcome>> submit = () -> CompletableFuture.supplyAsync(
+                                () -> d.edits().submit(admin, request, "wren", realm, equip(0, WOODEN_SHIELD, false)));
+                        if (round == 0) {
+                            edit = submit.get();
+                            waiters(d, 1, "the edit waiting on the session");
+                            wren = loginWaiting(d, 2);
+                        } else {
+                            wren = loginWaiting(d, 1);
+                            edit = submit.get();
+                            waiters(d, 2, "the edit waiting on the session after the login");
+                        }
                         hold.commit();
                     }
                     assertEquals(0x40, wren.answer() & 0x40, "the login made");
@@ -858,6 +902,7 @@ class StaffEditsEngineTest {
                         StaffEdits.Outcome o = edit.get();
                         o = o.done() ? o : settled(d, admin, request, c);
                         conserved(o);
+                        assertEquals(r == 0 ? null : 1, o.world(), r == 0 ? "the edit first: made on the stored row" : "the login first: made by its world");
                         waitFor(() -> of(d.server(), "Wren", p -> p) != null, c, "Wren in the world");
                         assertEquals(List.of(r, WOODEN_SHIELD), of(d.server(), "Wren", p -> List.of(count(p.inventory, WOODEN_SHIELD),
                                 p.equipment[3] == null ? -1 : p.equipment[3].id)), "round " + round + ": made once, " + o.world());
@@ -1033,7 +1078,10 @@ class StaffEditsEngineTest {
             }
         }
 
-        /** An unequip racing a login, as {@code anEditRacingALoginIsMadeOnce}: made once, on whichever side wins. */
+        /**
+         * An unequip racing a login, the order forced as {@code anEquipRacingALoginIsMadeOnce}'s: the edit first, then the
+         * login. Once each.
+         */
         @Test
         void anUnequipRacingALoginIsMadeOnce(@TempDir Path dir) throws Exception {
             try (Deployment d = bootOn(dir, "rsccoleslaw.conf", Fixtures.KIMCHI, java.util.Map.of(), "Heron", "Wren")) {
@@ -1050,15 +1098,20 @@ class StaffEditsEngineTest {
                     try (Connection hold = DriverManager.getConnection(d.url(), "postgres", null)) {
                         hold.setAutoCommit(false);
                         try (PreparedStatement p = hold.prepareStatement("SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
-                                + " WHERE a.username = 'Wren' FOR UPDATE")) {
+                                + " WHERE a.username = 'Wren' FOR UPDATE OF s")) {
                             p.executeQuery().close();
                         }
-                        wren = Client.connect(d.server().port(), "Wren");
-                        wren.sendLogin(Deployed.PASSWORD, d.keys());
-                        edit = CompletableFuture.supplyAsync(() -> d.edits().submit(admin, request, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 3,
-                                WOODEN_SHIELD, 1)));
-                        waitFor(() -> Pg.one(d.url(), "SELECT count(*) FROM pg_locks WHERE NOT granted") >= 1, null, "a waiter on the session");
-                        Thread.sleep(100L * round);
+                        java.util.function.Supplier<CompletableFuture<StaffEdits.Outcome>> submit = () -> CompletableFuture.supplyAsync(
+                                () -> d.edits().submit(admin, request, "wren", realm, off(StaffEdit.Box.EQUIPMENT, 3, WOODEN_SHIELD, 1)));
+                        if (round == 0) {
+                            edit = submit.get();
+                            waiters(d, 1, "the edit waiting on the session");
+                            wren = loginWaiting(d, 2);
+                        } else {
+                            wren = loginWaiting(d, 1);
+                            edit = submit.get();
+                            waiters(d, 2, "the edit waiting on the session after the login");
+                        }
                         hold.commit();
                     }
                     assertEquals(0x40, wren.answer() & 0x40, "the login made");
@@ -1067,6 +1120,7 @@ class StaffEditsEngineTest {
                         StaffEdits.Outcome o = edit.get();
                         o = o.done() ? o : settled(d, admin, request, c);
                         Equip.conserved(o);
+                        assertEquals(r == 0 ? null : 1, o.world(), r == 0 ? "the edit first: made on the stored row" : "the login first: made by its world");
                         waitFor(() -> of(d.server(), "Wren", p -> p) != null, c, "Wren in the world");
                         assertEquals(List.of(r + 1, -1), of(d.server(), "Wren", p -> List.of(count(p.inventory, WOODEN_SHIELD),
                                 p.equipment[3] == null ? -1 : p.equipment[3].id)), "round " + round + ": made once, " + o.world());

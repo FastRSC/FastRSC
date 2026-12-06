@@ -3238,32 +3238,16 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             ItemDef d = world.image.definitions().item(s.id());
             boolean wielded = !tab && s.wielded() && d != null && d.isWearable();
             p.inventory.add(new Item(s.id(), s.amount(), s.noted(), wielded));
-            if (wielded) {
-                wear(p, d);
-            }
         }
         if (tab) {
-            // A worn item of a morph's appearance hides every other, and is put on last (PlayerService.java:252-281).
-            ItemDef morph = null;
-            for (CharacterRow.Slot s : row.equipment()) {
-                ItemDef d = world.image.definitions().item(s.id());
-                if (fastrsc.server.player.Items.morphAppearance(d.appearanceId())) {
-                    morph = d;
-                }
-            }
             for (CharacterRow.Slot s : row.equipment()) {
                 ItemDef d = world.image.definitions().item(s.id());
                 if (d.isWearable()) {
                     p.equipment[d.wornItemIndex()] = new Item(s.id(), s.amount(), s.noted(), false);
-                    if (morph == null && d.wornItemIndex() < 12) {
-                        wear(p, d);
-                    }
                 }
             }
-            if (morph != null) {
-                wear(p, morph);
-            }
         }
+        lookRules().wear(p.wornItems, row.inventory(), row.equipment());
         for (CharacterRow.Slot s : row.bank()) {
             p.bank.add(new Item(s.id(), s.amount(), false, false));
         }
@@ -3307,26 +3291,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         return out;
     }
 
-    /**
-     * {@code Player.updateWornItems(position, appearance, wearable, true)} (Player.java:3016-3043) while the player loads,
-     * when no ring is in the tab yet, so every shown slot is allowed (Player.java:3046-3056, PlayerService.java:55-56,
-     * :282): a ring of a morph's appearance clears the shown slots and is the body ({@code enterMorph},
-     * Player.java:4053-4059), and what is wielded behind it in the inventory shows over the morph.
-     */
-    private void wear(Player p, ItemDef d) {
-        if (config.custom().wantCustomSprites() && d.wearableId() == 640) {
-            p.wornItems[2] = 0;
-        }
-        if (d.wornItemIndex() <= 11) {
-            p.wornItems[d.wornItemIndex()] = d.appearanceId();
-        } else if (d.wornItemIndex() == 13) {
-            // A ring with no appearance loads as wielded and what is shown stands,
-            // a deliberate deviation (design §2, U162).
-            if (fastrsc.server.player.Items.knownAppearance(d.appearanceId())) {
-                java.util.Arrays.fill(p.wornItems, 0);
-                p.wornItems[1] = d.appearanceId();
-            }
-        }
+    /** What this world's stored characters show ({@link fastrsc.server.player.Look}). */
+    public fastrsc.server.player.Look.Rules lookRules() {
+        return new fastrsc.server.player.Look.Rules(world.image.definitions(), config.custom().wantEquipmentTab(),
+                config.custom().wantCustomSprites());
     }
 
     /** The player's experience as a row keeps it ({@code Xp.stored}). */

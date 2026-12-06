@@ -432,6 +432,11 @@ export function followHref(world: number, account: string, at: {x: number; z: nu
     return `/map?${p.toString()}`;
 }
 
+/** The map following an offline character's ghost at its saved tile, drawn with the look its save shows where known. */
+export function offlineHref(world: number, account: string, at: {x: number; z: number}, look: string | null): string {
+    return `${followHref(world, account, at)}&offline=1${look ? `&look=${encodeURIComponent(look)}` : ""}`;
+}
+
 export type QuestSort = "quest" | "qp" | "stage";
 
 /** A character's quests' columns; by stage, those done first, then the furthest along. */

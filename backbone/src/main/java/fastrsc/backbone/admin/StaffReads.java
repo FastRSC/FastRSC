@@ -4,6 +4,7 @@ import fastrsc.backbone.Database;
 import fastrsc.backbone.Deployment;
 import fastrsc.backbone.importer.ImportPolicy;
 import fastrsc.backbone.store.AccountRows;
+import fastrsc.server.persist.CharacterRow;
 import fastrsc.server.staff.StaffRules;
 import fastrsc.server.staff.StaffRules.Capability;
 import java.sql.Array;
@@ -157,7 +158,7 @@ public final class StaffReads {
     /** What a character's last save stored, at {@code savedAtMs} (0 never saved). */
     public record CharacterState(int x, int y, int fatigue, int questPoints, int combatStyle, List<Slot> inventory, List<Equipped> equipment,
             List<Slot> bank, List<Preset> presets, List<Skill> skills, List<Quest> quests, List<Kills> kills, int pkKills, int pkDeaths,
-            int npcKills, List<CacheEntry> cache, Privacy privacy, long savedAtMs) {}
+            int npcKills, List<CacheEntry> cache, Privacy privacy, long savedAtMs, CharacterRow.Appearance appearance) {}
 
     /** A character's page: who it is, and what it holds for those who read characters (null otherwise). */
     public record CharacterPage(CharacterIdentity identity, CharacterState state) {}
@@ -512,7 +513,8 @@ public final class StaffReads {
                 + " ch.inv_amount, ch.inv_noted, ch.inv_worn, ch.eq_slot, ch.eq_item, ch.eq_amount, ch.eq_noted, ch.skill_cur, ch.skill_max,"
                 + " ch.skill_xp, ch.quest_id, ch.quest_stage, ch.kill_npc, ch.kill_count, ch.pk_kills, ch.pk_deaths, ch.npc_kills,"
                 + " ch.cache_key, ch.cache_type, ch.cache_value, coalesce((extract(epoch FROM ch.saved_at) * 1000)::bigint, 0),"
-                + " ch.block_chat, ch.block_private, ch.block_trade, ch.block_duel, b.item, b.amount, b.noted"
+                + " ch.block_chat, ch.block_private, ch.block_trade, ch.block_duel, b.item, b.amount, b.noted, ch.hair_colour, ch.top_colour,"
+                + " ch.trouser_colour, ch.skin_colour, ch.head_sprite, ch.body_sprite, ch.male"
                 + " FROM characters ch LEFT JOIN character_banks b ON b.character_id = ch.id WHERE ch.id = ?")) {
             p.setLong(1, character);
             try (ResultSet rs = p.executeQuery()) {
@@ -569,7 +571,9 @@ public final class StaffReads {
                 }
                 out = new CharacterState(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), inventory, equipment, bank,
                         List.of(), skills, quests, kills, rs.getInt(21), rs.getInt(22), rs.getInt(23), cache,
-                        new Privacy(rs.getInt(28), rs.getInt(29), rs.getInt(30), rs.getInt(31)), rs.getLong(27));
+                        new Privacy(rs.getInt(28), rs.getInt(29), rs.getInt(30), rs.getInt(31)), rs.getLong(27),
+                        new CharacterRow.Appearance(rs.getInt(35), rs.getInt(36), rs.getInt(37), rs.getInt(38), rs.getInt(39), rs.getInt(40),
+                                rs.getBoolean(41)));
             }
         }
         if (!keyNames.isEmpty()) {
@@ -615,7 +619,7 @@ public final class StaffReads {
         }
         return new CharacterState(out.x(), out.y(), out.fatigue(), out.questPoints(), out.combatStyle(), out.inventory(), out.equipment(),
                 out.bank(), presets, out.skills(), out.quests(), out.kills(), out.pkKills(), out.pkDeaths(), out.npcKills(), cache,
-                out.privacy(), out.savedAtMs());
+                out.privacy(), out.savedAtMs(), out.appearance());
     }
 
     /** A cache value's type by its stored number ({@code characters.cache_type}). */

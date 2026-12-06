@@ -872,6 +872,12 @@ public final class Items {
                 return false;
             }
             Item toEquip = p.inventory.get(index);
+            // Checked before anything moves: a slot the add would refuse is a programming bug in the item data, which
+            // leaves the player as it was.
+            int[] wornIds = wornIds(p);
+            if (!wield.slotTakes(wornIds, wield.conflicting(wornIds, toEquip.id), toEquip.id)) {
+                throw new IllegalStateException("the slot of item " + toEquip.id + " holds an item putting it on does not take off");
+            }
             // None of these can fail: each conflicting item was read from the equipment above and comes off whole, the
             // inventory's room is counted, and the removals free the slot, two item types of one slot always conflicting
             // (ItemAffectedTypes.xml). Upstream reads none of the answers (Equipment.java:413-430).
@@ -882,7 +888,9 @@ public final class Items {
             for (Item worn : conflicting) {
                 var _ = inventoryAdd(p, chainBodyOf(worn.id), worn.amount, false, update);
             }
-            var _ = equipmentAdd(p, new Item(toEquip.id, toEquip.amount, toEquip.noted, false));
+            if (equipmentAdd(p, new Item(toEquip.id, toEquip.amount, toEquip.noted, false)) < 0) {
+                throw new IllegalStateException("the slot checked for item " + toEquip.id + " refused it");
+            }
         } else {
             for (Item other : new ArrayList<>(p.inventory)) {
                 if (affects(item, other) && other.wielded) {
