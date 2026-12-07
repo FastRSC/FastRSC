@@ -2,7 +2,7 @@
 # cli-build <out> <target>...: the native fastrsc-cli (launcher-rs, docs/launcher.md §6.8) built for each target as a
 # release builds it, version $VERSION (a release's dotted numbers; none is a source build), each into <out> under its
 # asset's name: linux-x64 and linux-arm64 statically linked against musl, both on one Linux of either processor by
-# cargo-zigbuild and zig; macos-arm64 and macos-x64 on macOS, whose linker signs them ad hoc; windows-x64 and
+# cargo-zigbuild and zig; macos-arm64 and macos-x64 on macOS, each signed ad hoc; windows-x64 and
 # windows-arm64 on Windows, by MSVC with its C runtime linked in. Cargo, and the Rust launcher-rs/rust-toolchain.toml
 # names, are the machine's (GitHub's runners have rustup); zig and cargo-zigbuild, pinned here, are fetched into $CACHE
 # (default a temporary folder) when a Linux target needs them.
@@ -72,6 +72,9 @@ for target in "$@"; do
     macos-*)
       [[ $(uname -s) == Darwin ]] || { say "cli-build: $target builds on macOS"; exit 1; }
       cargo build --release --locked --target "$rt"
+      # Apple's linker signs an arm64 program ad hoc and leaves an x86_64 one unsigned: that one is signed here.
+      codesign --verify "target/$rt/release/fastrsc-cli" 2>/dev/null ||
+        codesign --sign - "target/$rt/release/fastrsc-cli"
       ;;
     windows-*)
       [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]] || { say "cli-build: $target builds on Windows"; exit 1; }

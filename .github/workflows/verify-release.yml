@@ -107,7 +107,9 @@ jobs:
           VERSION=$OLD tools/launcher/cli-build old "$TARGET" > cli-build.log 2>&1 || { tail -30 cli-build.log >&2; exit 1; }
           tail -1 cli-build.log
       - name: The release's fastrsc-cli, run
-        run: $PY -I tools/launcher/verify-update smoke --cli "rel/$ASSET" --version "$NEW"
+        run: |
+          [[ $RUNNER_OS != macOS ]] || codesign -dv "rel/$ASSET" 2>&1 | grep -E '^(Identifier|Signature|CodeDirectory)' || true
+          $PY -I tools/launcher/verify-update smoke --cli "rel/$ASSET" --version "$NEW"
       - name: The update
         run: >-
           $PY -I tools/launcher/verify-update update --old "old/$ASSET" --asset "rel/$ASSET" --manifest rel/release.json
