@@ -1,0 +1,278 @@
+# A published release's native fastrsc-cli checked on a runner of each system it is built for (docs/launcher.md §6.8),
+# by hand: `gh workflow run verify-release.yml -f tag=v<x.y.z>`. Nothing is built for the release and nothing is
+# published: each job downloads the release's files and checks them as they are.
+#
+# On each system: the release's file for it, its attestation and its bytes against SHA256SUMS; run as it is
+# (tools/launcher/verify-update smoke); then this commit's launcher-rs built as tools/launcher/cli-build builds it,
+# stamped one patch version older (`old`), updating itself to the release's file (verify-update update: the swap, the
+# hand-over, and every way of stopping it). On macOS the app of the release's zip too: its seal (codesign, spctl) and
+# whether it starts, before and after its own fastrsc-cli updates itself inside it. On Windows the release's installer,
+# installed for the user, its fastrsc-cli run and updated inside the install folder, then uninstalled; and the zip's.
+# On Linux arm64 the launcher's container image, pulled and run as a user runs it (tools/launcher/docker/image-smoke).
+# Every site the programs are pointed at is one where nothing answers, so nothing signs in.
+name: Verify release
+run-name: Verify release · ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, v<x>.<y>.<z>"
+        required: true
+        type: string
+      old:
+        description: "The version the older build is stamped with (default: the tag's patch minus one)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  native:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+          - os: macos-latest
+            target: macos-arm64
+          - os: macos-15-intel
+            target: macos-x64
+          - os: windows-latest
+            target: windows-x64
+          - os: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Versions
+        env:
+          TAG: ${{ inputs.tag }}
+          OLD: ${{ inputs.old }}
+        run: |
+          [[ $TAG =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "the tag is not v<x>.<y>.<z>: $TAG" >&2; exit 1; }
+          new=${TAG#v}
+          if [[ -z $OLD ]]; then
+            (( BASH_REMATCH[3] > 0 )) || { echo "no older patch version of $new: give old" >&2; exit 1; }
+            OLD=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] - 1))
+          fi
+          [[ $OLD =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "old is not <x>.<y>.<z>: $OLD" >&2; exit 1; }
+          asset=fastrsc-cli-$TARGET
+          [[ $RUNNER_OS == Windows ]] && asset+=.exe
+          if [[ $RUNNER_OS == Windows ]]; then py=python; else py=python3; fi
+          "$py" --version
+          { echo "TAG=$TAG"; echo "NEW=$new"; echo "OLD=$OLD"; echo "ASSET=$asset"; echo "PY=$py"; } >> "$GITHUB_ENV"
+          echo "release $new, older build $OLD, $asset on $(uname -sm)"
+      - name: The release's file
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p "$ASSET" -p release.json -p release.json.sig \
+            -p SHA256SUMS
+          (cd rel && grep " $ASSET\$" SHA256SUMS | sha256sum -c)
+          gh attestation verify "rel/$ASSET" --repo "$GITHUB_REPOSITORY" > attestation.log 2>&1 ||
+            { cat attestation.log >&2; exit 1; }
+          echo "$ASSET: attested by $GITHUB_REPOSITORY"
+      - name: Rust
+        run: |
+          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
+          if [[ $RUNNER_OS == Windows ]]; then
+            case $(uname -m) in aarch64|arm64) triple=aarch64-pc-windows-msvc ;; *) triple=x86_64-pc-windows-msvc ;; esac
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/$triple/rustup-init.exe"
+            "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain none
+            echo "$USERPROFILE\\.cargo\\bin" >> "$GITHUB_PATH"
+          else
+            curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - name: The older build
+        env:
+          CACHE: ${{ runner.temp }}
+        run: |
+          VERSION=$OLD tools/launcher/cli-build old "$TARGET" > cli-build.log 2>&1 || { tail -30 cli-build.log >&2; exit 1; }
+          tail -1 cli-build.log
+      - name: The release's fastrsc-cli, run
+        run: $PY -I tools/launcher/verify-update smoke --cli "rel/$ASSET" --version "$NEW"
+      - name: The update
+        run: >-
+          $PY -I tools/launcher/verify-update update --old "old/$ASSET" --asset "rel/$ASSET" --manifest rel/release.json
+          --old-version "$OLD"
+
+      - name: macOS app
+        if: runner.os == 'macOS'
+        # What macOS does is printed, not judged: the step fails only when a file is not the release's.
+        run: |
+          zip=fastrsc-launcher-$TARGET.zip
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p "$zip" -p SHA256SUMS
+          (cd pkg && grep " $zip\$" SHA256SUMS | shasum -a 256 -c)
+          set +e +o pipefail
+          ditto -x -k "pkg/$zip" pkg/x
+          app=/Applications/FastRSC.app
+          rm -rf "$app"
+          ditto pkg/x/fastrsc-launcher/FastRSC.app "$app"
+          cli=$app/Contents/MacOS/fastrsc-cli
+          seal() {
+            echo "== the seal, $1"
+            codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | sed 's/^/  codesign: /'
+            echo "  codesign --verify --deep --strict: exit ${PIPESTATUS[0]}"
+            spctl --assess --type execute -vv "$app" 2>&1 | sed 's/^/  spctl: /'
+            echo "  spctl --assess: exit ${PIPESTATUS[0]}"
+            codesign -dv "$cli" 2>&1 | grep -E '^(Identifier|Signature|CDHash|TeamIdentifier)' | sed 's/^/  fastrsc-cli: /'
+            echo "  fastrsc-cli: sha256 $(shasum -a 256 "$cli" | cut -d' ' -f1)"
+          }
+          # The app's own program run directly, then through Launch Services, each against the dead site in a new home:
+          # it started when it still runs after 30 s.
+          launch() {
+            echo "== the app started, $1"
+            h=$(mktemp -d)
+            "$app/Contents/MacOS/FastRSC" --site http://127.0.0.1:9 --home "$h" > "$RUNNER_TEMP/launch.log" 2>&1 &
+            p=$!
+            sleep 30
+            if kill -0 "$p" 2>/dev/null; then
+              echo "  FastRSC (run directly): runs after 30 s"; kill "$p"; wait "$p" 2>/dev/null || true
+            else
+              wait "$p"; echo "  FastRSC (run directly): exited $? within 30 s"; sed 's/^/    /' "$RUNNER_TEMP/launch.log"
+            fi
+            h=$(mktemp -d)
+            if open -n "$app" --args --site http://127.0.0.1:9 --home "$h"; then
+              sleep 30
+              if pgrep -f "$app/Contents/MacOS/FastRSC" > /dev/null; then
+                echo "  FastRSC (open): runs after 30 s"; pkill -f "$app/Contents/MacOS/FastRSC" || true
+              else
+                echo "  FastRSC (open): not running after 30 s"
+              fi
+            else
+              echo "  open: exit $?"
+            fi
+            log show --last 2m --style compact --predicate 'process == "syspolicyd" OR process == "amfid" OR (process == "kernel" AND eventMessage CONTAINS "FastRSC")' 2>/dev/null | grep -i -E 'fastrsc|reject|denied|invalid' | tail -15 | sed 's/^/  log: /' || true
+          }
+          seal "as released"
+          launch "as released"
+          # A release later than the app's, as its fastrsc-cli finds one: here the older build in the app's place, which
+          # then updates itself to the release's file inside the app.
+          cp "old/fastrsc-cli-$TARGET" "$cli.new" && mv "$cli.new" "$cli"
+          seal "the older build in the app"
+          h=$(mktemp -d)
+          "$cli" tunnel --home "$h" --site http://127.0.0.1:9 > "$RUNNER_TEMP/update.log" 2>&1 &
+          p=$!
+          for _ in $(seq 120); do grep -q ': the latest\.$\|could not\|no native' "$RUNNER_TEMP/update.log" && break; sleep 0.5; done
+          sed 's/^/  update: /' "$RUNNER_TEMP/update.log"
+          kill -TERM "$p"; rc=0; wait "$p" || rc=$?
+          echo "  update: the old process stopped, exit $rc"
+          if cmp -s "$cli" "rel/$ASSET"; then echo "  the app's fastrsc-cli is now the release's $ASSET"; else echo "  the app's fastrsc-cli is NOT the release's $ASSET"; fi
+          seal "after the update"
+          launch "after the update"
+          "$cli" ports --home "$h"; echo "  the updated fastrsc-cli: ports exit $?"
+          # The app as it was released, with the release's own native in its place directly, as an update to a later
+          # release leaves it.
+          rm -rf "$app"; ditto pkg/x/fastrsc-launcher/FastRSC.app "$app"
+          cp "rel/$ASSET" "$cli.new" && mv "$cli.new" "$cli"
+          seal "the release's $ASSET swapped into the app as released"
+          launch "the release's $ASSET swapped in"
+
+      - name: Windows zip
+        if: runner.os == 'Windows'
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p fastrsc-launcher-windows-x64.zip -p fastrsc-launcher-windows-x64.exe -p SHA256SUMS
+          (cd pkg && grep -E ' fastrsc-launcher-windows-x64\.(zip|exe)$' SHA256SUMS | sha256sum -c)
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p fastrsc-cli-windows-x64.exe --skip-existing
+          unzip -q pkg/fastrsc-launcher-windows-x64.zip -d pkg/zip
+          zcli=pkg/zip/fastrsc-launcher/fastrsc-cli.exe
+          cmp -s "$zcli" rel/fastrsc-cli-windows-x64.exe && echo "the zip's fastrsc-cli.exe is the release's fastrsc-cli-windows-x64.exe" ||
+            { echo "the zip's fastrsc-cli.exe is not the release's native" >&2; exit 1; }
+          tools/launcher/cli-smoke "$zcli"
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:RUNNER_TEMP 'install.log'
+          $p = Start-Process -FilePath pkg/fastrsc-launcher-windows-x64.exe -ArgumentList @('/L*v', $log) -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'the installer did not finish within 5 minutes' }
+          "installer: exit $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "the installer exited $($p.ExitCode)" }
+          Start-Sleep -Seconds 15
+          Get-Process -Name FastRSC -ErrorAction Ignore | Stop-Process -Force
+          $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
+          Get-ChildItem $dir -Filter 'fastrsc-cli*' | Format-Table Name, Length
+          # A new console's PATH, as the installer left it.
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          "where: $((Get-Command fastrsc-cli).Source)"
+          $h = Join-Path $env:RUNNER_TEMP 'installed-home'
+          fastrsc-cli ports --home $h
+          "installed fastrsc-cli (PATH): ports exit $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { throw 'ports failed' }
+      - name: Windows installer, the update inside the install folder
+        if: runner.os == 'Windows'
+        run: |
+          dir=$(cygpath -u "$LOCALAPPDATA")/fastrsc-launcher
+          cli=$dir/fastrsc-cli.exe
+          echo "installed: $(sha256sum "$cli" | cut -d' ' -f1)"
+          cmp -s "$cli" rel/fastrsc-cli-windows-x64.exe && echo "the installed fastrsc-cli.exe is the release's fastrsc-cli-windows-x64.exe" ||
+            { echo "the installed fastrsc-cli.exe is not the release's native" >&2; exit 1; }
+          rc=0; "$cli" > /dev/null 2>&1 || rc=$?
+          echo "installed fastrsc-cli: no command, exit $rc"
+          [[ $rc == 2 ]]
+          cp "old/$ASSET" "$cli"
+          h=$(mktemp -d)
+          "$cli" tunnel --home "$h" --site http://127.0.0.1:9 > update.log 2>&1 &
+          p=$!
+          for _ in $(seq 120); do grep -q ': the latest\.\|could not\|no native' update.log && break; sleep 0.5; done
+          tr -d '\r' < update.log | sed 's/^/  update: /'
+          grep -q ': the latest\.' update.log
+          cmp -s "$cli" "rel/$ASSET" && echo "the install folder's fastrsc-cli.exe is now the release's $ASSET"
+          ls "$dir" | grep fastrsc-cli
+          # The old process ended outright: the new one ends with it.
+          taskkill //F //PID "$(cat "/proc/$p/winpid")"; wait "$p" || true
+          sleep 5
+          if tasklist //FI "IMAGENAME eq fastrsc-cli.exe" | grep -qi fastrsc-cli; then echo "a fastrsc-cli is left running" >&2; exit 1; fi
+          "$cli" ports --home "$h" > /dev/null
+          left=$(ls "$dir" | grep '\.old$' || true)
+          [[ -z $left ]] || { echo "the .old is left after a second start: $left" >&2; exit 1; }
+          echo "a second start deleted the .old"
+      - name: Windows installer, uninstalled
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:RUNNER_TEMP 'uninstall.log'
+          $p = Start-Process -FilePath pkg/fastrsc-launcher-windows-x64.exe -ArgumentList @('/L*v', $log, 'uninstall') -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'the uninstall did not finish within 5 minutes' }
+          "uninstall: exit $($p.ExitCode)"
+          Start-Sleep -Seconds 10
+          $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 FullName; throw "$dir is left" }
+          "the install folder is gone"
+
+      - name: The container image
+        if: matrix.target == 'linux-arm64'
+        run: |
+          image=ghcr.io/fastrsc/fastrsc-launcher:$NEW
+          gh attestation verify "oci://$image" --repo "$GITHUB_REPOSITORY" > image-attestation.log 2>&1 ||
+            { cat image-attestation.log >&2; exit 1; }
+          echo "$image: attested by $GITHUB_REPOSITORY"
+          docker pull -q --platform linux/arm64 "$image"
+          rc=0; docker run --rm "$image" || rc=$?
+          echo "no command: exit $rc"
+          tools/launcher/docker/image-smoke "$image" linux/arm64 "rel/$ASSET"
+          image=ghcr.io/fastrsc/fastrsc-plutonium:$NEW
+          gh attestation verify "oci://$image" --repo "$GITHUB_REPOSITORY" > image-attestation.log 2>&1 ||
+            { cat image-attestation.log >&2; exit 1; }
+          echo "$image: attested by $GITHUB_REPOSITORY"
+          docker pull -q --platform linux/arm64 "$image"
+          tools/launcher/docker/plutonium/image-smoke "$image" linux/arm64

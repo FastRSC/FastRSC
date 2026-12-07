@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""verify-update: a published release's native fastrsc-cli checked on the system it runs on (docs/launcher.md §6.8).
+
+  verify-update update --old <cli> --asset <file> --manifest <release.json> --old-version <x.y.z>
+  verify-update smoke --cli <file> --version <x.y.z>
+
+`update`: <cli>, a build of an older version for this system, updating itself to the release's native (<asset>, its file
+from the release): in a new folder of its own, with a new --home, against a site where nothing answers so nothing signs
+in. It must say it updates, swap in the asset's exact bytes, record the release, run the new program with the old version
+in FASTRSC_LAUNCHER_HANDED_OVER, and leave no process behind however it is stopped:
+
+  stop      the old process stopped (SIGTERM; on Windows Ctrl-Break): it stops the new one and exits 0;
+  again     a second start in the same folder runs the new file, updates nothing, and on Windows has deleted the .old;
+  ctrl-c    Ctrl-C at the terminal (the whole process group; on Windows the console): both end, exit 0;
+  child     the new process killed: the old one exits with its status;
+  parent    the old process killed: the new one ends by itself.
+
+`smoke`: a release's native run as it is: the usage with exit 2, `ports`, and a `tunnel --no-update` against the dead
+site, which says the latest release, fails to sign in, runs on, and exits 0 when stopped.
+
+On Windows it runs itself again in a console of its own, where it can send console events. Prints one line per check;
+exits 1 on any failure.
+"""
+import argparse
+import hashlib
+import json
+import os
+import queue
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+WINDOWS = os.name == "nt"
+DEAD_SITE = "http://127.0.0.1:9"
+failures = []
+
+
+def say(line):
+    print("verify-update: " + line, flush=True)
+
+
+def check(ok, what):
+    say(("ok: " if ok else "FAIL: ") + what)
+    if not ok:
+        failures.append(what)
+    return ok
+
+
+def sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+class Run:
+    """A started program, its stdout and stderr lines collected as they come."""
+
+    def __init__(self, argv, group=False, env=None):
+        flags = 0
+        kwargs = {}
+        if WINDOWS:
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP if group else 0
+        else:
+            kwargs["start_new_session"] = group
+        self.start = time.time()
+        self.p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags,
+                                  env=env, **kwargs)
+        self.lines = queue.Queue()
+        self.seen = []
+        for stream, name in ((self.p.stdout, "out"), (self.p.stderr, "err")):
+            threading.Thread(target=self._read, args=(stream, name), daemon=True).start()
+
+    def _read(self, stream, name):
+        for raw in stream:
+            self.lines.put((name, raw.decode("utf-8", "replace").rstrip("\r\n")))
+
+    def wait_line(self, pred, timeout):
+        """The first line (old or new) that `pred` takes, within `timeout` seconds; None."""
+        for kind, line in self.seen:
+            if pred(kind, line):
+                return line
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                kind, line = self.lines.get(timeout=0.2)
+            except queue.Empty:
+                if self.p.poll() is not None and self.lines.empty():
+                    time.sleep(0.5)
+                    if self.lines.empty():
+                        return None
+                continue
+            say("  [%5.1fs %s] %s" % (time.time() - self.start, kind, line))
+            self.seen.append((kind, line))
+            if pred(kind, line):
+                return line
+        return None
+
+    def drain(self):
+        while True:
+            try:
+                kind, line = self.lines.get(timeout=0.5)
+            except queue.Empty:
+                return
+            say("  [%5.1fs %s] %s" % (time.time() - self.start, kind, line))
+            self.seen.append((kind, line))
+
+    def wait(self, timeout):
+        try:
+            return self.p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None
+
+
+def children(pid):
+    """The ids of `pid`'s child processes."""
+    if WINDOWS:
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                              "(Get-CimInstance Win32_Process -Filter 'ParentProcessId=%d').ProcessId" % pid],
+                             capture_output=True, text=True).stdout
+        return [int(x) for x in out.split()]
+    out = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True).stdout
+    return [int(a) for a, b in (l.split() for l in out.splitlines() if l.strip()) if int(b) == pid]
+
+
+def alive(pid):
+    if WINDOWS:
+        out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH", "/FO", "CSV"],
+                             capture_output=True, text=True).stdout
+        return '"%d"' % pid in out
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    # A zombie of ours is gone for this purpose.
+    st = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(st) and not st.startswith("Z")
+
+
+def gone_within(pid, seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if not alive(pid):
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def environment_of(pid):
+    """`pid`'s environment variables where the system shows them; None where it does not."""
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/%d/environ" % pid, "rb") as f:
+                return dict(kv.split("=", 1) for kv in f.read().decode("utf-8", "replace").split("\0") if "=" in kv)
+        except OSError:
+            return None
+    if sys.platform == "darwin":
+        out = subprocess.run(["ps", "-E", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True,
+                             text=True).stdout
+        return {w.split("=", 1)[0]: w.split("=", 1)[1] for w in out.split() if "=" in w}
+    return None
+
+
+def stop(pid):
+    """A stop asked of `pid` alone, as a service manager asks: SIGTERM; on Windows Ctrl-Break to its group."""
+    os.kill(pid, signal.CTRL_BREAK_EVENT if WINDOWS else signal.SIGTERM)
+
+
+def kill(pid, status=7):
+    """`pid` killed outright: SIGKILL; on Windows TerminateProcess with `status`."""
+    os.kill(pid, status if WINDOWS else signal.SIGKILL)
+
+
+class Folder:
+    """The old program copied into a new folder of its own, and a new --home."""
+
+    def __init__(self, root, name, old):
+        self.dir = os.path.join(root, name)
+        os.makedirs(os.path.join(self.dir, "bin"))
+        self.home = os.path.join(self.dir, "home")
+        self.exe = os.path.join(self.dir, "bin", "fastrsc-cli" + (".exe" if WINDOWS else ""))
+        shutil.copyfile(old, self.exe)
+        os.chmod(self.exe, 0o755)
+
+    def tunnel(self, group=True, extra=()):
+        return Run([self.exe, "tunnel", "--home", self.home, "--site", DEAD_SITE] + list(extra), group=group)
+
+    def olds(self):
+        return sorted(n for n in os.listdir(os.path.dirname(self.exe)) if n.endswith(".old"))
+
+
+def updated(a, run, f, old_version, new_version, asset):
+    """`run`, the old program, through its update to the new one: the new one's pid, else None."""
+    first = run.wait_line(lambda k, l: k == "out", 60)
+    want = "Launcher %s is out (this is %s): updating." % (new_version, old_version)
+    if not check(first == want, "%s: says '%s' (said '%s')" % (a, want, first)):
+        return None
+    latest = "Launcher %s: the latest." % new_version
+    line = run.wait_line(lambda k, l: l == latest or "could not" in l or "no native" in l, 120)
+    if not check(line == latest, "%s: the new program runs and says '%s' (said '%s')" % (a, latest, line)):
+        return None
+    check(run.p.poll() is None, "%s: the old process waits" % a)
+    kids = []
+    deadline = time.time() + 10
+    while not kids and time.time() < deadline:
+        kids = children(run.p.pid)
+        time.sleep(0.2)
+    if not check(len(kids) == 1, "%s: the old process has one child, the new program (%s)" % (a, kids)):
+        return None
+    check(sha256(f.exe) == sha256(asset), "%s: the file on disk is byte-identical to the release's asset (%s)"
+          % (a, sha256(f.exe)))
+    return kids[0]
+
+
+def scenario_update(args, root):
+    new_version = json.load(open(args.manifest, "rb"))["launcher"]["version"]
+    serial = json.load(open(args.manifest, "rb"))["serial"]
+    say("old %s, release %s (serial %d), on %s" % (args.old_version, new_version, serial, sys.platform))
+
+    # stop: the update itself, then a stop asked of the old process alone.
+    f = Folder(root, "stop", args.old)
+    run = f.tunnel(group=True)
+    child = updated("stop", run, f, args.old_version, new_version, args.asset)
+    if child:
+        env = environment_of(child)
+        if env is None:
+            say("  (this system does not show another process's environment: 'parent' checks it by its effect)")
+        else:
+            check(env.get("FASTRSC_LAUNCHER_HANDED_OVER") == args.old_version,
+                  "stop: the new program's FASTRSC_LAUNCHER_HANDED_OVER is %s (%s)"
+                  % (args.old_version, env.get("FASTRSC_LAUNCHER_HANDED_OVER")))
+        if WINDOWS:
+            want = "fastrsc-cli.exe.%s.old" % args.old_version
+            check(f.olds() == [want], "stop: the old program renamed to %s (%s)" % (want, f.olds()))
+        seen = None
+        for d, _, files in os.walk(f.home):
+            if "release.seen" in files:
+                seen = os.path.join(d, "release.seen")
+        text = open(seen).read() if seen else ""
+        check(text.startswith("serial %d\n" % serial), "stop: release.seen records serial %d (%r)" % (serial, text))
+        saved = os.path.join(os.path.dirname(seen), "release.json") if seen else ""
+        check(bool(saved) and os.path.exists(saved) and sha256(saved) == sha256(args.manifest)
+              and ("sha256 " + sha256(args.manifest)) in text,
+              "stop: the release's manifest saved beside it, its SHA-256 recorded")
+        time.sleep(2)
+        stop(run.p.pid)
+        rc = run.wait(30)
+        run.drain()
+        check(rc == 0, "stop: the old process stopped exits 0 (%s)" % rc)
+        check(gone_within(child, 10), "stop: the new program has ended too")
+    else:
+        run.p.kill()
+        run.wait(10)
+
+    # again: a second start in the same folder.
+    if child:
+        run = f.tunnel(group=True)
+        first = run.wait_line(lambda k, l: k == "out", 60)
+        latest = "Launcher %s: the latest." % new_version
+        check(first == latest, "again: the second start says '%s', no update (said '%s')" % (latest, first))
+        time.sleep(1)
+        check(children(run.p.pid) == [], "again: it runs no other program")
+        if WINDOWS:
+            check(f.olds() == [], "again: the .old file deleted at the start (%s)" % f.olds())
+        check(sha256(f.exe) == sha256(args.asset), "again: the file is still the release's asset")
+        stop(run.p.pid)
+        rc = run.wait(30)
+        run.drain()
+        check(rc == 0, "again: stopped, it exits 0 (%s)" % rc)
+
+    # ctrl-c: the terminal's Ctrl-C reaches every process of its group (on Windows of its console).
+    if WINDOWS:
+        ctrl_c_windows(args, root, new_version)
+    else:
+        f = Folder(root, "ctrl-c", args.old)
+        run = f.tunnel(group=True)
+        child = updated("ctrl-c", run, f, args.old_version, new_version, args.asset)
+        if child:
+            time.sleep(2)
+            os.killpg(run.p.pid, signal.SIGINT)
+            rc = run.wait(30)
+            run.drain()
+            check(rc == 0, "ctrl-c: the old process exits 0 (%s)" % rc)
+            check(gone_within(child, 10), "ctrl-c: the new program has ended too")
+        else:
+            run.p.kill()
+            run.wait(10)
+
+    # child: the new program killed; the old one exits with its status.
+    f = Folder(root, "child", args.old)
+    run = f.tunnel(group=True)
+    child = updated("child", run, f, args.old_version, new_version, args.asset)
+    if child:
+        time.sleep(2)
+        kill(child, 7)
+        rc = run.wait(30)
+        run.drain()
+        # A Windows program killed with 7 ends 7; a Unix one killed by a signal has no status, which the old one
+        # gives as 1.
+        want = 7 if WINDOWS else 1
+        check(rc == want, "child: the new program killed, the old one exits %d (%s)" % (want, rc))
+    else:
+        run.p.kill()
+        run.wait(10)
+
+    # parent: the old process killed outright; the new one ends by itself (it does only when handed over).
+    f = Folder(root, "parent", args.old)
+    run = f.tunnel(group=True)
+    child = updated("parent", run, f, args.old_version, new_version, args.asset)
+    if child:
+        time.sleep(2)
+        kill(run.p.pid, 9)
+        run.wait(10)
+        check(gone_within(child, 10), "parent: the old process killed, the new program has ended within 10 s")
+        if alive(child):
+            kill(child)
+
+
+def ctrl_c_windows(args, root, new_version):
+    """Ctrl-C on Windows: this program again in a new console, where it starts the old one in its own group with
+    Ctrl-C on and sends Ctrl-C to the whole console."""
+    out = os.path.join(root, "ctrl-c-windows.json")
+    f = Folder(root, "ctrl-c-windows", args.old)
+    argv = [sys.executable, "-I", os.path.abspath(__file__), "ctrl-c-inner", "--exe", f.exe, "--home", f.home,
+            "--out", out, "--old-version", args.old_version, "--new-version", new_version]
+    p = subprocess.run(argv, creationflags=subprocess.CREATE_NEW_CONSOLE, capture_output=True, text=True,
+                       timeout=300)
+    for line in (p.stdout + p.stderr).splitlines():
+        say("  [inner] " + line)
+    r = json.load(open(out)) if os.path.exists(out) else {}
+    check(r.get("updated") is True, "ctrl-c: (Windows, its own console) updated and the new program runs")
+    check(r.get("rc") == 0, "ctrl-c: (Windows) the old process exits 0 on Ctrl-C (%s)" % r.get("rc"))
+    check(r.get("child_gone") is True, "ctrl-c: (Windows) the new program has ended too")
+
+
+def ctrl_c_inner(a):
+    import ctypes
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    r = {"updated": False}
+    run = Run([a.exe, "tunnel", "--home", a.home, "--site", DEAD_SITE], group=False)
+    want = "Launcher %s is out (this is %s): updating." % (a.new_version, a.old_version)
+    if run.wait_line(lambda k, l: l == want, 60) and \
+            run.wait_line(lambda k, l: l == "Launcher %s: the latest." % a.new_version, 120):
+        kids = children(run.p.pid)
+        r["updated"] = len(kids) == 1
+        time.sleep(2)
+        ctypes.windll.kernel32.GenerateConsoleCtrlEvent(0, 0)  # CTRL_C_EVENT to every process of this console
+        r["rc"] = run.wait(30)
+        run.drain()
+        r["child_gone"] = all(gone_within(k, 10) for k in kids)
+    if run.p.poll() is None:
+        run.p.kill()
+    json.dump(r, open(a.out, "w"))
+
+
+def scenario_smoke(args, root):
+    exe = os.path.join(root, "fastrsc-cli" + (".exe" if WINDOWS else ""))
+    shutil.copyfile(args.cli, exe)
+    os.chmod(exe, 0o755)
+    home = os.path.join(root, "home")
+    p = subprocess.run([exe], capture_output=True, text=True, timeout=60)
+    check(p.returncode == 2 and p.stderr.startswith("usage: fastrsc-cli tunnel"),
+          "smoke: no command: usage, exit 2 (%d, %r)" % (p.returncode, p.stderr.strip()[:60]))
+    p = subprocess.run([exe, "ports", "--home", home], capture_output=True, text=True, timeout=60)
+    lines = p.stdout.split()
+    check(p.returncode == 0 and "radium" in lines and "kimchi" in lines,
+          "smoke: ports: exit 0, %r" % p.stdout.strip().replace("\n", "; "))
+    run = Run([exe, "tunnel", "--no-update", "--home", home, "--site", DEAD_SITE], group=True)
+    latest = "Launcher %s: the latest." % args.version
+    first = run.wait_line(lambda k, l: k == "out", 60)
+    check(first == latest, "smoke: tunnel says '%s' (%r)" % (latest, first))
+    line = run.wait_line(lambda k, l: l.startswith("Not signed in:"), 120)
+    check(line is not None, "smoke: tunnel against a dead site says why it is not signed in (%r)" % line)
+    check(run.p.poll() is None, "smoke: and runs on, trying again")
+    stop(run.p.pid)
+    rc = run.wait(30)
+    run.drain()
+    check(rc == 0, "smoke: tunnel stopped exits 0 (%s)" % rc)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["update", "smoke", "ctrl-c-inner"])
+    ap.add_argument("--old")
+    ap.add_argument("--asset")
+    ap.add_argument("--manifest")
+    ap.add_argument("--old-version")
+    ap.add_argument("--new-version")
+    ap.add_argument("--cli")
+    ap.add_argument("--version")
+    ap.add_argument("--exe")
+    ap.add_argument("--home")
+    ap.add_argument("--out")
+    a = ap.parse_args()
+    if a.what == "ctrl-c-inner":
+        ctrl_c_inner(a)
+        return 0
+    if WINDOWS and not os.environ.get("VERIFY_UPDATE_CONSOLE"):
+        env = dict(os.environ, VERIFY_UPDATE_CONSOLE="1")
+        p = subprocess.run([sys.executable, "-I", os.path.abspath(__file__)] + sys.argv[1:], env=env,
+                           creationflags=subprocess.CREATE_NEW_CONSOLE, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, errors="replace", timeout=1200)
+        sys.stdout.write(p.stdout)
+        return p.returncode
+    root = tempfile.mkdtemp(prefix="verify-update-")
+    try:
+        if a.what == "update":
+            scenario_update(a, root)
+        else:
+            scenario_smoke(a, root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    say("%d failed" % len(failures) if failures else "all passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
