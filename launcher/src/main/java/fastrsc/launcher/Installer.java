@@ -101,6 +101,20 @@ final class Installer {
         return runtimes.resolve(runtime.id() + "-" + runtime.artifact().sha256().substring(0, 12));
     }
 
+    static Path nativeDir(Release.Artifact cli, Path natives) {
+        return natives.resolve(cli.sha256().substring(0, 12));
+    }
+
+    /**
+     * The native fastrsc-cli {@code cli} installed under {@code natives} (once per content, by its SHA-256) as {@code
+     * name}, executable: its program. Its other builds there are removed ({@link OldInstalls}).
+     */
+    Path installNative(Release.Artifact cli, Path natives, String name) throws IOException {
+        Path dir = install(nativeDir(cli, natives), name, cli);
+        removeOthers(dir, n -> n.matches("[0-9a-f]{12}"));
+        return dir.resolve(name);
+    }
+
     /**
      * The runtime {@code runtime} installed under {@code runtimes} (once per content, by its SHA-256), its programs made
      * executable; its {@code java}. The runtime's other builds there are removed ({@link OldInstalls}).

@@ -1,6 +1,6 @@
-// fastrsc-cli, the headless launcher built natively (docs/launcher.md §11.1): a cargo crate, beside the Java launcher it
-// ports. `check` runs its tests, the parity vectors the Java launcher writes (NativeCliVectorsTest) among them; cargo and
-// the Rust of rust-toolchain.toml come from the machine (GitHub's runners have rustup).
+// fastrsc-cli, the launcher's tunnel and headless commands as one native program (docs/launcher-tunnel.md §10): a cargo
+// crate. `check` runs its tests, the parity vectors :launcher's NativeCliVectorsTest holds to the Java code among them;
+// cargo and the Rust of rust-toolchain.toml come from the machine (GitHub's runners have rustup).
 plugins {
     base
 }
@@ -34,9 +34,9 @@ tasks.check {
     dependsOn(cargoTest)
 }
 
-/** The native fastrsc-cli built for this machine, which :launcher's NativeCliTunnelTest runs beside the Java one. */
+/** The native fastrsc-cli built for this machine: :launcher's tests run it, and a source build's window (CliTunnel). */
 val cargoBuild by tasks.registering(Exec::class) {
-    description = "fastrsc-cli built by cargo, for the tests"
+    description = "fastrsc-cli built by cargo, for the tests and a source build's window"
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "build", "--locked")

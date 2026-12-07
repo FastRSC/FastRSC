@@ -650,7 +650,8 @@ public final class SharedBackbone implements Backbone {
      * privacy change, a friend update ({@code D-pm-every-realm}). A logout applies where the session was the one shown:
      * from a world of this realm, or while the name has no session in this realm. A login whose subject is online nowhere
      * this world can see is dropped. A block-private change spares the player at the changer's index only on the
-     * changer's own world (PlayerSettings.java:57-63); no player here is that one.
+     * changer's own world (PlayerSettings.java:57-63); no player here is that one. A global line from a world of another
+     * realm is marked so: its sender's name here is another session.
      */
     private Notice arrived(Notice n, int from) {
         return switch (n) {
@@ -663,6 +664,8 @@ public final class SharedBackbone implements Backbone {
             case Notice.PrivateBlockChanged pc -> shownFrom(pc.usernameHash(), from)
                     ? new Notice.PrivateBlockChanged(pc.usernameHash(), pc.username(), pc.formerName(), -1) : null;
             case Notice.FriendUpdate fu -> shownFrom(fu.about(), from) ? n : null;
+            case Notice.GlobalMessage gm when realmOfWorld.getOrDefault(from, realmId) != realmId -> new Notice.GlobalMessage(
+                    gm.channel(), gm.from(), gm.fromName(), gm.fromGroup(), gm.fromPreferredIcon(), gm.message(), true);
             default -> n;
         };
     }

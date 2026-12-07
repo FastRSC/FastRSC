@@ -51,14 +51,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The parity vectors the native {@code fastrsc-cli} (launcher-rs) is tested against: each set made here, deterministically,
- * from this launcher's own classes, and held to the files checked in under {@code launcher-rs/tests/vectors}. With
- * {@code FASTRSC_WRITE_VECTORS=1} the files are written instead.
+ * from the Java code it was ported from, the launcher's and {@code :prelogin}'s, and held to the files checked in under
+ * {@code launcher-rs/tests/vectors}. With {@code FASTRSC_WRITE_VECTORS=1} the files are written instead. The parts made by
+ * the Java tunnel, which fastrsc-cli replaced (its HTTP API, {@code ::world}, the folder's values file, the machine's
+ * labels), are frozen as it last made them ({@link #frozen}).
  */
 class NativeCliVectorsTest {
 
     private static final Path VECTORS = Path.of("../launcher-rs/tests/vectors");
     private static final HexFormat HEX = HexFormat.of();
-    private static final RsaKeys RSA = Tunnel.launcherKeys();
+    private static final RsaKeys RSA = launcherKeys();
     private static final UnaryOperator<byte[]> DECRYPT = RSA::decrypt;
     private static final int[] ISAAC_VERSIONS = {196, 197, 198, 199, 200, 201, 202, 203, 233, 234, 235};
     private static final int[] VERSIONS = {38, 39, 40, 69, 115, 140, 177, 196, 197, 198, 199, 200, 201, 202, 203, 233, 234,
@@ -99,11 +101,6 @@ class NativeCliVectorsTest {
         check("files", filesSet());
     }
 
-    @Test
-    void http() throws Exception {
-        check("http", httpSet());
-    }
-
     private static void check(String name, Object set) throws IOException {
         byte[] made = (Json.pretty(set) + "\n").getBytes(StandardCharsets.UTF_8);
         Path f = VECTORS.resolve(name + ".json");
@@ -113,11 +110,38 @@ class NativeCliVectorsTest {
             return;
         }
         assertTrue(Files.isRegularFile(f), f + " is missing: FASTRSC_WRITE_VECTORS=1 writes it");
-        assertTrue(Arrays.equals(made, Files.readAllBytes(f)), f + " is not what this launcher makes now:"
-                + " FASTRSC_WRITE_VECTORS=1 writes it again");
+        if (!Arrays.equals(made, Files.readAllBytes(f))) {
+            Path now = Files.createDirectories(Path.of("build/vectors-made")).resolve(name + ".json");
+            Files.write(now, made);
+            throw new AssertionError(f + " is not what this launcher makes now, " + now + ": FASTRSC_WRITE_VECTORS=1 writes it again");
+        }
     }
 
     // ---- helpers ----
+
+    /** The launcher's login key pair, as fastrsc-cli has it. */
+    private static RsaKeys launcherKeys() {
+        try {
+            java.security.KeyFactory f = java.security.KeyFactory.getInstance("RSA");
+            var priv = (java.security.interfaces.RSAPrivateKey) f.generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(pem("login-rsa.pem")));
+            var pub = (java.security.interfaces.RSAPublicKey) f.generatePublic(new java.security.spec.X509EncodedKeySpec(pem("login-rsa.pub.pem")));
+            return new RsaKeys(pub, priv);
+        } catch (java.security.GeneralSecurityException | IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static byte[] pem(String name) throws IOException {
+        try (java.io.InputStream in = NativeCliVectorsTest.class.getResourceAsStream(name)) {
+            String text = new String(in.readAllBytes(), StandardCharsets.US_ASCII);
+            return Base64.getMimeDecoder().decode(text.replaceAll("-----[A-Z ]+-----", "").strip());
+        }
+    }
+
+    /** The part {@code key} of the vectors file {@code name} as it is checked in: made by Java code that is gone. */
+    private static Object frozen(String name, String key) throws IOException {
+        return Json.object(Files.readString(VECTORS.resolve(name + ".json"), StandardCharsets.UTF_8)).get(key);
+    }
 
     private static Map<String, Object> map(Object... kv) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -826,7 +850,7 @@ class NativeCliVectorsTest {
         };
     }
 
-    private static Object textSet() {
+    private static Object textSet() throws IOException {
         Random r = new Random(5);
         List<byte[]> payloads = new ArrayList<>();
         for (String s : List.of("world 3", "world default", "world", "World", "WORLD 2", "worlds", "world  3 ", "::world 3",
@@ -859,11 +883,7 @@ class NativeCliVectorsTest {
             serverMessage.add(map("version", (long) v, "text", "y".repeat(156), "frame", hex(ClientCommand.serverMessage(v, "y".repeat(156)))));
             serverMessage.add(map("version", (long) v, "text", "y".repeat(158), "frame", hex(ClientCommand.serverMessage(v, "y".repeat(158)))));
         }
-        List<Object> isWorld = new ArrayList<>();
-        for (String s : List.of("world", "World 3", "WORLD", "worlds", "world default", " world", "world\t3", "wörld", "",
-                "world  ", "the world", "w")) {
-            isWorld.add(map("line", s, "is", WorldCommand.is(s)));
-        }
+        Object isWorld = frozen("text", "isWorld");
         List<Object> codes = new ArrayList<>();
         for (int v : new int[] {38, 69, 92, 93, 115, 177, 196, 203, 204, 205, 235, 10009}) {
             for (int resp = -1; resp <= 120; resp++) {
@@ -1035,23 +1055,7 @@ class NativeCliVectorsTest {
                     l.style().name(), "after", Files.readString(lf)));
         }
 
-        List<Object> values = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            List<FolderFiles.Realm> realms = new ArrayList<>();
-            List<Object> rs = new ArrayList<>();
-            if (i > 0) {
-                realms.add(new FolderFiles.Realm("Radium", true, 43594, true));
-                realms.add(new FolderFiles.Realm("kimchi", false, 43595 + i, i == 1));
-            }
-            for (FolderFiles.Realm x : realms) {
-                rs.add(map("key", x.key(), "authentic", x.authentic(), "port", (long) x.port(), "listening", x.listening()));
-            }
-            String version = i == 0 ? "source" : "0.3." + i;
-            String fo = i == 2 ? "/srv/u/x/../FastRSC" : "/srv/u/FastRSC";
-            String tf = i == 2 ? "/tmp/tok en" : "/srv/u/FastRSC/.token";
-            values.add(map("version", version, "folders", fo, "tokenFile", tf, "realms", rs, "text",
-                    FolderFiles.values(version, Path.of(fo), Path.of(tf), RSA, realms)));
-        }
+        Object values = frozen("files", "folderValues");
 
         List<Object> json = new ArrayList<>();
         for (String in : List.of("{}", "[]", "{\"a\":1,\"b\":[true,false,null],\"c\":{\"d\":\"e\"}}", " { \"x\" : -12 } ",
@@ -1072,25 +1076,8 @@ class NativeCliVectorsTest {
                 "Com1.x", "lpt9", "..a..", " x ", "ünï", "a/b\\c:d", "", "...", "Kimchi", "my realm", "com10")) {
             realmFolder.add(map("in", in, "out", Places.realmFolder(in)));
         }
-        List<Object> label = new ArrayList<>();
-        List<String> hosts = new ArrayList<>(Arrays.asList(null, "nas", "localhost", "LOCALHOST", "(none)", "nas\nsecond",
-                "  spaced   out  host  ", "h".repeat(80), "ctl\u0007host\u200b", "emoji😀host", "😀".repeat(40), "", "   "));
-        for (String os : List.of("Linux", "Mac OS X", "Windows 11", "FreeBSD", "", "Some/Weird OS-9", "x".repeat(40))) {
-            for (String h : hosts) {
-                for (boolean headless : new boolean[] {true, false}) {
-                    label.add(map("os", os, "host", h, "headless", headless, "label", MachineLabel.of(os, h, headless)));
-                }
-            }
-        }
-        List<Object> clean = new ArrayList<>();
-        for (String h : hosts) {
-            if (h == null) {
-                continue;
-            }
-            for (int max : new int[] {5, 20, 64}) {
-                clean.add(map("in", h, "max", (long) max, "out", MachineLabel.clean(h, max)));
-            }
-        }
+        Object label = frozen("files", "label");
+        Object clean = frozen("files", "clean");
         List<Object> shaped = new ArrayList<>();
         for (String in : List.of("abcdefghij0123456789", "ABCDEFGHIJ0123456789", "abc", "abcdefghij01234567890",
                 "abcdefghij012345678_", "", "zzzzzzzzzzzzzzzzzzzz")) {
@@ -1256,243 +1243,5 @@ class NativeCliVectorsTest {
                     "seen", map("serial", c.seenSerial(), "sha256", c.seenSha()), "result", result));
         }
         return out;
-    }
-
-    // ---- http ----
-
-    private static final String TOKEN = "abcdefghij0123456789";
-    private static final String SITE_REALMS = "{\"realms\":[{\"realm\":\"kimchi\",\"label\":\"Kimchi\",\"authenticClients\":false},"
-            + "{\"realm\":\"radium\",\"label\":\"Radium\",\"authenticClients\":true}]}";
-    private static final String SITE_WORLDS = "[{\"world\":1,\"realm\":\"kimchi\",\"name\":\"1\",\"live\":true,\"players\":12,\"full\":false},"
-            + "{\"world\":2,\"realm\":\"kimchi\",\"name\":\"2\",\"live\":true,\"players\":40,\"full\":true},"
-            + "{\"world\":3,\"realm\":\"kimchi\",\"name\":\"3\",\"live\":false,\"players\":null,\"full\":false},"
-            + "{\"world\":4,\"realm\":\"kimchi\",\"name\":\"4\",\"live\":true,\"players\":5,\"full\":false},"
-            + "{\"world\":5,\"realm\":\"kimchi\",\"name\":\"5\",\"live\":true,\"players\":12,\"full\":false},"
-            + "{\"world\":11,\"realm\":\"radium\",\"name\":\"11\",\"live\":true,\"players\":3,\"full\":false},"
-            + "{\"world\":12,\"realm\":\"radium\",\"name\":\"12\",\"live\":true,\"players\":30,\"full\":true},"
-            + "{\"world\":13,\"realm\":\"radium\",\"name\":\"13\",\"live\":false,\"players\":null,\"full\":false}]";
-    private static final String SITE_ME = "{\"user\":{\"label\":\"wren\",\"name\":\"Wren\"},\"session\":{\"id\":1,\"kind\":\"launcher\",\"label\":\"pc\"},"
-            + "\"characters\":[{\"id\":1,\"account\":\"Wren\",\"realm\":\"kimchi\",\"combatLevel\":3,\"totalLevel\":32,\"online\":1},"
-            + "{\"id\":2,\"account\":\"Wren\",\"realm\":\"radium\",\"combatLevel\":3,\"totalLevel\":32,\"online\":null},"
-            + "{\"id\":3,\"account\":\"Robin\",\"realm\":\"kimchi\",\"combatLevel\":3,\"totalLevel\":32,\"online\":null},"
-            + "{\"id\":4,\"account\":\"Mr Big\",\"realm\":\"kimchi\",\"combatLevel\":9,\"totalLevel\":40,\"online\":null},"
-            + "{\"id\":5,\"account\":\"Bob\",\"realm\":\"radium\",\"combatLevel\":3,\"totalLevel\":32,\"online\":12},"
-            + "{\"id\":6,\"account\":\"bob\",\"realm\":\"radium\",\"combatLevel\":3,\"totalLevel\":32,\"online\":null}],"
-            + "\"worlds\":[{\"world\":1,\"realm\":\"kimchi\",\"players\":12,\"full\":false,\"link\":\"wss://s.example/ws/k\"},"
-            + "{\"world\":2,\"realm\":\"kimchi\",\"players\":40,\"full\":true,\"link\":\"wss://s.example/ws/k\"},"
-            + "{\"world\":3,\"realm\":\"kimchi\",\"players\":null,\"full\":false,\"link\":\"wss://s.example/ws/k2\"},"
-            + "{\"world\":5,\"realm\":\"kimchi\",\"players\":12,\"full\":false,\"link\":\"wss://s.example/ws/k2\"},"
-            + "{\"world\":11,\"realm\":\"radium\",\"players\":3,\"full\":false,\"link\":\"wss://s.example/ws/r\"},"
-            + "{\"world\":12,\"realm\":\"radium\",\"players\":30,\"full\":true,\"link\":\"wss://s.example/ws/r\"},"
-            + "{\"world\":13,\"realm\":\"radium\",\"players\":null,\"full\":false,\"link\":\"wss://s.example/ws/r\"}]}";
-
-    private static Directory directory() throws Exception {
-        HttpServer s = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        Map<String, String> routes = Map.of("/api/site", SITE_REALMS, "/api/worlds", SITE_WORLDS, "/api/launcher/me", SITE_ME);
-        s.createContext("/", e -> {
-            byte[] b = routes.get(e.getRequestURI().getPath()).getBytes(StandardCharsets.UTF_8);
-            e.getResponseHeaders().set("Content-Type", "application/json");
-            e.sendResponseHeaders(200, b.length);
-            e.getResponseBody().write(b);
-            e.close();
-        });
-        s.start();
-        try {
-            SiteApi api = new SiteApi(URI.create("http://127.0.0.1:" + s.getAddress().getPort()), URI.create("http://127.0.0.1/"));
-            return new Directory(api.realms(), api.worlds(), api.me(TOKEN));
-        } finally {
-            s.stop(0);
-        }
-    }
-
-    private static Map<String, Object> filesUnder(Path folders) throws IOException {
-        Map<String, Object> out = new TreeMap<>();
-        if (Files.isDirectory(folders)) {
-            try (Stream<Path> s = Files.walk(folders)) {
-                for (Path p : s.filter(Files::isRegularFile).toList()) {
-                    out.put(folders.relativize(p).toString().replace('\\', '/'), Files.readString(p));
-                }
-            }
-        }
-        return new LinkedHashMap<>(out);
-    }
-
-    private static void reset(Path folders, Map<String, String> files) throws IOException {
-        deleteAll(folders);
-        Files.createDirectories(folders);
-        for (Map.Entry<String, String> e : files.entrySet()) {
-            Path f = folders.resolve(e.getKey());
-            Files.createDirectories(f.getParent());
-            Files.writeString(f, e.getValue());
-        }
-    }
-
-    private static String req(String method, String target, String host, String auth, String extra, String body) {
-        StringBuilder b = new StringBuilder(method).append(' ').append(target).append(" HTTP/1.1\r\n");
-        if (host != null) {
-            b.append("Host: ").append(host).append("\r\n");
-        }
-        if (auth != null) {
-            b.append(auth).append("\r\n");
-        }
-        if (extra != null) {
-            b.append(extra);
-        }
-        if (body != null) {
-            b.append("Content-Type: application/json\r\nContent-Length: ").append(body.getBytes(StandardCharsets.UTF_8).length)
-                    .append("\r\n\r\n").append(body);
-        } else {
-            b.append("\r\n");
-        }
-        return b.toString();
-    }
-
-    private Object httpSet() throws Exception {
-        Directory d = directory();
-        Path folders = dir.resolve("http/FastRSC");
-        Characters chars = new Characters(folders);
-        HttpApi.Backend backend = new HttpApi.Backend() {
-            @Override
-            public boolean tokenMatches(String offered) {
-                return MachineToken.equal(TOKEN, offered);
-            }
-
-            @Override
-            public Directory directory() {
-                return d;
-            }
-
-            @Override
-            public Characters characters() {
-                return chars;
-            }
-        };
-        Map<String, String> files = new LinkedHashMap<>();
-        files.put("Kimchi/characters/Wren.properties", "world=2\n");
-        files.put("Kimchi/characters/robin.properties", "# robin\nworld=default\n");
-        files.put("Kimchi/characters/Mr Big.properties", "world=nine\n");
-        files.put("Radium/characters/Wren.properties", "world=12\n");
-        Map<String, String> none = Map.of();
-        String h = "127.0.0.1:43595";
-        String a = "Authorization: Bearer " + TOKEN;
-        String up = "Connection: Upgrade\r\nUpgrade: fastrsc-game\r\n";
-        record Q(String realm, int port, Map<String, String> files, String request) {}
-        List<Q> qs = new ArrayList<>();
-        java.util.function.Consumer<String> k = q -> qs.add(new Q("kimchi", 43595, files, q));
-        java.util.function.Consumer<String> rd = q -> qs.add(new Q("radium", 43594, files, q));
-        k.accept(req("GET", "/worlds", h, a, null, null));
-        rd.accept(req("GET", "/worlds", "127.0.0.1:43594", a, null, null));
-        for (String c : List.of("Wren", "wren", "robin", "Mr%20Big", "Mr+Big", "Mr Big", "Bob", "nobody", "", "a&b", "a=b", "%zz", "%E2%9C%93")) {
-            k.accept(req("GET", "/worlds?character=" + c, h, a, null, null));
-        }
-        rd.accept(req("GET", "/worlds?character=bob", "127.0.0.1:43594", a, null, null));
-        k.accept(req("GET", "/characters", h, a, null, null));
-        rd.accept(req("GET", "/characters", "localhost:43594", a, null, null));
-        qs.add(new Q("kimchi", 43595, none, req("GET", "/characters", h, a, null, null)));
-        k.accept(req("POST", "/characters", h, a, null, null));
-        for (String[] nb : new String[][] {{"Wren", "{\"world\":5}"}, {"wren", "{\"world\":\"default\"}"}, {"Mr%20Big", "{\"world\":1}"},
-            {"Mr+Big", "{\"world\":1}"}, {"Robin", "{\"world\":11}"}, {"Robin", "{\"world\":4}"}, {"Robin", "{\"world\":\"DEFAULT\"}"},
-            {"Robin", "{\"world\":\"3\"}"}, {"Robin", "{world:3}"}, {"Robin", "[]"}, {"Nobody", "{\"world\":1}"}, {"Bob", "{\"world\":1}"},
-            {"a/b", "{\"world\":1}"}, {"", "{\"world\":1}"}, {"Robin", "{\"world\":1.0}"}, {"Robin", "{\"world\":2}"},
-            {"%zz", "{\"world\":2}"}}) {
-            k.accept(req("POST", "/characters/" + nb[0] + "/world", h, a, null, nb[1]));
-        }
-        k.accept(req("GET", "/characters/Wren/world", h, a, null, null));
-        k.accept(req("POST", "/characters/Wren/world", h, a, null, null));
-        rd.accept(req("POST", "/characters/Bob/world", "127.0.0.1:43594", a, null, "{\"world\":13}"));
-        for (String body : List.of("{\"world\":1}", "{\"world\":\"default\"}", "{\"world\":2}", "{\"world\":3}", "{\"world\":4}",
-                "{\"world\":11}", "{\"world\":\"x\"}", "{}", "nope")) {
-            k.accept(req("POST", "/play", h, a, up, body));
-        }
-        k.accept(req("POST", "/play", h, a, null, "{\"world\":1}"));
-        k.accept(req("POST", "/play", h, a, "Connection: keep-alive, Upgrade\r\nUpgrade: FASTRSC-GAME\r\n", "{\"world\":1}"));
-        k.accept(req("POST", "/play", h, a, "Connection: Upgrade\r\nUpgrade: websocket\r\n", "{\"world\":1}"));
-        k.accept(req("GET", "/play", h, a, up, null));
-        k.accept(req("POST", "/play", h, a, up + "Origin: http://evil.example\r\n", "{\"world\":1}"));
-        k.accept(req("GET", "/worlds", h, "X-Api-Key: " + TOKEN, null, null));
-        k.accept(req("GET", "/worlds", h, "X-Api-Key:   " + TOKEN + "  ", null, null));
-        k.accept(req("GET", "/worlds", h, "authorization: bearer " + TOKEN, null, null));
-        k.accept(req("GET", "/worlds", h, "Authorization: Bearer wrongwrongwrongwrong", null, null));
-        k.accept(req("GET", "/worlds", h, "Authorization: Basic " + TOKEN, null, null));
-        k.accept(req("GET", "/worlds", h, null, null, null));
-        k.accept(req("GET", "/worlds", h, a, "Origin: null\r\n", null));
-        for (String host : List.of("localhost:43595", "LOCALHOST:1", "[::1]:43595", "127.0.0.1", "127.0.0.1:0", "127.0.0.1:123456",
-                "127.0.0.1:65535", "evil.example:43595", "127.0.0.2:43595", "[::1]", "localhost:099")) {
-            k.accept(req("GET", "/worlds", host, a, null, null));
-        }
-        k.accept(req("GET", "/worlds", null, a, null, null));
-        k.accept(req("OPTIONS", "/worlds", h, a, null, null));
-        k.accept(req("OPTIONS", "/worlds", h, null, "Origin: http://x\r\nAccess-Control-Request-Method: POST\r\n", null));
-        k.accept(req("DELETE", "/worlds", h, a, null, null));
-        k.accept(req("GET", "/nothing", h, a, null, null));
-        k.accept(req("GET", "/worlds?x=1", h, a, null, null));
-        k.accept(req("GET", "/worlds#frag", h, a, null, null));
-        k.accept(req("GET", "/worlds", h, a, "X-Big: " + "x".repeat(17000) + "\r\n", null));
-        k.accept(req("POST", "/characters/Wren/world", h, a, "Content-Length: 5000\r\n\r\n", null).replace("\r\n\r\n\r\n", "\r\n\r\n"));
-        for (String type : List.of("text/plain", "application/json; charset=utf-8", "Application/JSON;Charset=UTF-8",
-                "application/json;charset=latin1", "application/jsonx")) {
-            k.accept("POST /characters/Wren/world HTTP/1.1\r\nHost: " + h + "\r\n" + a + "\r\nContent-Type: " + type
-                    + "\r\nContent-Length: 11\r\n\r\n{\"world\":5}");
-        }
-        k.accept("POST /characters/Wren/world HTTP/1.1\r\nHost: " + h + "\r\n" + a + "\r\nContent-Length: 11\r\n\r\n{\"world\":5}");
-        k.accept("POST /characters/Wren/world HTTP/1.1\r\nHost: " + h + "\r\n" + a
-                + "\r\nTransfer-Encoding: chunked\r\nContent-Type: application/json\r\n\r\n5\r\nhello\r\n0\r\n\r\n");
-        k.accept("POST /characters/Wren/world HTTP/1.1\r\nHost: " + h + "\r\n" + a + "\r\nContent-Length: x\r\n\r\n");
-        k.accept("POST /characters/Wren/world HTTP/1.1\r\nHost: " + h + "\r\n" + a + "\r\nContent-Length: -1\r\n\r\n");
-        k.accept("POST /characters/Wren/world HTTP/1.1\r\nHost: " + h + "\r\n" + a
-                + "\r\nContent-Type: application/json\r\nContent-Length: 20\r\n\r\n{\"world\":5}");
-        k.accept("GET /worlds HTTP/1.1\r\nHost: " + h + "\r\nHost: " + h + "\r\n" + a + "\r\n\r\n");
-        k.accept("GET /worlds HTTP/1.1\r\nhost: " + h + "\r\n" + a + "\r\nX-Api-Key: " + TOKEN + "\r\n\r\n");
-        k.accept("GET /worlds HTTP/1.0\r\nHost: " + h + "\r\n" + a + "\r\n\r\n");
-        k.accept("GET /worlds HTTP/2\r\nHost: " + h + "\r\n" + a + "\r\n\r\n");
-        k.accept("GET  /worlds HTTP/1.1\r\nHost: " + h + "\r\n" + a + "\r\n\r\n");
-        k.accept("GET /worlds HTTP/1.1\r\nHost: " + h + "\r\nnocolon\r\n: empty\r\n" + a + "\r\n\r\n");
-        k.accept("GET /worlds HTTP/1.1\nHost: " + h + "\n" + a + "\n\n");
-        k.accept("GET /worlds HTTP/1.1\r\nHost: " + h + "\r\n" + a + "\r\n");
-        k.accept("HELLO");
-        k.accept("");
-        k.accept("GET /worlds HTTP/1.1\r\n   Host  :   " + h + "   \r\n" + a + "\r\n\r\n");
-
-        List<Object> cases = new ArrayList<>();
-        for (Q q : qs) {
-            reset(folders, q.files());
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            HttpApi.Response resp = new HttpApi(backend, q.realm(), q.port())
-                    .serve(new ByteArrayInputStream(q.request().getBytes(StandardCharsets.ISO_8859_1)), out);
-            cases.add(map("realm", q.realm(), "port", (long) q.port(), "files", new LinkedHashMap<String, Object>(q.files()),
-                    "request", q.request(), "response", out.toString(StandardCharsets.ISO_8859_1), "world", resp.world(),
-                    "after", filesUnder(folders)));
-        }
-
-        List<Object> worldCommand = new ArrayList<>();
-        record W(String line, String character, String realm, int on, String next) {}
-        List<W> ws = new ArrayList<>();
-        for (String line : List.of("world", "world 2", "world 5", "world default", "world DEFAULT", "world 9", "world two",
-                "world 1 2", "world  3 ", "WORLD 1", "world 11", "world 0001", "world 1234567890")) {
-            ws.add(new W(line, "Wren", "kimchi", 1, "default"));
-            ws.add(new W(line, "Robin", "kimchi", 2, "4"));
-        }
-        ws.add(new W("world", "Wren", "radium", 11, "12"));
-        ws.add(new W("world", "Bob", "radium", 11, "default"));
-        ws.add(new W("world 12", "Bob", "radium", 11, "default"));
-        ws.add(new W("world 3", "Bad/Name", "kimchi", 1, "default"));
-        for (W w : ws) {
-            reset(folders, files);
-            Object messages;
-            Object written;
-            try {
-                WorldCommand.Answer ans = WorldCommand.answer(w.line(), w.character(), w.realm(), w.on(), w.next(), d, chars);
-                messages = new ArrayList<Object>(ans.messages());
-                written = ans.written();
-            } catch (IOException | IllegalArgumentException e) {
-                messages = List.of(GameSession.NOT_SET);
-                written = null;
-            }
-            worldCommand.add(map("line", w.line(), "character", w.character(), "realm", w.realm(), "on", (long) w.on(), "next",
-                    w.next(), "messages", messages, "written", written, "after", filesUnder(folders)));
-        }
-        Object site = map("realms", Json.parse(SITE_REALMS), "worlds", Json.parse(SITE_WORLDS), "me", Json.parse(SITE_ME));
-        assertEquals(TOKEN.length(), 20);
-        return map("site", site, "token", TOKEN, "cases", cases, "worldCommand", worldCommand);
     }
 }

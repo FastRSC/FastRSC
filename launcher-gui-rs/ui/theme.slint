@@ -1,0 +1,48 @@
+// The website's dark look, as the Java window's Theme has it (launcher/src/main/java/fastrsc/launcher/Theme.java): the
+// site's design tokens, FlatLaf's control sizes and Noto Sans, which the launcher's jar carries.
+
+import "../../launcher/src/main/resources/fastrsc/launcher/fonts/NotoSans-Regular.ttf";
+import "../../launcher/src/main/resources/fastrsc/launcher/fonts/NotoSans-Medium.ttf";
+import "../../launcher/src/main/resources/fastrsc/launcher/fonts/NotoSans-SemiBold.ttf";
+import "../../launcher/src/main/resources/fastrsc/launcher/fonts/NotoSans-Bold.ttf";
+
+export global Theme {
+    out property <color> surface: #12161c;
+    out property <color> raised: #1a1f27;
+    out property <color> line: #ffffff1a;
+    out property <color> line-strong: #ffffff2e;
+    out property <color> hover: #ffffff0f;
+    out property <color> press: #ffffff1a;
+    out property <color> text: #e8ebef;
+    out property <color> text-2: #a9b2be;
+    out property <color> text-3: #8a94a1;
+    out property <color> accent: #e9b949;
+    out property <color> on-accent: #1b1405;
+    out property <color> accent-text: #f0c766;
+    out property <color> focus: #8cc8ff;
+    out property <color> danger: #ff7b72;
+    // over(RAISED, ACCENT, 0.16): a chosen row.
+    out property <color> selected: #3b382c;
+    // over(RAISED, LINE): a control's border, a table's lines, a bar's track.
+    out property <color> border: #32363d;
+    // over(RAISED, HOVER): a field.
+    out property <color> field: #272c34;
+    // over(RAISED, ACCENT, 0.35): selected text.
+    out property <color> text-selection: #625533;
+    out property <color> thumb: #43474e;
+    out property <color> thumb-hover: #5a5e63;
+    out property <color> menu-hover: #31363d;
+    out property <color> primary-hover: #f0c766;
+    out property <color> primary-press: #d0a541;
+    out property <color> primary-disabled: #826c38;
+    out property <color> primary-disabled-text: #4f401f;
+    out property <length> fs-body: 13px;
+    out property <length> fs-meta: 12px;
+    out property <length> fs-label: 11px;
+    // --ov-r-ctl and --ov-r-panel, as radii.
+    out property <length> r-ctl: 6px;
+    out property <length> r-panel: 10px;
+    out property <string> font: "Noto Sans";
+    // The first of --ov-mono's faces this system has (main.rs).
+    in-out property <string> mono: "Noto Sans Mono";
+}

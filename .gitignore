@@ -2,6 +2,7 @@
 .kotlin/
 build/
 /launcher-rs/target/
+/launcher-gui-rs/target/
 .idea/
 *.iml
 

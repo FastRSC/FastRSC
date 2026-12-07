@@ -117,6 +117,11 @@ fn options(args: &[String]) -> Result<Options, String> {
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // Before the machine token is read, which makes one where there is none.
+    if args == ["--version"] || args == ["version"] {
+        fastrsc_cli::say(&fastrsc_cli::version_line());
+        return;
+    }
     // No command, or options alone, is `tunnel`.
     if args.first().is_none_or(|a| a.starts_with("--")) {
         args.insert(0, "tunnel".into());

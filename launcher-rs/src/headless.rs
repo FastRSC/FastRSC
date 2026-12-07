@@ -5,24 +5,26 @@
 
 use crate::characters::{self, Characters, WriteError};
 use crate::client_configs;
+use crate::control::{self, Control};
 use crate::folder_files;
 use crate::jstr;
 use crate::package::{self, Package};
 use crate::places::{self, Places};
 use crate::props::Props;
 use crate::release;
+use crate::running;
 use crate::site::{Realm, SiteApi, SiteError};
 use crate::store::{Machine, MachineStore};
 use crate::token::MachineToken;
-use crate::tunnel::{self, Tunnel};
+use crate::tunnel::{self, Fix, Tunnel};
 use crate::updater;
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-pub const COMMANDS: [&str; 6] = ["tunnel", "token", "characters", "world", "ports", "connection"];
+pub const COMMANDS: [&str; 7] = ["tunnel", "token", "characters", "world", "ports", "connection", "version"];
 
-pub const USAGE: &str = "usage: fastrsc-cli tunnel [--no-update] | token [--regenerate] | characters | world <character> <realm> <n|default> | ports [<realm> <port>] | connection <realm> [<character>]";
+pub const USAGE: &str = "usage: fastrsc-cli tunnel [--no-update] | token [--regenerate] | characters | world <character> <realm> <n|default> | ports [<realm> <port>] | connection <realm> [<character>] | version";
 
 /// The first wait after a sign-in that failed other than by its code lapsing or being refused; the longest.
 pub const FIRST_WAIT_MS: u64 = 2_000;
@@ -256,74 +258,23 @@ impl Headless {
         settings(&self.places)
     }
 
-    /// The release checked, a newer program run in this one's place, else signed in, the ports bound and what a client
-    /// connects with printed, then the ports and the links held until the process is stopped.
+    /// The release checked, a newer program run in this one's place, else the data folder claimed (a second tunnel is
+    /// refused), signed in, the ports bound and what a client connects with printed, then the ports and the links held
+    /// until the process is stopped. Its control port (`control`) serves a window that attaches.
     async fn tunnel(&self, update: bool) -> Result<Status, String> {
+        if let Some(r) = running::find(&self.places, running::TUNNEL) {
+            return Err(running::already(r.pid));
+        }
         if let Some(status) = self.check_release(update).await {
             return Ok(status);
         }
         // Hooked before the sign-in, so a stop while it waits for one is as clean as a stop once the ports are open.
         crate::signals::hook();
+        let (listener, port) = control::bind().await?;
+        let c = Control::new(running::secret(), &self.places);
+        let _claim = running::claim(&self.places, running::TUNNEL, port, &c.secret)?;
         let store = MachineStore::new(&self.places.machine_file());
         let session: Arc<Mutex<Option<Machine>>> = Arc::new(Mutex::new(None));
-        let mut opened: Option<Arc<Tunnel>> = None;
-        let r = tokio::select! {
-            r = self.open(&store, &session, &mut opened) => r,
-            _ = crate::signals::stopped() => {
-                if let Some(t) = opened.take() {
-                    t.close().await;
-                }
-                return Ok(0);
-            }
-        };
-        let tunnel = match r {
-            Ok(Some(t)) => t,
-            Ok(None) => return Ok(1),
-            Err(m) => {
-                if let Some(t) = opened.take() {
-                    t.close().await;
-                }
-                return Err(m);
-            }
-        };
-        loop {
-            tokio::select! {
-                _ = crate::signals::stopped() => {
-                    tunnel.close().await;
-                    return Ok(0);
-                }
-                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
-            }
-            let refreshed = tokio::select! {
-                r = tunnel.refresh() => r,
-                _ = crate::signals::stopped() => {
-                    tunnel.close().await;
-                    return Ok(0);
-                }
-            };
-            match refreshed {
-                Ok(()) => {}
-                Err(SiteError::Failed { status: 401, .. }) => {
-                    err("Signed out by the website: run it again to sign in.");
-                    let _ = store.clear();
-                    tunnel.close().await;
-                    return Ok(1);
-                }
-                Err(e @ SiteError::Failed { .. }) => err(&e.to_string()),
-                Err(e) => err(&format!("The website cannot be reached: {}", e)),
-            }
-        }
-    }
-
-    /// Signed in, the website read, the ports bound and what a client connects with printed: the tunnel; None when no
-    /// port could be bound.
-    async fn open(
-        &self,
-        store: &MachineStore,
-        session: &Arc<Mutex<Option<Machine>>>,
-        opened: &mut Option<Arc<Tunnel>>,
-    ) -> Result<Option<Arc<Tunnel>>, String> {
-        *session.lock().expect("session") = store.load(&self.api.site)?;
         let log: crate::botlink::link::Log = Arc::new(|l: &str| crate::say(l));
         let t = Tunnel::new(
             self.api.clone(),
@@ -334,24 +285,122 @@ impl Headless {
             tunnel::link_options(log),
             self.bind,
         );
-        *opened = Some(t.clone());
+        control::serve(listener, c.clone(), t.clone());
+        let opened = tokio::select! {
+            r = self.open(&store, &session, &t, &c) => r,
+            _ = c.stopped() => Ok(true),
+        };
+        match opened {
+            Ok(true) => {}
+            Ok(false) => {
+                t.close().await;
+                return Ok(1);
+            }
+            Err(m) => {
+                t.close().await;
+                return Err(m);
+            }
+        }
+        loop {
+            tokio::select! {
+                _ = c.stopped() => break,
+                _ = c.woken() => {}
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+            }
+            if c.take_signout() {
+                // Asked by a window attached: signed out, and a new code follows.
+                let m = session.lock().expect("session").take();
+                if let Some(m) = m {
+                    let _ = self.api.sign_out(&m.token).await;
+                }
+                let _ = store.clear();
+                t.signed_out().await;
+                c.signed_in(false);
+                c.read(&t);
+                out("Signed out.");
+                let news = self.news(&c);
+                let m = tokio::select! {
+                    m = self.sign_in(&store, &news) => m,
+                    _ = c.stopped() => break,
+                };
+                *session.lock().expect("session") = Some(m);
+                c.signed_in(true);
+            }
+            let refreshed = tokio::select! {
+                r = t.refresh() => r,
+                _ = c.stopped() => break,
+            };
+            match refreshed {
+                Ok(()) => c.read(&t),
+                Err(SiteError::Failed { status: 401, .. }) => {
+                    err("Signed out by the website: run it again to sign in.");
+                    let _ = store.clear();
+                    t.close().await;
+                    return Ok(1);
+                }
+                Err(e) => {
+                    c.site_failed(&e);
+                    match e {
+                        SiteError::Failed { .. } => err(&e.to_string()),
+                        _ => err(&format!("The website cannot be reached: {}", e)),
+                    }
+                }
+            }
+        }
+        t.close().await;
+        Ok(0)
+    }
+
+    /// What a sign-in tells, printed and in the control port's state.
+    fn news<'a>(&'a self, c: &'a Control) -> impl Fn(SignInNews) + Send + Sync + 'a {
+        move |n| match n {
+            SignInNews::Code(code) => {
+                out(&format!("Sign in: open {} and enter {}", self.api.at("/link"), code));
+                c.code(code);
+            }
+            SignInNews::Failed(m) => {
+                err(&format!("Not signed in: {}", m));
+                c.sign_in_failed(&format!("Not signed in: {}", m));
+            }
+            SignInNews::Approved => out("Signed in."),
+        }
+    }
+
+    /// Signed in, the website read, the ports bound and what a client connects with printed: true; false when no port
+    /// could be bound.
+    async fn open(
+        &self,
+        store: &MachineStore,
+        session: &Arc<Mutex<Option<Machine>>>,
+        t: &Arc<Tunnel>,
+        c: &Control,
+    ) -> Result<bool, String> {
+        *session.lock().expect("session") = store.load(&self.api.site)?;
+        let signed_in = session.lock().expect("session").is_some();
+        c.signed_in(signed_in);
+        if !signed_in {
+            // The website read first, for a window that attaches while the sign-in waits.
+            match t.refresh().await {
+                Ok(()) => c.read(t),
+                Err(e) => c.site_failed(&e),
+            }
+        }
         loop {
             if session.lock().expect("session").is_none() {
-                let m = self
-                    .sign_in(store, &|n| match n {
-                        SignInNews::Code(c) => out(&format!("Sign in: open {} and enter {}", self.api.at("/link"), c)),
-                        SignInNews::Failed(m) => err(&format!("Not signed in: {}", m)),
-                        SignInNews::Approved => out("Signed in."),
-                    })
-                    .await;
+                let m = self.sign_in(store, &self.news(c)).await;
                 *session.lock().expect("session") = Some(m);
+                c.signed_in(true);
             }
             match t.refresh().await {
-                Ok(()) => break,
+                Ok(()) => {
+                    c.read(t);
+                    break;
+                }
                 Err(SiteError::Failed { status: 401, .. }) => {
                     out("Signed out by the website.");
                     store.clear()?;
                     *session.lock().expect("session") = None;
+                    c.signed_in(false);
                 }
                 Err(e) => return Err(e.to_string()),
             }
@@ -359,21 +408,21 @@ impl Headless {
         let wanted = ports(&self.settings(), &t.directory().realms);
         if let Some((_, p)) = wanted.iter().find(|w| !(0..=65535).contains(&w.1)) {
             err(&format!("Exception in thread \"main\" java.lang.IllegalArgumentException: port out of range:{}", p));
-            t.close().await;
-            *opened = None;
-            return Ok(None);
+            return Ok(false);
         }
         let wanted: Vec<(String, u16)> = wanted.into_iter().map(|(k, p)| (k, p as u16)).collect();
         let failed = t.listen(&wanted);
+        let said = tunnel::say_all(&failed, Fix::Cli);
+        c.bound(t, failed);
         if t.ports().is_empty() {
-            let each: Vec<String> = failed.iter().map(|(k, v)| format!("{}={}", k, v)).collect();
-            err(&format!("No realm's port could be bound: {{{}}}", each.join(", ")));
-            t.close().await;
-            *opened = None;
-            return Ok(None);
+            err(&said.unwrap_or_else(|| "No realm's port could be bound.".into()));
+            return Ok(false);
         }
-        self.connect_with(&t);
-        Ok(Some(t))
+        if let Some(m) = said {
+            out(&m);
+        }
+        self.connect_with(t);
+        Ok(true)
     }
 
     /// Sign-ins one after another until one is approved: each code told with the page to enter it on, a lapsed or

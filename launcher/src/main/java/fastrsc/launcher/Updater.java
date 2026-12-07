@@ -26,17 +26,30 @@ final class Updater {
     /** Set in the environment of a launcher handed over to: the file its splash goes on from ({@link Splash#handOver}). */
     static final String SPLASH = "FASTRSC_LAUNCHER_SPLASH";
 
+    /**
+     * Set in the environment of a launcher started in this one's place (an update, Restart to update): this one's pid,
+     * whose window it waits for rather than shows ({@link Instance#holdWindow}).
+     */
+    static final String SUCCEEDS = "FASTRSC_LAUNCHER_SUCCEEDS";
+
     private Updater() {}
 
+    /** The pid of the launcher this one was started in the place of; 0 for none. */
+    static long predecessor() {
+        try {
+            return Long.parseLong(System.getenv().getOrDefault(SUCCEEDS, "0"));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /**
-     * The JVM options of every launcher, the window's and the headless commands', as the packages' programs have them
-     * ({@code tools/launcher/package}'s {@code JVM_OPTIONS}, docs/launcher.md §7), with native access for zstd-jni, which
-     * a jar on the class path is not given by its manifest: the serial collector with a young generation of at most 16
-     * MiB, so the heap's own overhead stays small however many clients are carried, and heap free ratios that give the
-     * heap back after a full collection. No maximum heap: it grows with the clients carried.
+     * The window's JVM options, as the packages' program has them ({@code tools/launcher/package}'s {@code JVM_OPTIONS},
+     * docs/launcher.md §7): the serial collector with a young generation of at most 16 MiB, so the heap's own overhead
+     * stays small, and heap free ratios that give the heap back after a full collection. No maximum heap.
      */
     static final List<String> JVM_OPTIONS = List.of("-XX:+UseSerialGC", "-XX:MaxNewSize=16m", "-XX:MinHeapFreeRatio=10",
-            "-XX:MaxHeapFreeRatio=30", "-XX:+UseCompactObjectHeaders", "--enable-native-access=ALL-UNNAMED");
+            "-XX:MaxHeapFreeRatio=30", "-XX:+UseCompactObjectHeaders");
 
     /** Whether dotted version {@code a} is newer than {@code b}; a version that is not one is never newer. */
     static boolean newer(String a, String b) {
@@ -215,41 +228,11 @@ final class Updater {
             ProcessBuilder b = new ProcessBuilder(cmd).inheritIO();
             b.environment().remove(SPLASH);
             b.environment().put(HANDED_OVER, own);
+            b.environment().put(SUCCEEDS, String.valueOf(ProcessHandle.current().pid()));
             b.environment().putAll(env);
             return b.start();
         } catch (IOException e) {
             return null;
-        }
-    }
-
-    /**
-     * A headless launcher's wait for the launcher it handed over to, so a service manager keeps watching one process:
-     * {@code successor}'s exit status. Stopped, this launcher stops {@code successor} and ends with its status.
-     */
-    static int follow(Process successor) {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            successor.destroy();
-            try {
-                Runtime.getRuntime().halt(successor.waitFor());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }, "successor"));
-        try {
-            return successor.waitFor();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return 1;
-        }
-    }
-
-    /**
-     * A headless launcher handed over to ends when the launcher that started it ends, however that one ended, so no
-     * tunnel is left holding the ports.
-     */
-    static void endWithParent() {
-        if (System.getenv(HANDED_OVER) != null) {
-            ProcessHandle.current().parent().ifPresent(p -> p.onExit().thenRun(() -> System.exit(1)));
         }
     }
 
@@ -271,6 +254,7 @@ final class Updater {
             ProcessBuilder b = new ProcessBuilder(cmd).inheritIO();
             b.environment().remove(HANDED_OVER);
             b.environment().remove(SPLASH);
+            b.environment().put(SUCCEEDS, String.valueOf(ProcessHandle.current().pid()));
             b.start();
             return true;
         } catch (IOException e) {

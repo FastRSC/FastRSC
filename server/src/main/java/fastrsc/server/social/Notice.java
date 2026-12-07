@@ -37,10 +37,11 @@ public sealed interface Notice {
      * world: queued by every world of its {@link Channel} that has the global friend, and shown in that world's
      * global-message phase as its own would be. The sender's name, group and chosen icon ({@code ::set_icon}, -1 for
      * none) are as its own world had them; a player reading global chat as private messages is sent the icon they give
-     * (ActionSender.java:1318).
+     * (ActionSender.java:1318). {@code otherRealm} is not on the wire: the receiving world sets it for a line from a
+     * world of another realm.
      */
-    record GlobalMessage(Channel channel, long from, String fromName, int fromGroup, int fromPreferredIcon, String message)
-            implements Notice {}
+    record GlobalMessage(Channel channel, long from, String fromName, int fromGroup, int fromPreferredIcon, String message,
+            boolean otherRealm) implements Notice {}
 
     /**
      * A change a player made to the name's socials, for the name's sessions in the other realms, which make it too

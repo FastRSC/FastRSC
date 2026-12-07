@@ -28,8 +28,8 @@ pub struct LocalPort {
 
 impl LocalPort {
     /// `realm`'s port bound on `address` and taking connections.
-    pub fn open(address: IpAddr, port: u16, realm: &str, tunnel: Arc<Tunnel>) -> Result<LocalPort, String> {
-        let listener = bind(address, port).map_err(|e| format!("port {} is taken: {}", port, e))?;
+    pub fn open(address: IpAddr, port: u16, realm: &str, tunnel: Arc<Tunnel>) -> std::io::Result<LocalPort> {
+        let listener = bind(address, port)?;
         let bound = listener.local_addr().map(|a| a.port()).unwrap_or(port);
         let p = LocalPort {
             realm: realm.to_string(),

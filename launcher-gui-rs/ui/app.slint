@@ -1,0 +1,1028 @@
+// The launcher's windows, laid out as the Java window lays them out (Window.java, Splash.java, SignInScreen.java):
+// the splash; the main window, signed out its sign-in screen alone, signed in the realms' characters; the settings.
+
+import { Theme } from "theme.slint";
+import { Wordmark, Btn, Combo, Choice, Field, Segment, Segments, Bar, Link, Chevron } from "widgets.slint";
+
+export { Theme, Choice }
+
+export struct Row {
+    name: string,
+    world: string,
+    online: string,
+    offline: bool,
+    selected: bool,
+}
+
+export struct PortRow {
+    label: string,
+    port: string,
+}
+
+export struct Detail {
+    name: string,
+    shown: string,
+    secret: bool,
+}
+
+// The bar's motion, as bar.rs computes it each frame.
+export struct BarState {
+    shown: bool,
+    moving: bool,
+    fill: float,
+    pass: float,
+}
+
+export component SplashWindow inherits Window {
+    in property <string> line: " ";
+    in property <bool> failed;
+    in property <BarState> bar;
+    callback retry;
+    title: "FastRSC";
+    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    width: 440px;
+    height: 230px;
+    background: Theme.surface;
+    default-font-family: Theme.font;
+    default-font-size: Theme.fs-body;
+    VerticalLayout {
+        padding-top: 24px;
+        padding-left: 32px;
+        padding-right: 32px;
+        padding-bottom: 20px;
+        spacing: 12px;
+        VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 14px;
+            HorizontalLayout {
+                alignment: center;
+                Wordmark {
+                    size: 22px;
+                }
+            }
+
+            Text {
+                vertical-stretch: 1;
+                text: root.line;
+                color: root.failed ? Theme.danger : Theme.text-2;
+                font-size: 14px;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+                vertical-alignment: top;
+            }
+
+            if !root.failed: Bar {
+                shown: root.bar.shown;
+                moving: root.bar.moving;
+                fill: root.bar.fill;
+                pass: root.bar.pass;
+            }
+        }
+
+        // Retry's row, empty while it is hidden: the gap above it stays.
+        HorizontalLayout {
+            vertical-stretch: 0;
+            alignment: center;
+            if root.failed: Btn {
+                text: "Retry";
+                primary: true;
+                clicked => {
+                    root.retry();
+                }
+            }
+        }
+    }
+}
+
+// The sign-in screen: Welcome to FastRSC; the code's capitals centred on the window's middle, Copy beside it; under it,
+// smaller, where to type it. The code is selectable; until one is given its place holds a dim placeholder of its shape.
+component SignIn inherits Rectangle {
+    in property <string> code;
+    in property <bool> code-shown;
+    in property <string> link-text;
+    // The window's middle, in this element's coordinates.
+    in property <length> middle;
+    callback open-link;
+    property <string> shown-code: root.code-shown ? root.code : "····-····";
+    property <length> caps: code-input.font-metrics.ascent - code-input.font-metrics.cap-height / 2;
+    property <length> top-room: heading.preferred-height + 40px + self.caps;
+    property <length> bottom-room: code-input.preferred-height - self.caps + 14px + hint.preferred-height;
+    property <length> mid: max(self.top-room, min(self.height - self.bottom-room, root.middle));
+    property <bool> copied;
+    heading := Text {
+        x: (parent.width - self.preferred-width) / 2;
+        y: code-input.y - 40px - self.preferred-height;
+        text: "Welcome to FastRSC";
+        color: Theme.text;
+        font-size: 24px;
+        font-weight: 600;
+        accessible-role: text;
+    }
+
+    code-input := TextInput {
+        x: (parent.width - self.preferred-width) / 2;
+        y: root.mid - root.caps;
+        width: self.preferred-width;
+        text: root.shown-code;
+        read-only: true;
+        single-line: true;
+        text-cursor-width: 0;
+        enabled: root.code-shown;
+        color: root.code-shown ? Theme.text : Theme.line-strong;
+        font-family: Theme.mono;
+        font-size: 44px;
+        font-weight: 700;
+        selection-background-color: Theme.text-selection;
+        selection-foreground-color: Theme.text;
+        accessible-label: "Sign-in code";
+        key-pressed(e) => {
+            if (e.modifiers.control && e.text == "a") {
+                self.select-all();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    copy := Btn {
+        x: code-input.x + code-input.width + 12px;
+        y: root.mid - self.preferred-height / 2;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        borderless: true;
+        enabled: root.code-shown;
+        text: root.copied ? "Copied" : "Copy";
+        widest: "Copied";
+        clicked => {
+            code-input.select-all();
+            code-input.copy();
+            code-input.clear-selection();
+            root.copied = true;
+            back.running = true;
+        }
+    }
+
+    back := Timer {
+        interval: 1s;
+        running: false;
+        triggered => {
+            root.copied = false;
+            self.running = false;
+        }
+    }
+
+    hint := HorizontalLayout {
+        x: (parent.width - self.preferred-width) / 2;
+        y: code-input.y + code-input.preferred-height + 14px;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        alignment: center;
+        Text {
+            text: "Enter this code at ";
+            color: Theme.text-2;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+
+        Link {
+            text: root.link-text;
+            font-size: 14px;
+            clicked => {
+                root.open-link();
+            }
+        }
+
+        Text {
+            text: " to log in.";
+            color: Theme.text-2;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The characters' table: the site's tables, the head's small capitals in the third ink between two lines, a line under
+// each row, the chosen rows in the accent's tint; a character's world chosen from its list.
+component Table inherits FocusScope {
+    in property <[Row]> rows;
+    in property <[Choice]> choices;
+    in property <int> lead;
+    callback pressed(int, bool, bool);
+    callback moved(int, bool);
+    callback select-all();
+    callback copy-names();
+    callback world-chosen(int, int);
+    property <length> row-h: 36px;
+    property <length> head-h: 30px;
+    property <length> pad: 5px;
+    property <length> view-h: self.height - 2px - self.head-h - 1px;
+    property <bool> scrolls: root.rows.length * self.row-h > self.view-h;
+    property <length> view-w: self.width - 2px - self.pad - (self.scrolls ? 10px : 0px);
+    // JTable's columns, preferred 75, 200 and 75, the room beyond shared out evenly.
+    property <length> extra: (self.view-w - 350px) / 3;
+    property <length> c0: 75px + self.extra;
+    property <length> c1: 200px + self.extra;
+    property <int> menu-row: -1;
+    property <length> menu-x;
+    property <length> menu-y;
+    accessible-role: table;
+    accessible-label: "Characters";
+    key-pressed(e) => {
+        if (e.text == Key.UpArrow) {
+            root.moved(-1, e.modifiers.shift);
+            return accept;
+        }
+        if (e.text == Key.DownArrow) {
+            root.moved(1, e.modifiers.shift);
+            return accept;
+        }
+        if ((e.modifiers.control || e.modifiers.meta) && e.text == "a") {
+            root.select-all();
+            return accept;
+        }
+        if ((e.modifiers.control || e.modifiers.meta) && e.text == "c") {
+            root.copy-names();
+            return accept;
+        }
+        if (e.text == " " && root.lead >= 0) {
+            root.menu-x = root.pad + 1px + root.c0;
+            root.menu-y = root.head-h + 1px + (root.lead + 1) * root.row-h + flick.content-y;
+            root.menu-row = root.lead;
+            menu.show();
+            return accept;
+        }
+        reject
+    }
+    changed lead => {
+        if (root.lead >= 0) {
+            if (root.lead * root.row-h + flick.content-y < 0) {
+                flick.content-y = -root.lead * root.row-h;
+            }
+            if ((root.lead + 1) * root.row-h + flick.content-y > flick.height) {
+                flick.content-y = flick.height - (root.lead + 1) * root.row-h;
+            }
+        }
+    }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-width: 1px;
+        border-color: root.has-focus ? Theme.focus : Theme.border;
+        border-radius: Theme.r-ctl;
+        background: Theme.raised;
+        clip: true;
+        for h[i] in ["CHARACTER", "WORLD", "ONLINE"]: Text {
+            x: root.pad + 1px + 14px + (i == 0 ? 0px : i == 1 ? root.c0 : root.c0 + root.c1);
+            y: 1px;
+            height: root.head-h - 1px;
+            text: h;
+            color: Theme.text-3;
+            font-size: Theme.fs-label;
+            font-weight: 600;
+            letter-spacing: 0.66px;
+            vertical-alignment: center;
+            accessible-role: text;
+        }
+        Rectangle {
+            x: root.pad + 1px;
+            y: root.head-h;
+            width: root.view-w;
+            height: 1px;
+            background: Theme.border;
+        }
+
+        flick := Flickable {
+            x: root.pad + 1px;
+            y: root.head-h + 1px;
+            width: root.view-w;
+            height: root.view-h;
+            content-height: root.rows.length * root.row-h;
+            for r[i] in root.rows: Rectangle {
+                y: i * root.row-h;
+                height: root.row-h;
+                accessible-role: list-item;
+                accessible-label: r.name + ", " + r.world + ", " + (r.offline ? "offline" : r.online);
+                accessible-item-selectable: true;
+                accessible-item-selected: r.selected;
+                accessible-item-index: i;
+                accessible-item-count: root.rows.length;
+                Rectangle {
+                    height: root.row-h - 1px;
+                    y: 0;
+                    background: r.selected ? Theme.selected : transparent;
+                    border-width: root.has-focus && i == root.lead ? 1px : 0px;
+                    border-color: Theme.focus;
+                }
+
+                TouchArea {
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                            root.focus();
+                            root.pressed(i, e.modifiers.control || e.modifiers.meta, e.modifiers.shift);
+                            if (self.mouse-x >= root.c0 && self.mouse-x < root.c0 + root.c1
+                                    && !e.modifiers.control && !e.modifiers.meta && !e.modifiers.shift) {
+                                root.menu-row = i;
+                                root.menu-x = root.pad + 1px + root.c0;
+                                root.menu-y = root.head-h + 1px + (i + 1) * root.row-h + flick.content-y;
+                                menu.show();
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    x: 14px;
+                    width: root.c0 - 28px;
+                    height: root.row-h - 1px;
+                    text: r.name;
+                    color: Theme.text;
+                    font-size: Theme.fs-body;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Text {
+                    x: root.c0 + 14px;
+                    width: root.c1 - 28px;
+                    height: root.row-h - 1px;
+                    text: r.world + "  ▾";
+                    color: Theme.text;
+                    font-size: Theme.fs-body;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Text {
+                    x: root.c0 + root.c1 + 14px;
+                    width: root.view-w - root.c0 - root.c1 - 28px;
+                    height: root.row-h - 1px;
+                    text: r.online;
+                    color: r.offline ? Theme.text-3 : Theme.text;
+                    font-size: Theme.fs-body;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    y: root.row-h - 1px;
+                    height: 1px;
+                    background: Theme.border;
+                }
+            }
+        }
+
+        if root.scrolls: Rectangle {
+            property <float> seen: flick.height / max(1px, flick.content-height);
+            // FlatLaf's track runs beside the head too, inside the rounded frame's 5px at each end.
+            property <length> track: parent.height - 2px - 10px;
+            property <length> thumb-h: max(20px, self.track * self.seen);
+            x: parent.width - 1px - 10px;
+            y: 1px + 5px;
+            width: 10px;
+            height: self.track;
+            Rectangle {
+                x: 2px;
+                width: 6px;
+                y: 2px + (parent.track - parent.thumb-h) * (-flick.content-y / max(1px, flick.content-height - flick.height));
+                height: parent.thumb-h - 4px;
+                border-radius: 3px;
+                background: drag.pressed ? Theme.thumb-hover : drag.has-hover ? Theme.thumb-hover : Theme.thumb;
+            }
+
+            drag := TouchArea {
+                property <length> start-y;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        self.start-y = flick.content-y;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        flick.content-y = max(flick.height - flick.content-height, min(0px, self.start-y
+                            - (self.mouse-y - self.pressed-y) * flick.content-height / flick.height));
+                    }
+                }
+            }
+        }
+    }
+
+    menu := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        width: min(root.c1, 220px);
+        Rectangle {
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.r-ctl;
+            VerticalLayout {
+                padding: 2px;
+                for c[i] in root.choices: Rectangle {
+                    height: 26px;
+                    border-radius: 4px;
+                    background: item.has-hover ? Theme.selected : transparent;
+                    accessible-role: list-item;
+                    accessible-label: c.shown;
+                    item := TouchArea {
+                        clicked => {
+                            root.world-chosen(root.menu-row, i);
+                        }
+                    }
+
+                    Text {
+                        x: 10px;
+                        text: c.shown;
+                        color: Theme.text;
+                        font-size: Theme.fs-body;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Custom's details, two to a row: a label, its value and Copy, which copies the value whole.
+component Details inherits GridLayout {
+    in property <[Detail]> details;
+    in property <bool> reveal;
+    callback copy(int);
+    callback toggle-reveal();
+    spacing-horizontal: 10px;
+    padding-top: 10px;
+    padding-left: 4px;
+    for d[i] in root.details: HorizontalLayout {
+        row: i / 2;
+        col: Math.mod(i, 2);
+        spacing: 10px;
+        Text {
+            text: d.name;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: d.secret && !root.reveal ? "••••••••••••••••••••••••" : d.shown;
+            color: Theme.text;
+            font-family: Theme.mono;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+
+        if d.secret: Btn {
+            text: root.reveal ? "Hide" : "Show";
+            widest: "Show";
+            borderless: true;
+            clicked => {
+                root.toggle-reveal();
+            }
+        }
+        Btn {
+            text: "Copy";
+            widest: "Copied";
+            borderless: true;
+            clicked => {
+                root.copy(i);
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    in property <bool> signed-in;
+    in property <string> account;
+    in property <bool> update-shown;
+    in property <[string]> realms;
+    in property <int> realm;
+    in property <[Row]> rows;
+    in property <int> lead: -1;
+    in property <[Choice]> world-choices;
+    in-out property <int> world-current;
+    in property <[Choice]> clients;
+    in-out property <int> client-current;
+    in property <bool> custom;
+    in property <[Detail]> details;
+    in property <bool> reveal;
+    in property <string> status: " ";
+    in property <bool> status-danger;
+    in property <BarState> bar;
+    in property <string> code;
+    in property <bool> code-shown;
+    in property <string> link-text;
+    in property <bool> play-enabled: true;
+    in property <bool> folder-enabled: true;
+    in-out property <string> search;
+    in-out property <string> clip-text;
+    callback realm-chosen(int);
+    callback search-edited(string);
+    callback row-pressed(int, bool, bool);
+    callback row-moved(int, bool);
+    callback select-all-rows();
+    callback names() -> string;
+    callback world-chosen(int, int);
+    callback set-selected();
+    callback set-all();
+    callback play();
+    callback folder();
+    callback client-chosen(int);
+    callback settings();
+    callback sign-out();
+    callback open-link();
+    callback detail(int) -> string;
+    callback toggle-reveal();
+    callback restart-to-update();
+    title: "FastRSC";
+    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    preferred-width: 760px;
+    preferred-height: 520px;
+    min-width: 620px;
+    min-height: 420px;
+    background: Theme.surface;
+    default-font-family: Theme.font;
+    default-font-size: Theme.fs-body;
+
+    // What Copy puts on the clipboard, through a TextInput's own copy.
+    clipboard := TextInput {
+        visible: false;
+        text: root.clip-text;
+    }
+
+    function put(text: string) {
+        root.clip-text = text;
+        clipboard.select-all();
+        clipboard.copy();
+        clipboard.clear-selection();
+    }
+
+    VerticalLayout {
+        Rectangle {
+            height: 49px;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: 9px;
+                spacing: 12px;
+                Wordmark {
+                    size: 18px;
+                    alignment: start;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.update-shown: Btn {
+                        text: "Restart to update";
+                        clicked => {
+                            root.restart-to-update();
+                        }
+                    }
+                    if root.signed-in: Btn {
+                        text: root.account + " ▾";
+                        clicked => {
+                            menu.show();
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Theme.line;
+            }
+
+            account-width := Text {
+                visible: false;
+                text: root.account + " ▾";
+                font-weight: 500;
+            }
+
+            menu := PopupWindow {
+                x: parent.width - 16px - account-width.preferred-width - 28px + 1px;
+                y: 8px + 32px;
+                width: max(140px, account-width.preferred-width + 26px);
+                Rectangle {
+                    background: Theme.raised;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalLayout {
+                        padding-top: 4px;
+                        padding-bottom: 4px;
+                        padding-left: 1px;
+                        padding-right: 1px;
+                        for item[i] in ["Settings", "Sign out"]: Rectangle {
+                            height: 30px;
+                            background: ita.has-hover ? Theme.menu-hover : transparent;
+                            accessible-role: button;
+                            accessible-label: item;
+                            ita := TouchArea {
+                                clicked => {
+                                    if (i == 0) {
+                                        root.settings();
+                                    } else {
+                                        root.sign-out();
+                                    }
+                                }
+                            }
+
+                            Text {
+                                x: 12px;
+                                text: item;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding: 16px;
+            card := Rectangle {
+                background: Theme.raised;
+                border-width: 1px;
+                border-color: Theme.line;
+                border-radius: Theme.r-panel;
+                VerticalLayout {
+                    padding: 16px;
+                    if !root.signed-in: SignIn {
+                        vertical-stretch: 1;
+                        code: root.code;
+                        code-shown: root.code-shown;
+                        link-text: root.link-text;
+                        middle: root.height / 2 - self.absolute-position.y;
+                        open-link => {
+                            root.open-link();
+                        }
+                    }
+                    if root.signed-in: VerticalLayout {
+                        vertical-stretch: 1;
+                        spacing: 12px;
+                        HorizontalLayout {
+                            Segments {
+                                HorizontalLayout {
+                                    padding: 2px;
+                                    spacing: 2px;
+                                    for r[i] in root.realms: Segment {
+                                        text: r;
+                                        checked: i == root.realm;
+                                        clicked => {
+                                            root.realm-chosen(i);
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+
+                            Field {
+                                width: 180px;
+                                height: 30px;
+                                placeholder: "Search";
+                                text <=> root.search;
+                                edited(t) => {
+                                    root.search-edited(t);
+                                }
+                            }
+                        }
+
+                        Table {
+                            vertical-stretch: 1;
+                            rows: root.rows;
+                            lead: root.lead;
+                            choices: root.world-choices;
+                            pressed(i, c, s) => {
+                                root.row-pressed(i, c, s);
+                            }
+                            moved(d, s) => {
+                                root.row-moved(d, s);
+                            }
+                            select-all => {
+                                root.select-all-rows();
+                            }
+                            copy-names => {
+                                root.put(root.names());
+                            }
+                            world-chosen(r, c) => {
+                                root.world-chosen(r, c);
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            spacing: 8px;
+                            alignment: start;
+                            Combo {
+                                width: 180px;
+                                height: 32px;
+                                label: "World";
+                                choices: root.world-choices;
+                                current <=> root.world-current;
+                            }
+
+                            Btn {
+                                text: "Set selected";
+                                enabled: root.rows.length > 0 && root.lead >= 0;
+                                clicked => {
+                                    root.set-selected();
+                                }
+                            }
+
+                            Btn {
+                                text: "Set all";
+                                enabled: root.rows.length > 0;
+                                clicked => {
+                                    root.set-all();
+                                }
+                            }
+                        }
+
+                        if root.custom: Details {
+                            details: root.details;
+                            reveal: root.reveal;
+                            copy(i) => {
+                                root.put(root.detail(i));
+                            }
+                            toggle-reveal => {
+                                root.toggle-reveal();
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        padding-top: 16px;
+                        spacing: 10px;
+                        if root.signed-in: HorizontalLayout {
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                spacing: 8px;
+                                Text {
+                                    text: "Client";
+                                    color: Theme.text-2;
+                                    vertical-alignment: center;
+                                }
+
+                                Combo {
+                                    width: 180px;
+                                    height: 32px;
+                                    label: "Client";
+                                    choices: root.clients;
+                                    current <=> root.client-current;
+                                    chosen(i) => {
+                                        root.client-chosen(i);
+                                    }
+                                }
+
+                                Btn {
+                                    text: "Folder";
+                                    enabled: root.folder-enabled;
+                                    clicked => {
+                                        root.folder();
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+
+                            Btn {
+                                width: 96px;
+                                text: "Play";
+                                primary: true;
+                                enabled: root.play-enabled && !root.custom;
+                                clicked => {
+                                    root.play();
+                                }
+                            }
+                        }
+                        status-row := Rectangle {
+                            height: status-text.preferred-height;
+                            property <length> bar-w: min(self.width, max(120px, self.width - status-text.preferred-width - 16px));
+                            status-text := Text {
+                                x: 0;
+                                width: root.bar.shown ? max(0px, parent.width - parent.bar-w - 16px) : parent.width;
+                                text: root.status;
+                                color: root.status-danger ? Theme.danger : Theme.text-2;
+                                overflow: elide;
+                                accessible-role: text;
+                            }
+
+                            Bar {
+                                x: parent.width - parent.bar-w;
+                                y: (parent.height - 4px) / 2;
+                                width: parent.bar-w;
+                                shown: root.bar.shown;
+                                moving: root.bar.moving;
+                                fill: root.bar.fill;
+                                pass: root.bar.pass;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    in property <string> token;
+    in-out property <[PortRow]> ports;
+    in property <string> error;
+    callback regenerate();
+    callback save([PortRow]);
+    title: "Settings";
+    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    background: Theme.surface;
+    default-font-family: Theme.font;
+    default-font-size: Theme.fs-body;
+    property <bool> copied;
+
+    clipboard := TextInput {
+        visible: false;
+        text: root.token;
+    }
+
+    Rectangle {
+        background: Theme.raised;
+        border-radius: Theme.r-panel;
+        border-width: 1px;
+        border-color: Theme.line;
+        GridLayout {
+            padding: 22px;
+            spacing: 12px;
+            Row {
+                Text {
+                    text: "Machine token";
+                    vertical-alignment: center;
+                    color: Theme.text;
+                }
+
+                Field {
+                    width: 270px;
+                    height: 32px;
+                    text: root.token;
+                    read-only: true;
+                    font-family: Theme.mono;
+                    font-size: 14px;
+                    font-weight: 700;
+                }
+
+                Btn {
+                    text: root.copied ? "Copied" : "Copy";
+                    widest: "Copied";
+                    clicked => {
+                        clipboard.select-all();
+                        clipboard.copy();
+                        clipboard.clear-selection();
+                        root.copied = true;
+                    }
+                }
+
+                Btn {
+                    text: "Regenerate";
+                    clicked => {
+                        root.regenerate();
+                    }
+                }
+            }
+
+            for p[i] in root.ports: Row {
+                Text {
+                    text: p.label;
+                    vertical-alignment: center;
+                    color: Theme.text;
+                }
+
+                Field {
+                    width: 80px;
+                    height: 32px;
+                    text: p.port;
+                    edited(t) => {
+                        root.ports[i].port = t;
+                    }
+                }
+            }
+            Row {
+                Text {
+                    colspan: 3;
+                    text: root.error;
+                    color: Theme.danger;
+                    vertical-alignment: center;
+                }
+
+                Btn {
+                    col: 3;
+                    text: "Save";
+                    primary: true;
+                    clicked => {
+                        root.save(root.ports);
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ConfirmWindow inherits Window {
+    in property <string> question;
+    callback answer(bool);
+    title: "Set all";
+    background: Theme.surface;
+    default-font-family: Theme.font;
+    default-font-size: Theme.fs-body;
+    forward-focus: cancel;
+    Rectangle {
+        background: Theme.raised;
+        border-radius: Theme.r-panel;
+        border-width: 1px;
+        border-color: Theme.line;
+        VerticalLayout {
+            padding-top: 20px;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-bottom: 16px;
+            spacing: 16px;
+            Text {
+                text: root.question;
+                color: Theme.text;
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                cancel := Btn {
+                    text: "Cancel";
+                    clicked => {
+                        root.answer(false);
+                    }
+                }
+
+                Btn {
+                    text: "Set all";
+                    clicked => {
+                        root.answer(true);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The tray's icon while the launcher runs: Show (a click on the icon too), what the tunnel is doing, Quit.
+export component Tray inherits SystemTrayIcon {
+    in property <string> account-line;
+    in property <string> ports-line;
+    callback show-window();
+    callback quit();
+    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-64.png");
+    tooltip: "FastRSC";
+    title: "FastRSC";
+    clicked => {
+        root.show-window();
+    }
+    Menu {
+        MenuItem {
+            title: "Show";
+            activated => {
+                root.show-window();
+            }
+        }
+
+        MenuSeparator { }
+
+        MenuItem {
+            title: root.account-line;
+            enabled: false;
+        }
+
+        MenuItem {
+            title: root.ports-line;
+            enabled: false;
+        }
+
+        MenuSeparator { }
+
+        MenuItem {
+            title: "Quit";
+            activated => {
+                root.quit();
+            }
+        }
+    }
+}

@@ -9,9 +9,10 @@
 #   $JAR    the launcher's jar (launcher/build/libs/fastrsc-launcher.jar, from `./gradlew :launcher:jar`)
 #   $OUT    where the packages go (launcher/build/dist)
 #   $CACHE  where the downloads are kept ($FASTRSC_DATA/launcher-jdks, else launcher/build/jdks)
-#   $NATIVE_CLI  optional: a folder of the native fastrsc-cli builds (tools/launcher/cli-build), each named as its release
-#           asset (fastrsc-cli-<target>, .exe on Windows); a target's is its package's fastrsc-cli, in place of the jar's
-#           console launcher (docs/launcher.md §6.8, §11.1)
+#   $NATIVE_CLI  a folder of the native fastrsc-cli builds (tools/launcher/cli-build), each named as its release asset
+#           (fastrsc-cli-<target>, .exe on Windows): a target's is its package's fastrsc-cli, beside the window's program,
+#           the window's tunnel and the headless command (docs/launcher.md §6.8, §11.1). A package built without one
+#           installs the release's at its first start (docs/launcher-tunnel.md §10.2).
 #
 # Each target gets, in $OUT:
 #   runtime-<target>.zip                  the runtime the release ships for the clients: its java at bin/java
@@ -35,8 +36,7 @@ if [ -n "${FASTRSC_DATA:-}" ]; then CACHE=${CACHE:-$FASTRSC_DATA/launcher-jdks};
 OUT=${OUT:-$ROOT/launcher/build/dist}
 JAR=${JAR:-$ROOT/launcher/build/libs/fastrsc-launcher.jar}
 NAME=FastRSC
-# The console command beside it, for the headless commands: the same program and jar, its own .cfg (on Windows,
-# jpackage's console launcher in place of the GUI one).
+# The native program beside it: the window's tunnel and the headless commands.
 CLI=fastrsc-cli
 # The archives' one top folder.
 TOP=fastrsc-launcher
@@ -60,10 +60,10 @@ DOWNLOADS=(
 # IdleRSC compile their users' script sources.
 MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.net,jdk.accessibility,jdk.compiler
 
-# The JVM options of both programs, as a hand-over to an updated launcher has them (Updater.JVM_OPTIONS, which
-# UpdaterTest holds to this line; docs/launcher.md §7): the serial collector, a young generation of at most 16 MiB and
-# heap free ratios, so the heap grows with the clients carried, its overhead small, with no maximum of its own.
-JVM_OPTIONS="-XX:+UseSerialGC -XX:MaxNewSize=16m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:+UseCompactObjectHeaders --enable-native-access=ALL-UNNAMED"
+# The window's JVM options, as a hand-over to an updated launcher has them (Updater.JVM_OPTIONS, which UpdaterTest holds
+# to this line; docs/launcher.md §7): the serial collector, a young generation of at most 16 MiB and heap free ratios,
+# its overhead small, with no maximum of its own.
+JVM_OPTIONS="-XX:+UseSerialGC -XX:MaxNewSize=16m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:+UseCompactObjectHeaders"
 
 say() { printf '%s\n' "$*" >&2; }
 
@@ -134,18 +134,20 @@ host_jdk() {
   dirname "$(dirname "$(find "$d" -path '*/bin/jlink' -print -quit)")"
 }
 
-# The launcher programs of jdk.jpackage for target $1's jmods $2, the app's and the console command's, and on Linux its
-# library, copied into $3.
-# The native fastrsc-cli for target $1 over its console launcher $2, its .cfg $3 gone, where $NATIVE_CLI has one.
+# The native fastrsc-cli for target $1 as $2, where $NATIVE_CLI has one.
 native_cli() {
-  local target=$1 program=$2 cfg=$3 f=${NATIVE_CLI:-}/$CLI-$1
+  local target=$1 program=$2 f=${NATIVE_CLI:-}/$CLI-$1
   [[ $target == windows-* ]] && f+=.exe
-  [[ -n ${NATIVE_CLI:-} && -f $f ]] || return 0
+  if [[ -z ${NATIVE_CLI:-} || ! -f $f ]]; then
+    say "$target: no native $CLI (\$NATIVE_CLI): the window installs the release's"
+    return 0
+  fi
   cp "$f" "$program"
   chmod 755 "$program"
-  rm -f "$cfg"
   say "$target: the native $CLI"
 }
+
+# The launcher program of jdk.jpackage for target $1's jmods $2, and on Linux its library, copied into $3.
 
 launcher_program() {
   local target=$1 mods=$2 into=$3 tmp
@@ -154,9 +156,9 @@ launcher_program() {
   local res
   res=$(dirname "$(find "$tmp" -name 'jpackageapplauncher*' -print -quit)")
   case $target in
-    windows-*) cp "$res/jpackageapplauncherw.exe" "$into/$NAME.exe"; cp "$res/jpackageapplauncher.exe" "$into/$CLI.exe" ;;
-    macos-*) cp "$res/jpackageapplauncher" "$into/$NAME"; cp "$res/jpackageapplauncher" "$into/$CLI" ;;
-    linux-*) cp "$res/jpackageapplauncher" "$into/$NAME"; cp "$res/jpackageapplauncher" "$into/$CLI"
+    windows-*) cp "$res/jpackageapplauncherw.exe" "$into/$NAME.exe" ;;
+    macos-*) cp "$res/jpackageapplauncher" "$into/$NAME" ;;
+    linux-*) cp "$res/jpackageapplauncher" "$into/$NAME"
              cp "$res/libjpackageapplauncheraux.so" "$into/libapplauncher.so" 2>/dev/null \
                || cp "$(find "$tmp" -name 'libapplauncher*.so' -print -quit)" "$into/libapplauncher.so" ;;
   esac
@@ -261,13 +263,12 @@ build() {
       image=$work/$TOP
       mkdir -p "$image/bin" "$image/lib/app"
       mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
-      mv "$work/prog/$NAME" "$work/prog/$CLI" "$image/bin/"
+      mv "$work/prog/$NAME" "$image/bin/"
       mv "$work/prog/libapplauncher.so" "$image/lib/libapplauncher.so"
-      chmod 755 "$image/bin/$NAME" "$image/bin/$CLI"
+      chmod 755 "$image/bin/$NAME"
       cp "$ROOT/launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png" "$image/lib/$NAME.png"
       cfg / >"$image/lib/app/$NAME.cfg"
-      cfg / >"$image/lib/app/$CLI.cfg"
-      native_cli "$target" "$image/bin/$CLI" "$image/lib/app/$CLI.cfg"
+      native_cli "$target" "$image/bin/$CLI"
       cp "$JAR" "$image/lib/app/"
       cp -r "$runtime" "$image/lib/runtime"
       ;;
@@ -276,8 +277,7 @@ build() {
       mkdir -p "$image/app"
       launcher_program "$target" "$mods" "$image"
       cfg '\' >"$image/app/$NAME.cfg"
-      cfg '\' >"$image/app/$CLI.cfg"
-      native_cli "$target" "$image/$CLI.exe" "$image/app/$CLI.cfg"
+      native_cli "$target" "$image/$CLI.exe"
       cp "$JAR" "$image/app/"
       cp -r "$runtime" "$image/runtime"
       ;;
@@ -286,14 +286,13 @@ build() {
       local c=$image/Contents
       mkdir -p "$c/MacOS" "$c/app" "$c/Resources" "$c/runtime/Contents/MacOS"
       mkdir -p "$work/prog" && launcher_program "$target" "$mods" "$work/prog"
-      mv "$work/prog/$NAME" "$work/prog/$CLI" "$c/MacOS/"
-      chmod 755 "$c/MacOS/$NAME" "$c/MacOS/$CLI"
+      mv "$work/prog/$NAME" "$c/MacOS/"
+      chmod 755 "$c/MacOS/$NAME"
       cp "$ROOT/tools/launcher/icons/$NAME.icns" "$c/Resources/$NAME.icns"
       info_plist >"$c/Info.plist"
       printf 'APPL????' >"$c/PkgInfo"
       cfg / >"$c/app/$NAME.cfg"
-      cfg / >"$c/app/$CLI.cfg"
-      native_cli "$target" "$c/MacOS/$CLI" "$c/app/$CLI.cfg"
+      native_cli "$target" "$c/MacOS/$CLI"
       cp "$JAR" "$c/app/"
       cp -r "$runtime" "$c/runtime/Contents/Home"
       cp "$c/runtime/Contents/Home/lib/libjli.dylib" "$c/runtime/Contents/MacOS/libjli.dylib"

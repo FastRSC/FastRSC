@@ -157,6 +157,20 @@ final class SiteApi {
 
     Me me(String token) throws IOException {
         Map<String, Object> o = get("/api/launcher/me", token);
+        Me me = me(o);
+        String sessionLabel = me.sessionLabel();
+        if (label != null && !label.equals(sessionLabel) && relabelled.compareAndSet(false, true)) {
+            try {
+                sessionLabel = Json.string(post("/api/launcher/label", token, Map.of("label", label), true), "label");
+            } catch (IOException e) {
+                // the session keeps the label it has until the launcher's next start
+            }
+        }
+        return new Me(me.user(), sessionLabel, me.characters(), me.worlds());
+    }
+
+    /** {@code /api/launcher/me}'s answer read. */
+    static Me me(Map<String, Object> o) {
         List<Character> characters = new java.util.ArrayList<>();
         for (Map<String, Object> c : Json.maps(o, "characters")) {
             Object online = c.get("online");
@@ -168,15 +182,7 @@ final class SiteApi {
         for (Map<String, Object> w : Json.maps(o, "worlds")) {
             worlds.add(new WorldLink((int) Json.number(w, "world"), Json.stringOr(w, "realm", ""), Json.string(w, "link")));
         }
-        String sessionLabel = Json.string(Json.map(o, "session"), "label");
-        if (label != null && !label.equals(sessionLabel) && relabelled.compareAndSet(false, true)) {
-            try {
-                sessionLabel = Json.string(post("/api/launcher/label", token, Map.of("label", label), true), "label");
-            } catch (IOException e) {
-                // the session keeps the label it has until the launcher's next start
-            }
-        }
-        return new Me(Json.string(Json.map(o, "user"), "name"), sessionLabel, characters, worlds);
+        return new Me(Json.string(Json.map(o, "user"), "name"), Json.string(Json.map(o, "session"), "label"), characters, worlds);
     }
 
     void signOut(String token) throws IOException {
@@ -184,7 +190,11 @@ final class SiteApi {
     }
 
     List<World> worlds() throws IOException {
-        Object v = Json.parse(text(send(HttpRequest.newBuilder(at("/api/worlds")).GET(), null, true)));
+        return worlds(Json.parse(text(send(HttpRequest.newBuilder(at("/api/worlds")).GET(), null, true))));
+    }
+
+    /** {@code /api/worlds}' answer read. */
+    static List<World> worlds(Object v) {
         List<World> out = new java.util.ArrayList<>();
         if (v instanceof List<?> l) {
             for (Object o : l) {
@@ -201,7 +211,11 @@ final class SiteApi {
     }
 
     List<Realm> realms() throws IOException {
-        Map<String, Object> o = get("/api/site", null);
+        return realms(get("/api/site", null));
+    }
+
+    /** {@code /api/site}'s realms read. */
+    static List<Realm> realms(Map<String, Object> o) {
         List<Realm> out = new java.util.ArrayList<>();
         for (Map<String, Object> r : Json.maps(o, "realms")) {
             out.add(new Realm(Json.string(r, "realm"), Json.stringOr(r, "label", ""),

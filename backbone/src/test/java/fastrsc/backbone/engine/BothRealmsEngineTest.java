@@ -26,7 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
  * one of his realm; his private message reaches both of her sessions once each, and he is told once that it went. A
  * friend Ann adds on world 1 is on her list on world 3 too, and written at once. When she leaves world 1, Bob sees her
  * on world 3, never offline between; when she logs into world 2, his own, he sees her there; when she then leaves world
- * 3 he is told nothing; when she leaves world 2, offline.
+ * 3 he is told nothing; when she leaves world 2, offline. A global line Ann says on either world reaches every session:
+ * her own, once; her other one, in the other realm, once; Bob.
  * A deliberate deviation (design §2, D-session-per-realm); a deliberate deviation (design §2, D-pm-every-realm);
  * a deliberate deviation (design §2, D-socials-every-realm).
  */
@@ -40,6 +41,7 @@ class BothRealmsEngineTest {
         overrides.put("server_name", name);
         overrides.put("server_port", "0");
         overrides.put("session_id_sender_timer", "0");
+        overrides.put("want_global_rules_agreement", "false");
         return new DeploymentConfig.World(number, name, realm, root, Deployed.CONF, overrides, false, 4, logs, true);
     }
 
@@ -54,6 +56,10 @@ class BothRealmsEngineTest {
         DeploymentConfig config = new DeploymentConfig(Deployed.database(url), false, Fixtures.EXPIRY, Duration.ofSeconds(2),
                 Duration.ofMinutes(10), java.util.OptionalInt.empty(), List.of(Fixtures.RADIUM, Fixtures.KIMCHI), worlds, Map.of(), "off");
         try (Worlds booted = Worlds.boot(config)) {
+            // Kimchi's characters, made at its world's boot, logged in before in Lumbridge as Radium's are: a first login lands
+            // on Tutorial Island, where global chat is closed.
+            Pg.exec(url, "UPDATE characters SET x = 120, y = 648, last_login_ws = 1 WHERE realm = (SELECT id FROM realms WHERE name = '"
+                    + Fixtures.KIMCHI + "')");
             int one = booted.worlds().get(0).server().port();
             int two = booted.worlds().get(1).server().port();
             int three = booted.worlds().get(2).server().port();
@@ -66,6 +72,16 @@ class BothRealmsEngineTest {
                 }
                 // Both presences reach world 2 at its tick boundaries.
                 bob.await(f -> false, Duration.ofSeconds(3));
+
+                // A deliberate deviation (design §2, D-pm-every-realm).
+                annOne.privateMessage("Global$", "hello from radium");
+                heardOnce(annOne, "Hello from radium", "Ann's own line on world 1");
+                heardOnce(annThree, "Hello from radium", "her session in Kimchi reads her line from Radium");
+                heardOnce(bob, "Hello from radium", "Bob reads it");
+                annThree.privateMessage("Global$", "hello from kimchi");
+                heardOnce(annThree, "Hello from kimchi", "Ann's own line on world 3");
+                heardOnce(annOne, "Hello from kimchi", "her session in Radium reads her line from Kimchi");
+                heardOnce(bob, "Hello from kimchi", "Bob reads it");
 
                 bob.addFriend("Ann");
                 Client.FriendUpdate seen = annUpdate(bob);
@@ -118,6 +134,14 @@ class BothRealmsEngineTest {
             }
         }
         assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "every session released");
+    }
+
+    /** {@code c} is shown Ann's global line {@code line}, and only once. */
+    private static void heardOnce(Client c, String line, String what) throws Exception {
+        java.util.function.Predicate<Client.Frame> shown = f -> f.payload() != null
+                && new String(f.payload(), java.nio.charset.StandardCharsets.UTF_8).contains("[@gre@Ann@ora@]: @cya@" + line);
+        assertNotNull(c.await(shown, WAIT), what);
+        assertNull(c.await(shown, Duration.ofSeconds(1)), what + ", once");
     }
 
     private static Client.FriendUpdate annUpdate(Client c) throws Exception {

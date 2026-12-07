@@ -54,7 +54,7 @@ class GlobalChatLineTest {
             Player sender = new Player("s" + round, 10_000 + round, 18, 0);
             sender.groupId = r.nextInt(11);
             String message = "hi ~abc~ there ~x~ " + round + " ~~~~~ " + "x".repeat(r.nextInt(2_000));
-            GlobalChat.Quest quest = new GlobalChat.Quest(new GlobalChat.GlobalMessage(sender, message, false));
+            GlobalChat.Quest quest = new GlobalChat.Quest(new GlobalChat.GlobalMessage(sender, message, false, false));
             int changes = 0;
             String last = null;
             for (Player to : readers) {

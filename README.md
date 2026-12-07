@@ -56,7 +56,7 @@ The first start asks once:
 | macOS | `/Applications/FastRSC.app/Contents/MacOS/fastrsc-cli` |
 | Linux tar.gz | `~/fastrsc-launcher/bin/fastrsc-cli` |
 | Linux Flatpak | `flatpak run --die-with-parent io.github.fastrsc.Launcher` |
-| Jar | `java -jar fastrsc-launcher.jar` |
+| Any other | the release's `fastrsc-cli` for your system, one program (`fastrsc-cli-linux-arm64`, `fastrsc-cli-windows-arm64.exe`, …) |
 
 ### Signing in
 
@@ -91,6 +91,7 @@ fastrsc-cli characters                              each realm's characters and 
 fastrsc-cli world <character> <realm> <n|default>   set a character's world in a realm
 fastrsc-cli ports [<realm> <port>]                  each realm's port; with a realm and a port, set it for the next start
 fastrsc-cli connection <realm> [<character>]        host, port, username, password, rsa-exponent, rsa-modulus
+fastrsc-cli version                                 this program's version (also --version)
 ```
 
 | Option | |
@@ -149,8 +150,9 @@ Plutonium's own; `docker compose restart plutonium` after a change.
 To build the launcher:
 
 ```
-./gradlew :launcher:jar
-java -jar launcher/build/libs/fastrsc-launcher.jar tunnel
+./gradlew :launcher:jar                         # the window, and its fastrsc-cli by cargo
+java -jar launcher/build/libs/fastrsc-launcher.jar
+launcher-rs/target/debug/fastrsc-cli tunnel     # headless
 ```
 
 To build the server, the website, the launcher and every client build from this repository see [BUILDING.md](BUILDING.md).

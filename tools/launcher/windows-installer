@@ -5,9 +5,9 @@
 # archive, which jlink makes here on Windows (the default one alone, as package keeps it); installed for the user alone
 # (no administrator) in %LOCALAPPDATA%\fastrsc-launcher, the zip's folder name, with a Start menu entry and a desktop
 # shortcut, and the app's upgrade id for good, so each release's installer replaces the one before. Beside FastRSC.exe,
-# fastrsc-cli.exe: for the headless commands, with no shortcut, the native one of $NATIVE_CLI
-# (fastrsc-cli-windows-x64.exe, tools/launcher/cli-build) when that folder has it, else jpackage's console launcher of the
-# same jar; the native one goes into jpackage's app image, from which the installer is then made. jpackage
+# fastrsc-cli.exe, the native one of $NATIVE_CLI (fastrsc-cli-windows-x64.exe, tools/launcher/cli-build): the window's
+# tunnel and the headless commands, with no shortcut, put into jpackage's app image, from which the installer is then
+# made (without it, the window installs the release's at its first start). jpackage
 # makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX source of wix/ (main.wxs): a
 # running FastRSC or fastrsc-cli is stopped before any file is replaced, an earlier version installed in the launcher's
 # data folder is removed without that folder, FastRSC starts when an install, reinstall, repair or upgrade is done, and
@@ -36,7 +36,6 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/in" "$work/out"
 cp "$jar" "$work/in/fastrsc-launcher.jar"
-printf 'win-console=true\nwin-shortcut=false\nwin-menu=false\n' > "$work/cli.properties"
 "$JAVA_HOME/bin/jlink" --add-modules "$modules" --strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6 \
   --generate-cds-archive --output "$(win "$work/runtime")"
 rm -f "$work"/runtime/bin/server/classes_no*.jsa
@@ -45,16 +44,17 @@ java_options=()
 for o in $jvm_options; do java_options+=(--java-options "$o"); done
 app=(--input "$(win "$work/in")" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main
   --icon "$(win "$here/icons/FastRSC.ico")"
-  --runtime-image "$(win "$work/runtime")" "${java_options[@]}"
-  --add-launcher fastrsc-cli="$(win "$work/cli.properties")")
+  --runtime-image "$(win "$work/runtime")" "${java_options[@]}")
+"$JAVA_HOME/bin/jpackage" --type app-image --name FastRSC --vendor FastRSC --app-version "$version" "${app[@]}" \
+  --dest "$(win "$work/image")"
 native=${NATIVE_CLI:+$NATIVE_CLI/fastrsc-cli-windows-x64.exe}
 if [ -n "$native" ] && [ -f "$native" ]; then
-  "$JAVA_HOME/bin/jpackage" --type app-image --name FastRSC --vendor FastRSC --app-version "$version" "${app[@]}" \
-    --dest "$(win "$work/image")"
   cp "$native" "$work/image/FastRSC/fastrsc-cli.exe"
-  app=(--app-image "$(win "$work/image/FastRSC")")
   echo "windows-installer: the native fastrsc-cli.exe"
+else
+  echo "windows-installer: no native fastrsc-cli.exe: the window installs the release's"
 fi
+app=(--app-image "$(win "$work/image/FastRSC")")
 "$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" "${app[@]}" \
   --win-per-user-install --install-dir fastrsc-launcher --win-menu --win-menu-group FastRSC --win-shortcut \
   --win-upgrade-uuid "$UPGRADE_UUID" \

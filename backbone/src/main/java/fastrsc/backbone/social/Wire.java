@@ -511,7 +511,8 @@ public final class Wire {
                     int fromGroup = in.readInt();
                     String message = in.readUTF();
                     // An older jar's line has no chosen icon.
-                    yield new Notice.GlobalMessage(channel, from, fromName, fromGroup, in.available() > 0 ? in.readInt() : -1, message);
+                    yield new Notice.GlobalMessage(channel, from, fromName, fromGroup, in.available() > 0 ? in.readInt() : -1, message,
+                            false);
                 }
                 case 6 -> {
                     long hash = in.readLong();

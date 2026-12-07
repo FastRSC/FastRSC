@@ -1,7 +1,8 @@
 //! `tunnel --control`: the tunnel as the launcher's window runs it, a child that ends with it (docs/launcher-tunnel.md
-//! §10.2). Before anything else it binds a control port on loopback and prints `control 127.0.0.1:<port>`; then it reads
-//! the website, binds the realms' ports, and signs in by device codes until one is approved, never ending on a failure
-//! but saying it in its state. The window reads that state and asks for a sign-out, the ports bound again, or a stop:
+//! §10.2). Before anything else it binds a control port on loopback and prints `control 127.0.0.1:<port>`, and claims its
+//! data folder (`running`, §10.3); then it reads the website, binds the realms' ports, and signs in by device codes until
+//! one is approved, never ending on a failure but saying it in its state. The window reads that state and asks for a
+//! sign-out, the ports bound again, or a stop. A headless `tunnel` serves the same port, for a window that attaches:
 //!
 //! ```text
 //! GET  /control/state[?since=<version>]  the state, once its version is past `since` (at most 5 s on)
@@ -10,7 +11,8 @@
 //! POST /control/stop                      every client let go, then the program ends 0
 //! ```
 //!
-//! Every call carries `Authorization: Bearer <FASTRSC_CONTROL_TOKEN>`, a secret the window makes for each child, and
+//! Every call carries `Authorization: Bearer <secret>`, the secret the window makes for each child
+//! (`FASTRSC_CONTROL_TOKEN`) or a headless tunnel makes for itself, both in the data folder's `tunnel.properties`; and
 //! follows the realm ports' API's rules: a loopback `Host` with a port, no `Origin`.
 
 use crate::characters::Characters;
@@ -21,7 +23,7 @@ use crate::store::{Machine, MachineStore};
 use crate::tunnel::directory::Directory;
 use crate::tunnel::http_api::{self, Response};
 use crate::tunnel::port::Socket;
-use crate::tunnel::{self, Tunnel};
+use crate::tunnel::{self, Fix, PortFailure, Tunnel};
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -50,12 +52,12 @@ struct State {
     site_failure: Option<String>,
     directory: Arc<Directory>,
     ports: Vec<(String, u16)>,
-    port_failures: Vec<(String, String)>,
+    port_failures: Vec<PortFailure>,
 }
 
-struct Control {
+pub struct Control {
     state: watch::Sender<State>,
-    secret: String,
+    pub secret: String,
     /// The main loop's next round now: signed in or out, or the ports to bind again.
     wake: Notify,
     stop: Notify,
@@ -65,12 +67,111 @@ struct Control {
 }
 
 impl Control {
+    pub fn new(secret: String, places: &crate::places::Places) -> Arc<Control> {
+        Arc::new(Control {
+            state: watch::channel(State::default()).0,
+            secret,
+            wake: Notify::new(),
+            stop: Notify::new(),
+            stopping: AtomicBool::new(false),
+            signout: AtomicBool::new(false),
+            places: places.clone(),
+        })
+    }
+
     fn change(&self, f: impl FnOnce(&mut State)) {
         self.state.send_modify(|s| {
             f(s);
             s.version += 1;
         });
     }
+
+    /// Completes once a stop is asked for, by a signal or on the control port.
+    pub async fn stopped(&self) {
+        tokio::select! {
+            _ = crate::signals::stopped() => {}
+            _ = self.stop.notified() => {}
+        }
+    }
+
+    /// Completes once a sign-out or the ports are asked for on the control port.
+    pub async fn woken(&self) {
+        self.wake.notified().await
+    }
+
+    /// Whether a sign-out was asked for since the last call.
+    pub fn take_signout(&self) -> bool {
+        self.signout.swap(false, Ordering::SeqCst)
+    }
+
+    pub fn signed_in(&self, signed_in: bool) {
+        self.change(|s| {
+            s.signed_in = signed_in;
+            s.code = None;
+            s.sign_in_failure = None;
+        });
+    }
+
+    pub fn code(&self, code: &str) {
+        let code = code.to_string();
+        self.change(|s| {
+            s.code = Some(code);
+            s.sign_in_failure = None;
+        });
+    }
+
+    pub fn sign_in_failed(&self, m: &str) {
+        let m = m.to_string();
+        self.change(|s| {
+            s.code = None;
+            s.sign_in_failure = Some(m);
+        });
+    }
+
+    /// The website read: its answers in the state.
+    pub fn read(&self, t: &Tunnel) {
+        let d = t.directory();
+        self.change(|s| {
+            s.read = true;
+            s.site_failure = None;
+            s.directory = d;
+        });
+    }
+
+    pub fn site_failed(&self, e: &SiteError) {
+        let m = match e {
+            SiteError::Failed { .. } => e.to_string(),
+            _ => format!("The website cannot be reached: {}", e),
+        };
+        self.change(|s| s.site_failure = Some(m));
+    }
+
+    /// The ports bound now, and those that could not be.
+    pub fn bound(&self, t: &Tunnel, failed: Vec<PortFailure>) {
+        let ports = t.ports();
+        self.change(|s| {
+            s.ports = ports;
+            s.port_failures = failed;
+        });
+    }
+}
+
+/// The control port, on loopback: its listener and its number.
+pub async fn bind() -> Result<(TcpListener, u16), String> {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.map_err(|e| format!("the control port: {}", e))?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    Ok((listener, port))
+}
+
+/// The control port's calls answered, each on a task of its own.
+pub fn serve(listener: TcpListener, c: Arc<Control>, t: Arc<Tunnel>) {
+    tokio::spawn(async move {
+        while let Ok((s, _)) = listener.accept().await {
+            let c = c.clone();
+            let t = t.clone();
+            tokio::spawn(async move { answer_on(s, &c, &t).await });
+        }
+    });
 }
 
 pub async fn run(h: &Headless) -> Result<headless::Status, String> {
@@ -78,23 +179,19 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
     if secret.is_empty() {
         return Err(format!("--control takes its secret from {}", SECRET_ENV));
     }
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.map_err(|e| format!("the control port: {}", e))?;
-    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let (listener, port) = bind().await?;
     crate::say(&format!("control 127.0.0.1:{}", port));
+    let _claim = crate::running::claim(&h.places, crate::running::TUNNEL, port, &secret)?;
     crate::signals::hook();
-    let c = Arc::new(Control {
-        state: watch::channel(State::default()).0,
-        secret,
-        wake: Notify::new(),
-        stop: Notify::new(),
-        stopping: AtomicBool::new(false),
-        signout: AtomicBool::new(false),
-        places: h.places.clone(),
-    });
+    let c = Control::new(secret, &h.places);
     let store = Arc::new(MachineStore::new(&h.places.machine_file()));
     let session: Arc<Mutex<Option<Machine>>> = Arc::new(Mutex::new(None));
     match store.load(&h.api.site) {
-        Ok(m) => *session.lock().expect("session") = m,
+        Ok(m) => {
+            let signed_in = m.is_some();
+            *session.lock().expect("session") = m;
+            c.change(|s| s.signed_in = signed_in);
+        }
         Err(m) => c.change(|s| s.sign_in_failure = Some(format!("Your sign-in could not be read: {}", m))),
     }
     let log: crate::botlink::link::Log = Arc::new(|l: &str| crate::say(l));
@@ -107,17 +204,7 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
         tunnel::link_options(log),
         IpAddr::V4(Ipv4Addr::LOCALHOST),
     );
-    {
-        let c = c.clone();
-        let t = t.clone();
-        tokio::spawn(async move {
-            while let Ok((s, _)) = listener.accept().await {
-                let c = c.clone();
-                let t = t.clone();
-                tokio::spawn(async move { serve(s, &c, &t).await });
-            }
-        });
-    }
+    serve(listener, c.clone(), t.clone());
     let signing_in = Arc::new(AtomicBool::new(false));
     let mut bound = false;
     loop {
@@ -131,12 +218,7 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
         }
         match t.refresh().await {
             Ok(()) => {
-                let d = t.directory();
-                c.change(|s| {
-                    s.read = true;
-                    s.site_failure = None;
-                    s.directory = d;
-                });
+                c.read(&t);
                 if !bound {
                     bound = true;
                     listen(&c, &t);
@@ -148,15 +230,13 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
                 forget(&c, &store, &t).await;
                 continue;
             }
-            Err(e @ SiteError::Failed { .. }) => c.change(|s| s.site_failure = Some(e.to_string())),
-            Err(e) => c.change(|s| s.site_failure = Some(format!("The website cannot be reached: {}", e))),
+            Err(e) => c.site_failed(&e),
         }
         if session.lock().expect("session").is_none() && !signing_in.swap(true, Ordering::SeqCst) {
             sign_in(h, &c, &store, &session, &signing_in);
         }
         tokio::select! {
-            _ = crate::signals::stopped() => break,
-            _ = c.stop.notified() => break,
+            _ = c.stopped() => break,
             _ = c.wake.notified() => {}
             _ = tokio::time::sleep(POLL) => {}
         }
@@ -205,54 +285,42 @@ fn sign_in(
         let news = |n: SignInNews| match n {
             SignInNews::Code(code) => {
                 crate::say(&format!("Sign in: open {} and enter {}", h.api.at("/link"), code));
-                let code = code.to_string();
-                c.change(|s| {
-                    s.code = Some(code);
-                    s.sign_in_failure = None;
-                });
+                c.code(code);
             }
             SignInNews::Failed(m) => {
                 let m = format!("Not signed in: {}", m);
                 crate::warn(&m);
-                c.change(|s| {
-                    s.code = None;
-                    s.sign_in_failure = Some(m);
-                });
+                c.sign_in_failed(&m);
             }
             SignInNews::Approved => crate::say("Signed in."),
         };
         let m = h.sign_in(&store, &news).await;
         *session.lock().expect("session") = Some(m);
         signing_in.store(false, Ordering::SeqCst);
-        c.change(|s| {
-            s.signed_in = true;
-            s.code = None;
-            s.sign_in_failure = None;
-        });
+        c.signed_in(true);
         c.wake.notify_one();
     });
 }
 
-/// Each realm's port bound as the settings say, else its default.
-fn listen(c: &Control, t: &Arc<Tunnel>) {
+/// Each realm's port bound as the settings say, else its default; what could not be said in the log.
+pub fn listen(c: &Control, t: &Arc<Tunnel>) {
     let realms = t.directory().realms.clone();
     let mut wanted = Vec::new();
     let mut failed = Vec::new();
     for (realm, p) in headless::ports(&headless::settings(&c.places), &realms) {
         match u16::try_from(p) {
             Ok(p) if p > 0 => wanted.push((realm, p)),
-            _ => failed.push((realm.clone(), format!("port out of range:{}", p))),
+            _ => failed.push(PortFailure { realm: realm.clone(), port: p as i64, why: Some("out of range".into()) }),
         }
     }
     failed.extend(t.listen(&wanted));
-    let ports = t.ports();
-    c.change(|s| {
-        s.ports = ports;
-        s.port_failures = failed;
-    });
+    if let Some(m) = tunnel::say_all(&failed, Fix::Cli) {
+        t.log(&m);
+    }
+    c.bound(t, failed);
 }
 
-async fn serve(mut s: TcpStream, c: &Arc<Control>, t: &Arc<Tunnel>) {
+async fn answer_on(mut s: TcpStream, c: &Arc<Control>, t: &Arc<Tunnel>) {
     let r = {
         let mut src = Socket::new(Vec::new(), &mut s);
         match http_api::read(&mut src).await {
@@ -335,6 +403,8 @@ fn pairs<T: Clone + Into<Value>>(v: &[(String, T)]) -> Value {
 fn state_json(s: &State, games: usize) -> Value {
     let d = &s.directory;
     let ports: Vec<(String, i64)> = s.ports.iter().map(|(k, p)| (k.clone(), *p as i64)).collect();
+    let failures: Vec<(String, String)> =
+        s.port_failures.iter().map(|f| (f.realm.clone(), f.say(Fix::Settings))).collect();
     Value::Map(
         Map::new()
             .with("version", s.version as i64)
@@ -347,7 +417,8 @@ fn state_json(s: &State, games: usize) -> Value {
             .with("worlds", d.worlds.iter().map(world_json).collect::<Vec<_>>())
             .with("me", d.me.as_ref().map(me_json))
             .with("ports", pairs(&ports))
-            .with("portFailures", pairs(&s.port_failures))
+            .with("portFailures", pairs(&failures))
+            .with("portFailure", tunnel::say_all(&s.port_failures, Fix::Settings))
             .with("games", games as i64),
     )
 }

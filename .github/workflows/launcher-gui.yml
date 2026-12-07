@@ -1,0 +1,78 @@
+# The window prototype in Rust and Slint (launcher-gui-rs) beside the Java window, on Windows and macOS, by hand:
+# `gh workflow run launcher-gui.yml`. Nothing is published: each job builds this commit's prototype and fastrsc-cli,
+# runs both windows against the stand-in site on the runner (launcher-gui-rs/standin/site.py, nothing real signs in),
+# and uploads what launcher-gui-rs/ci/compare.sh made: the prototype's snapshots, the screen with each window on it, and
+# each one's start-up, memory and size.
+name: Launcher GUI prototype
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jar:
+    name: The Java window's jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+      - name: Jar
+        run: ./gradlew :launcher:jar -Pfastrsc.public
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launcher-jar
+          path: launcher/build/libs/fastrsc-launcher.jar
+          retention-days: 3
+
+  compare:
+    name: ${{ matrix.os }}
+    needs: jar
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: launcher-jar
+          path: jar
+      - name: Rust
+        run: |
+          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
+          curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          (cd launcher-rs && cargo build --release --locked)
+          (cd launcher-gui-rs && cargo build --release --locked)
+      - name: Compare
+        run: launcher-gui-rs/ci/compare.sh out jar/fastrsc-launcher.jar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: launcher-gui-${{ matrix.os }}
+          path: out
+          retention-days: 14

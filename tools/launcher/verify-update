@@ -185,8 +185,14 @@ def stop(pid):
 
 
 def kill(pid, status=7):
-    """`pid` killed outright: SIGKILL; on Windows TerminateProcess with `status`."""
-    os.kill(pid, status if WINDOWS else signal.SIGKILL)
+    """`pid` killed outright: SIGKILL; on Windows TerminateProcess with `status`. One already on its way out (a window's
+    fastrsc-cli ends with the window; Windows refuses a process that is ending) is let be."""
+    try:
+        os.kill(pid, status if WINDOWS else signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        if gone_within(pid, 10):
+            return
+        raise
 
 
 class Folder:

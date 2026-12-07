@@ -1,0 +1,428 @@
+// The Java window's controls as FlatLaf draws them under its Theme: each control is laid out at FlatLaf's preferred
+// size, its visible body 1px in from every edge, where FlatLaf draws its focus ring.
+
+import { Theme } from "theme.slint";
+
+// FastRSC's wordmark: "Fast" in the text's colour, "RSC" in the accent, bold.
+export component Wordmark inherits HorizontalLayout {
+    in property <length> size: 18px;
+    spacing: 0;
+    alignment: start;
+    accessible-role: text;
+    accessible-label: "FastRSC";
+    Text {
+        text: "Fast";
+        color: Theme.text;
+        font-size: root.size;
+        font-weight: 700;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    Text {
+        text: "RSC";
+        color: Theme.accent;
+        font-size: root.size;
+        font-weight: 700;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+// A button: the site's .btn (no fill, its line, the hover and press tints), the gold .btn.primary, or borderless.
+// A click does not take the focus; Tab does, and Enter or Space presses it then.
+export component Btn inherits FocusScope {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> borderless;
+    // The width of the widest text the button shows, so a change of text keeps its width.
+    in property <string> widest: root.text;
+    callback clicked;
+    focus-on-click: false;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-height: 32px;
+    preferred-height: 32px;
+    min-width: self.preferred-width;
+    preferred-width: max(measure.preferred-width, label.preferred-width) + (root.borderless ? 18px : 28px);
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        root.clicked();
+    }
+    key-pressed(e) => {
+        if (e.text == " " || e.text == Key.Return) {
+            root.clicked();
+            return accept;
+        }
+        reject
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Rectangle {
+        visible: root.has-focus;
+        border-radius: Theme.r-ctl + 1px;
+        border-width: 1px;
+        border-color: Theme.focus;
+    }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: Theme.r-ctl;
+        border-width: root.borderless ? (root.has-focus ? 1px : 0px) : (root.has-focus ? 2px : 1px);
+        border-color: root.has-focus ? Theme.focus : !root.enabled ? (root.primary ? Theme.primary-disabled : #ffffff0d)
+            : root.primary ? (ta.has-hover ? Theme.accent-text : Theme.accent) : ta.has-hover ? Theme.line-strong : Theme.line;
+        background: root.primary ? (!root.enabled ? Theme.primary-disabled : ta.pressed ? Theme.primary-press
+            : ta.has-hover ? Theme.primary-hover : Theme.accent)
+            : !root.enabled ? transparent : ta.pressed ? Theme.press : ta.has-hover && !root.borderless ? Theme.hover : transparent;
+        label := Text {
+            text: root.text;
+            color: root.primary ? (root.enabled ? Theme.on-accent : Theme.primary-disabled-text) : root.enabled ? Theme.text : Theme.text-3;
+            font-weight: root.primary ? 600 : 500;
+            font-size: Theme.fs-body;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+
+        measure := Text {
+            visible: false;
+            text: root.widest;
+            font-weight: label.font-weight;
+            font-size: label.font-size;
+        }
+    }
+}
+
+// FlatLaf's combo box arrow: a thin chevron.
+export component Chevron inherits Path {
+    width: 9px;
+    height: 5px;
+    commands: "M 0 0 L 4.5 4.5 L 9 0";
+    stroke: Theme.text-2;
+    stroke-width: 1.2px;
+    fill: transparent;
+}
+
+export struct Choice {
+    value: string,
+    shown: string,
+}
+
+// A choice from a list: a field, its text, the arrow; the list below it on a click, or on Space, Enter or Down once
+// the keyboard has focused it.
+export component Combo inherits FocusScope {
+    in property <[Choice]> choices;
+    in property <string> label;
+    in-out property <int> current;
+    // Where the list opens, relative to the box.
+    callback chosen(int);
+    focus-on-click: false;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    preferred-width: 180px;
+    preferred-height: 32px;
+    min-height: 32px;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.current >= 0 && root.current < root.choices.length ? root.choices[root.current].shown : "";
+    accessible-expandable: true;
+    accessible-expanded: false;
+    accessible-action-expand => {
+        list.show();
+    }
+    accessible-action-default => {
+        list.show();
+    }
+    key-pressed(e) => {
+        if (e.text == " " || e.text == Key.Return || e.text == Key.DownArrow) {
+            list.show();
+            return accept;
+        }
+        reject
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            list.show();
+        }
+    }
+
+    Rectangle {
+        visible: root.has-focus;
+        border-radius: Theme.r-ctl + 1px;
+        border-width: 1px;
+        border-color: Theme.focus;
+    }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: Theme.r-ctl;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.has-focus ? Theme.focus : Theme.border;
+        background: Theme.field;
+        Text {
+            x: 11px;
+            width: parent.width - 11px - 24px;
+            text: root.current >= 0 && root.current < root.choices.length ? root.choices[root.current].shown : "";
+            color: root.enabled ? Theme.text : Theme.text-3;
+            font-size: Theme.fs-body;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        Chevron {
+            x: parent.width - 21px;
+            y: (parent.height - self.height) / 2;
+            stroke: ta.has-hover ? Theme.text : Theme.text-2;
+        }
+    }
+
+    list := PopupWindow {
+        x: 1px;
+        y: root.height - 1px;
+        width: root.width - 2px;
+        Rectangle {
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: Theme.r-ctl;
+            VerticalLayout {
+                padding: 2px;
+                for c[i] in root.choices: Rectangle {
+                    height: 26px;
+                    border-radius: 4px;
+                    background: i == root.current || item-ta.has-hover ? Theme.selected : transparent;
+                    accessible-role: list-item;
+                    accessible-label: c.shown;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: i == root.current;
+                    item-ta := TouchArea {
+                        clicked => {
+                            root.current = i;
+                            root.chosen(i);
+                        }
+                    }
+
+                    Text {
+                        x: 10px;
+                        text: c.shown;
+                        color: Theme.text;
+                        font-size: Theme.fs-body;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A text field: the site's .field, a placeholder while empty.
+export component Field inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    in property <bool> read-only;
+    in property <string> font-family;
+    in property <length> font-size: Theme.fs-body;
+    in property <int> font-weight: 400;
+    callback edited(string);
+    preferred-width: 180px;
+    preferred-height: 30px;
+    Rectangle {
+        visible: input.has-focus;
+        border-radius: Theme.r-ctl + 1px;
+        border-width: 1px;
+        border-color: Theme.focus;
+    }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: Theme.r-ctl;
+        border-width: input.has-focus ? 2px : 1px;
+        border-color: input.has-focus ? Theme.focus : Theme.border;
+        background: Theme.field;
+        clip: true;
+        Text {
+            x: input.x;
+            visible: input.text == "";
+            text: root.placeholder;
+            color: Theme.text-3;
+            font-size: root.font-size;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+
+        input := TextInput {
+            x: 6px;
+            width: parent.width - 12px;
+            single-line: true;
+            read-only: root.read-only;
+            color: Theme.text;
+            font-size: root.font-size;
+            font-family: root.font-family;
+            font-weight: root.font-weight;
+            vertical-alignment: center;
+            selection-background-color: Theme.text-selection;
+            selection-foreground-color: Theme.text;
+            accessible-label: root.placeholder;
+            accessible-placeholder-text: root.placeholder;
+            edited => {
+                root.edited(self.text);
+            }
+        }
+    }
+}
+
+// One of the realm switch's choices: borderless in its strip, the chosen one filled gold.
+export component Segment inherits FocusScope {
+    in property <string> text;
+    in property <bool> checked;
+    callback clicked;
+    focus-on-click: false;
+    horizontal-stretch: 0;
+    preferred-width: max(96px, label.preferred-width + 24px);
+    preferred-height: 26px;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.checked;
+    accessible-action-default => {
+        root.clicked();
+    }
+    key-pressed(e) => {
+        if (e.text == " " || e.text == Key.Return) {
+            root.clicked();
+            return accept;
+        }
+        reject
+    }
+    ta := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Rectangle {
+        border-radius: 4px;
+        background: root.checked ? Theme.accent : ta.pressed ? Theme.press : ta.has-hover ? Theme.hover : transparent;
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Theme.focus;
+        label := Text {
+            text: root.text;
+            color: root.checked ? Theme.on-accent : Theme.text-2;
+            font-size: Theme.fs-meta;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}
+
+// A row of choices as the site's realm switch: one framed strip tinted as a field.
+export component Segments inherits Rectangle {
+    background: Theme.hover;
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: Theme.r-ctl;
+    accessible-role: tab-list;
+}
+
+// A slim progress bar: the track, and on it the fill, or a part passing along it (bar.rs says which).
+export component Bar inherits Rectangle {
+    in property <bool> shown;
+    in property <bool> moving;
+    in property <float> fill;
+    in property <float> pass;
+    height: 4px;
+    clip: true;
+    border-radius: self.height / 2;
+    background: root.shown ? Theme.border : transparent;
+    accessible-role: progress-indicator;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value: root.shown && !root.moving ? round(root.fill * 100) + "%" : "";
+    Rectangle {
+        visible: root.shown && !root.moving && root.fill > 0;
+        x: 0;
+        width: max(parent.height, parent.width * root.fill);
+        border-radius: parent.height / 2;
+        background: Theme.accent;
+    }
+
+    Rectangle {
+        property <length> part: parent.width * 0.3;
+        visible: root.shown && root.moving;
+        x: -self.part + (parent.width + self.part) * (root.pass * root.pass * (3 - 2 * root.pass));
+        width: self.part;
+        border-radius: parent.height / 2;
+        background: Theme.accent;
+    }
+}
+
+// The site's link in running text: the accent's text colour, underlined, the hand over it; Enter or Space follows it
+// once the keyboard has focused it.
+export component Link inherits FocusScope {
+    in property <string> text;
+    in property <length> font-size: 14px;
+    callback clicked;
+    focus-on-click: false;
+    preferred-width: label.preferred-width + 4px;
+    preferred-height: label.preferred-height + 2px;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    key-pressed(e) => {
+        if (e.text == " " || e.text == Key.Return) {
+            root.clicked();
+            return accept;
+        }
+        reject
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Rectangle {
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Theme.focus;
+        border-radius: 3px;
+    }
+
+    label := Text {
+        x: 2px;
+        y: 1px;
+        text: root.text;
+        color: Theme.accent-text;
+        font-size: root.font-size;
+        accessible-role: none;
+    }
+
+    Rectangle {
+        x: label.x;
+        y: label.y + label.font-metrics.ascent + 2px;
+        width: label.width;
+        height: 1px;
+        background: Theme.accent-text;
+    }
+}

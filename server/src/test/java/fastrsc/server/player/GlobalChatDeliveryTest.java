@@ -64,6 +64,67 @@ class GlobalChatDeliveryTest {
         }
     }
 
+    /**
+     * A name online in both realms: its session here reads a line its session in the other realm sent, as anyone does;
+     * a hopped sender, the name's session in this realm, does not read its line from the world it left; the sender's own
+     * world shows it its line once. A deliberate deviation (design §2, D-pm-every-realm).
+     */
+    @Test
+    void the_names_session_in_the_other_realm_reads_its_line() throws Exception {
+        GameWorld world = TestWorld.of("uranium.conf", Map.of("want_global_friend", "true", "global_message_cooldown", "0",
+                "global_message_reading_total_level_req", "0"));
+        SkillTable skills = SkillTable.of(world.config);
+        Player ann = reader(world, skills, "ann", 0);
+        Player bob = reader(world, skills, "bob", 1);
+        List<Player> players = List.of(ann, bob);
+        WorldEntry entry = new WorldEntry(world, new ViewUpdater(world));
+        Settings settings = Settings.read(fastrsc.world.config.ConfSettings.empty(), world.config.game().gameTick(), true);
+        PlayerTick tick = new PlayerTick(world, settings, entry, i -> null, p -> true, p -> {});
+        tick.packets().friends().wire(new LocalBackbone(List.of(), h -> null), () -> players, false);
+        GlobalChat chat = tick.packets().globalChat();
+
+        chat.arrived(new Notice.GlobalMessage(Notice.Channel.GLOBAL, ann.usernameHash, "ann", 10, -1, "from the other realm", true));
+        chat.process(players);
+        assertEquals(1, heard(ann, "from the other realm"), "the name's session in the other realm is another player");
+        assertEquals(1, heard(bob, "from the other realm"), "everyone else reads it");
+
+        chat.arrived(new Notice.GlobalMessage(Notice.Channel.GLOBAL, ann.usernameHash, "ann", 10, -1, "from a world left", false));
+        chat.process(players);
+        assertEquals(0, heard(ann, "from a world left"), "the hopped sender read it on the world it left");
+        assertEquals(1, heard(bob, "from a world left"));
+
+        chat.add(ann, "From here");
+        chat.process(players);
+        assertEquals(1, heard(ann, "From here"), "the sender reads its own line once");
+        assertEquals(1, heard(bob, "From here"));
+    }
+
+    /** A player of the custom client in Lumbridge, reading global chat as QUEST lines. */
+    private static Player reader(GameWorld world, SkillTable skills, String name, int index) {
+        Player p = new Player(name, fastrsc.server.login.Logins.usernameToHash(name), skills.count(), 0);
+        p.index = index;
+        p.databaseId = index + 1;
+        p.loggedIn = true;
+        System.arraycopy(skills.minLevels(), 0, p.level, 0, p.level.length);
+        System.arraycopy(skills.minLevels(), 0, p.maxLevel, 0, p.maxLevel.length);
+        p.x = 120;
+        p.y = 650;
+        p.groupId = 10;
+        p.profile = ClientProfile.of(10010, ClientProfile.LoginLimits.NONE, false);
+        p.cache.put("accepted_global_rules", true);
+        return p;
+    }
+
+    /** How many times the line was sent to {@code p} since last asked. */
+    private static int heard(Player p, String line) {
+        String sent = new String(p.out.take(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        int n = 0;
+        for (int at = sent.indexOf(line); at >= 0; at = sent.indexOf(line, at + 1)) {
+            n++;
+        }
+        return n;
+    }
+
     private static Run run(GameWorld world, long seed, boolean upstream) {
         SplittableRandom r = new SplittableRandom(seed);
         SkillTable skills = SkillTable.of(world.config);
@@ -100,10 +161,11 @@ class GlobalChatDeliveryTest {
                     }
                 }
                 if (r.nextInt(3) == 0) {
-                    // Another world's line; some from a player since hopped here.
+                    // Another world's line; some from a player since hopped here, some from the name's session in the
+                    // other realm.
                     Player from = r.nextBoolean() ? players.get(r.nextInt(PLAYERS)) : null;
                     chat.arrived(new Notice.GlobalMessage(Notice.Channel.GLOBAL, from != null ? from.usernameHash : 1_000_000 + t,
-                            from != null ? from.username : "far" + t, r.nextInt(11), 0, "from afar " + t));
+                            from != null ? from.username : "far" + t, r.nextInt(11), 0, "from afar " + t, r.nextBoolean()));
                 }
                 if (t == TICKS / 2) {
                     // A colour of another type throws out of the pass where that reader comes.
@@ -154,7 +216,7 @@ class GlobalChatDeliveryTest {
             GlobalChat.Quest quest = new GlobalChat.Quest(gm);
             for (Player p : players) {
                 boolean asPrivate = GlobalChat.reader(p).asPrivate;
-                if (gm.elsewhere() && p.usernameHash == gm.sender().usernameHash) {
+                if (gm.elsewhere() && !gm.otherRealm() && p.usernameHash == gm.sender().usernameHash) {
                     continue;
                 }
                 if (p == gm.sender()) {

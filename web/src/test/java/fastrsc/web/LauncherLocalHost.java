@@ -29,7 +29,7 @@ import openrsc.mapbake.BakedTree;
  * WebSocket endpoint's port ({@code fastrsc_websocket_port}), named {@code local-1}: the launcher's and the browser
  * client's links are on {@code /ws/local-1} there, which the website names as every world's link (docs/launcher-tunnel.md
  * §6); with {@code --cert} and {@code --key}, the port's PEM certificate and PKCS#8 key, the link is {@code wss://}, for a
- * launcher that trusts the port's certificate ({@code fastrsc.launcher.TrustingTunnel}), and {@code ws://} without. With
+ * launcher that trusts the port's certificate (fastrsc-cli with it in {@code SSL_CERT_FILE}), and {@code ws://} without. With
  * {@code --worlds n}, worlds 1 to n of the realm on one JVM, their game and feed ports counted up from {@code --game} and
  * {@code --feed}, all on the one endpoint. With {@code --bot}, the worlds take links on that TCP port too, for a bot
  * pointed at it. {@code --overrides} adds conf overrides to every world's, as {@code enforce_custom_client_version=false,

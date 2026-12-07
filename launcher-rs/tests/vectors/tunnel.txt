@@ -1,0 +1,328 @@
+a: stdout = Sign in: open http://SITE/link and enter WXYZ-1234
+Signed in.
+Wrote HOME/FastRSC/README.md
+kimchi        127.0.0.1:KIMCHI
+radium        127.0.0.1:RADIUM
+username      the character's name
+password      abcdefghij0123456789
+rsa-exponent  65537
+rsa-modulus   8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961
+values        HOME/FastRSC/launcher.json
+readme        HOME/FastRSC/README.md
+a: stderr = No release checked: no such thing here
+a: file .token rw-r--r-- = abcdefghij0123456789
+
+a: file Kimchi/characters/Refused.properties rw------- = world=default
+
+a: file Kimchi/characters/Throttled.properties rw------- = world=default
+
+a: file Kimchi/characters/Wren.properties rw-r--r-- = # mine
+world=2
+
+a: file README.md rw------- = # FastRSC
+
+Written by the FastRSC launcher; edits are replaced.
+
+Clients connect to the launcher on `127.0.0.1`, one port per realm. The launcher must be running (the window, or
+`fastrsc-cli tunnel`).
+
+## Values
+
+`launcher.json`, beside this file: each realm's `port`, the `token_file`, and the login key (`rsa_exponent`,
+`rsa_modulus`).
+
+## Logging in
+
+Connect to the realm's port and log in as usual, with:
+
+- username: the character's name;
+- password: the token in `token_file` (never share it);
+- the launcher's RSA key from `launcher.json`.
+
+## Worlds
+
+In game, `::world 3` sets the world for the next login (`::world default` for the default).
+
+## API
+
+On each realm's port, with `Authorization: Bearer <token>`.
+
+### GET /worlds
+
+The realm's worlds; `?character=<name>` adds that character's world.
+
+### GET /characters
+
+The signed-in user's characters in the realm.
+
+### POST /characters/<name>/world
+
+Body `{"world": 3}` or `{"world": "default"}`.
+
+### POST /play
+
+Sent first on a game connection (`Upgrade: fastrsc-game`, body `{"world": 3}`): picks the world for that login.
+
+## Commands
+
+`fastrsc-cli tunnel`, `token`, `characters`, `world <character> <realm> <n|default>`, `ports`, `connection <realm>`.
+
+a: file Radium/characters/Robin.properties rw------- = world=default
+
+a: file Radium/characters/Wren.properties rw------- = world=default
+
+a: file launcher.json rw------- = {
+  "_written_by": "the FastRSC launcher, at each start and whenever a value changes: edits are replaced. README.md beside it says what each value is.",
+  "launcher_version": "source",
+  "folder": "HOME/FastRSC",
+  "token_file": "HOME/FastRSC/.token",
+  "host": "127.0.0.1",
+  "rsa_exponent": "65537",
+  "rsa_modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961",
+  "realms": [
+    {
+      "key": "kimchi",
+      "name": "Kimchi",
+      "folder": "Kimchi",
+      "port": KIMCHI,
+      "listening": true,
+      "api": "http://127.0.0.1:KIMCHI",
+      "authentic_clients": false
+    },
+    {
+      "key": "radium",
+      "name": "Radium",
+      "folder": "Radium",
+      "port": RADIUM,
+      "listening": true,
+      "api": "http://127.0.0.1:RADIUM",
+      "authentic_clients": true
+    }
+  ]
+}
+
+b-custom: configs = 00b213612073657474696e670a370a36353533370a383735313430313739303835343732353335313030313437303138383833313534303533383431303336323039343736393234353539373033373837323638373336353938333834383637323032353034383231383831373932333830303336343236303138323033363431393236343335373731333734313531353836333530343832323739373735383133333539373831343930363936310a0100
+b-custom: world opens before a login = 0
+b-custom: client got = 0000b213612073657474696e670a370a36353533370a383735313430313739303835343732353335313030313437303138383833313534303533383431303336323039343736393234353539373033373837323638373336353938333834383637323032353034383231383831373932333830303336343236303138323033363431393236343335373731333734313531353836333530343832323739373735383133333539373831343930363936310a0100000b8357656c636f6d650a00040400
+b-custom: world = PREAMBLE 4652425402 | HELLO fastrsc-launcher/source session-token caps 0 | OPEN 0 world 2 version 10011 Wren uid 77 limits 010203 flags 0 | DATA 0 000d2668656c6c6f2074686572650a000143
+b-custom: world after the client left = CLOSE 0
+b-235: client got = 00a1919b00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e90402b700010147
+b-235: world = OPEN 0 world 11 version 235 Wren uid 0 limits  flags 0 | DATA 0 01430908bb01020304050607a12dd8000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b
+b-235: world after the client left = CLOSE 0
+b-203: client got = 00a1919b00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e90402b700010147
+b-203: world = OPEN 0 world 11 version 203 Wren uid 0 limits  flags 0 | DATA 0 01430908bb01020304050607a12dbb000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b
+b-203: world after the client left = CLOSE 0
+b-69: client got = 00000000080857656c636f6d650003040002
+b-69: world = OPEN 0 world 11 version 69 Wren uid 0 limits  flags 0 | DATA 0 00010500040368690a
+b-69: world after the client left = CLOSE 0
+b-177: session id bytes = 4
+b-177: client got = 0000a191bf00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e904028300010130
+b-177: world = OPEN 0 world 11 version 177 Wren uid 0 limits  flags 0 | DATA 0 010509080901020304050607a12d09000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b
+b-177: world after the client left = CLOSE 0
+c-235: answer to ::world 12 = 2e00d20000004c6f67206f757420616e64206261636b20696e20746f2073776974636820746f20776f726c64203132
+c-235: answer to ::world = 3a006b000000596f7520617265206f6e20776f726c642031313b20796f7572206e657874206c6f67696e20676f657320746f20776f726c642031321e00f3000000576f726c64733a2031312c2031322c2031332028646f776e29
+c-235: answer to ::world 2 = 18006a0000005468657265206973206e6f20776f726c642032
+c-235: answer to ::world default = 3700640000004c6f67206f757420616e64206261636b20696e20746f2073776974636820746f207468652064656661756c7420776f726c64
+c-235: answer to ::world two = 2e00710000003a3a776f726c642074616b6573206120776f726c642773206e756d626572206f722064656661756c74
+c-235: world = 
+c-235: file = world=default
+
+c-custom: answer to ::world 1 = 0032830000000000004c6f67206f757420616e64206261636b20696e20746f2073776974636820746f20776f726c6420310a
+c-custom: answer to ::world = 003d83000000000000596f7520617265206f6e20776f726c6420323b20796f7572206e657874206c6f67696e20676f657320746f20776f726c6420310a001683000000000000576f726c64733a20312c20320a
+c-custom: world = 
+c-custom: file = # mine
+world=1
+
+d: wrong token = 03
+d: another's character = 03
+d: world = 
+e: answer = HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 223
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Connection: close
+
+{"realm":"radium","default":11,"worlds":[{"world":11,"population":5,"full":false,"live":true},{"world":12,"population":2,"full":false,"live":true},{"world":13,"population":0,"full":false,"live":false}],"current":"default"}
+
+e: answer = HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 200
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Connection: close
+
+{"realm":"radium","characters":[{"name":"Wren","world":"default","worlds":{"kimchi":1,"radium":"default"},"online":11},{"name":"Robin","world":"default","worlds":{"radium":"default"},"online":null}]}
+
+e: answer = HTTP/1.1 403 Forbidden
+Content-Type: application/json
+Content-Length: 68
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Connection: close
+
+{"error":"origin","message":"a request from a web page is refused"}
+
+e: answer = HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+Content-Length: 119
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Connection: close
+
+{"error":"unauthorized","message":"the machine token is the key: Authorization: Bearer <token> or X-Api-Key: <token>"}
+
+e: play then login = HTTP/1.1 101 Switching Protocols
+Connection: Upgrade
+Upgrade: fastrsc-game
+
+ ¡ #*18?FMT[bipw~¡¨¯¶½ÄËÒÙàçîõü
+&-4;BIPW^elsz¤«²¹ÀÇÎÕÜãêñøÿ")07>ELSZahov} §®µ¼ÃÊÑØßæíôû	%,3:AHOV]dkry£ª±¸¿ÆÍÔÛâéð÷þ!(/6=DKRY`gnu|¦­´»ÂÉÐ×Þåìóú$+29@GNU\cjqx¢©°·¾ÅÌÓÚáèïöý '.5<CJQX_fmt{¥¬³ºÁÈÏÖÝäëòù #*18?FMT[bipw~¡¨¯¶½ÄËÒÙàçîõü
+&-4;BIPW^elsz¤«²¹ÀÇÎÕÜãêñøÿ")07>ELSZahov} §®µ¼ÃÊÑØßæíôû	%,3:AHOV]dkry£ª±¸¿ÆÍÔÛâé· G
+e: world = OPEN 0 world 12 version 235 Robin uid 0 limits  flags 0
+e: file = world=12
+
+f: client got to its end = 0409820909
+f: world = 
+i: a custom forgotten password = 00
+i: an authentic one = 000000
+i: a custom recovery = 00
+i: one too short for its uid = 
+i: an opcode of no request, then a login = 0000b213612073657474696e670a370a36353533370a383735313430313739303835343732353335313030313437303138383833313534303533383431303336323039343736393234353539373033373837323638373336353938333834383637323032353034383231383831373932333830303336343236303138323033363431393236343335373731333734313531353836333530343832323739373735383133333539373831343930363936310a0100000b8357656c636f6d650a00040400
+i: world = OPEN 0 world 1 version 10011 Wren uid 1 limits  flags 0 | CLOSE 0
+j: Refused = 04
+j: Throttled = 07
+j: world = OPEN 0 world 2 version 10011 Refused uid 1 limits  flags 0 | OPEN 0 world 2 version 10011 Throttled uid 1 limits  flags 0
+k: session id bytes = 4
+k: client got = 0000b213612073657474696e670a370a36353533370a383735313430313739303835343732353335313030313437303138383833313534303533383431303336323039343736393234353539373033373837323638373336353938333834383637323032353034383231383831373932333830303336343236303138323033363431393236343335373731333734313531353836333530343832323739373735383133333539373831343930363936310a0100000b8357656c636f6d650a00040400
+k: world = OPEN 0 world 1 version 10011 Wren uid 1 limits  flags 0 | CLOSE 0
+l: client got to its end = 
+l: world = PREAMBLE 4652425402 | HELLO fastrsc-launcher/source session-token caps 0 | OPEN 0 world 12 version 235 Robin uid 0 limits  flags 1
+g: client got = 00a1919b00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e90402b700010147
+g: client got after the reattach = a1910e00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e904026b010101a0
+g: world = PREAMBLE 4652425402 | HELLO fastrsc-launcher/source session-token caps 0 | OPEN 0 world 12 version 235 Robin uid 0 limits  flags 1 | DATA 0 01430605bb01020304
+h: exit = 0
+h: world = CLOSE 0
+h: client = 3c656e643e
+all: stdout = Sign in: open http://SITE/link and enter WXYZ-1234
+Signed in.
+Wrote HOME/FastRSC/README.md
+kimchi        127.0.0.1:KIMCHI
+radium        127.0.0.1:RADIUM
+username      the character's name
+password      abcdefghij0123456789
+rsa-exponent  65537
+rsa-modulus   8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961
+values        HOME/FastRSC/launcher.json
+readme        HOME/FastRSC/README.md
+bot link #1 to ws://WORLD/ws/w up: Kimchi worlds [1, 2, 11, 12], 64 channels, hold 15 s, uncompressed
+Wren on world 2
+Wren on world 11
+Wren on world 11
+Wren on world 11
+Wren on world 11
+Wren on world 11
+Wren on world 2
+Robin on world 12
+Robin on world 12
+Wren on world 1
+Wren on world 1
+Robin on world 12
+bot link #1 to ws://WORLD/ws/w lost after 14 s (1 channels, 0 opens waiting, 3 KiB in): WebSocket closed: 1006 
+bot link #2 to ws://WORLD/ws/w up: Kimchi worlds [1, 2, 11, 12], 64 channels, hold 15 s, uncompressed
+Robin on world 12
+bot link #2 to ws://WORLD/ws/w lost after 0 s (1 channels, 0 opens waiting, 0 KiB in): WebSocket closed: 1006 
+bot link #3 to ws://WORLD/ws/w up: Kimchi worlds [1, 2, 11, 12], 64 channels, hold 15 s, uncompressed
+Robin on world 12 again
+all: stderr = No release checked: no such thing here
+all: file .token rw-r--r-- = abcdefghij0123456789
+
+all: file Kimchi/characters/Refused.properties rw------- = world=default
+
+all: file Kimchi/characters/Throttled.properties rw------- = world=default
+
+all: file Kimchi/characters/Wren.properties rw------- = # mine
+world=1
+
+all: file README.md rw------- = # FastRSC
+
+Written by the FastRSC launcher; edits are replaced.
+
+Clients connect to the launcher on `127.0.0.1`, one port per realm. The launcher must be running (the window, or
+`fastrsc-cli tunnel`).
+
+## Values
+
+`launcher.json`, beside this file: each realm's `port`, the `token_file`, and the login key (`rsa_exponent`,
+`rsa_modulus`).
+
+## Logging in
+
+Connect to the realm's port and log in as usual, with:
+
+- username: the character's name;
+- password: the token in `token_file` (never share it);
+- the launcher's RSA key from `launcher.json`.
+
+## Worlds
+
+In game, `::world 3` sets the world for the next login (`::world default` for the default).
+
+## API
+
+On each realm's port, with `Authorization: Bearer <token>`.
+
+### GET /worlds
+
+The realm's worlds; `?character=<name>` adds that character's world.
+
+### GET /characters
+
+The signed-in user's characters in the realm.
+
+### POST /characters/<name>/world
+
+Body `{"world": 3}` or `{"world": "default"}`.
+
+### POST /play
+
+Sent first on a game connection (`Upgrade: fastrsc-game`, body `{"world": 3}`): picks the world for that login.
+
+## Commands
+
+`fastrsc-cli tunnel`, `token`, `characters`, `world <character> <realm> <n|default>`, `ports`, `connection <realm>`.
+
+all: file Radium/characters/Robin.properties rw------- = world=12
+
+all: file Radium/characters/Wren.properties rw------- = world=default
+
+all: file launcher.json rw------- = {
+  "_written_by": "the FastRSC launcher, at each start and whenever a value changes: edits are replaced. README.md beside it says what each value is.",
+  "launcher_version": "source",
+  "folder": "HOME/FastRSC",
+  "token_file": "HOME/FastRSC/.token",
+  "host": "127.0.0.1",
+  "rsa_exponent": "65537",
+  "rsa_modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961",
+  "realms": [
+    {
+      "key": "kimchi",
+      "name": "Kimchi",
+      "folder": "Kimchi",
+      "port": KIMCHI,
+      "listening": false,
+      "api": "http://127.0.0.1:KIMCHI",
+      "authentic_clients": false
+    },
+    {
+      "key": "radium",
+      "name": "Radium",
+      "folder": "Radium",
+      "port": RADIUM,
+      "listening": false,
+      "api": "http://127.0.0.1:RADIUM",
+      "authentic_clients": true
+    }
+  ]
+}
+

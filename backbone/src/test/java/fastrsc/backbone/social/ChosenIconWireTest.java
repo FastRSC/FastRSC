@@ -30,10 +30,10 @@ class ChosenIconWireTest {
 
     @Test
     void a_global_line_carries_the_chosen_icon_across_two_jar_versions() {
-        Notice.GlobalMessage gm = new Notice.GlobalMessage(Notice.Channel.GLOBAL, 42, "Ann", 1, 7, "hello");
+        Notice.GlobalMessage gm = new Notice.GlobalMessage(Notice.Channel.GLOBAL, 42, "Ann", 1, 7, "hello", false);
         byte[] bytes = Wire.notice(0, gm);
         assertEquals(gm, Wire.notice(bytes));
-        assertEquals(new Notice.GlobalMessage(Notice.Channel.GLOBAL, 42, "Ann", 1, -1, "hello"),
+        assertEquals(new Notice.GlobalMessage(Notice.Channel.GLOBAL, 42, "Ann", 1, -1, "hello", false),
                 Wire.notice(Arrays.copyOf(bytes, bytes.length - 4)), "an older jar's");
     }
 }

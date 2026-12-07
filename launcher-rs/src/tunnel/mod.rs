@@ -73,6 +73,64 @@ pub fn default_ports(realms: &[Realm]) -> Vec<(String, u16)> {
     out
 }
 
+/// A realm's port that could not be bound.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PortFailure {
+    pub realm: String,
+    pub port: i64,
+    /// None when another program holds it, else why.
+    pub why: Option<String>,
+}
+
+/// Where a port is changed: the window's Settings, or `fastrsc-cli ports`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fix {
+    Settings,
+    Cli,
+}
+
+const IN_USE: &str = "in use, perhaps by another FastRSC launcher. Stop it, or change";
+
+impl PortFailure {
+    pub fn of(realm: &str, port: i64, e: &std::io::Error) -> PortFailure {
+        let why = match e.kind() {
+            std::io::ErrorKind::AddrInUse => None,
+            _ => Some(e.to_string()),
+        };
+        PortFailure { realm: realm.to_string(), port, why }
+    }
+
+    /// What to say of this port alone.
+    pub fn say(&self, fix: Fix) -> String {
+        say_all(std::slice::from_ref(self), fix).unwrap_or_default()
+    }
+}
+
+/// What to say of the ports that could not be bound, in one line: those another program holds together; None for none.
+pub fn say_all(failures: &[PortFailure], fix: Fix) -> Option<String> {
+    let mut held: Vec<&PortFailure> = failures.iter().filter(|f| f.why.is_none()).collect();
+    held.sort_by_key(|f| f.port);
+    let mut out: Vec<String> = Vec::new();
+    if !held.is_empty() {
+        let ports: Vec<String> = held.iter().map(|f| f.port.to_string()).collect();
+        let (named, one) = match ports.len() {
+            1 => (format!("Port {} is", ports[0]), true),
+            n => (format!("Ports {} and {} are", ports[..n - 1].join(", "), ports[n - 1]), false),
+        };
+        let how = match (fix, one) {
+            (Fix::Settings, true) => "it in Settings.".to_string(),
+            (Fix::Settings, false) => "them in Settings.".to_string(),
+            (Fix::Cli, true) => format!("it: fastrsc-cli ports {} <port>", held[0].realm),
+            (Fix::Cli, false) => "them: fastrsc-cli ports <realm> <port>".to_string(),
+        };
+        out.push(format!("{} {} {}", named, IN_USE, how));
+    }
+    for f in failures.iter().filter(|f| f.why.is_some()) {
+        out.push(format!("Port {} could not be opened: {}.", f.port, f.why.as_deref().unwrap_or("")));
+    }
+    if out.is_empty() { None } else { Some(out.join(" ")) }
+}
+
 pub struct Tunnel {
     api: Arc<SiteApi>,
     session: Arc<Mutex<Option<Machine>>>,
@@ -185,8 +243,8 @@ impl Tunnel {
         }
     }
 
-    /// Each realm's port bound as `wanted` says; what could not be bound, by realm, with why.
-    pub fn listen(self: &Arc<Self>, wanted: &[(String, u16)]) -> Vec<(String, String)> {
+    /// Each realm's port bound as `wanted` says; what could not be bound.
+    pub fn listen(self: &Arc<Self>, wanted: &[(String, u16)]) -> Vec<PortFailure> {
         *self.wanted.lock().expect("wanted") = Some(wanted.to_vec());
         let mut failed = Vec::new();
         for (realm, port) in wanted {
@@ -201,10 +259,7 @@ impl Tunnel {
             }
             match LocalPort::open(self.address, *port, realm, self.clone()) {
                 Ok(p) => self.ports.lock().expect("ports").push(Arc::new(p)),
-                Err(e) => {
-                    failed.push((realm.clone(), e.clone()));
-                    self.log(&format!("{}'s port: {}", realm, e));
-                }
+                Err(e) => failed.push(PortFailure::of(realm, *port as i64, &e)),
             }
         }
         self.publish();
@@ -377,3 +432,45 @@ impl Listener for Stopping {
 
 #[allow(dead_code)]
 fn _uses(_: &BotLink) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn held(realm: &str, port: i64) -> PortFailure {
+        PortFailure { realm: realm.into(), port, why: None }
+    }
+
+    #[test]
+    fn ports_another_program_holds_are_named_with_where_to_change_them() {
+        assert_eq!(say_all(&[], Fix::Settings), None);
+        assert_eq!(
+            held("kimchi", 43594).say(Fix::Settings),
+            "Port 43594 is in use, perhaps by another FastRSC launcher. Stop it, or change it in Settings."
+        );
+        assert_eq!(
+            held("kimchi", 43594).say(Fix::Cli),
+            "Port 43594 is in use, perhaps by another FastRSC launcher. Stop it, or change it: fastrsc-cli ports kimchi <port>"
+        );
+        let both = [held("kimchi", 43595), held("radium", 43594)];
+        assert_eq!(
+            say_all(&both, Fix::Settings).unwrap(),
+            "Ports 43594 and 43595 are in use, perhaps by another FastRSC launcher. Stop it, or change them in Settings."
+        );
+        assert_eq!(
+            say_all(&both, Fix::Cli).unwrap(),
+            "Ports 43594 and 43595 are in use, perhaps by another FastRSC launcher. Stop it, or change them: fastrsc-cli ports <realm> <port>"
+        );
+        let other =
+            PortFailure { realm: "kimchi".into(), port: 80, why: Some("Permission denied (os error 13)".into()) };
+        assert_eq!(other.say(Fix::Settings), "Port 80 could not be opened: Permission denied (os error 13).");
+    }
+
+    #[test]
+    fn a_port_bound_elsewhere_is_told_as_in_use() {
+        let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = taken.local_addr().unwrap().port();
+        let e = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap_err();
+        assert_eq!(PortFailure::of("kimchi", port as i64, &e).why, None, "{}", e);
+    }
+}

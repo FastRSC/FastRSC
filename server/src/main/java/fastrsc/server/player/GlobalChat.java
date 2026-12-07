@@ -26,8 +26,11 @@ public final class GlobalChat {
     /** {@code ServerConfiguration.MESSAGE_PREFIX} (ServerConfiguration.java:34). */
     private static final String MESSAGE_PREFIX = "@gre@System message:@whi@ ";
 
-    /** A queued line: its sender, this world's player, or for another world's line one standing in for it. */
-    record GlobalMessage(Player sender, String message, boolean elsewhere) {}
+    /**
+     * A queued line: its sender, this world's player, or for another world's line one standing in for it, and whether
+     * that world is of another realm.
+     */
+    record GlobalMessage(Player sender, String message, boolean elsewhere, boolean otherRealm) {}
 
     private final GameWorld world;
     private final WorldEntry entry;
@@ -83,9 +86,9 @@ public final class GlobalChat {
     public void add(Player p, String line) {
         // Content's ::g text too: a client types no longer line (D-chat-line-length).
         String message = Chat.clientLine(line);
-        queue.add(new GlobalMessage(p, message, false));
+        queue.add(new GlobalMessage(p, message, false, false));
         friends.backbone().elsewhere(new Notice.GlobalMessage(Notice.Channel.GLOBAL, p.usernameHash, p.username, p.groupId,
-                p.preferredIcon, message));
+                p.preferredIcon, message, false));
     }
 
     /**
@@ -99,7 +102,7 @@ public final class GlobalChat {
         Player sender = new Player(m.fromName(), m.from(), fastrsc.server.login.SkillTable.of(world.config).count(), 0);
         sender.groupId = m.fromGroup();
         sender.preferredIcon = m.fromPreferredIcon();
-        queue.add(new GlobalMessage(sender, Chat.clientLine(m.message()), true));
+        queue.add(new GlobalMessage(sender, Chat.clientLine(m.message()), true, m.otherRealm()));
     }
 
     /** {@code Player.isElligibleToGlobalChat} (reference Player.java:4485-4541), content's {@code ::g}'s too. */
@@ -166,8 +169,10 @@ public final class GlobalChat {
             for (Player p : players) {
                 // A player with private_message_global reads global chat as private messages (World.java:1089-1104).
                 boolean asPrivate = reader(p).asPrivate;
-                if (gm.elsewhere() && p.usernameHash == gm.sender().usernameHash) {
-                    // The sender, hopped here since it sent the line: its own world showed it the line already.
+                if (gm.elsewhere() && !gm.otherRealm() && p.usernameHash == gm.sender().usernameHash) {
+                    // The sender, hopped here since it sent the line: its own world showed it the line already. The
+                    // name's session in another realm is another player, who reads the line as anyone does:
+                    // a deliberate deviation (design §2, D-pm-every-realm).
                     continue;
                 }
                 if (p == gm.sender()) {

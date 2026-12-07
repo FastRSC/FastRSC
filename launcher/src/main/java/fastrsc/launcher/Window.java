@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -72,7 +71,8 @@ import javax.swing.table.TableCellRenderer;
  * realm's characters under it, each with its world there (its file, written at once when chosen) and where it is
  * online, a world set for all of them shown or the selected ones at once, the client, its Folder and Play; the account
  * menu with the settings (the machine token, each realm's port). Signed out, the sign-in screen alone ({@link
- * SignInScreen}), its code waiting for approval, above the status line. Every call to the website and every install runs on one
+ * SignInScreen}), its code waiting for approval, above the status line. The tunnel, the sign-in and the website's poll are
+ * the native fastrsc-cli's, run as a child ({@link CliTunnel}), whose state the window shows. Every install runs on one
  * worker thread; the window is changed on Swing's.
  */
 final class Window {
@@ -83,11 +83,17 @@ final class Window {
     private final List<byte[]> trusted;
     /** The Java the clients run on in place of the release's runtime; null for none. */
     private final Path clientJava;
-    private final String label;
-    private final MachineStore store;
+    /** The options fastrsc-cli is run with: the website, the home folder. */
+    private final List<String> cliOptions;
     private final MachineToken token;
     private final Characters characters;
-    private final Tunnel tunnel;
+    /** The tunnel, once the start has installed it; its state, what the window shows. */
+    private volatile CliTunnel cli;
+    private volatile CliTunnel.State state = CliTunnel.State.NONE;
+    /** The state the window shows now; null before the first. */
+    private CliTunnel.State applied;
+    /** The start's last state whose website read failed: a Retry waits for a later one. */
+    private long failedStart = -1;
     private final ExecutorService work = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "launcher-work");
         t.setDaemon(true);
@@ -120,18 +126,13 @@ final class Window {
     /** The characters signed in; signed out, the sign-in screen. */
     private final JPanel center = new JPanel(new CardLayout());
     private final SignInScreen signInScreen;
-    /** A sign-in is under way, on its own thread. */
-    private final AtomicBoolean signingIn = new AtomicBoolean();
-    /** What the status line says of the sign-in's last failure; null while none is said. */
-    private volatile String signInFailure;
     /** The Client row, its Folder and Play: signed in only. */
     private final JPanel actions = Theme.clear(new JPanel(new BorderLayout()));
 
-    private volatile MachineStore.Machine machine;
-    /** The timer's poll is queued or running: it adds none while one rides out a restart of the website. */
-    private final AtomicBoolean refreshing = new AtomicBoolean();
-    /** What the status line says of the last read of the website that failed; null while they succeed. */
-    private volatile String siteFailure;
+    /** What the status line says of the tunnel's last end; null while it runs. */
+    private String cliFailure;
+    /** Restart to update is under way: the tunnel stopped for the new launcher. */
+    private boolean restarting;
     private String realm;
     private Release release;
     private final Properties settings = new Properties();
@@ -157,7 +158,7 @@ final class Window {
      * it did, and this one then ends ({@link Updater#restart}); {@code relaunch} starts this launcher again, as a fresh start ({@link Updater#relaunch}).
      * {@code args} are the launcher's own, which a package updated as a whole starts with again ({@link Packages}).
      */
-    Window(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, MachineToken token,
+    Window(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, List<String> cliOptions, MachineToken token,
             Function<Map<String, String>, Process> restart, BooleanSupplier relaunch, String[] args) {
         this.api = api;
         this.restart = restart;
@@ -167,14 +168,12 @@ final class Window {
         this.opener = Opener.of(places.os());
         this.trusted = trusted;
         this.clientJava = clientJava;
-        this.label = label;
+        this.cliOptions = List.copyOf(cliOptions);
         this.token = token;
-        this.store = new MachineStore(places.machineFile());
         this.characters = new Characters(places.folders());
         URI link = api.at("/link");
         this.signInScreen = new SignInScreen(link.getHost() + (link.getPort() == -1 ? "" : ":" + link.getPort()) + link.getPath(),
                 this::openLinkPage, Toolkit.getDefaultToolkit()::getSystemClipboard);
-        this.tunnel = new Tunnel(api, () -> machine == null ? null : machine.token(), token, characters, line -> {});
         loadSettings();
         realm = remembered.realm();
     }
@@ -183,8 +182,8 @@ final class Window {
      * The look installed and the splash shown, on Swing's thread; the window shown once the start is done ({@link
      * #prepare}).
      */
-    static void open(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, MachineToken token,
-            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch, String[] args) {
+    static void open(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, List<String> cliOptions,
+            MachineToken token, Function<Map<String, String>, Process> restart, BooleanSupplier relaunch, String[] args) {
         SwingUtilities.invokeLater(() -> {
             if (!Theme.install()) {
                 try {
@@ -193,12 +192,27 @@ final class Window {
                     // the default look stays
                 }
             }
-            Window w = new Window(api, places, trusted, clientJava, label, token, restart, relaunch, args);
+            Window w = new Window(api, places, trusted, clientJava, cliOptions, token, restart, relaunch, args);
             Splash[] splash = new Splash[1];
             splash[0] = new Splash(() -> w.work.submit(() -> w.prepare(splash[0])), System.getenv(Updater.SPLASH));
             splash[0].show();
             w.work.submit(() -> w.prepare(splash[0]));
         });
+    }
+
+    /**
+     * Each of this launcher's windows shown, raised and focused (its splash, or the window): asked by a second start
+     * ({@link Instance#holdWindow}). A window hidden, to a tray too, is shown again.
+     */
+    static void raise() {
+        for (java.awt.Frame f : java.awt.Frame.getFrames()) {
+            if (f.isDisplayable()) {
+                f.setVisible(true);
+                f.setExtendedState(f.getExtendedState() & ~java.awt.Frame.ICONIFIED);
+                f.toFront();
+                f.requestFocus();
+            }
+        }
     }
 
     void show() {
@@ -291,17 +305,17 @@ final class Window {
         actions.add(left, BorderLayout.WEST);
         actions.add(clickOnly(play), BorderLayout.EAST);
         status.setForeground(Theme.TEXT_2);
-        JPanel state = Theme.clear(new JPanel(new StatusRow(status, bar)));
-        state.add(status);
-        state.add(bar);
+        JPanel statusRow = Theme.clear(new JPanel(new StatusRow(status, bar)));
+        statusRow.add(status);
+        statusRow.add(bar);
         bar.onShown(() -> {
-            state.revalidate();
-            state.repaint();
+            statusRow.revalidate();
+            statusRow.repaint();
         });
         JPanel foot = Theme.clear(new JPanel(new BorderLayout(0, 10)));
         foot.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
         foot.add(actions, BorderLayout.NORTH);
-        foot.add(state, BorderLayout.CENTER);
+        foot.add(statusRow, BorderLayout.CENTER);
 
         JPanel card = Theme.card(new BorderLayout());
         card.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -322,7 +336,7 @@ final class Window {
         frame.setLocationRelativeTo(null);
 
         account.addActionListener(e -> {
-            if (machine != null) {
+            if (state.signedIn()) {
                 accountMenu();
             }
         });
@@ -378,21 +392,7 @@ final class Window {
         if (note != null) {
             fail(note);
         }
-        startSignIn();
-
-        tunnel.onChange(() -> SwingUtilities.invokeLater(this::showDirectory));
-        new Timer(5000, e -> {
-            update.setEnabled(tunnel.games() == 0);
-            if (refreshing.compareAndSet(false, true)) {
-                work.submit(() -> {
-                    try {
-                        refresh();
-                    } finally {
-                        refreshing.set(false);
-                    }
-                });
-            }
-        }).start();
+        apply(state);
         new Timer(RELEASE_CHECK_MS, e -> work.submit(this::checkForUpdate)).start();
         watchFiles();
     }
@@ -403,18 +403,14 @@ final class Window {
     // ---- on the worker ----
 
     /**
-     * The start, behind the splash: the sign-in read; the latest release taken, and a newer launcher installed and handed
-     * over to; the runtimes the release's clients run on installed; the website read; the realms' ports bound. Then the
-     * window, with all of it shown. What fails stays on the splash with Retry: a launcher that cannot check its release
-     * goes no further, since an older one is never played.
+     * The start, behind the splash: the latest release taken, and a newer launcher installed and handed over to; the
+     * runtimes the release's clients run on installed; the tunnel started (fastrsc-cli, installed first where the launcher
+     * came without one), which reads the website, binds the realms' ports and signs in. Then the window, with all of it
+     * shown. What fails stays on the splash with Retry: a launcher that cannot check its release goes no further, since an
+     * older one is never played.
      */
     private void prepare(Splash splash) {
         note = null;
-        try {
-            machine = store.load(api.site.toString());
-        } catch (IOException e) {
-            note = "Your sign-in could not be read: " + e.getMessage();
-        }
         Release r;
         try {
             r = Updater.take(api, trusted, places);
@@ -450,33 +446,91 @@ final class Window {
             splash.fail("The runtime could not be installed: " + e.getMessage());
             return;
         }
-        splash.busy();
-        release = r;
-        while (true) {
+        if (cli == null) {
+            Path program;
             try {
-                tunnel.refresh();
-                break;
-            } catch (SiteApi.Failed e) {
-                if (e.status != 401 || machine == null) {
-                    splash.fail(e.getMessage());
-                    return;
-                }
-                forget();
+                program = nativeCli(r, splash);
             } catch (IOException e) {
-                splash.fail("The website cannot be reached: " + e.getMessage());
+                splash.fail("fastrsc-cli could not be installed: " + e.getMessage());
                 return;
             }
+            cli = new CliTunnel(program, cliOptions, places.data(), places.logs().resolve("fastrsc-cli.log"), new CliTunnel.Listener() {
+                @Override
+                public void state(CliTunnel.State s) {
+                    state = s;
+                    SwingUtilities.invokeLater(() -> {
+                        if (applied != null) {
+                            apply(s);
+                        }
+                    });
+                }
+
+                @Override
+                public void ended(String why) {
+                    SwingUtilities.invokeLater(() -> {
+                        cliFailure = "The tunnel stopped (" + why + "); starting it again…";
+                        fail(cliFailure);
+                    });
+                }
+            });
+            cli.start();
         }
-        Map<String, String> failed = tunnel.listen(ports());
-        if (!failed.isEmpty()) {
-            note = String.join("; ", failed.values());
+        splash.busy();
+        release = r;
+        CliTunnel.State s;
+        try {
+            s = cli.awaitStart(failedStart, START_WAIT);
+        } catch (InterruptedException e) {
+            return;
         }
-        startSignIn();
+        if (s == null) {
+            String why = cli.lastError();
+            splash.fail("The tunnel did not start" + (why == null ? "." : ": " + why));
+            return;
+        }
+        if (!s.started()) {
+            failedStart = s.version();
+            splash.fail(s.siteFailure());
+            return;
+        }
+        note = s.portFailure();
         splash.settle(400);
         SwingUtilities.invokeLater(() -> {
             splash.close();
             show();
         });
+    }
+
+    /** The longest the start waits for the tunnel's first word from the website, which rides out a restart of it. */
+    static final Duration START_WAIT = Duration.ofSeconds(90);
+
+    /**
+     * The native fastrsc-cli this launcher runs: the one it came with ({@link CliTunnel#bundled}), else the release's for
+     * this system, installed into the data folder as the runtimes are. A source build runs only its own.
+     */
+    private Path nativeCli(Release r, Splash splash) throws IOException {
+        Path own = CliTunnel.bundled(CliTunnel.ownLocation(), places.os(), Main.isSourceBuild());
+        if (own != null) {
+            return own;
+        }
+        if (Main.isSourceBuild()) {
+            throw new IOException("a source build runs the tree's own, which ./gradlew :launcher:jar builds");
+        }
+        Release.Launcher l = r.launcher();
+        Release.Artifact a = null;
+        for (Release.Artifact n : l == null ? List.<Release.Artifact>of() : l.natives()) {
+            if (n.fits(places.os(), places.arch())) {
+                a = n;
+            }
+        }
+        if (a == null) {
+            throw new IOException("the release has none for " + places.os() + "-" + places.arch());
+        }
+        Path natives = places.data().resolve("cli");
+        String name = CliTunnel.programName(places.os());
+        Installer.Progress bar = Installer.installed(Installer.nativeDir(a, natives), a) ? Installer.Progress.NONE
+                : splash.task("Installing fastrsc-cli…", List.of(a));
+        return new Installer(api, places.clients(), bar).installNative(a, natives, name);
     }
 
     /**
@@ -568,47 +622,55 @@ final class Window {
         }
     }
 
-    /**
-     * The website read again; signed out at its word that the session is gone. What it could not read is said until a
-     * read succeeds.
-     */
-    private void refresh() {
+    /** Each realm's port bound again by the tunnel, as the settings now say. */
+    private void listen() {
         try {
-            tunnel.refresh();
-            String was = siteFailure;
-            siteFailure = null;
-            if (was != null) {
-                SwingUtilities.invokeLater(() -> {
-                    if (status.getText().equals(was)) {
-                        status.setText(" ");
-                    }
-                });
-            }
-        } catch (SiteApi.Failed e) {
-            if (e.status == 401) {
-                forget();
-            } else {
-                siteFailure = e.getMessage();
-                fail(siteFailure);
+            String failed = cli.rebind().portFailure();
+            if (failed != null) {
+                fail(failed);
             }
         } catch (IOException e) {
-            siteFailure = "The website cannot be reached: " + e.getMessage();
-            fail(siteFailure);
-        }
-    }
-
-    /** Each realm's port bound: its setting, else its default. */
-    private void listen() {
-        Map<String, Integer> wanted = ports();
-        Map<String, String> failed = tunnel.listen(wanted);
-        if (!failed.isEmpty()) {
-            fail(String.join("; ", failed.values()));
+            fail("The ports could not be bound: " + e.getMessage());
         }
     }
 
     /** Each realm's port as set, by realm. */
     private Map<String, Integer> ports() {
-        return Headless.ports(settings, tunnel.directory().realms());
+        return ports(settings, state.directory().realms());
+    }
+
+    /** The first realm's port: the stock clients' own (upstream's {@code server_port}), so they need no setting. */
+    static final int FIRST_PORT = 43594;
+
+    /** Each realm's port: the settings' {@code port.<realm>}, else its default ({@link #defaultPorts}). */
+    static Map<String, Integer> ports(Properties settings, List<SiteApi.Realm> realms) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        defaultPorts(realms).forEach((realm, port) -> {
+            String v = settings.getProperty("port." + realm, String.valueOf(port)).strip();
+            try {
+                out.put(realm, Integer.parseInt(v));
+            } catch (NumberFormatException e) {
+                out.put(realm, port);
+            }
+        });
+        return out;
+    }
+
+    /**
+     * The default port of each realm: from {@link #FIRST_PORT} on, the realms whose worlds take the authentic clients
+     * first, then the rest, each in the site's order.
+     */
+    static Map<String, Integer> defaultPorts(List<SiteApi.Realm> realms) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        int next = FIRST_PORT;
+        for (boolean authentic : new boolean[] {true, false}) {
+            for (SiteApi.Realm r : realms) {
+                if (r.authentic() == authentic) {
+                    out.put(r.key().toLowerCase(Locale.ROOT), next++);
+                }
+            }
+        }
+        return out;
     }
 
     /** A later release looked for: Restart to update shown when there is one. The window never restarts by itself. */
@@ -625,22 +687,26 @@ final class Window {
 
     /**
      * This launcher started again, its ports let go first so the new one binds them, and this one ended; its start
-     * installs the update. Pressed only while no game is connected through it, as its end cuts each.
+     * installs the update. Pressed only while no game is connected through it, as its end cuts each. A tunnel attached to
+     * runs on, the new window attaching to it, and updates itself at its own next start.
      */
     private void restartToUpdate() {
-        if (tunnel.games() > 0) {
-            update.setEnabled(false);
+        update.setEnabled(false);
+        if (!cli.attached() && state.games() > 0) {
             return;
         }
-        update.setEnabled(false);
+        restarting = true;
         work.submit(() -> {
-            tunnel.close();
+            cli.stop();
             if (relaunch.getAsBoolean()) {
                 System.exit(0);
             }
-            listen();
+            cli.resume();
             fail("The launcher could not be started again.");
-            SwingUtilities.invokeLater(() -> update.setEnabled(true));
+            SwingUtilities.invokeLater(() -> {
+                restarting = false;
+                update.setEnabled(true);
+            });
         });
     }
 
@@ -687,91 +753,23 @@ final class Window {
         return text[0];
     }
 
-    /**
-     * Signed out, sign-ins one after another on a thread of their own until one is approved ({@link SignIn#untilApproved}):
-     * each code shown on the sign-in screen, a lapsed or refused one replaced at once. The browser is not opened: the
-     * screen's link opens the page. Approved, the sign-in saved and the window shown. Nothing while signed in or while one
-     * is under way.
-     */
-    private void startSignIn() {
-        if (machine != null || !signingIn.compareAndSet(false, true)) {
-            return;
-        }
-        Thread.ofPlatform().daemon().name("launcher-sign-in").start(() -> {
-            try {
-                MachineStore.Machine m = SignIn.untilApproved(code -> {
-                    MachineStore.Machine signed = SignIn.run(api, label, code, uri -> {}, Duration.ofMinutes(10));
-                    store.save(signed);
-                    return signed;
-                }, this::showCode, () -> SwingUtilities.invokeLater(signInScreen::showWaiting), this::signInFailed,
-                        Thread::sleep);
-                work.submit(() -> {
-                    machine = m;
-                    say(SIGNED_IN);
-                    refresh();
-                    SwingUtilities.invokeLater(this::showSignedIn);
-                });
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            } finally {
-                signingIn.set(false);
-            }
-        });
-    }
-
-    /** {@code userCode} on the sign-in screen, the sign-in's failure no longer said. */
-    private void showCode(String userCode) {
-        SwingUtilities.invokeLater(() -> {
-            signInScreen.showCode(userCode);
-            String was = signInFailure;
-            signInFailure = null;
-            if (was != null && status.getText().equals(was)) {
-                status.setText(" ");
-            }
-        });
-    }
-
     private static final String SIGNED_IN = "Signed in.";
 
-    private void signInFailed(String text) {
-        signInFailure = text;
-        fail(text);
-    }
-
-    /** {@link SignIn}'s page. */
+    /** The sign-in's page. */
     private void openLinkPage() {
         URI link = api.at("/link");
         browse(link, "Open " + link + " in your browser.");
     }
 
     private void signOut() {
-        MachineStore.Machine m = machine;
         work.submit(() -> {
             try {
-                api.signOut(m.token());
+                cli.signOut();
+                say(" ");
             } catch (IOException e) {
-                // signed out here all the same; the site's list still shows the machine to revoke
+                fail("Not signed out: " + e.getMessage());
             }
-            say(" ");
-            forget();
         });
-    }
-
-    private void forget() {
-        try {
-            store.clear();
-        } catch (IOException e) {
-            fail("Your sign-in could not be removed: " + e.getMessage());
-        }
-        machine = null;
-        tunnel.signedOut();
-        SwingUtilities.invokeLater(() -> {
-            if (status.getText().equals(SIGNED_IN)) {
-                status.setText(" ");
-            }
-            showSignedIn();
-        });
-        startSignIn();
     }
 
     /**
@@ -795,11 +793,11 @@ final class Window {
         if (client == CUSTOM) {
             return;
         }
-        if (machine == null || name == null || client == null || r == null || at == null) {
-            say(machine == null ? "Sign in first." : r == null ? "No release of the clients." : "Pick a character.");
+        if (!state.signedIn() || name == null || client == null || r == null || at == null) {
+            say(!state.signedIn() ? "Sign in first." : r == null ? "No release of the clients." : "Pick a character.");
             return;
         }
-        int port = tunnel.port(at);
+        int port = state.port(at);
         if (port == 0) {
             fail(cap(at) + " has no port: see Settings.");
             return;
@@ -859,8 +857,8 @@ final class Window {
      * that realm, the one played.
      */
     private ClientConfigs.Setup setup(Release.Client client, String realm, int port, String played) {
-        var rsa = tunnel.rsa();
-        return ClientConfigs.Setup.of(tunnel.directory(), realm, token.token(), port, played, rsa.exponent(), rsa.modulus());
+        return ClientConfigs.Setup.of(state.directory(), realm, token.token(), port, played, LoginKey.LAUNCHER.exponent(),
+                LoginKey.LAUNCHER.modulus());
     }
 
     /**
@@ -893,7 +891,7 @@ final class Window {
                     return;
                 }
                 Path folder = Launch.folder(client, dir, runtimeFor(client, r), places.folders(at),
-                        setup(client, at, tunnel.port(at), null), places.os().equals("windows"));
+                        setup(client, at, state.port(at), null), places.os().equals("windows"));
                 say(client.name() + "'s folder: " + folder);
                 browse(folder.toUri(), "Open " + folder + " in your file manager.");
             } catch (IOException | RuntimeException e) {
@@ -922,7 +920,7 @@ final class Window {
     private void watchFiles() {
         Thread t = new Thread(() -> {
             try {
-                characters.watch(() -> tunnel.directory().realmKeys(), () -> SwingUtilities.invokeLater(this::showDirectory));
+                characters.watch(() -> state.directory().realmKeys(), () -> SwingUtilities.invokeLater(this::showDirectory));
             } catch (IOException | InterruptedException | RuntimeException e) {
                 // the poll shows the files every 5 s still
             }
@@ -933,10 +931,57 @@ final class Window {
 
     // ---- on Swing's thread ----
 
+    /**
+     * The tunnel's state shown: its sign-in (the code, or what failed), the website's failures said until it is read
+     * again, Restart to update while no game is connected, and the directory.
+     */
+    private void apply(CliTunnel.State s) {
+        CliTunnel.State was = applied == null ? CliTunnel.State.NONE : applied;
+        boolean first = applied == null;
+        applied = s;
+        if (cliFailure != null) {
+            clear(cliFailure);
+            cliFailure = null;
+        }
+        if (!s.signedIn()) {
+            if (s.code() != null && !s.code().equals(was.code())) {
+                signInScreen.showCode(s.code());
+                clear(was.signInFailure());
+            }
+            if (s.signInFailure() != null && !s.signInFailure().equals(was.signInFailure())) {
+                if (s.code() == null) {
+                    signInScreen.showWaiting();
+                }
+                fail(s.signInFailure());
+            }
+        }
+        if (s.signedIn() && !was.signedIn() && !first) {
+            say(SIGNED_IN);
+        } else if (!s.signedIn() && was.signedIn()) {
+            clear(SIGNED_IN);
+        }
+        if (s.siteFailure() != null && !s.siteFailure().equals(was.siteFailure())) {
+            fail(s.siteFailure());
+        } else if (s.siteFailure() == null) {
+            clear(was.siteFailure());
+        }
+        if (!restarting) {
+            update.setEnabled(cli.attached() || s.games() == 0);
+        }
+        showDirectory();
+    }
+
+    /** The status line emptied if it says {@code text}. */
+    private void clear(String text) {
+        if (text != null && status.getText().equals(text)) {
+            status.setText(" ");
+        }
+    }
+
     private void showSignedIn() {
-        boolean in = machine != null;
+        boolean in = state.signedIn();
         if (in) {
-            SiteApi.Me me = tunnel.directory().me();
+            SiteApi.Me me = state.directory().me();
             account.setText((me == null ? "Signed in" : me.user()) + " ▾");
         }
         showScreen(in, center, account, actions);
@@ -1016,6 +1061,12 @@ final class Window {
             });
         });
         c.gridy++;
+        JLabel version = new JLabel(Main.VERSION);
+        version.setForeground(Theme.TEXT_3);
+        version.setFont(version.getFont().deriveFont(version.getFont().getSize2D() - 2f));
+        c.gridx = 0;
+        c.anchor = GridBagConstraints.SOUTHWEST;
+        p.add(version, c);
         c.gridx = 3;
         c.anchor = GridBagConstraints.EAST;
         p.add(save, c);
@@ -1028,7 +1079,7 @@ final class Window {
     /** The realms' tabs, the realm's characters and the clients, from the website's last word and the files. */
     private void showDirectory() {
         showSignedIn();
-        Directory d = tunnel.directory();
+        Directory d = state.directory();
         List<String> keys = new ArrayList<>();
         for (SiteApi.Realm r : d.realms()) {
             keys.add(r.key().toLowerCase(Locale.ROOT));
@@ -1037,6 +1088,10 @@ final class Window {
             realm = Remembered.pick(keys, remembered.realm());
         }
         if (tabs.getComponentCount() != keys.size()) {
+            // The old tabs out of the group too: a group with one selected leaves a new one added to it unselected.
+            for (java.awt.Component old : tabs.getComponents()) {
+                tabGroup.remove((javax.swing.AbstractButton) old);
+            }
             tabs.removeAll();
             for (String k : keys) {
                 JToggleButton b = Theme.segment(new JToggleButton(cap(k)));
@@ -1068,7 +1123,7 @@ final class Window {
      */
     private void showClients() {
         boolean authentic = false;
-        for (SiteApi.Realm r : tunnel.directory().realms()) {
+        for (SiteApi.Realm r : state.directory().realms()) {
             if (r.key().equalsIgnoreCase(String.valueOf(realm))) {
                 authentic = r.authentic();
             }
@@ -1099,7 +1154,7 @@ final class Window {
 
     /** The table's rows from the directory and the search: the realm's characters whose name holds it, any case. */
     private void showRows() {
-        Directory d = tunnel.directory();
+        Directory d = state.directory();
         boolean chosen = !firstRowStandsIn && current() >= 0;
         String lead = chosen ? rows.name(current()) : remembered.character();
         List<String> picked = new ArrayList<>();
@@ -1375,13 +1430,13 @@ final class Window {
         play.setEnabled(!on);
         if (on) {
             int row = current();
-            int port = realm == null ? 0 : tunnel.port(realm);
+            int port = realm == null ? 0 : state.port(realm);
             showValue("Host", ClientConfigs.HOST, 40);
             showValue("Port", port == 0 ? "—" : String.valueOf(port), 40);
             showValue("Username", row < 0 ? "" : rows.name(row), 40);
             showValue("Password", token.token(), 40);
-            showValue("RSA exponent", tunnel.rsa().exponent().toString(), 40);
-            showValue("RSA modulus", tunnel.rsa().modulus().toString(), 22);
+            showValue("RSA exponent", LoginKey.LAUNCHER.exponent().toString(), 40);
+            showValue("RSA modulus", LoginKey.LAUNCHER.modulus().toString(), 22);
         }
         if (custom.isVisible() != on) {
             custom.setVisible(on);

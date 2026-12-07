@@ -129,57 +129,6 @@ class SignInScreenTest {
         assertEquals("WDJB-MJHT", screen.shownCode(), "the code left as it is");
     }
 
-    @Test
-    void a_lapsed_or_refused_code_is_followed_at_once_and_other_failures_back_off_until_one_is_approved() throws Exception {
-        List<String> events = new ArrayList<>();
-        MachineStore.Machine approved = new MachineStore.Machine("http://site", "tok", "box");
-        List<SignIn.Attempt> script = new ArrayList<>(List.of(
-                code -> {
-                    code.accept("AAAA-AAAA");
-                    throw new SignIn.Lapsed("the code lapsed: sign in again");
-                },
-                code -> {
-                    code.accept("BBBB-BBBB");
-                    throw new SignIn.Denied();
-                },
-                code -> {
-                    throw new IOException("the website cannot be reached");
-                },
-                code -> {
-                    throw new IOException("the website cannot be reached");
-                },
-                code -> {
-                    code.accept("CCCC-CCCC");
-                    throw new IOException("HTTP 503");
-                },
-                code -> {
-                    code.accept("DDDD-DDDD");
-                    return approved;
-                }));
-        MachineStore.Machine m = SignIn.untilApproved(code -> script.removeFirst().run(code), c -> events.add("code " + c),
-                () -> events.add("no code"), f -> events.add("said " + f), ms -> events.add("wait " + ms));
-        assertEquals(approved, m);
-        assertEquals(List.of("code AAAA-AAAA", "code BBBB-BBBB",
-                "no code", "said Not signed in: the website cannot be reached", "wait 2000",
-                "no code", "said Not signed in: the website cannot be reached", "wait 4000",
-                "code CCCC-CCCC", "no code", "said Not signed in: HTTP 503", "wait 2000",
-                "code DDDD-DDDD"), events);
-    }
-
-    @Test
-    void the_wait_doubles_to_a_minute() throws Exception {
-        List<Long> waits = new ArrayList<>();
-        int[] tries = {0};
-        SignIn.untilApproved(code -> {
-            if (++tries[0] <= 7) {
-                throw new IOException("offline");
-            }
-            code.accept("WDJB-MJHT");
-            return new MachineStore.Machine("http://site", "tok", "box");
-        }, c -> {}, () -> {}, f -> {}, waits::add);
-        assertEquals(List.of(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L), waits);
-    }
-
     private static List<Rectangle> bounds(SignInScreen s) {
         return List.of(s.heading.getBounds(), s.code.getBounds(), s.copy.getBounds(), s.hint.getBounds());
     }

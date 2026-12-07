@@ -18,6 +18,7 @@ pub mod platform;
 pub mod prelogin;
 pub mod props;
 pub mod release;
+pub mod running;
 pub mod signals;
 pub mod site;
 pub mod store;
@@ -37,6 +38,11 @@ pub const VERSION: &str = match option_env!("FASTRSC_LAUNCHER_VERSION") {
     Some(v) => v,
     None => "source",
 };
+
+/// What `fastrsc-cli --version` prints: `fastrsc-cli <version>`.
+pub fn version_line() -> String {
+    format!("fastrsc-cli {}", VERSION)
+}
 
 /// `System.out.println`: a line and the system's line separator.
 pub fn say(line: &str) {

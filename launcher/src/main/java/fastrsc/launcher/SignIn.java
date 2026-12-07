@@ -38,51 +38,6 @@ public final class SignIn {
         return new Result(m.token(), m.label());
     }
 
-    /** One sign-in, its code handed to the consumer given once there is one. */
-    interface Attempt {
-        MachineStore.Machine run(Consumer<String> code) throws IOException;
-    }
-
-    /** A wait of some milliseconds. */
-    interface Sleep {
-        void sleep(long millis) throws InterruptedException;
-    }
-
-    /** The first wait after a sign-in that failed other than by its code lapsing or being refused. */
-    static final long FIRST_WAIT_MS = 2_000;
-    /** The longest such wait. */
-    static final long MAX_WAIT_MS = 60_000;
-
-    /**
-     * Sign-ins one after another until one is approved, its machine the answer: each code handed to {@code code}; a code
-     * lapsed or refused followed at once by the next sign-in's; any other failure handed to {@code failed} as the status
-     * line says it, the code's place emptied ({@code noCode}), and the next try after {@code sleep} waits, from
-     * {@link #FIRST_WAIT_MS} doubling to {@link #MAX_WAIT_MS}, back to the first once a code shows.
-     */
-    static MachineStore.Machine untilApproved(Attempt attempt, Consumer<String> code, Runnable noCode,
-            Consumer<String> failed, Sleep sleep) throws InterruptedException {
-        long wait = FIRST_WAIT_MS;
-        while (true) {
-            boolean[] shown = {false};
-            try {
-                return attempt.run(c -> {
-                    shown[0] = true;
-                    code.accept(c);
-                });
-            } catch (Lapsed | Denied e) {
-                wait = FIRST_WAIT_MS;
-            } catch (IOException e) {
-                if (shown[0]) {
-                    wait = FIRST_WAIT_MS;
-                }
-                noCode.run();
-                failed.accept("Not signed in: " + e.getMessage());
-                sleep.sleep(wait);
-                wait = Math.min(MAX_WAIT_MS, wait * 2);
-            }
-        }
-    }
-
     /**
      * A sign-in with {@code site} for a machine called {@code label}: {@code code} is handed the user code to show, then
      * {@code browser} the page to type it on; the answer is the machine signed in, or a failure once the code lapses or

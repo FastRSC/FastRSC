@@ -68,14 +68,16 @@ include(":backbone")
 // Phase 6: the load generator and its bench (design §11), off the replay path.
 include(":load")
 
-// The launcher (docs/launcher.md): a jar of its own, on Java 26, with no other module's code but :prelogin's, :net's and
-// rsc-map-renderer's bot-link.
+// The launcher's window (docs/launcher.md): a jar of its own, on Java 26, with no other module's code; its tests use
+// :prelogin's and rsc-map-renderer's bot-link.
 include(":launcher")
-// fastrsc-cli natively: the headless launcher as a cargo crate (docs/launcher.md §11.1).
+// fastrsc-cli natively, a cargo crate: the window's tunnel and the headless launcher (docs/launcher-tunnel.md §10).
 include(":launcher-rs")
+// A prototype of the launcher's window in Rust and Slint, built only when asked (launcher-gui-rs/src/main.rs).
+include(":launcher-gui-rs")
 
 // The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
-// libraries and compiles its viewer's and live map's pages, and the launcher's links (bot-link), built from that
+// libraries and compiles its viewer's and live map's pages, and bot-link, built from that
 // build's own folder: the vendored rsc-map-renderer/ (gradle.properties), or another checkout of it,
 // -Pfastrsc.mapRenderer=<a headless-bot-java checkout's rsc-map-renderer>. A check's runner
 // (docs/checks.md) has only the checkout: there, the vendored one.

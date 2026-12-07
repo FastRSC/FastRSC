@@ -1,6 +1,5 @@
 package fastrsc.launcher;
 
-import java.net.InetAddress;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -8,28 +7,20 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.OptionalInt;
-import java.util.function.Supplier;
 
 /**
  * The launcher (docs/launcher.md): double-clicked, it opens its window ({@link Window}). For a test:
  *
  * <pre>
- * java -jar fastrsc-launcher.jar [&lt;command&gt;] [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
- *     [--home &lt;dir&gt;] [--client-java &lt;java&gt;] [--bind &lt;address&gt;]
+ * java -jar fastrsc-launcher.jar [--site &lt;url&gt;] [--release &lt;url&gt;] [--trust-key &lt;base64 Ed25519 public key&gt;]
+ *     [--home &lt;dir&gt;] [--client-java &lt;java&gt;]
  * </pre>
- *
- * A first word of {@link Headless#COMMANDS} runs it with no window ({@link Headless}), loading no class of AWT or Swing:
- * {@code tunnel} signs in by a printed code and holds the realms' ports and the links until it is stopped.
  *
  * {@code --site} the website (the live one by default); {@code --release} the folder the release's manifest is read from
  * (the latest GitHub release's by default); {@code --trust-key} one more release key, taken only for a release on
  * loopback; {@code --home} one folder for the token, the settings and the clients in place of the system's; {@code
- * --client-java} the Java the clients run on in place of the release's runtime or the launcher's own; {@code --bind} the
- * address {@code tunnel}'s ports listen on, {@value #BIND_ENV} when not given, else 127.0.0.1 (the container image sets
- * 0.0.0.0, docs/launcher.md §6.7; the window's are on 127.0.0.1 always). {@value #NO_UPDATE_ENV} set, as in the
- * container image, the headless commands never update the launcher nor run one it installed: {@code tunnel} only says a
- * newer one is out.
+ * --client-java} the Java the clients run on in place of the release's runtime or the launcher's own. The tunnel is the
+ * native fastrsc-cli's, the window's child ({@link CliTunnel}), given the website and the home folder.
  */
 public final class Main {
 
@@ -57,28 +48,17 @@ public final class Main {
         return !Updater.isRelease(version);
     }
 
-    /** The options that take a value; after a command, every other word is the command's own. */
-    static final List<String> VALUED = List.of("--site", "--release", "--trust-key", "--home", "--client-java", "--bind");
-
-    /** The address the realms' ports listen on when {@code --bind} is not given. */
+    /** fastrsc-cli's address for the realms' ports, which the window's child is not given: its ports are on 127.0.0.1. */
     static final String BIND_ENV = "FASTRSC_BIND";
-    /** Set to anything, the headless commands never update the launcher. */
+    /** Set to anything, fastrsc-cli never updates itself: the window's child, which the window's update updates. */
     static final String NO_UPDATE_ENV = "FASTRSC_NO_UPDATE";
 
     /** The command line's options. */
-    record Options(URI site, URI release, List<byte[]> trusted, Path home, Path clientJava, InetAddress bind,
-            boolean update) {}
+    record Options(URI site, URI release, List<byte[]> trusted, Path home, Path clientJava) {}
 
     private Main() {}
 
     public static void main(String[] args) {
-        Line line = line(args);
-        String command = line.command();
-        List<String> words = line.words();
-        args = line.options();
-        if (command != null) {
-            System.setProperty("java.awt.headless", "true");
-        }
         Options o;
         try {
             o = options(args);
@@ -88,6 +68,9 @@ public final class Main {
             return;
         }
         Places places = Places.current(o.home());
+        if (Instance.holdWindow(places.data(), Updater.predecessor(), Window::raise)) {
+            return;
+        }
         MachineToken token;
         try {
             token = MachineToken.load(MachineToken.file(System.getenv(), places.folders()));
@@ -96,91 +79,31 @@ public final class Main {
             System.exit(1);
             return;
         }
-        if (command != null) {
-            System.exit(headless(command, words, o, places, token, args));
-            return;
-        }
-        String[] given = args;
         List<String> newer = Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), args);
         if (newer != null && Updater.start(newer, VERSION, Map.of()) != null) {
             return;
         }
-        // Swing is reached through Window alone, so the headless commands' classes load none of it.
-        String label = MachineLabel.of(false);
-        Window.open(new SiteApi(o.site(), o.release(), label), places, o.trusted(), o.clientJava(), label, token,
-                env -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, env),
-                () -> Updater.relaunch(Launch.ownJava(), given), given);
-    }
-
-    /**
-     * A command with no window: run by the newer launcher installed, when there is one, as a child this one waits for,
-     * so a service manager keeps one process to stop; else here, where {@code tunnel} updates the same way.
-     */
-    private static int headless(String command, List<String> words, Options o, Places places, MachineToken token,
-            String[] options) {
-        List<String> all = new ArrayList<>(List.of(command));
-        all.addAll(words);
-        all.addAll(List.of(options));
-        String[] given = all.toArray(new String[0]);
-        List<String> newer = o.update() ? Updater.handOver(places, VERSION, o.trusted(), Launch.ownJava(), given) : null;
-        Process next = newer == null ? null : Updater.start(newer, VERSION, Map.of());
-        if (next != null) {
-            return Updater.follow(next);
+        List<String> cli = new ArrayList<>(List.of("--site", o.site().toString()));
+        if (o.home() != null) {
+            cli.addAll(List.of("--home", o.home().toAbsolutePath().toString()));
         }
-        Updater.endWithParent();
-        Supplier<OptionalInt> successor = () -> {
-            Process p = Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, Map.of());
-            return p == null ? OptionalInt.empty() : OptionalInt.of(Updater.follow(p));
-        };
-        String label = MachineLabel.of(true);
-        if (!o.update() && command.equals("tunnel") && !words.contains("--no-update")) {
-            words = new ArrayList<>(words);
-            words.add("--no-update");
-        }
-        return new Headless(new SiteApi(o.site(), o.release(), label), places, o.trusted(), token, label, VERSION, successor)
-                .bind(o.bind()).run(command, words);
-    }
-
-    /** A command line: its headless command or null, the command's own words, and the options. */
-    record Line(String command, List<String> words, String[] options) {}
-
-    static Line line(String[] args) {
-        if (args.length == 0 || !Headless.COMMANDS.contains(args[0])) {
-            return new Line(null, List.of(), args);
-        }
-        List<String> words = new ArrayList<>();
-        List<String> options = new ArrayList<>();
-        for (int i = 1; i < args.length; i++) {
-            if (VALUED.contains(args[i])) {
-                options.add(args[i]);
-                if (i + 1 < args.length) {
-                    options.add(args[++i]);
-                }
-            } else {
-                words.add(args[i]);
-            }
-        }
-        return new Line(args[0], List.copyOf(words), options.toArray(new String[0]));
+        Window.open(new SiteApi(o.site(), o.release()), places, o.trusted(), o.clientJava(), cli, token,
+                env -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), args, env),
+                () -> Updater.relaunch(Launch.ownJava(), args), args);
     }
 
     static Options options(String[] args) {
-        return options(args, System.getenv());
-    }
-
-    static Options options(String[] args, Map<String, String> env) {
         URI site = URI.create(SITE);
         URI release = URI.create(RELEASE);
         List<byte[]> trusted = new ArrayList<>(ReleaseKeys.TRUSTED);
         byte[] extra = null;
         Path home = null;
         Path clientJava = null;
-        String bind = env.getOrDefault(BIND_ENV, "");
         for (int i = 0; i < args.length; i++) {
             String a = args[i];
             if (i + 1 >= args.length) {
                 throw new IllegalArgumentException(
-                        "usage: [<command>] [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]"
-                                + " [--bind <address>]");
+                        "usage: [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]");
             }
             String v = args[++i];
             switch (a) {
@@ -189,7 +112,6 @@ public final class Main {
                 case "--trust-key" -> extra = Base64.getDecoder().decode(v);
                 case "--home" -> home = Path.of(v);
                 case "--client-java" -> clientJava = Path.of(v);
-                case "--bind" -> bind = v;
                 default -> throw new IllegalArgumentException("unknown option " + a);
             }
         }
@@ -212,14 +134,7 @@ public final class Main {
             }
             trusted.add(extra);
         }
-        InetAddress address;
-        try {
-            address = bind.isBlank() ? InetAddress.getLoopbackAddress() : InetAddress.ofLiteral(bind.strip());
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("--bind is an IP address (127.0.0.1, 0.0.0.0, ::): " + bind);
-        }
-        return new Options(site, release, List.copyOf(trusted), home, clientJava, address,
-                env.getOrDefault(NO_UPDATE_ENV, "").isEmpty());
+        return new Options(site, release, List.copyOf(trusted), home, clientJava);
     }
 
     static boolean loopback(URI site) {

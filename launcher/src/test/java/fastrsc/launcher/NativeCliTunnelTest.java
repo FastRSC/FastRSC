@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.sun.net.httpserver.HttpServer;
-import fastrsc.server.login.RsaKeys;
 import fastrsc.server.net.ChannelFrames;
 import fastrsc.server.net.FrameReader;
 import fastrsc.server.protocol.Isaac;
@@ -42,34 +41,40 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The native {@code fastrsc-cli} (launcher-rs) held to the Java one, end to end: each run as a subprocess, {@code tunnel},
- * against a stand-in website and a stand-in world JVM's bot-transport endpoint (ws:// on loopback), the same clients
- * scripted against each, and what each wrote, printed, answered the clients and sent the world compared, byte for byte
- * but for the home folder, the ports and the session id, which differ by design.
+ * The native {@code fastrsc-cli} (launcher-rs) end to end, held to the Java tunnel it was ported from: run as a
+ * subprocess, {@code tunnel}, against a stand-in website and a stand-in world JVM's bot-transport endpoint (ws:// on
+ * loopback), clients of every family scripted against it, and what it wrote, printed, answered the clients and sent the
+ * world compared, byte for byte but for the home folder and the ports, with the transcript the Java tunnel made of the
+ * same run, frozen in {@code launcher-rs/tests/vectors/tunnel.txt}. With {@code FASTRSC_WRITE_VECTORS=1} the native
+ * one's is written there instead.
  */
 class NativeCliTunnelTest {
 
-    private static final String TOKEN = FakeLauncher.TOKEN;
-    private static final int[] KEYS = GameSessionTest.KEYS;
+    private static final String TOKEN = "abcdefghij0123456789";
+    /** The ISAAC keys every scripted client of an ISAAC family logs in with. */
+    private static final int[] KEYS = {0x11223344, -2, 0x7fffffff, 9};
+    private static final Path TRANSCRIPT = Path.of("../launcher-rs/tests/vectors/tunnel.txt");
     private static final HexFormat HEX = HexFormat.of();
 
     @TempDir
     Path dir;
 
     @Test
-    void the_native_tunnel_answers_clients_and_the_world_as_the_java_one_does() throws Exception {
+    void the_native_tunnel_answers_clients_and_the_world_as_the_java_one_did() throws Exception {
         Path nativeCli = Path.of(System.getProperty("fastrsc.nativeCli", "fastrsc.nativeCli is not set"));
         assertTrue(Files.isRegularFile(nativeCli), "the native fastrsc-cli is built first (:launcher-rs:cargoBuild): " + nativeCli);
-        String java = ProcessHandle.current().info().command().orElse(Path.of(System.getProperty("java.home"), "bin", "java").toString());
-        List<String> javaCli = List.of(java, "-cp", System.getProperty("java.class.path"), "fastrsc.launcher.Main");
-        List<String> rustCli = List.of(nativeCli.toAbsolutePath().toString());
-
-        List<String> j = new Rig("java", javaCli, dir.resolve("java")).run();
-        List<String> r = new Rig("native", rustCli, dir.resolve("native")).run();
+        List<String> r = new Rig("native", List.of(nativeCli.toAbsolutePath().toString()), dir.resolve("native")).run();
+        String made = String.join("\n", r) + "\n";
+        if ("1".equals(System.getenv("FASTRSC_WRITE_VECTORS"))) {
+            Files.writeString(TRANSCRIPT, made);
+            return;
+        }
+        List<String> j = List.of(Files.readString(TRANSCRIPT).split("\n(?=[a-z0-9-]+: [^=]+ = )"));
+        r = List.of(made.split("\n(?=[a-z0-9-]+: [^=]+ = )"));
         for (int i = 0; i < Math.max(j.size(), r.size()); i++) {
             String a = i < j.size() ? j.get(i) : "(none)";
             String b = i < r.size() ? r.get(i) : "(none)";
-            assertEquals(a, b, "entry " + i + ": the Java CLI's, then the native one's\n" + String.join("\n", r));
+            assertEquals(a.strip(), b.strip(), "entry " + i + ": the Java tunnel's, then the native one's\n" + made);
         }
     }
 
@@ -159,7 +164,7 @@ class NativeCliTunnelTest {
             note("a", "stderr", String.join("\n", Files.readAllLines(stderr).stream().filter(l -> !l.startsWith("WARNING")).toList()));
             files("a");
 
-            RsaKeys rsa = Tunnel.launcherKeys();
+            LoginKey rsa = LoginKey.LAUNCHER;
             // (b) the custom family: the configs request, then a login.
             try (Socket s = connect(kimchi)) {
                 s.getOutputStream().write(new byte[] {0, 1, 19});
@@ -182,7 +187,7 @@ class NativeCliTunnelTest {
             for (int version : new int[] {235, 203, 69}) {
                 String sc = "b-" + version;
                 try (Socket s = connect(radium)) {
-                    s.getOutputStream().write(WorldCommandTest.login(version, rsa));
+                    s.getOutputStream().write(login(version, rsa));
                     note(sc, "client got", HEX.formatHex(readQuiet(s, 400)));
                     Isaac toWorld = version >= 196 ? new Isaac(KEYS) : null;
                     s.getOutputStream().write(clientFrames(version, toWorld));
@@ -210,7 +215,7 @@ class NativeCliTunnelTest {
             // (c) ::world typed by a 235 client and a custom one: answered here, nothing to the world, the file written.
             try (Socket s = connect(radium)) {
                 Isaac toWorld = new Isaac(KEYS);
-                s.getOutputStream().write(WorldCommandTest.login(235, rsa));
+                s.getOutputStream().write(login(235, rsa));
                 readQuiet(s, 400);
                 world.drain();
                 for (String line : new String[] {"world 12", "world", "world 2", "world default", "world two"}) {
@@ -239,11 +244,11 @@ class NativeCliTunnelTest {
 
             // (d) refusals: a wrong token, another user's character.
             try (Socket s = connect(radium)) {
-                s.getOutputStream().write(GameSessionTest.login235(rsa, "zzzzzzzzzzzzzzzzzzzz", "Wren"));
+                s.getOutputStream().write(login235(rsa, "zzzzzzzzzzzzzzzzzzzz", "Wren"));
                 note("d", "wrong token", HEX.formatHex(s.getInputStream().readAllBytes()));
             }
             try (Socket s = connect(radium)) {
-                s.getOutputStream().write(GameSessionTest.login235(rsa, TOKEN, "Otto"));
+                s.getOutputStream().write(login235(rsa, TOKEN, "Otto"));
                 note("d", "another's character", HEX.formatHex(s.getInputStream().readAllBytes()));
             }
             note("d", "world", world.drain());
@@ -260,9 +265,9 @@ class NativeCliTunnelTest {
                 }
             }
             try (Socket s = connect(radium)) {
-                s.getOutputStream().write(GameSessionTest.play(radium, TOKEN, "{\"world\":12}", "").getBytes(StandardCharsets.ISO_8859_1));
+                s.getOutputStream().write(play(radium, TOKEN, "{\"world\":12}", "").getBytes(StandardCharsets.ISO_8859_1));
                 Thread.sleep(100);
-                s.getOutputStream().write(GameSessionTest.login235(rsa, TOKEN, "Robin"));
+                s.getOutputStream().write(login235(rsa, TOKEN, "Robin"));
                 note("e", "play then login", new String(readQuiet(s, 400), StandardCharsets.ISO_8859_1));
                 note("e", "world", world.drain());
                 note("e", "file", Files.readString(home.resolve("FastRSC/Radium/characters/Robin.properties")));
@@ -272,7 +277,7 @@ class NativeCliTunnelTest {
 
             // (f) the world ends a channel: every frame before it written, then the client's socket closed.
             try (Socket s = connect(radium)) {
-                s.getOutputStream().write(GameSessionTest.login235(rsa, TOKEN, "Robin"));
+                s.getOutputStream().write(login235(rsa, TOKEN, "Robin"));
                 readQuiet(s, 400);
                 world.drain();
                 int id = world.lastOpen;
@@ -282,10 +287,68 @@ class NativeCliTunnelTest {
                 note("f", "world", world.drain());
             }
 
+            // (i) the requests before a login, answered as the world answers them.
+            try (Socket s = connect(kimchi)) {
+                s.getOutputStream().write(customOut(4, "wren\n".getBytes(StandardCharsets.ISO_8859_1)));
+                note("i", "a custom forgotten password", HEX.formatHex(s.getInputStream().readAllBytes()));
+            }
+            try (Socket s = connect(kimchi)) {
+                s.getOutputStream().write(ChannelFrames.encode(4, new byte[8], FrameReader.Head.ONE));
+                note("i", "an authentic one", HEX.formatHex(s.getInputStream().readAllBytes()));
+            }
+            try (Socket s = connect(kimchi)) {
+                s.getOutputStream().write(customOut(8, "wren\nold\nnew\n12345678a\nb\nc\nd\ne\n".getBytes(StandardCharsets.ISO_8859_1)));
+                note("i", "a custom recovery", HEX.formatHex(s.getInputStream().readAllBytes()));
+            }
+            try (Socket s = connect(kimchi)) {
+                s.getOutputStream().write(customOut(8, "wren\nold\nnew\n123".getBytes(StandardCharsets.ISO_8859_1)));
+                note("i", "one too short for its uid", HEX.formatHex(s.getInputStream().readAllBytes()));
+            }
+            try (Socket s = connect(kimchi)) {
+                s.getOutputStream().write(customOut(77, new byte[20]));
+                s.getOutputStream().write(customLogin(10011, "Wren", TOKEN, rsa, 1, new byte[0]));
+                note("i", "an opcode of no request, then a login", HEX.formatHex(readQuiet(s, 400)));
+            }
+            Thread.sleep(200);
+            note("i", "world", world.drain());
+
+            // (j) the world's refusal and a throttled open: the login's answer, then the connection closed.
+            for (String who : new String[] {"Refused", "Throttled"}) {
+                try (Socket s = connect(kimchi)) {
+                    s.getOutputStream().write(customLogin(10011, who, TOKEN, rsa, 1, new byte[0]));
+                    note("j", who, HEX.formatHex(s.getInputStream().readAllBytes()));
+                }
+            }
+            note("j", "world", world.drain());
+
+            // (k) a connection waits for its login as long as it likes: no time-out after the session id.
+            try (Socket s = connect(kimchi)) {
+                note("k", "session id bytes", s.getInputStream().readNBytes(4).length);
+                Thread.sleep(3000);
+                s.getOutputStream().write(customLogin(10011, "Wren", TOKEN, rsa, 1, new byte[0]));
+                note("k", "client got", HEX.formatHex(readQuiet(s, 400)));
+            }
+            Thread.sleep(200);
+            note("k", "world", world.drain());
+
+            // (l) the link dropped and the reopen refused, a world holding no such player: the client's socket ends.
+            try (Socket s = connect(radium)) {
+                s.getOutputStream().write(login235(rsa, TOKEN, "Robin"));
+                readQuiet(s, 400);
+                world.drain();
+                world.refuseReopens = true;
+                world.dropLinks();
+                s.setSoTimeout(10_000);
+                note("l", "client got to its end", HEX.formatHex(s.getInputStream().readAllBytes()));
+                world.refuseReopens = false;
+            }
+            Thread.sleep(200);
+            note("l", "world", world.drain());
+
             // (g) the link dropped: reopened reattach only, the client's frames meanwhile sent once it is reattached.
             try (Socket s = connect(radium)) {
                 Isaac toWorld = new Isaac(KEYS);
-                s.getOutputStream().write(GameSessionTest.login235(rsa, TOKEN, "Robin"));
+                s.getOutputStream().write(login235(rsa, TOKEN, "Robin"));
                 note("g", "client got", HEX.formatHex(readQuiet(s, 400)));
                 world.drain();
                 world.holdReopens = true;
@@ -396,7 +459,7 @@ class NativeCliTunnelTest {
         return b.toByteArray();
     }
 
-    static byte[] customLogin(int version, String name, String password, RsaKeys keys, long uid, byte[] limits) throws IOException {
+    static byte[] customLogin(int version, String name, String password, LoginKey keys, long uid, byte[] limits) throws IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         DataOutputStream d = new DataOutputStream(b);
         d.writeByte(0);
@@ -414,12 +477,12 @@ class NativeCliTunnelTest {
         return ChannelFrames.encode(0, b.toByteArray(), FrameReader.Head.U16);
     }
 
-    static byte[] rsa(byte[] plain, RsaKeys keys) {
+    static byte[] rsa(byte[] plain, LoginKey keys) {
         return new BigInteger(1, plain).modPow(keys.exponent(), keys.modulus()).toByteArray();
     }
 
     /** 93 to 177's login with the session id the launcher sent: three RSA blocks of fifteen bytes. */
-    static byte[] login177(int version, RsaKeys keys, int sessionId) {
+    static byte[] login177(int version, LoginKey keys, int sessionId) {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         b.write(0);
         b.write(version);
@@ -443,6 +506,126 @@ class NativeCliTunnelTest {
         b.writeBytes(new byte[4]);
         byte[] p = b.toByteArray();
         return ChannelFrames.encode(0, p, p.length + 1 < 160 ? FrameReader.Head.ONE : FrameReader.Head.TWO);
+    }
+
+    /** Each family's login, as its client sends it with the launcher's key, its character Wren. */
+    static byte[] login(int version, LoginKey rsa) {
+        if (version >= 233) {
+            return login235(version, rsa, TOKEN, "Wren");
+        }
+        if (version >= 178) {
+            return login203(version, rsa);
+        }
+        return login69(version);
+    }
+
+    /** A 235 client's login frame (LoginPacketHandler.java:105-196): the RSA block, the XTEA block under its keys. */
+    static byte[] login235(LoginKey rsa, String password, String username) {
+        return login235(235, rsa, password, username);
+    }
+
+    static byte[] login235(int version, LoginKey rsa, String password, String username) {
+        ByteBuffer plain = ByteBuffer.allocate(61);
+        plain.put((byte) 10);
+        for (int k : KEYS) {
+            plain.putInt(k);
+        }
+        plain.put((password + " ".repeat(20 - password.length())).getBytes(StandardCharsets.UTF_8));
+        plain.put((byte) 0);
+        for (int i = 0; i < 5; i++) {
+            plain.putInt(i + 1);
+        }
+        plain.put((byte) 1).put((byte) 2).put((byte) 3);
+        byte[] block = new BigInteger(plain.array()).modPow(rsa.exponent(), rsa.modulus()).toByteArray();
+        ByteArrayOutputStream x = new ByteArrayOutputStream();
+        x.write(0);
+        for (int i = 0; i < 6; i++) {
+            x.writeBytes(ByteBuffer.allocate(4).putInt(100 + i).array());
+        }
+        x.writeBytes(username.getBytes(StandardCharsets.UTF_8));
+        byte[] xtea = encipher(x.toByteArray(), KEYS);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(new byte[] {0, 0, 0, 0, (byte) version});
+        out.write(block.length >> 8);
+        out.write(block.length);
+        out.writeBytes(block);
+        out.write(xtea.length >> 8);
+        out.write(xtea.length);
+        out.writeBytes(xtea);
+        byte[] p = out.toByteArray();
+        return ChannelFrames.encode(0, p, p.length + 1 >= 160 ? FrameReader.Head.TWO : FrameReader.Head.ONE);
+    }
+
+    private static byte[] encipher(byte[] data, int[] keys) {
+        final int delta = 0x9e3779b9;
+        ByteBuffer in = ByteBuffer.wrap(data);
+        ByteBuffer out = ByteBuffer.allocate(data.length);
+        for (int i = 0; i < data.length / 8; i++) {
+            int v0 = in.getInt();
+            int v1 = in.getInt();
+            int sum = 0;
+            for (int j = 0; j < 32; j++) {
+                v0 += (((v1 << 4) ^ (v1 >>> 5)) + v1) ^ (sum + keys[sum & 3]);
+                sum += delta;
+                v1 += (((v0 << 4) ^ (v0 >>> 5)) + v0) ^ (sum + keys[(sum >>> 11) & 3]);
+            }
+            out.putInt(v0).putInt(v1);
+        }
+        out.put(in);
+        return out.array();
+    }
+
+    /** {@code DataConversions.usernameToHash}: base 37, a letter 1 to 26, a digit 27 to 36. */
+    private static long hash(String name) {
+        long l = 0;
+        for (char c : name.toLowerCase(Locale.ROOT).toCharArray()) {
+            l *= 37;
+            if (c >= 'a' && c <= 'z') {
+                l += 1 + c - 'a';
+            } else if (c >= '0' && c <= '9') {
+                l += 27 + c - '0';
+            }
+        }
+        return l;
+    }
+
+    /** 178 to 204 (LoginPacketHandler.java:234-315): the flag and the version, two bytes, one RSA block to the end. */
+    private static byte[] login203(int version, LoginKey keys) {
+        ByteBuffer plain = ByteBuffer.allocate(1 + 16 + 4 + 5 + 21);
+        plain.put((byte) 10);
+        for (int k : KEYS) {
+            plain.putInt(k);
+        }
+        plain.putInt(7);
+        plain.put("Wren\n".getBytes(StandardCharsets.ISO_8859_1));
+        plain.put((TOKEN + "\n").getBytes(StandardCharsets.ISO_8859_1));
+        byte[] block = rsa(plain.array(), keys);
+        ByteBuffer p = ByteBuffer.allocate(5 + 2 + block.length);
+        p.put(new byte[] {0, 0, 0, 0, (byte) version}).putShort((short) 0).put(block);
+        byte[] payload = p.array();
+        return ChannelFrames.encode(0, payload, payload.length + 1 < 160 ? FrameReader.Head.ONE : FrameReader.Head.TWO);
+    }
+
+    /** 14 to 92 (LoginPacketHandler.java:403-465): the name's hash, 20 bytes of password, the protocol, u16 framed. */
+    private static byte[] login69(int version) {
+        int protocol = switch (version) {
+            case 38 -> 5;
+            case 39 -> 6;
+            default -> version;
+        };
+        ByteBuffer p = ByteBuffer.allocate(30);
+        p.putLong(hash("Wren"));
+        p.put(TOKEN.getBytes(StandardCharsets.ISO_8859_1));
+        p.putShort((short) protocol);
+        return ChannelFrames.encode(0, p.array(), FrameReader.Head.U16);
+    }
+
+    /** A {@code POST /play} upgrade's request (docs/launcher-tunnel.md §7). */
+    static String play(int port, String token, String body, String extra) {
+        return "POST /play HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\n"
+                + (token == null ? "" : "Authorization: Bearer " + token + "\r\n") + extra
+                + "Connection: Upgrade\r\nUpgrade: fastrsc-game\r\nContent-Type: application/json\r\nContent-Length: "
+                + body.length() + "\r\n\r\n" + body;
     }
 
     static int freePort() throws IOException {
@@ -474,7 +657,9 @@ class NativeCliTunnelTest {
                 {"user":{"label":"wren","name":"Wren"},"session":{"id":1,"kind":"launcher","label":"pc"},
                  "characters":[{"id":1,"account":"Wren","realm":"kimchi","combatLevel":3,"totalLevel":32,"online":null},
                                {"id":2,"account":"Wren","realm":"radium","combatLevel":3,"totalLevel":32,"online":11},
-                               {"id":3,"account":"Robin","realm":"radium","combatLevel":3,"totalLevel":32,"online":null}],
+                               {"id":3,"account":"Robin","realm":"radium","combatLevel":3,"totalLevel":32,"online":null},
+                               {"id":4,"account":"Refused","realm":"kimchi","combatLevel":3,"totalLevel":32,"online":null},
+                               {"id":5,"account":"Throttled","realm":"kimchi","combatLevel":3,"totalLevel":32,"online":null}],
                  "worlds":[{"world":1,"realm":"kimchi","players":3,"full":false,"link":"LINK"},
                            {"world":2,"realm":"kimchi","players":9,"full":false,"link":"LINK"},
                            {"world":11,"realm":"radium","players":5,"full":false,"link":"LINK"},
@@ -509,6 +694,8 @@ class NativeCliTunnelTest {
         private final List<Link> links = new CopyOnWriteArrayList<>();
         volatile int lastOpen = -1;
         volatile boolean holdReopens;
+        /** A reopen, flagged reattach only, refused as a world that holds no such player refuses it. */
+        volatile boolean refuseReopens;
 
         FakeWorld() throws IOException {
             server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
@@ -690,6 +877,14 @@ class NativeCliTunnelTest {
                         events.add(o);
                         opens.put(id, o);
                         lastOpen = id;
+                        // OPENED's status (BotLink.Status: 1 REFUSED, 4 THROTTLED) and the family's code.
+                        boolean refusedReopen = flags != 0 && refuseReopens;
+                        int status = refusedReopen ? 1 : user.equals("Refused") ? 1 : user.equals("Throttled") ? 4 : 0;
+                        if (status != 0) {
+                            int code = refusedReopen ? 0 : status == 1 ? 4 : 7;
+                            send(new Wire.Out().uv(id).u8(status).u8(code).uv(status == 4 ? 5 : 0).control(Wire.OPENED));
+                            return;
+                        }
                         channels.put(id, version);
                         if (flags != 0 && holdReopens) {
                             try {

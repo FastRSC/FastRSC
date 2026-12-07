@@ -7,7 +7,7 @@
   logo.svg     the wordmark
 
 It writes:
-  web/src/main/resources/fastrsc/web/icons/        the website's (SiteIcons): favicon.ico (16, 32 and 48 px),
+  web/src/main/resources/fastrsc/web/icons/        the website's (SiteIcons): favicon.ico (16, 32 and 48 px; 16 the F alone, as every 16),
                                                    apple-touch-icon.png, icon-192.png, icon-512.png, icon-maskable-512.png
   launcher/src/main/resources/fastrsc/launcher/icons/  the launcher's windows' (Brand): icon-<16..512>.png, which the
                                                    Flatpak takes too (tools/launcher/flatpak)
@@ -38,6 +38,10 @@ PACKAGES = ROOT / "tools/launcher/icons"
 LOGO_TS = ROOT / "web/frontend/src/home/logo.ts"
 
 LAUNCHER_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
+# Every icon at 16 px (the favicon's, the launcher's window's, Windows' and macOS's): the mark's r, s and c are a blur there, so the F alone, on whole pixels of 16 (32 units each):
+# a 3 px stem 12 px tall, 2 px bars, 7 px wide.
+SMALL_F = ('<g id="mark" fill="#e8ebef"><rect x="160" y="64" width="96" height="384"/>'
+           '<rect x="160" y="64" width="224" height="64"/><rect x="160" y="224" width="192" height="64"/></g>')
 WINDOWS_SIZES = (16, 24, 32, 48, 64, 128, 256)
 # ICNS: each size's PNG type, a Retina size being the next size down's @2x.
 ICNS_TYPES = (("icp4", 16), ("icp5", 32), ("icp6", 64), ("ic07", 128), ("ic08", 256), ("ic09", 512), ("ic10", 1024),
@@ -47,9 +51,14 @@ MASKABLE_SAFE = 0.8
 
 
 def variant(svg: str, kind: str) -> str:
-    """icon.svg as `kind` draws it: tile (as it is), full (the square filled), maskable, or mac."""
+    """icon.svg as `kind` draws it: tile (as it is), small (the tile with the F alone), full (the square filled),
+    maskable, or mac."""
     if kind == "tile":
         return svg
+    if kind == "small":
+        return re.sub(r'<g id="mark".*?</g>', SMALL_F, svg, flags=re.S)
+    if kind == "small-mac":
+        return variant(variant(svg, "small"), "mac")
     if kind == "mac":
         inner = re.sub(r"^<svg[^>]*>|</svg>\s*$", "", svg.strip())
         k = MAC_BODY
@@ -175,7 +184,7 @@ def main() -> None:
             return cache[kind, size]
 
         def tile(size: int) -> bytes:
-            return png("tile", size)
+            return png("small" if size == 16 else "tile", size)
 
         for d in (WEB, LAUNCHER, PACKAGES):
             d.mkdir(parents=True, exist_ok=True)
@@ -188,7 +197,7 @@ def main() -> None:
             (LAUNCHER / f"icon-{s}.png").write_bytes(tile(s))
         (PACKAGES / "FastRSC.ico").write_bytes(ico([(s, tile(s)) for s in WINDOWS_SIZES]))
         (PACKAGES / "FastRSC.icns").write_bytes(
-            icns([(t, png("mac", s)) for t, s in ICNS_TYPES]))
+            icns([(t, png("small-mac" if s == 16 else "mac", s)) for t, s in ICNS_TYPES]))
     LOGO_TS.write_text(logo_ts((HERE / "logo.svg").read_text()))
     for p in sorted([*WEB.iterdir(), *LAUNCHER.iterdir(), *PACKAGES.iterdir(), LOGO_TS]):
         print(f"{os.path.relpath(p, ROOT)}: {p.stat().st_size} bytes")

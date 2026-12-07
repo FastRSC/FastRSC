@@ -74,6 +74,8 @@ publish() {
   # The site holds no tmp/, which OSTree writes through.
   mkdir -p "$repo/tmp"
   [ -f "$repo/config" ] || ostree init --repo="$repo" --mode=archive-z2
+  # The site comes from git, which keeps no empty folder: the ones an OSTree repository needs made again.
+  mkdir -p "$repo"/{objects,tmp,extensions,state,refs/heads,refs/mirrors,refs/remotes}
   ostree init --repo="$work/bundle" --mode=archive-z2
   flatpak build-import-bundle --no-update-summary "$work/bundle" "$bundle" >/dev/null
   ref=$(ostree --repo="$work/bundle" refs | grep "^app/$APP/") || die "$bundle holds no app/$APP ref"
