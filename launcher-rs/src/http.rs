@@ -1,6 +1,7 @@
 //! An HTTP/1.1 client for the website and the release's files: one kept-alive connection per origin, TLS by rustls,
 //! redirects followed as Java's `HttpClient.Redirect.NORMAL` follows them.
 
+use crate::sync::Locked;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -192,7 +193,7 @@ struct Answered {
 
 async fn once(r: &Request<'_>) -> Result<Answered, Error> {
     let origin = r.url.origin();
-    let kept = idle().lock().expect("idle").remove(&origin);
+    let kept = idle().locked().remove(&origin);
     let fresh = kept.is_none();
     let mut c = match kept {
         Some(c) => c,
@@ -217,7 +218,7 @@ async fn once(r: &Request<'_>) -> Result<Answered, Error> {
     match result {
         Ok(Ok((a, keep))) => {
             if keep {
-                idle().lock().expect("idle").insert(origin, c);
+                idle().locked().insert(origin, c);
             }
             Ok(a)
         }
@@ -228,7 +229,7 @@ async fn once(r: &Request<'_>) -> Result<Answered, Error> {
             match tokio::time::timeout(r.timeout, exchange(&mut c, &out, r.max)).await {
                 Ok(Ok((a, keep))) => {
                     if keep {
-                        idle().lock().expect("idle").insert(origin, c);
+                        idle().locked().insert(origin, c);
                     }
                     Ok(a)
                 }

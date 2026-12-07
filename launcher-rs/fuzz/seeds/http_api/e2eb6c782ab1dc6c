@@ -1,0 +1,7 @@
+POST /characters/Wren/world HTTP/1.1
+Host: 127.0.0.1:43595
+Authorization: Bearer t
+Content-Type: text/plain
+Content-Length: 11
+
+{"world":5}

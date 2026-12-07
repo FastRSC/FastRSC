@@ -5,6 +5,7 @@ use super::Tunnel;
 use super::conn::{self, Conn};
 use super::http_api;
 use super::session::Session;
+use crate::sync::Locked;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -51,14 +52,14 @@ impl LocalPort {
 
     /// The game connections open on the port now.
     pub fn games(&self) -> usize {
-        self.conns.lock().expect("port").values().filter(|c| c.1.is_some()).count()
+        self.conns.locked().values().filter(|c| c.1.is_some()).count()
     }
 
     /// The port closed, and every client on it let go.
     pub fn close(&self) {
         self.closing.store(true, Ordering::SeqCst);
         self.stop.notify_waiters();
-        let all: Vec<_> = self.conns.lock().expect("port").drain().map(|(_, v)| v).collect();
+        let all: Vec<_> = self.conns.locked().drain().map(|(_, v)| v).collect();
         for (c, _) in &all {
             c.abort();
         }
@@ -139,14 +140,18 @@ async fn connection(
     let conn = Arc::new(Conn::new(ordinal, peer.port(), host, log));
     // The session id's timer from the socket's accept, as the world's own port times it.
     let session = Session::new(tunnel.clone(), &realm, conn.clone(), accepted, chosen);
-    conns.lock().expect("port").insert(ordinal, (conn.clone(), Some(session.clone())));
-    session.start();
-    if !first.is_empty() && !session.bytes(&first) {
-        conn.abort();
-    }
-    let s2 = session.clone();
-    conn::run(s, conn.clone(), move |b| s2.bytes(b), || session.end()).await;
-    conns.lock().expect("port").remove(&ordinal);
+    conns.locked().insert(ordinal, (conn.clone(), Some(session.clone())));
+    let carried = async {
+        session.start();
+        if !first.is_empty() && !session.bytes(&first) {
+            conn.abort();
+        }
+        let s2 = session.clone();
+        conn::run(s, conn.clone(), move |b| s2.bytes(b), || session.end()).await;
+    };
+    // A panic in the session's reading ends it alone: its socket dropped, its channel closed, its entry gone.
+    crate::sync::guarded(carried, |m| session.failed(&m)).await;
+    conns.locked().remove(&ordinal);
 }
 
 async fn wait_closing(closing: Arc<AtomicBool>) {

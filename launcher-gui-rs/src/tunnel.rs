@@ -10,6 +10,7 @@ use fastrsc_cli::headless::Headless;
 use fastrsc_cli::json::{self, Value};
 use fastrsc_cli::running::{self, Running};
 use fastrsc_cli::site;
+use fastrsc_cli::sync::Locked;
 use fastrsc_cli::tunnel::directory::Directory;
 use std::io::Write;
 use std::path::PathBuf;
@@ -142,9 +143,9 @@ impl Tunnel {
     /// The tunnel `headless` describes (its website, data folder and machine token), its lines to `log`; `news` hears
     /// each state.
     pub fn new(headless: Headless, log: PathBuf, news: impl Fn(News) + Send + Sync + 'static) -> Arc<Tunnel> {
-        *LOG.lock().unwrap() = Some(log);
+        *LOG.locked() = Some(log);
         fastrsc_cli::copy_output(|line, _| {
-            let path = LOG.lock().unwrap();
+            let path = LOG.locked();
             if let Some(f) = path.as_ref().and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok()) {
                 let _ = writeln!(&f, "{}", line);
             }
@@ -163,7 +164,7 @@ impl Tunnel {
 
     /// Whether the tunnel shown is one already running, not this window's: closing the window leaves it running.
     pub fn attached(&self) -> bool {
-        self.inner.lock().unwrap().attached.is_some()
+        self.inner.locked().attached.is_some()
     }
 
     /// Whether the window's own tunnel runs.
@@ -172,17 +173,17 @@ impl Tunnel {
     }
 
     pub fn state(&self) -> State {
-        self.state.lock().unwrap().clone()
+        self.state.locked().clone()
     }
 
     /// The control port shown now, the window's own tunnel's or the one attached to; None while no tunnel answers.
     pub fn control_port(&self) -> Option<u16> {
-        self.inner.lock().unwrap().control.as_ref().map(|c| c.0)
+        self.inner.locked().control.as_ref().map(|c| c.0)
     }
 
     /// Why the window's own tunnel last failed to start or ended; None for no failure.
     pub fn last_error(&self) -> Option<String> {
-        self.last_error.lock().unwrap().clone()
+        self.last_error.locked().clone()
     }
 
     /// The tunnel started, or attached to, and watched on a thread of its own.
@@ -226,7 +227,7 @@ impl Tunnel {
     fn run_own(&self) -> String {
         let c = Control::new(running::secret(), &self.headless.places);
         {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.locked();
             if self.stopping.load(Ordering::SeqCst) {
                 return "stopped".into();
             }
@@ -234,12 +235,13 @@ impl Tunnel {
         }
         self.running.store(true, Ordering::SeqCst);
         rotate();
-        let ended = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        // A panic in the tunnel outside a session's or a link's task ends this run alone: it is said, and started again.
+        let run = || match tokio::runtime::Builder::new_current_thread().enable_all().build() {
             Ok(rt) => {
                 let (tx, rx) = tokio::sync::oneshot::channel();
                 let r = rt.block_on(async {
                     let run = control::run(&self.headless, c.clone(), |t, port| {
-                        let mut inner = self.inner.lock().unwrap();
+                        let mut inner = self.inner.locked();
                         inner.control = Some((port, c.secret.clone()));
                         if let Some(o) = inner.own.as_mut() {
                             o.tunnel = Some((t.clone(), tokio::runtime::Handle::current()));
@@ -262,17 +264,20 @@ impl Tunnel {
             }
             Err(e) => Err(e.to_string()),
         };
+        let mut failed = None;
+        let ended = fastrsc_cli::sync::call(run, |m| failed = Some(m));
         {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.locked();
             inner.own = None;
             inner.control = None;
         }
         self.running.store(false, Ordering::SeqCst);
         let why = match ended {
-            Ok(()) => "the tunnel ended".to_string(),
-            Err(m) => format!("the tunnel could not start: {}", m),
+            Some(Ok(())) => "the tunnel ended".to_string(),
+            Some(Err(m)) => format!("the tunnel could not start: {}", m),
+            None => format!("the tunnel failed: {}", failed.unwrap_or_default()),
         };
-        *self.last_error.lock().unwrap() = Some(why.clone());
+        *self.last_error.locked() = Some(why.clone());
         why
     }
 
@@ -293,7 +298,7 @@ impl Tunnel {
     /// answering three times a second apart.
     fn follow(&self, r: &Running) {
         {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.locked();
             inner.control = Some((r.port, r.secret.clone()));
             inner.attached = Some(r.clone());
         }
@@ -319,7 +324,7 @@ impl Tunnel {
                 }
             }
         }
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.locked();
         inner.control = None;
         inner.attached = None;
     }
@@ -327,7 +332,7 @@ impl Tunnel {
     /// A state kept, and told to the window when it says something new: the website's poll gives a new version each
     /// time, and an idle window draws nothing.
     fn heard(&self, s: State, body: &str, shown: &mut String) {
-        *self.state.lock().unwrap() = s.clone();
+        *self.state.locked() = s.clone();
         let said = body.split_once(',').map(|b| b.1).unwrap_or(body);
         if said != shown {
             *shown = said.to_string();
@@ -337,7 +342,7 @@ impl Tunnel {
 
     /// The window's own tunnel once it has started: its control and itself, with its runtime.
     fn own_tunnel(&self) -> Option<(Arc<Control>, Arc<fastrsc_cli::tunnel::Tunnel>, tokio::runtime::Handle)> {
-        let inner = self.inner.lock().unwrap();
+        let inner = self.inner.locked();
         let o = inner.own.as_ref()?;
         let (t, h) = o.tunnel.clone()?;
         Some((o.control.clone(), t, h))
@@ -345,7 +350,7 @@ impl Tunnel {
 
     /// A call to the control port of the tunnel attached to: its answer's body.
     fn call(&self, method: &str, path: &str, timeout: Duration) -> Result<String, String> {
-        let (port, key) = self.inner.lock().unwrap().control.clone().ok_or("the tunnel is not running")?;
+        let (port, key) = self.inner.locked().control.clone().ok_or("the tunnel is not running")?;
         let (status, body) = running::call(port, &key, method, path, timeout).map_err(|e| e.to_string())?;
         if status != 200 {
             return Err(format!("the tunnel answered {}: {}", status, body.trim()));
@@ -375,7 +380,7 @@ impl Tunnel {
             None => self.call("POST", "/control/ports", Duration::from_secs(10))?,
         };
         let s = State::parse(&body)?;
-        *self.state.lock().unwrap() = s.clone();
+        *self.state.locked() = s.clone();
         (self.news)(News::State(s.clone()));
         Ok(s)
     }
@@ -384,7 +389,7 @@ impl Tunnel {
     /// starts it): true once it has ended. A tunnel attached to is left running.
     pub fn stop(&self) -> bool {
         self.stopping.store(true, Ordering::SeqCst);
-        if let Some(o) = self.inner.lock().unwrap().own.as_ref() {
+        if let Some(o) = self.inner.locked().own.as_ref() {
             o.control.ask_stop();
         }
         let end = Instant::now() + STOP_WAIT;
@@ -418,7 +423,7 @@ impl Tunnel {
 
 /// The log kept under 1 MiB: past it, the last start's moved aside.
 fn rotate() {
-    let Some(log) = LOG.lock().unwrap().clone() else { return };
+    let Some(log) = LOG.locked().clone() else { return };
     if let Some(dir) = log.parent() {
         let _ = std::fs::create_dir_all(dir);
     }

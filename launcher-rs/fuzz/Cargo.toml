@@ -1,0 +1,81 @@
+[package]
+name = "fastrsc-cli-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[lib]
+name = "fastrsc_fuzz"
+path = "src/lib.rs"
+
+[dependencies]
+libfuzzer-sys = "0.4"
+fastrsc-cli = { path = ".." }
+zstd = { version = "0.13", default-features = false }
+
+# Not a member of any workspace above it.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "frame_reader"
+path = "fuzz_targets/frame_reader.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "channel_frames"
+path = "fuzz_targets/channel_frames.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "login"
+path = "fuzz_targets/login.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "client_command"
+path = "fuzz_targets/client_command.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "botlink"
+path = "fuzz_targets/botlink.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "http_api"
+path = "fuzz_targets/http_api.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "json"
+path = "fuzz_targets/json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "release"
+path = "fuzz_targets/release.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,4 @@
+GET /worlds HTTP/2
+Host: 127.0.0.1:43595
+Authorization: Bearer t
+

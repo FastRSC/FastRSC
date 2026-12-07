@@ -17,7 +17,9 @@ use crate::prelogin::frame_reader::{Client, Frame, FrameReader, Framing};
 use crate::prelogin::isaac::Isaac;
 use crate::prelogin::login::{self, PreLogin};
 use crate::prelogin::usernames;
+use crate::sync::Locked;
 use std::collections::VecDeque;
+use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -29,6 +31,17 @@ pub const BETWEEN_LINKS_MAX: usize = 64 * 1024;
 /// `session_id_sender_timer`'s default (ServerConfiguration.java:437).
 pub const SESSION_ID: Duration = Duration::from_millis(640);
 pub const NOT_SET: &str = "Your world could not be set";
+
+/// For the tests alone (`tests/unwind.rs`): a session panics on a frame of its client's after the login, or bytes of its
+/// world's, that this takes, as a bug would make it panic.
+#[doc(hidden)]
+pub static PANIC_ON: std::sync::OnceLock<fn(&[u8]) -> bool> = std::sync::OnceLock::new();
+
+fn test_panic(b: &[u8]) {
+    if PANIC_ON.get().is_some_and(|f| f(b)) {
+        panic!("a session's panic, as the test asked");
+    }
+}
 
 /// The login as read: the version, the name, the custom login's uid and limits, an ISAAC family's keys.
 #[derive(Clone)]
@@ -170,14 +183,33 @@ impl Session {
         })
     }
 
+    /// `f` on a task of its own; a panic in it ends this session alone.
+    fn spawn(self: &Arc<Self>, f: impl Future<Output = ()> + Send + 'static) -> tokio::task::JoinHandle<()> {
+        let me = self.clone();
+        crate::sync::spawn(f, move |m| me.failed(&m))
+    }
+
+    /// A panic in this session's code: its client let go at once and its channel closed, the other sessions untouched.
+    pub fn failed(&self, message: &str) {
+        let name = self.st.locked().login.as_ref().map(|l| usernames::sanitize(&l.username));
+        self.tunnel.log(&format!(
+            "a client on {}'s port ({}): its session failed: {}",
+            self.realm,
+            name.as_deref().unwrap_or("no player"),
+            message
+        ));
+        self.conn.abort();
+        self.end();
+    }
+
     /// The session id's timer started from the accept, its id drawn as upstream draws it.
     pub fn start(self: &Arc<Self>) {
         let me = self.clone();
         let at = self.accepted + SESSION_ID;
-        let mut st = self.st.lock().expect("session");
-        st.gate.timer = Some(tokio::spawn(async move {
+        let mut st = self.st.locked();
+        st.gate.timer = Some(self.spawn(async move {
             tokio::time::sleep_until(at.into()).await;
-            let mut st = me.st.lock().expect("session");
+            let mut st = me.st.locked();
             st.gate.due = true;
             if st.gate.given {
                 st.gate.send(&me.conn);
@@ -192,7 +224,7 @@ impl Session {
 
     /// Bytes the client sent, as the transport read them: false when the stream broke and the connection is to close.
     pub fn bytes(self: &Arc<Self>, b: &[u8]) -> bool {
-        let mut st = self.st.lock().expect("session");
+        let mut st = self.st.locked();
         let mut reader = std::mem::take(&mut st.reader);
         reader.feed(b, &mut |rd, f| self.read(&mut st, rd, f));
         let broken = reader.broken();
@@ -209,6 +241,7 @@ impl Session {
             self.frame(st, rd, f.opcode, &f.payload, f.length);
             return;
         };
+        test_panic(&f.payload);
         if !st.released {
             if let Some(line) = client_command::command(login.version, f.opcode, &f.payload) {
                 if world_command::is(&line) {
@@ -216,7 +249,7 @@ impl Session {
                     if !st.answering {
                         st.answering = true;
                         let me = self.clone();
-                        tokio::spawn(async move { me.answer_commands() });
+                        self.spawn(async move { me.answer_commands() });
                     }
                     return;
                 }
@@ -237,11 +270,11 @@ impl Session {
 
     /// Each `::world` read, in order: the file written, and its answer sent between the world's frames.
     fn answer_commands(self: &Arc<Self>) {
-        let login = self.st.lock().expect("session").login.clone().expect("a login");
+        let login = self.st.locked().login.clone().expect("a login");
         let name = usernames::sanitize(&login.username);
         loop {
             let (line, choice) = {
-                let mut st = self.st.lock().expect("session");
+                let mut st = self.st.locked();
                 match st.commands.pop_front() {
                     Some(l) => (l, st.client_choice.clone()),
                     None => {
@@ -252,7 +285,7 @@ impl Session {
             };
             let d = self.tunnel.directory();
             let character = d.character(&name);
-            let on = self.world.lock().expect("session").clone();
+            let on = self.world.locked().clone();
             let messages = match (character, on) {
                 (Some(character), Some(on)) => {
                     let files = self.tunnel.characters();
@@ -266,7 +299,7 @@ impl Session {
                     match r {
                         Ok(a) => {
                             if let Some(w) = a.written {
-                                let mut st = self.st.lock().expect("session");
+                                let mut st = self.st.locked();
                                 st.client_choice = if st.client_choice.is_some() { Some(w) } else { None };
                             }
                             a.messages
@@ -279,7 +312,7 @@ impl Session {
                 }
                 _ => vec![NOT_SET.to_string()],
             };
-            let mut o = self.outbound.lock().expect("outbound");
+            let mut o = self.outbound.locked();
             if let Some(o) = o.as_mut() {
                 for m in messages {
                     if let Some(frame) = client_command::server_message(login.version, &m) {
@@ -296,7 +329,7 @@ impl Session {
             // The configs, then the connection closes (ActionSender.java:788-789), fetched off the reader.
             st.ended = true;
             let me = self.clone();
-            tokio::spawn(async move { me.configs().await });
+            self.spawn(async move { me.configs().await });
             return;
         }
         if rd.client() == Client::Custom {
@@ -470,6 +503,8 @@ impl Session {
         };
         match families::framing(l.version) {
             None | Some(Framing::Custom) => self.refuse(st, l.version, codes::CLIENT_UPDATED),
+            // A layout of no keys (the oldest families') naming an ISAAC family's version: no cipher to carry it with.
+            Some(Framing::Isaac) if l.keys.is_none() => self.refuse(st, l.version, codes::CLIENT_UPDATED),
             _ => self.accept(st, l),
         }
     }
@@ -500,7 +535,7 @@ impl Session {
         st.login = Some(l);
         self.conn.named(&name);
         let me = self.clone();
-        tokio::spawn(async move { me.carry().await });
+        self.spawn(async move { me.carry().await });
     }
 
     async fn carry(self: Arc<Self>) {
@@ -512,7 +547,7 @@ impl Session {
             }
         };
         if !ok {
-            let mut st = self.st.lock().expect("session");
+            let mut st = self.st.locked();
             st.opened = true;
             st.after_login.clear();
         }
@@ -539,29 +574,37 @@ impl Session {
 
     /// The channel on the world the character's file names now, its OPENED's code the login's answer.
     async fn open(self: &Arc<Self>) -> Result<bool, String> {
-        let login = self.st.lock().expect("session").login.clone().expect("a login");
+        let login = self.st.locked().login.clone().expect("a login");
         let world = self.resolve(&login)?;
-        *self.world.lock().expect("session") = world.clone();
+        *self.world.locked() = world.clone();
         let Some(world) = world else {
-            let mut st = self.st.lock().expect("session");
+            let mut st = self.st.locked();
             self.refuse(&mut st, login.version, codes::SERVER_REJECT);
             return Ok(false);
         };
         let name = usernames::sanitize(&login.username);
         let framing = families::framing(login.version).expect("a family");
         let rsa = self.tunnel.rsa();
-        *self.outbound.lock().expect("outbound") = Some(Outbound::new(
+        *self.outbound.locked() = Some(Outbound::new(
             framing,
             login.keys.map(|k| Isaac::new(&k)),
             Some((rsa.exponent.clone(), rsa.modulus.clone())),
         ));
         let me = self.clone();
+        // On the link's reader: a panic here ends this session, not the link and every channel on it.
         let receiver: crate::botlink::link::Receiver = Arc::new(move |b: &[u8]| {
-            let mut o = me.outbound.lock().expect("outbound");
-            match o.as_mut() {
-                Some(o) => o.feed(b, &mut |f| me.to_client(f)),
-                None => Ok(()),
-            }
+            crate::sync::call(
+                || {
+                    test_panic(b);
+                    let mut o = me.outbound.locked();
+                    match o.as_mut() {
+                        Some(o) => o.feed(b, &mut |f| me.to_client(f)),
+                        None => Ok(()),
+                    }
+                },
+                |m| me.failed(&m),
+            )
+            .unwrap_or(Ok(()))
         });
         let request = OpenRequest {
             world: world.world,
@@ -575,20 +618,20 @@ impl Session {
         let carried = match self.tunnel.open(&world.link, request, receiver, listener).await {
             Ok(c) => c,
             Err(LinkErr::Refused { code, .. }) => {
-                let mut st = self.st.lock().expect("session");
+                let mut st = self.st.locked();
                 self.conn.write(vec![code as u8]);
                 self.close(&mut st);
                 return Ok(false);
             }
             Err(e) => {
                 self.tunnel.log(&format!("world {} cannot be reached: {}", world.world, e.message()));
-                let mut st = self.st.lock().expect("session");
+                let mut st = self.st.locked();
                 self.refuse(&mut st, login.version, codes::SERVER_REJECT);
                 return Ok(false);
             }
         };
         {
-            let mut st = self.st.lock().expect("session");
+            let mut st = self.st.locked();
             if st.ended {
                 drop(st);
                 carried.managed.close();
@@ -612,7 +655,7 @@ impl Session {
             }
         }
         let gone = {
-            let mut st = self.st.lock().expect("session");
+            let mut st = self.st.locked();
             st.opened = true;
             self.conn.write(vec![carried.code as u8]);
             st.answered = true;
@@ -642,7 +685,7 @@ impl Session {
 
     /// A world's frame for the client, in order; held until the login's answer is written.
     fn to_client(&self, f: Vec<u8>) {
-        let mut st = self.st.lock().expect("session");
+        let mut st = self.st.locked();
         if !st.answered {
             st.early.push(f);
         } else {
@@ -652,7 +695,7 @@ impl Session {
 
     /// The world ended the channel: every frame it sent before goes to the client, then the connection closes.
     fn release(&self) {
-        let mut st = self.st.lock().expect("session");
+        let mut st = self.st.locked();
         st.released = true;
         st.carried = None;
         st.between_links.clear();
@@ -669,7 +712,7 @@ impl Session {
     /// The client let go: its channel closed, as its leaving would close it, and its connection at once.
     pub fn end(&self) {
         let c = {
-            let mut st = self.st.lock().expect("session");
+            let mut st = self.st.locked();
             st.ended = true;
             st.gate.cancel();
             st.carried.take()
@@ -691,23 +734,20 @@ impl Listener for ChannelListener {
     fn lost(&self) {
         let Some(s) = self.session.upgrade() else { return };
         // The frame the server had begun never ends; the reattached channel's bytes start a frame.
-        if let Some(o) = s.outbound.lock().expect("outbound").as_mut() {
+        if let Some(o) = s.outbound.locked().as_mut() {
             o.discard_partial();
         }
-        s.st.lock().expect("session").between = true;
+        s.st.locked().between = true;
     }
 
     fn reattached(&self, _c: &Arc<Channel>) {
         let Some(s) = self.session.upgrade() else { return };
         let (name, world) = {
-            let st = s.st.lock().expect("session");
-            (
-                st.login.as_ref().map(|l| usernames::sanitize(&l.username)).unwrap_or_default(),
-                s.world.lock().expect("world").clone(),
-            )
+            let st = s.st.locked();
+            (st.login.as_ref().map(|l| usernames::sanitize(&l.username)).unwrap_or_default(), s.world.locked().clone())
         };
         s.tunnel.log(&format!("{} on world {} again", name, world.map(|w| w.world).unwrap_or(0)));
-        let mut st = s.st.lock().expect("session");
+        let mut st = s.st.locked();
         // What the client sent meanwhile goes now, late, as a stalled socket's bytes reach the world.
         if let Some(c) = st.carried.clone() {
             for f in std::mem::take(&mut st.between_links) {

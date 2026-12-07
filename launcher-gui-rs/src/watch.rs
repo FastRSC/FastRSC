@@ -3,6 +3,7 @@
 //! each second; a change is told once the folders have been quiet for 100 ms, or 500 ms after it was seen.
 
 use fastrsc_cli::characters::Characters;
+use fastrsc_cli::sync::Locked;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -36,7 +37,7 @@ pub fn watch(
     std::thread::Builder::new()
         .name("watch characters".into())
         .spawn(move || {
-            let current = || realms.lock().unwrap().clone();
+            let current = || realms.locked().clone();
             let mut was = look(&characters, &current());
             loop {
                 std::thread::sleep(EVERY);

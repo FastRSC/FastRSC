@@ -1,0 +1,4 @@
+GET /characters HTTP/1.1
+Host: localhost:43594
+Authorization: Bearer t
+

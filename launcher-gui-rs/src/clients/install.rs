@@ -10,6 +10,7 @@ use super::zip::Zip;
 use fastrsc_cli::files;
 use fastrsc_cli::release::{Artifact, Client, Runtime};
 use fastrsc_cli::site::SiteApi;
+use fastrsc_cli::sync::Locked;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -34,7 +35,7 @@ pub fn across(planned: Vec<Artifact>, fraction: impl Fn(f64)) -> impl Fn(&Artifa
             return;
         }
         let done = {
-            let mut at = at.lock().expect("progress");
+            let mut at = at.locked();
             match at.iter_mut().find(|(a, _)| a == artifact) {
                 Some(e) => e.1 = f,
                 None => at.push((artifact.clone(), f)),

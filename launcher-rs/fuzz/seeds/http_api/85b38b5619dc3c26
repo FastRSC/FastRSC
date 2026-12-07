@@ -1,0 +1,7 @@
+POST /characters/Bob/world HTTP/1.1
+Host: 127.0.0.1:43594
+Authorization: Bearer t
+Content-Type: application/json
+Content-Length: 12
+
+{"world":13}

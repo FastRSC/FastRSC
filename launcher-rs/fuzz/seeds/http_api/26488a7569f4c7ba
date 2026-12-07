@@ -1,0 +1,10 @@
+POST /characters/Wren/world HTTP/1.1
+Host: 127.0.0.1:43595
+Authorization: Bearer t
+Transfer-Encoding: chunked
+Content-Type: application/json
+
+5
+hello
+0
+

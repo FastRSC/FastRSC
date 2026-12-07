@@ -22,6 +22,7 @@ pub mod running;
 pub mod signals;
 pub mod site;
 pub mod store;
+pub mod sync;
 pub mod tls;
 pub mod token;
 pub mod tunnel;

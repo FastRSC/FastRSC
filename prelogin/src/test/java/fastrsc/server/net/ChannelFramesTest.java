@@ -73,6 +73,18 @@ class ChannelFramesTest {
     }
 
     @Test
+    void an_isaac_familys_frame_of_no_opcode_goes_as_it_came() {
+        int[] keys = {1, 2, 3, 4};
+        ChannelFrames.Outbound o = new ChannelFrames.Outbound(FrameReader.Framing.ISAAC, new Isaac(keys));
+        List<byte[]> got = new ArrayList<>();
+        o.feed(new byte[] {(byte) 0xA0, 0x00, 0x01, 0x07}, 0, 4, got::add);
+        Isaac c = new Isaac(keys);
+        assertEquals(2, got.size());
+        assertArrayEquals(new byte[] {(byte) 0xA0, 0x00}, got.get(0));
+        assertArrayEquals(new byte[] {0x01, (byte) c.encode(0x07)}, got.get(1), "no cipher value spent on it");
+    }
+
+    @Test
     void the_clients_frames_are_encoded_as_they_came() {
         assertArrayEquals(new byte[] {1, 7}, ChannelFrames.encode(7, new byte[0], FrameReader.Head.ONE));
         assertArrayEquals(new byte[] {3, 2, 7, 1}, ChannelFrames.encode(7, new byte[] {1, 2}, FrameReader.Head.ONE));

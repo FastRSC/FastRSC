@@ -19,6 +19,7 @@ use crate::headless::{self, Headless, SignInNews};
 use crate::json::{self, Map, Value};
 use crate::site::{Me, Realm, SiteError, World};
 use crate::store::{Machine, MachineStore};
+use crate::sync::Locked;
 use crate::tunnel::directory::Directory;
 use crate::tunnel::http_api::{self, Response};
 use crate::tunnel::port::Socket;
@@ -211,7 +212,7 @@ pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>
     match store.load(&h.api.site) {
         Ok(m) => {
             let signed_in = m.is_some();
-            *session.lock().expect("session") = m;
+            *session.locked() = m;
             c.change(|s| s.signed_in = signed_in);
         }
         Err(m) => c.change(|s| s.sign_in_failure = Some(format!("Your sign-in could not be read: {}", m))),
@@ -232,7 +233,7 @@ pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>
     let mut bound = false;
     while !c.stopping.load(Ordering::SeqCst) {
         if c.signout.swap(false, Ordering::SeqCst) {
-            let m = session.lock().expect("session").take();
+            let m = session.locked().take();
             if let Some(m) = m {
                 // Signed out here all the same when the website cannot be told: its list still shows the session to revoke.
                 let _ = h.api.sign_out(&m.token).await;
@@ -251,15 +252,15 @@ pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>
                     listen(&c, &t);
                 }
             }
-            Err(SiteError::Failed { status: 401, .. }) if session.lock().expect("session").is_some() => {
+            Err(SiteError::Failed { status: 401, .. }) if session.locked().is_some() => {
                 crate::say("Signed out by the website.");
-                session.lock().expect("session").take();
+                session.locked().take();
                 forget(&c, &store, &t).await;
                 continue;
             }
             Err(e) => c.site_failed(&e),
         }
-        if session.lock().expect("session").is_none() && !signing_in.swap(true, Ordering::SeqCst) {
+        if session.locked().is_none() && !signing_in.swap(true, Ordering::SeqCst) {
             sign_in(h, &c, &store, &session, &signing_in);
         }
         tokio::select! {
@@ -319,7 +320,7 @@ fn sign_in(
             SignInNews::Approved => crate::say("Signed in."),
         };
         let m = h.sign_in(&store, &news).await;
-        *session.lock().expect("session") = Some(m);
+        *session.locked() = Some(m);
         signing_in.store(false, Ordering::SeqCst);
         c.signed_in(true);
         c.wake.notify_one();

@@ -7,6 +7,7 @@ use crate::app::{self, App};
 use crate::tunnel::{News, State, Tunnel};
 use crate::{Shared, Theme, Tray, bar, ui};
 use fastrsc_cli::site::SiteApi;
+use fastrsc_cli::sync::Locked;
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -23,11 +24,11 @@ pub fn begin(app: &Shared) {
         let a = app.borrow();
         let s = a.splash.as_ref().expect("the splash");
         let weak = Rc::downgrade(app);
-        s.on_retry(move || {
+        s.on_retry(move || crate::guard(|| {
             let Some(app) = weak.upgrade() else { return };
             busy(&app.borrow());
             prepare(&app);
-        });
+        }));
         s.window().on_close_requested(|| {
             app::end_now();
         });
@@ -186,12 +187,12 @@ fn prepare(app: &Shared) {
                     let _ = tx.send(hand_over(&app.borrow()));
                 });
                 let f = rx.recv().ok().flatten();
-                *handed.lock().unwrap() = f.clone();
+                *handed.locked() = f.clone();
                 f.map(|f| vec![(crate::update::SPLASH.to_string(), f.to_string_lossy().into_owned())]).unwrap_or_default()
             };
             match crate::package_update::update(&api, &r, &newer, &places, &program, &args, &env, &splash_events) {
                 Ok(crate::package_update::Updated::HandedOver) => {
-                    crate::package_update::await_taken(handed.lock().unwrap().as_deref());
+                    crate::package_update::await_taken(handed.locked().as_deref());
                     ui(|_| app::end_now());
                 }
                 Ok(crate::package_update::Updated::Installed) => ui(|_| app::end_now()),
@@ -281,7 +282,7 @@ fn settle_then_show(app: &Shared, s: State) {
     let weak = Rc::downgrade(app);
     let begun = std::time::Instant::now();
     let s = std::cell::RefCell::new(Some(s));
-    t.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+    t.start(TimerMode::Repeated, Duration::from_millis(16), move || crate::guard(|| {
         let Some(app) = weak.upgrade() else { return };
         let still = app.borrow().splash_bar.borrow_mut().motion.still(bar::now());
         if still || begun.elapsed() >= SETTLE {
@@ -290,7 +291,7 @@ fn settle_then_show(app: &Shared, s: State) {
                 show_main(&app, s);
             }
         }
-    });
+    }));
 }
 
 /// The splash closed and the window shown: the state applied, what the start has to say on its status line, the tray,
@@ -307,14 +308,14 @@ pub fn show_main(app: &Shared, s: State) {
     }
     {
         let weak = Rc::downgrade(app);
-        app.borrow().main.window().on_close_requested(move || {
+        app.borrow().main.window().on_close_requested(move || crate::guard(|| {
             let Some(app) = weak.upgrade() else { return slint::CloseRequestResponse::HideWindow };
             if app.borrow().tray.is_some() && crate::window::tray_host() {
                 return slint::CloseRequestResponse::HideWindow;
             }
             app::quit(&app);
             slint::CloseRequestResponse::HideWindow
-        });
+        }));
     }
     tray(app);
     {
@@ -340,17 +341,17 @@ fn tray(app: &Shared) {
     match Tray::new() {
         Ok(t) => {
             let weak = Rc::downgrade(app);
-            t.on_show_window(move || {
+            t.on_show_window(move || crate::guard(|| {
                 if let Some(app) = weak.upgrade() {
                     app::reopen(&app);
                 }
-            });
+            }));
             let weak = Rc::downgrade(app);
-            t.on_quit(move || {
+            t.on_quit(move || crate::guard(|| {
                 if let Some(app) = weak.upgrade() {
                     app::quit(&app);
                 }
-            });
+            }));
             let _ = t.show();
             app.borrow_mut().tray = Some(t);
         }
@@ -363,7 +364,7 @@ fn tray(app: &Shared) {
 fn release_checks(app: &Shared) {
     let t = Timer::default();
     let weak = Rc::downgrade(app);
-    t.start(TimerMode::Repeated, crate::update::check_every(), move || {
+    t.start(TimerMode::Repeated, crate::update::check_every(), move || crate::guard(|| {
         let Some(app) = weak.upgrade() else { return };
         let (o, places, shown) = {
             let a = app.borrow();
@@ -378,7 +379,7 @@ fn release_checks(app: &Shared) {
                 }
             }
         });
-    });
+    }));
     app.borrow_mut().timers.push(t);
 }
 

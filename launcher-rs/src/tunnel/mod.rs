@@ -17,6 +17,7 @@ use crate::prelogin::channel_frames;
 use crate::prelogin::rsa::RsaKeys;
 use crate::site::{Realm, SiteApi, SiteError};
 use crate::store::Machine;
+use crate::sync::Locked;
 use crate::token::MachineToken;
 use directory::Directory;
 use port::LocalPort;
@@ -156,7 +157,7 @@ impl http_api::Backend for Tunnel {
         self.token.matches(offered)
     }
     fn directory(&self) -> Arc<Directory> {
-        self.directory.lock().expect("directory").clone()
+        self.directory.locked().clone()
     }
     fn characters(&self) -> &Characters {
         &self.characters
@@ -209,7 +210,7 @@ impl Tunnel {
         self.token.matches(offered)
     }
     pub fn directory(&self) -> Arc<Directory> {
-        self.directory.lock().expect("directory").clone()
+        self.directory.locked().clone()
     }
 
     /// The website read again: the realms, the worlds and, signed in, the user's characters, each given a file in each
@@ -218,13 +219,13 @@ impl Tunnel {
         let known = self.directory().realms.clone();
         let realms = if known.is_empty() { self.api.realms().await? } else { known };
         let worlds = self.api.worlds().await?;
-        let s = self.session.lock().expect("session").clone();
+        let s = self.session.locked().clone();
         let me = match s {
             Some(m) => Some(self.api.me(&m.token).await?),
             None => None,
         };
         let d = Arc::new(Directory { realms, worlds, me });
-        *self.directory.lock().expect("directory") = d.clone();
+        *self.directory.locked() = d.clone();
         if d.me.is_some() {
             for realm in d.realm_keys() {
                 self.characters.ensure(&realm, &d.character_names(Some(&realm))).map_err(SiteError::Io)?;
@@ -237,7 +238,7 @@ impl Tunnel {
     /// Signed out: the user's characters forgotten, every link closed.
     pub async fn signed_out(&self) {
         {
-            let mut d = self.directory.lock().expect("directory");
+            let mut d = self.directory.locked();
             *d = Arc::new(Directory { realms: d.realms.clone(), worlds: d.worlds.clone(), me: None });
         }
         let all: Vec<Arc<LinkPool>> = self.links.lock().await.drain().map(|(_, v)| v).collect();
@@ -248,11 +249,11 @@ impl Tunnel {
 
     /// Each realm's port bound as `wanted` says; what could not be bound.
     pub fn listen(self: &Arc<Self>, wanted: &[(String, u16)]) -> Vec<PortFailure> {
-        *self.wanted.lock().expect("wanted") = Some(wanted.to_vec());
+        *self.wanted.locked() = Some(wanted.to_vec());
         let mut failed = Vec::new();
         for (realm, port) in wanted {
             {
-                let mut ports = self.ports.lock().expect("ports");
+                let mut ports = self.ports.locked();
                 if let Some(i) = ports.iter().position(|p| &p.realm == realm) {
                     if ports[i].port == *port {
                         continue;
@@ -261,7 +262,7 @@ impl Tunnel {
                 }
             }
             match LocalPort::open(self.address, *port, realm, self.clone()) {
-                Ok(p) => self.ports.lock().expect("ports").push(Arc::new(p)),
+                Ok(p) => self.ports.locked().push(Arc::new(p)),
                 Err(e) => failed.push(PortFailure::of(realm, *port as i64, &e)),
             }
         }
@@ -271,9 +272,8 @@ impl Tunnel {
 
     /// The launcher's files in `~/FastRSC` rewritten where they differ, by a launcher that holds a port.
     fn publish(&self) {
-        let wanted = self.wanted.lock().expect("wanted").clone();
-        let ports: Vec<(String, u16)> =
-            self.ports.lock().expect("ports").iter().map(|p| (p.realm.clone(), p.port)).collect();
+        let wanted = self.wanted.locked().clone();
+        let ports: Vec<(String, u16)> = self.ports.locked().iter().map(|p| (p.realm.clone(), p.port)).collect();
         let Some(wanted) = wanted else { return };
         if ports.is_empty() && !self.published.load(Ordering::SeqCst) {
             return;
@@ -310,7 +310,7 @@ impl Tunnel {
 
     /// The realm's configs frame, its RSA key the launcher's.
     pub async fn configs(&self, realm: &str) -> Result<Vec<u8>, String> {
-        if let Some(c) = self.configs.lock().expect("configs").get(realm) {
+        if let Some(c) = self.configs.locked().get(realm) {
             return Ok(c.clone());
         }
         let pools: Vec<Arc<LinkPool>> = self.links.lock().await.values().cloned().collect();
@@ -335,7 +335,7 @@ impl Tunnel {
     fn keep(&self, realm: &str, frame: &[u8]) -> Result<Vec<u8>, String> {
         let mine = channel_frames::with_key(frame, &self.rsa.exponent, &self.rsa.modulus)
             .map_err(|e| format!("java.lang.IllegalArgumentException: {}", e))?;
-        self.configs.lock().expect("configs").insert(realm.to_string(), mine.clone());
+        self.configs.locked().insert(realm.to_string(), mine.clone());
         Ok(mine)
     }
 
@@ -350,7 +350,7 @@ impl Tunnel {
         let pool = self.pool(address).await.map_err(LinkErr::io)?;
         let wrapper = Arc::new(Stopping { listener, managed: Mutex::new(None), ended: AtomicBool::new(false) });
         let m = pool.open_managed(r, receiver, wrapper.clone()).await?;
-        *wrapper.managed.lock().expect("managed") = Some(Arc::downgrade(&m));
+        *wrapper.managed.locked() = Some(Arc::downgrade(&m));
         let code = m.current().map(|c| c.code()).unwrap_or(0);
         Ok(Carried { code, managed: m })
     }
@@ -361,7 +361,7 @@ impl Tunnel {
         if let Some(p) = links.get(address) {
             return Ok(p.clone());
         }
-        let s = self.session.lock().expect("session").clone().ok_or_else(|| "not signed in".to_string())?;
+        let s = self.session.locked().clone().ok_or_else(|| "not signed in".to_string())?;
         let mut options = self.link_options.clone();
         options.tick = self.directory().tick(address);
         let p = LinkPool::new(address, &s.token, options, LINKS_PER_JVM);
@@ -371,16 +371,16 @@ impl Tunnel {
 
     /// The realms' ports bound now, by realm.
     pub fn ports(&self) -> Vec<(String, u16)> {
-        self.ports.lock().expect("ports").iter().map(|p| (p.realm.clone(), p.port)).collect()
+        self.ports.locked().iter().map(|p| (p.realm.clone(), p.port)).collect()
     }
 
     /// The game connections open on the realms' ports now.
     pub fn games(&self) -> usize {
-        self.ports.lock().expect("ports").iter().map(|p| p.games()).sum()
+        self.ports.locked().iter().map(|p| p.games()).sum()
     }
 
     pub async fn close(&self) {
-        let ports: Vec<Arc<LocalPort>> = std::mem::take(&mut *self.ports.lock().expect("ports"));
+        let ports: Vec<Arc<LocalPort>> = std::mem::take(&mut *self.ports.locked());
         for p in &ports {
             p.close();
         }
@@ -410,7 +410,7 @@ struct Stopping {
 
 impl Listener for Stopping {
     fn lost(&self) {
-        let m = self.managed.lock().expect("managed").as_ref().and_then(|m| m.upgrade());
+        let m = self.managed.locked().as_ref().and_then(|m| m.upgrade());
         if let Some(m) = m {
             let cause = m.current().and_then(|c| c.link().lost());
             if let Some(e @ LinkErr::Server { code: ERROR_STOPPING, .. }) = cause {

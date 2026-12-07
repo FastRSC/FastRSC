@@ -7,6 +7,7 @@ use super::pipe::{self, Why};
 use super::tick::{RoundTrip, TickGrid};
 use super::wire::{self, In, Out};
 use crate::http::Url;
+use crate::sync::Locked;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -52,6 +53,11 @@ pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 pub type Receiver = Arc<dyn Fn(&[u8]) -> Result<(), String> + Send + Sync>;
 
 static NUMBERS: AtomicU32 = AtomicU32::new(0);
+
+/// For the tests alone (`tests/unwind.rs`): the link's reader panics on a control frame of a kind it does not know whose
+/// kind and payload this takes, as a bug would make it panic.
+#[doc(hidden)]
+pub static PANIC_ON: OnceLock<fn(u64, &[u8]) -> bool> = OnceLock::new();
 
 #[derive(Clone, Debug)]
 pub struct Liveness {
@@ -290,14 +296,14 @@ impl Channel {
         &self.link
     }
     pub fn is_ended(&self) -> bool {
-        self.end.lock().expect("end").ended.is_some()
+        self.end.locked().ended.is_some()
     }
 
     /// `n` bytes for the server, with the next batch; an error once the channel has ended or was closed.
     pub fn send(self: &Arc<Self>, b: &[u8]) -> Result<(), String> {
-        let ended = self.end.lock().expect("end").ended;
+        let ended = self.end.locked().ended;
         {
-            let mut i = self.inner.lock().expect("channel");
+            let mut i = self.inner.locked();
             if let Some(e) = ended {
                 return Err(format!("channel {} ({}) ended: {:?}", self.id, self.username, e));
             }
@@ -318,7 +324,7 @@ impl Channel {
     }
 
     fn mark_closing(&self) -> bool {
-        let mut i = self.inner.lock().expect("channel");
+        let mut i = self.inner.locked();
         if i.1 {
             return false;
         }
@@ -327,13 +333,22 @@ impl Channel {
     }
 
     fn take_pending(&self) -> Vec<u8> {
-        std::mem::take(&mut self.inner.lock().expect("channel").0)
+        std::mem::take(&mut self.inner.locked().0)
     }
 
-    fn received(&self, data: &[u8]) -> Result<(), String> {
+    /// The server's bytes to the receiver; a panic in it closes this channel alone, as its client's leaving would.
+    fn received(self: &Arc<Self>, data: &[u8]) -> Result<(), String> {
         if let Some(r) = &self.receiver {
             if !self.is_ended() && !data.is_empty() {
-                return r(data);
+                let panicked = |m: String| {
+                    (self.link.options.log)(&format!(
+                        "bot link: channel {} ({}) closed, its receiver failed: {}",
+                        self.id, self.username, m
+                    ));
+                    self.close();
+                    self.end(End::Closed);
+                };
+                return crate::sync::call(|| r(data), panicked).unwrap_or(Ok(()));
             }
         }
         Ok(())
@@ -341,7 +356,7 @@ impl Channel {
 
     fn end(&self, why: End) {
         let cb = {
-            let mut e = self.end.lock().expect("end");
+            let mut e = self.end.locked();
             if e.ended.is_some() {
                 return;
             }
@@ -356,7 +371,7 @@ impl Channel {
     /// `f` once the channel has ended, at once when it has.
     pub fn on_end(&self, f: OnEnd) {
         let now = {
-            let mut e = self.end.lock().expect("end");
+            let mut e = self.end.locked();
             match e.ended {
                 Some(w) => Some(w),
                 None => {
@@ -460,38 +475,12 @@ impl BotLink {
             .await
             .map_err(|e| LinkErr::Io { message: e.message, refused: e.refused })?;
         let (tx, rx) = mpsc::unbounded_channel();
-        let now = Instant::now();
         let (done_tx, done_rx) = oneshot::channel();
-        let link = Arc::new(BotLink {
-            uri: uri.to_string(),
-            options: options.clone(),
-            number: NUMBERS.fetch_add(1, Ordering::SeqCst) + 1,
-            started: now,
-            st: Mutex::new(St::default()),
-            sends: tx,
-            welcome: watch::channel(None).0,
-            lost: Mutex::new(None),
-            lost_signal: watch::channel(false).0,
-            ending: Mutex::new(None),
-            close_pipe: watch::channel(None).0,
-            writer_done: Mutex::new(Some(done_rx)),
-            open_slots: OnceLock::new(),
-            zstd_window_log: if zstd { wire::ZSTD_WINDOW_LOG } else { 0 },
-            live: Mutex::new(Live {
-                last_received: now,
-                last_data: now,
-                last_opened: now,
-                last_probe: now,
-                probe_sent: None,
-                probe_nonce: 0,
-                bytes_received: 0,
-            }),
-            flush_wake: Notify::new(),
-        });
-        tokio::spawn(write_loop(link.clone(), writer, rx, done_tx));
-        tokio::spawn(read_loop(link.clone(), reader));
-        tokio::spawn(watch_loop(link.clone()));
-        tokio::spawn(flush_loop(link.clone()));
+        let link = Arc::new(BotLink::new(uri, &options, zstd, tx, done_rx));
+        link.spawn(write_loop(link.clone(), writer, rx, done_tx));
+        link.spawn(read_loop(link.clone(), reader));
+        link.spawn(watch_loop(link.clone()));
+        link.spawn(flush_loop(link.clone()));
         let mut hello = wire::preamble().to_vec();
         let mut h = Out::new().str(&options.client).str(session);
         h = if zstd { h.uv(wire::ZSTD).u8(wire::ZSTD_WINDOW_LOG) } else { h.uv(0) };
@@ -511,7 +500,7 @@ impl BotLink {
         };
         match welcome {
             Ok(w) => {
-                link.st.lock().expect("link").rtt.handshake(hello_sent.elapsed());
+                link.st.locked().rtt.handshake(hello_sent.elapsed());
                 let _ = link.open_slots.set(Arc::new(Semaphore::new(std::cmp::max(1, w.opens_in_flight) as usize)));
                 (options.log)(&format!(
                     "bot link #{} to {} up: {} worlds [{}], {} channels, hold {} s, {}",
@@ -532,6 +521,48 @@ impl BotLink {
         }
     }
 
+    fn new(
+        uri: &str,
+        options: &Options,
+        zstd: bool,
+        sends: mpsc::UnboundedSender<Item>,
+        writer_done: oneshot::Receiver<()>,
+    ) -> BotLink {
+        let now = Instant::now();
+        BotLink {
+            uri: uri.to_string(),
+            options: options.clone(),
+            number: NUMBERS.fetch_add(1, Ordering::SeqCst) + 1,
+            started: now,
+            st: Mutex::new(St::default()),
+            sends,
+            welcome: watch::channel(None).0,
+            lost: Mutex::new(None),
+            lost_signal: watch::channel(false).0,
+            ending: Mutex::new(None),
+            close_pipe: watch::channel(None).0,
+            writer_done: Mutex::new(Some(writer_done)),
+            open_slots: OnceLock::new(),
+            zstd_window_log: if zstd { wire::ZSTD_WINDOW_LOG } else { 0 },
+            live: Mutex::new(Live {
+                last_received: now,
+                last_data: now,
+                last_opened: now,
+                last_probe: now,
+                probe_sent: None,
+                probe_nonce: 0,
+                bytes_received: 0,
+            }),
+            flush_wake: Notify::new(),
+        }
+    }
+
+    /// `f` on a task of its own; a panic in it loses the link, whose channels reopen on another as from any lost link.
+    fn spawn(self: &Arc<Self>, f: impl std::future::Future<Output = ()> + Send + 'static) {
+        let link = self.clone();
+        crate::sync::spawn(f, move |m| link.lose(LinkErr::io(format!("the link's task failed: {}", m)), Why::Failed));
+    }
+
     pub fn uri(&self) -> &str {
         &self.uri
     }
@@ -545,17 +576,17 @@ impl BotLink {
     }
 
     pub fn alive(&self) -> bool {
-        self.lost.lock().expect("lost").is_none()
+        self.lost.locked().is_none()
     }
 
     /// The cause once the link is lost or closed.
     pub fn lost(&self) -> Option<LinkErr> {
-        self.lost.lock().expect("lost").clone()
+        self.lost.locked().clone()
     }
 
     /// Channels open, and opens waiting for their answer.
     pub fn load(&self) -> usize {
-        self.st.lock().expect("link").ids.iter().filter(|x| **x).count()
+        self.st.locked().ids.iter().filter(|x| **x).count()
     }
 
     /// Opens a raw channel for `r`, the server's bytes to `receiver`. A THROTTLED is waited out up to the open timeout
@@ -609,7 +640,7 @@ impl BotLink {
     ) -> Result<Answer, LinkErr> {
         let (tx, mut rx) = oneshot::channel();
         let id = {
-            let mut st = self.st.lock().expect("link");
+            let mut st = self.st.locked();
             let id = match st.ids.iter().position(|x| !*x) {
                 Some(i) => i,
                 None => {
@@ -664,7 +695,7 @@ impl BotLink {
     }
 
     fn forget_open(&self, id: i32) {
-        let mut st = self.st.lock().expect("link");
+        let mut st = self.st.locked();
         st.opening.remove(&id);
         st.opening_req.remove(&id);
         st.open_since.remove(&id);
@@ -678,7 +709,7 @@ impl BotLink {
     }
 
     fn free(&self, id: i32) {
-        let mut st = self.st.lock().expect("link");
+        let mut st = self.st.locked();
         if let Some(x) = st.ids.get_mut(id as usize) {
             *x = false;
         }
@@ -694,7 +725,7 @@ impl BotLink {
     /// `c` has `n` more bytes to send: they go when the batching says, with whatever else is held then.
     fn dirty(self: &Arc<Self>, c: &Arc<Channel>, n: usize) {
         let now = Instant::now();
-        let mut st = self.st.lock().expect("link");
+        let mut st = self.st.locked();
         if !st.dirty.iter().any(|d| Arc::ptr_eq(d, c)) {
             st.dirty.push(c.clone());
         }
@@ -730,7 +761,7 @@ impl BotLink {
 
     /// What is held, if its time has come.
     fn flush_due(&self) {
-        let mut st = self.st.lock().expect("link");
+        let mut st = self.st.locked();
         if st.flush_at.map(|f| f <= Instant::now()).unwrap_or(false) {
             let b = self.drain_dirty(&mut st, true);
             self.enqueue(b);
@@ -739,7 +770,7 @@ impl BotLink {
 
     /// A control frame now: after what is held where `drain` (a CLOSE after its channel's DATA), alone otherwise.
     fn send_control(&self, frame: Vec<u8>, drain: bool) {
-        let mut st = self.st.lock().expect("link");
+        let mut st = self.st.locked();
         let mut b = if drain { self.drain_dirty(&mut st, true) } else { Vec::new() };
         b.extend_from_slice(&frame);
         self.enqueue(b);
@@ -748,7 +779,7 @@ impl BotLink {
     /// The server's BATCH came at `now`: each world whose tick it ended placed by it, and what is held sent unless
     /// every held frame's world is placed (each then goes before its world's next tick reads).
     fn server_batch(&self, now: Instant) {
-        let mut st = self.st.lock().expect("link");
+        let mut st = self.st.locked();
         let inbound = std::mem::take(&mut st.inbound);
         if let Some(period) = self.options.tick {
             for (world, frames) in inbound {
@@ -807,7 +838,7 @@ impl BotLink {
     fn watch(&self, now: Instant) {
         let l = self.options.liveness.clone();
         let (silent, sent, last_data, last_opened, last_probe, nonce) = {
-            let v = self.live.lock().expect("live");
+            let v = self.live.locked();
             (
                 now.duration_since(v.last_received) > SILENCE,
                 v.probe_sent,
@@ -829,7 +860,7 @@ impl BotLink {
             }
         }
         let (channels, waiting): (usize, Vec<Instant>) = {
-            let st = self.st.lock().expect("link");
+            let st = self.st.locked();
             (st.channels.len(), st.open_since.values().copied().collect())
         };
         if channels > 0 && now.duration_since(last_data) > l.data_silence {
@@ -856,7 +887,7 @@ impl BotLink {
         if sent.is_none() && now.duration_since(last_probe) >= every {
             let n = nonce + 1;
             {
-                let mut v = self.live.lock().expect("live");
+                let mut v = self.live.locked();
                 v.probe_nonce = n;
                 v.probe_sent = Some(now);
                 v.last_probe = now;
@@ -875,9 +906,9 @@ impl BotLink {
     ) -> Result<(), LinkErr> {
         let proto = LinkErr::io;
         if f.data() {
-            self.live.lock().expect("live").last_data = Instant::now();
+            self.live.locked().last_data = Instant::now();
             let c = {
-                let mut st = self.st.lock().expect("link");
+                let mut st = self.st.locked();
                 let c = st.channels.get(&f.channel()).cloned();
                 if let Some(c) = &c {
                     match st.inbound.iter_mut().find(|(w, _)| *w == c.world) {
@@ -940,10 +971,10 @@ impl BotLink {
                 let code = i.u8().map_err(proto)?;
                 let retry = i.uv().map_err(proto)?;
                 let now = Instant::now();
-                self.live.lock().expect("live").last_opened = now;
+                self.live.locked().last_opened = now;
                 let mut c = None;
                 let sender = {
-                    let mut st = self.st.lock().expect("link");
+                    let mut st = self.st.locked();
                     if status == 0 {
                         let (username, receiver, world) = match st.opening_req.get(&id) {
                             Some((u, r, w)) => (u.clone(), r.clone(), *w),
@@ -960,7 +991,7 @@ impl BotLink {
                             end: Mutex::new(EndState { ended: None, callback: None }),
                         });
                         if st.channels.is_empty() {
-                            self.live.lock().expect("live").last_data = now;
+                            self.live.locked().last_data = now;
                         }
                         st.channels.insert(id, ch.clone());
                         c = Some(ch);
@@ -983,7 +1014,7 @@ impl BotLink {
             wire::CLOSED => {
                 let id = i.uv_int().map_err(proto)?;
                 let reason = i.u8().map_err(proto)?;
-                let c = self.st.lock().expect("link").channels.remove(&id);
+                let c = self.st.locked().channels.remove(&id);
                 if let Some(c) = c {
                     let why = match reason {
                         wire::CLOSED_ANSWER => End::Closed,
@@ -1010,11 +1041,11 @@ impl BotLink {
             wire::PONG => {
                 let n = i.uv().map_err(proto)?;
                 let sent = {
-                    let mut v = self.live.lock().expect("live");
+                    let mut v = self.live.locked();
                     if n == v.probe_nonce { v.probe_sent.take() } else { None }
                 };
                 if let Some(sent) = sent {
-                    self.st.lock().expect("link").rtt.sample(sent.elapsed());
+                    self.st.locked().rtt.sample(sent.elapsed());
                 }
             }
             wire::HELLO => {}
@@ -1024,20 +1055,24 @@ impl BotLink {
                 (self.options.log)(&format!("bot link to {} ended by the server: error {}: {}", self.uri, code, text));
                 return Err(LinkErr::Server { code, text });
             }
-            _ => {}
+            kind => {
+                if PANIC_ON.get().is_some_and(|p| p(kind, &f.payload)) {
+                    panic!("a link's panic, as the test asked");
+                }
+            }
         }
         Ok(())
     }
 
     fn lose(&self, cause: LinkErr, how: Why) {
         {
-            let mut e = self.ending.lock().expect("ending");
+            let mut e = self.ending.locked();
             if e.is_some() {
                 return;
             }
             *e = Some(how);
         }
-        *self.lost.lock().expect("lost") = Some(cause.clone());
+        *self.lost.locked() = Some(cause.clone());
         let _ = self.lost_signal.send(true);
         let _ = self.close_pipe.send(Some(how));
         self.welcome.send_modify(|v| {
@@ -1052,7 +1087,7 @@ impl BotLink {
             other => other.clone(),
         };
         let (open, waiting, channels_open, opens_waiting) = {
-            let mut st = self.st.lock().expect("link");
+            let mut st = self.st.locked();
             let channels_open = st.channels.len();
             let opens_waiting = st.opening.len();
             let waiting: Vec<_> = st.opening.drain().map(|(_, s)| s).collect();
@@ -1072,7 +1107,7 @@ impl BotLink {
         }
         if !closed {
             let (up, kib) = {
-                let v = self.live.lock().expect("live");
+                let v = self.live.locked();
                 (self.started.elapsed().as_secs(), v.bytes_received / 1024)
             };
             (self.options.log)(&format!(
@@ -1092,7 +1127,7 @@ impl BotLink {
     /// closes without waiting for the answers.
     pub async fn close(&self) {
         {
-            let mut st = self.st.lock().expect("link");
+            let mut st = self.st.locked();
             let mut b = self.drain_dirty(&mut st, true);
             if self.alive() {
                 let open: Vec<Arc<Channel>> = st.channels.values().cloned().collect();
@@ -1105,7 +1140,7 @@ impl BotLink {
             self.enqueue(b);
         }
         let _ = self.sends.send(Item::Stop);
-        let done = self.writer_done.lock().expect("writer").take();
+        let done = self.writer_done.locked().take();
         if let Some(d) = done {
             let _ = tokio::time::timeout(Duration::from_secs(1), d).await;
         }
@@ -1228,7 +1263,7 @@ fn received(
     zstd: &mut Option<ZstdIn>,
 ) -> Result<(), LinkErr> {
     {
-        let mut v = link.live.lock().expect("live");
+        let mut v = link.live.locked();
         v.last_received = Instant::now();
         v.bytes_received += b.len() as u64;
     }
@@ -1274,7 +1309,7 @@ fn feed_reader(
 async fn flush_loop(link: Arc<BotLink>) {
     let mut lost = link.lost_signal.subscribe();
     loop {
-        let at = link.st.lock().expect("link").flush_at;
+        let at = link.st.locked().flush_at;
         match at {
             Some(t) if t <= Instant::now() => link.flush_due(),
             Some(t) => tokio::select! {
@@ -1288,6 +1323,42 @@ async fn flush_loop(link: Arc<BotLink>) {
             },
         }
     }
+}
+
+/// The server's bytes, in `chunks`, as a link's reader takes them, on a link of no connection that offered zstd when
+/// `zstd`, with an open waiting for its OPENED for each of `opens`, each channel's bytes to `receiver`; what the link
+/// would send dropped. Ok at the bytes' end, else the error that ends the link. For the fuzz targets (`fuzz/`).
+#[doc(hidden)]
+pub fn feed_detached(chunks: &[&[u8]], zstd: bool, opens: &[i32], receiver: Option<Receiver>) -> Result<(), LinkErr> {
+    let (tx, _rx) = mpsc::unbounded_channel();
+    let (_done, done_rx) = oneshot::channel();
+    let link = Arc::new(BotLink::new("tcp://127.0.0.1:1", &Options::defaults("fuzz"), zstd, tx, done_rx));
+    let mut answers = Vec::new();
+    {
+        let mut st = link.st.locked();
+        for &id in opens {
+            let i = id as usize;
+            if st.ids.len() <= i {
+                st.ids.resize(i + 1, false);
+            }
+            st.ids[i] = true;
+            let (s, r) = oneshot::channel();
+            st.opening.insert(id, s);
+            st.opening_req.insert(id, (format!("c{}", id), receiver.clone(), 1));
+            answers.push(r);
+        }
+    }
+    let mut reader = wire::Reader::new(wire::MAX_FRAME);
+    let mut z = None;
+    let mut r = Ok(());
+    for c in chunks {
+        if let Err(e) = received(&link, c, &mut reader, &mut z) {
+            r = Err(e);
+            break;
+        }
+    }
+    link.lose(LinkErr::ClosedByUs, Why::Done);
+    r
 }
 
 async fn watch_loop(link: Arc<BotLink>) {

@@ -144,7 +144,7 @@ impl<T: Into<Value>> From<Option<T>> for Value {
 /// `text` read; Err for anything that is not one JSON value.
 pub fn parse(text: &str) -> Result<Value, String> {
     let chars: Vec<u16> = text.encode_utf16().collect();
-    let mut j = Parser { s: &chars, at: 0 };
+    let mut j = Parser { s: &chars, at: 0, depth: 0 };
     j.space();
     let v = j.value()?;
     j.space();
@@ -162,9 +162,14 @@ pub fn object(text: &str) -> Result<Map, String> {
     }
 }
 
+/// The most objects and lists one value nests: past it the text is refused, before reading it deeper would run out of
+/// stack. The website's and the release's JSON nest a few deep.
+pub const MAX_DEPTH: usize = 256;
+
 struct Parser<'a> {
     s: &'a [u16],
     at: usize,
+    depth: usize,
 }
 
 impl Parser<'_> {
@@ -174,8 +179,15 @@ impl Parser<'_> {
         }
         let c = self.s[self.at];
         match c {
-            0x7B => self.obj(),
-            0x5B => self.arr(),
+            0x7B | 0x5B => {
+                if self.depth == MAX_DEPTH {
+                    return Err(self.error(&format!("no more than {} objects and lists nested", MAX_DEPTH)));
+                }
+                self.depth += 1;
+                let v = if c == 0x7B { self.obj() } else { self.arr() };
+                self.depth -= 1;
+                v
+            }
             0x22 => Ok(Value::Str(self.str()?)),
             0x74 => self.word("true", Value::Bool(true)),
             0x66 => self.word("false", Value::Bool(false)),
@@ -521,5 +533,24 @@ pub fn java_double(d: f64) -> String {
     } else {
         let frac = if digits.len() > 1 { &digits[1..] } else { "0" };
         format!("{}{}.{}E{}", sign, &digits[..1], frac, exp)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_value_nested_too_deep_is_refused_before_the_stack_runs_out() {
+        // Run through the json fuzz target, this overflowed the stack: each nested list a call deeper.
+        assert!(parse(&"[".repeat(60_000)).is_err());
+        assert!(parse(&"{\"a\":".repeat(60_000)).is_err());
+        let deepest = format!("{}{}", "[".repeat(MAX_DEPTH), "]".repeat(MAX_DEPTH));
+        assert_eq!(write(&parse(&deepest).unwrap()), deepest);
+        let past = format!("[{}]", deepest);
+        assert_eq!(
+            parse(&past),
+            Err(format!("JSON: expected no more than {} objects and lists nested at {}", MAX_DEPTH, MAX_DEPTH))
+        );
     }
 }

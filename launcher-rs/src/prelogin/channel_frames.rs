@@ -104,8 +104,11 @@ impl Outbound {
     fn cipher(&mut self, mut f: Vec<u8>) -> Vec<u8> {
         if let Some(c) = self.cipher.as_mut() {
             if f.len() > 1 {
+                // A two-byte head of length 0 carries no opcode: it goes as it came, no value spent.
                 let op = if f[0] == 1 { 1 } else { 2 };
-                f[op] = c.encode(f[op] as i32) as u8;
+                if let Some(b) = f.get_mut(op) {
+                    *b = c.encode(*b as i32) as u8;
+                }
             }
         }
         f
@@ -177,4 +180,19 @@ fn digits_back(b: &[u8], end: usize) -> Result<usize, String> {
         return Err("a configs frame with no key".into());
     }
     Ok(i)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_isaac_familys_frame_of_no_opcode_goes_as_it_came() {
+        // Found by the channel_frames fuzz target: a two-byte head of length 0 ciphered at an index past its end.
+        let mut o = Outbound::new(Framing::Isaac, Some(Isaac::new(&[1, 2, 3, 4])), None);
+        let mut out = Vec::new();
+        o.feed(&[0xA0, 0x00, 0x01, 0x07], &mut |f| out.push(f)).unwrap();
+        let mut c = Isaac::new(&[1, 2, 3, 4]);
+        assert_eq!(out, vec![vec![0xA0, 0x00], vec![0x01, c.encode(0x07) as u8]]);
+    }
 }

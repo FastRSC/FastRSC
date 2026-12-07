@@ -3,6 +3,7 @@
 //! connects keep failing. A managed channel is opened again, reattach only, when its link is lost.
 
 use super::link::{self, BotLink, Channel, End, LinkErr, OpenRequest, Options, Receiver, Status, Welcome};
+use crate::sync::Locked;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -209,7 +210,7 @@ pub struct Managed {
 impl Managed {
     /// The channel now: ended while a reopen is under way, or for good once `ended` was called.
     pub fn current(&self) -> Option<Arc<Channel>> {
-        self.current.lock().expect("managed").clone()
+        self.current.locked().clone()
     }
 
     /// `b` on the channel now; false, the bytes dropped, while it is between links or after it ended.
@@ -229,11 +230,16 @@ impl Managed {
     }
 
     fn attach(self: &Arc<Self>, c: Arc<Channel>) {
-        *self.current.lock().expect("managed") = Some(c.clone());
+        *self.current.locked() = Some(c.clone());
         let me = self.clone();
         c.on_end(Box::new(move |why| {
             if why == End::LinkLost && !me.stopped.load(Ordering::SeqCst) && !me.pool.closed() {
-                tokio::spawn(async move { me.reopen().await });
+                let again = me.clone();
+                // A panic while reopening ends the channel as a failed reopen would, rather than leave it between links.
+                crate::sync::spawn(async move { me.reopen().await }, move |m| {
+                    (again.pool.options.log)(&format!("bot link: reopening {} failed: {}", again.request.username, m));
+                    again.listener.ended(End::LinkLost, None);
+                });
             } else {
                 me.listener.ended(why, None);
             }

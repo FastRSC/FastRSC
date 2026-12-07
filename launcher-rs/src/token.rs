@@ -1,6 +1,7 @@
 //! The machine token (docs/launcher-tunnel.md §5): 20 characters of `[a-z0-9]`, the password of every game login on the
 //! launcher's ports and the key of its HTTP API, in `FASTRSC_TOKEN_FILE`, by default `~/FastRSC/.token`.
 
+use crate::sync::Locked;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
@@ -70,7 +71,7 @@ impl MachineToken {
 
     /// The token, read again when its file changed.
     pub fn token(&self) -> String {
-        let mut s = self.state.lock().expect("token");
+        let mut s = self.state.locked();
         if let Ok(meta) = std::fs::metadata(&self.file) {
             if let Ok(t) = meta.modified() {
                 if s.1 != Some(t) {
@@ -96,7 +97,7 @@ impl MachineToken {
         let t = generate();
         crate::files::replace(&self.file, format!("{}\n", t).as_bytes(), ".token", true)
             .map_err(|e| crate::files::message(&e, &self.file))?;
-        self.state.lock().expect("token").0 = Some(t.clone());
+        self.state.locked().0 = Some(t.clone());
         Ok(t)
     }
 

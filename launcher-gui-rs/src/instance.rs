@@ -5,6 +5,7 @@
 
 use fastrsc_cli::places::Places;
 use fastrsc_cli::running::{self, Claim};
+use fastrsc_cli::sync::Locked;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -54,7 +55,7 @@ pub fn hold(places: &Places, predecessor: u32, show: impl Fn() + Send + 'static)
 fn keep(places: &Places, port: u16, secret: &str) -> bool {
     match running::claim(places, running::WINDOW, port, secret) {
         Ok(c) => {
-            *CLAIM.lock().unwrap() = Some(c);
+            *CLAIM.locked() = Some(c);
             true
         }
         Err(_) => false,
@@ -63,5 +64,5 @@ fn keep(places: &Places, port: u16, secret: &str) -> bool {
 
 /// The folder let go, the record removed: before the process ends, which runs no destructor.
 pub fn release() {
-    CLAIM.lock().unwrap().take();
+    CLAIM.locked().take();
 }

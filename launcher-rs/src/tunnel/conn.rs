@@ -2,6 +2,7 @@
 //! bytes written in order through a queue, a client with more than 4 MiB waiting unread let go (U7), a close after the
 //! writes or at once. One task a connection reads and writes it.
 
+use crate::sync::Locked;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -57,7 +58,7 @@ impl Conn {
         let n = bytes.len() as u64;
         if self.queued.fetch_add(n, Ordering::SeqCst) + n > MAX_QUEUED {
             if !self.aborted.load(Ordering::SeqCst) {
-                let player = self.player.lock().expect("conn").clone();
+                let player = self.player.locked().clone();
                 (self.log)(&format!(
                     "closing connection {} of {}:{} ({}): {} bytes queued, past {}",
                     self.ordinal,
@@ -71,14 +72,14 @@ impl Conn {
             self.abort();
             return;
         }
-        self.queue.lock().expect("conn").push_back(Item::Bytes(bytes));
+        self.queue.locked().push_back(Item::Bytes(bytes));
         self.wake.notify_one();
     }
 
     /// Closes once everything written before is out.
     pub fn close_after_writes(&self) {
         self.close_asked.store(true, Ordering::SeqCst);
-        self.queue.lock().expect("conn").push_back(Item::Close);
+        self.queue.locked().push_back(Item::Close);
         self.wake.notify_one();
     }
 
@@ -110,7 +111,7 @@ impl Conn {
     }
 
     pub fn named(&self, player: &str) {
-        *self.player.lock().expect("conn") = Some(player.to_string());
+        *self.player.locked() = Some(player.to_string());
     }
 
     /// Ends the connection at once.
@@ -146,7 +147,7 @@ pub async fn run(stream: TcpStream, conn: Arc<Conn>, read: impl Fn(&[u8]) -> boo
             break;
         }
         if !close_reached {
-            let mut q = conn.queue.lock().expect("conn");
+            let mut q = conn.queue.locked();
             while let Some(item) = q.pop_front() {
                 match item {
                     Item::Bytes(b) => pending.push_back(b),

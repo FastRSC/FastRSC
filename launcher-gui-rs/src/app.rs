@@ -11,6 +11,7 @@ use fastrsc_cli::characters::{self, Characters};
 use fastrsc_cli::places::Places;
 use fastrsc_cli::props::Props;
 use fastrsc_cli::release::Release;
+use fastrsc_cli::sync::Locked;
 use fastrsc_cli::token::MachineToken;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
@@ -52,13 +53,13 @@ pub fn wake(d: &Rc<RefCell<Drawn>>) {
         return;
     }
     let weak = Rc::downgrade(d);
-    d.borrow().timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+    d.borrow().timer.start(TimerMode::Repeated, Duration::from_millis(16), move || crate::guard(|| {
         if let Some(d) = weak.upgrade() {
             if draw(&d) {
                 d.borrow().timer.stop();
             }
         }
-    });
+    }));
 }
 
 pub struct App {
@@ -352,7 +353,7 @@ impl App {
             let attached = self.attached();
             self.main.set_update_enabled(attached || s.games == 0);
         }
-        *self.watched.lock().unwrap() = s.realm_keys();
+        *self.watched.locked() = s.realm_keys();
         self.show_directory();
     }
 
@@ -651,7 +652,7 @@ pub fn wire(app: &Shared) {
     macro_rules! on {
         ($set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
             let with = with.clone();
-            main.$set(move |$($arg),*| with(&|$app: &Shared| $body));
+            main.$set(move |$($arg),*| crate::guard(|| with(&|$app: &Shared| $body)));
         }};
     }
     on!(on_realm_chosen, |app, i| {
@@ -680,11 +681,11 @@ pub fn wire(app: &Shared) {
     on!(on_select_all_rows, |app| app.borrow_mut().select_all());
     {
         let w = Rc::downgrade(app);
-        main.on_names(move || w.upgrade().map(|a| a.borrow().selected_names().into()).unwrap_or_default());
+        main.on_names(move || crate::guard(|| w.upgrade().map(|a| a.borrow().selected_names().into()).unwrap_or_default()));
     }
     {
         let w = Rc::downgrade(app);
-        main.on_detail(move |i| w.upgrade().map(|a| a.borrow().detail(i).into()).unwrap_or_default());
+        main.on_detail(move |i| crate::guard(|| w.upgrade().map(|a| a.borrow().detail(i).into()).unwrap_or_default()));
     }
     on!(on_world_chosen, |app, row, choice| {
         let mut a = app.borrow_mut();
@@ -746,7 +747,7 @@ pub fn confirm_set_all(app: &Shared) {
     w.set_question(set_all_question(count, &c).into());
     let weak = Rc::downgrade(app);
     let ww = w.as_weak();
-    w.on_answer(move |yes| {
+    w.on_answer(move |yes| crate::guard(|| {
         if let Some(d) = ww.upgrade() {
             let _ = d.hide();
         }
@@ -759,7 +760,7 @@ pub fn confirm_set_all(app: &Shared) {
             }
         }
         a.confirm = None;
-    });
+    }));
     let _ = w.show();
     crate::window::centre_on(w.window(), app.borrow().main.window());
     app.borrow_mut().confirm = Some(w);
@@ -789,7 +790,7 @@ pub fn settings_window(app: &Shared) {
     }
     let weak = Rc::downgrade(app);
     let ww = w.as_weak();
-    w.on_regenerate(move || {
+    w.on_regenerate(move || crate::guard(|| {
         let Some(app) = weak.upgrade() else { return };
         let (token, release, folders) = {
             let a = app.borrow();
@@ -810,10 +811,10 @@ pub fn settings_window(app: &Shared) {
                 Err(m) => app.borrow_mut().fail(&format!("The machine token could not be written: {}", m)),
             });
         });
-    });
+    }));
     let weak = Rc::downgrade(app);
     let ww = w.as_weak();
-    w.on_save(move |rows| {
+    w.on_save(move |rows| crate::guard(|| {
         let Some(app) = weak.upgrade() else { return };
         let keys: Vec<String> = {
             let a = app.borrow();
@@ -843,7 +844,7 @@ pub fn settings_window(app: &Shared) {
                 Err(e) => app.borrow_mut().fail(&format!("The ports could not be bound: {}", e)),
             });
         });
-    });
+    }));
     let _ = w.show();
     crate::window::centre_on(w.window(), app.borrow().main.window());
     crate::window::icons(w.window());

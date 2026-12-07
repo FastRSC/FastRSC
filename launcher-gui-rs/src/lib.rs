@@ -22,6 +22,7 @@ pub mod window;
 
 slint::include_modules!();
 
+use fastrsc_cli::sync::Locked;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, mpsc};
@@ -44,9 +45,16 @@ pub fn with_app(f: impl FnOnce(&Shared)) {
     }
 }
 
+/// `f` called, a panic in it written to the log rather than ending the program: a panic in one of the window's
+/// callbacks, or in a job of the worker's, ends that call alone, and the window, the worker and the tunnel in this process
+/// go on.
+pub fn guard<R: Default>(f: impl FnOnce() -> R) -> R {
+    fastrsc_cli::sync::call(f, |m| fastrsc_cli::warn(&format!("The launcher failed: {}", m))).unwrap_or_default()
+}
+
 /// `f` run on Slint's thread with the window's state, from any thread.
 pub fn ui(f: impl FnOnce(&Shared) + Send + 'static) {
-    let _ = slint::invoke_from_event_loop(move || with_app(f));
+    let _ = slint::invoke_from_event_loop(move || guard(|| with_app(f)));
 }
 
 type Job = Box<dyn FnOnce() + Send>;
@@ -54,14 +62,14 @@ static WORK: Mutex<Option<mpsc::Sender<Job>>> = Mutex::new(None);
 
 /// `job` run on the worker thread, after every job given before it.
 pub fn work(job: impl FnOnce() + Send + 'static) {
-    let mut w = WORK.lock().unwrap();
+    let mut w = WORK.locked();
     let tx = w.get_or_insert_with(|| {
         let (tx, rx) = mpsc::channel::<Job>();
         std::thread::Builder::new()
             .name("launcher-work".into())
             .spawn(move || {
                 for j in rx {
-                    j();
+                    guard(j);
                 }
             })
             .expect("a thread");
@@ -74,11 +82,11 @@ static TUNNEL: Mutex<Option<Arc<tunnel::Tunnel>>> = Mutex::new(None);
 
 /// The tunnel, once the start has started it.
 pub fn tunnel() -> Option<Arc<tunnel::Tunnel>> {
-    TUNNEL.lock().unwrap().clone()
+    TUNNEL.locked().clone()
 }
 
 pub fn set_tunnel(t: Arc<tunnel::Tunnel>) {
-    *TUNNEL.lock().unwrap() = Some(t);
+    *TUNNEL.locked() = Some(t);
 }
 
 /// The programs an update renamed aside on Windows (`<name>.<version>.old`, `package_update::swap_folder`) deleted: at the
@@ -139,4 +147,17 @@ pub fn run() {
     start::begin(&app);
     slint::run_event_loop_until_quit().expect("the event loop");
     app::end();
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_panic_in_a_callback_or_a_job_ends_it_alone() {
+        assert_eq!(super::guard(|| -> i32 { panic!("a callback's panic") }), 0);
+        assert_eq!(super::guard(|| 7), 7);
+        super::work(|| panic!("a job's panic"));
+        let (tx, rx) = std::sync::mpsc::channel();
+        super::work(move || tx.send(1).unwrap());
+        assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(10)), Ok(1), "the worker went on");
+    }
 }

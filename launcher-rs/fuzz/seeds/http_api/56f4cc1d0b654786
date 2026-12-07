@@ -1,0 +1,5 @@
+OPTIONS /worlds HTTP/1.1
+Host: 127.0.0.1:43595
+Origin: http://x
+Access-Control-Request-Method: POST
+

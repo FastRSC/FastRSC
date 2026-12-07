@@ -1,0 +1,297 @@
+#!/bin/bash
+# gh-fuzz: fastrsc-cli's fuzz targets on GitHub's runners (.github/workflows/fuzz.yml): runs started, findings fetched
+# and minimised here, and a notice of each run's findings (docs/fuzzing.md).
+#
+#   gh-fuzz run [--lab] [--commit [REF]] [--minutes N] [--no-watch] [TARGET...]
+#       Starts a run: the targets named (default: tonight's half), each fuzzing N minutes (1 to 330, default 330).
+#       Without --lab it fuzzes GitHub's main, the last published snapshot, and keeps each target's corpus for the next
+#       run; with --lab it sends the checkout as it is (uncommitted changes and untracked files that are not ignored
+#       included; with --commit, the commit REF, default HEAD) age-encrypted to src/<id> of the private scratch
+#       repository, as gh-check does, and keeps no corpus. Then waits for the run (unless --no-watch) and fetches it.
+#   gh-fuzz watch [RUN]
+#       Follows a run (default: the one `run` last started from this checkout, else the latest) until it ends.
+#   gh-fuzz fetch [RUN] [--out DIR] [--no-tmin]
+#       Deletes a finished run's src/<id> branch, then downloads its encrypted results (default: the run `run` last
+#       started from this checkout, else the latest finished one) and decrypts them into DIR (default
+#       $FASTRSC_DATA/gh-fuzz/<run>, the newest 30 kept): <target>/logs/ (fuzz.log, libFuzzer's whole output; build.log,
+#       cmin.log, meta) and <target>/findings/. Each crash or leak is then minimised (`cargo fuzz tmin`'s libFuzzer
+#       -minimize_crash, in this checkout's launcher-rs/fuzz, on the workflow's nightly Rust) into
+#       <target>/minimised/, and run again to print its panic and its frames in fastrsc's code; a timeout or an
+#       out-of-memory is run again as it is. --no-tmin only prints what the run found. A checkout whose launcher-rs
+#       differs from the run's is said so: its build is the one that minimises. Prints each target's counts and
+#       findings; exits 1 when a target found anything, or the run failed outside the fuzzing.
+#   gh-fuzz list [N]
+#       The workflow's last runs.
+#   gh-fuzz notify [--run RUN]
+#       For the timer (ops/systemd/fastrsc-fuzz.{service,timer}): each run of the last 7 days that has completed since
+#       the last notify, a Discord post for each target that found a crash, `fuzz: target X found a crash (run N)`, and
+#       for a run that failed without one, `fuzz: run N failed outside the fuzzing`. The webhook's URL is in the file
+#       FASTRSC_FUZZ_WEBHOOK names (default FASTRSC_REPLAYS_WEBHOOK's, ~/.config/fastrsc-replays/discord-webhook:
+#       #replays). The first notify, with no state yet, only remembers the runs there are. --run posts that run's
+#       notices again. Needs only gh, curl and python3: no key.
+#
+# GH_REPLAYS_REPO, SCRATCH_URL and FASTRSC_REPLAYS_KEY as for gh-check (tools/gh/lib.sh). Needs gh, logged in with
+# Actions access, git, age, zstd, tar and python3; fetch's minimising, rustup and cargo-fuzz.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+TOOL=gh-fuzz
+WF=fuzz.yml
+# shellcheck source=../gh/lib.sh
+. "$here/../gh/lib.sh"
+WEBHOOK=${FASTRSC_FUZZ_WEBHOOK:-${FASTRSC_REPLAYS_WEBHOOK:-$HOME/.config/fastrsc-replays/discord-webhook}}
+TMIN_RUNS=${TMIN_RUNS:-20000}
+TRIPLE=x86_64-unknown-linux-gnu
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+# The workflow's pinned nightly Rust, which builds the targets here as there.
+nightly() {
+  local wf
+  wf=$(git rev-parse --show-toplevel)/.github/workflows/fuzz.yml
+  [ -f "$wf" ] || wf=$here/../../.github/workflows/fuzz.yml
+  sed -n 's/^  NIGHTLY: *//p' "$wf" | head -1
+}
+
+# launcher_digest <top>: the digest of launcher-rs's files the workflow records (its step `The tree`): the tracked
+# ones and the untracked ones that are not ignored, as a lab run sends them.
+launcher_digest() {
+  (cd "$1" && git ls-files -co --exclude-standard -z launcher-rs | LC_ALL=C sort -z | xargs -0 sha256sum |
+    sha256sum | cut -d' ' -f1)
+}
+
+run() {
+  local lab='' commit='' minutes=330 watch=1 targets=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --lab) lab=1; shift ;;
+      --commit)
+        lab=1
+        if [ $# -gt 1 ] && [[ $2 != -* ]]; then commit=$2; shift 2; else commit=HEAD; shift; fi ;;
+      --minutes) minutes=$2; shift 2 ;;
+      --no-watch) watch=0; shift ;;
+      -*) usage ;;
+      *) targets+=("$1"); shift ;;
+    esac
+  done
+  [[ $minutes =~ ^[1-9][0-9]{0,2}$ ]] && [ "$minutes" -le 330 ] || die "--minutes: 1 to 330"
+  local t
+  for t in "${targets[@]}"; do [[ $t =~ ^[a-z0-9_]{1,40}$ ]] || die "no target $t"; done
+  local tag title args=() source='' sha=''
+  tag=$(new_tag)
+  if [ -n "$lab" ]; then
+    git rev-parse --show-toplevel > /dev/null 2>&1 || die "not in a checkout"
+    if [ -n "$commit" ]; then source=$(send_branch "$commit"); else source=$(send_worktree); fi
+    clean
+    sha=$(src_commit "$source")
+    title="Fuzz · lab · $sha · $tag"
+    args+=(-f "source=$source" -f "commit=$sha")
+  else
+    title="Fuzz · main · $tag"
+  fi
+  local run
+  run=$(dispatch "$title" "${args[@]}" -f "targets=${targets[*]}" -f "minutes=$minutes" -f "tag=$tag")
+  echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
+  [ "$watch" = 1 ] || return 0
+  await_run "$run" 60
+  fetch "$run"
+}
+
+# report <log>: of a reproduction's output, the panic or the sanitizer's error, and its frames in fastrsc's code.
+report() {
+  python3 -I - "$1" <<'EOF'
+import re, sys
+lines = open(sys.argv[1], encoding='utf-8', errors='replace').read().splitlines()
+out = []
+for i, l in enumerate(lines):
+    if ' panicked at ' in l:
+        out.append(l.strip())
+        for x in lines[i + 1:i + 6]:
+            if not x.strip() or x.startswith(('note:', '==')):
+                break
+            out.append(x.strip())
+        break
+for l in lines:
+    if re.search(r'==\d+==\s*ERROR: |ALARM: working on the last Unit|out-of-memory \(', l):
+        out.append(l.strip())
+        break
+frames = [l.strip() for l in lines if re.match(r'\s+#\d+ 0x[0-9a-f]+ in (fastrsc|<fastrsc)', l)]
+out.extend('  ' + re.sub(r' /\S*/(launcher-rs/)', r' \1', re.sub(r'^#\d+ 0x[0-9a-f]+ in ', '', f)) for f in frames[:8])
+print('\n'.join('    ' + l for l in out) if out else '    (no panic or error in its output)')
+EOF
+}
+
+# minimise <fuzz dir> <target> <kind> <input> <out dir>: the input minimised (a crash or a leak) and run again.
+minimise() {
+  local fuzz=$1 target=$2 kind=$3 input=$4 dir=$5 bin min
+  bin=$fuzz/target/$TRIPLE/release/$target
+  mkdir -p "$dir"
+  min=$input
+  if [ "$kind" = crash ] || [ "$kind" = leak ]; then
+    local steps
+    steps=$(mktemp -d -p "$SCRATCH")
+    "$bin" -minimize_crash=1 -runs="$TMIN_RUNS" -artifact_prefix="$steps/" -timeout=10 -rss_limit_mb=1024 "$input" \
+      > "$dir/$(basename "$input").tmin.log" 2>&1 || true
+    local smallest
+    smallest=$(find "$steps" -type f -printf '%s %p\n' | sort -n | head -1 | cut -d' ' -f2-)
+    if [ -n "$smallest" ]; then
+      min=$dir/$(basename "$input").min
+      cp "$smallest" "$min"
+    fi
+  fi
+  "$bin" -runs=1 -timeout=10 -rss_limit_mb=1024 "$min" > "$dir/$(basename "$min").log" 2>&1 || true
+  echo "  $kind $(basename "$input") ($(stat -c %s "$input") bytes) -> $min ($(stat -c %s "$min") bytes)"
+  report "$dir/$(basename "$min").log"
+  echo "    again: cd $fuzz && cargo +$(nightly) fuzz run $target $min"
+}
+
+fetch() {
+  local run='' out='' tmin=1
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --out) out=$(readlink -m "$2"); shift 2 ;;
+      --no-tmin) tmin=0; shift ;;
+      -*) usage ;;
+      *) run=$1; shift ;;
+    esac
+  done
+  [ -n "$run" ] || run=$(default_run completed)
+  [ -n "$run" ] || die "no finished run of $WF"
+  need_completed "$run"
+  [ -f "$KEY" ] || die "no age key at $KEY"
+  drop_run "$run"
+  [ -n "$out" ] || prune_runs 30
+  out=${out:-$(out_dir "$run")}
+  rm -rf -- "$out"
+  mkdir -p "$out"
+  local enc f
+  enc=$(mktemp -d -p "$SCRATCH")
+  gh run download "$run" -R "$REPO" -p 'fuzz-*' -D "$enc" || die "run $run has no results to download"
+  while IFS= read -r -d '' f; do
+    age -d -i "$KEY" "$f" | zstd -q -d | tar -xf - -C "$out" || die "$(basename "$f") does not decrypt and unpack"
+  done < <(find "$enc" -name 'fuzz-*.tar.zst.age' -print0)
+  local said conclusion line
+  said=$(gh run view "$run" -R "$REPO" --json conclusion,displayTitle,url --jq '[.conclusion, "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
+  IFS=$'\t' read -r conclusion line <<< "$said"
+  echo "run $run: $line"
+  local top='' fuzz='' built=() rc=0 d target n
+  top=$(git rev-parse --show-toplevel 2>/dev/null || true)
+  [ -z "$top" ] || fuzz=$top/launcher-rs/fuzz
+  for d in "$out"/*/; do
+    target=$(basename "$d")
+    echo "$target: $(fuzz_counts "$d")"
+    n=$(find "$d/findings" -type f \( -name 'crash-*' -o -name 'timeout-*' -o -name 'oom-*' -o -name 'leak-*' \) 2>/dev/null | wc -l)
+    [ "$n" -gt 0 ] || continue
+    rc=1
+    if [ "$tmin" = 0 ] || [ -z "$fuzz" ] || [ ! -d "$fuzz" ]; then
+      find "$d/findings" -type f -printf '  %f (%s bytes)\n'
+      [ "$tmin" = 0 ] || echo "  not minimised: not in a checkout with launcher-rs/fuzz"
+      continue
+    fi
+    local want have
+    want=$(sed -n 's/^launcher-rs //p' "$d/logs/meta" 2>/dev/null || true)
+    have=$(launcher_digest "$top")
+    [ "$want" = "$have" ] || echo "  this checkout's launcher-rs differs from the run's ($(sed -n 's/^\(lab\|source\|commit\) /\1 /p' "$d/logs/meta" | tr '\n' ' ')): its build minimises"
+    if [[ " ${built[*]} " != *" $target "* ]]; then
+      rustup toolchain list | grep -q "^$(nightly)" || rustup toolchain install "$(nightly)" --profile minimal > /dev/null 2>&1 ||
+        die "rustup did not install $(nightly)"
+      (cd "$fuzz" && cargo "+$(nightly)" fuzz build "$target" > "$d/tmin-build.log" 2>&1) ||
+        { echo "  $target did not build here: $d/tmin-build.log"; continue; }
+      built+=("$target")
+    fi
+    while IFS= read -r -d '' f; do
+      local kind
+      kind=$(basename "$f"); kind=${kind%%-*}
+      minimise "$fuzz" "$target" "$kind" "$f" "$d/minimised"
+    done < <(find "$d/findings" -type f \( -name 'crash-*' -o -name 'timeout-*' -o -name 'oom-*' -o -name 'leak-*' \) -print0 | sort -z)
+  done
+  if [ "$conclusion" != success ] && [ "$rc" = 0 ]; then
+    echo "$TOOL: run $run $conclusion without a finding: a step outside the fuzzing failed (GitHub's log names it; the logs are in $out)"
+    rc=1
+  fi
+  echo "results: $out (<target>/logs, findings, minimised)"
+  return $rc
+}
+
+# fuzz_counts <target dir>: what the target's fuzzing came to, from its logs.
+fuzz_counts() {
+  local d=$1 s rc cov
+  s=$(cat "$d/logs/fuzz.seconds" 2>/dev/null || echo '?')
+  rc=$(cat "$d/logs/fuzz.rc" 2>/dev/null || echo 'none')
+  cov=$(grep -oE 'cov: [0-9]+ ft: [0-9]+ corp: [0-9]+' "$d/logs/fuzz.log" 2>/dev/null | tail -1 || true)
+  echo "$s s, libFuzzer exit $rc${cov:+, $cov}, $(find "$d/findings" -type f 2>/dev/null | wc -l) finding(s)"
+}
+
+# post <text>: a message to the webhook, the URL given to curl in a config on stdin, never in its arguments.
+post() {
+  [ -s "$WEBHOOK" ] || { echo "$TOOL: no webhook at $WEBHOOK: $1"; return 0; }
+  local body
+  body=$(python3 -I -c 'import json, sys; print(json.dumps({"content": sys.argv[1], "allowed_mentions": {"parse": []}}))' "$1")
+  if printf 'url = "%s"\n' "$(head -n 1 "$WEBHOOK")" |
+      curl -sS -o /dev/null --fail --max-time 30 -K - -H 'Content-Type: application/json' --data-binary "$body"; then
+    echo "posted: $1"
+  else
+    echo "$TOOL: the Discord post failed: $1" >&2
+    return 1
+  fi
+}
+
+# notices <run>: the run's notices, one a line: each target whose `Crash found` failed, else the run's failure.
+notices() {
+  local run=$1 jobs conclusion
+  jobs=$(gh api --paginate "repos/$REPO/actions/runs/$run/jobs?per_page=100" \
+    --jq '.jobs[] | select(any(.steps[]?; .name == "Crash found" and .conclusion == "failure")) | .name')
+  conclusion=$(gh run view "$run" -R "$REPO" --json conclusion --jq .conclusion)
+  local j any=''
+  while IFS= read -r j; do
+    [[ $j =~ ^Fuzz\ ([a-z0-9_]+)$ ]] || continue
+    echo "fuzz: target ${BASH_REMATCH[1]} found a crash (run $run)"
+    any=1
+  done <<< "$jobs"
+  [ -n "$any" ] || [ "$conclusion" != failure ] || echo "fuzz: run $run failed outside the fuzzing"
+}
+
+notify() {
+  local only=''
+  case ${1:-} in
+    '') ;;
+    --run) only=${2:-}; [[ $only =~ ^[0-9]+$ ]] || usage ;;
+    *) usage ;;
+  esac
+  local n
+  if [ -n "$only" ]; then
+    while IFS= read -r n; do [ -z "$n" ] || post "$n"; done < <(notices "$only")
+    return 0
+  fi
+  need_var FASTRSC_DATA
+  local base=$FASTRSC_DATA/fuzz
+  mkdir -p "$base"
+  exec 8>> "$base/lock"
+  flock -n 8 || { echo "$TOOL: another notify is running"; return 0; }
+  local seen=$base/notified since runs r
+  since=$(date -u -d '7 days ago' +%FT%TZ)
+  runs=$(gh run list -R "$REPO" --workflow "$WF" -L 100 --status completed --json databaseId,createdAt \
+    --jq ".[] | select(.createdAt >= \"$since\") | .databaseId")
+  if [ ! -f "$seen" ]; then
+    printf '%s\n' $runs > "$seen"
+    echo "$TOOL: $(grep -c . "$seen" || true) finished run(s) remembered; the next ones are posted"
+    return 0
+  fi
+  for r in $runs; do
+    grep -qx "$r" "$seen" && continue
+    local ok=1
+    while IFS= read -r n; do [ -z "$n" ] || post "$n" || ok=0; done < <(notices "$r")
+    [ "$ok" = 0 ] || echo "$r" >> "$seen"
+  done
+  tail -n 500 "$seen" > "$seen.new" && mv "$seen.new" "$seen"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case $cmd in
+  run) run "$@" ;;
+  watch) follow_run "${1:-$(default_run)}" 60 ;;
+  fetch) fetch "$@" ;;
+  list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
+  notify) notify "$@" ;;
+  *) usage ;;
+esac

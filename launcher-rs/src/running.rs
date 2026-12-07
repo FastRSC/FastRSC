@@ -153,7 +153,11 @@ pub fn show_window(places: &Places) -> bool {
 pub fn serve_window(listener: std::net::TcpListener, secret: String, show: impl Fn() + Send + 'static) {
     std::thread::spawn(move || {
         for s in listener.incoming().flatten() {
-            let _ = window_request(s, &secret, &show);
+            // A panic answering one request ends that request alone, the port served on.
+            let _ = crate::sync::call(
+                || window_request(s, &secret, &show),
+                |m| crate::warn(&format!("the window's port: {}", m)),
+            );
         }
     });
 }

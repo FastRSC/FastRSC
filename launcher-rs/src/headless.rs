@@ -15,6 +15,7 @@ use crate::release;
 use crate::running;
 use crate::site::{Realm, SiteApi, SiteError};
 use crate::store::{Machine, MachineStore};
+use crate::sync::Locked;
 use crate::token::MachineToken;
 use crate::tunnel::{self, Fix, Tunnel};
 use crate::updater;
@@ -305,7 +306,7 @@ impl Headless {
             }
             if c.take_signout() {
                 // Asked by a window attached: signed out, and a new code follows.
-                let m = session.lock().expect("session").take();
+                let m = session.locked().take();
                 if let Some(m) = m {
                     let _ = self.api.sign_out(&m.token).await;
                 }
@@ -319,7 +320,7 @@ impl Headless {
                     m = self.sign_in(&store, &news) => m,
                     _ = c.stopped() => break,
                 };
-                *session.lock().expect("session") = Some(m);
+                *session.locked() = Some(m);
                 c.signed_in(true);
             }
             let refreshed = tokio::select! {
@@ -371,8 +372,8 @@ impl Headless {
         t: &Arc<Tunnel>,
         c: &Control,
     ) -> Result<bool, String> {
-        *session.lock().expect("session") = store.load(&self.api.site)?;
-        let signed_in = session.lock().expect("session").is_some();
+        *session.locked() = store.load(&self.api.site)?;
+        let signed_in = session.locked().is_some();
         c.signed_in(signed_in);
         if !signed_in {
             // The website read first, for a window that attaches while the sign-in waits.
@@ -382,9 +383,9 @@ impl Headless {
             }
         }
         loop {
-            if session.lock().expect("session").is_none() {
+            if session.locked().is_none() {
                 let m = self.sign_in(store, &self.news(c)).await;
-                *session.lock().expect("session") = Some(m);
+                *session.locked() = Some(m);
                 c.signed_in(true);
             }
             match t.refresh().await {
@@ -395,7 +396,7 @@ impl Headless {
                 Err(SiteError::Failed { status: 401, .. }) => {
                     out("Signed out by the website.");
                     store.clear()?;
-                    *session.lock().expect("session") = None;
+                    *session.locked() = None;
                     c.signed_in(false);
                 }
                 Err(e) => return Err(e.to_string()),

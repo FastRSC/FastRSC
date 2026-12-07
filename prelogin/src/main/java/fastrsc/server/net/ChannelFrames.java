@@ -135,11 +135,17 @@ public final class ChannelFrames {
             }
         }
 
-        /** {@code f} with an ISAAC family's opcode ciphered, the cipher's next value spent. */
+        /**
+         * {@code f} with an ISAAC family's opcode ciphered, the cipher's next value spent. A frame of no opcode, a length
+         * of 0, goes as it came and spends none: the world's lengths count the opcode (RSCProtocolEncoderMain.java:50),
+         * so only bytes not from a world make one.
+         */
         private byte[] cipher(byte[] f) {
             if (cipher != null && f.length > 1) {
                 int op = f[0] == 1 ? 1 : 2;
-                f[op] = (byte) cipher.encode(f[op] & 0xFF);
+                if (op < f.length) {
+                    f[op] = (byte) cipher.encode(f[op] & 0xFF);
+                }
             }
             return f;
         }

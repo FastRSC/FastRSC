@@ -1,0 +1,1 @@
+{"tag":"0.1","launcher":{"os":"any","arch":"any","file":"fastrsc-launcher.jar","version":"1.2.3","runtime":null,"natives":[],"packages":[]},"runtimes":[],"clients":[{"id":"rsc-c","name":"rsc-c","version":"0.1","runtime":7,"main":"mudclient","realms":[],"artifacts":[]}]}
