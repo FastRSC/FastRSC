@@ -1064,3 +1064,12 @@ fn the_runtimes_install_at_the_start_as_one_measure() {
     assert!(again.into_inner().unwrap().is_empty(), "installed: nothing shown");
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_java_client_goes_without_gnomes_session_variable_only_on_a_linux_desktop_with_no_gnome_shell() {
+    use super::launch::drops_gnome_session;
+    assert!(drops_gnome_session(true, true, false), "Cinnamon: the variable set, no gnome-shell");
+    assert!(!drops_gnome_session(true, true, true), "GNOME keeps it");
+    assert!(!drops_gnome_session(true, false, false), "nothing to drop");
+    assert!(!drops_gnome_session(false, true, false), "Linux alone");
+}

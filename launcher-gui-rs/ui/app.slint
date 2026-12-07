@@ -21,7 +21,11 @@ export struct PortRow {
 export struct Detail {
     name: string,
     shown: string,
+    // What shows in place of a secret until Show: as many dots as it has characters.
+    masked: string,
     secret: bool,
+    // The characters its place holds, the longest value it takes, so nothing moves when it changes.
+    cols: int,
 }
 
 // The bar's motion, as bar.rs computes it each frame.
@@ -493,52 +497,82 @@ component Table inherits FocusScope {
 }
 
 // Custom's details, two to a row: a label, its value and Copy, which copies the value whole.
-component Details inherits GridLayout {
+// Custom's details, two to a row: a label, its value and Copy, which copies the value whole. Each value holds the place
+// of its longest, in the monospaced face, and Show and Hide one place: nothing moves when a value changes or shows.
+component Details inherits Rectangle {
     in property <[Detail]> details;
     in property <bool> reveal;
     callback copy(int);
     callback toggle-reveal();
-    spacing-horizontal: 10px;
-    padding-top: 10px;
-    padding-left: 4px;
-    for d[i] in root.details: HorizontalLayout {
-        row: i / 2;
-        col: Math.mod(i, 2);
-        spacing: 10px;
-        Text {
-            text: d.name;
-            color: Theme.text-2;
-            vertical-alignment: center;
-        }
+    digits := Text {
+        visible: false;
+        text: "0000000000";
+        font-family: Theme.mono;
+        font-size: 12px;
+        font-weight: 700;
+    }
 
-        Text {
-            text: d.secret && !root.reveal ? "••••••••••••••••••••••••" : d.shown;
-            color: Theme.text;
-            font-family: Theme.mono;
-            font-size: 12px;
-            font-weight: 700;
-            vertical-alignment: center;
-        }
+    show-width := Text {
+        visible: false;
+        text: "Show";
+        font-weight: 500;
+        font-size: Theme.fs-body;
+    }
 
-        if d.secret: Btn {
-            text: root.reveal ? "Hide" : "Show";
-            widest: "Show";
-            borderless: true;
-            clicked => {
-                root.toggle-reveal();
+    hide-width := Text {
+        visible: false;
+        text: "Hide";
+        font-weight: 500;
+        font-size: Theme.fs-body;
+    }
+
+    GridLayout {
+        spacing-horizontal: 10px;
+        padding-top: 10px;
+        padding-left: 4px;
+        for d[i] in root.details: HorizontalLayout {
+            row: i / 2;
+            col: Math.mod(i, 2);
+            spacing: 10px;
+            Text {
+                text: d.name;
+                color: Theme.text-2;
+                vertical-alignment: center;
             }
-        }
-        Btn {
-            text: "Copy";
-            widest: "Copied";
-            borderless: true;
-            clicked => {
-                root.copy(i);
-            }
-        }
 
-        Rectangle {
-            horizontal-stretch: 1;
+            Text {
+                property <length> place: d.cols * digits.preferred-width / 10;
+                min-width: self.place;
+                max-width: self.place;
+                text: d.secret && !root.reveal ? d.masked : d.shown;
+                color: Theme.text;
+                font-family: Theme.mono;
+                font-size: 12px;
+                font-weight: 700;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            if d.secret: Btn {
+                text: root.reveal ? "Hide" : "Show";
+                widest: show-width.preferred-width >= hide-width.preferred-width ? "Show" : "Hide";
+                borderless: true;
+                clicked => {
+                    root.toggle-reveal();
+                }
+            }
+            Btn {
+                text: "Copy";
+                widest: "Copied";
+                borderless: true;
+                clicked => {
+                    root.copy(i);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
         }
     }
 }

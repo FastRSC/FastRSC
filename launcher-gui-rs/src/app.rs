@@ -439,7 +439,20 @@ impl App {
                     let (name, max) = DETAILS[i];
                     let full = self.detail(i as i32);
                     let shown = if i == 1 && full == "0" { "—".to_string() } else { shortened(&full, max) };
-                    Detail { name: name.into(), shown: shown.into(), secret: i == 3 }
+                    let cols = match i {
+                        0 | 4 => shown.chars().count(),
+                        1 => 5,
+                        2 => NAME_MAX,
+                        3 => fastrsc_cli::token::LENGTH,
+                        _ => max - 1,
+                    };
+                    Detail {
+                        name: name.into(),
+                        masked: "•".repeat(cols).into(),
+                        shown: shown.into(),
+                        secret: i == 3,
+                        cols: cols as i32,
+                    }
                 })
                 .collect();
             self.main.set_details(model(rows));
@@ -637,6 +650,9 @@ impl App {
         self.selected.iter().enumerate().filter(|(_, s)| **s).map(|(i, _)| i).collect()
     }
 }
+
+/// The longest character name a client logs in with.
+pub const NAME_MAX: usize = 12;
 
 /// Custom's details, two to a row, and the longest each shows whole.
 pub const DETAILS: [(&str, usize); 6] =

@@ -152,11 +152,11 @@ pub fn script_text(client: &Client, dir: &Path, java: Option<&Path>, windows: bo
         }
         b.push_str(" %*\r\n");
     } else {
-        b = format!(
-            "#!/bin/sh\n# {}\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec {}",
-            header,
-            shell(&program[0])
-        );
+        b = format!("#!/bin/sh\n# {}\n", header);
+        if java.is_some() {
+            b.push_str(GNOME_SESSION_UNSET);
+        }
+        b.push_str(&format!("dir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec {}", shell(&program[0])));
         if jar {
             b.push_str(&format!(" \"-D{}=$dir\"", FOLDER_PROPERTY));
         }
@@ -264,6 +264,23 @@ pub fn examples(from: &Path, to: &Path) -> Result<(), String> {
 /// none), the machine token's file and the `character` played (`CHARACTER`, `played`), to log in as at once
 /// (`AUTOLOGIN`), its output appended to `log`. Its process id.
 #[allow(clippy::too_many_arguments)]
+/// The variable that makes JDK 27's Swing take the desktop for GNOME, and the program it then asks for GNOME Shell's
+/// version.
+pub const GNOME_SESSION: &str = "GNOME_DESKTOP_SESSION_ID";
+pub const GNOME_SHELL: &str = "/usr/bin/gnome-shell";
+
+/// `drops_gnome_session` in a Java client's run script.
+pub const GNOME_SESSION_UNSET: &str = "# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n\
+     [ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\n";
+
+/// Whether a Java client's environment goes without `GNOME_SESSION`: on Linux, where it is set and there is no GNOME
+/// Shell (Cinnamon sets it, `this-is-deprecated`). JDK 27 takes such a desktop for GNOME (UNIXToolkit.java:111-121),
+/// and its GTK look then unboxes the shell's version, null without `gnome-shell` (GTKLookAndFeel.java:1472-1473): the
+/// client ends with a NullPointerException before its window opens.
+pub fn drops_gnome_session(linux: bool, set: bool, shell: bool) -> bool {
+    linux && set && !shell
+}
+
 pub fn start(
     client: &Client,
     dir: &Path,
@@ -290,6 +307,15 @@ pub fn start(
         .env(fastrsc_cli::token::ENV, files::absolute(token_file));
     if let Some(c) = character {
         b.env(CHARACTER, c).env(AUTOLOGIN, "1");
+    }
+    if java.is_some()
+        && drops_gnome_session(
+            cfg!(target_os = "linux"),
+            std::env::var_os(GNOME_SESSION).is_some(),
+            Path::new(GNOME_SHELL).exists(),
+        )
+    {
+        b.env_remove(GNOME_SESSION);
     }
     #[cfg(unix)]
     {

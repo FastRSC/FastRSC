@@ -278,6 +278,22 @@ fn the_window() {
     assert!(d[5].1.contains('…') && d[5].1.chars().count() == 21);
     assert_eq!(main.invoke_detail(5), fastrsc_cli::tunnel::launcher_keys().modulus.to_string());
     assert_eq!(find(&main, "Play").accessible_enabled(), Some(false));
+    // Show and Hide: the password's place, its button and every Copy stay where they are.
+    mock_elapsed_time(Duration::from_millis(50));
+    let places = |label: &str| -> Vec<(f32, f32, f32)> {
+        ElementHandle::find_by_accessible_label(&main, label)
+            .map(|e| (e.absolute_position().x, e.absolute_position().y, e.size().width))
+            .collect()
+    };
+    let (copies, toggle) = (places("Copy"), places("Show"));
+    assert_eq!((copies.len(), toggle.len()), (6, 1));
+    main.invoke_toggle_reveal();
+    mock_elapsed_time(Duration::from_millis(50));
+    assert_eq!(places("Copy"), copies, "every Copy where it was");
+    assert_eq!(places("Hide"), toggle, "Hide where Show was, as wide");
+    main.invoke_toggle_reveal();
+    mock_elapsed_time(Duration::from_millis(50));
+    assert_eq!(places("Show"), toggle);
     assert_eq!(a.borrow().settings.get("client.kimchi"), Some("custom"));
     main.set_client_current(0);
     main.invoke_client_chosen(0);

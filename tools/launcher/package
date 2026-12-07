@@ -34,6 +34,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/tools/lab-env.sh"
 if [ -n "${FASTRSC_DATA:-}" ]; then CACHE=${CACHE:-$FASTRSC_DATA/launcher-jdks}; else CACHE=${CACHE:-$ROOT/launcher-gui-rs/target/jdks}; fi
 OUT=${OUT:-$ROOT/launcher-gui-rs/target/dist}
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
 VERSION=${VERSION:-0}
 NAME=FastRSC
 # The window's build's name, before it is the package's FastRSC.

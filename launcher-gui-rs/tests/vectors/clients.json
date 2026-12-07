@@ -120,7 +120,7 @@
               ],
               [
                 "FastRSC/Kimchi/IdleRSC/run-idlersc.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/idlersc/v3/IdleRSC.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/idlersc/v3/IdleRSC.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -279,7 +279,7 @@
               ],
               [
                 "FastRSC/Kimchi/IdleRSC/run-idlersc.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/idlersc/v3/IdleRSC.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/idlersc/v3/IdleRSC.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -417,7 +417,7 @@
               ],
               [
                 "FastRSC/Kimchi/APOS/run-apos.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -506,7 +506,7 @@
               ],
               [
                 "FastRSC/Kimchi/APOS/run-apos.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -613,7 +613,7 @@
               ],
               [
                 "FastRSC/Kimchi/APOS/run-apos.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -1367,7 +1367,7 @@
               ],
               [
                 "FastRSC/Kimchi/Java/run-java.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/rt/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/java/v3/lib/Open_RSC_Client.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/rt/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/java/v3/lib/Open_RSC_Client.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -1490,7 +1490,7 @@
               ],
               [
                 "FastRSC/Kimchi/Java/run-java.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/rt/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/java/v3/lib/Open_RSC_Client.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/rt/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/java/v3/lib/Open_RSC_Client.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -1614,7 +1614,7 @@
               ],
               [
                 "FastRSC/Kimchi/Odd/run-odd.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/it'\\''s java/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/odd/v3/my app.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/it'\\''s java/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/odd/v3/my app.jar' \"$@\"\n",
                 "rwx"
               ],
               [
@@ -1712,7 +1712,7 @@
               ],
               [
                 "FastRSC/Kimchi/Odd/run-odd.sh",
-                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/it'\\''s java/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/odd/v3/my app.jar' \"$@\"\n",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\n# Java's GTK look takes a desktop that says GNOME for GNOME Shell (Cinnamon is not).\n[ -x /usr/bin/gnome-shell ] || unset GNOME_DESKTOP_SESSION_ID\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/it'\\''s java/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/odd/v3/my app.jar' \"$@\"\n",
                 "rwx"
               ],
               [

@@ -22,7 +22,10 @@ win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1";
   { echo "windows-installer: $app holds no FastRSC.exe and fastrsc-cli.exe" >&2; exit 1; }
 dotnet tool install --global wix --version "$WIX_VERSION"
 export PATH="$PATH:$USERPROFILE/.dotnet/tools"
-wix extension add --global "WixToolset.Util.wixext/$WIX_VERSION" "WixToolset.Bal.wixext/$WIX_VERSION"
+for ext in WixToolset.Util.wixext WixToolset.Bal.wixext; do
+  wix extension add --global "$ext/$WIX_VERSION"
+done
+wix extension list --global
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 icon=$(win "$here/icons/FastRSC.ico")

@@ -652,7 +652,9 @@ def scenario_folder(a, root):
     shutil.copytree(a.old, folder, symlinks=True)
     program = os.path.join(folder, "FastRSC.exe" if WINDOWS else "FastRSC")
     home = os.path.join(root, "home")
-    gui = Run([program, "--home", home, "--site", DEAD_SITE] + extra, group=True)
+    # On Linux on a session bus of its own, so no window of the check's shows a tray icon on the desktop's.
+    private = [] if WINDOWS or not shutil.which("dbus-run-session") else ["dbus-run-session", "--"]
+    gui = Run(private + [program, "--home", home, "--site", DEAD_SITE] + extra, group=True)
     rc = gui.wait(300)
     gui.drain()
     check(rc == 0, "folder window: the old FastRSC hands over and exits 0 within 5 minutes (%s)" % rc)
