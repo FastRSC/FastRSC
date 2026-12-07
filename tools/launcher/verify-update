@@ -547,12 +547,14 @@ def installed_version(folder):
 
 def fastrsc_processes(folder):
     """The ids of the FastRSC.exe processes running from `folder`."""
-    exe = os.path.join(folder, "FastRSC.exe").lower()
+    exe = os.path.normcase(os.path.join(folder, "FastRSC.exe"))
+    # As Windows names a program started by canonicalize's \\?\ path, or by its short or resolved name.
+    name = lambda p: os.path.normcase(os.path.realpath(p[4:] if p.startswith("\\\\?\\") else p))
     out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
                           "Get-CimInstance Win32_Process -Filter \"Name = 'FastRSC.exe'\" | "
                           "ForEach-Object { \"$($_.ProcessId) $($_.ExecutablePath)\" }"],
                          capture_output=True, text=True).stdout
-    return [int(l.split(" ", 1)[0]) for l in out.splitlines() if " " in l and l.split(" ", 1)[1].strip().lower() == exe]
+    return [int(l.split(" ", 1)[0]) for l in out.splitlines() if " " in l and name(l.split(" ", 1)[1].strip()) == name(exe)]
 
 
 def msi(exe, log, *more):

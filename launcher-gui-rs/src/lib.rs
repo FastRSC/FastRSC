@@ -90,18 +90,29 @@ pub fn set_tunnel(t: Arc<tunnel::Tunnel>) {
 }
 
 /// The programs an update renamed aside on Windows (`<name>.<version>.old`, `package_update::swap_folder`) deleted: at the
-/// start, and again once the launcher this one took over from has surely ended.
-fn delete_old_programs() {
+/// start, and again once the launcher this one took over from (`predecessor`) has ended, its program then in use by
+/// nothing; at most a minute on.
+fn delete_old_programs(predecessor: u32) {
     let Ok(program) = fastrsc_cli::updater::own_program() else { return };
     let cli = program.with_file_name(if cfg!(windows) { "fastrsc-cli.exe" } else { "fastrsc-cli" });
+    let delete = move || {
+        fastrsc_cli::updater::delete_old(&program);
+        fastrsc_cli::updater::delete_old(&cli);
+    };
+    delete();
+    if predecessor == 0 {
+        return;
+    }
     std::thread::Builder::new()
         .name("old programs".into())
         .spawn(move || {
-            for wait in [0, 20] {
-                std::thread::sleep(std::time::Duration::from_secs(wait));
-                fastrsc_cli::updater::delete_old(&program);
-                fastrsc_cli::updater::delete_old(&cli);
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while fastrsc_cli::running::pid_alive(predecessor) && std::time::Instant::now() < end {
+                std::thread::sleep(std::time::Duration::from_millis(100));
             }
+            // Windows lets a program's file go a moment after its process has ended.
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            delete();
         })
         .expect("a thread");
 }
@@ -143,7 +154,7 @@ pub fn run() {
     if !instance::hold(&places, predecessor, || ui(|app| app::reopen(app))) {
         return;
     }
-    delete_old_programs();
+    delete_old_programs(predecessor);
     start::begin(&app);
     slint::run_event_loop_until_quit().expect("the event loop");
     app::end();

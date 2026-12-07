@@ -6,7 +6,8 @@
 #
 # Fetches origin. When origin/main is the commit last replayed, it does nothing (--force replays it again). Otherwise
 # it makes a detached worktree of that commit (.worktrees/replays-main of this repository), runs that commit's
-# `gh-replays run --branch --strict` there (the full set and the authentic tests; gh-replays fetches the run), and
+# `gh-replays run --branch --strict --shards 7` there (the full set and the authentic tests; gh-replays fetches the run;
+# 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another count), and
 # removes the worktree.
 #
 # Each replay writes $FASTRSC_DATA/replays/<date>T<hhmm>/:
@@ -73,7 +74,7 @@ ln -sfn "$(basename "$dir")" "$base/latest"
 # --force: a worktree of this path whose directory is gone is still registered.
 rc=0
 if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
-  (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict) > "$dir/log" 2>&1 || rc=$?
+  (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 || rc=$?
 else
   rc=1
 fi

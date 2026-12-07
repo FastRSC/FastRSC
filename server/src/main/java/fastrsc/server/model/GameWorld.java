@@ -359,6 +359,8 @@ public final class GameWorld {
     /** The tick length game-time durations keep their tick count at (reference {@code ServerConfiguration.java:41-60}). */
     public final int durationTick;
     private long tick;
+    /** The ticks the live driver skipped, which never ran. */
+    private long skipped;
     /** The good, bad and alert words, set by the server from its data root; none until then. */
     public fastrsc.server.player.WordFilter wordFilter;
 
@@ -776,15 +778,18 @@ public final class GameWorld {
     private final List<Shop> cycledShops = new java.util.ArrayList<>();
 
     /**
-     * Jagex's world-wide shop cycle, a deliberate deviation (design §2, U243): on every tick that is a whole number of
-     * {@link Shop#CYCLE_TICKS}, each shop on it takes that cycle, after the players' own actions, so a purchase in the
-     * tick is seen by the cycle that follows it in the same tick, as the recordings show.
+     * Jagex's world-wide shop cycle, a deliberate deviation (design §2, U243): on every {@link Shop#CYCLE_TICKS}th tick
+     * that runs, each shop on it takes that cycle, after the players' own actions, so a purchase in the tick is seen by
+     * the cycle that follows it in the same tick, as the recordings show. A tick the live driver skips is not counted, so
+     * no cycle is lost: each later one comes as many ticks later. A world that never skips, as in lockstep, takes cycle
+     * tick / {@link Shop#CYCLE_TICKS} on every tick a whole number of them.
      */
     public void shopCycle() {
-        if (tick % Shop.CYCLE_TICKS != 0) {
+        long ran = ticksRun();
+        if (ran % Shop.CYCLE_TICKS != 0) {
             return;
         }
-        long n = tick / Shop.CYCLE_TICKS;
+        long n = ran / Shop.CYCLE_TICKS;
         for (Shop s : cycledShops) {
             s.cycle(n);
         }
@@ -811,6 +816,12 @@ public final class GameWorld {
     /** The live driver's skip: the tick count past ticks that never run, and the game time with it. */
     public void skipTicks(long ticks) {
         tick += ticks;
+        skipped += ticks;
+    }
+
+    /** The ticks that have run: the tick count less the ticks skipped. */
+    public long ticksRun() {
+        return tick - skipped;
     }
 
     /**

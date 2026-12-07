@@ -16,7 +16,7 @@ pub const MIN_SAMPLES: usize = 4;
 /// Running tick batches earlier than the grid that move it earlier.
 pub const SHIFT: usize = 3;
 /// The least held back besides the batches' spread: the time from a tick's start to its batch, which no arrival shows,
-/// and the way up's jitter. An eighth of the period where that is more.
+/// and the way growing while a frame is held. A quarter of the period where that is more.
 pub const MARGIN: Duration = Duration::from_millis(20);
 /// A batch this much earlier than the window's earliest is still the tick's whose instant follows.
 const EARLY: Duration = Duration::from_millis(3);
@@ -62,7 +62,7 @@ impl TickGrid {
     }
 
     pub fn margin(&self) -> Duration {
-        std::cmp::max(MARGIN, self.period() / 8)
+        std::cmp::max(MARGIN, self.period() / 4)
     }
 
     fn at(&self, t: Instant) -> i64 {
@@ -145,17 +145,45 @@ impl TickGrid {
     }
 }
 
-/// A link's round trip, smoothed as TCP smooths it (RFC 6298): its first measure provisional until a PING's answer.
+/// How long a link's round trips bound the next.
+pub const MEMORY: Duration = Duration::from_secs(32);
+
+/// A link's round trip: smoothed as TCP smooths it (RFC 6298), its first measure provisional until a PING's answer, and
+/// the shortest and longest measured in each second of the last `MEMORY`.
 #[derive(Default, Clone, Debug)]
 pub struct RoundTrip {
     srtt: Option<Duration>,
     var: Duration,
     provisional: bool,
+    origin: Option<Instant>,
+    /// Each second's shortest and longest, by its number from `origin`.
+    seconds: VecDeque<(u64, Duration, Duration)>,
 }
 
 impl RoundTrip {
-    /// A round trip measured by a PING's PONG.
+    /// A round trip measured by a PING's PONG now.
     pub fn sample(&mut self, r: Duration) {
+        self.sample_at(Instant::now(), r);
+    }
+
+    /// A round trip measured by a PING's PONG that came at `at`.
+    pub fn sample_at(&mut self, at: Instant, r: Duration) {
+        let origin = *self.origin.get_or_insert(at);
+        let second = at.saturating_duration_since(origin).as_secs();
+        match self.seconds.back_mut() {
+            Some((s, lo, hi)) if *s == second => {
+                *lo = std::cmp::min(*lo, r);
+                *hi = std::cmp::max(*hi, r);
+            }
+            _ => self.seconds.push_back((second, r, r)),
+        }
+        while self.seconds.front().is_some_and(|(s, _, _)| s + MEMORY.as_secs() <= second) {
+            self.seconds.pop_front();
+        }
+        self.measured(r);
+    }
+
+    fn measured(&mut self, r: Duration) {
         match self.srtt {
             Some(s) if !self.provisional => {
                 let diff = if s > r { s - r } else { r - s };
@@ -173,16 +201,30 @@ impl RoundTrip {
     /// The HELLO's answer: an upper bound, the server's session check in it, until a PONG comes.
     pub fn handshake(&mut self, r: Duration) {
         if self.srtt.is_none() {
-            self.sample(r);
+            self.measured(r);
             self.provisional = true;
         }
     }
 
-    /// The smoothed round trip plus twice its variation, so an error errs early.
+    /// What a frame's way to the world and its tick's batch's way back may take: the longest measured in the last
+    /// `MEMORY`, and at least the smoothed round trip plus twice its variation.
     pub fn round_trip(&self) -> Duration {
-        match self.srtt {
+        let smoothed = match self.srtt {
             Some(s) => s + self.var * 2,
             None => Duration::ZERO,
+        };
+        self.seconds.iter().map(|(_, _, hi)| *hi).fold(smoothed, std::cmp::max)
+    }
+
+    /// Whether the round trips of the last `MEMORY` differ by more than an eighth of `period`: a way that stalls or
+    /// swings so while a frame is held makes it miss a tick it would have made sent at once, so nothing is held. A PONG
+    /// catches a stall part of the way through, so a fraction of the margin is evidence enough.
+    pub fn unsteady(&self, period: Duration) -> bool {
+        let lo = self.seconds.iter().map(|(_, lo, _)| *lo).min();
+        let hi = self.seconds.iter().map(|(_, _, hi)| *hi).max();
+        match (lo, hi) {
+            (Some(lo), Some(hi)) => hi - lo > period / 8,
+            _ => false,
         }
     }
 }
@@ -382,13 +424,79 @@ mod tests {
         assert_eq!(r.round_trip(), Duration::ZERO);
         r.handshake(ms(80));
         assert_eq!(r.round_trip(), ms(120));
-        r.sample(ms(40));
+        let t = Instant::now();
+        r.sample_at(t, ms(40));
         assert_eq!(r.round_trip(), ms(60), "the first PONG replaces the handshake's");
-        for _ in 0..50 {
-            r.sample(ms(40));
+        for i in 1..=50u32 {
+            r.sample_at(t + MEMORY + ms(100) * i, ms(40));
         }
         assert!(r.round_trip() < ms(41));
-        r.sample(ms(200));
+        r.sample_at(t + MEMORY * 2, ms(200));
         assert!(r.round_trip() > ms(120), "a jump is followed at once through the variation: {:?}", r.round_trip());
+    }
+
+    #[test]
+    fn a_stall_in_the_last_half_minute_holds_nothing_until_forgotten() {
+        let t = Instant::now();
+        let mut r = RoundTrip::default();
+        for i in 0..40u32 {
+            r.sample_at(t + ms(250) * i, ms(40));
+        }
+        assert!(r.round_trip() < ms(41));
+        assert!(!r.unsteady(P));
+        // One PONG behind a 500 ms stall, at 10 s, then a PONG every 100 ms: however many, the stall is remembered.
+        r.sample_at(t + ms(10_000), ms(540));
+        for i in 1..=300u32 {
+            r.sample_at(t + ms(10_000) + ms(100) * i, ms(40));
+            assert!(r.unsteady(P), "still within the memory");
+            assert_eq!(r.round_trip(), ms(540));
+        }
+        r.sample_at(t + ms(10_000) + MEMORY, ms(40));
+        assert!(!r.unsteady(P));
+        assert!(r.round_trip() < ms(41), "forgotten: {:?}", r.round_trip());
+    }
+
+    #[test]
+    fn a_way_that_swings_by_more_than_an_eighth_of_a_period_holds_nothing() {
+        let t = Instant::now();
+        let mut r = RoundTrip::default();
+        for i in 0..64u64 {
+            r.sample_at(t + ms(300) * i as u32, ms(100 + (i * 37) % 61));
+        }
+        assert!(!r.unsteady(P), "swings of 60 ms at 640 ms");
+        assert!(r.unsteady(Duration::from_millis(430)), "swings of 60 ms at 430 ms");
+    }
+
+    #[test]
+    fn under_a_jittery_way_up_a_held_frame_still_reaches_its_tick() {
+        let mut w = World::new();
+        let mut r = RoundTrip::default();
+        let mut seed = 3u64;
+        let mut next = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            seed >> 33
+        };
+        // Both ways 80 ms, give or take 40.
+        for k in 0..60u64 {
+            let down = ms(40 + next() % 81);
+            let up = ms(40 + next() % 81);
+            w.batch(k, ms(2 + next() % 10), down);
+            r.sample_at(w.start(k), up + ms(40 + next() % 81));
+            if k >= 16 {
+                let by = w.grid.send_by(r.round_trip()).unwrap();
+                assert!(by + ms(120) <= w.start(k + 1), "tick {}: held past what the slowest way up allows", k + 1);
+            }
+        }
+    }
+
+    #[test]
+    fn a_round_trip_that_leaves_no_hold_sends_at_once() {
+        let mut w = World::new();
+        for k in 0..20 {
+            w.batch(k, ms(5), OWD);
+        }
+        // A way that took most of a period: the deadline for the next tick is before its batch's predecessor came.
+        let by = w.grid.send_by(ms(600)).unwrap();
+        assert!(by < w.start(19) + ms(25), "{:?} against {:?}", by, w.start(19));
     }
 }

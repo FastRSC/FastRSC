@@ -20,9 +20,9 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The shops restock on Jagex's world-wide 10-tick shop cycle, each item on its own period,
  * a deliberate deviation (design §2, U243): Aubury's air runes one every 10 ticks, Bob's steel axes over his stock one
- * every 80, an item sold to a general store one every 200 from its sale, every step on the same 10-tick grid. On a live
- * Uranium world, its tick at 40 ms; needs {@code -Dfastrsc.dataRoot}. A late tick the live world skips moves its tick
- * count on and runs no cycle (LiveTicks.java), so the steps are checked against the cycles that ran.
+ * every 80, an item sold to a general store one every 200 from its sale, every step on a cycle, every 10th tick that ran. On a
+ * live Uranium world, its tick at 40 ms; needs {@code -Dfastrsc.dataRoot}. A late tick the live world skips
+ * (LiveTicks.java) is not counted, so the steps are counted in the ticks that ran.
  */
 class ShopCycleLiveTest {
 
@@ -59,8 +59,8 @@ class ShopCycleLiveTest {
     }
 
     /**
-     * Each tick that runs, read in its event phase, before its shop cycle: the tick, the item's count, and the ticks the
-     * live world had run before it.
+     * Each tick that runs, read in its event phase, before its shop cycle: the tick, the item's count, the ticks the
+     * live world had run before it, and the ticks that had run as the world counts them for the shop cycle.
      */
     private static final class Watch extends GameEvent {
 
@@ -78,15 +78,16 @@ class ShopCycleLiveTest {
 
         @Override
         protected void run() {
-            seen.add(new long[] {world.tick(), of.apply(world).getItemCount(id), world.metrics.ticks()});
+            seen.add(new long[] {world.tick(), of.apply(world).getItemCount(id), world.metrics.ticks(), world.ticksRun()});
         }
     }
 
     /**
-     * What the ticks from a change on did to an item: the first tick after the change, the shop cycles that ran from it,
-     * each a tick a whole number of 10, and the ticks in which the item's count stepped.
+     * What the ticks from a change on did to an item, each tick as the count of ticks that had run before it: the first
+     * tick after the change, the shop cycles that ran from it, each a whole number of 10, the ticks in which the item's
+     * count stepped, and the ticks the live world skipped meanwhile.
      */
-    private record Steps(long from, List<Long> cycles, List<Long> steps) {
+    private record Steps(long from, List<Long> cycles, List<Long> steps, long skipped) {
 
         /** The cycles that ran from the change on, every {@code period}th from the {@code first}th. */
         List<Long> every(int first, int period, int count) {
@@ -102,21 +103,9 @@ class ShopCycleLiveTest {
             return cycles.stream().filter(t -> t <= steps.getLast() && t / Shop.CYCLE_TICKS % period == 0).toList();
         }
 
-        /** The ticks a whole number of 10, from the change to the last step, that never ran. */
-        List<Long> skipped() {
-            List<Long> out = new ArrayList<>();
-            for (long t = (from + Shop.CYCLE_TICKS - 1) / Shop.CYCLE_TICKS * Shop.CYCLE_TICKS; !steps.isEmpty()
-                    && t <= steps.getLast(); t += Shop.CYCLE_TICKS) {
-                if (!cycles.contains(t)) {
-                    out.add(t);
-                }
-            }
-            return out;
-        }
-
         @Override
         public String toString() {
-            return "steps " + steps + " from tick " + from + ", cycles skipped " + skipped();
+            return "steps " + steps + " from tick " + from + " of those that ran, " + skipped + " ticks skipped";
         }
     }
 
@@ -126,7 +115,7 @@ class ShopCycleLiveTest {
      */
     private static Steps steps(ContentLiveWorld live, Function<GameWorld, Shop> of, int id, Consumer<Shop> change, int until,
             int ticks) throws Exception {
-        long[] start = new long[3];
+        long[] start = new long[4];
         Watch watch = live.call(w -> {
             Watch on = new Watch(w, of, id);
             change.accept(of.apply(w));
@@ -134,6 +123,7 @@ class ShopCycleLiveTest {
             start[0] = w.tick();
             start[1] = of.apply(w).getItemCount(id);
             start[2] = w.metrics.ticks();
+            start[3] = w.ticksRun();
             return on;
         });
         long[] last;
@@ -154,15 +144,16 @@ class ShopCycleLiveTest {
             if (s[1] != count) {
                 assertEquals(1, Math.abs(s[1] - count), "one at a time: " + s[1] + " after " + count + " at tick " + s[0]);
                 // Read before the tick's cycle, a step shows on the tick that runs after the one that took it.
-                steps.add(i == 0 ? -1 : seen.get(i - 1)[0]);
+                steps.add(i == 0 ? -1 : seen.get(i - 1)[3]);
                 count = s[1];
             }
-            if (s[0] % Shop.CYCLE_TICKS == 0) {
-                cycles.add(s[0]);
+            if (s[3] % Shop.CYCLE_TICKS == 0) {
+                cycles.add(s[3]);
             }
         }
-        Steps out = new Steps(start[0], cycles, steps);
-        assertEquals(until, count, "the count reached at tick " + seen.getLast()[0] + ", " + out);
+        long[] end = seen.getLast();
+        Steps out = new Steps(start[3], cycles, steps, end[0] - end[3] - (start[0] - start[3]));
+        assertEquals(until, count, "the count reached at tick " + end[0] + ", " + out);
         return out;
     }
 
@@ -189,29 +180,29 @@ class ShopCycleLiveTest {
         }
     }
 
-    /** The air runes step back on every cycle from the purchase on, each on the world's 10-tick grid. */
+    /** The air runes step back on every cycle from the purchase on, every 10th tick that ran. */
     @Test
     void aubury_sAirRunesComeBackOneEveryTenTicks(@TempDir Path dir) throws Exception {
         try (ContentLiveWorld live = boot(dir)) {
             live.ticks(2);
             Steps s = steps(live, ShopCycleLiveTest::aubury, AIR_RUNE, shop -> shop.removeShopItem(AIR_RUNE, 5), 50, 120);
             assertEquals(5, s.steps().size(), "one at a time: " + s);
-            assertEquals(s.every(1, 1, 5), s.steps(), "on each cycle that ran: " + s);
+            assertEquals(s.every(1, 1, 5), s.steps(), "on each cycle: " + s);
         }
     }
 
-    /** The axes over stock go on the cycles whose number 8 divides, every 80 ticks of the grid. */
+    /** The axes over stock go on the cycles whose number 8 divides, every 80 ticks that ran. */
     @Test
     void steelAxesOverBob_sStockGoOneEveryEightyTicks(@TempDir Path dir) throws Exception {
         try (ContentLiveWorld live = boot(dir)) {
             live.ticks(2);
             Steps s = steps(live, ShopCycleLiveTest::bob, STEEL_AXE, shop -> shop.addShopItem(STEEL_AXE, 2), 3, 200);
             assertEquals(2, s.steps().size(), "one at a time: " + s);
-            assertEquals(s.dividedBy(8), s.steps(), "on each cycle that ran whose number 8 divides: " + s);
+            assertEquals(s.dividedBy(8), s.steps(), "on each cycle whose number 8 divides: " + s);
         }
     }
 
-    /** The sold item goes on the 20th cycle that ran from its sale, then on every 20th, 200 ticks of the grid apart. */
+    /** The sold item goes on the 20th cycle from its sale, then on every 20th, 200 ticks that ran apart. */
     @Test
     void anItemSoldToAGeneralStoreGoesOneEveryTwoHundredTicksFromItsSale(@TempDir Path dir) throws Exception {
         try (ContentLiveWorld live = boot(dir)) {
@@ -219,7 +210,7 @@ class ShopCycleLiveTest {
             Steps s = steps(live, ShopCycleLiveTest::lumbridge, IRON_SHORT_SWORD, shop -> shop.addShopItem(IRON_SHORT_SWORD, 2),
                     0, 450);
             assertEquals(2, s.steps().size(), "one at a time: " + s);
-            assertEquals(s.every(Shop.SOLD_CYCLES, Shop.SOLD_CYCLES, 2), s.steps(), "every 20th cycle that ran: " + s);
+            assertEquals(s.every(Shop.SOLD_CYCLES, Shop.SOLD_CYCLES, 2), s.steps(), "every 20th cycle: " + s);
         }
     }
 }

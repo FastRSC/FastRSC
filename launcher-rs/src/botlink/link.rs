@@ -752,6 +752,7 @@ impl BotLink {
             Batching::Fixed(d) => (now + d, false),
             Batching::Predicted if self.options.tick.is_none() => (now + FALLBACK_HOLD, false),
             // A world whose first few batches have not come yet is not held.
+            Batching::Predicted if self.options.tick.is_some_and(|p| st.rtt.unsteady(p)) => (now, true),
             Batching::Predicted => match st.grids.get(&world).and_then(|g| g.send_by(st.rtt.round_trip())) {
                 Some(by) if by > now + NEAR => (by, true),
                 _ => (now, true),
@@ -814,6 +815,18 @@ impl BotLink {
             }
         }
         if any && batch {
+            if self.options.batching == Batching::Predicted {
+                // A PING in each batch, when none is out: the round trip measured as the batch takes it, a full uplink's
+                // queue included, for no write of its own.
+                let mut v = self.live.lock().expect("live");
+                if v.probe_sent.is_none() {
+                    let now = Instant::now();
+                    v.probe_nonce += 1;
+                    v.probe_sent = Some(now);
+                    v.last_probe = now;
+                    b.extend_from_slice(&Out::new().uv(v.probe_nonce).control(wire::PING));
+                }
+            }
             let seq = st.batch_seq;
             st.batch_seq += 1;
             b.extend_from_slice(&Out::new().uv(seq).control(wire::BATCH));

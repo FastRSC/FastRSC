@@ -75,7 +75,19 @@ pub fn native(r: &Release) -> Option<Artifact> {
 /// The running program, links followed.
 pub fn own_program() -> Result<PathBuf, String> {
     let p = std::env::current_exe().map_err(|e| e.to_string())?;
-    Ok(std::fs::canonicalize(&p).unwrap_or(p))
+    Ok(plain(std::fs::canonicalize(&p).unwrap_or(p)))
+}
+
+/// A path on a drive as Windows writes it: `canonicalize`'s `\\?\C:\…` without its prefix, so a program started by it
+/// is named as any other; the rest as it is.
+fn plain(p: PathBuf) -> PathBuf {
+    let s = p.to_string_lossy();
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') && rest.as_bytes()[0].is_ascii_alphabetic() => {
+            PathBuf::from(rest)
+        }
+        _ => p,
+    }
 }
 
 /// The file of `a` downloaded beside `program`, checked, made executable, and swapped in place of it.
@@ -262,5 +274,17 @@ fn windows_parent() -> Option<u32> {
         }
         CloseHandle(snap);
         found
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_drive_path_loses_canonicalize_s_prefix_and_others_keep_theirs() {
+        assert_eq!(plain(PathBuf::from(r"\\?\D:\a\FastRSC.exe")), PathBuf::from(r"D:\a\FastRSC.exe"));
+        assert_eq!(plain(PathBuf::from(r"\\?\UNC\host\share\x.exe")), PathBuf::from(r"\\?\UNC\host\share\x.exe"));
+        assert_eq!(plain(PathBuf::from("/opt/fastrsc/FastRSC")), PathBuf::from("/opt/fastrsc/FastRSC"));
     }
 }
