@@ -90,6 +90,7 @@ fetch() {
   for row in "${DOWNLOADS[@]}"; do
     read -r name url sum <<<"$row"
     [[ -f $CACHE/$name ]] && continue
+    [[ -n ${NO_RUNTIME:-} && $name != rcodesign.tar.gz ]] && continue
     say "fetching $name"
     curl -fsSL --retry 3 -o "$CACHE/$name.part" "$url"
     echo "$sum  $CACHE/$name.part" | sha256sum -c --quiet - || { rm -f "$CACHE/$name.part"; say "$name: wrong SHA-256"; exit 1; }

@@ -379,7 +379,7 @@ jobs:
           version=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))
           next=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 2))
           mkdir -p "$RUNNER_TEMP/kit"
-          tar -cf - tools/launcher launcher-rs/Cargo.toml launcher-rs/Cargo.lock launcher-rs/rust-toolchain.toml \
+          tar -cf - tools/launcher tools/lab-env.sh tools/lab_env.py launcher-rs/Cargo.toml launcher-rs/Cargo.lock launcher-rs/rust-toolchain.toml \
             launcher-rs/src launcher-gui-rs/Cargo.toml launcher-gui-rs/Cargo.lock launcher-gui-rs/rust-toolchain.toml \
             launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
             launcher-gui-rs/icons launcher-rs/resources | tar -xf - -C "$RUNNER_TEMP/kit"
