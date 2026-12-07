@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# cli-build <out> <target>...: the native fastrsc-cli (launcher-rs, docs/launcher.md §6.8) built for each target as a
+# release builds it, version $VERSION (a release's dotted numbers; none is a source build), each into <out> under its
+# asset's name: linux-x64 and linux-arm64 statically linked against musl, both on one Linux of either processor by
+# cargo-zigbuild and zig; macos-arm64 and macos-x64 on macOS, whose linker signs them ad hoc; windows-x64 and
+# windows-arm64 on Windows, by MSVC with its C runtime linked in. Cargo, and the Rust launcher-rs/rust-toolchain.toml
+# names, are the machine's (GitHub's runners have rustup); zig and cargo-zigbuild, pinned here, are fetched into $CACHE
+# (default a temporary folder) when a Linux target needs them.
+set -euo pipefail
+[[ $# -ge 2 ]] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd)
+crate=$here/../../launcher-rs
+out=$1
+shift
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+
+ZIG_VERSION=0.14.1
+ZIG_SHA256_X64=24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c
+ZIG_SHA256_ARM64=f7a654acc967864f7a050ddacfaa778c7504a0eca8d2b678839c21eea47c992b
+ZIGBUILD_VERSION=0.20.1
+
+say() { printf '%s\n' "$*" >&2; }
+
+rust_target() {
+  case $1 in
+    linux-x64) echo x86_64-unknown-linux-musl ;;
+    linux-arm64) echo aarch64-unknown-linux-musl ;;
+    macos-arm64) echo aarch64-apple-darwin ;;
+    macos-x64) echo x86_64-apple-darwin ;;
+    windows-x64) echo x86_64-pc-windows-msvc ;;
+    windows-arm64) echo aarch64-pc-windows-msvc ;;
+    *) say "cli-build: no such target: $1"; exit 2 ;;
+  esac
+}
+
+# zig for this Linux's processor and cargo-zigbuild, on the PATH.
+zigbuild() {
+  local cache=${CACHE:-$(mktemp -d)} arch sha
+  case $(uname -m) in
+    x86_64) arch=x86_64; sha=$ZIG_SHA256_X64 ;;
+    aarch64) arch=aarch64; sha=$ZIG_SHA256_ARM64 ;;
+    *) say "cli-build: no zig for $(uname -m)"; exit 1 ;;
+  esac
+  local zig=$cache/zig-$arch-linux-$ZIG_VERSION
+  if [[ ! -x $zig/zig ]]; then
+    curl -fsSL --retry 3 -o "$cache/zig.tar.xz" "https://ziglang.org/download/$ZIG_VERSION/zig-$arch-linux-$ZIG_VERSION.tar.xz"
+    echo "$sha  $cache/zig.tar.xz" | sha256sum -c --quiet
+    tar -xJf "$cache/zig.tar.xz" -C "$cache"
+  fi
+  if [[ ! -x $cache/zigbuild/bin/cargo-zigbuild ]]; then
+    (cd "$crate" && cargo install --quiet --locked --root "$cache/zigbuild" cargo-zigbuild --version "$ZIGBUILD_VERSION")
+  fi
+  PATH=$zig:$cache/zigbuild/bin:$PATH
+}
+
+export FASTRSC_LAUNCHER_VERSION=${VERSION:-source}
+[[ $FASTRSC_LAUNCHER_VERSION == source ]] && unset FASTRSC_LAUNCHER_VERSION
+cd "$crate"
+# The toolchain rust-toolchain.toml names, installed by its first use.
+cargo --version >&2
+for target in "$@"; do
+  rt=$(rust_target "$target")
+  rustup target add "$rt" >&2
+  asset=fastrsc-cli-$target
+  case $target in
+    linux-*)
+      [[ $(uname -s) == Linux ]] || { say "cli-build: $target builds on Linux"; exit 1; }
+      [[ ${PATH} == *zigbuild* ]] || zigbuild
+      cargo zigbuild --release --locked --target "$rt"
+      ;;
+    macos-*)
+      [[ $(uname -s) == Darwin ]] || { say "cli-build: $target builds on macOS"; exit 1; }
+      cargo build --release --locked --target "$rt"
+      ;;
+    windows-*)
+      [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]] || { say "cli-build: $target builds on Windows"; exit 1; }
+      RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target "$rt"
+      asset+=.exe
+      ;;
+  esac
+  binary=target/$rt/release/fastrsc-cli
+  [[ $target == windows-* ]] && binary+=.exe
+  cp "$binary" "$out/$asset"
+  chmod 755 "$out/$asset"
+  say "cli-build: $out/$asset, $(wc -c <"$out/$asset") bytes"
+done

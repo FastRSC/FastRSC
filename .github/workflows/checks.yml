@@ -377,6 +377,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kit"
           cp launcher/build/libs/fastrsc-launcher.jar .tool-versions "$RUNNER_TEMP/kit/"
           tar -cf - tools/launcher | tar -xf - -C "$RUNNER_TEMP/kit"
+          # The native fastrsc-cli's crate, which the Windows and macOS jobs build for their own systems.
+          tar -cf - launcher-rs/Cargo.toml launcher-rs/Cargo.lock launcher-rs/rust-toolchain.toml launcher-rs/src \
+            launcher/src/main/resources/fastrsc/launcher | tar -xf - -C "$RUNNER_TEMP/kit"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "the launcher's jar, $version"
       # The kit, encrypted: the jar, the zips and the tree's tools/launcher.
@@ -397,23 +400,26 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
-      # The container image release.yml pushes, built here from the same jar for both its platforms (arm64 under QEMU,
-      # as release.yml sets it up) and pushed nowhere, each run as a user runs it (the tree's
-      # tools/launcher/docker/image-smoke).
+      # The container image release.yml pushes, built here as release.yml builds it, from the tree's static Linux
+      # fastrsc-cli (tools/launcher/cli-build) for both its platforms (arm64 under QEMU, as release.yml sets it up), pushed
+      # nowhere, each run as a user runs it (the tree's tools/launcher/docker/image-smoke).
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: The launcher's container image
         working-directory: ${{ env.TREE }}
         env:
           VERSION: ${{ steps.jar.outputs.version }}
+          CACHE: ${{ runner.temp }}
         run: |
-          modules=$(sed -n 's/^MODULES=//p' tools/launcher/package)
-          mkdir -p "$RUNNER_TEMP/image"
-          cp launcher/build/libs/fastrsc-launcher.jar "$RUNNER_TEMP/image/"
+          tools/launcher/cli-build "$RUNNER_TEMP/cli" linux-x64 linux-arm64 > "$RUNNER_TEMP/cli-build.log" 2>&1 ||
+            { echo "the native fastrsc-cli did not build" >&2; exit 1; }
+          for a in x64:amd64 arm64:arm64; do
+            mkdir -p "$RUNNER_TEMP/image/linux-${a#*:}"
+            cp "$RUNNER_TEMP/cli/fastrsc-cli-linux-${a%%:*}" "$RUNNER_TEMP/image/linux-${a#*:}/fastrsc-cli"
+          done
           for arch in amd64 arm64; do
             docker buildx build -q --platform "linux/$arch" --load -t "fastrsc-launcher:smoke-$arch" \
-              --build-arg VERSION="$VERSION" --build-arg MODULES="$modules" \
-              -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
-            tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" launcher/build/libs/fastrsc-launcher.jar
+              --build-arg VERSION="$VERSION" -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
+            tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" "$RUNNER_TEMP/image/linux-$arch/fastrsc-cli"
           done
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -476,8 +482,18 @@ jobs:
         run: |
           unzip -q fastrsc-launcher-windows-x64.zip -d zip
           tools/launcher/cli-smoke zip/fastrsc-launcher/fastrsc-cli.exe
+      # The native fastrsc-cli as release.yml builds it, run, and then the one the installer carries.
+      - name: The native fastrsc-cli
+        working-directory: ${{ runner.temp }}/kit
+        env:
+          VERSION: ${{ needs.installer-kit.outputs.version }}
+        run: |
+          tools/launcher/cli-build cli windows-x64 > cli-build.log 2>&1 || { tail -20 cli-build.log >&2; exit 1; }
+          tools/launcher/cli-smoke cli/fastrsc-cli-windows-x64.exe
       - name: Installer
         working-directory: ${{ runner.temp }}/kit
+        env:
+          NATIVE_CLI: cli
         run: bash tools/launcher/windows-installer fastrsc-launcher.jar fastrsc-launcher-windows-x64.exe
       - name: Smoke test
         working-directory: ${{ runner.temp }}/kit
@@ -512,7 +528,7 @@ jobs:
     name: Launcher (macOS)
     needs: installer-kit
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: replays
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -543,3 +559,13 @@ jobs:
           tools/launcher/cli-smoke zip/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli
           mkdir bin && ln -s "$PWD/zip/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli" bin/
           tools/launcher/cli-smoke bin/fastrsc-cli
+      # The native fastrsc-cli as release.yml builds it, by its path and through a link.
+      - name: The native fastrsc-cli
+        working-directory: ${{ runner.temp }}/kit
+        env:
+          VERSION: ${{ needs.installer-kit.outputs.version }}
+        run: |
+          tools/launcher/cli-build cli macos-arm64 macos-x64 > cli-build.log 2>&1 || { tail -20 cli-build.log >&2; exit 1; }
+          tools/launcher/cli-smoke cli/fastrsc-cli-macos-arm64
+          ln -s "$PWD/cli/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
+          tools/launcher/cli-smoke bin/fastrsc-cli-native

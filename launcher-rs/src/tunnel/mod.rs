@@ -1,0 +1,367 @@
+//! The launcher as the local server every client connects to (docs/launcher-tunnel.md, the launcher's `Tunnel`): a port
+//! a realm, the website's worlds and characters polled, the characters' files, and a link to each world JVM a login needs.
+
+pub mod conn;
+pub mod directory;
+pub mod http_api;
+pub mod port;
+pub mod session;
+pub mod world_command;
+
+use crate::botlink::link::{self, BotLink, End, LinkErr, OpenRequest, Options, Receiver};
+use crate::botlink::pool::{LinkPool, Listener};
+use crate::characters::Characters;
+use crate::folder_files;
+use crate::places;
+use crate::prelogin::channel_frames;
+use crate::prelogin::rsa::RsaKeys;
+use crate::site::{Realm, SiteApi, SiteError};
+use crate::store::Machine;
+use crate::token::MachineToken;
+use directory::Directory;
+use port::LocalPort;
+use session::Carried;
+use std::collections::HashMap;
+use std::net::IpAddr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+
+/// The first realm's port: the stock clients' own (upstream's `server_port`).
+pub const FIRST_PORT: u16 = 43594;
+/// The most links to one world JVM: a second opens when the first's channels are all taken, so a launcher carries more
+/// than one link's channels to a JVM, up to what the server takes from one host (docs/bot-transport.md §3.8).
+pub const LINKS_PER_JVM: usize = 4;
+/// The bot transport's ERROR for a JVM that is stopping (docs/bot-transport.md §12.2).
+pub const ERROR_STOPPING: i64 = 7;
+
+/// The launcher's login key pair, published: the login it decrypts crossed this machine's loopback alone.
+pub fn launcher_keys() -> RsaKeys {
+    static K: OnceLock<RsaKeys> = OnceLock::new();
+    K.get_or_init(|| {
+        RsaKeys::from_pem(
+            include_str!("../../../launcher/src/main/resources/fastrsc/launcher/login-rsa.pem"),
+            include_str!("../../../launcher/src/main/resources/fastrsc/launcher/login-rsa.pub.pem"),
+        )
+        .expect("the launcher's login key")
+    })
+    .clone()
+}
+
+/// The links' options: plaintext and certificates as bot-link takes them, zstd offered unless on this machine, a
+/// client's frames sent as they are read, and a THROTTLED open the login's answer at once.
+pub fn link_options(log: link::Log) -> Options {
+    let mut o = Options::defaults(&format!("fastrsc-launcher/{}", crate::VERSION));
+    o.linger_ms = 0;
+    o.wait_out_throttled = false;
+    o.log = log;
+    o
+}
+
+/// The default port of each realm: from `FIRST_PORT` on, the realms whose worlds take the authentic clients first, then
+/// the rest, each in the site's order.
+pub fn default_ports(realms: &[Realm]) -> Vec<(String, u16)> {
+    let mut out = Vec::new();
+    let mut next = FIRST_PORT;
+    for authentic in [true, false] {
+        for r in realms {
+            if r.authentic == authentic {
+                out.push((crate::jstr::lower_root(&r.key), next));
+                next += 1;
+            }
+        }
+    }
+    out
+}
+
+pub struct Tunnel {
+    api: Arc<SiteApi>,
+    session: Arc<Mutex<Option<Machine>>>,
+    token: Arc<MachineToken>,
+    characters: Characters,
+    log: link::Log,
+    rsa: RsaKeys,
+    directory: Mutex<Arc<Directory>>,
+    ports: Mutex<Vec<Arc<LocalPort>>>,
+    link_options: Options,
+    links: tokio::sync::Mutex<HashMap<String, Arc<LinkPool>>>,
+    configs: Mutex<HashMap<String, Vec<u8>>>,
+    address: IpAddr,
+    wanted: Mutex<Option<Vec<(String, u16)>>>,
+    published: AtomicBool,
+}
+
+impl http_api::Backend for Tunnel {
+    fn token_matches(&self, offered: &str) -> bool {
+        self.token.matches(offered)
+    }
+    fn directory(&self) -> Arc<Directory> {
+        self.directory.lock().expect("directory").clone()
+    }
+    fn characters(&self) -> &Characters {
+        &self.characters
+    }
+}
+
+impl Tunnel {
+    pub fn new(
+        api: Arc<SiteApi>,
+        session: Arc<Mutex<Option<Machine>>>,
+        token: Arc<MachineToken>,
+        characters: Characters,
+        log: link::Log,
+        link_options: Options,
+        address: IpAddr,
+    ) -> Arc<Tunnel> {
+        let mut link_options = link_options;
+        link_options.log = log.clone();
+        Arc::new(Tunnel {
+            api,
+            session,
+            token,
+            characters,
+            log,
+            rsa: launcher_keys(),
+            directory: Mutex::new(Arc::new(Directory::default())),
+            ports: Mutex::new(Vec::new()),
+            link_options,
+            links: tokio::sync::Mutex::new(HashMap::new()),
+            configs: Mutex::new(HashMap::new()),
+            address,
+            wanted: Mutex::new(None),
+            published: AtomicBool::new(false),
+        })
+    }
+
+    pub fn log(&self, line: &str) {
+        (self.log)(line)
+    }
+    pub fn log_fn(&self) -> link::Log {
+        self.log.clone()
+    }
+    pub fn rsa(&self) -> &RsaKeys {
+        &self.rsa
+    }
+    pub fn characters(&self) -> &Characters {
+        &self.characters
+    }
+    pub fn token_matches(&self, offered: &str) -> bool {
+        self.token.matches(offered)
+    }
+    pub fn directory(&self) -> Arc<Directory> {
+        self.directory.lock().expect("directory").clone()
+    }
+
+    /// The website read again: the realms, the worlds and, signed in, the user's characters, each given a file in each
+    /// realm it is in if it has none there.
+    pub async fn refresh(&self) -> Result<(), SiteError> {
+        let known = self.directory().realms.clone();
+        let realms = if known.is_empty() { self.api.realms().await? } else { known };
+        let worlds = self.api.worlds().await?;
+        let s = self.session.lock().expect("session").clone();
+        let me = match s {
+            Some(m) => Some(self.api.me(&m.token).await?),
+            None => None,
+        };
+        let d = Arc::new(Directory { realms, worlds, me });
+        *self.directory.lock().expect("directory") = d.clone();
+        if d.me.is_some() {
+            for realm in d.realm_keys() {
+                self.characters.ensure(&realm, &d.character_names(Some(&realm))).map_err(SiteError::Io)?;
+            }
+        }
+        self.publish();
+        Ok(())
+    }
+
+    /// Each realm's port bound as `wanted` says; what could not be bound, by realm, with why.
+    pub fn listen(self: &Arc<Self>, wanted: &[(String, u16)]) -> Vec<(String, String)> {
+        *self.wanted.lock().expect("wanted") = Some(wanted.to_vec());
+        let mut failed = Vec::new();
+        for (realm, port) in wanted {
+            {
+                let mut ports = self.ports.lock().expect("ports");
+                if let Some(i) = ports.iter().position(|p| &p.realm == realm) {
+                    if ports[i].port == *port {
+                        continue;
+                    }
+                    ports.remove(i).close();
+                }
+            }
+            match LocalPort::open(self.address, *port, realm, self.clone()) {
+                Ok(p) => self.ports.lock().expect("ports").push(Arc::new(p)),
+                Err(e) => {
+                    failed.push((realm.clone(), e.clone()));
+                    self.log(&format!("{}'s port: {}", realm, e));
+                }
+            }
+        }
+        self.publish();
+        failed
+    }
+
+    /// The launcher's files in `~/FastRSC` rewritten where they differ, by a launcher that holds a port.
+    fn publish(&self) {
+        let wanted = self.wanted.lock().expect("wanted").clone();
+        let ports: Vec<(String, u16)> =
+            self.ports.lock().expect("ports").iter().map(|p| (p.realm.clone(), p.port)).collect();
+        let Some(wanted) = wanted else { return };
+        if ports.is_empty() && !self.published.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut realms = Vec::new();
+        for r in &self.directory().realms {
+            let key = crate::jstr::lower_root(&r.key);
+            let want = wanted.iter().find(|w| w.0 == key).map(|w| w.1);
+            let held = ports.iter().find(|p| p.0 == key).map(|p| p.1);
+            if want.is_some() || held.is_some() {
+                realms.push(folder_files::Realm {
+                    key: key.clone(),
+                    authentic: r.authentic,
+                    port: held.or(want).expect("a port") as i64,
+                    listening: held.is_some(),
+                });
+            }
+        }
+        let folders = self.characters.folders().to_path_buf();
+        let r = (|| -> Result<(), String> {
+            let readme = folders.join(places::README_FILE);
+            if folder_files::write_changed(&readme, folder_files::README)? {
+                self.log(&format!("Wrote {}", readme.display()));
+            }
+            let values = folder_files::values(crate::VERSION, &folders, self.token.file(), &self.rsa, &realms);
+            folder_files::write_changed(&folders.join(places::LAUNCHER_FILE), values.as_bytes())?;
+            self.published.store(!ports.is_empty(), Ordering::SeqCst);
+            Ok(())
+        })();
+        if let Err(e) = r {
+            self.log(&format!("The launcher's files in {} could not be written: {}", folders.display(), e));
+        }
+    }
+
+    /// The realm's configs frame, its RSA key the launcher's.
+    pub async fn configs(&self, realm: &str) -> Result<Vec<u8>, String> {
+        if let Some(c) = self.configs.lock().expect("configs").get(realm) {
+            return Ok(c.clone());
+        }
+        let pools: Vec<Arc<LinkPool>> = self.links.lock().await.values().cloned().collect();
+        for p in pools {
+            if p.links().await > 0 {
+                if let Ok(w) = p.welcome().await {
+                    if crate::jstr::eq_ignore_case(realm, &w.realm) {
+                        return self.keep(realm, &w.configs);
+                    }
+                }
+            }
+        }
+        let d = self.directory();
+        let Some(w) = d.default_world(realm) else {
+            return Err(format!("java.io.IOException: no world of {} is known", realm));
+        };
+        let pool = self.pool(&w.link).await.map_err(|e| format!("java.io.IOException: {}", e))?;
+        let welcome = pool.welcome().await.map_err(|e| java_class(&e))?;
+        self.keep(realm, &welcome.configs)
+    }
+
+    fn keep(&self, realm: &str, frame: &[u8]) -> Result<Vec<u8>, String> {
+        let mine = channel_frames::with_key(frame, &self.rsa.exponent, &self.rsa.modulus)
+            .map_err(|e| format!("java.lang.IllegalArgumentException: {}", e))?;
+        self.configs.lock().expect("configs").insert(realm.to_string(), mine.clone());
+        Ok(mine)
+    }
+
+    /// `r`'s channel on the link of the world JVM at `address`, connected if it is not, kept across a lost link.
+    pub async fn open(
+        &self,
+        address: &str,
+        r: OpenRequest,
+        receiver: Receiver,
+        listener: Arc<dyn Listener>,
+    ) -> Result<Carried, LinkErr> {
+        let pool = self.pool(address).await.map_err(LinkErr::io)?;
+        let wrapper = Arc::new(Stopping { listener, managed: Mutex::new(None), ended: AtomicBool::new(false) });
+        let m = pool.open_managed(r, receiver, wrapper.clone()).await?;
+        *wrapper.managed.lock().expect("managed") = Some(Arc::downgrade(&m));
+        let code = m.current().map(|c| c.code()).unwrap_or(0);
+        Ok(Carried { code, managed: m })
+    }
+
+    /// The pool of the world JVM whose link is `address`, which every world naming that link shares.
+    async fn pool(&self, address: &str) -> Result<Arc<LinkPool>, String> {
+        let mut links = self.links.lock().await;
+        if let Some(p) = links.get(address) {
+            return Ok(p.clone());
+        }
+        let s = self.session.lock().expect("session").clone().ok_or_else(|| "not signed in".to_string())?;
+        let p = LinkPool::new(address, &s.token, self.link_options.clone(), LINKS_PER_JVM);
+        links.insert(address.to_string(), p.clone());
+        Ok(p)
+    }
+
+    /// The realms' ports bound now, by realm.
+    pub fn ports(&self) -> Vec<(String, u16)> {
+        self.ports.lock().expect("ports").iter().map(|p| (p.realm.clone(), p.port)).collect()
+    }
+
+    /// The game connections open on the realms' ports now.
+    pub fn games(&self) -> usize {
+        self.ports.lock().expect("ports").iter().map(|p| p.games()).sum()
+    }
+
+    pub async fn close(&self) {
+        let ports: Vec<Arc<LocalPort>> = std::mem::take(&mut *self.ports.lock().expect("ports"));
+        for p in &ports {
+            p.close();
+        }
+        self.publish();
+        let all: Vec<Arc<LinkPool>> = self.links.lock().await.drain().map(|(_, v)| v).collect();
+        for p in all {
+            p.close().await;
+        }
+    }
+}
+
+/// An error as Java prints its exception: its class, then its message.
+pub fn java_class(e: &LinkErr) -> String {
+    match e {
+        LinkErr::Server { .. } => format!("openrsc.botlink.BotLink$LinkError: {}", e.message()),
+        LinkErr::Refused { .. } => format!("openrsc.botlink.BotLink$OpenRefused: {}", e.message()),
+        _ => format!("java.io.IOException: {}", e.message()),
+    }
+}
+
+/// A channel's listener, its world's JVM stopping (ERROR 7) ending the client's connection at once.
+struct Stopping {
+    listener: Arc<dyn Listener>,
+    managed: Mutex<Option<std::sync::Weak<crate::botlink::pool::Managed>>>,
+    ended: AtomicBool,
+}
+
+impl Listener for Stopping {
+    fn lost(&self) {
+        let m = self.managed.lock().expect("managed").as_ref().and_then(|m| m.upgrade());
+        if let Some(m) = m {
+            let cause = m.current().and_then(|c| c.link().lost());
+            if let Some(e @ LinkErr::Server { code: ERROR_STOPPING, .. }) = cause {
+                // The world's JVM stopped, its players with it: the client's connection ends now, as the world's own
+                // socket would close, rather than wait out the reopens on a world that is gone.
+                m.close();
+                self.ended(End::LinkLost, Some(e));
+                return;
+            }
+        }
+        self.listener.lost();
+    }
+
+    fn reattached(&self, c: &Arc<crate::botlink::link::Channel>) {
+        self.listener.reattached(c);
+    }
+
+    fn ended(&self, why: End, error: Option<LinkErr>) {
+        if !self.ended.swap(true, Ordering::SeqCst) {
+            self.listener.ended(why, error);
+        }
+    }
+}
+
+#[allow(dead_code)]
+fn _uses(_: &BotLink) {}

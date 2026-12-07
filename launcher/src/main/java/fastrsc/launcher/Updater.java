@@ -28,6 +28,16 @@ final class Updater {
 
     private Updater() {}
 
+    /**
+     * The JVM options of every launcher, the window's and the headless commands', as the packages' programs have them
+     * ({@code tools/launcher/package}'s {@code JVM_OPTIONS}, docs/launcher.md §7), with native access for zstd-jni, which
+     * a jar on the class path is not given by its manifest: the serial collector with a young generation of at most 16
+     * MiB, so the heap's own overhead stays small however many clients are carried, and heap free ratios that give the
+     * heap back after a full collection. No maximum heap: it grows with the clients carried.
+     */
+    static final List<String> JVM_OPTIONS = List.of("-XX:+UseSerialGC", "-XX:MaxNewSize=16m", "-XX:MinHeapFreeRatio=10",
+            "-XX:MaxHeapFreeRatio=30", "-XX:+UseCompactObjectHeaders", "--enable-native-access=ALL-UNNAMED");
+
     /** Whether dotted version {@code a} is newer than {@code b}; a version that is not one is never newer. */
     static boolean newer(String a, String b) {
         int[] x = parse(a);
@@ -261,7 +271,9 @@ final class Updater {
 
     /** The command that starts the launcher on {@code java} from {@code classPath} with {@code args}. */
     static List<String> again(Path java, String classPath, String[] args) {
-        List<String> cmd = new ArrayList<>(List.of(java.toString(), "-cp", classPath, Main.class.getName()));
+        List<String> cmd = new ArrayList<>(List.of(java.toString()));
+        cmd.addAll(JVM_OPTIONS);
+        cmd.addAll(List.of("-cp", classPath, Main.class.getName()));
         cmd.addAll(List.of(args));
         return cmd;
     }
@@ -304,6 +316,7 @@ final class Updater {
             String java = p.getProperty("java");
             List<String> cmd = new ArrayList<>();
             cmd.add(java != null && Files.isRegularFile(Path.of(java)) ? java : ownJava.toString());
+            cmd.addAll(JVM_OPTIONS);
             cmd.add("-cp");
             cmd.add(jar.toString());
             cmd.add(Main.class.getName());

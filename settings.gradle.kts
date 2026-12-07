@@ -71,6 +71,8 @@ include(":load")
 // The launcher (docs/launcher.md): a jar of its own, on Java 26, with no other module's code but :prelogin's, :net's and
 // rsc-map-renderer's bot-link.
 include(":launcher")
+// fastrsc-cli natively: the headless launcher as a cargo crate (docs/launcher.md §11.1).
+include(":launcher-rs")
 
 // The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake
 // libraries and compiles its viewer's and live map's pages, and the launcher's links (bot-link), built from that

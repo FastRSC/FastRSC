@@ -46,7 +46,13 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     private volatile Directory directory = Directory.EMPTY;
     private final Map<String, LocalPort> ports = new ConcurrentHashMap<>();
     private final BotLink.Options linkOptions;
-    /** A pool of one link a world JVM, by its link's URL. */
+    /**
+     * A JVM's links at most: the server's links a host ({@code bot_transport_max_links_per_ip}, docs/bot-transport.md §3.8),
+     * 256 channels each, so 1,024 clients a realm, past the online limit's 300 a realm.
+     */
+    static final int LINKS_PER_JVM = 4;
+
+    /** A pool of up to {@link #LINKS_PER_JVM} links a world JVM, by its link's URL. */
     private final Map<String, LinkPool> links = new ConcurrentHashMap<>();
     private final Map<String, byte[]> configs = new ConcurrentHashMap<>();
     private final List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -316,8 +322,9 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
     }
 
     /**
-     * The pool of the world JVM whose link is {@code address}, the website's {@code link}: one link, signed in with the
-     * session, connected when needed, which every world naming that link shares.
+     * The pool of the world JVM whose link is {@code address}, the website's {@code link}: links signed in with the
+     * session, connected when needed, which every world naming that link shares; a second opened only when the first's
+     * channels are taken, up to {@link #LINKS_PER_JVM}.
      */
     LinkPool pool(String address) throws IOException {
         synchronized (links) {
@@ -329,7 +336,7 @@ final class Tunnel implements GameSession.Backend, HttpApi.Backend, AutoCloseabl
             if (s == null) {
                 throw new IOException("not signed in");
             }
-            p = new LinkPool(URI.create(address), s, linkOptions, 1);
+            p = new LinkPool(URI.create(address), s, linkOptions, LINKS_PER_JVM);
             links.put(address, p);
             return p;
         }

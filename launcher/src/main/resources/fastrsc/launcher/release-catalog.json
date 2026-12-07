@@ -1,5 +1,7 @@
 {
-  "launcher": {"asset": "fastrsc-launcher.jar", "runtime": "jdk-27"},
+  "launcher": {"asset": "fastrsc-launcher.jar", "runtime": "jdk-27",
+               "natives": ["fastrsc-cli-linux-x64", "fastrsc-cli-linux-arm64", "fastrsc-cli-macos-arm64",
+                           "fastrsc-cli-macos-x64", "fastrsc-cli-windows-x64.exe", "fastrsc-cli-windows-arm64.exe"]},
   "runtimes": [
     {"id": "jdk-27", "asset": "runtime-linux-x64.zip", "java": "bin/java"},
     {"id": "jdk-27", "asset": "runtime-windows-x64.zip", "java": "bin/javaw.exe"},

@@ -209,6 +209,12 @@ class ReleaseTest {
             # name os arch from contents
             fastrsc-launcher.jar                 any      any    launcher  the launcher's jar
             fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher app
+            fastrsc-cli-linux-x64                linux    x64    launcher  fastrsc-cli
+            fastrsc-cli-linux-arm64              linux    arm64  launcher  fastrsc-cli
+            fastrsc-cli-macos-arm64              macos    arm64  launcher  fastrsc-cli
+            fastrsc-cli-macos-x64                macos    x64    launcher  fastrsc-cli
+            fastrsc-cli-windows-x64.exe          windows  x64    launcher  fastrsc-cli
+            fastrsc-cli-windows-arm64.exe        windows  arm64  launcher  fastrsc-cli
             runtime-linux-x64.zip                linux    x64    launcher  the clients' Java runtime
             runtime-windows-x64.zip              windows  x64    launcher  the clients' Java runtime
             runtime-macos-arm64.zip              macos    arm64  launcher  the clients' Java runtime
@@ -243,7 +249,9 @@ class ReleaseTest {
                 "runtime-macos-x64.zip", "client-java.zip", "client-apos.zip", "client-idlersc.zip",
                 "plutonium-linux-x64.zip", "plutonium-windows-x64.zip", "plutonium-macos-arm64.zip",
                 "plutonium-macos-x64.zip", "rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip",
-                "rsc-c-macos-x64.zip", "SHA256SUMS")) {
+                "rsc-c-macos-x64.zip", "SHA256SUMS", "fastrsc-cli-linux-x64", "fastrsc-cli-linux-arm64",
+                "fastrsc-cli-macos-arm64", "fastrsc-cli-macos-x64", "fastrsc-cli-windows-x64.exe",
+                "fastrsc-cli-windows-arm64.exe")) {
             Files.writeString(assets.resolve(name), name);
         }
 
@@ -256,6 +264,8 @@ class ReleaseTest {
         assertEquals("1.2.3", r.launcher().version(), "the version its jar names");
         assertEquals("fastrsc-launcher.jar", r.launcher().artifact().asset());
         assertEquals("jdk-27", r.launcher().runtime());
+        assertEquals(List.of("linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"),
+                r.launcher().natives().stream().map(n -> n.os() + "-" + n.arch()).toList(), "a native fastrsc-cli a system");
         assertEquals("bin/javaw.exe", r.runtime("jdk-27", "windows", "x64").java());
         assertEquals("runtime-macos-x64.zip", r.runtime("jdk-27", "macos", "x64").artifact().asset());
         assertEquals(List.of("idlersc", "apos", "plutonium", "java", "rsc-c"),
@@ -289,6 +299,51 @@ class ReleaseTest {
         Files.writeString(assets.resolve("runtime-macos-x64.zip"), "back");
         Files.writeString(list, ASSETS.replace("client-java.zip", "client-jav.zip"));
         assertThrows(IllegalArgumentException.class, () -> ReleaseTool.spec(list, assets, "v4"), "a file the asset list does not name");
+    }
+
+    @Test
+    void the_native_fastrsc_cli_builds_are_the_launchers_natives_one_per_system() throws Exception {
+        keys();
+        Path list = dir.resolve("release-assets.txt");
+        Files.writeString(list, """
+                fastrsc-launcher.jar             any      any    launcher  the launcher's jar
+                fastrsc-cli-linux-x64            linux    x64    launcher  fastrsc-cli
+                fastrsc-cli-linux-arm64          linux    arm64  launcher  fastrsc-cli
+                fastrsc-cli-windows-x64.exe      windows  x64    launcher  fastrsc-cli
+                """);
+        Path assets = Files.createDirectories(dir.resolve("draft"));
+        var manifest = new java.util.jar.Manifest();
+        manifest.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().put(java.util.jar.Attributes.Name.IMPLEMENTATION_VERSION, "1.2.3");
+        try (var jar = new java.util.jar.JarOutputStream(Files.newOutputStream(assets.resolve("fastrsc-launcher.jar")), manifest)) {
+            jar.putNextEntry(new ZipEntry("x"));
+        }
+        for (String name : List.of("fastrsc-cli-linux-x64", "fastrsc-cli-linux-arm64", "fastrsc-cli-windows-x64.exe")) {
+            Files.writeString(assets.resolve(name), name);
+        }
+        var catalog = Json.object("{\"launcher\": {\"asset\": \"fastrsc-launcher.jar\", \"runtime\": null, \"natives\":"
+                + " [\"fastrsc-cli-linux-x64\", \"fastrsc-cli-linux-arm64\", \"fastrsc-cli-windows-x64.exe\"]}}");
+        Path spec = assets.resolve(".release-spec.json");
+        Files.writeString(spec, Json.write(ReleaseTool.spec(list, assets, "v4", catalog)));
+        Path out = Files.createDirectories(dir.resolve("out"));
+        ReleaseTool.publish(key, spec, out, 1);
+        Release r = read(out, List.of(pub), 0);
+        assertEquals(List.of("linux-x64 fastrsc-cli-linux-x64", "linux-arm64 fastrsc-cli-linux-arm64",
+                "windows-x64 fastrsc-cli-windows-x64.exe"),
+                r.launcher().natives().stream().map(a -> a.os() + "-" + a.arch() + " " + a.asset()).toList());
+        for (Release.Artifact a : r.launcher().natives()) {
+            Installer.check(out.resolve(a.asset()), a);
+        }
+
+        String text = Files.readString(out.resolve(Release.FILE));
+        String linux = "\"os\":\"linux\",\"arch\":\"x64\"";
+        assertTrue(text.contains(linux), text);
+        assertThrows(IllegalArgumentException.class, () -> Release.parse(Json.object(text.replace(
+                "\"os\":\"linux\",\"arch\":\"arm64\"", linux))), "two for one system");
+        assertThrows(IllegalArgumentException.class, () -> Release.parse(Json.object(text.replace(linux,
+                "\"os\":\"any\",\"arch\":\"x64\""))), "a native build is for one system");
+        Files.delete(assets.resolve("fastrsc-cli-linux-arm64"));
+        assertThrows(IllegalArgumentException.class, () -> ReleaseTool.spec(list, assets, "v4", catalog), "a native the catalog names is missing");
     }
 
     @Test

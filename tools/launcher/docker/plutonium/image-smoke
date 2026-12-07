@@ -156,7 +156,7 @@ printf '%s\n' 'print("image-smoke: the folder'\''s skip_tutorial.py")' 'def loop
   > "$work/plutonium/scripts/skip_tutorial.py"
 "${compose[@]}" restart plutonium >/dev/null 2>&1
 until_seen 'Loading account [Wren.toml]...enabled' 3
-[[ $(grep -c "image-smoke: the folder's skip_tutorial.py" <<<"$logs") -ge 2 ]] ||
+[[ $(grep -o "image-smoke: the folder's skip_tutorial.py" <<<"$logs" | wc -l) -ge 2 ]] ||
   fail "in compose, the folder's skip_tutorial.py did not run for both accounts: $logs"
 echo "image-smoke: $image ${2:-}: user $user (uid $uid), /plutonium, $version; alone, waited once, stopped on" \
   "SIGTERM, waited for an account file, the user's run and kept; in compose, as $me, logins with the token at" \

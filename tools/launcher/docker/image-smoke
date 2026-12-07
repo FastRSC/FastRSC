@@ -1,29 +1,35 @@
 #!/usr/bin/env bash
-# image-smoke <image> [<platform>] [<jar>]: the launcher's container image (tools/launcher/docker/Dockerfile) as a user
-# runs it: its user not root, its environment binding the ports on every interface with updates off, `ports smoke 43594`
-# and then `ports` on one volume, each exiting 0, the setting kept in the volume from one container to the next, and
-# `ports smoke` exiting 2 with the usage. With <jar>, the image's jar must be its bytes. Nothing reaches a registry.
+# image-smoke <image> [<platform>] [<fastrsc-cli>]: the launcher's container image (tools/launcher/docker/Dockerfile) as
+# a user runs it: its user not root but uid 10001, its environment binding the ports on every interface with updates
+# off, `ports smoke 43594` and then `ports` on one volume, each exiting 0, the setting kept in the volume from one
+# container to the next, `ports smoke` exiting 2 with the usage, and SIGTERM to a waiting `tunnel` ending it 0. With
+# <fastrsc-cli>, the image's program must be its bytes. Nothing reaches a registry.
 set -euo pipefail
-[[ $# -ge 1 && $# -le 3 ]] || { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 1 && $# -le 3 ]] || { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 image=$1
 platform=${2:+--platform=$2}
-jar=${3:-}
+cli=${3:-}
 volume=fastrsc-image-smoke-$$
-trap 'docker volume rm -f "$volume" >/dev/null' EXIT
+container=
+trap 'docker rm -f "$container" >/dev/null 2>&1 || true; docker volume rm -f "$volume" >/dev/null' EXIT
 fail() { echo "image-smoke: $image: $*" >&2; exit 1; }
 
 user=$(docker image inspect "$image" --format '{{.Config.User}}')
 [[ -n $user && $user != root && $user != 0 ]] || fail "runs as '${user:-root}'"
-uid=$(docker run --rm $platform --entrypoint id "$image" -u)
-[[ $uid != 0 ]] || fail "runs as uid 0"
 env=$(docker image inspect "$image" --format '{{range .Config.Env}}{{println .}}{{end}}')
 grep -qx 'FASTRSC_BIND=0.0.0.0' <<<"$env" || fail "sets no FASTRSC_BIND=0.0.0.0"
 grep -qx 'FASTRSC_NO_UPDATE=1' <<<"$env" || fail "sets no FASTRSC_NO_UPDATE=1"
 [[ $(docker image inspect "$image" --format '{{json .Config.Volumes}}') == '{"/data":{}}' ]] || fail "has no volume /data"
-if [[ -n $jar ]]; then
-  inside=$(docker run --rm $platform --entrypoint sha256sum "$image" /opt/fastrsc-launcher/fastrsc-launcher.jar | cut -d' ' -f1)
-  [[ $inside == $(sha256sum "$jar" | cut -d' ' -f1) ]] || fail "its jar is not $jar"
+# The image has no shell or tools: its files are read from a container made of it and never started.
+container=$(docker create $platform "$image")
+passwd=$(docker cp "$container:/etc/passwd" - | tar -xOf -)
+grep -qx 'fastrsc:x:10001:10001::/data:/sbin/nologin' <<<"$passwd" || fail "has no user fastrsc of uid 10001 with home /data"
+if [[ -n $cli ]]; then
+  inside=$(docker cp "$container:/usr/local/bin/fastrsc-cli" - | tar -xOf - | sha256sum | cut -d' ' -f1)
+  [[ $inside == $(sha256sum "$cli" | cut -d' ' -f1) ]] || fail "its fastrsc-cli is not $cli"
 fi
+docker rm -f "$container" >/dev/null
+container=
 
 run() { docker run --rm $platform -v "$volume:/data" "$image" "$@"; }
 out=$(run ports smoke 43594) || fail "ports smoke 43594 exited $?"
@@ -34,5 +40,17 @@ rc=0
 err=$(run ports smoke 2>&1 >/dev/null) || rc=$?
 [[ $rc == 2 ]] || fail "ports smoke exited $rc, not 2"
 [[ $err == usage:* ]] || fail "ports smoke printed '$err', not the usage"
-echo "image-smoke: $image ${2:-}: user $user (uid $uid), FASTRSC_BIND=0.0.0.0, FASTRSC_NO_UPDATE=1, /data kept a port, usage with exit 2${jar:+, the given jar}"
+# A tunnel waiting for a website that never answers is stopped as a service manager stops it, once its release check
+# has given up (30 s of retries): before that a stop ends it at once with 143, as the JVM's would.
+container=$(docker run -d $platform -v "$volume:/data" "$image" tunnel --site http://127.0.0.1:9 --release http://127.0.0.1:9/)
+for _ in $(seq 120); do
+  docker logs "$container" 2>&1 | grep -q '^No release checked' && break
+  sleep 0.5
+done
+docker logs "$container" 2>&1 | grep -q '^No release checked' || fail "tunnel never gave its release check up: $(docker logs "$container" 2>&1 | tail -3)"
+sleep 1
+docker kill --signal TERM "$container" >/dev/null
+rc=$(docker wait "$container")
+[[ $rc == 0 ]] || fail "tunnel stopped by SIGTERM exited $rc, not 0: $(docker logs "$container" 2>&1 | tail -3)"
+echo "image-smoke: $image ${2:-}: user $user (uid 10001, home /data), FASTRSC_BIND=0.0.0.0, FASTRSC_NO_UPDATE=1, /data kept a port, usage with exit 2, SIGTERM exit 0${cli:+, the given fastrsc-cli}"
 printf '%s\n' "$out"

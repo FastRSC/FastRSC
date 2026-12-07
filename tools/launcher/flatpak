@@ -29,7 +29,16 @@ build=$work/build
 flatpak build-init "$build" "$APP" "$RUNTIME" "$RUNTIME" "$BRANCH"
 mkdir -p "$build/files/lib" "$build/files/bin" "$build/files/share/applications" "$build/files/share/metainfo"
 cp -a "$image" "$build/files/lib/fastrsc-launcher"
-ln -s ../lib/fastrsc-launcher/bin/FastRSC "$build/files/bin/fastrsc-launcher"
+# The bundle's one command: the headless commands run the app's fastrsc-cli (the native one where the app has it), any
+# other starts the window.
+cat >"$build/files/bin/fastrsc-launcher" <<'EOF'
+#!/bin/sh
+case "$1" in
+  tunnel|token|characters|world|ports|connection) exec /app/lib/fastrsc-launcher/bin/fastrsc-cli "$@" ;;
+  *) exec /app/lib/fastrsc-launcher/bin/FastRSC "$@" ;;
+esac
+EOF
+chmod 755 "$build/files/bin/fastrsc-launcher"
 # StartupWMClass is the class AWT names the launcher's windows by, from its main class, so a desktop shows them under
 # this entry's icon.
 cat >"$build/files/share/applications/$APP.desktop" <<EOF

@@ -9,6 +9,9 @@
 #   $JAR    the launcher's jar (launcher/build/libs/fastrsc-launcher.jar, from `./gradlew :launcher:jar`)
 #   $OUT    where the packages go (launcher/build/dist)
 #   $CACHE  where the downloads are kept ($FASTRSC_DATA/launcher-jdks, else launcher/build/jdks)
+#   $NATIVE_CLI  optional: a folder of the native fastrsc-cli builds (tools/launcher/cli-build), each named as its release
+#           asset (fastrsc-cli-<target>, .exe on Windows); a target's is its package's fastrsc-cli, in place of the jar's
+#           console launcher (docs/launcher.md §6.8, §11.1)
 #
 # Each target gets, in $OUT:
 #   runtime-<target>.zip                  the runtime the release ships for the clients: its java at bin/java
@@ -56,6 +59,11 @@ DOWNLOADS=(
 # the bot clients, TLS's elliptic curves, the zip file system, every charset, and the compiler, with which APOS and
 # IdleRSC compile their users' script sources.
 MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.net,jdk.accessibility,jdk.compiler
+
+# The JVM options of both programs, as a hand-over to an updated launcher has them (Updater.JVM_OPTIONS, which
+# UpdaterTest holds to this line; docs/launcher.md §7): the serial collector, a young generation of at most 16 MiB and
+# heap free ratios, so the heap grows with the clients carried, its overhead small, with no maximum of its own.
+JVM_OPTIONS="-XX:+UseSerialGC -XX:MaxNewSize=16m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:+UseCompactObjectHeaders --enable-native-access=ALL-UNNAMED"
 
 say() { printf '%s\n' "$*" >&2; }
 
@@ -128,6 +136,17 @@ host_jdk() {
 
 # The launcher programs of jdk.jpackage for target $1's jmods $2, the app's and the console command's, and on Linux its
 # library, copied into $3.
+# The native fastrsc-cli for target $1 over its console launcher $2, its .cfg $3 gone, where $NATIVE_CLI has one.
+native_cli() {
+  local target=$1 program=$2 cfg=$3 f=${NATIVE_CLI:-}/$CLI-$1
+  [[ $target == windows-* ]] && f+=.exe
+  [[ -n ${NATIVE_CLI:-} && -f $f ]] || return 0
+  cp "$f" "$program"
+  chmod 755 "$program"
+  rm -f "$cfg"
+  say "$target: the native $CLI"
+}
+
 launcher_program() {
   local target=$1 mods=$2 into=$3 tmp
   tmp=$(mktemp -d)
@@ -145,9 +164,10 @@ launcher_program() {
 }
 
 cfg() {
-  local sep=$1
-  printf '[Application]\napp.classpath=$APPDIR%sfastrsc-launcher.jar\napp.mainclass=fastrsc.launcher.Main\n\n[JavaOptions]\njava-options=-Djpackage.app-version=%s\njava-options=--enable-native-access=ALL-UNNAMED\n' \
+  local sep=$1 o
+  printf '[Application]\napp.classpath=$APPDIR%sfastrsc-launcher.jar\napp.mainclass=fastrsc.launcher.Main\n\n[JavaOptions]\njava-options=-Djpackage.app-version=%s\n' \
     "$sep" "$VERSION"
+  for o in $JVM_OPTIONS; do printf 'java-options=%s\n' "$o"; done
 }
 
 info_plist() {
@@ -221,8 +241,14 @@ build() {
   say "$target: jlink from $mods"
   JDK=$(host_jdk "$target")
   runtime=$work/runtime
+  # The JDK's class data sharing archive, which jlink makes by running the runtime it links, so for this system's own
+  # target alone: the default one only, as the JVM options above use it (compressed oops, compact headers). The same
+  # files give the same archive.
+  local cds=()
+  [[ $target == linux-x64 ]] && cds=(--generate-cds-archive)
   "$JDK/bin/jlink" --module-path "$mods" --add-modules "$MODULES" --strip-java-debug-attributes --no-header-files --no-man-pages \
-    --compress=zip-6 --output "$runtime"
+    --compress=zip-6 "${cds[@]}" --output "$runtime"
+  rm -f "$runtime"/lib/server/classes_no*.jsa
   # Copies, not links: a zip on Windows and the launcher's own unzip keep no symbolic link.
   find "$runtime" -type l -exec sh -c 'cp --remove-destination "$(readlink -f "$1")" "$1"' _ {} \;
   local notice
@@ -241,6 +267,7 @@ build() {
       cp "$ROOT/launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png" "$image/lib/$NAME.png"
       cfg / >"$image/lib/app/$NAME.cfg"
       cfg / >"$image/lib/app/$CLI.cfg"
+      native_cli "$target" "$image/bin/$CLI" "$image/lib/app/$CLI.cfg"
       cp "$JAR" "$image/lib/app/"
       cp -r "$runtime" "$image/lib/runtime"
       ;;
@@ -250,6 +277,7 @@ build() {
       launcher_program "$target" "$mods" "$image"
       cfg '\' >"$image/app/$NAME.cfg"
       cfg '\' >"$image/app/$CLI.cfg"
+      native_cli "$target" "$image/$CLI.exe" "$image/app/$CLI.cfg"
       cp "$JAR" "$image/app/"
       cp -r "$runtime" "$image/runtime"
       ;;
@@ -265,6 +293,7 @@ build() {
       printf 'APPL????' >"$c/PkgInfo"
       cfg / >"$c/app/$NAME.cfg"
       cfg / >"$c/app/$CLI.cfg"
+      native_cli "$target" "$c/MacOS/$CLI" "$c/app/$CLI.cfg"
       cp "$JAR" "$c/app/"
       cp -r "$runtime" "$c/runtime/Contents/Home"
       cp "$c/runtime/Contents/Home/lib/libjli.dylib" "$c/runtime/Contents/MacOS/libjli.dylib"

@@ -50,8 +50,17 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
      */
     record Runtime(String id, Artifact artifact, String java) {}
 
-    /** The launcher's own build: its version, its jar, and the runtime it runs on (null for the one it has). */
-    record Launcher(String version, Artifact artifact, String runtime) {}
+    /**
+     * The launcher's own build: its version, its jar, the runtime it runs on (null for the one it has), and the native
+     * {@code fastrsc-cli} builds of that version, one per system that has one ({@code natives}; docs/launcher.md §6.8),
+     * which this launcher reads but never runs.
+     */
+    record Launcher(String version, Artifact artifact, String runtime, List<Artifact> natives) {
+
+        Launcher(String version, Artifact artifact, String runtime) {
+            this(version, artifact, runtime, List.of());
+        }
+    }
 
     /**
      * A client: its id, name, version, the runtime it runs on (null for a native build), its jar or executable ({@code
@@ -262,7 +271,16 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
                 throw new IllegalArgumentException("the launcher's version is not a dotted number: " + version);
             }
             String runtime = Json.stringOr(l, "runtime", null);
-            launcher = new Launcher(version, artifact(l, tag), runtime == null ? null : name(runtime, "the launcher's runtime"));
+            List<Artifact> natives = new ArrayList<>();
+            for (Map<String, Object> n : Json.maps(l, "natives")) {
+                Artifact a = artifact(n, tag);
+                if (a.os().equals("any") || a.arch().equals("any") || natives.stream().anyMatch(b -> b.fits(a.os(), a.arch()))) {
+                    throw new IllegalArgumentException("a native launcher is one per system: " + a.asset());
+                }
+                natives.add(a);
+            }
+            launcher = new Launcher(version, artifact(l, tag), runtime == null ? null : name(runtime, "the launcher's runtime"),
+                    List.copyOf(natives));
         }
         return new Release((int) Json.number(o, "format"), Json.number(o, "serial"), tag, launcher, List.copyOf(runtimes),
                 List.copyOf(clients));

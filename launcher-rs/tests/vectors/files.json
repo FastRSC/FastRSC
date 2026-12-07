@@ -1,0 +1,3083 @@
+{
+  "propertiesStore": [
+    {
+      "entries": [
+        [
+          "site",
+          "https://fastrsc.example"
+        ],
+        [
+          "token",
+          "Abc-def_123"
+        ],
+        [
+          "label",
+          "Linux launcher (headless) on nas"
+        ]
+      ],
+      "comment": "fastrsc launcher: the last choices and the realms' ports",
+      "text": "#fastrsc launcher: the last choices and the realms' ports\nlabel=Linux launcher (headless) on nas\nsite=https\\://fastrsc.example\ntoken=Abc-def_123\n"
+    },
+    {
+      "entries": [
+        [
+          "site",
+          "https://fastrsc.example"
+        ],
+        [
+          "token",
+          "Abc-def_123"
+        ],
+        [
+          "label",
+          "Linux launcher (headless) on nas"
+        ]
+      ],
+      "comment": "fastrsc launcher: this machine's sign-in. Keep it private.",
+      "text": "#fastrsc launcher: this machine's sign-in. Keep it private.\nlabel=Linux launcher (headless) on nas\nsite=https\\://fastrsc.example\ntoken=Abc-def_123\n"
+    },
+    {
+      "entries": [
+        [
+          "site",
+          "https://fastrsc.example"
+        ],
+        [
+          "token",
+          "Abc-def_123"
+        ],
+        [
+          "label",
+          "Linux launcher (headless) on nas"
+        ]
+      ],
+      "comment": "a comment\nwith #lines and ünï",
+      "text": "#a comment\n#with #lines and ünï\nlabel=Linux launcher (headless) on nas\nsite=https\\://fastrsc.example\ntoken=Abc-def_123\n"
+    },
+    {
+      "entries": [
+        [
+          "port.kimchi",
+          "43595"
+        ],
+        [
+          "port.radium",
+          "43594"
+        ]
+      ],
+      "comment": "fastrsc launcher: the last choices and the realms' ports",
+      "text": "#fastrsc launcher: the last choices and the realms' ports\nport.kimchi=43595\nport.radium=43594\n"
+    },
+    {
+      "entries": [
+        [
+          "port.kimchi",
+          "43595"
+        ],
+        [
+          "port.radium",
+          "43594"
+        ]
+      ],
+      "comment": "fastrsc launcher: this machine's sign-in. Keep it private.",
+      "text": "#fastrsc launcher: this machine's sign-in. Keep it private.\nport.kimchi=43595\nport.radium=43594\n"
+    },
+    {
+      "entries": [
+        [
+          "port.kimchi",
+          "43595"
+        ],
+        [
+          "port.radium",
+          "43594"
+        ]
+      ],
+      "comment": "a comment\nwith #lines and ünï",
+      "text": "#a comment\n#with #lines and ünï\nport.kimchi=43595\nport.radium=43594\n"
+    },
+    {
+      "entries": [
+        [
+          "key with spaces",
+          "value with spaces"
+        ],
+        [
+          "a=b",
+          "c=d"
+        ],
+        [
+          "x:y",
+          "1:2"
+        ],
+        [
+          "#hash",
+          "#v"
+        ],
+        [
+          "!bang",
+          "!v"
+        ],
+        [
+          "back\\slash",
+          "C:\\path\\x"
+        ],
+        [
+          "tab\tkey",
+          "tab\tvalue"
+        ],
+        [
+          "nl\nkey",
+          "line1\nline2\rx\u000cy"
+        ],
+        [
+          " lead",
+          "  lead"
+        ],
+        [
+          "empty",
+          ""
+        ],
+        [
+          "ünï",
+          "çödé ✓ 😀"
+        ],
+        [
+          "",
+          "emptykey"
+        ],
+        [
+          "trail ",
+          "trail "
+        ],
+        [
+          "Z",
+          "upper"
+        ],
+        [
+          "a",
+          "lower"
+        ]
+      ],
+      "comment": "fastrsc launcher: the last choices and the realms' ports",
+      "text": "#fastrsc launcher: the last choices and the realms' ports\n=emptykey\n\\ lead=\\  lead\n\\!bang=\\!v\n\\#hash=\\#v\nZ=upper\na=lower\na\\=b=c\\=d\nback\\\\slash=C\\:\\\\path\\\\x\nempty=\nkey\\ with\\ spaces=value with spaces\nnl\\nkey=line1\\nline2\\rx\\fy\ntab\\tkey=tab\\tvalue\ntrail\\ =trail \nx\\:y=1\\:2\nünï=çödé ✓ 😀\n"
+    },
+    {
+      "entries": [
+        [
+          "key with spaces",
+          "value with spaces"
+        ],
+        [
+          "a=b",
+          "c=d"
+        ],
+        [
+          "x:y",
+          "1:2"
+        ],
+        [
+          "#hash",
+          "#v"
+        ],
+        [
+          "!bang",
+          "!v"
+        ],
+        [
+          "back\\slash",
+          "C:\\path\\x"
+        ],
+        [
+          "tab\tkey",
+          "tab\tvalue"
+        ],
+        [
+          "nl\nkey",
+          "line1\nline2\rx\u000cy"
+        ],
+        [
+          " lead",
+          "  lead"
+        ],
+        [
+          "empty",
+          ""
+        ],
+        [
+          "ünï",
+          "çödé ✓ 😀"
+        ],
+        [
+          "",
+          "emptykey"
+        ],
+        [
+          "trail ",
+          "trail "
+        ],
+        [
+          "Z",
+          "upper"
+        ],
+        [
+          "a",
+          "lower"
+        ]
+      ],
+      "comment": "fastrsc launcher: this machine's sign-in. Keep it private.",
+      "text": "#fastrsc launcher: this machine's sign-in. Keep it private.\n=emptykey\n\\ lead=\\  lead\n\\!bang=\\!v\n\\#hash=\\#v\nZ=upper\na=lower\na\\=b=c\\=d\nback\\\\slash=C\\:\\\\path\\\\x\nempty=\nkey\\ with\\ spaces=value with spaces\nnl\\nkey=line1\\nline2\\rx\\fy\ntab\\tkey=tab\\tvalue\ntrail\\ =trail \nx\\:y=1\\:2\nünï=çödé ✓ 😀\n"
+    },
+    {
+      "entries": [
+        [
+          "key with spaces",
+          "value with spaces"
+        ],
+        [
+          "a=b",
+          "c=d"
+        ],
+        [
+          "x:y",
+          "1:2"
+        ],
+        [
+          "#hash",
+          "#v"
+        ],
+        [
+          "!bang",
+          "!v"
+        ],
+        [
+          "back\\slash",
+          "C:\\path\\x"
+        ],
+        [
+          "tab\tkey",
+          "tab\tvalue"
+        ],
+        [
+          "nl\nkey",
+          "line1\nline2\rx\u000cy"
+        ],
+        [
+          " lead",
+          "  lead"
+        ],
+        [
+          "empty",
+          ""
+        ],
+        [
+          "ünï",
+          "çödé ✓ 😀"
+        ],
+        [
+          "",
+          "emptykey"
+        ],
+        [
+          "trail ",
+          "trail "
+        ],
+        [
+          "Z",
+          "upper"
+        ],
+        [
+          "a",
+          "lower"
+        ]
+      ],
+      "comment": "a comment\nwith #lines and ünï",
+      "text": "#a comment\n#with #lines and ünï\n=emptykey\n\\ lead=\\  lead\n\\!bang=\\!v\n\\#hash=\\#v\nZ=upper\na=lower\na\\=b=c\\=d\nback\\\\slash=C\\:\\\\path\\\\x\nempty=\nkey\\ with\\ spaces=value with spaces\nnl\\nkey=line1\\nline2\\rx\\fy\ntab\\tkey=tab\\tvalue\ntrail\\ =trail \nx\\:y=1\\:2\nünï=çödé ✓ 😀\n"
+    },
+    {
+      "entries": [],
+      "comment": "fastrsc launcher: the last choices and the realms' ports",
+      "text": "#fastrsc launcher: the last choices and the realms' ports\n"
+    },
+    {
+      "entries": [],
+      "comment": "fastrsc launcher: this machine's sign-in. Keep it private.",
+      "text": "#fastrsc launcher: this machine's sign-in. Keep it private.\n"
+    },
+    {
+      "entries": [],
+      "comment": "a comment\nwith #lines and ünï",
+      "text": "#a comment\n#with #lines and ünï\n"
+    }
+  ],
+  "propertiesLoad": [
+    {
+      "text": "a=1\nb = 2\nc:3\nd 4\n",
+      "entries": [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "b",
+          "2"
+        ],
+        [
+          "c",
+          "3"
+        ],
+        [
+          "d",
+          "4"
+        ]
+      ]
+    },
+    {
+      "text": "# comment\n! bang\n  key = value  \n\n   \n",
+      "entries": [
+        [
+          "key",
+          "value  "
+        ]
+      ]
+    },
+    {
+      "text": "esc=\\t\\n\\r\\f\\\\\\=\\:\\#x\\u0041\\u00e9\n",
+      "entries": [
+        [
+          "esc",
+          "\t\n\r\u000c\\=:#xAé"
+        ]
+      ]
+    },
+    {
+      "text": "cont=one \\\n    two \\\n three\n",
+      "entries": [
+        [
+          "cont",
+          "one two three"
+        ]
+      ]
+    },
+    {
+      "text": "k\\ ey=v\\ al\n",
+      "entries": [
+        [
+          "k ey",
+          "v al"
+        ]
+      ]
+    },
+    {
+      "text": "crlf=1\r\nx=2\r\n",
+      "entries": [
+        [
+          "crlf",
+          "1"
+        ],
+        [
+          "x",
+          "2"
+        ]
+      ]
+    },
+    {
+      "text": "cr=1\ry=2\r",
+      "entries": [
+        [
+          "cr",
+          "1"
+        ],
+        [
+          "y",
+          "2"
+        ]
+      ]
+    },
+    {
+      "text": "trail=back\\",
+      "entries": [
+        [
+          "trail",
+          "back"
+        ]
+      ]
+    },
+    {
+      "text": "only\n",
+      "entries": [
+        [
+          "only",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "=novalue\n",
+      "entries": [
+        [
+          "",
+          "novalue"
+        ]
+      ]
+    },
+    {
+      "text": ":colon\n",
+      "entries": [
+        [
+          "",
+          "colon"
+        ]
+      ]
+    },
+    {
+      "text": "dup=1\ndup=2\n",
+      "entries": [
+        [
+          "dup",
+          "2"
+        ]
+      ]
+    },
+    {
+      "text": "tab\tsep\n",
+      "entries": [
+        [
+          "tab",
+          "sep"
+        ]
+      ]
+    },
+    {
+      "text": "uni=ünï ✓\n",
+      "entries": [
+        [
+          "uni",
+          "ünï ✓"
+        ]
+      ]
+    },
+    {
+      "text": "  \\  lead=x\n",
+      "entries": [
+        [
+          " ",
+          "lead=x"
+        ]
+      ]
+    },
+    {
+      "text": "a=b=c:d\n",
+      "entries": [
+        [
+          "a",
+          "b=c:d"
+        ]
+      ]
+    },
+    {
+      "text": "#x=1\n x=2\n",
+      "entries": [
+        [
+          "x",
+          "2"
+        ]
+      ]
+    },
+    {
+      "text": "\\u0062=u\n",
+      "entries": [
+        [
+          "b",
+          "u"
+        ]
+      ]
+    },
+    {
+      "text": "world=3\nWorld=4\n",
+      "entries": [
+        [
+          "World",
+          "4"
+        ],
+        [
+          "world",
+          "3"
+        ]
+      ]
+    }
+  ],
+  "charactersWrite": [
+    {
+      "before": null,
+      "world": "3",
+      "after": "world=3\n"
+    },
+    {
+      "before": null,
+      "world": "default",
+      "after": "world=default\n"
+    },
+    {
+      "before": "world=default\n",
+      "world": "3",
+      "after": "world=3\n"
+    },
+    {
+      "before": "world=default\n",
+      "world": "default",
+      "after": "world=default\n"
+    },
+    {
+      "before": "world=2\n",
+      "world": "3",
+      "after": "world=3\n"
+    },
+    {
+      "before": "world=2\n",
+      "world": "default",
+      "after": "world=default\n"
+    },
+    {
+      "before": "World = 2\n",
+      "world": "3",
+      "after": "world=3\n"
+    },
+    {
+      "before": "World = 2\n",
+      "world": "default",
+      "after": "world=default\n"
+    },
+    {
+      "before": "# mine\nworld=1\nnote=x\n",
+      "world": "3",
+      "after": "# mine\nworld=3\nnote=x\n"
+    },
+    {
+      "before": "# mine\nworld=1\nnote=x\n",
+      "world": "default",
+      "after": "# mine\nworld=default\nnote=x\n"
+    },
+    {
+      "before": "world=1\r\nother=2\r\n",
+      "world": "3",
+      "after": "world=3\nother=2\n"
+    },
+    {
+      "before": "world=1\r\nother=2\r\n",
+      "world": "default",
+      "after": "world=default\nother=2\n"
+    },
+    {
+      "before": "a=1\nworld=2\nworld=3\n",
+      "world": "3",
+      "after": "a=1\nworld=3\nworld=3\n"
+    },
+    {
+      "before": "a=1\nworld=2\nworld=3\n",
+      "world": "default",
+      "after": "a=1\nworld=default\nworld=default\n"
+    },
+    {
+      "before": "#world=1\n",
+      "world": "3",
+      "after": "#world=1\nworld=3\n"
+    },
+    {
+      "before": "#world=1\n",
+      "world": "default",
+      "after": "#world=1\nworld=default\n"
+    },
+    {
+      "before": "x=1",
+      "world": "3",
+      "after": "x=1\nworld=3\n"
+    },
+    {
+      "before": "x=1",
+      "world": "default",
+      "after": "x=1\nworld=default\n"
+    },
+    {
+      "before": "",
+      "world": "3",
+      "after": "world=3\n"
+    },
+    {
+      "before": "",
+      "world": "default",
+      "after": "world=default\n"
+    },
+    {
+      "before": "\n\n",
+      "world": "3",
+      "after": "\n\nworld=3\n"
+    },
+    {
+      "before": "\n\n",
+      "world": "default",
+      "after": "\n\nworld=default\n"
+    },
+    {
+      "before": "  world  =  9  \nz\n",
+      "world": "3",
+      "after": "world=3\nz\n"
+    },
+    {
+      "before": "  world  =  9  \nz\n",
+      "world": "default",
+      "after": "world=default\nz\n"
+    },
+    {
+      "before": "world\n",
+      "world": "3",
+      "after": "world\nworld=3\n"
+    },
+    {
+      "before": "world\n",
+      "world": "default",
+      "after": "world\nworld=default\n"
+    },
+    {
+      "before": "=world\n",
+      "world": "3",
+      "after": "=world\nworld=3\n"
+    },
+    {
+      "before": "=world\n",
+      "world": "default",
+      "after": "=world\nworld=default\n"
+    },
+    {
+      "before": "world:3\n",
+      "world": "3",
+      "after": "world:3\nworld=3\n"
+    },
+    {
+      "before": "world:3\n",
+      "world": "default",
+      "after": "world:3\nworld=default\n"
+    }
+  ],
+  "charactersRead": [
+    {
+      "text": "world=default\n",
+      "value": "default"
+    },
+    {
+      "text": "world=2\n",
+      "value": "2"
+    },
+    {
+      "text": "World = 2\n",
+      "value": "2"
+    },
+    {
+      "text": "# mine\nworld=1\nnote=x\n",
+      "value": "1"
+    },
+    {
+      "text": "world=1\r\nother=2\r\n",
+      "value": "1"
+    },
+    {
+      "text": "a=1\nworld=2\nworld=3\n",
+      "value": "3"
+    },
+    {
+      "text": "#world=1\n",
+      "value": null
+    },
+    {
+      "text": "x=1",
+      "value": null
+    },
+    {
+      "text": "",
+      "value": null
+    },
+    {
+      "text": "\n\n",
+      "value": null
+    },
+    {
+      "text": "  world  =  9  \nz\n",
+      "value": "9"
+    },
+    {
+      "text": "world\n",
+      "value": null
+    },
+    {
+      "text": "=world\n",
+      "value": null
+    },
+    {
+      "text": "world:3\n",
+      "value": null
+    }
+  ],
+  "lines": [
+    {
+      "before": null,
+      "section": null,
+      "key": "password",
+      "value": "tok",
+      "style": "PROPERTIES",
+      "after": "password=tok\n"
+    },
+    {
+      "before": "account-name=Wren\naccount-password=old\n",
+      "section": null,
+      "key": "account-password",
+      "value": "tok",
+      "style": "PROPERTIES",
+      "after": "account-name=Wren\naccount-password=tok\n"
+    },
+    {
+      "before": "# c\npassword: old\nhost=x\n",
+      "section": null,
+      "key": "password",
+      "value": "tok",
+      "style": "PROPERTIES",
+      "after": "# c\npassword=tok\nhost=x\n"
+    },
+    {
+      "before": "a=1\r\nb=2\r\n",
+      "section": null,
+      "key": "c",
+      "value": "3",
+      "style": "PROPERTIES",
+      "after": "a=1\r\nb=2\r\nc=3\r\n"
+    },
+    {
+      "before": "a=1",
+      "section": null,
+      "key": "b",
+      "value": "2",
+      "style": "PROPERTIES",
+      "after": "a=1\nb=2\n"
+    },
+    {
+      "before": "! x\n;y=1\nPassword=old\npassword=old2\n",
+      "section": null,
+      "key": "password",
+      "value": "new",
+      "style": "PROPERTIES",
+      "after": "! x\n;y=1\npassword=new\npassword=old2\n"
+    },
+    {
+      "before": null,
+      "section": "account",
+      "key": "pass",
+      "value": "\"tok\"",
+      "style": "TOML",
+      "after": "[account]\npass = \"tok\"\n"
+    },
+    {
+      "before": "[account]\nuser = \"Wren\"\npass = \"\"\n\n[script]\nname = \"x\"\n",
+      "section": "account",
+      "key": "pass",
+      "value": "\"tok\"",
+      "style": "TOML",
+      "after": "[account]\nuser = \"Wren\"\npass = \"tok\"\n\n[script]\nname = \"x\"\n"
+    },
+    {
+      "before": "[account]\nuser = \"Wren\"\n\n\n[script]\nname = \"x\"\n",
+      "section": "account",
+      "key": "enabled",
+      "value": "true",
+      "style": "TOML",
+      "after": "[account]\nuser = \"Wren\"\nenabled = true\n\n\n[script]\nname = \"x\"\n"
+    },
+    {
+      "before": "user = 1\n[other]\nx = 1\n",
+      "section": "server",
+      "key": "address",
+      "value": "\"127.0.0.1:43594\"",
+      "style": "TOML",
+      "after": "user = 1\n[other]\nx = 1\n\n[server]\naddress = \"127.0.0.1:43594\"\n"
+    },
+    {
+      "before": "[[x]]\na = 1\n[server]\naddress = \"old\"\n",
+      "section": "server",
+      "key": "address",
+      "value": "\"new\"",
+      "style": "TOML",
+      "after": "[[x]]\na = 1\n[server]\naddress = \"new\"\n"
+    },
+    {
+      "before": "[server] # c\naddress=\"o\"\n",
+      "section": "server",
+      "key": "address",
+      "value": "\"n\"",
+      "style": "TOML",
+      "after": "[server] # c\naddress = \"n\"\n"
+    },
+    {
+      "before": "pass = \"top\"\n[account]\n",
+      "section": "account",
+      "key": "pass",
+      "value": "\"t\"",
+      "style": "TOML",
+      "after": "pass = \"top\"\n[account]\npass = \"t\"\n"
+    },
+    {
+      "before": "[account]",
+      "section": "account",
+      "key": "pass",
+      "value": "\"t\"",
+      "style": "TOML",
+      "after": "[account]\npass = \"t\"\n"
+    },
+    {
+      "before": null,
+      "section": null,
+      "key": "password",
+      "value": "tok",
+      "style": "INI",
+      "after": "password = tok\n"
+    },
+    {
+      "before": "username = Wren\npassword = old\r\n",
+      "section": null,
+      "key": "password",
+      "value": "tok",
+      "style": "INI",
+      "after": "username = Wren\npassword = tok\r\n"
+    },
+    {
+      "before": "last_world=3\n",
+      "section": null,
+      "key": "last_world",
+      "value": "0",
+      "style": "INI",
+      "after": "last_world = 0\n"
+    },
+    {
+      "before": "x = 1\n\n",
+      "section": null,
+      "key": "y",
+      "value": "2",
+      "style": "INI",
+      "after": "x = 1\n\ny = 2\n"
+    }
+  ],
+  "folderValues": [
+    {
+      "version": "source",
+      "folders": "/srv/u/FastRSC",
+      "tokenFile": "/srv/u/FastRSC/.token",
+      "realms": [],
+      "text": "{\n  \"_written_by\": \"the FastRSC launcher, at each start and whenever a value changes: edits are replaced. README.md beside it says what each value is.\",\n  \"launcher_version\": \"source\",\n  \"folder\": \"/srv/u/FastRSC\",\n  \"token_file\": \"/srv/u/FastRSC/.token\",\n  \"host\": \"127.0.0.1\",\n  \"rsa_exponent\": \"65537\",\n  \"rsa_modulus\": \"8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961\",\n  \"realms\": []\n}\n"
+    },
+    {
+      "version": "0.3.1",
+      "folders": "/srv/u/FastRSC",
+      "tokenFile": "/srv/u/FastRSC/.token",
+      "realms": [
+        {
+          "key": "Radium",
+          "authentic": true,
+          "port": 43594,
+          "listening": true
+        },
+        {
+          "key": "kimchi",
+          "authentic": false,
+          "port": 43596,
+          "listening": true
+        }
+      ],
+      "text": "{\n  \"_written_by\": \"the FastRSC launcher, at each start and whenever a value changes: edits are replaced. README.md beside it says what each value is.\",\n  \"launcher_version\": \"0.3.1\",\n  \"folder\": \"/srv/u/FastRSC\",\n  \"token_file\": \"/srv/u/FastRSC/.token\",\n  \"host\": \"127.0.0.1\",\n  \"rsa_exponent\": \"65537\",\n  \"rsa_modulus\": \"8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961\",\n  \"realms\": [\n    {\n      \"key\": \"radium\",\n      \"name\": \"Radium\",\n      \"folder\": \"Radium\",\n      \"port\": 43594,\n      \"listening\": true,\n      \"api\": \"http://127.0.0.1:43594\",\n      \"authentic_clients\": true\n    },\n    {\n      \"key\": \"kimchi\",\n      \"name\": \"Kimchi\",\n      \"folder\": \"Kimchi\",\n      \"port\": 43596,\n      \"listening\": true,\n      \"api\": \"http://127.0.0.1:43596\",\n      \"authentic_clients\": false\n    }\n  ]\n}\n"
+    },
+    {
+      "version": "0.3.2",
+      "folders": "/srv/u/x/../FastRSC",
+      "tokenFile": "/tmp/tok en",
+      "realms": [
+        {
+          "key": "Radium",
+          "authentic": true,
+          "port": 43594,
+          "listening": true
+        },
+        {
+          "key": "kimchi",
+          "authentic": false,
+          "port": 43597,
+          "listening": false
+        }
+      ],
+      "text": "{\n  \"_written_by\": \"the FastRSC launcher, at each start and whenever a value changes: edits are replaced. README.md beside it says what each value is.\",\n  \"launcher_version\": \"0.3.2\",\n  \"folder\": \"/srv/u/FastRSC\",\n  \"token_file\": \"/tmp/tok en\",\n  \"host\": \"127.0.0.1\",\n  \"rsa_exponent\": \"65537\",\n  \"rsa_modulus\": \"8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961\",\n  \"realms\": [\n    {\n      \"key\": \"radium\",\n      \"name\": \"Radium\",\n      \"folder\": \"Radium\",\n      \"port\": 43594,\n      \"listening\": true,\n      \"api\": \"http://127.0.0.1:43594\",\n      \"authentic_clients\": true\n    },\n    {\n      \"key\": \"kimchi\",\n      \"name\": \"Kimchi\",\n      \"folder\": \"Kimchi\",\n      \"port\": 43597,\n      \"listening\": false,\n      \"api\": \"http://127.0.0.1:43597\",\n      \"authentic_clients\": false\n    }\n  ]\n}\n"
+    }
+  ],
+  "json": [
+    {
+      "in": "{}",
+      "write": "{}",
+      "pretty": "{}"
+    },
+    {
+      "in": "[]",
+      "write": "[]",
+      "pretty": "[]"
+    },
+    {
+      "in": "{\"a\":1,\"b\":[true,false,null],\"c\":{\"d\":\"e\"}}",
+      "write": "{\"a\":1,\"b\":[true,false,null],\"c\":{\"d\":\"e\"}}",
+      "pretty": "{\n  \"a\": 1,\n  \"b\": [\n    true,\n    false,\n    null\n  ],\n  \"c\": {\n    \"d\": \"e\"\n  }\n}"
+    },
+    {
+      "in": " { \"x\" : -12 } ",
+      "write": "{\"x\":-12}",
+      "pretty": "{\n  \"x\": -12\n}"
+    },
+    {
+      "in": "\"a\\\"b\\\\c\\/d\\b\\f\\n\\r\\t\\u0041\\u00e9\\u0001\"",
+      "write": "\"a\\\"b\\\\c/d\\u0008\\u000c\\n\\r\\tAé\\u0001\"",
+      "pretty": "\"a\\\"b\\\\c/d\\u0008\\u000c\\n\\r\\tAé\\u0001\""
+    },
+    {
+      "in": "[1,2,[3,[4]]]",
+      "write": "[1,2,[3,[4]]]",
+      "pretty": "[\n  1,\n  2,\n  [\n    3,\n    [\n      4\n    ]\n  ]\n]"
+    },
+    {
+      "in": "{\"a\":{}}",
+      "write": "{\"a\":{}}",
+      "pretty": "{\n  \"a\": {}\n}"
+    },
+    {
+      "in": "[{},[]]",
+      "write": "[{},[]]",
+      "pretty": "[\n  {},\n  []\n]"
+    },
+    {
+      "in": "1.5",
+      "write": "1.5",
+      "pretty": "1.5"
+    },
+    {
+      "in": "-0",
+      "write": "0",
+      "pretty": "0"
+    },
+    {
+      "in": "123456789012345",
+      "write": "123456789012345",
+      "pretty": "123456789012345"
+    },
+    {
+      "in": "true",
+      "write": "true",
+      "pretty": "true"
+    },
+    {
+      "in": "null",
+      "write": "null",
+      "pretty": "null"
+    },
+    {
+      "in": "\"ünï ✓ 😀\"",
+      "write": "\"ünï ✓ 😀\"",
+      "pretty": "\"ünï ✓ 😀\""
+    },
+    {
+      "in": "{\"a\":1,}",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "[1,]",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "{a:1}",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "\"\\x\"",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "\"a\nb\"",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "  ",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "1 2",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "{\"a\":1}x",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "[\"\\u00\"]",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "99999999999999999999",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "1e3",
+      "write": "1000.0",
+      "pretty": "1000.0"
+    },
+    {
+      "in": "\"\\u0000\"",
+      "write": "\"\\u0000\"",
+      "pretty": "\"\\u0000\""
+    },
+    {
+      "in": "{\"k\":\"\\u001f\"}",
+      "write": "{\"k\":\"\\u001f\"}",
+      "pretty": "{\n  \"k\": \"\\u001f\"\n}"
+    },
+    {
+      "in": "{\"dup\":1,\"dup\":2}",
+      "write": "{\"dup\":2}",
+      "pretty": "{\n  \"dup\": 2\n}"
+    },
+    {
+      "in": "nul",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "-",
+      "write": null,
+      "pretty": null
+    },
+    {
+      "in": "[\t1\r\n]",
+      "write": "[1]",
+      "pretty": "[\n  1\n]"
+    }
+  ],
+  "realmFolder": [
+    {
+      "in": "kimchi",
+      "out": "Kimchi"
+    },
+    {
+      "in": "radium",
+      "out": "Radium"
+    },
+    {
+      "in": "con",
+      "out": "_Con"
+    },
+    {
+      "in": "CON",
+      "out": "_CON"
+    },
+    {
+      "in": "Con.txt",
+      "out": "_Con.txt"
+    },
+    {
+      "in": "README.md",
+      "out": "_README.md"
+    },
+    {
+      "in": "readme.md",
+      "out": "_Readme.md"
+    },
+    {
+      "in": "launcher.json",
+      "out": "_Launcher.json"
+    },
+    {
+      "in": "Com1.x",
+      "out": "_Com1.x"
+    },
+    {
+      "in": "lpt9",
+      "out": "_Lpt9"
+    },
+    {
+      "in": "..a..",
+      "out": "A"
+    },
+    {
+      "in": " x ",
+      "out": "X"
+    },
+    {
+      "in": "ünï",
+      "out": "_n_"
+    },
+    {
+      "in": "a/b\\c:d",
+      "out": "A_b_c_d"
+    },
+    {
+      "in": "",
+      "out": "_"
+    },
+    {
+      "in": "...",
+      "out": "_"
+    },
+    {
+      "in": "Kimchi",
+      "out": "Kimchi"
+    },
+    {
+      "in": "my realm",
+      "out": "My realm"
+    },
+    {
+      "in": "com10",
+      "out": "Com10"
+    }
+  ],
+  "label": [
+    {
+      "os": "Linux",
+      "host": null,
+      "headless": true,
+      "label": "Linux launcher (headless)"
+    },
+    {
+      "os": "Linux",
+      "host": null,
+      "headless": false,
+      "label": "Linux launcher"
+    },
+    {
+      "os": "Linux",
+      "host": "nas",
+      "headless": true,
+      "label": "Linux launcher (headless) on nas"
+    },
+    {
+      "os": "Linux",
+      "host": "nas",
+      "headless": false,
+      "label": "Linux launcher on nas"
+    },
+    {
+      "os": "Linux",
+      "host": "localhost",
+      "headless": true,
+      "label": "Linux launcher (headless)"
+    },
+    {
+      "os": "Linux",
+      "host": "localhost",
+      "headless": false,
+      "label": "Linux launcher"
+    },
+    {
+      "os": "Linux",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "Linux launcher (headless)"
+    },
+    {
+      "os": "Linux",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "Linux launcher"
+    },
+    {
+      "os": "Linux",
+      "host": "(none)",
+      "headless": true,
+      "label": "Linux launcher (headless)"
+    },
+    {
+      "os": "Linux",
+      "host": "(none)",
+      "headless": false,
+      "label": "Linux launcher"
+    },
+    {
+      "os": "Linux",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "Linux launcher (headless) on nas"
+    },
+    {
+      "os": "Linux",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "Linux launcher on nas"
+    },
+    {
+      "os": "Linux",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "Linux launcher (headless) on spaced out host"
+    },
+    {
+      "os": "Linux",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "Linux launcher on spaced out host"
+    },
+    {
+      "os": "Linux",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "Linux launcher (headless) on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Linux",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "Linux launcher on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Linux",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "Linux launcher (headless) on ctlhost"
+    },
+    {
+      "os": "Linux",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "Linux launcher on ctlhost"
+    },
+    {
+      "os": "Linux",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "Linux launcher (headless) on emoji😀host"
+    },
+    {
+      "os": "Linux",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "Linux launcher on emoji😀host"
+    },
+    {
+      "os": "Linux",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "Linux launcher (headless) on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Linux",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "Linux launcher on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Linux",
+      "host": "",
+      "headless": true,
+      "label": "Linux launcher (headless)"
+    },
+    {
+      "os": "Linux",
+      "host": "",
+      "headless": false,
+      "label": "Linux launcher"
+    },
+    {
+      "os": "Linux",
+      "host": "   ",
+      "headless": true,
+      "label": "Linux launcher (headless)"
+    },
+    {
+      "os": "Linux",
+      "host": "   ",
+      "headless": false,
+      "label": "Linux launcher"
+    },
+    {
+      "os": "Mac OS X",
+      "host": null,
+      "headless": true,
+      "label": "macOS launcher (headless)"
+    },
+    {
+      "os": "Mac OS X",
+      "host": null,
+      "headless": false,
+      "label": "macOS launcher"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "nas",
+      "headless": true,
+      "label": "macOS launcher (headless) on nas"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "nas",
+      "headless": false,
+      "label": "macOS launcher on nas"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "localhost",
+      "headless": true,
+      "label": "macOS launcher (headless)"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "localhost",
+      "headless": false,
+      "label": "macOS launcher"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "macOS launcher (headless)"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "macOS launcher"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "(none)",
+      "headless": true,
+      "label": "macOS launcher (headless)"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "(none)",
+      "headless": false,
+      "label": "macOS launcher"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "macOS launcher (headless) on nas"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "macOS launcher on nas"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "macOS launcher (headless) on spaced out host"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "macOS launcher on spaced out host"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "macOS launcher (headless) on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "macOS launcher on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "macOS launcher (headless) on ctlhost"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "macOS launcher on ctlhost"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "macOS launcher (headless) on emoji😀host"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "macOS launcher on emoji😀host"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "macOS launcher (headless) on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "macOS launcher on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "",
+      "headless": true,
+      "label": "macOS launcher (headless)"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "",
+      "headless": false,
+      "label": "macOS launcher"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "   ",
+      "headless": true,
+      "label": "macOS launcher (headless)"
+    },
+    {
+      "os": "Mac OS X",
+      "host": "   ",
+      "headless": false,
+      "label": "macOS launcher"
+    },
+    {
+      "os": "Windows 11",
+      "host": null,
+      "headless": true,
+      "label": "Windows launcher (headless)"
+    },
+    {
+      "os": "Windows 11",
+      "host": null,
+      "headless": false,
+      "label": "Windows launcher"
+    },
+    {
+      "os": "Windows 11",
+      "host": "nas",
+      "headless": true,
+      "label": "Windows launcher (headless) on nas"
+    },
+    {
+      "os": "Windows 11",
+      "host": "nas",
+      "headless": false,
+      "label": "Windows launcher on nas"
+    },
+    {
+      "os": "Windows 11",
+      "host": "localhost",
+      "headless": true,
+      "label": "Windows launcher (headless)"
+    },
+    {
+      "os": "Windows 11",
+      "host": "localhost",
+      "headless": false,
+      "label": "Windows launcher"
+    },
+    {
+      "os": "Windows 11",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "Windows launcher (headless)"
+    },
+    {
+      "os": "Windows 11",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "Windows launcher"
+    },
+    {
+      "os": "Windows 11",
+      "host": "(none)",
+      "headless": true,
+      "label": "Windows launcher (headless)"
+    },
+    {
+      "os": "Windows 11",
+      "host": "(none)",
+      "headless": false,
+      "label": "Windows launcher"
+    },
+    {
+      "os": "Windows 11",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "Windows launcher (headless) on nas"
+    },
+    {
+      "os": "Windows 11",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "Windows launcher on nas"
+    },
+    {
+      "os": "Windows 11",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "Windows launcher (headless) on spaced out host"
+    },
+    {
+      "os": "Windows 11",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "Windows launcher on spaced out host"
+    },
+    {
+      "os": "Windows 11",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "Windows launcher (headless) on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Windows 11",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "Windows launcher on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Windows 11",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "Windows launcher (headless) on ctlhost"
+    },
+    {
+      "os": "Windows 11",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "Windows launcher on ctlhost"
+    },
+    {
+      "os": "Windows 11",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "Windows launcher (headless) on emoji😀host"
+    },
+    {
+      "os": "Windows 11",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "Windows launcher on emoji😀host"
+    },
+    {
+      "os": "Windows 11",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "Windows launcher (headless) on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Windows 11",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "Windows launcher on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Windows 11",
+      "host": "",
+      "headless": true,
+      "label": "Windows launcher (headless)"
+    },
+    {
+      "os": "Windows 11",
+      "host": "",
+      "headless": false,
+      "label": "Windows launcher"
+    },
+    {
+      "os": "Windows 11",
+      "host": "   ",
+      "headless": true,
+      "label": "Windows launcher (headless)"
+    },
+    {
+      "os": "Windows 11",
+      "host": "   ",
+      "headless": false,
+      "label": "Windows launcher"
+    },
+    {
+      "os": "FreeBSD",
+      "host": null,
+      "headless": true,
+      "label": "FreeBSD launcher (headless)"
+    },
+    {
+      "os": "FreeBSD",
+      "host": null,
+      "headless": false,
+      "label": "FreeBSD launcher"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "nas",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on nas"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "nas",
+      "headless": false,
+      "label": "FreeBSD launcher on nas"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "localhost",
+      "headless": true,
+      "label": "FreeBSD launcher (headless)"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "localhost",
+      "headless": false,
+      "label": "FreeBSD launcher"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "FreeBSD launcher (headless)"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "FreeBSD launcher"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "(none)",
+      "headless": true,
+      "label": "FreeBSD launcher (headless)"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "(none)",
+      "headless": false,
+      "label": "FreeBSD launcher"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on nas"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "FreeBSD launcher on nas"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on spaced out host"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "FreeBSD launcher on spaced out host"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "FreeBSD launcher on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on ctlhost"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "FreeBSD launcher on ctlhost"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on emoji😀host"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "FreeBSD launcher on emoji😀host"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "FreeBSD launcher (headless) on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "FreeBSD launcher on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "",
+      "headless": true,
+      "label": "FreeBSD launcher (headless)"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "",
+      "headless": false,
+      "label": "FreeBSD launcher"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "   ",
+      "headless": true,
+      "label": "FreeBSD launcher (headless)"
+    },
+    {
+      "os": "FreeBSD",
+      "host": "   ",
+      "headless": false,
+      "label": "FreeBSD launcher"
+    },
+    {
+      "os": "",
+      "host": null,
+      "headless": true,
+      "label": "Java launcher (headless)"
+    },
+    {
+      "os": "",
+      "host": null,
+      "headless": false,
+      "label": "Java launcher"
+    },
+    {
+      "os": "",
+      "host": "nas",
+      "headless": true,
+      "label": "Java launcher (headless) on nas"
+    },
+    {
+      "os": "",
+      "host": "nas",
+      "headless": false,
+      "label": "Java launcher on nas"
+    },
+    {
+      "os": "",
+      "host": "localhost",
+      "headless": true,
+      "label": "Java launcher (headless)"
+    },
+    {
+      "os": "",
+      "host": "localhost",
+      "headless": false,
+      "label": "Java launcher"
+    },
+    {
+      "os": "",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "Java launcher (headless)"
+    },
+    {
+      "os": "",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "Java launcher"
+    },
+    {
+      "os": "",
+      "host": "(none)",
+      "headless": true,
+      "label": "Java launcher (headless)"
+    },
+    {
+      "os": "",
+      "host": "(none)",
+      "headless": false,
+      "label": "Java launcher"
+    },
+    {
+      "os": "",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "Java launcher (headless) on nas"
+    },
+    {
+      "os": "",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "Java launcher on nas"
+    },
+    {
+      "os": "",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "Java launcher (headless) on spaced out host"
+    },
+    {
+      "os": "",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "Java launcher on spaced out host"
+    },
+    {
+      "os": "",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "Java launcher (headless) on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "Java launcher on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "Java launcher (headless) on ctlhost"
+    },
+    {
+      "os": "",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "Java launcher on ctlhost"
+    },
+    {
+      "os": "",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "Java launcher (headless) on emoji😀host"
+    },
+    {
+      "os": "",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "Java launcher on emoji😀host"
+    },
+    {
+      "os": "",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "Java launcher (headless) on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "Java launcher on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "",
+      "host": "",
+      "headless": true,
+      "label": "Java launcher (headless)"
+    },
+    {
+      "os": "",
+      "host": "",
+      "headless": false,
+      "label": "Java launcher"
+    },
+    {
+      "os": "",
+      "host": "   ",
+      "headless": true,
+      "label": "Java launcher (headless)"
+    },
+    {
+      "os": "",
+      "host": "   ",
+      "headless": false,
+      "label": "Java launcher"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": null,
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless)"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": null,
+      "headless": false,
+      "label": "SomeWeird OS9 launcher"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "nas",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on nas"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "nas",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on nas"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "localhost",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless)"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "localhost",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless)"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "(none)",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless)"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "(none)",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on nas"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on nas"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on spaced out host"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on spaced out host"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on hhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on ctlhost"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on ctlhost"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on emoji😀host"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on emoji😀host"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless) on 😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher on 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless)"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "   ",
+      "headless": true,
+      "label": "SomeWeird OS9 launcher (headless)"
+    },
+    {
+      "os": "Some/Weird OS-9",
+      "host": "   ",
+      "headless": false,
+      "label": "SomeWeird OS9 launcher"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": null,
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless)"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": null,
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "nas",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on nas"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "nas",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on nas"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "localhost",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on localhos"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "localhost",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "LOCALHOST",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on LOCALHOS"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "LOCALHOST",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "(none)",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless)"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "(none)",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "nas\nsecond",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on nas"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "nas\nsecond",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on nas"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "  spaced   out  host  ",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on spaced o"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "  spaced   out  host  ",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on spaced out host"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on hhhhhhhh"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on hhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "ctl\u0007host​",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on ctlhost"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "ctl\u0007host​",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on ctlhost"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "emoji😀host",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on emoji😀h"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "emoji😀host",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on emoji😀host"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless) on 😀😀😀😀"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher on 😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless)"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "   ",
+      "headless": true,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher (headless)"
+    },
+    {
+      "os": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "host": "   ",
+      "headless": false,
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx launcher"
+    }
+  ],
+  "clean": [
+    {
+      "in": "nas",
+      "max": 5,
+      "out": "nas"
+    },
+    {
+      "in": "nas",
+      "max": 20,
+      "out": "nas"
+    },
+    {
+      "in": "nas",
+      "max": 64,
+      "out": "nas"
+    },
+    {
+      "in": "localhost",
+      "max": 5,
+      "out": "local"
+    },
+    {
+      "in": "localhost",
+      "max": 20,
+      "out": null
+    },
+    {
+      "in": "localhost",
+      "max": 64,
+      "out": null
+    },
+    {
+      "in": "LOCALHOST",
+      "max": 5,
+      "out": "LOCAL"
+    },
+    {
+      "in": "LOCALHOST",
+      "max": 20,
+      "out": null
+    },
+    {
+      "in": "LOCALHOST",
+      "max": 64,
+      "out": null
+    },
+    {
+      "in": "(none)",
+      "max": 5,
+      "out": "(none"
+    },
+    {
+      "in": "(none)",
+      "max": 20,
+      "out": null
+    },
+    {
+      "in": "(none)",
+      "max": 64,
+      "out": null
+    },
+    {
+      "in": "nas\nsecond",
+      "max": 5,
+      "out": "nas"
+    },
+    {
+      "in": "nas\nsecond",
+      "max": 20,
+      "out": "nas"
+    },
+    {
+      "in": "nas\nsecond",
+      "max": 64,
+      "out": "nas"
+    },
+    {
+      "in": "  spaced   out  host  ",
+      "max": 5,
+      "out": "space"
+    },
+    {
+      "in": "  spaced   out  host  ",
+      "max": 20,
+      "out": "spaced out host"
+    },
+    {
+      "in": "  spaced   out  host  ",
+      "max": 64,
+      "out": "spaced out host"
+    },
+    {
+      "in": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "max": 5,
+      "out": "hhhhh"
+    },
+    {
+      "in": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "max": 20,
+      "out": "hhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "in": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+      "max": 64,
+      "out": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    },
+    {
+      "in": "ctl\u0007host​",
+      "max": 5,
+      "out": "ctlho"
+    },
+    {
+      "in": "ctl\u0007host​",
+      "max": 20,
+      "out": "ctlhost"
+    },
+    {
+      "in": "ctl\u0007host​",
+      "max": 64,
+      "out": "ctlhost"
+    },
+    {
+      "in": "emoji😀host",
+      "max": 5,
+      "out": "emoji"
+    },
+    {
+      "in": "emoji😀host",
+      "max": 20,
+      "out": "emoji😀host"
+    },
+    {
+      "in": "emoji😀host",
+      "max": 64,
+      "out": "emoji😀host"
+    },
+    {
+      "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 5,
+      "out": "😀😀"
+    },
+    {
+      "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 20,
+      "out": "😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 64,
+      "out": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "in": "",
+      "max": 5,
+      "out": null
+    },
+    {
+      "in": "",
+      "max": 20,
+      "out": null
+    },
+    {
+      "in": "",
+      "max": 64,
+      "out": null
+    },
+    {
+      "in": "   ",
+      "max": 5,
+      "out": null
+    },
+    {
+      "in": "   ",
+      "max": 20,
+      "out": null
+    },
+    {
+      "in": "   ",
+      "max": 64,
+      "out": null
+    }
+  ],
+  "shaped": [
+    {
+      "in": "abcdefghij0123456789",
+      "is": true
+    },
+    {
+      "in": "ABCDEFGHIJ0123456789",
+      "is": false
+    },
+    {
+      "in": "abc",
+      "is": false
+    },
+    {
+      "in": "abcdefghij01234567890",
+      "is": false
+    },
+    {
+      "in": "abcdefghij012345678_",
+      "is": false
+    },
+    {
+      "in": "",
+      "is": false
+    },
+    {
+      "in": "zzzzzzzzzzzzzzzzzzzz",
+      "is": true
+    }
+  ],
+  "seen": [
+    {
+      "text": "serial 3\nsha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "result": {
+        "serial": 3,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "text": "serial 3\r\nsha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": {
+        "serial": 3,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "text": "  serial  7 \nsha256  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  \n",
+      "result": {
+        "serial": 7,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "text": "serial -1\nsha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken"
+      }
+    },
+    {
+      "text": "serial x\nsha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken: For input string: \"x\""
+      }
+    },
+    {
+      "text": "serial 3\nsha256 ABC\n",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken"
+      }
+    },
+    {
+      "text": "serial 3\n",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken"
+      }
+    },
+    {
+      "text": "",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken"
+      }
+    },
+    {
+      "text": "serial 3\nsha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nextra\n",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken"
+      }
+    },
+    {
+      "text": "sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nserial 3\n",
+      "result": {
+        "error": "The record of the newest release taken (<file>) cannot be read, so no update is taken"
+      }
+    }
+  ],
+  "release": [
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "format": 1,
+        "serial": 3,
+        "tag": "v0.3.1",
+        "launcher": {
+          "version": "0.3.1",
+          "os": "any",
+          "arch": "any",
+          "asset": "fastrsc-launcher.jar",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 77538,
+          "runtime": "jdk-27"
+        },
+        "clients": [
+          {
+            "id": "idlersc",
+            "name": "IdleRSC",
+            "version": "v0.3.1",
+            "folder": "IdleRSC",
+            "accounts": "idlersc"
+          },
+          {
+            "id": "java",
+            "name": "Java client",
+            "version": "v0.3.1",
+            "folder": null,
+            "accounts": null
+          },
+          {
+            "id": "plutonium",
+            "name": "Plutonium",
+            "version": "v0.3.1",
+            "folder": "Plutonium",
+            "accounts": "plutonium"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [
+        "9lWatw3hoOXIutWBmKzjIKB/RfBfuBGmVRwCDePHK38=",
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 3,
+        "sha256": "5568013e509c2b99b8fbb6ddc9b19fb8a1d4a9a75838a23d3e6930c474eca26c"
+      },
+      "result": {
+        "format": 1,
+        "serial": 3,
+        "tag": "v0.3.1",
+        "launcher": {
+          "version": "0.3.1",
+          "os": "any",
+          "arch": "any",
+          "asset": "fastrsc-launcher.jar",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 77538,
+          "runtime": "jdk-27"
+        },
+        "clients": [
+          {
+            "id": "idlersc",
+            "name": "IdleRSC",
+            "version": "v0.3.1",
+            "folder": "IdleRSC",
+            "accounts": "idlersc"
+          },
+          {
+            "id": "java",
+            "name": "Java client",
+            "version": "v0.3.1",
+            "folder": null,
+            "accounts": null
+          },
+          {
+            "id": "plutonium",
+            "name": "Plutonium",
+            "version": "v0.3.1",
+            "folder": "Plutonium",
+            "accounts": "plutonium"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 4,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is older (3) than one seen before (4)"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 3,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "result": {
+        "refused": "the release 3 is not the one of that serial seen before"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey f0e84a30ab273b88\nJX/4w60a90pD9XGBjJnaWvkdVk9Ff0oCIkM25hwpWYJl6uiLaYVxwHo2NUkT0ANUegWlqayjYuPtgYzKCYb+AQ==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is not signed by a key this launcher trusts"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is not signed by a key this launcher trusts"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77539,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is not signed by a key this launcher trusts"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release's signature is not one"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\n!!notbase64!!\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release's signature is not one"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 2\nkey 8bcf6f830d3540bf\nmvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release's signature is not one"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "  fastrsc-release 1\r\nkey 8bcf6f830d3540bf  \r\n mvx1ZyqDSuepceMTDX9/a7qYK09Wvwdu9kI3d8kdNkoBoAbiUV2ojVIokODKHo6EzCBFcjPxK0GdT05w4VCbDA==\r\n\r\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "format": 1,
+        "serial": 3,
+        "tag": "v0.3.1",
+        "launcher": {
+          "version": "0.3.1",
+          "os": "any",
+          "arch": "any",
+          "asset": "fastrsc-launcher.jar",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 77538,
+          "runtime": "jdk-27"
+        },
+        "clients": [
+          {
+            "id": "idlersc",
+            "name": "IdleRSC",
+            "version": "v0.3.1",
+            "folder": "IdleRSC",
+            "accounts": "idlersc"
+          },
+          {
+            "id": "java",
+            "name": "Java client",
+            "version": "v0.3.1",
+            "folder": null,
+            "accounts": null
+          },
+          {
+            "id": "plutonium",
+            "name": "Plutonium",
+            "version": "v0.3.1",
+            "folder": "Plutonium",
+            "accounts": "plutonium"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": "{\"format\":1,",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\na3SKYm9IPvlGmDZ+ZJIpshhgIM3M1DW8gTKQQd/kjdy30pAUv09OgM3JNyOtLd1ro+BDvvOmvP2xu3Pnew/BBA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: JSON: expected a key at 12"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"../x\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nWqV2hSNmaAjel6pRD7jyAZ87mrkiGA6wC/4P1nH8dhsY4EhGOfNkNod4j3nvMORxHXLRfHlX6CLi1ImxBmBsCg==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: the release's tag is not a plain name: ../x"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"XYZ\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nizv201oQLyipXbE27KPNZ82UXwY2ngVOnkQBVnKqr202wNw5qa6U4VlRNPIg2xixdjacSvWdighGTc0PS2V/Bw==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: an artifact's sha256 is not one: XYZ"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"a/b.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nvj+8kRmFnMrzpUg5PegfTbmwtxybGcFOKJ/H9cuwlkztPOENQk1+jpdy/+JRke1ftY9G7Vz75HCAk5rEj2AzAQ==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: an artifact's asset is not a file name: a/b.zip"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.x\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nenyjitqFe6rCLbBIVwkQyg405IJcsNracAilAIASkjJ39BnJSVetSgRmFB91zyys8v29xyiYvM2/XM8Mep+8CA==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: the launcher's version is not a dotted number: 0.x"
+      }
+    },
+    {
+      "manifest": "{\"format\":2,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nPrRV4cQ7DnooULz2MjODutnn40eWhaw/wRudvs0mRysnsetxCRF0WvT8rljVjML5k0gTYA6rdYGeAM91waMsDQ==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is of format 2: this launcher reads 1; download it again"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"extra\":{\"x\":[1,2]},\"natives\":[],\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\n1v1Jw+Uph+zyUH1zRs/rKYiz7LilSf+315Nx+xQ3GxU2u63I4GqtVtNTC8ZqgOMAHoQuVtwxUaH3RynXbl4OBw==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "format": 1,
+        "serial": 3,
+        "tag": "v0.3.1",
+        "launcher": {
+          "version": "0.3.1",
+          "os": "any",
+          "arch": "any",
+          "asset": "fastrsc-launcher.jar",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 77538,
+          "runtime": "jdk-27"
+        },
+        "clients": [
+          {
+            "id": "idlersc",
+            "name": "IdleRSC",
+            "version": "v0.3.1",
+            "folder": "IdleRSC",
+            "accounts": "idlersc"
+          },
+          {
+            "id": "java",
+            "name": "Java client",
+            "version": "v0.3.1",
+            "folder": null,
+            "accounts": null
+          },
+          {
+            "id": "plutonium",
+            "name": "Plutonium",
+            "version": "v0.3.1",
+            "folder": "Plutonium",
+            "accounts": "plutonium"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"../java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\ntmdzQX/l+THKQVx6s+r1E23F2XPnd0WEsU6RLDbUAU4mMMhCWBUEskPSWx2NZ/GJvcJmQwL9uhSefMooGzY2AQ==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: not a path inside the install's folder: ../java"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"Idle RSC\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nCU5LlbRX+KiSc+x0tWxNosGPp3knori8XKZmBP7/PbUwbaZogrVSZt15mk8IQvPemQvmOJZT3rs3Qy9CDD+3AQ==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: a client's id or version is not a plain name: Idle RSC v0.3.1"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"workdir\":\"elsewhere\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\n2F8QiDlLg1LrLgXr6YTMmlAF9hF+bE7flW/jnw8EM9CEfhRM8ZtQ5YaQfSxenm45vq1/XmEM7BByQOcIjrYCBg==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: a client's workdir is install or account: elsewhere"
+      }
+    },
+    {
+      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\"launcher\":null,\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nL/arFD0ciiWD3lzDffFybvwILoUSpXvBzIawaGsccKxQvVhRIpHbtVKuZCzsGbLtXPnDqNFt1iacKcQEP2r3DQ==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "format": 1,
+        "serial": 3,
+        "tag": "v0.3.1",
+        "launcher": null,
+        "clients": [
+          {
+            "id": "idlersc",
+            "name": "IdleRSC",
+            "version": "v0.3.1",
+            "folder": "IdleRSC",
+            "accounts": "idlersc"
+          },
+          {
+            "id": "java",
+            "name": "Java client",
+            "version": "v0.3.1",
+            "folder": null,
+            "accounts": null
+          },
+          {
+            "id": "plutonium",
+            "name": "Plutonium",
+            "version": "v0.3.1",
+            "folder": "Plutonium",
+            "accounts": "plutonium"
+          }
+        ]
+      }
+    },
+    {
+      "manifest": "[1,2]",
+      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nGPVt2gIlIJ+J41oIqIDDsq58aH6AYXqn6rv3ZA7xf+yoaHkmERRurFyyant+a7SD2DAtUtWgdTz6JHMHYMpsBg==\n",
+      "trusted": [
+        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
+      ],
+      "seen": {
+        "serial": 0,
+        "sha256": ""
+      },
+      "result": {
+        "refused": "the release is signed but unreadable: not a JSON object"
+      }
+    }
+  ],
+  "versions": [
+    {
+      "a": "1.0.1",
+      "b": "1.0",
+      "newer": true
+    },
+    {
+      "a": "1.0",
+      "b": "1.0.0",
+      "newer": false
+    },
+    {
+      "a": "0.10",
+      "b": "0.9",
+      "newer": true
+    },
+    {
+      "a": "2",
+      "b": "10",
+      "newer": false
+    },
+    {
+      "a": "source",
+      "b": "1.0",
+      "newer": false
+    },
+    {
+      "a": "1.0",
+      "b": "source",
+      "newer": true
+    },
+    {
+      "a": "1.2.3.4",
+      "b": "1.2.3",
+      "newer": true
+    },
+    {
+      "a": "1.2.3.4.5",
+      "b": "1",
+      "newer": false
+    },
+    {
+      "a": "01.2",
+      "b": "1.1",
+      "newer": true
+    },
+    {
+      "a": "1.x",
+      "b": "0",
+      "newer": false
+    },
+    {
+      "a": "",
+      "b": "1",
+      "newer": false
+    },
+    {
+      "a": "0",
+      "b": "",
+      "newer": true
+    },
+    {
+      "a": "9999",
+      "b": "1.2.3",
+      "newer": true
+    },
+    {
+      "a": "1.0.0",
+      "b": "1.0.1",
+      "newer": false
+    }
+  ]
+}

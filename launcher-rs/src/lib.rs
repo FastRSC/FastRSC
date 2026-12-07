@@ -1,0 +1,54 @@
+//! fastrsc's headless launcher, `fastrsc-cli` (docs/launcher-tunnel.md §10): the Java CLI's commands, files and wire,
+//! natively.
+
+pub mod botlink;
+pub mod characters;
+pub mod client_configs;
+pub mod files;
+pub mod folder_files;
+pub mod headless;
+pub mod http;
+pub mod json;
+pub mod jstr;
+pub mod label;
+pub mod places;
+pub mod platform;
+pub mod prelogin;
+pub mod props;
+pub mod release;
+pub mod signals;
+pub mod site;
+pub mod store;
+pub mod tls;
+pub mod token;
+pub mod tunnel;
+pub mod updater;
+
+/// The line separator Java's `BufferedWriter.newLine` writes.
+#[cfg(windows)]
+pub const EOL: &str = "\r\n";
+#[cfg(not(windows))]
+pub const EOL: &str = "\n";
+
+/// This build's version: a release's dotted numbers, or `source`.
+pub const VERSION: &str = match option_env!("FASTRSC_LAUNCHER_VERSION") {
+    Some(v) => v,
+    None => "source",
+};
+
+/// `System.out.println`: a line and the system's line separator.
+pub fn say(line: &str) {
+    use std::io::Write;
+    let mut o = std::io::stdout().lock();
+    let _ = o.write_all(line.as_bytes());
+    let _ = o.write_all(EOL.as_bytes());
+    let _ = o.flush();
+}
+
+/// `System.err.println`.
+pub fn warn(line: &str) {
+    use std::io::Write;
+    let mut o = std::io::stderr().lock();
+    let _ = o.write_all(line.as_bytes());
+    let _ = o.write_all(EOL.as_bytes());
+}

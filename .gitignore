@@ -1,6 +1,7 @@
 .gradle/
 .kotlin/
 build/
+/launcher-rs/target/
 .idea/
 *.iml
 

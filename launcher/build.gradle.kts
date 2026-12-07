@@ -69,6 +69,19 @@ tasks.test {
     inputs.files(readme, assets).withPropertyName("readmeLinks").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("fastrsc.readme", readme.relativeTo(projectDir).path)
     systemProperty("fastrsc.releaseAssets", assets.relativeTo(projectDir).path)
+    // UpdaterTest: the packages' JVM options against a hand-over's.
+    val packageScript = rootProject.file("tools/launcher/package")
+    inputs.file(packageScript).withPropertyName("packageScript").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("fastrsc.packageScript", packageScript.relativeTo(projectDir).path)
+    // NativeCliVectorsTest: the parity vectors fastrsc-cli (launcher-rs) is tested against, held to this launcher's code.
+    inputs.dir(rootProject.file("launcher-rs/tests/vectors")).withPropertyName("nativeCliVectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // NativeCliTunnelTest: the native fastrsc-cli run beside the Java one, end to end.
+    dependsOn(":launcher-rs:cargoBuild")
+    val binary = rootProject.file("launcher-rs/target/debug/fastrsc-cli"
+            + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+    inputs.file(binary).withPropertyName("nativeCli").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("fastrsc.nativeCli", binary.relativeTo(projectDir).path)
 }
 
 // The packages and runtimes for every system: tools/launcher/package (docs/launcher.md §7), from this jar.

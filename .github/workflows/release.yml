@@ -147,21 +147,21 @@ jobs:
           if-no-files-found: error
 
   # The container images, for linux/amd64 and linux/arm64, each pushed as ghcr.io/<owner>/fastrsc-<name>:<version> with
-  # this job's GITHUB_TOKEN and attested there: the launcher's (tools/launcher/docker/Dockerfile), the jar above on a
-  # runtime jlinked from the packages' JDK; Plutonium's (tools/launcher/docker/plutonium/Dockerfile), the java job's
+  # this job's GITHUB_TOKEN and attested there: the launcher's (tools/launcher/docker/Dockerfile), the cli job's static
+  # Linux builds of fastrsc-cli, their bytes, on distroless; Plutonium's (tools/launcher/docker/plutonium/Dockerfile), the java job's
   # Plutonium builds, the linux-x64 one the bytes of its zip's. The same build goes to Docker Hub too, as
   # <its variable's value>:<version> (DOCKERHUB_IMAGE, DOCKERHUB_PLUTONIUM_IMAGE), when the repository has that variable
   # and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN; without them that push is skipped, with a notice. `latest` moves only once
   # the release is published (image-latest.yml).
   image:
     name: Container image (${{ matrix.name }})
-    needs: [tag, java]
+    needs: [tag, java, cli]
     strategy:
       fail-fast: true
       matrix:
         include:
           - name: launcher
-            artifact: dist-java
+            artifact: dist-cli-linux
             dockerfile: tools/launcher/docker/Dockerfile
             description: "The FastRSC launcher without a window: fastrsc-cli tunnel"
             licenses: AGPL-3.0-only
@@ -193,7 +193,8 @@ jobs:
           sparse-checkout: tools/launcher
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ matrix.artifact }}
+          pattern: ${{ matrix.artifact }}
+          merge-multiple: true
           path: ${{ runner.temp }}/dist
       - name: Build context and names
         id: names
@@ -201,10 +202,12 @@ jobs:
         run: |
           args="VERSION=$VERSION"$'\n'"REVISION=$GITHUB_SHA"$'\n'"SOURCE=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           if [ "$NAME" = launcher ]; then
-            [ -f "$RUNNER_TEMP/dist/fastrsc-launcher.jar" ] || { echo "the java job built no launcher jar" >&2; exit 1; }
-            mkdir -p "$RUNNER_TEMP/context"
-            cp "$RUNNER_TEMP/dist/fastrsc-launcher.jar" "$RUNNER_TEMP/context/"
-            args+=$'\n'"MODULES=$(sed -n 's/^MODULES=//p' tools/launcher/package)"
+            for a in x64:amd64 arm64:arm64; do
+              f=$RUNNER_TEMP/dist/fastrsc-cli-linux-${a%%:*}
+              [ -f "$f" ] || { echo "the cli job built no $(basename "$f")" >&2; exit 1; }
+              mkdir -p "$RUNNER_TEMP/context/linux-${a#*:}"
+              cp "$f" "$RUNNER_TEMP/context/linux-${a#*:}/fastrsc-cli"
+            done
           else
             for f in linux-amd64/plutonium linux-arm64/plutonium plutonium/data/RSA.json entrypoint; do
               [ -f "$RUNNER_TEMP/dist/$f" ] || { echo "the java job's image context has no $f" >&2; exit 1; }
@@ -276,9 +279,63 @@ jobs:
           echo "$GHCR:$VERSION@$DIGEST"
           [ -z "$DOCKERHUB" ] || echo "$DOCKERHUB:$VERSION@$DIGEST"
 
+  # The native fastrsc-cli (launcher-rs, docs/launcher.md §6.8) for each system, at the release's version, by
+  # tools/launcher/cli-build: both Linux builds on one runner, static (musl, by zig), each run once (arm64 under QEMU);
+  # both macOS builds on macOS, the arm64 one run; both Windows builds on Windows, the x64 one run (tools/launcher/
+  # cli-smoke). Each is a release asset of its own (the manifest's launcher.natives), and goes into the packages and the
+  # container image.
+  cli:
+    name: fastrsc-cli (${{ matrix.system }})
+    needs: tag
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            system: linux
+            targets: linux-x64 linux-arm64
+            run: fastrsc-cli-linux-x64 fastrsc-cli-linux-arm64
+          - os: macos-latest
+            system: macos
+            targets: macos-arm64 macos-x64
+            run: fastrsc-cli-macos-arm64
+          - os: windows-latest
+            system: windows
+            targets: windows-x64 windows-arm64
+            run: fastrsc-cli-windows-x64.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - name: Build
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+          CACHE: ${{ runner.temp }}
+          TARGETS: ${{ matrix.targets }}
+        run: tools/launcher/cli-build dist $TARGETS
+      - name: Run
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          for f in $RUN; do tools/launcher/cli-smoke "dist/$f"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-cli-${{ matrix.system }}
+          path: dist/
+          if-no-files-found: error
+
   native:
     name: Native builds (${{ matrix.target }})
-    needs: tag
+    needs: [tag, cli]
     strategy:
       fail-fast: true
       matrix:
@@ -323,6 +380,12 @@ jobs:
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       - name: Output folder
         run: mkdir -p dist
+      # The native fastrsc-cli of every system, which the packages carry as their fastrsc-cli (NATIVE_CLI).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-cli-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/cli
 
       # rsc-c (:clients:rsc-c:dist, which fetches and checks mbedTLS): the Linux client and the Windows one, which its
       # Makefile.windows cross-builds with mingw-w64, on Linux; both macOS clients on macOS, on SDL2's universal
@@ -358,6 +421,7 @@ jobs:
           JAR: ${{ github.workspace }}/launcher/build/libs/fastrsc-launcher.jar
           CACHE: ${{ runner.temp }}/launcher-jdks
           OUT: ${{ runner.temp }}/launcher-out
+          NATIVE_CLI: ${{ runner.temp }}/cli
         run: |
           ./gradlew :launcher:jar
           tools/launcher/package fetch
@@ -382,6 +446,8 @@ jobs:
       # tree (gh-check run --installer).
       - name: Launcher installer (Windows)
         if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
+        env:
+          NATIVE_CLI: ${{ runner.temp }}/cli
         run: |
           ./gradlew :launcher:jar
           bash tools/launcher/windows-installer launcher/build/libs/fastrsc-launcher.jar dist/fastrsc-launcher-windows-x64.exe
@@ -406,7 +472,7 @@ jobs:
 
   draft:
     name: Attest and draft the release
-    needs: [java, native]
+    needs: [java, native, cli]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -457,6 +523,7 @@ jobs:
           - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
           - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
           - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
+          - **Headless, one program:** \`fastrsc-cli\` for [Linux x64]($at/fastrsc-cli-linux-x64) · [Linux arm64]($at/fastrsc-cli-linux-arm64) · [macOS Apple Silicon]($at/fastrsc-cli-macos-arm64) · [macOS Intel]($at/fastrsc-cli-macos-x64) · [Windows x64]($at/fastrsc-cli-windows-x64.exe) · [Windows arm64]($at/fastrsc-cli-windows-arm64.exe)
           - **Docker:** \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}\`, and Plutonium beside it: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-plutonium:${TAG#v}\`
 
           EOF

@@ -56,7 +56,7 @@ class UpdaterTest {
 
         Path java = Path.of("/j/bin/java");
         List<String> cmd = Updater.handOver(places, "1.0.0", List.of(pub), java, new String[] {"--site", "x"});
-        assertEquals(List.of("/j/bin/java", "-cp", jar.toString(), Main.class.getName(), "--site", "x"), cmd);
+        assertEquals(java("/j/bin/java", "-cp", jar.toString(), Main.class.getName(), "--site", "x"), cmd);
         assertNull(Updater.handOver(places, "2.0.0", List.of(pub), java, new String[0]), "not newer");
         assertNull(Updater.handOver(places, Main.SOURCE, List.of(pub), java, new String[0]), "a source build runs itself");
         assertNull(Updater.restart(places, Main.SOURCE, List.of(pub), java, new String[0], Map.of()), "and never restarts into it");
@@ -116,7 +116,25 @@ class UpdaterTest {
 
     @Test
     void a_relaunch_starts_the_same_classes_with_the_same_arguments() {
-        assertEquals(List.of("/j/bin/java", "-cp", "/a/fastrsc-launcher.jar", Main.class.getName(), "--site", "x"),
+        assertEquals(java("/j/bin/java", "-cp", "/a/fastrsc-launcher.jar", Main.class.getName(), "--site", "x"),
                 Updater.again(Path.of("/j/bin/java"), "/a/fastrsc-launcher.jar", new String[] {"--site", "x"}));
+    }
+
+    /** {@code java}, the launcher's JVM options, then {@code rest}. */
+    private static List<String> java(String java, String... rest) {
+        List<String> cmd = new java.util.ArrayList<>(List.of(java));
+        cmd.addAll(Updater.JVM_OPTIONS);
+        cmd.addAll(List.of(rest));
+        return cmd;
+    }
+
+    @Test
+    void the_packages_programs_run_with_the_options_a_hand_over_runs_with() throws Exception {
+        String script = Files.readString(Path.of(System.getProperty("fastrsc.packageScript")));
+        List<String> options = script.lines().filter(l -> l.startsWith("JVM_OPTIONS=")).findFirst()
+                .map(l -> List.of(l.substring("JVM_OPTIONS=".length()).replace("\"", "").split(" ")))
+                .orElseThrow(() -> new AssertionError("no JVM_OPTIONS in the package script"));
+        assertEquals(Updater.JVM_OPTIONS, options);
+        assertFalse(options.stream().anyMatch(o -> o.startsWith("-Xmx")), "no maximum heap: it grows with the clients carried");
     }
 }
