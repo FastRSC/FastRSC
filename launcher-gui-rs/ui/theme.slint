@@ -46,3 +46,8 @@ export global Theme {
     // The first of --ov-mono's faces this system has (main.rs).
     in-out property <string> mono: "Noto Sans Mono";
 }
+
+// The label of the control the keyboard is on: each focusable control writes it as it takes the focus.
+export global Focus {
+    in-out property <string> label;
+}

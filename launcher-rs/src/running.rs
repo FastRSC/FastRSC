@@ -202,8 +202,9 @@ fn window_request(mut s: TcpStream, secret: &str, show: &dyn Fn()) -> io::Result
     s.write_all(&crate::tunnel::http_api::bytes(&r))
 }
 
+/// Whether a process of that pid runs.
 #[cfg(unix)]
-fn pid_alive(pid: u32) -> bool {
+pub fn pid_alive(pid: u32) -> bool {
     let Ok(p) = i32::try_from(pid) else { return false };
     if p <= 0 {
         return false;
@@ -212,7 +213,7 @@ fn pid_alive(pid: u32) -> bool {
 }
 
 #[cfg(windows)]
-fn pid_alive(pid: u32) -> bool {
+pub fn pid_alive(pid: u32) -> bool {
     use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
     use windows_sys::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
     unsafe {

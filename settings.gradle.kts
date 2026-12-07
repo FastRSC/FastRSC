@@ -73,7 +73,7 @@ include(":load")
 include(":launcher")
 // fastrsc-cli natively, a cargo crate: the window's tunnel and the headless launcher (docs/launcher-tunnel.md §10).
 include(":launcher-rs")
-// A prototype of the launcher's window in Rust and Slint, built only when asked (launcher-gui-rs/src/main.rs).
+// The launcher's window in Rust and Slint, a cargo crate on launcher-rs (launcher-gui-rs/src/lib.rs).
 include(":launcher-gui-rs")
 
 // The website's JVM (web: docs/deploy.md, The website), whose world map runs on rsc-map-renderer's live map and bake

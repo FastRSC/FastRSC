@@ -1,0 +1,116 @@
+//! The launcher's window (docs/launcher.md, docs/launcher-tunnel.md §3.1, its layout the user's), in Rust and Slint: the
+//! splash, the sign-in screen, the realms' characters with their worlds, the client and Play, the account menu with the
+//! settings, Restart to update, and a tray icon. The tunnel, the sign-in and the website's poll are the native
+//! fastrsc-cli's, run as a child (`tunnel`), whose state the window shows. Work that waits (the release, installs, the
+//! control port's calls) runs on one worker thread (`work`); the window is changed on Slint's (`ui`).
+
+pub mod app;
+pub mod bar;
+pub mod instance;
+pub mod open;
+pub mod options;
+pub mod shots;
+pub mod start;
+pub mod tunnel;
+pub mod update;
+pub mod watch;
+pub mod window;
+
+slint::include_modules!();
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::{Arc, Mutex, mpsc};
+
+pub type Shared = Rc<RefCell<app::App>>;
+
+thread_local! {
+    static APP: RefCell<Option<Shared>> = const { RefCell::new(None) };
+}
+
+/// The window's state, on Slint's thread.
+pub fn set_app(app: Option<Shared>) {
+    APP.with(|a| *a.borrow_mut() = app);
+}
+
+pub fn with_app(f: impl FnOnce(&Shared)) {
+    let app = APP.with(|a| a.borrow().clone());
+    if let Some(app) = app {
+        f(&app);
+    }
+}
+
+/// `f` run on Slint's thread with the window's state, from any thread.
+pub fn ui(f: impl FnOnce(&Shared) + Send + 'static) {
+    let _ = slint::invoke_from_event_loop(move || with_app(f));
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+static WORK: Mutex<Option<mpsc::Sender<Job>>> = Mutex::new(None);
+
+/// `job` run on the worker thread, after every job given before it.
+pub fn work(job: impl FnOnce() + Send + 'static) {
+    let mut w = WORK.lock().unwrap();
+    let tx = w.get_or_insert_with(|| {
+        let (tx, rx) = mpsc::channel::<Job>();
+        std::thread::Builder::new()
+            .name("launcher-work".into())
+            .spawn(move || {
+                for j in rx {
+                    j();
+                }
+            })
+            .expect("a thread");
+        tx
+    });
+    let _ = tx.send(Box::new(job));
+}
+
+static TUNNEL: Mutex<Option<Arc<tunnel::Tunnel>>> = Mutex::new(None);
+
+/// The tunnel, once the start has started it.
+pub fn tunnel() -> Option<Arc<tunnel::Tunnel>> {
+    TUNNEL.lock().unwrap().clone()
+}
+
+pub fn set_tunnel(t: Arc<tunnel::Tunnel>) {
+    *TUNNEL.lock().unwrap() = Some(t);
+}
+
+/// The window's program: the options read, a second start sent to the first, the splash shown and the start begun.
+pub fn run() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let o = match options::parse(&args) {
+        Ok(o) => o,
+        Err(m) => {
+            eprintln!("{}", m);
+            std::process::exit(2);
+        }
+    };
+    let places = fastrsc_cli::places::Places::current(o.home.as_deref());
+    let predecessor = instance::predecessor();
+    if instance::shown_elsewhere(&places, predecessor) {
+        return;
+    }
+    let token = match fastrsc_cli::token::MachineToken::load(&fastrsc_cli::token::file(
+        std::env::var(fastrsc_cli::token::ENV).ok(),
+        &places.folders,
+    )) {
+        Ok(t) => Arc::new(t),
+        Err(m) => {
+            eprintln!("The machine token cannot be read or written: {}", m);
+            std::process::exit(1);
+        }
+    };
+    let app = app::App::new(o, places.clone(), token);
+    // Once Slint is set up, which making the windows does; before any shows.
+    slint::set_xdg_app_id(window::APP_ID).ok();
+    set_app(Some(app.clone()));
+    app::wire(&app);
+    if !instance::hold(&places, predecessor, || ui(|app| app::reopen(app))) {
+        return;
+    }
+    start::begin(&app);
+    slint::run_event_loop_until_quit().expect("the event loop");
+    app::end();
+}

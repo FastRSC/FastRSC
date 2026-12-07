@@ -1,10 +1,10 @@
 // The launcher's windows, laid out as the Java window lays them out (Window.java, Splash.java, SignInScreen.java):
 // the splash; the main window, signed out its sign-in screen alone, signed in the realms' characters; the settings.
 
-import { Theme } from "theme.slint";
-import { Wordmark, Btn, Combo, Choice, Field, Segment, Segments, Bar, Link, Chevron } from "widgets.slint";
+import { Theme, Focus } from "theme.slint";
+import { Wordmark, Btn, Combo, Choice, Field, Segment, Segments, Bar, Link, Chevron, DownArrow } from "widgets.slint";
 
-export { Theme, Choice }
+export { Theme, Choice, Focus }
 
 export struct Row {
     name: string,
@@ -123,6 +123,7 @@ component SignIn inherits Rectangle {
         x: (parent.width - self.preferred-width) / 2;
         y: root.mid - root.caps;
         width: self.preferred-width;
+        height: self.preferred-height;
         text: root.shown-code;
         read-only: true;
         single-line: true;
@@ -135,12 +136,48 @@ component SignIn inherits Rectangle {
         selection-background-color: Theme.text-selection;
         selection-foreground-color: Theme.text;
         accessible-label: "Sign-in code";
+        changed has-focus => {
+            if (self.has-focus) {
+                Focus.label = self.accessible-label;
+            }
+        }
         key-pressed(e) => {
             if (e.modifiers.control && e.text == "a") {
                 self.select-all();
                 return accept;
             }
             reject
+        }
+    }
+
+    // Over the code: a double click selects it whole, where the field's own would stop at the hyphen; a press and a
+    // drag select from character to character, each the same width in the code's monospaced face.
+    TouchArea {
+        property <int> count: root.shown-code.character-count;
+        property <int> anchor;
+        x: code-input.x;
+        y: code-input.y;
+        width: code-input.width;
+        height: code-input.height;
+        enabled: root.code-shown;
+        mouse-cursor: text;
+        function at(x: length) -> int {
+            return clamp(round(x / (code-input.width / max(1, self.count))), 0, self.count);
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                code-input.focus();
+                self.anchor = self.at(self.mouse-x);
+                code-input.set-selection-offsets(self.anchor, self.anchor);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                code-input.set-selection-offsets(self.anchor, self.at(self.mouse-x));
+            }
+        }
+        double-clicked => {
+            code-input.select-all();
         }
     }
 
@@ -227,6 +264,11 @@ component Table inherits FocusScope {
     property <length> menu-y;
     accessible-role: table;
     accessible-label: "Characters";
+    changed has-focus => {
+        if (self.has-focus) {
+            Focus.label = self.accessible-label;
+        }
+    }
     key-pressed(e) => {
         if (e.text == Key.UpArrow) {
             root.moved(-1, e.modifiers.shift);
@@ -345,15 +387,20 @@ component Table inherits FocusScope {
                     overflow: elide;
                 }
 
-                Text {
+                world := Text {
                     x: root.c0 + 14px;
-                    width: root.c1 - 28px;
+                    width: min(self.preferred-width, root.c1 - 28px - 14px);
                     height: root.row-h - 1px;
-                    text: r.world + "  ▾";
+                    text: r.world;
                     color: Theme.text;
                     font-size: Theme.fs-body;
                     vertical-alignment: center;
                     overflow: elide;
+                }
+
+                DownArrow {
+                    x: world.x + world.width + 7px;
+                    y: (root.row-h - 1px - self.height) / 2 + 1px;
                 }
 
                 Text {
@@ -501,6 +548,7 @@ export component MainWindow inherits Window {
     in property <bool> signed-in;
     in property <string> account;
     in property <bool> update-shown;
+    in property <bool> update-enabled: true;
     in property <[string]> realms;
     in property <int> realm;
     in property <[Row]> rows;
@@ -585,12 +633,14 @@ export component MainWindow inherits Window {
                     spacing: 8px;
                     if root.update-shown: Btn {
                         text: "Restart to update";
+                        enabled: root.update-enabled;
                         clicked => {
                             root.restart-to-update();
                         }
                     }
                     if root.signed-in: Btn {
-                        text: root.account + " ▾";
+                        text: root.account;
+                        arrow: true;
                         clicked => {
                             menu.show();
                         }
@@ -606,14 +656,14 @@ export component MainWindow inherits Window {
 
             account-width := Text {
                 visible: false;
-                text: root.account + " ▾";
+                text: root.account;
                 font-weight: 500;
             }
 
             menu := PopupWindow {
-                x: parent.width - 16px - account-width.preferred-width - 28px + 1px;
+                x: parent.width - 16px - account-width.preferred-width - 38px + 1px;
                 y: 8px + 32px;
-                width: max(140px, account-width.preferred-width + 26px);
+                width: max(140px, account-width.preferred-width + 36px);
                 Rectangle {
                     background: Theme.raised;
                     border-width: 1px;
@@ -840,10 +890,12 @@ export component MainWindow inherits Window {
     }
 }
 
+// The settings: the machine token, each realm's port, and the launcher's version, small, beside Save. Rows, not a grid:
+// Tab goes through a grid's repeated rows out of order.
 export component SettingsWindow inherits Window {
     in property <string> token;
     in-out property <[PortRow]> ports;
-    in property <string> error;
+    in property <string> version;
     callback regenerate();
     callback save([PortRow]);
     title: "Settings";
@@ -851,7 +903,6 @@ export component SettingsWindow inherits Window {
     background: Theme.surface;
     default-font-family: Theme.font;
     default-font-size: Theme.fs-body;
-    property <bool> copied;
 
     clipboard := TextInput {
         visible: false;
@@ -863,11 +914,12 @@ export component SettingsWindow inherits Window {
         border-radius: Theme.r-panel;
         border-width: 1px;
         border-color: Theme.line;
-        GridLayout {
+        VerticalLayout {
             padding: 22px;
             spacing: 12px;
-            Row {
-                Text {
+            HorizontalLayout {
+                spacing: 12px;
+                token-label := Text {
                     text: "Machine token";
                     vertical-alignment: center;
                     color: Theme.text;
@@ -876,6 +928,7 @@ export component SettingsWindow inherits Window {
                 Field {
                     width: 270px;
                     height: 32px;
+                    label: "Machine token";
                     text: root.token;
                     read-only: true;
                     font-family: Theme.mono;
@@ -884,13 +937,11 @@ export component SettingsWindow inherits Window {
                 }
 
                 Btn {
-                    text: root.copied ? "Copied" : "Copy";
-                    widest: "Copied";
+                    text: "Copy";
                     clicked => {
                         clipboard.select-all();
                         clipboard.copy();
                         clipboard.clear-selection();
-                        root.copied = true;
                     }
                 }
 
@@ -902,8 +953,11 @@ export component SettingsWindow inherits Window {
                 }
             }
 
-            for p[i] in root.ports: Row {
+            for p[i] in root.ports: HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
                 Text {
+                    min-width: token-label.preferred-width;
                     text: p.label;
                     vertical-alignment: center;
                     color: Theme.text;
@@ -912,22 +966,26 @@ export component SettingsWindow inherits Window {
                 Field {
                     width: 80px;
                     height: 32px;
+                    label: p.label;
                     text: p.port;
                     edited(t) => {
                         root.ports[i].port = t;
                     }
                 }
             }
-            Row {
+            HorizontalLayout {
                 Text {
-                    colspan: 3;
-                    text: root.error;
-                    color: Theme.danger;
-                    vertical-alignment: center;
+                    text: root.version;
+                    color: Theme.text-3;
+                    font-size: Theme.fs-body - 2px;
+                    vertical-alignment: bottom;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
                 }
 
                 Btn {
-                    col: 3;
                     text: "Save";
                     primary: true;
                     clicked => {
@@ -939,44 +997,57 @@ export component SettingsWindow inherits Window {
     }
 }
 
+// Set all's question: Cancel, the default, and Esc say no.
 export component ConfirmWindow inherits Window {
     in property <string> question;
     callback answer(bool);
     title: "Set all";
+    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
     background: Theme.surface;
     default-font-family: Theme.font;
     default-font-size: Theme.fs-body;
     forward-focus: cancel;
-    Rectangle {
-        background: Theme.raised;
-        border-radius: Theme.r-panel;
-        border-width: 1px;
-        border-color: Theme.line;
-        VerticalLayout {
-            padding-top: 20px;
-            padding-left: 20px;
-            padding-right: 20px;
-            padding-bottom: 16px;
-            spacing: 16px;
-            Text {
-                text: root.question;
-                color: Theme.text;
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                root.answer(false);
+                return accept;
             }
-
-            HorizontalLayout {
-                alignment: end;
-                spacing: 8px;
-                cancel := Btn {
-                    text: "Cancel";
-                    clicked => {
-                        root.answer(false);
-                    }
+            reject
+        }
+        Rectangle {
+            background: Theme.raised;
+            border-radius: Theme.r-panel;
+            border-width: 1px;
+            border-color: Theme.line;
+            VerticalLayout {
+                padding-top: 20px;
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-bottom: 16px;
+                spacing: 16px;
+                Text {
+                    text: root.question;
+                    color: Theme.text;
                 }
 
-                Btn {
-                    text: "Set all";
-                    clicked => {
-                        root.answer(true);
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    cancel := Btn {
+                        text: "Cancel";
+                        clicked => {
+                            root.answer(false);
+                        }
+                    }
+
+                    Btn {
+                        text: "Set all";
+                        clicked => {
+                            root.answer(true);
+                        }
                     }
                 }
             }

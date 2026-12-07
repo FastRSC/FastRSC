@@ -1,7 +1,7 @@
 // The Java window's controls as FlatLaf draws them under its Theme: each control is laid out at FlatLaf's preferred
 // size, its visible body 1px in from every edge, where FlatLaf draws its focus ring.
 
-import { Theme } from "theme.slint";
+import { Theme, Focus } from "theme.slint";
 
 // FastRSC's wordmark: "Fast" in the text's colour, "RSC" in the accent, bold.
 export component Wordmark inherits HorizontalLayout {
@@ -28,6 +28,15 @@ export component Wordmark inherits HorizontalLayout {
     }
 }
 
+// The small arrow after a menu's text, drawn: the fonts every system has do not all hold U+25BE.
+export component DownArrow inherits Path {
+    width: 7px;
+    height: 5px;
+    commands: "M 0 0 L 7 0 L 3.5 5 Z";
+    fill: Theme.text;
+    stroke-width: 0;
+}
+
 // A button: the site's .btn (no fill, its line, the hover and press tints), the gold .btn.primary, or borderless.
 // A click does not take the focus; Tab does, and Enter or Space presses it then.
 export component Btn inherits FocusScope {
@@ -36,6 +45,8 @@ export component Btn inherits FocusScope {
     in property <bool> borderless;
     // The width of the widest text the button shows, so a change of text keeps its width.
     in property <string> widest: root.text;
+    // An arrow after the text, as a menu's button has.
+    in property <bool> arrow;
     callback clicked;
     focus-on-click: false;
     horizontal-stretch: 0;
@@ -43,12 +54,18 @@ export component Btn inherits FocusScope {
     min-height: 32px;
     preferred-height: 32px;
     min-width: self.preferred-width;
-    preferred-width: max(measure.preferred-width, label.preferred-width) + (root.borderless ? 18px : 28px);
+    preferred-width: max(measure.preferred-width, label.preferred-width) + (root.arrow ? 10px : 0px)
+        + (root.borderless ? 18px : 28px);
     accessible-role: button;
     accessible-label: root.text;
     accessible-enabled: root.enabled;
     accessible-action-default => {
         root.clicked();
+    }
+    changed has-focus => {
+        if (self.has-focus) {
+            Focus.label = self.accessible-label;
+        }
     }
     key-pressed(e) => {
         if (e.text == " " || e.text == Key.Return) {
@@ -84,13 +101,20 @@ export component Btn inherits FocusScope {
             : ta.has-hover ? Theme.primary-hover : Theme.accent)
             : !root.enabled ? transparent : ta.pressed ? Theme.press : ta.has-hover && !root.borderless ? Theme.hover : transparent;
         label := Text {
+            x: (parent.width - self.preferred-width - (root.arrow ? 10px : 0px)) / 2;
+            width: self.preferred-width;
             text: root.text;
             color: root.primary ? (root.enabled ? Theme.on-accent : Theme.primary-disabled-text) : root.enabled ? Theme.text : Theme.text-3;
             font-weight: root.primary ? 600 : 500;
             font-size: Theme.fs-body;
-            horizontal-alignment: center;
             vertical-alignment: center;
             accessible-role: none;
+        }
+
+        if root.arrow: DownArrow {
+            x: label.x + label.width + 3px;
+            y: (parent.height - self.height) / 2 + 1px;
+            fill: label.color;
         }
 
         measure := Text {
@@ -141,6 +165,11 @@ export component Combo inherits FocusScope {
     }
     accessible-action-default => {
         list.show();
+    }
+    changed has-focus => {
+        if (self.has-focus) {
+            Focus.label = self.accessible-label;
+        }
     }
     key-pressed(e) => {
         if (e.text == " " || e.text == Key.Return || e.text == Key.DownArrow) {
@@ -232,6 +261,8 @@ export component Combo inherits FocusScope {
 // A text field: the site's .field, a placeholder while empty.
 export component Field inherits Rectangle {
     in property <string> placeholder;
+    // What a screen reader calls it: its placeholder, unless it has none.
+    in property <string> label: root.placeholder;
     in-out property <string> text <=> input.text;
     in property <bool> read-only;
     in property <string> font-family;
@@ -279,10 +310,15 @@ export component Field inherits Rectangle {
             vertical-alignment: center;
             selection-background-color: Theme.text-selection;
             selection-foreground-color: Theme.text;
-            accessible-label: root.placeholder;
+            accessible-label: root.label;
             accessible-placeholder-text: root.placeholder;
             edited => {
                 root.edited(self.text);
+            }
+            changed has-focus => {
+                if (self.has-focus) {
+                    Focus.label = self.accessible-label;
+                }
             }
         }
     }
@@ -303,6 +339,11 @@ export component Segment inherits FocusScope {
     accessible-item-selected: root.checked;
     accessible-action-default => {
         root.clicked();
+    }
+    changed has-focus => {
+        if (self.has-focus) {
+            Focus.label = self.accessible-label;
+        }
     }
     key-pressed(e) => {
         if (e.text == " " || e.text == Key.Return) {
@@ -388,6 +429,11 @@ export component Link inherits FocusScope {
     accessible-label: root.text;
     accessible-action-default => {
         root.clicked();
+    }
+    changed has-focus => {
+        if (self.has-focus) {
+            Focus.label = self.accessible-label;
+        }
     }
     key-pressed(e) => {
         if (e.text == " " || e.text == Key.Return) {

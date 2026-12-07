@@ -1,29 +1,31 @@
-// A prototype of the launcher's window in Rust and Slint (launcher-gui-rs/src/main.rs): a cargo crate beside
-// launcher-rs, whose library it uses. Built and tested only when asked (`:launcher-gui-rs:cargoTest`), never by `build`
-// or `check`: nothing ships it.
+// The launcher's window in Rust and Slint (launcher-gui-rs/src/lib.rs): a cargo crate beside launcher-rs, whose library it
+// uses and whose fastrsc-cli it runs as its tunnel. `check` runs its tests: the window on Slint's testing backend, and its
+// tunnel against this tree's fastrsc-cli.
 plugins {
     base
 }
 
-val rustToolchain by tasks.registering(Exec::class) {
-    description = "the Rust of rust-toolchain.toml, installed by rustup where it is missing"
+// The Rust of rust-toolchain.toml, the same as launcher-rs's, installed by launcher-rs's task: two rustup installs at
+// once fail on each other's files.
+val rustToolchain = ":launcher-rs:rustToolchain"
+
+val cargoTest by tasks.registering(Exec::class) {
+    description = "the window's tests, by cargo"
+    group = "verification"
+    dependsOn(rustToolchain, ":launcher-rs:cargoBuild")
     workingDir = projectDir
-    commandLine("rustup", "toolchain", "install")
-    inputs.file("rust-toolchain.toml").withPathSensitivity(PathSensitivity.RELATIVE)
+    commandLine("cargo", "test", "--locked")
+    environment("FASTRSC_CLI", rootProject.file("launcher-rs/target/debug/fastrsc-cli"
+        + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "").absolutePath)
     outputs.upToDateWhen { false }
 }
 
-val cargoTest by tasks.registering(Exec::class) {
-    description = "the window prototype built and its tests run, by cargo"
-    group = "verification"
-    dependsOn(rustToolchain)
-    workingDir = projectDir
-    commandLine("cargo", "test", "--locked")
-    outputs.upToDateWhen { false }
+tasks.check {
+    dependsOn(cargoTest)
 }
 
 val cargoBuild by tasks.registering(Exec::class) {
-    description = "the window prototype built by cargo, release"
+    description = "the window built by cargo, release"
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "build", "--locked", "--release")

@@ -5,6 +5,10 @@ edition = "2024"
 publish = false
 license = "AGPL-3.0-only"
 
+[lib]
+name = "fastrsc_gui"
+path = "src/lib.rs"
+
 [[bin]]
 name = "fastrsc-gui"
 path = "src/main.rs"
@@ -13,7 +17,9 @@ path = "src/main.rs"
 fastrsc-cli = { path = "../launcher-rs" }
 # Slint under its GPL-3.0-only licence (of its three), which GPL-3.0 and AGPL-3.0 section 13 let combine with this
 # AGPL-3.0-only program. Only the software renderer: no GPU driver loaded, the least memory.
-slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-software", "system-tray"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-software", "system-tray", "unstable-winit-030"] }
+# Slint's own winit, for what Slint does not set itself: the Windows icons at each size.
+winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
 
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 png = "0.18"
@@ -24,8 +30,19 @@ base64 = "0.22"
 fontique = { version = "0.12", features = ["fontconfig-dlopen"] }
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
+
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+i-slint-core = "=1.19.1"
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"
+
 [build-dependencies]
 slint-build = "=1.19.1"
+embed-resource = "3"
 
 [profile.release]
 opt-level = 3

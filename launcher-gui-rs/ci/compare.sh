@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# compare.sh <out> <launcher jar>: the window prototype and the Java window, each against the stand-in site
-# (standin/site.py) on this machine, for launcher-gui.yml: the prototype's own snapshots (sign-in, characters, Play's
-# bar, the splash; at scale 1 and 2), the screen with each window on it, and each one's start-up, memory and size, in
+# compare.sh <out> <launcher jar>: the Rust window and the Java window, each against the stand-in site
+# (standin/site.py) on this machine, for launcher-gui.yml: the Rust window's own snapshots (sign-in, characters, the
+# settings, the splash; at scale 1 and 2), the screen with each window on it, and each one's start-up, memory and size, in
 # <out>/metrics.txt. Run from the tree's root, the prototype and fastrsc-cli built for release, java on the PATH.
 set -uo pipefail
 out=$1
@@ -103,7 +103,7 @@ for scale in 1 2; do
       --shots "$(native "$dir")" --quit-after-shots > "$dir.log" 2>&1 &
     p=$!
     wait_file "$dir/signin.png" 150 && curl -fs -X POST "http://127.0.0.1:$port/standin/approve" > /dev/null
-    wait_file "$dir/main-play.png" 100
+    wait_file "$dir/settings.png" 100
     sleep 1
     stop "$p"
     say "rust scale $scale delay $delay: $(grep -h 'window shown' "$dir.log")"
