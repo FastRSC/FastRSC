@@ -22,7 +22,7 @@ win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1";
   { echo "windows-installer: $app holds no FastRSC.exe and fastrsc-cli.exe" >&2; exit 1; }
 dotnet tool install --global wix --version "$WIX_VERSION"
 export PATH="$PATH:$USERPROFILE/.dotnet/tools"
-for ext in WixToolset.Util.wixext WixToolset.Bal.wixext; do
+for ext in WixToolset.Util.wixext WixToolset.BootstrapperApplications.wixext; do
   wix extension add --global "$ext/$WIX_VERSION"
 done
 wix extension list --global
@@ -31,7 +31,7 @@ trap 'rm -rf "$work"' EXIT
 icon=$(win "$here/icons/FastRSC.ico")
 wix build -arch x64 -ext WixToolset.Util.wixext -d Version="$version" -d App="$(win "$app")" -d Icon="$icon" \
   -o "$(win "$work/FastRSC.msi")" "$(win "$here/wix/main.wxs")"
-wix build -arch x64 -ext WixToolset.Bal.wixext -d Version="$version" -d Msi="$(win "$work/FastRSC.msi")" -d Icon="$icon" \
+wix build -arch x64 -ext WixToolset.BootstrapperApplications.wixext -d Version="$version" -d Msi="$(win "$work/FastRSC.msi")" -d Icon="$icon" \
   -o "$(win "$work/FastRSC.exe")" "$(win "$here/wix/bundle.wxs")"
 cp "$work/FastRSC.exe" "$out"
 echo "windows-installer: $out, FastRSC $version"

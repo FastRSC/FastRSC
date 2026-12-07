@@ -169,7 +169,7 @@ fn prepare(app: &Shared) {
             }
         };
         if fastrsc_cli::updater::source_build(fastrsc_cli::VERSION) {
-            println!("{}", fastrsc_cli::updater::source_build_line(&r));
+            fastrsc_cli::say(&fastrsc_cli::updater::source_build_line(&r));
         }
         let splash_events = |e: crate::clients::Event| ui(move |app| splash_event(&app.borrow(), e));
         if let Some(newer) = fastrsc_cli::updater::newer(&r, fastrsc_cli::VERSION) {
@@ -325,7 +325,7 @@ pub fn show_main(app: &Shared, s: State) {
         }
         let _ = a.main.show();
         crate::window::icons(a.main.window());
-        eprintln!("window shown {} ms after start", a.started.elapsed().as_millis());
+        fastrsc_cli::warn(&format!("window shown {} ms after start", a.started.elapsed().as_millis()));
     }
     release_checks(app);
     let (characters, watched) = {
@@ -354,7 +354,7 @@ fn tray(app: &Shared) {
             let _ = t.show();
             app.borrow_mut().tray = Some(t);
         }
-        Err(e) => eprintln!("no tray: {}", e),
+        Err(e) => fastrsc_cli::warn(&format!("no tray: {}", e)),
     }
 }
 

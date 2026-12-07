@@ -18,6 +18,7 @@ pub mod update;
 pub mod watch;
 pub mod window;
 
+
 slint::include_modules!();
 
 use std::cell::RefCell;
@@ -100,13 +101,13 @@ fn delete_old_programs() {
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--version"] {
-        println!("FastRSC {}", fastrsc_cli::VERSION);
+        fastrsc_cli::say(&format!("FastRSC {}", fastrsc_cli::VERSION));
         return;
     }
     let o = match options::parse(&args) {
         Ok(o) => o,
         Err(m) => {
-            eprintln!("{}", m);
+            fastrsc_cli::warn(&m);
             std::process::exit(2);
         }
     };
@@ -121,7 +122,7 @@ pub fn run() {
     )) {
         Ok(t) => Arc::new(t),
         Err(m) => {
-            eprintln!("The machine token cannot be read or written: {}", m);
+            fastrsc_cli::warn(&format!("The machine token cannot be read or written: {}", m));
             std::process::exit(1);
         }
     };

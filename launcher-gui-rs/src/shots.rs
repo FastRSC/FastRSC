@@ -22,10 +22,10 @@ pub fn shot(window: &slint::Window, dir: &Path, name: &str) {
             let _ = std::fs::create_dir_all(dir);
             let f = dir.join(format!("{}.png", name));
             match png(&f, b.width(), b.height(), b.as_bytes()) {
-                Ok(()) => eprintln!("shot {}", f.display()),
-                Err(m) => eprintln!("shot {}: {}", name, m),
+                Ok(()) => fastrsc_cli::warn(&format!("shot {}", f.display())),
+                Err(m) => fastrsc_cli::warn(&format!("shot {}: {}", name, m)),
             }
         }
-        Err(e) => eprintln!("shot {}: {}", name, e),
+        Err(e) => fastrsc_cli::warn(&format!("shot {}: {}", name, e)),
     }
 }
