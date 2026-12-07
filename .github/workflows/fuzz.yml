@@ -57,6 +57,8 @@ env:
   NIGHTLY: nightly-2026-12-06
   CARGO_FUZZ: https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz
   CARGO_FUZZ_SHA256: b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c
+  # cargo-fuzz's release binary is a musl one, which builds for its own target unless told: the sanitizer needs glibc.
+  TRIPLE: x86_64-unknown-linux-gnu
   # libFuzzer's limits, as launcher-rs/fuzz/README.md runs it.
   FUZZ_FLAGS: -rss_limit_mb=1024 -max_len=70000 -timeout=10
 
@@ -206,7 +208,7 @@ jobs:
         working-directory: ${{ env.TREE }}/launcher-rs/fuzz
         run: |
           start=$(date +%s)
-          cargo "+$NIGHTLY" fuzz build "$TARGET" > "$LOGS/build.log" 2>&1 ||
+          cargo "+$NIGHTLY" fuzz build --target "$TRIPLE" "$TARGET" > "$LOGS/build.log" 2>&1 ||
             { echo "target $TARGET: the build failed (its log is in the encrypted results)" >&2; exit 1; }
           echo "built in $(($(date +%s) - start)) s"
       # The inputs that add no coverage dropped; one that crashes now is dropped too, and the fuzzing finds it again.
@@ -218,7 +220,7 @@ jobs:
           echo "$before" > "$LOGS/corpus-before"
           [ "$before" -gt 0 ] || exit 0
           # shellcheck disable=SC2086
-          if cargo "+$NIGHTLY" fuzz cmin "$TARGET" "$corpus" -- $FUZZ_FLAGS > "$LOGS/cmin.log" 2>&1; then
+          if cargo "+$NIGHTLY" fuzz cmin --target "$TRIPLE" "$TARGET" "$corpus" -- $FUZZ_FLAGS > "$LOGS/cmin.log" 2>&1; then
             echo "corpus minimised: $before -> $(find "$corpus" -type f | wc -l) inputs"
           else
             echo "corpus not minimised (cmin's log is in the encrypted results): $(find "$corpus" -type f | wc -l) inputs"
@@ -235,7 +237,7 @@ jobs:
           start=$(date +%s)
           rc=0
           # shellcheck disable=SC2086
-          timeout -s INT -k 120 $((FUZZ_SECONDS + 600)) "target/x86_64-unknown-linux-gnu/release/$TARGET" \
+          timeout -s INT -k 120 $((FUZZ_SECONDS + 600)) "target/$TRIPLE/release/$TARGET" \
             -artifact_prefix="$PWD/$found/" -fork="$(nproc)" -max_total_time="$FUZZ_SECONDS" $FUZZ_FLAGS \
             -ignore_crashes=0 -ignore_timeouts=0 -ignore_ooms=0 -print_final_stats=1 \
             "corpus/$TARGET" "seeds/$TARGET" > "$LOGS/fuzz.log" 2>&1 || rc=$?

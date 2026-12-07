@@ -194,7 +194,7 @@ fetch() {
     if [[ " ${built[*]} " != *" $target "* ]]; then
       rustup toolchain list | grep -q "^$(nightly)" || rustup toolchain install "$(nightly)" --profile minimal > /dev/null 2>&1 ||
         die "rustup did not install $(nightly)"
-      (cd "$fuzz" && cargo "+$(nightly)" fuzz build "$target" > "$d/tmin-build.log" 2>&1) ||
+      (cd "$fuzz" && cargo "+$(nightly)" fuzz build --target "$TRIPLE" "$target" > "$d/tmin-build.log" 2>&1) ||
         { echo "  $target did not build here: $d/tmin-build.log"; continue; }
       built+=("$target")
     fi
