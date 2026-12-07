@@ -3,7 +3,7 @@
 # and minimised here, and a notice of each run's findings (docs/fuzzing.md).
 #
 #   gh-fuzz run [--lab] [--commit [REF]] [--minutes N] [--no-watch] [TARGET...]
-#       Starts a run: the targets named (default: tonight's half), each fuzzing N minutes (1 to 330, default 330).
+#       Starts a run: the targets named (default: every target), each fuzzing N minutes (1 to 330, default 330).
 #       Without --lab it fuzzes GitHub's main, the last published snapshot, and keeps each target's corpus for the next
 #       run; with --lab it sends the checkout as it is (uncommitted changes and untracked files that are not ignored
 #       included; with --commit, the commit REF, default HEAD) age-encrypted to src/<id> of the private scratch

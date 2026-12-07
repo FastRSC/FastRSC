@@ -37,8 +37,8 @@ target over its seeds in `cargo test`, on the pinned Rust.
 
 ## Each night
 
-`.github/workflows/fuzz.yml` fuzzes half of the targets each night, each for 5.5 hours on its own runner, 4 at a time:
-the targets at the even places of `Cargo.toml` one night, the odd ones the next. Each target's corpus carries over
+`.github/workflows/fuzz.yml` fuzzes every target each night, each for 5.5 hours on its own runner, all at once. Each
+target's corpus carries over
 from its last run as the artifact `corpus-<target>`, minimised with `cargo fuzz cmin` before each run. The nightly Rust
 is pinned there (`NIGHTLY`); the flags are the ones above, with `-fork` on all the runner's cores and `-timeout=10`.
 

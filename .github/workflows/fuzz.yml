@@ -1,9 +1,8 @@
-# fastrsc-cli's fuzz targets (launcher-rs/fuzz) on GitHub's runners: each night half of them, each for 5.5 hours, and
+# fastrsc-cli's fuzz targets (launcher-rs/fuzz) on GitHub's runners: each night all of them, each for 5.5 hours, and
 # on a dispatch the targets and minutes asked for. Started and read with tools/fuzz/gh-fuzz.
 #
-# One job a target, 4 at a time, so that the organisation's other runs keep most of its 20 runners. A night's half is
-# the targets at the even or the odd places of launcher-rs/fuzz/Cargo.toml, by the day's number since 1970: each target
-# runs every other night. Each job takes the corpus its target's last run of this workflow on main left (its artifact
+# One job a target, all at once (8 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
+# meanwhile waits for them). Each job takes the corpus its target's last run of this workflow on main left (its artifact
 # `corpus-<target>`, kept 30 days), minimises it (`cargo fuzz cmin`), fuzzes from it and the target's seeds with
 # libFuzzer on all the runner's cores (-fork), and leaves the corpus as its own artifact, also when it is cancelled or
 # stopped by a finding. The corpus is public: the public seeds and their mutations.
@@ -28,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: "Targets, separated by spaces or commas; empty: tonight's half"
+        description: "Targets, separated by spaces or commas; empty: every target"
         required: false
         default: ""
       minutes:
@@ -92,8 +91,7 @@ jobs:
             mapfile -t all < <(awk '/^\[\[bin\]\]/ { b = 1; next } b && /^name *=/ { gsub(/[" ]/, "", $0); sub(/^name=/, ""); print; b = 0 }' \
               launcher-rs/fuzz/Cargo.toml)
             [ ${#all[@]} -gt 0 ] || { echo "launcher-rs/fuzz/Cargo.toml names no target" >&2; exit 1; }
-            half=$(( $(date -u +%s) / 86400 % 2 ))
-            for i in "${!all[@]}"; do [ $((i % 2)) -ne "$half" ] || asked+=("${all[$i]}"); done
+            asked=("${all[@]}")
           fi
           [ ${#asked[@]} -le 16 ] || { echo "targets: 16 at most" >&2; exit 1; }
           for t in "${asked[@]}"; do
@@ -113,7 +111,7 @@ jobs:
     environment: ${{ inputs.source && 'replays' || '' }}
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 8
       matrix:
         target: ${{ fromJSON(needs.plan.outputs.targets) }}
     env:
