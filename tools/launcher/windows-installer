@@ -1,63 +1,34 @@
 #!/bin/bash
-# windows-installer <launcher jar> <installer.exe>: the launcher's Windows installer, made by jpackage on Windows (Git
-# Bash, with JAVA_HOME the JDK 27 the launcher runs on and .NET's SDK for the WiX Toolset). The same app as the zip
-# (tools/launcher/package's modules, jlink options and JVM options), with the JDK's class data sharing
-# archive, which jlink makes here on Windows (the default one alone, as package keeps it); installed for the user alone
-# (no administrator) in %LOCALAPPDATA%\fastrsc-launcher, the zip's folder name, with a Start menu entry and a desktop
-# shortcut, and the app's upgrade id for good, so each release's installer replaces the one before. Beside FastRSC.exe,
-# fastrsc-cli.exe, the native one of $NATIVE_CLI (fastrsc-cli-windows-x64.exe, tools/launcher/cli-build): the window's
-# tunnel and the headless commands, with no shortcut, put into jpackage's app image, from which the installer is then
-# made (without it, the window installs the release's at its first start). jpackage
-# makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX source of wix/ (main.wxs): a
-# running FastRSC or fastrsc-cli is stopped before any file is replaced, FastRSC starts when an install, reinstall,
-# repair or upgrade is done, and the install folder is on the user's PATH while installed, for fastrsc-cli. Unsigned, as the zip: SmartScreen asks
-# once. The version is the jar's Implementation-Version. release.yml makes the release's; checks.yml, a lab tree's for
-# its smoke test (installer-smoke.ps1).
+# windows-installer <app folder> <version> <installer.exe>: the launcher's Windows installer, made on Windows (Git Bash,
+# with .NET's SDK for the WiX Toolset) from a folder holding FastRSC.exe and fastrsc-cli.exe (tools/launcher/package's
+# Windows folder, fastrsc-launcher/). The WiX Toolset, pinned, makes the Windows Installer package of wix/main.wxs
+# (installed for the user alone, no administrator, in %LOCALAPPDATA%\fastrsc-launcher, with a Start menu entry and a
+# desktop shortcut, the folder on the user's PATH for fastrsc-cli; a running FastRSC or fastrsc-cli stopped before any
+# file is replaced; FastRSC started when an install, reinstall, repair or upgrade is done; the launcher's upgrade code
+# for good, so each release's replaces the one before), then wraps it in WiX's installer program (wix/bundle.wxs).
+# Unsigned, as the zip: SmartScreen asks once. release.yml makes the release's; checks.yml, a lab tree's for its smoke
+# test (installer-smoke.ps1).
 set -euo pipefail
 here=$(dirname "$0")
-[ $# -eq 2 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
-jar=$1 out=$2
+[ $# -eq 3 ] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+app=$1 version=$2 out=$3
 WIX_VERSION=5.0.2
-UPGRADE_UUID=c97142f6-3224-488e-8a94-8d182e085b05
 
 # A path as Windows programs take it.
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "windows-installer: the version is not x.y.z: '$version'" >&2; exit 1; }
+[[ -f $app/FastRSC.exe && -f $app/fastrsc-cli.exe ]] ||
+  { echo "windows-installer: $app holds no FastRSC.exe and fastrsc-cli.exe" >&2; exit 1; }
 dotnet tool install --global wix --version "$WIX_VERSION"
 export PATH="$PATH:$USERPROFILE/.dotnet/tools"
-wix extension add --global "WixToolset.UI.wixext/$WIX_VERSION" "WixToolset.Util.wixext/$WIX_VERSION"
-
-version=$(unzip -p "$jar" META-INF/MANIFEST.MF | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "windows-installer: the jar's version is not x.y.z: '$version'" >&2; exit 1; }
-modules=$(sed -n 's/^MODULES=//p' "$here/package")
-jvm_options=$(sed -n 's/^JVM_OPTIONS=//p' "$here/package" | tr -d '"')
+wix extension add --global "WixToolset.Util.wixext/$WIX_VERSION" "WixToolset.Bal.wixext/$WIX_VERSION"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/in" "$work/out"
-cp "$jar" "$work/in/fastrsc-launcher.jar"
-"$JAVA_HOME/bin/jlink" --add-modules "$modules" --strip-java-debug-attributes --no-header-files --no-man-pages --compress=zip-6 \
-  --generate-cds-archive --output "$(win "$work/runtime")"
-rm -f "$work"/runtime/bin/server/classes_no*.jsa
-[ -f "$work/runtime/bin/server/classes.jsa" ] || { echo "windows-installer: jlink made no class data sharing archive" >&2; exit 1; }
-java_options=()
-for o in $jvm_options; do java_options+=(--java-options "$o"); done
-app=(--input "$(win "$work/in")" --main-jar fastrsc-launcher.jar --main-class fastrsc.launcher.Main
-  --icon "$(win "$here/icons/FastRSC.ico")"
-  --runtime-image "$(win "$work/runtime")" "${java_options[@]}")
-"$JAVA_HOME/bin/jpackage" --type app-image --name FastRSC --vendor FastRSC --app-version "$version" "${app[@]}" \
-  --dest "$(win "$work/image")"
-native=${NATIVE_CLI:+$NATIVE_CLI/fastrsc-cli-windows-x64.exe}
-if [ -n "$native" ] && [ -f "$native" ]; then
-  cp "$native" "$work/image/FastRSC/fastrsc-cli.exe"
-  echo "windows-installer: the native fastrsc-cli.exe"
-else
-  echo "windows-installer: no native fastrsc-cli.exe: the window installs the release's"
-fi
-app=(--app-image "$(win "$work/image/FastRSC")")
-"$JAVA_HOME/bin/jpackage" --type exe --name FastRSC --vendor FastRSC --app-version "$version" "${app[@]}" \
-  --win-per-user-install --install-dir fastrsc-launcher --win-menu --win-menu-group FastRSC --win-shortcut \
-  --win-upgrade-uuid "$UPGRADE_UUID" \
-  --resource-dir "$(win "$here/wix")" \
-  --dest "$(win "$work/out")"
-cp "$work/out/FastRSC-$version.exe" "$out"
+icon=$(win "$here/icons/FastRSC.ico")
+wix build -arch x64 -ext WixToolset.Util.wixext -d Version="$version" -d App="$(win "$app")" -d Icon="$icon" \
+  -o "$(win "$work/FastRSC.msi")" "$(win "$here/wix/main.wxs")"
+wix build -arch x64 -ext WixToolset.Bal.wixext -d Version="$version" -d Msi="$(win "$work/FastRSC.msi")" -d Icon="$icon" \
+  -o "$(win "$work/FastRSC.exe")" "$(win "$here/wix/bundle.wxs")"
+cp "$work/FastRSC.exe" "$out"
 echo "windows-installer: $out, FastRSC $version"

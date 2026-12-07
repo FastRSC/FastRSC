@@ -1,16 +1,16 @@
 # Every asset of a FastRSC release on GitHub Releases, by a name that stays the same from release to release, so
 # releases/latest/download/<name> always names the current one. .github/workflows/release.yml drafts the `build` and
-# `launcher` rows (`launcher` once the launcher module is in the repository) and refuses any other file; the owner's
-# signing adds the `signed` rows before the draft is published.
+# `launcher` rows and refuses any other file; the owner's signing adds the `signed` rows before the draft is published.
 #
 # name                               os       arch   from      contents
-fastrsc-launcher.jar                 any      any    launcher  the launcher's jar: runs on any Java 17 or later; the manifest's launcher, for self-update
-fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher app with its runtime: fastrsc-launcher/bin/FastRSC
-fastrsc-launcher-linux-x64.flatpak   linux    x64    launcher  the app above as a Flatpak bundle (io.github.fastrsc.Launcher): flatpak install --user <it>
-fastrsc-launcher-windows-x64.zip     windows  x64    launcher  the launcher app with its runtime: fastrsc-launcher/FastRSC.exe
-fastrsc-launcher-windows-x64.exe     windows  x64    launcher  the launcher's installer: the app above, for the user alone, in the Start menu and on the desktop
-fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app with its runtime: fastrsc-launcher/FastRSC.app, ad-hoc signed
-fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the launcher app with its runtime: fastrsc-launcher/FastRSC.app, ad-hoc signed
+fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher, the window and fastrsc-cli: fastrsc-launcher/FastRSC
+fastrsc-launcher-linux-arm64.tar.gz  linux    arm64  launcher  the same, for 64-bit Arm
+fastrsc-launcher-linux-x64.flatpak   linux    x64    launcher  the Linux x64 folder as a Flatpak bundle (io.github.fastrsc.Launcher): flatpak install --user <it>
+fastrsc-launcher-windows-x64.zip     windows  x64    launcher  the launcher, the window and fastrsc-cli: fastrsc-launcher/FastRSC.exe
+fastrsc-launcher-windows-arm64.zip   windows  arm64  launcher  the same, for Windows on Arm
+fastrsc-launcher-windows-x64.exe     windows  x64    launcher  the launcher's installer: the zip's two programs, for the user alone, in the Start menu and on the desktop
+fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app: fastrsc-launcher/FastRSC.app, ad-hoc signed
+fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the launcher app: fastrsc-launcher/FastRSC.app, ad-hoc signed
 fastrsc-cli-linux-x64              linux    x64    launcher  the headless launcher as one native program, static (musl): fastrsc-cli tunnel (§6.8)
 fastrsc-cli-linux-arm64            linux    arm64  launcher  the same, for 64-bit Arm
 fastrsc-cli-macos-arm64            macos    arm64  launcher  the same, for Apple Silicon, ad-hoc signed
@@ -18,7 +18,9 @@ fastrsc-cli-macos-x64              macos    x64    launcher  the same, for Intel
 fastrsc-cli-windows-x64.exe        windows  x64    launcher  the same, for Windows x64
 fastrsc-cli-windows-arm64.exe      windows  arm64  launcher  the same, for Windows on Arm
 runtime-linux-x64.zip                linux    x64    launcher  the clients' Java runtime (jlinked JDK 27): bin/java
+runtime-linux-arm64.zip              linux    arm64  launcher  the clients' Java runtime: bin/java
 runtime-windows-x64.zip              windows  x64    launcher  the clients' Java runtime: bin/javaw.exe
+runtime-windows-arm64.zip            windows  arm64  launcher  the clients' Java runtime (Zulu's JDK 27, as Temurin builds none): bin/javaw.exe
 runtime-macos-arm64.zip              macos    arm64  launcher  the clients' Java runtime: bin/java
 runtime-macos-x64.zip                macos    x64    launcher  the clients' Java runtime: bin/java
 client-java.zip                      any      any    build     OpenRSC's desktop client: Open_RSC_Client.jar beside its Cache/

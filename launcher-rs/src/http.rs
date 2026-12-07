@@ -364,3 +364,132 @@ async fn read_exact(c: &mut Conn, n: usize, body: &mut Vec<u8>, max: usize) -> R
 fn find(h: &[u8], n: &[u8]) -> Option<usize> {
     h.windows(n.len()).position(|w| w == n)
 }
+
+/// A GET's body handed to `body` a block at a time as it is read, on a connection of its own that is not kept, redirects
+/// followed as `send` follows them; the status. Only a 200's body is read; `body`'s refusal ends the request with it.
+/// The whole of it within `timeout`.
+pub async fn stream(
+    url: Url,
+    timeout: Duration,
+    body: &mut dyn FnMut(&[u8]) -> Result<(), String>,
+) -> Result<u16, Error> {
+    match tokio::time::timeout(timeout, stream_redirected(url, body)).await {
+        Ok(r) => r,
+        Err(_) => Err(Error::Other("request timed out".into())),
+    }
+}
+
+async fn stream_redirected(mut url: Url, body: &mut dyn FnMut(&[u8]) -> Result<(), String>) -> Result<u16, Error> {
+    for _ in 0..=5 {
+        let mut c = connect(&url).await?;
+        let head = format!(
+            "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: fastrsc-cli/{}\r\nConnection: close\r\n\r\n",
+            url.path,
+            url.host_header(),
+            crate::VERSION
+        );
+        let other = |e: std::io::Error| Error::Other(e.to_string());
+        c.io.write_all(head.as_bytes()).await.map_err(other)?;
+        c.io.flush().await.map_err(other)?;
+        let (status, length, chunked, location) = stream_head(&mut c).await.map_err(Error::Other)?;
+        if matches!(status, 301 | 302 | 303 | 307 | 308) {
+            if let Some(loc) = location {
+                let next = url.resolve(&loc).map_err(Error::Other)?;
+                if url.scheme == "https" && next.scheme == "http" {
+                    return Ok(status);
+                }
+                url = next;
+                continue;
+            }
+        }
+        if status != 200 {
+            return Ok(status);
+        }
+        stream_body(&mut c, length, chunked, body).await.map_err(Error::Other)?;
+        return Ok(status);
+    }
+    Err(Error::Other("too many redirects".into()))
+}
+
+/// The answer's status, length, whether it is chunked, and its `Location`.
+async fn stream_head(c: &mut Conn) -> Result<(u16, Option<u64>, bool, Option<String>), String> {
+    let head_end = loop {
+        if let Some(i) = find(&c.buf, b"\r\n\r\n") {
+            break i;
+        }
+        if c.buf.len() > 64 * 1024 {
+            return Err("the answer's head is too long".into());
+        }
+        if fill(c).await? == 0 {
+            return Err("the connection closed before an answer".into());
+        }
+    };
+    let head = String::from_utf8_lossy(&c.buf[..head_end]).into_owned();
+    c.buf.drain(..head_end + 4);
+    let mut lines = head.split("\r\n");
+    let status_line = lines.next().unwrap_or("");
+    let status: u16 = status_line
+        .split(' ')
+        .nth(1)
+        .and_then(|s| s.parse().ok())
+        .ok_or_else(|| format!("not an HTTP answer: {}", status_line))?;
+    let (mut length, mut chunked, mut location) = (None, false, None);
+    for l in lines {
+        let Some((k, v)) = l.split_once(':') else { continue };
+        let v = v.trim();
+        match k.trim().to_ascii_lowercase().as_str() {
+            "content-length" => length = v.parse().ok(),
+            "transfer-encoding" => chunked = v.to_ascii_lowercase().contains("chunked"),
+            "location" => location = Some(v.to_string()),
+            _ => {}
+        }
+    }
+    Ok((status, length, chunked, location))
+}
+
+async fn stream_body(
+    c: &mut Conn,
+    length: Option<u64>,
+    chunked: bool,
+    body: &mut dyn FnMut(&[u8]) -> Result<(), String>,
+) -> Result<(), String> {
+    if chunked {
+        loop {
+            let line = read_line(c).await?;
+            let size = u64::from_str_radix(line.split(';').next().unwrap_or("").trim(), 16)
+                .map_err(|_| "a bad chunk".to_string())?;
+            if size == 0 {
+                while !read_line(c).await?.is_empty() {}
+                return Ok(());
+            }
+            stream_exact(c, size, body).await?;
+            read_line(c).await?;
+        }
+    }
+    if let Some(n) = length {
+        return stream_exact(c, n, body).await;
+    }
+    loop {
+        if !c.buf.is_empty() {
+            body(&c.buf)?;
+            c.buf.clear();
+        }
+        if fill(c).await? == 0 {
+            return Ok(());
+        }
+    }
+}
+
+async fn stream_exact(c: &mut Conn, n: u64, body: &mut dyn FnMut(&[u8]) -> Result<(), String>) -> Result<(), String> {
+    let mut left = n;
+    while left > 0 {
+        if c.buf.is_empty() && fill(c).await? == 0 {
+            return Err("the connection closed mid-answer".into());
+        }
+        let take = std::cmp::min(left, c.buf.len() as u64) as usize;
+        body(&c.buf[..take])?;
+        c.buf.drain(..take);
+        left -= take as u64;
+    }
+    Ok(())
+}

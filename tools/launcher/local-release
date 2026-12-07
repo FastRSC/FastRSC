@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """local-release: a release for a test, signed with a key of its own, to serve on this machine (docs/launcher.md §6.4).
 
-  local-release <out> --jar <launcher jar> [--native <os>-<arch>=<file>]... [--package <kind>:<os>-<arch>=<file>]...
+  local-release <out> --version <x.y.z> [--tool <fastrsc-release>] [--native <os>-<arch>=<file>]...
+      [--package <kind>:<os>-<arch>=<file>]...
 
-Writes into <out> the jar and each file under its own name (the release's stable names: name them so), release.json
-(serial 1, tag v<the jar's version>) and its signature by a new key, <out>/../<out's name>.key; prints the key's public
-half, which a launcher takes with --trust-key for a --release on loopback. The jar's own ReleaseTool signs, on the java
-of JAVA_HOME, else the PATH's. Nothing else: no runtime, no client.
+Writes into <out> each file under its own name (the release's stable names: name them so), release.json (serial 1, tag
+v<version>, its launcher of no file of its own: its version, natives and packages) and its signature by a new key,
+<out>/../<out's name>.key; prints the key's public half, which a launcher takes with --trust-key for a --release on
+loopback. fastrsc-release (launcher-rs) makes the key and signs: --tool, else the one built in this tree's
+launcher-rs/target (release before debug). Nothing else: no runtime, no client.
 """
 import argparse
+import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
-import zipfile
 
 
 def system(text):
@@ -24,24 +27,35 @@ def system(text):
     return os_, arch
 
 
+def built_tool():
+    target = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "launcher-rs", "target")
+    exe = ".exe" if os.name == "nt" else ""
+    for profile in ("release", "debug"):
+        found = glob.glob(os.path.join(target, profile, "fastrsc-release" + exe))
+        found += glob.glob(os.path.join(target, "*", profile, "fastrsc-release" + exe))
+        if found:
+            return os.path.abspath(found[0])
+    sys.exit("local-release: no fastrsc-release in " + os.path.normpath(target) + ": build it (cargo build --release --locked"
+             " --bin fastrsc-release in launcher-rs) or name one with --tool")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--jar", required=True)
+    ap.add_argument("--version", required=True)
+    ap.add_argument("--tool")
     ap.add_argument("--native", action="append", default=[])
     ap.add_argument("--package", action="append", default=[])
     a = ap.parse_args()
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+){0,3}", a.version):
+        sys.exit("local-release: not a dotted version: " + a.version)
+    tool = os.path.abspath(a.tool) if a.tool else built_tool()
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
-    with zipfile.ZipFile(a.jar) as z:
-        mf = z.read("META-INF/MANIFEST.MF").decode()
-    version = next(l.split(":", 1)[1].strip() for l in mf.splitlines() if l.startswith("Implementation-Version:"))
-    java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
-    tool = [java, "-cp", os.path.abspath(a.jar), "fastrsc.launcher.ReleaseTool"]
     key = out.rstrip("/\\") + ".key"
     if os.path.exists(key):
         os.remove(key)
-    public = subprocess.run(tool + ["keygen", key], check=True, capture_output=True, text=True).stdout.strip()
+    public = subprocess.run([tool, "keygen", key], check=True, capture_output=True, text=True).stdout.strip()
 
     files = os.path.join(out, ".files")
     os.makedirs(files, exist_ok=True)
@@ -51,8 +65,7 @@ def main():
         shutil.copyfile(path, os.path.join(files, name))
         return os.path.join(".files", name).replace("\\", "/")
 
-    shutil.copyfile(a.jar, os.path.join(files, "fastrsc-launcher.jar"))
-    launcher = {"version": version, "file": ".files/fastrsc-launcher.jar", "runtime": None, "natives": [], "packages": []}
+    launcher = {"version": a.version, "natives": [], "packages": []}
     for n in a.native:
         sys_, _, path = n.partition("=")
         os_, arch = system(sys_)
@@ -64,8 +77,8 @@ def main():
         launcher["packages"].append({"kind": kind, "os": os_, "arch": arch, "file": file(path)})
     spec = os.path.join(out, ".spec.json")
     with open(spec, "w") as f:
-        json.dump({"tag": "v" + version, "launcher": launcher, "runtimes": [], "clients": []}, f)
-    subprocess.run(tool + ["publish", key, spec, out, "--serial", "1"], check=True, stdout=subprocess.DEVNULL)
+        json.dump({"tag": "v" + a.version, "launcher": launcher, "runtimes": [], "clients": []}, f)
+    subprocess.run([tool, "publish", key, spec, out, "--serial", "1"], check=True, stdout=subprocess.DEVNULL)
     shutil.rmtree(files)
     os.remove(spec)
     print(public)

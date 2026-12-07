@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# The launcher as a Flatpak bundle (docs/launcher.md §7): tools/launcher/package's Linux x64 app, as it is, in a Flatpak on
-# the Freedesktop runtime, for `flatpak install --user <bundle>`. Nothing is compiled, so the runtime is its own SDK.
+# The launcher as a Flatpak bundle (docs/launcher.md §7): tools/launcher/package's Linux x64 folder, as it is, in a
+# Flatpak on the Freedesktop runtime, for `flatpak install --user <bundle>`. Nothing is compiled, so the runtime is its
+# own SDK. The window is a native program: the bundle carries no Java; the Java clients' runtime is installed into the
+# data folder at the window's first start, as everywhere.
 #
-#   tools/launcher/flatpak <app folder> <bundle>
+#   VERSION=<x.y.z> tools/launcher/flatpak <app folder> <bundle>
 #
-#   <app folder>  the Linux app tools/launcher/package builds: <OUT>/linux-x64/fastrsc-launcher (bin/FastRSC, lib/)
+#   <app folder>  the Linux folder tools/launcher/package builds: <OUT>/linux-x64/fastrsc-launcher (FastRSC, fastrsc-cli)
 #   <bundle>      the single-file bundle to write, e.g. fastrsc-launcher-linux-x64.flatpak
 #
 # It needs flatpak and the runtime installed for the user (`flatpak install --user flathub $RUNTIME//$BRANCH`); the bundle
@@ -23,7 +25,9 @@ RUNTIME_REPO=https://dl.flathub.org/repo/flathub.flatpakrepo
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 image=$(cd "$1" && pwd)
 bundle=$2
-[[ -x $image/bin/FastRSC ]] || { echo "$image is not the Linux launcher app (no bin/FastRSC)" >&2; exit 1; }
+[[ -x $image/FastRSC && -x $image/fastrsc-cli ]] ||
+  { echo "$image is not the Linux launcher folder (no FastRSC and fastrsc-cli)" >&2; exit 1; }
+version=${VERSION:-0}
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -36,38 +40,37 @@ cp -a "$image" "$build/files/lib/fastrsc-launcher"
 cat >"$build/files/bin/fastrsc-launcher" <<'EOF'
 #!/bin/sh
 case "$1" in
-  tunnel|token|characters|world|ports|connection) exec /app/lib/fastrsc-launcher/bin/fastrsc-cli "$@" ;;
-  *) exec /app/lib/fastrsc-launcher/bin/FastRSC "$@" ;;
+  tunnel|token|characters|world|ports|connection|version) exec /app/lib/fastrsc-launcher/fastrsc-cli "$@" ;;
+  *) exec /app/lib/fastrsc-launcher/FastRSC "$@" ;;
 esac
 EOF
 chmod 755 "$build/files/bin/fastrsc-launcher"
-# StartupWMClass is the class AWT names the launcher's windows by, from its main class, so a desktop shows them under
-# this entry's icon.
+# StartupWMClass is the window's X11 class, and Wayland's app id the same name (launcher-gui-rs/src/window.rs), so a
+# desktop shows the window under this entry's icon.
 cat >"$build/files/share/applications/$APP.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=FastRSC
 Exec=fastrsc-launcher
 Icon=$APP
-StartupWMClass=fastrsc-launcher-Main
+StartupWMClass=$APP
 Categories=Game;
 EOF
 # The icon at each size the launcher's windows have (tools/brand/generate's), and the drawing itself.
-for png in "$ROOT"/launcher/src/main/resources/fastrsc/launcher/icons/icon-*.png; do
+for png in "$ROOT"/launcher-gui-rs/icons/icon-*.png; do
   size=$(basename "$png" .png | cut -d- -f2)
   install -Dm644 "$png" "$build/files/share/icons/hicolor/${size}x${size}/apps/$APP.png"
 done
 install -Dm644 "$ROOT/tools/brand/icon.svg" "$build/files/share/icons/hicolor/scalable/apps/$APP.svg"
-# The listing, its release the jar's version, built today.
-version=$(unzip -p "$image/lib/app/fastrsc-launcher.jar" META-INF/MANIFEST.MF \
-  | awk -F': ' '/^Implementation-Version/ {gsub(/\r/, "", $2); print $2}')
+# The listing, its release $VERSION, built today.
 sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%F)/" "$ROOT/tools/launcher/$APP.metainfo.xml" \
   >"$build/files/share/metainfo/$APP.metainfo.xml"
-# The network for the website and the worlds; a display (Swing and the clients draw on X11, under Wayland through
-# Xwayland), the GPU and sound for the clients; ~/FastRSC, the clients' folders the user runs and edits them in. The
-# browser opens through Flatpak's own portal.
-flatpak build-finish "$build" --command=fastrsc-launcher --share=network --share=ipc --socket=x11 --socket=pulseaudio \
-  --device=dri --filesystem=~/FastRSC:create >/dev/null
+# The network for the website and the worlds; a display (the window on Wayland where there is one, the clients on X11,
+# under Wayland through Xwayland), the GPU and sound for the clients; ~/FastRSC, the clients' folders the user runs and
+# edits them in; the tray's StatusNotifierWatcher. The browser opens, and Restart to update starts the newest version,
+# through Flatpak's own portal.
+flatpak build-finish "$build" --command=fastrsc-launcher --share=network --share=ipc --socket=wayland --socket=x11 \
+  --socket=pulseaudio --device=dri --filesystem=~/FastRSC:create --talk-name=org.kde.StatusNotifierWatcher >/dev/null
 flatpak build-export "$work/repo" "$build" >/dev/null
 origin=()
 if [[ -s $ROOT/tools/launcher/flatpak-repo.gpg ]]; then

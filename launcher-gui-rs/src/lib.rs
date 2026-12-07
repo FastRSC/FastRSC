@@ -6,9 +6,11 @@
 
 pub mod app;
 pub mod bar;
+pub mod clients;
 pub mod instance;
 pub mod open;
 pub mod options;
+pub mod package_update;
 pub mod shots;
 pub mod start;
 pub mod tunnel;
@@ -77,9 +79,30 @@ pub fn set_tunnel(t: Arc<tunnel::Tunnel>) {
     *TUNNEL.lock().unwrap() = Some(t);
 }
 
+/// The programs an update renamed aside on Windows (`<name>.<version>.old`, `package_update::swap_folder`) deleted: at the
+/// start, and again once the launcher this one took over from has surely ended.
+fn delete_old_programs() {
+    let Ok(program) = fastrsc_cli::updater::own_program() else { return };
+    let cli = program.with_file_name(if cfg!(windows) { "fastrsc-cli.exe" } else { "fastrsc-cli" });
+    std::thread::Builder::new()
+        .name("old programs".into())
+        .spawn(move || {
+            for wait in [0, 20] {
+                std::thread::sleep(std::time::Duration::from_secs(wait));
+                fastrsc_cli::updater::delete_old(&program);
+                fastrsc_cli::updater::delete_old(&cli);
+            }
+        })
+        .expect("a thread");
+}
+
 /// The window's program: the options read, a second start sent to the first, the splash shown and the start begun.
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["--version"] {
+        println!("FastRSC {}", fastrsc_cli::VERSION);
+        return;
+    }
     let o = match options::parse(&args) {
         Ok(o) => o,
         Err(m) => {
@@ -110,6 +133,7 @@ pub fn run() {
     if !instance::hold(&places, predecessor, || ui(|app| app::reopen(app))) {
         return;
     }
+    delete_old_programs();
     start::begin(&app);
     slint::run_event_loop_until_quit().expect("the event loop");
     app::end();

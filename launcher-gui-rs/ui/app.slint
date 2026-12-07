@@ -1,5 +1,4 @@
-// The launcher's windows, laid out as the Java window lays them out (Window.java, Splash.java, SignInScreen.java):
-// the splash; the main window, signed out its sign-in screen alone, signed in the realms' characters; the settings.
+// The launcher's windows (docs/launcher-tunnel.md §3.1, the layout the user's): the splash; the main window, signed out its sign-in screen alone, signed in the realms' characters; the settings.
 
 import { Theme, Focus } from "theme.slint";
 import { Wordmark, Btn, Combo, Choice, Field, Segment, Segments, Bar, Link, Chevron, DownArrow } from "widgets.slint";
@@ -39,7 +38,7 @@ export component SplashWindow inherits Window {
     in property <BarState> bar;
     callback retry;
     title: "FastRSC";
-    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    icon: @image-url("../icons/icon-256.png");
     width: 440px;
     height: 230px;
     background: Theme.surface;
@@ -589,7 +588,7 @@ export component MainWindow inherits Window {
     callback toggle-reveal();
     callback restart-to-update();
     title: "FastRSC";
-    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    icon: @image-url("../icons/icon-256.png");
     preferred-width: 760px;
     preferred-height: 520px;
     min-width: 620px;
@@ -899,7 +898,7 @@ export component SettingsWindow inherits Window {
     callback regenerate();
     callback save([PortRow]);
     title: "Settings";
-    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    icon: @image-url("../icons/icon-256.png");
     background: Theme.surface;
     default-font-family: Theme.font;
     default-font-size: Theme.fs-body;
@@ -1002,7 +1001,7 @@ export component ConfirmWindow inherits Window {
     in property <string> question;
     callback answer(bool);
     title: "Set all";
-    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-256.png");
+    icon: @image-url("../icons/icon-256.png");
     background: Theme.surface;
     default-font-family: Theme.font;
     default-font-size: Theme.fs-body;
@@ -1061,7 +1060,7 @@ export component Tray inherits SystemTrayIcon {
     in property <string> ports-line;
     callback show-window();
     callback quit();
-    icon: @image-url("../../launcher/src/main/resources/fastrsc/launcher/icons/icon-64.png");
+    icon: @image-url("../icons/icon-64.png");
     tooltip: "FastRSC";
     title: "FastRSC";
     clicked => {

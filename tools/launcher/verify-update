@@ -5,6 +5,7 @@
   verify-update smoke --cli <file> --version <x.y.z>
   verify-update app --old <FastRSC.app> --new <FastRSC.app> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
   verify-update installer --old <installer.exe> --new <installer.exe> --new-cli <fastrsc-cli.exe> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
+  verify-update folder --old <fastrsc-launcher folder> --new <fastrsc-launcher folder> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
 
 `update`: <cli>, a build of an older version for this system, updating itself to the release's native (<asset>, its file
 from the release): in a new folder of its own, with a new --home, against a site where nothing answers so nothing signs
@@ -31,6 +32,11 @@ ends it and starts the new FastRSC: the install holds the release's version and 
 The FastRSC each install starts by itself reads the published release from the launcher's own data folder: an
 unreadable release record put there first makes it refuse every update, so it cannot upgrade the install behind the
 checks (an older one would update to the published release); the folder's record is put back at the end.
+
+`folder` (Linux, Windows, §6.9): an older tar.gz's or zip's folder, copied into a folder of its own, updated by its
+FastRSC: the release's archive for the system swapped in in place, file for file, and the new FastRSC started there with
+the same arguments, which runs on once the old one has exited 0; the folder holds the release's files (on Windows the
+running programs' `.old` copies beside them, which the new one deletes).
 
 Each takes the release from --release, a folder served here on loopback (tools/launcher/local-release) whose key
 --key is, or else the published one --manifest is from (GitHub's latest).
@@ -527,12 +533,12 @@ def local_app_data():
 
 
 def installed_version(folder):
-    import zipfile
+    """The version the installed window says: `FastRSC --version`."""
     try:
-        with zipfile.ZipFile(os.path.join(folder, "app", "fastrsc-launcher.jar")) as z:
-            mf = z.read("META-INF/MANIFEST.MF").decode()
-        return next(l.split(":", 1)[1].strip() for l in mf.splitlines() if l.startswith("Implementation-Version:"))
-    except (OSError, KeyError, StopIteration, Exception):
+        out = subprocess.run([os.path.join(folder, "FastRSC.exe"), "--version"], capture_output=True, text=True,
+                             timeout=30).stdout.strip()
+        return out[len("FastRSC "):] if out.startswith("FastRSC ") else None
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
@@ -547,8 +553,16 @@ def fastrsc_processes(folder):
 
 
 def msi(exe, log, *more):
-    p = subprocess.run([exe, "/quiet", "/norestart", "/L*v", log] + list(more), timeout=600)
-    return p.returncode
+    """The installer run with nothing shown: WiX's installer program takes /log; an older one made by jpackage, its
+    Windows Installer's /L*v, and `uninstall` for /uninstall."""
+    with open(exe, "rb") as f:
+        burn = b".wixburn" in f.read(4096)
+    more = list(more)
+    if burn:
+        argv = [exe, "/quiet", "/norestart", "/log", log] + ["/uninstall" if m == "uninstall" else m for m in more]
+    else:
+        argv = [exe, "/quiet", "/norestart", "/L*v", log] + more
+    return subprocess.run(argv, timeout=600).returncode
 
 
 def scenario_installer(a, root):
@@ -620,7 +634,8 @@ def installer_checks(a, root, extra, new_version):
     log = os.path.join(home, "data", "launcher", "installer", "install.log")
     if failures and os.path.exists(log):
         with open(log, "rb") as f:
-            text = f.read().decode("utf-16", "replace")
+            raw = f.read()
+        text = raw.decode("utf-16", "replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8", "replace")
         for l in [l for l in text.splitlines() if "Return value 3" in l or "error" in l.lower()][:20]:
             say("  [install.log] " + l.strip())
     for p in fastrsc_processes(folder):
@@ -629,9 +644,43 @@ def installer_checks(a, root, extra, new_version):
     check(rc == 0, "installer: uninstalled, exit 0 (%s)" % rc)
 
 
+def scenario_folder(a, root):
+    extra, manifest = release_args(a)
+    new_version = json.load(open(manifest, "rb"))["launcher"]["version"]
+    say("old %s folder, release %s, on %s" % (a.old_version, new_version, sys.platform))
+    folder = os.path.join(root, "fastrsc-launcher")
+    shutil.copytree(a.old, folder, symlinks=True)
+    program = os.path.join(folder, "FastRSC.exe" if WINDOWS else "FastRSC")
+    home = os.path.join(root, "home")
+    gui = Run([program, "--home", home, "--site", DEAD_SITE] + extra, group=True)
+    rc = gui.wait(300)
+    gui.drain()
+    check(rc == 0, "folder window: the old FastRSC hands over and exits 0 within 5 minutes (%s)" % rc)
+    want, have = tree(a.new), tree(folder)
+    differ = sorted(k for k in want if want.get(k) != have.get(k))
+    check(not differ, "folder window: the folder holds the release's files (%d differ: %s)" % (len(differ), differ[:5]))
+    extra_files = sorted(k for k in have if k not in want and not (WINDOWS and k.endswith(".old")))
+    check(not extra_files, "folder window: nothing else beside them (%s)" % extra_files)
+    pids = []
+    deadline = time.time() + 30
+    while not pids and time.time() < deadline:
+        pids = fastrsc_processes(folder) if WINDOWS else running_from(program)
+        time.sleep(0.5)
+    check(len(pids) == 1, "folder window: one FastRSC runs from the folder, the new one (%s)" % pids)
+    time.sleep(10)
+    check(all(alive(p) for p in pids) and pids, "folder window: and still runs 10 s on")
+    if WINDOWS:
+        olds = [n for n in os.listdir(folder) if n.endswith(".old")]
+        check(not olds, "folder window: the new FastRSC deleted the .old copies (%s)" % olds)
+    for p in (fastrsc_processes(folder) if WINDOWS else running_from(program)):
+        kill(p)
+    if gui.p.poll() is None:
+        gui.p.kill()
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["update", "smoke", "app", "installer", "ctrl-c-inner"])
+    ap.add_argument("what", choices=["update", "smoke", "app", "installer", "folder", "ctrl-c-inner"])
     ap.add_argument("--old")
     ap.add_argument("--asset")
     ap.add_argument("--manifest")
@@ -660,7 +709,7 @@ def main():
     root = tempfile.mkdtemp(prefix="verify-update-")
     try:
         {"update": scenario_update, "smoke": scenario_smoke, "app": scenario_app,
-         "installer": scenario_installer}[a.what](a, root)
+         "installer": scenario_installer, "folder": scenario_folder}[a.what](a, root)
     finally:
         shutil.rmtree(root, ignore_errors=True)
     say("%d failed" % len(failures) if failures else "all passed")

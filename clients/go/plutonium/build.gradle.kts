@@ -98,7 +98,7 @@ for ((system, build) in builds) {
 // launcher's login key as ClientConfigs writes it, since the image's Plutonium logs in through a launcher alone; and the
 // image's entry point.
 val launcherKey = rootProject.layout.projectDirectory
-    .file("launcher/src/main/resources/fastrsc/launcher/login-rsa.pub.pem")
+    .file("launcher-rs/resources/login-rsa.pub.pem")
 val rsaJson = tasks.register("plutoniumImageKey") {
     description = "The launcher's login key as Plutonium's data/RSA.json."
     val pem = launcherKey

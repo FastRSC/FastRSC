@@ -1,8 +1,44 @@
 // fastrsc-cli, the launcher's tunnel and headless commands as one native program (docs/launcher-tunnel.md §10): a cargo
-// crate. `check` runs its tests, the parity vectors :launcher's NativeCliVectorsTest holds to the Java code among them;
-// cargo and the Rust of rust-toolchain.toml come from the machine (GitHub's runners have rustup).
+// crate. `check` runs its tests: cargo's, the parity vectors the Java launcher made frozen in tests/vectors among them,
+// and NativeCliTunnelTest (tests/java), the program end to end against a stand-in website and world, held to the
+// transcript the Java tunnel made. Cargo and the Rust of rust-toolchain.toml come from the machine (GitHub's runners have
+// rustup).
 plugins {
-    base
+    java
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(27)
+    }
+}
+
+sourceSets {
+    main {
+        java.setSrcDirs(listOf<String>())
+        resources.setSrcDirs(listOf<String>())
+    }
+    test {
+        java.setSrcDirs(listOf("tests/java"))
+        resources.setSrcDirs(listOf<String>())
+    }
+}
+
+dependencies {
+    // The world's side of the run: :prelogin's frames and ISAAC, and a stand-in world's bot-link wire. Without the BOM
+    // rsc-map-renderer's modules enforce on themselves, as the website takes its libraries.
+    testImplementation(project(":prelogin"))
+    testImplementation("openrsc.bot:bot-link") {
+        exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
+    }
+    testImplementation(platform("org.junit:junit-bom:5.11.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all,-serial,-processing,-options"))
 }
 
 /**
@@ -25,7 +61,7 @@ val cargoTest by tasks.registering(Exec::class) {
     commandLine("cargo", "test", "--locked")
     inputs.files(fileTree("src"), fileTree("tests"), "Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree(rootProject.file("launcher/src/main/resources/fastrsc/launcher")))
+    inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.upToDateWhen { false }
 }
@@ -34,15 +70,30 @@ tasks.check {
     dependsOn(cargoTest)
 }
 
-/** The native fastrsc-cli built for this machine: :launcher's tests run it, and a source build's window (CliTunnel). */
+/** The native fastrsc-cli built for this machine: the tests run it (this project's, the website's, the window's). */
 val cargoBuild by tasks.registering(Exec::class) {
     description = "fastrsc-cli built by cargo, for the tests and a source build's window"
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "build", "--locked")
     inputs.files(fileTree("src"), "Cargo.toml", "Cargo.lock", "rust-toolchain.toml").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree(rootProject.file("launcher/src/main/resources/fastrsc/launcher")))
+    inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(layout.projectDirectory.file(
         "target/debug/fastrsc-cli" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    dependsOn(cargoBuild)
+    inputs.dir("tests/vectors").withPropertyName("vectors").withPathSensitivity(PathSensitivity.RELATIVE)
+    val binary = file("target/debug/fastrsc-cli" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+    inputs.file(binary).withPropertyName("nativeCli").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("fastrsc.nativeCli", binary.absolutePath)
+    // ReadmeLinksTest: the public README's download links against the release's asset list.
+    val readme = rootProject.file("README.md")
+    val assets = rootProject.file(".github/release-assets.txt")
+    inputs.files(readme, assets).withPropertyName("readmeLinks").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("fastrsc.readme", readme.absolutePath)
+    systemProperty("fastrsc.releaseAssets", assets.absolutePath)
 }

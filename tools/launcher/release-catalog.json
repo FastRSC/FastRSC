@@ -1,0 +1,33 @@
+{
+  "launcher": {"natives": ["fastrsc-cli-linux-x64", "fastrsc-cli-linux-arm64", "fastrsc-cli-macos-arm64",
+                           "fastrsc-cli-macos-x64", "fastrsc-cli-windows-x64.exe", "fastrsc-cli-windows-arm64.exe"],
+               "packages": [{"kind": "macos-app", "asset": "fastrsc-launcher-macos-arm64.zip"},
+                            {"kind": "macos-app", "asset": "fastrsc-launcher-macos-x64.zip"},
+                            {"kind": "windows-installer", "asset": "fastrsc-launcher-windows-x64.exe"},
+                            {"kind": "folder", "asset": "fastrsc-launcher-linux-x64.tar.gz"},
+                            {"kind": "folder", "asset": "fastrsc-launcher-linux-arm64.tar.gz"},
+                            {"kind": "folder", "asset": "fastrsc-launcher-windows-x64.zip"},
+                            {"kind": "folder", "asset": "fastrsc-launcher-windows-arm64.zip"}]},
+  "runtimes": [
+    {"id": "jdk-27", "asset": "runtime-linux-x64.zip", "java": "bin/java"},
+    {"id": "jdk-27", "asset": "runtime-linux-arm64.zip", "java": "bin/java"},
+    {"id": "jdk-27", "asset": "runtime-windows-x64.zip", "java": "bin/javaw.exe"},
+    {"id": "jdk-27", "asset": "runtime-windows-arm64.zip", "java": "bin/javaw.exe"},
+    {"id": "jdk-27", "asset": "runtime-macos-arm64.zip", "java": "bin/java"},
+    {"id": "jdk-27", "asset": "runtime-macos-x64.zip", "java": "bin/java"}
+  ],
+  "clients": [
+    {"id": "idlersc", "name": "IdleRSC", "runtime": "jdk-27", "main": "IdleRSC.jar", "realms": [],
+     "folder": "IdleRSC", "examples": "examples", "scripts": "scripts", "accounts": "idlersc", "assets": ["client-idlersc.zip"]},
+    {"id": "apos", "name": "APOS", "runtime": "jdk-27", "main": "bot.jar", "realms": ["authentic"],
+     "folder": "APOS", "examples": "examples", "scripts": "script", "accounts": "apos", "assets": ["client-apos.zip"]},
+    {"id": "plutonium", "name": "Plutonium", "runtime": null, "main": "plutonium", "realms": ["authentic"],
+     "folder": "Plutonium", "byHand": true, "examples": "scripts", "scripts": "scripts", "accounts": "plutonium",
+     "assets": ["plutonium-linux-x64.zip", "plutonium-windows-x64.zip", "plutonium-macos-arm64.zip",
+                "plutonium-macos-x64.zip"]},
+    {"id": "java", "name": "Java client", "runtime": "jdk-27", "main": "Open_RSC_Client.jar", "realms": [],
+     "folder": "Java", "accounts": "java", "assets": ["client-java.zip"]},
+    {"id": "rsc-c", "name": "rsc-c", "runtime": null, "main": "mudclient", "realms": ["authentic"],
+     "folder": "rsc-c", "accounts": "rsc-c", "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]}
+  ]
+}

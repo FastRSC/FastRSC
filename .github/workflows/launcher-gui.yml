@@ -1,9 +1,9 @@
-# The launcher's window in Rust and Slint (launcher-gui-rs) beside the Java window, on Windows and macOS, by hand:
-# `gh workflow run launcher-gui.yml`. Nothing is published: each job builds this commit's window and fastrsc-cli, runs
-# the window's tests (on Slint's testing backend, and its tunnel against fastrsc-cli), runs both windows against the
-# stand-in site on the runner (launcher-gui-rs/standin/site.py, nothing real signs in), and uploads what
-# launcher-gui-rs/ci/compare.sh made: the Rust window's snapshots, the screen with each window on it, and each one's
-# start-up, memory and size. One macOS job at a time: the organisation's macOS runners are few.
+# The launcher's window (launcher-gui-rs) on Windows and macOS, by hand: `gh workflow run launcher-gui.yml`. Nothing is
+# published: each job builds this commit's window and fastrsc-cli, runs the window's tests (on Slint's testing backend,
+# and its tunnel against fastrsc-cli), runs the window against the stand-in site on the runner
+# (launcher-gui-rs/standin/site.py, nothing real signs in), and uploads what launcher-gui-rs/ci/compare.sh made: its
+# snapshots, the screen with it on it, its start-up, memory and size. One macOS job at a time: the organisation's macOS
+# runners are few.
 name: Launcher GUI
 
 on:
@@ -13,32 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  jar:
-    name: The Java window's jar
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: true
-      - name: Jar
-        run: ./gradlew :launcher:jar -Pfastrsc.public
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: launcher-jar
-          path: launcher/build/libs/fastrsc-launcher.jar
-          retention-days: 3
-
   compare:
     name: ${{ matrix.os }}
-    needs: jar
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -52,14 +28,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: launcher-jar
-          path: jar
       - name: Rust
         run: |
           if command -v cargo >/dev/null; then cargo --version; exit 0; fi
@@ -74,7 +42,7 @@ jobs:
           exe=; [[ $RUNNER_OS == Windows ]] && exe=.exe
           cd launcher-gui-rs && FASTRSC_CLI=$PWD/../launcher-rs/target/debug/fastrsc-cli$exe cargo test --locked
       - name: Compare
-        run: launcher-gui-rs/ci/compare.sh out jar/fastrsc-launcher.jar
+        run: launcher-gui-rs/ci/compare.sh out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

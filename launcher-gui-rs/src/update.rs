@@ -39,15 +39,46 @@ pub fn offers_restart(shown: Option<&Release>, latest: Option<&Release>) -> bool
     matches!((shown, latest), (Some(s), Some(l)) if l.serial > s.serial)
 }
 
-/// This launcher started again, as a fresh start, with `args`; true when it started, and this one is to end.
+/// This launcher started again, as a fresh start, with `args`; true when it started, and this one is to end. Inside the
+/// Flatpak the new one is started by Flatpak's portal at the newest version installed, so a `flatpak update` done since
+/// this one started is what runs.
 pub fn relaunch(args: &[String]) -> bool {
     let Ok(program) = fastrsc_cli::updater::own_program() else { return false };
+    #[cfg(target_os = "linux")]
+    if fastrsc_cli::package::of(&program) == fastrsc_cli::package::Package::Flatpak {
+        return flatpak_spawn(&program, args).is_ok();
+    }
     let mut c = std::process::Command::new(program);
     c.args(args)
         .env_remove(fastrsc_cli::updater::HANDED_OVER)
         .env_remove(SPLASH)
         .env(SUCCEEDS, std::process::id().to_string());
     c.spawn().is_ok()
+}
+
+/// `program` with `args` started by `org.freedesktop.portal.Flatpak`'s `Spawn`, in a new sandbox of the newest version
+/// installed (`FLATPAK_SPAWN_FLAGS_LATEST_VERSION`).
+#[cfg(target_os = "linux")]
+fn flatpak_spawn(program: &std::path::Path, args: &[String]) -> zbus::Result<u32> {
+    use std::collections::HashMap;
+    use zbus::zvariant::{Fd, Value};
+    const LATEST_VERSION: u32 = 2;
+    let bytes = |s: &str| s.bytes().chain(std::iter::once(0)).collect::<Vec<u8>>();
+    let cwd = bytes(&std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_else(|_| "/".into()));
+    let mut argv = vec![bytes(&program.to_string_lossy())];
+    argv.extend(args.iter().map(|a| bytes(a)));
+    let fds: HashMap<u32, Fd> = HashMap::new();
+    let mut envs: HashMap<String, String> = HashMap::new();
+    envs.insert(SUCCEEDS.into(), std::process::id().to_string());
+    let options: HashMap<String, Value> = HashMap::new();
+    let c = zbus::blocking::Connection::session()?;
+    let p = zbus::blocking::Proxy::new(
+        &c,
+        "org.freedesktop.portal.Flatpak",
+        "/org/freedesktop/portal/Flatpak",
+        "org.freedesktop.portal.Flatpak",
+    )?;
+    p.call("Spawn", &(cwd, argv, fds, envs, LATEST_VERSION, options))
 }
 
 #[cfg(test)]

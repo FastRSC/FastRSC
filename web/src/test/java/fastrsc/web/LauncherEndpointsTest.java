@@ -1,10 +1,8 @@
 package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fastrsc.launcher.SignIn;
 import fastrsc.server.login.SessionTokens;
 import java.net.URI;
 import java.net.http.HttpResponse;
@@ -24,7 +22,7 @@ import tools.jackson.databind.JsonNode;
  * signed in by a device code whose user code its user types and approves, the code hardened against guessing; either
  * session's one token, a login token's shape, opening the launcher's routes and nothing of the website's own; the
  * user's sessions listed and revoked, website sessions too, and every launcher's and runner's session ended by "log out
- * everywhere" and a ban. The launcher's own sign-in ({@link SignIn}) runs against the website here too.
+ * everywhere" and a ban. The launcher's own sign-in, the native fastrsc-cli's, runs against the website here too.
  */
 class LauncherEndpointsTest {
 
@@ -440,23 +438,69 @@ class LauncherEndpointsTest {
     void the_launchers_own_sign_in_runs_against_the_website() throws Exception {
         start();
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
-        URI site = URI.create("http://127.0.0.1:" + f.web.port());
-        String[] shown = new String[1];
-        SignIn.Result in = SignIn.signIn(site, "box", code -> shown[0] = code, page -> {
-            // The browser: the page the launcher opened, which carries no code, the code typed there, and Approve.
-            try {
-                assertEquals(site.resolve("/link"), page);
-                assertEquals(200, link(cookie, shown[0], false).statusCode());
-                assertEquals(200, link(cookie, shown[0], true).statusCode());
-            } catch (Exception e) {
-                throw new AssertionError(e);
+        String site = "http://127.0.0.1:" + f.web.port();
+        Path home = Files.createTempDirectory("fastrsc-cli-sign-in");
+        ProcessBuilder b = new ProcessBuilder(System.getProperty("fastrsc.nativeCli", "fastrsc.nativeCli is not set"),
+                "tunnel", "--home", home.toString(), "--site", site, "--release", site + "/rel/")
+                .redirectErrorStream(true);
+        b.environment().put("FASTRSC_NO_UPDATE", "1");
+        b.environment().remove("FASTRSC_TOKEN_FILE");
+        b.environment().remove("FASTRSC_BIND");
+        Process p = b.start();
+        java.util.concurrent.BlockingQueue<String> lines = new java.util.concurrent.LinkedBlockingQueue<>();
+        Thread.ofPlatform().daemon().start(() -> {
+            try (var out = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                for (String line = out.readLine(); line != null; line = out.readLine()) {
+                    lines.add(line);
+                }
+            } catch (java.io.IOException e) {
+                // the process ended
             }
-        }, Duration.ofSeconds(30));
-        assertEquals("box", in.label());
-        assertEquals(200, me(in.token()).statusCode());
-        assertEquals("launcher", json(me(in.token())).path("session").path("kind").asString());
-
-        assertThrows(java.io.IOException.class, () -> SignIn.signIn(site, "box", code -> {}, page -> {}, Duration.ofMillis(200)),
-                "not approved in time");
+        });
+        try {
+            // Each code as the tunnel prints it, typed on the website's /link, until one is waiting there; then approved.
+            String prefix = "Sign in: open " + site + "/link and enter ";
+            StringBuilder said = new StringBuilder();
+            String code = null;
+            long until = System.nanoTime() + Duration.ofSeconds(60).toNanos();
+            while (code == null && System.nanoTime() < until) {
+                String line = lines.poll(1, java.util.concurrent.TimeUnit.SECONDS);
+                if (line == null) {
+                    continue;
+                }
+                said.append(line).append('\n');
+                if (line.startsWith(prefix)) {
+                    String c = line.substring(prefix.length()).strip();
+                    HttpResponse<String> looked = link(cookie, c, false);
+                    said.append("/link: ").append(looked.statusCode()).append(' ').append(looked.body()).append('\n');
+                    if (looked.statusCode() == 200) {
+                        code = c;
+                    }
+                }
+            }
+            assertTrue(code != null, "a code the tunnel printed is waiting on the website: " + said);
+            assertEquals(200, link(cookie, code, true).statusCode());
+            Path signIn = home.resolve("config/launcher.properties");
+            long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+            String token = null;
+            while (token == null && System.nanoTime() < end) {
+                if (Files.isRegularFile(signIn)) {
+                    java.util.Properties props = new java.util.Properties();
+                    try (var r = Files.newBufferedReader(signIn)) {
+                        props.load(r);
+                    }
+                    token = props.getProperty("token");
+                }
+                if (token == null) {
+                    Thread.sleep(100);
+                }
+            }
+            assertTrue(token != null, "the sign-in kept in " + signIn);
+            assertEquals(200, me(token).statusCode());
+            assertEquals("launcher", json(me(token)).path("session").path("kind").asString());
+        } finally {
+            p.destroy();
+            p.waitFor();
+        }
     }
 }

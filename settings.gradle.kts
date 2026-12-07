@@ -68,9 +68,6 @@ include(":backbone")
 // Phase 6: the load generator and its bench (design §11), off the replay path.
 include(":load")
 
-// The launcher's window (docs/launcher.md): a jar of its own, on Java 26, with no other module's code; its tests use
-// :prelogin's and rsc-map-renderer's bot-link.
-include(":launcher")
 // fastrsc-cli natively, a cargo crate: the window's tunnel and the headless launcher (docs/launcher-tunnel.md §10).
 include(":launcher-rs")
 // The launcher's window in Rust and Slint, a cargo crate on launcher-rs (launcher-gui-rs/src/lib.rs).

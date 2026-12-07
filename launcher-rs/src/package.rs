@@ -99,10 +99,16 @@ pub async fn fetch_checked(api: &SiteApi, a: &Artifact) -> Result<Vec<u8>, Strin
 /// one deleted with that folder. The app's name stays the user's.
 pub async fn update_app(api: &SiteApi, a: &Artifact, app: &Path) -> Result<(), String> {
     let bytes = fetch_checked(api, a).await?;
+    swap_in_app(&bytes, app)
+}
+
+/// The app in `zip`, a release's zip already checked, swapped in place of `app` as `update_app` swaps it.
+pub fn swap_in_app(zip: &[u8], app: &Path) -> Result<(), String> {
+    let bytes = zip;
     let dir = app.parent().ok_or_else(|| "the app has no folder".to_string())?;
     delete_leftovers(dir);
     let work = new_folder(dir).map_err(|e| crate::files::message(&e, dir))?;
-    let r = unpack_and_swap(&bytes, &work, app);
+    let r = unpack_and_swap(bytes, &work, app);
     let _ = std::fs::remove_dir_all(&work);
     r
 }

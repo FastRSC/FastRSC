@@ -1,4 +1,4 @@
-//! What a slim progress bar draws, apart from drawing it: the Java window's `BarMotion`, line for line.
+//! What a slim progress bar draws, apart from drawing it.
 //!
 //! A measured task moves the bar from empty to full, the fill following the fraction reported through two smoothing
 //! stages; an unmeasured wait leaves the bar as it is until it has lasted `MOVING_AFTER_MS` and the fill has caught up,

@@ -1,175 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The installer's main WiX source, which jpackage takes from its resource folder (tools/launcher/windows-installer):
-  jpackage's own main.wxs of JDK 27.0.1 as its wix3-to-wix4-conv.xsl makes it for WiX 4 and later, with
-  FastRSC's three additions, marked below. Written in WiX 4's namespaces, jpackage passes it to WiX unconverted.
+  The launcher's Windows Installer package (tools/launcher/windows-installer), which bundle.wxs wraps into the release's
+  installer: FastRSC.exe and fastrsc-cli.exe for the user alone (no administrator) in %LOCALAPPDATA%\fastrsc-launcher,
+  a Start menu entry and a desktop shortcut, both named FastRSC, and the folder at the end of the user's PATH while
+  installed. Its upgrade code is the launcher's for good, so each release's package replaces the one before.
+  Variables: Version (x.y.z), App (the folder of the two programs), Icon (FastRSC.ico).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="FastRSC" Manufacturer="FastRSC" Version="$(var.Version)" UpgradeCode="c97142f6-3224-488e-8a94-8d182e085b05"
+           Language="1033" Scope="perUser" Compressed="yes">
+    <SummaryInformation Description="FastRSC" Manufacturer="FastRSC" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer FastRSC is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="FastRSC.ico" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="FastRSC.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
 
-  <?ifdef JpIsSystemWide ?>
-    <?define JpInstallScope="perMachine"?>
-  <?else?>
-    <?define JpInstallScope="perUser"?>
-  <?endif?>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLDIR" Name="fastrsc-launcher" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuFolder" Name="FastRSC" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLDIR]" After="CostFinalize" />
 
-  <?define JpProductLanguage=1033 ?>
-  <?define JpInstallerVersion=200 ?>
-  <?define JpCompressedMsi=yes ?>
-
-  <?include $(var.JpConfigDir)/overrides.wxi ?>
-
-  <?ifdef JpAllowUpgrades ?>
-    <?define JpUpgradeVersionOnlyDetectUpgrade="no"?>
-  <?else?>
-    <?define JpUpgradeVersionOnlyDetectUpgrade="yes"?>
-  <?endif?>
-  <?ifdef JpAllowDowngrades ?>
-    <?define JpUpgradeVersionOnlyDetectDowngrade="no"?>
-  <?else?>
-    <?define JpUpgradeVersionOnlyDetectDowngrade="yes"?>
-  <?endif?>
-
-  <Package
-    ProductCode="$(var.JpProductCode)"
-    Name="$(var.JpAppName)"
-    Language="$(var.JpProductLanguage)"
-    Version="$(var.JpAppVersion)"
-    Manufacturer="$(var.JpAppVendor)"
-    UpgradeCode="$(var.JpProductUpgradeCode)"
-    InstallerVersion="$(var.JpInstallerVersion)"
-    Compressed="$(var.JpCompressedMsi)"
-    Scope="$(var.JpInstallScope)">
-
-    <SummaryInformation Description="$(var.JpAppDescription)" Manufacturer="$(var.JpAppVendor)" />
-
-    <Media Id="1" Cabinet="Data.cab" EmbedCab="yes" />
-
-    <Upgrade Id="$(var.JpProductUpgradeCode)">
-      <UpgradeVersion
-        OnlyDetect="$(var.JpUpgradeVersionOnlyDetectUpgrade)"
-        Property="JP_UPGRADABLE_FOUND"
-        Maximum="$(var.JpAppVersion)"
-        MigrateFeatures="yes"
-        IncludeMaximum="$(var.JpUpgradeVersionOnlyDetectUpgrade)" />
-      <UpgradeVersion
-        OnlyDetect="$(var.JpUpgradeVersionOnlyDetectDowngrade)"
-        Property="JP_DOWNGRADABLE_FOUND"
-        Minimum="$(var.JpAppVersion)"
-        MigrateFeatures="yes"
-        IncludeMinimum="$(var.JpUpgradeVersionOnlyDetectDowngrade)" />
-    </Upgrade>
-
-    <?ifndef JpAllowUpgrades ?>
-    <CustomAction Id="JpDisallowUpgrade" Error="!(loc.DisallowUpgradeErrorMessage)" />
-    <?endif?>
-    <?ifndef JpAllowDowngrades ?>
-    <CustomAction Id="JpDisallowDowngrade" Error="!(loc.DowngradeErrorMessage)" />
-    <?endif?>
-
-    <Binary Id="JpCaDll" SourceFile="msica.dll" />
-
-    <CustomAction Id="JpFindRelatedProducts" BinaryRef="JpCaDll" DllEntry="FindRelatedProductsEx" />
-
-    <Feature Id="DefaultFeature" Title="!(loc.MainFeatureTitle)" Level="1">
-      <ComponentGroupRef Id="Shortcuts" />
+    <!-- Each component of the user's profile keyed by a value in HKCU, as Windows Installer wants of a per-user one. -->
+    <ComponentGroup Id="Files" Directory="INSTALLDIR">
+      <Component Id="Programs" Guid="0b6f0a43-7d2e-4f0c-9a43-3f5c1c2f5b11">
+        <File Id="FastRSC.exe" Source="$(var.App)\FastRSC.exe" />
+        <File Id="fastrsc_cli.exe" Source="$(var.App)\fastrsc-cli.exe" />
+        <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="Programs" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <!--
+        The install folder at the end of the user's PATH while FastRSC is installed, so a new console runs fastrsc-cli by
+        its name. Windows Installer adds it once, tells running programs the environment changed, and takes it out again
+        on an uninstall (an upgrade's removal of the earlier version, then the install's adding it again).
+      -->
+      <Component Id="CliPath" Guid="85ca1da7-49b4-4e85-8566-13b2ed104772">
+        <Environment Id="CliPath" Name="PATH" Value="[INSTALLDIR]" Part="last" Action="set" System="no" Permanent="no" />
+        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="CliPath" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+    <ComponentGroup Id="Shortcuts">
+      <Component Id="MenuShortcut" Directory="MenuFolder" Guid="5a8b8e8f-1d5c-4c55-9c0e-0e9a1e0e6a21">
+        <Shortcut Id="MenuShortcut" Name="FastRSC" Target="[INSTALLDIR]FastRSC.exe" WorkingDirectory="INSTALLDIR"
+                  Icon="FastRSC.ico" />
+        <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="MenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="2d3c4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f">
+        <Shortcut Id="DesktopShortcut" Name="FastRSC" Target="[INSTALLDIR]FastRSC.exe" WorkingDirectory="INSTALLDIR"
+                  Icon="FastRSC.ico" />
+        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+    <Feature Id="Main" Level="1">
       <ComponentGroupRef Id="Files" />
-      <ComponentGroupRef Id="FileAssociations" />
-      <ComponentGroupRef Id="FragmentOsCondition" />
-      <ComponentGroupRef Id="CliPath" />
+      <ComponentGroupRef Id="Shortcuts" />
     </Feature>
 
     <!--
-      FastRSC: the install folder at the end of the user's PATH while FastRSC is installed, so a new console runs
-      fastrsc-cli by its name. Windows Installer adds it once, tells running programs the environment changed, and takes
-      it out again on an uninstall (an upgrade's removal of the earlier version, then the install's adding it again).
-      A per-user component's key path is in HKCU.
-    -->
-    <ComponentGroup Id="CliPath" Directory="INSTALLDIR">
-      <Component Id="CliPath" Guid="85ca1da7-49b4-4e85-8566-13b2ed104772">
-        <Environment Id="CliPath" Name="PATH" Value="[INSTALLDIR]" Part="last" Action="set" System="no" Permanent="no" />
-        <RegistryValue Root="HKCU" Key="Software\$(var.JpAppVendor)\$(var.JpAppName)" Name="CliPath" Type="integer"
-                       Value="1" KeyPath="yes" />
-      </Component>
-    </ComponentGroup>
-
-    <CustomAction Id="JpSetARPINSTALLLOCATION" Property="ARPINSTALLLOCATION" Value="[INSTALLDIR]" />
-    <CustomAction Id="JpSetARPCOMMENTS" Property="ARPCOMMENTS" Value="$(var.JpAppDescription)" />
-    <CustomAction Id="JpSetARPCONTACT" Property="ARPCONTACT" Value="$(var.JpAppVendor)" />
-    <CustomAction Id="JpSetARPSIZE" Property="ARPSIZE" Value="$(var.JpAppSizeKb)" />
-
-    <?ifdef JpHelpURL ?>
-      <CustomAction Id="JpSetARPHELPLINK" Property="ARPHELPLINK" Value="$(var.JpHelpURL)" />
-    <?endif?>
-
-    <?ifdef JpAboutURL ?>
-      <CustomAction Id="JpSetARPURLINFOABOUT" Property="ARPURLINFOABOUT" Value="$(var.JpAboutURL)" />
-    <?endif?>
-
-    <?ifdef JpUpdateURL ?>
-      <CustomAction Id="JpSetARPURLUPDATEINFO" Property="ARPURLUPDATEINFO" Value="$(var.JpUpdateURL)" />
-    <?endif?>
-
-    <?ifdef JpIcon ?>
-    <Property Id="ARPPRODUCTICON" Value="JpARPPRODUCTICON" />
-    <Icon Id="JpARPPRODUCTICON" SourceFile="$(var.JpIcon)" />
-    <?endif?>
-
-    <UIRef Id="JpUI" />
-
-    <!--
-      FastRSC: a running launcher is stopped and waited for before the earlier version is removed, so no file of it is
-      in use: every process named as the app's program or fastrsc-cli (jpackage's program and the child it restarts
-      itself as) that the user may end, ended at once, as Task Manager's End task does.
-      An immediate action: the earlier version's removal runs before the install's script, where a deferred one would
-      run. The system folders' properties are set from the start. The command holds no square brackets but the one
-      property, as Windows Installer formats it.
+      A running launcher stopped and waited for before any file is checked or replaced, so none is in use: every process
+      named FastRSC or fastrsc-cli that the user may end, ended at once, as Task Manager's End task does. An immediate
+      action, before InstallValidate, where Windows Installer would ask about files in use. The command holds no square
+      brackets but the one property, as Windows Installer formats it.
     -->
     <Property Id="WixQuietExec64CmdLine"
-              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name '$(var.JpAppName)','fastrsc-cli' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
+              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name 'FastRSC','fastrsc-cli' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
     <CustomAction Id="StopRunningApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec64"
                   Execute="immediate" Impersonate="yes" Return="ignore" />
-
     <!--
-      FastRSC: the app started once the install is done (after InstallFinalize, not waited for), on a first install, a
-      reinstall, a repair and an upgrade, never on an uninstall. An immediate action, impersonated: it runs as the user
-      who runs the installer.
+      The window started once the install is done (after InstallFinalize, not waited for), on a first install, a
+      reinstall, a repair and an upgrade, never on an uninstall. An immediate action, impersonated: it runs as the user who
+      runs the installer.
     -->
-    <Property Id="WixShellExecTarget" Value="[INSTALLDIR]$(var.JpAppName).exe" />
+    <Property Id="WixShellExecTarget" Value="[INSTALLDIR]FastRSC.exe" />
     <CustomAction Id="LaunchApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec"
-                  Execute="immediate" Impersonate="yes" />
-
+                  Execute="immediate" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
-      <Custom Action="JpSetARPINSTALLLOCATION" After="CostFinalize" Condition="Not Installed" />
-      <Custom Action="JpSetARPCOMMENTS" After="CostFinalize" Condition="Not Installed" />
-      <Custom Action="JpSetARPCONTACT" After="CostFinalize" Condition="Not Installed" />
-      <Custom Action="JpSetARPSIZE" After="CostFinalize" Condition="Not Installed" />
-      <?ifdef JpHelpURL ?>
-        <Custom Action="JpSetARPHELPLINK" After="CostFinalize" Condition="Not Installed" />
-      <?endif?>
-      <?ifdef JpAboutURL ?>
-        <Custom Action="JpSetARPURLINFOABOUT" After="CostFinalize" Condition="Not Installed" />
-      <?endif?>
-      <?ifdef JpUpdateURL ?>
-        <Custom Action="JpSetARPURLUPDATEINFO" After="CostFinalize" Condition="Not Installed" />
-      <?endif?>
-
-      <?ifndef JpAllowUpgrades ?>
-      <Custom Action="JpDisallowUpgrade" After="JpFindRelatedProducts" Condition="JP_UPGRADABLE_FOUND" />
-      <?endif?>
-      <?ifndef JpAllowDowngrades ?>
-      <Custom Action="JpDisallowDowngrade" After="JpFindRelatedProducts" Condition="JP_DOWNGRADABLE_FOUND" />
-      <?endif?>
-      <LaunchConditions Before="AppSearch" />
-      <RemoveExistingProducts Before="CostInitialize" />
-      <Custom Action="JpFindRelatedProducts" After="FindRelatedProducts" />
-
-      <Custom Action="StopRunningApp" Before="RemoveExistingProducts" />
+      <Custom Action="StopRunningApp" Before="InstallValidate" />
       <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
     </InstallExecuteSequence>
-
-    <InstallUISequence>
-      <Custom Action="JpFindRelatedProducts" After="FindRelatedProducts" />
-    </InstallUISequence>
-
   </Package>
 </Wix>

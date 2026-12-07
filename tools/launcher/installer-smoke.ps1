@@ -1,26 +1,29 @@
-# installer-smoke.ps1 -Installer <exe> -Jar <launcher jar> -Version <x.y.z> -Logs <dir>: the Windows installer
+# installer-smoke.ps1 -Installer <exe> -App <app folder> -Version <x.y.z> -Logs <dir>: the Windows installer
 # (windows-installer) as a player runs it, with no arguments, on this desktop, which must be this user's interactive
 # one. A first install; a reinstall over the running FastRSC; an uninstall; then, when the latest published release is
 # older, an upgrade from its installer while it runs, and an uninstall. Each install exits 0 (no reboot asked for), ends
-# the FastRSC that ran before it, has this build's jar in place in %LOCALAPPDATA%\fastrsc-launcher and leaves exactly
+# the FastRSC that ran before it, has this build's FastRSC.exe and fastrsc-cli.exe (those of -App) in place in
+# %LOCALAPPDATA%\fastrsc-launcher and leaves exactly
 # one FastRSC running from there, as this user, its window on this desktop. Each install puts that folder on the user's
 # PATH once, where a new console finds fastrsc-cli, the console command: typed by its name and by its full path, its
 # output and exit status reach the console. Each install has one Start menu entry and one desktop shortcut, both to the
 # installed FastRSC.exe, and the uninstall entry names the folder. An uninstall starts nothing, removes the folder, the
 # shortcuts and the PATH entry. The upgrade replaces the earlier version in the same folder. No install or uninstall
 # touches the launcher's data folder, %LOCALAPPDATA%\fastrsc, which holds files of the test's own from the start.
-# Windows Installer's logs go into -Logs, one per run; a failure prints their lines about the install's own actions.
+# The installer's and Windows Installer's logs go into -Logs, one per run; a failure prints their lines about the
+# install's own actions. An installer of an earlier release made by jpackage takes Windows Installer's log option,
+# /L*v; WiX's installer program takes /log.
 # GH_TOKEN and REPO (owner/name) name the releases. release.yml runs it on each release's installer, checks.yml on a lab
 # tree's (gh-check run --installer).
 param(
   [Parameter(Mandatory)] [string] $Installer,
-  [Parameter(Mandatory)] [string] $Jar,
+  [Parameter(Mandatory)] [string] $App,
   [Parameter(Mandatory)] [string] $Version,
   [Parameter(Mandatory)] [string] $Logs
 )
 $ErrorActionPreference = 'Stop'
 $Installer = (Resolve-Path $Installer).Path
-$Jar = (Resolve-Path $Jar).Path
+$App = (Resolve-Path $App).Path
 $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
 $app = Join-Path $dir 'FastRSC.exe'
 $cli = Join-Path $dir 'fastrsc-cli.exe'
@@ -29,12 +32,12 @@ $data = Join-Path $env:LOCALAPPDATA 'fastrsc'
 $kept = @((Join-Path $data 'installer-smoke.txt'), (Join-Path $data 'installer-smoke\nested\kept.txt'))
 $programs = [Environment]::GetFolderPath('Programs')
 $desktop = [Environment]::GetFolderPath('Desktop')
-$upgradeCode = '{' + (Select-String -Path (Join-Path $PSScriptRoot 'windows-installer') -Pattern '^UPGRADE_UUID=(.+)$').Matches[0].Groups[1].Value.ToUpper() + '}'
+$upgradeCode = '{' + (Select-String -Path (Join-Path $PSScriptRoot 'wix\main.wxs') -Pattern 'UpgradeCode="([0-9a-f-]+)"').Matches[0].Groups[1].Value.ToUpper() + '}'
 New-Item -ItemType Directory -Force $Logs | Out-Null
 $session = (Get-Process -Id $PID).SessionId
 
-# FastRSC's processes from an installed folder, this build's by default. jpackage's program starts itself again as its
-# child, which runs Java: an instance is a process whose parent is none of them.
+# FastRSC's processes from an installed folder, this build's by default. An earlier release's, made by jpackage, starts
+# itself again as its child, which runs Java: an instance is a process whose parent is none of them.
 function Launchers([string] $exe = $app) {
   @(Get-CimInstance Win32_Process -Filter "Name = 'FastRSC.exe'" | Where-Object { $_.ExecutablePath -eq $exe })
 }
@@ -44,9 +47,9 @@ function Instances([string] $exe = $app) {
   @($all | Where-Object { $ids -notcontains $_.ParentProcessId })
 }
 
-function Run([string] $exe, [string] $what, [string[]] $more = @()) {
+function Run([string] $exe, [string] $what, [string[]] $more = @(), [string] $logOption = '/log') {
   $log = Join-Path $Logs "$what.log"
-  $p = Start-Process -FilePath $exe -ArgumentList (@('/L*v', $log) + $more) -PassThru
+  $p = Start-Process -FilePath $exe -ArgumentList (@($logOption, $log) + $more) -PassThru
   $null = $p.Handle
   if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "${what}: the installer did not finish within 5 minutes" }
   if ($p.ExitCode -ne 0) { throw "${what}: the installer exited with $($p.ExitCode)" }
@@ -82,8 +85,10 @@ function Assert-Ended([string] $what, [int[]] $before) {
 }
 
 function Assert-ThisBuild([string] $what) {
-  if ((Get-FileHash (Join-Path $dir 'app\fastrsc-launcher.jar')).Hash -ne (Get-FileHash $Jar).Hash) {
-    throw "${what}: the installed launcher jar is not this build's"
+  foreach ($f in 'FastRSC.exe', 'fastrsc-cli.exe') {
+    if ((Get-FileHash (Join-Path $dir $f)).Hash -ne (Get-FileHash (Join-Path $App $f)).Hash) {
+      throw "${what}: the installed $f is not this build's"
+    }
   }
 }
 
@@ -175,7 +180,7 @@ function Stop-Launchers {
 
 function Uninstall([string] $what) {
   Stop-Launchers
-  Run $Installer $what @('uninstall')
+  Run $Installer $what @('/uninstall')
   Start-Sleep -Seconds 20
   if (Get-Process -Name FastRSC -ErrorAction SilentlyContinue) { throw "${what}: FastRSC started" }
   if (Test-Path $dir) { throw "${what}: $dir is still there" }
@@ -219,7 +224,10 @@ function Test-Installer {
   $previous = Join-Path ([IO.Path]::GetTempPath()) 'fastrsc-previous-installer'
   gh release download $latest -R $env:REPO -p fastrsc-launcher-windows-x64.exe -D $previous --clobber
   if ($LASTEXITCODE -ne 0) { throw "$latest's installer cannot be downloaded" }
-  Run (Join-Path $previous 'fastrsc-launcher-windows-x64.exe') "previous-$latest"
+  # WiX's installer program has a PE section of its own, .wixburn; jpackage's has none.
+  $bytes = [IO.File]::ReadAllBytes((Join-Path $previous 'fastrsc-launcher-windows-x64.exe'))
+  $previousOption = if ([Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min($bytes.Length, 4096)).Contains('.wixburn')) { '/log' } else { '/L*v' }
+  Run (Join-Path $previous 'fastrsc-launcher-windows-x64.exe') "previous-$latest" @() $previousOption
   $products = Installed
   if ($products.Count -ne 1) { throw "previous-${latest}: $($products.Count) installed products, not 1" }
   if ($products[0].Folder -ne $dir) { throw "previous-${latest}: installed in $($products[0].Folder), not $dir" }
@@ -247,7 +255,7 @@ try {
   # The install's own actions, as Windows Installer logged them.
   Get-ChildItem $Logs -Filter '*.log' | ForEach-Object {
     Write-Host "--- $($_.Name)"
-    Select-String -Path $_.FullName -Pattern 'StopRunningApp|LaunchApp|WriteEnvironmentStrings|RemoveEnvironmentStrings|WixQuietExec|WixShellExec|WixRemoveFoldersEx|Recursing path|RemoveExistingProducts|Return value 3|in use|Product: FastRSC' |
+    Select-String -Path $_.FullName -Pattern 'Error|error 0x|StopRunningApp|LaunchApp|WriteEnvironmentStrings|RemoveEnvironmentStrings|WixQuietExec|WixShellExec|WixRemoveFoldersEx|Recursing path|RemoveExistingProducts|Return value 3|in use|Product: FastRSC' |
       ForEach-Object { $_.Line }
   }
   throw

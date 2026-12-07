@@ -191,7 +191,6 @@ fn the_window() {
     {
         let mut b = a.borrow_mut();
         b.release = Some(release());
-        b.client_realms = vec![("idlersc".into(), vec![]), ("rsc-c".into(), vec!["authentic".into()])];
         b.show_directory();
     }
     // Kimchi's worlds take no authentic client: IdleRSC, then Custom.

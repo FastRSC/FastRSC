@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# gui-build <out> <target>...: the launcher's window (launcher-gui-rs, docs/launcher.md §16) built for each target as a
+# release builds it, version $VERSION (a release's dotted numbers; none is a source build), each into <out> under the
+# name tools/launcher/package takes it by, fastrsc-gui-<target> (.exe on Windows): linux-x64 and linux-arm64 each on a
+# Linux of its own processor (the oldest glibc of GitHub's runners, so the program runs on as many systems as can);
+# macos-arm64 and macos-x64 on macOS, each signed ad hoc; windows-x64 and windows-arm64 on Windows, by MSVC with its C
+# runtime linked in. Cargo, and the Rust launcher-gui-rs/rust-toolchain.toml names, are the machine's.
+set -euo pipefail
+[[ $# -ge 2 ]] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd)
+crate=$here/../../launcher-gui-rs
+out=$1
+shift
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+
+say() { printf '%s\n' "$*" >&2; }
+
+rust_target() {
+  case $1 in
+    linux-x64) echo x86_64-unknown-linux-gnu ;;
+    linux-arm64) echo aarch64-unknown-linux-gnu ;;
+    macos-arm64) echo aarch64-apple-darwin ;;
+    macos-x64) echo x86_64-apple-darwin ;;
+    windows-x64) echo x86_64-pc-windows-msvc ;;
+    windows-arm64) echo aarch64-pc-windows-msvc ;;
+    *) say "gui-build: no such target: $1"; exit 2 ;;
+  esac
+}
+
+export FASTRSC_LAUNCHER_VERSION=${VERSION:-source}
+[[ $FASTRSC_LAUNCHER_VERSION == source ]] && unset FASTRSC_LAUNCHER_VERSION
+cd "$crate"
+cargo --version >&2
+for target in "$@"; do
+  rt=$(rust_target "$target")
+  rustup target add "$rt" >&2
+  asset=fastrsc-gui-$target
+  case $target in
+    linux-*)
+      [[ $(uname -s) == Linux ]] || { say "gui-build: $target builds on Linux"; exit 1; }
+      [[ $target == linux-x64 && $(uname -m) == x86_64 || $target == linux-arm64 && $(uname -m) == aarch64 ]] ||
+        { say "gui-build: $target builds on a Linux of its own processor"; exit 1; }
+      cargo build --release --locked --target "$rt"
+      ;;
+    macos-*)
+      [[ $(uname -s) == Darwin ]] || { say "gui-build: $target builds on macOS"; exit 1; }
+      MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --release --locked --target "$rt"
+      codesign --verify "target/$rt/release/fastrsc-gui" 2>/dev/null ||
+        codesign --sign - "target/$rt/release/fastrsc-gui"
+      ;;
+    windows-*)
+      [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]] || { say "gui-build: $target builds on Windows"; exit 1; }
+      RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target "$rt"
+      asset+=.exe
+      ;;
+  esac
+  binary=target/$rt/release/fastrsc-gui
+  [[ $target == windows-* ]] && binary+=.exe
+  cp "$binary" "$out/$asset"
+  chmod 755 "$out/$asset"
+  say "gui-build: $out/$asset, $(wc -c <"$out/$asset") bytes"
+done

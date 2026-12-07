@@ -1,4 +1,4 @@
-//! The window's state and what it shows (the Java window's `Window`): the tunnel's state applied, the realms' tabs, the
+//! The window's state and what it shows: the tunnel's state applied, the realms' tabs, the
 //! characters' table and its selection, the worlds, the clients and Custom's details, the status line and its bar, the
 //! account menu, the settings, Set all's question, Restart to update, and the tray.
 
@@ -76,8 +76,8 @@ pub struct App {
     pub applied: Option<State>,
     pub state: State,
     pub release: Option<Release>,
-    /// Each client's realms, by its id, from the release's manifest.
-    pub client_realms: Vec<(String, Vec<String>)>,
+    /// What the status line said before an install began, said again once it ends.
+    pub before: Option<String>,
     /// The Client list: each client's id and name, Custom last.
     pub offered: Vec<(String, String)>,
     pub realm: Option<String>,
@@ -244,7 +244,7 @@ impl App {
             applied: None,
             state: State::none(),
             release: None,
-            client_realms: Vec::new(),
+            before: None,
             offered: Vec::new(),
             realm,
             names: Vec::new(),
@@ -406,8 +406,7 @@ impl App {
         let mut offered = Vec::new();
         if let Some(r) = &self.release {
             for c in &r.clients {
-                let realms = self.client_realms.iter().find(|x| x.0 == c.id).map(|x| x.1.clone()).unwrap_or_default();
-                if realms.is_empty() || authentic && realms.iter().any(|x| x == "authentic") {
+                if c.realms.is_empty() || authentic && c.realms.iter().any(|x| x == "authentic") {
                     offered.push((c.id.clone(), c.name.clone()));
                 }
             }
@@ -603,6 +602,31 @@ impl App {
             self.fail(&failed.join("; "));
         }
         self.push_rows();
+    }
+
+    /// An install's progress on the status line and its bar: the line says what installs while it does, then what it
+    /// said before; the bar measures it and goes idle.
+    pub fn install_event(&mut self, e: crate::clients::Event) {
+        use crate::clients::Event;
+        let now = bar::now();
+        match e {
+            Event::Began(text) => {
+                self.before = Some(self.status.clone());
+                self.say(&text);
+                self.bar.borrow_mut().motion.task(now);
+            }
+            Event::At(f) => self.bar.borrow_mut().motion.measured(f),
+            Event::Ended => {
+                self.bar.borrow_mut().motion.idle(now);
+                if let Some(b) = self.before.take() {
+                    let danger = self.main.get_status_danger();
+                    self.status = b.clone();
+                    self.main.set_status(b.into());
+                    self.main.set_status_danger(danger);
+                }
+            }
+        }
+        wake(&self.bar);
     }
 
     pub fn chosen_world(&self) -> Option<Choice> {

@@ -6,7 +6,7 @@ use crate::places;
 use crate::prelogin::rsa::RsaKeys;
 use std::path::Path;
 
-pub const README: &[u8] = include_bytes!("../../launcher/src/main/resources/fastrsc/launcher/folder-readme.md");
+pub const README: &[u8] = include_bytes!("../resources/folder-readme.md");
 
 /// The host every client connects to.
 pub const HOST: &str = "127.0.0.1";

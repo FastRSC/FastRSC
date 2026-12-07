@@ -28,12 +28,13 @@ The latest release:
 |---|---|---|
 | Windows x64 | [Installer](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe) | Run it. It installs for your user in `%LOCALAPPDATA%\fastrsc-launcher`, with a Start menu entry and a desktop shortcut. |
 | | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip) | Unzip it and run `fastrsc-launcher\FastRSC.exe`. |
+| Windows on Arm | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-arm64.zip) | Unzip it and run `fastrsc-launcher\FastRSC.exe`. |
 | macOS, Apple silicon | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip) | Unzip it and move `fastrsc-launcher/FastRSC.app` to Applications. |
 | macOS, Intel | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.zip) | Unzip it and move `fastrsc-launcher/FastRSC.app` to Applications. |
 | Linux x64 | Flatpak | `flatpak remote-add --user fastrsc https://fastrsc.github.io/flatpak/fastrsc.flatpakrepo`, then `flatpak install fastrsc io.github.fastrsc.Launcher`, then start FastRSC from your menu. `flatpak update` updates it. |
 | | [Flatpak bundle](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak) | `flatpak install --user fastrsc-launcher-linux-x64.flatpak` |
-| | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz) | `tar -xzf fastrsc-launcher-linux-x64.tar.gz -C ~`, then run `~/fastrsc-launcher/bin/FastRSC`. |
-| Java 26 or later | [Jar](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher.jar) | `java -jar fastrsc-launcher.jar` |
+| | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz) | `tar -xzf fastrsc-launcher-linux-x64.tar.gz -C ~`, then run `~/fastrsc-launcher/FastRSC`. |
+| Linux arm64 | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-arm64.tar.gz) | `tar -xzf fastrsc-launcher-linux-arm64.tar.gz -C ~`, then run `~/fastrsc-launcher/FastRSC`. |
 
 The first start asks once:
 
@@ -54,7 +55,7 @@ The first start asks once:
 | Windows installer | `fastrsc-cli`, on the `PATH` in a new terminal |
 | Windows zip | `fastrsc-launcher\fastrsc-cli` |
 | macOS | `/Applications/FastRSC.app/Contents/MacOS/fastrsc-cli` |
-| Linux tar.gz | `~/fastrsc-launcher/bin/fastrsc-cli` |
+| Linux tar.gz | `~/fastrsc-launcher/fastrsc-cli` |
 | Linux Flatpak | `flatpak run --die-with-parent io.github.fastrsc.Launcher` |
 | Any other | the release's `fastrsc-cli` for your system, one program (`fastrsc-cli-linux-arm64`, `fastrsc-cli-windows-arm64.exe`, …) |
 
@@ -150,8 +151,8 @@ Plutonium's own; `docker compose restart plutonium` after a change.
 To build the launcher:
 
 ```
-./gradlew :launcher:jar                         # the window, and its fastrsc-cli by cargo
-java -jar launcher/build/libs/fastrsc-launcher.jar
+(cd launcher-rs && cargo build)                 # fastrsc-cli
+(cd launcher-gui-rs && cargo run)               # the window, which runs that fastrsc-cli as its tunnel
 launcher-rs/target/debug/fastrsc-cli tunnel     # headless
 ```
 

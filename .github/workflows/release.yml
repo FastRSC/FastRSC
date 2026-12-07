@@ -34,8 +34,8 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      # The launcher's version is the tag's (v0.1.0 builds 0.1.0): every launcher jar and package of the release says it,
-      # and the signed manifest takes it from the jar. Three numbers, as Windows' installer takes them.
+      # The launcher's version is the tag's (v0.1.0 builds 0.1.0): every launcher program and package of the release says
+      # it, and the signed manifest takes it from the tag. Three numbers, as Windows' installer takes them.
       - name: Launcher version from the tag
         id: version
         shell: bash
@@ -76,14 +76,12 @@ jobs:
           echo "$TAG is already at $GITHUB_SHA: kept"
 
   java:
-    name: Launcher jar, Java and browser clients
+    name: Java and browser clients
     needs: tag
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
-    env:
-      ORG_GRADLE_PROJECT_launcherVersion: ${{ needs.tag.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,14 +114,13 @@ jobs:
         with:
           go-version: "1.23"
           cache: false
-      # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS, IdleRSC and
-      # the launcher's jar, which runs on any Java 26 or later; and Plutonium for every system, as Go cross-builds it,
-      # with its container image's build context (the linux-x64 build the zip holds, and a linux-arm64 one).
+      # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS and IdleRSC;
+      # and Plutonium for every system, as Go cross-builds it, with its container image's build context (the linux-x64
+      # build the zip holds, and a linux-arm64 one).
       - name: Build
         run: |
           tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
             :clients:plutonium:dist :clients:plutonium:image)
-          if [ -f launcher/build.gradle.kts ]; then tasks+=(:launcher:jar); fi
           ./gradlew -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 "${tasks[@]}"
       - name: Package
         run: |
@@ -134,7 +131,6 @@ jobs:
           (cd clients/java/browser/build/site && zip -qr "$GITHUB_WORKSPACE/dist/client-browser.zip" .)
           (cd clients/java/apos/build/apos && zip -qr "$GITHUB_WORKSPACE/dist/client-apos.zip" .)
           cp clients/java/idlersc/build/dist/client-idlersc.zip clients/go/plutonium/build/dist/plutonium-*.zip dist/
-          if [ -f launcher/build/libs/fastrsc-launcher.jar ]; then cp launcher/build/libs/fastrsc-launcher.jar dist/; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-java
@@ -333,9 +329,83 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The launcher's window (launcher-gui-rs) for every system, each on a runner of its own system (tools/launcher/gui-build):
+  # Linux on the oldest Ubuntu GitHub has, of each processor, so it runs on as many systems' glibc as it can; both Macs on
+  # one macOS runner; Windows on each processor's. Each native one is run (`--version`) before it is uploaded.
+  gui:
+    name: Window (${{ matrix.system }})
+    needs: tag
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            system: linux-x64
+            targets: linux-x64
+            run: fastrsc-gui-linux-x64
+          - os: ubuntu-22.04-arm
+            system: linux-arm64
+            targets: linux-arm64
+            run: fastrsc-gui-linux-arm64
+          - os: macos-latest
+            system: macos
+            targets: macos-arm64 macos-x64
+            run: fastrsc-gui-macos-arm64
+          - os: windows-latest
+            system: windows-x64
+            targets: windows-x64
+            run: fastrsc-gui-windows-x64.exe
+          - os: windows-11-arm
+            system: windows-arm64
+            targets: windows-arm64
+            run: fastrsc-gui-windows-arm64.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Rust where the runner has none (Windows on Arm's image), by rustup for its own processor.
+      - name: Rust
+        run: |
+          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
+          if [[ $RUNNER_OS == Windows ]]; then
+            case $(uname -m) in aarch64|arm64) triple=aarch64-pc-windows-msvc ;; *) triple=x86_64-pc-windows-msvc ;; esac
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/$triple/rustup-init.exe"
+            "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain none
+            echo "$USERPROFILE\\.cargo\\bin" >> "$GITHUB_PATH"
+          else
+            curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Build
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+          TARGETS: ${{ matrix.targets }}
+        run: tools/launcher/gui-build dist $TARGETS
+      - name: Run
+        env:
+          RUN: ${{ matrix.run }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          for f in $RUN; do
+            out=$("dist/$f" --version | tr -d '\r')
+            [ "$out" = "FastRSC $VERSION" ] || { echo "dist/$f --version printed '$out'" >&2; exit 1; }
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-gui-${{ matrix.system }}
+          path: dist/
+          if-no-files-found: error
+
   native:
     name: Native builds (${{ matrix.target }})
-    needs: [tag, cli]
+    needs: [tag, cli, gui]
     strategy:
       fail-fast: true
       matrix:
@@ -351,7 +421,7 @@ jobs:
     permissions:
       contents: read
     env:
-      ORG_GRADLE_PROJECT_launcherVersion: ${{ needs.tag.outputs.version }}
+      VERSION: ${{ needs.tag.outputs.version }}
     defaults:
       run:
         shell: bash
@@ -380,12 +450,17 @@ jobs:
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       - name: Output folder
         run: mkdir -p dist
-      # The native fastrsc-cli of every system, which the packages carry as their fastrsc-cli (NATIVE_CLI).
+      # The native fastrsc-cli and window of every system, which the packages carry (NATIVE_CLI, NATIVE_GUI).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist-cli-*
           merge-multiple: true
           path: ${{ runner.temp }}/cli
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-gui-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/gui
 
       # rsc-c (:clients:rsc-c:dist, which fetches and checks mbedTLS): the Linux client and the Windows one, which its
       # Makefile.windows cross-builds with mingw-w64, on Linux; both macOS clients on macOS, on SDL2's universal
@@ -412,25 +487,24 @@ jobs:
           ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
 
-      # The launcher's packages and runtimes: its own entry point, tools/launcher/package, which cross-builds all four
-      # systems on Linux x64 (jlink from each target's jmods) and refuses on any other. Skipped until the launcher is in
-      # this repository.
+      # The launcher's packages for every system and the clients' runtimes: tools/launcher/package, which puts them
+      # together on Linux x64 from the native builds (jlink from each target's jmods for the runtimes), and refuses on
+      # any other.
       - name: Launcher packages
-        if: runner.os == 'Linux' && hashFiles('tools/launcher/package') != ''
+        if: runner.os == 'Linux'
         env:
-          JAR: ${{ github.workspace }}/launcher/build/libs/fastrsc-launcher.jar
           CACHE: ${{ runner.temp }}/launcher-jdks
           OUT: ${{ runner.temp }}/launcher-out
           NATIVE_CLI: ${{ runner.temp }}/cli
+          NATIVE_GUI: ${{ runner.temp }}/gui
         run: |
-          ./gradlew :launcher:jar
           tools/launcher/package fetch
           tools/launcher/package
           cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* dist/
 
-      # The Linux app above as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub.
+      # The Linux folder above as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub.
       - name: Launcher Flatpak
-        if: runner.os == 'Linux' && hashFiles('tools/launcher/flatpak') != ''
+        if: runner.os == 'Linux'
         env:
           OUT: ${{ runner.temp }}/launcher-out
         run: |
@@ -440,28 +514,31 @@ jobs:
           flatpak install --user -y --noninteractive flathub "$runtime"
           tools/launcher/flatpak "$OUT/linux-x64/fastrsc-launcher" dist/fastrsc-launcher-linux-x64.flatpak
 
-      # The Windows installer (tools/launcher/windows-installer: jpackage and the WiX Toolset, the launcher's own WiX
-      # source), then its smoke test (tools/launcher/installer-smoke.ps1): install, reinstall over a running FastRSC,
-      # uninstall, and the upgrade from the latest published release while it runs. checks.yml runs the same two on a lab
-      # tree (gh-check run --installer).
+      # The Windows installer (tools/launcher/windows-installer: the WiX Toolset, of the launcher's own WiX sources) of
+      # the window and fastrsc-cli as the zip has them, then its smoke test (tools/launcher/installer-smoke.ps1):
+      # install, reinstall over a running FastRSC, uninstall, and the upgrade from the latest published release while it
+      # runs. checks.yml runs the same two on a lab tree (gh-check run --installer).
       - name: Launcher installer (Windows)
-        if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
+        if: runner.os == 'Windows'
         env:
+          APP: ${{ runner.temp }}/app
           NATIVE_CLI: ${{ runner.temp }}/cli
+          NATIVE_GUI: ${{ runner.temp }}/gui
         run: |
-          ./gradlew :launcher:jar
-          bash tools/launcher/windows-installer launcher/build/libs/fastrsc-launcher.jar dist/fastrsc-launcher-windows-x64.exe
+          mkdir -p "$APP"
+          cp "$NATIVE_GUI/fastrsc-gui-windows-x64.exe" "$APP/FastRSC.exe"
+          cp "$NATIVE_CLI/fastrsc-cli-windows-x64.exe" "$APP/fastrsc-cli.exe"
+          bash tools/launcher/windows-installer "$APP" "$VERSION" dist/fastrsc-launcher-windows-x64.exe
       - name: Launcher installer smoke test (Windows)
-        if: runner.os == 'Windows' && hashFiles('launcher/build.gradle.kts') != ''
+        if: runner.os == 'Windows'
         timeout-minutes: 25
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          VERSION: ${{ needs.tag.outputs.version }}
         run: >-
           ./tools/launcher/installer-smoke.ps1 -Installer dist/fastrsc-launcher-windows-x64.exe
-          -Jar launcher/build/libs/fastrsc-launcher.jar -Version $env:VERSION
+          -App (Join-Path $env:RUNNER_TEMP 'app') -Version $env:VERSION
           -Logs (Join-Path $env:RUNNER_TEMP 'installer-logs')
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -470,9 +547,53 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The arm64 packages and the clients' runtimes for them, which the Linux x64 job put together, run on their own
+  # processors: the window says its version, and the runtime's java runs.
+  arm64:
+    name: arm64 smoke (${{ matrix.target }})
+    needs: [tag, native]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+          - os: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-x64
+          path: dist
+      - name: Run
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          mkdir window runtime
+          if [[ $TARGET == windows-* ]]; then
+            unzip -q "dist/fastrsc-launcher-$TARGET.zip" -d window; program=window/fastrsc-launcher/FastRSC.exe; java=bin/java.exe
+          else
+            tar -xzf "dist/fastrsc-launcher-$TARGET.tar.gz" -C window; program=window/fastrsc-launcher/FastRSC; java=bin/java
+          fi
+          out=$("$program" --version | tr -d '\r')
+          [ "$out" = "FastRSC $VERSION" ] || { echo "$program --version printed '$out'" >&2; exit 1; }
+          unzip -q "dist/runtime-$TARGET.zip" -d runtime
+          chmod +x runtime/bin/* 2>/dev/null || true
+          v=$("runtime/$java" -version 2>&1 | tr -d '\r')
+          echo "$v"
+          [[ $v == *'version "27.'* ]] || { echo "the runtime's java is not 27" >&2; exit 1; }
+
   draft:
     name: Attest and draft the release
-    needs: [java, native, cli]
+    needs: [java, native, cli, gui, arm64]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -493,13 +614,10 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
-      # Exactly the assets .github/release-assets.txt names for a build, by their stable names: the launcher's rows
-      # once its jar is built, and nothing else.
+      # Exactly the assets .github/release-assets.txt names for a build, by their stable names, and nothing else.
       - name: The assets are the listed ones
         run: |
-          rows=build
-          if [ -f dist/fastrsc-launcher.jar ]; then rows='build|launcher'; fi
-          awk -v rows="^($rows)$" '!/^#/ && NF >= 4 && $4 ~ rows {print $1}' .github/release-assets.txt | sort > expected
+          awk '!/^#/ && NF >= 4 && $4 ~ /^(build|launcher)$/ {print $1}' .github/release-assets.txt | sort > expected
           (cd dist && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | sort) > built
           if ! diff -u expected built; then
             echo "the built files are not the listed release assets (.github/release-assets.txt)" >&2
@@ -519,10 +637,9 @@ jobs:
           cat >"$RUNNER_TEMP/notes.md" <<EOF
           ## Download the launcher
 
-          - **Windows:** [installer]($at/fastrsc-launcher-windows-x64.exe) · [zip]($at/fastrsc-launcher-windows-x64.zip)
+          - **Windows:** [installer]($at/fastrsc-launcher-windows-x64.exe) · [zip]($at/fastrsc-launcher-windows-x64.zip) · [Arm zip]($at/fastrsc-launcher-windows-arm64.zip)
           - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
-          - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
-          - **Any system with Java 26 or later:** [jar]($at/fastrsc-launcher.jar)
+          - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [arm64]($at/fastrsc-launcher-linux-arm64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
           - **Headless, one program:** \`fastrsc-cli\` for [Linux x64]($at/fastrsc-cli-linux-x64) · [Linux arm64]($at/fastrsc-cli-linux-arm64) · [macOS Apple Silicon]($at/fastrsc-cli-macos-arm64) · [macOS Intel]($at/fastrsc-cli-macos-x64) · [Windows x64]($at/fastrsc-cli-windows-x64.exe) · [Windows arm64]($at/fastrsc-cli-windows-arm64.exe)
           - **Docker:** \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}\`, and Plutonium beside it: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-plutonium:${TAG#v}\`
 

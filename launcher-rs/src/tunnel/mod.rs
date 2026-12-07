@@ -39,8 +39,8 @@ pub fn launcher_keys() -> RsaKeys {
     static K: OnceLock<RsaKeys> = OnceLock::new();
     K.get_or_init(|| {
         RsaKeys::from_pem(
-            include_str!("../../../launcher/src/main/resources/fastrsc/launcher/login-rsa.pem"),
-            include_str!("../../../launcher/src/main/resources/fastrsc/launcher/login-rsa.pub.pem"),
+            include_str!("../../resources/login-rsa.pem"),
+            include_str!("../../resources/login-rsa.pub.pem"),
         )
         .expect("the launcher's login key")
     })

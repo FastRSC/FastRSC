@@ -24,6 +24,12 @@ winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 png = "0.18"
 base64 = "0.22"
+num-bigint = "0.4"
+sha2 = "0.10"
+# The clients' zips read by our own reader (src/clients/zip.rs): inflate and CRC-32 alone.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = { version = "0.4", default-features = false }
+crc32fast = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # fontconfig loaded at run time, as the system has it: no development files needed to build.
@@ -31,7 +37,7 @@ fontique = { version = "0.12", features = ["fontconfig-dlopen"] }
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"

@@ -275,6 +275,47 @@ impl SiteApi {
         Ok(r.body)
     }
 
+    /// An artifact streamed into `to`, at most the size the manifest signed: a longer answer is refused once it passes
+    /// it, so a server cannot fill the disk. `progress` hears the bytes written and the signed size at each block.
+    pub async fn download_to(
+        &self,
+        a: &crate::release::Artifact,
+        to: &std::path::Path,
+        progress: &mut dyn FnMut(u64, u64),
+    ) -> R<()> {
+        use std::io::Write;
+        let url = Url::parse(&self.file(&a.tag, &a.asset)).map_err(bad)?;
+        let size = a.size.max(0) as u64;
+        let mut out: Option<std::fs::File> = None;
+        let mut total = 0u64;
+        let mut write = |b: &[u8]| -> Result<(), String> {
+            if out.is_none() {
+                out = Some(std::fs::File::create(to).map_err(|e| crate::files::message(&e, to))?);
+            }
+            total += b.len() as u64;
+            if total > size {
+                return Err(format!("{} is larger than the release's {} bytes", a.asset, a.size));
+            }
+            out.as_mut().expect("opened").write_all(b).map_err(|e| crate::files::message(&e, to))?;
+            progress(total, size);
+            Ok(())
+        };
+        let status = http::stream(url, Duration::from_secs(30 * 60), &mut write)
+            .await
+            .map_err(|e| SiteError::Io(e.to_string()))?;
+        if status != 200 {
+            return Err(SiteError::Failed {
+                status,
+                code: "download".into(),
+                message: format!("{}: HTTP {}", a.asset, status),
+            });
+        }
+        if out.is_none() {
+            std::fs::File::create(to).map_err(|e| SiteError::Io(crate::files::message(&e, to)))?;
+        }
+        Ok(())
+    }
+
     async fn get(&self, path: &str, token: Option<&str>) -> R<Map> {
         let r = self.send("GET", &self.at(path), token, None, true).await?;
         json::object(&String::from_utf8_lossy(&r.body)).map_err(bad)

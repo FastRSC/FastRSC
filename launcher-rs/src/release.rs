@@ -39,7 +39,8 @@ pub struct Runtime {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Launcher {
     pub version: String,
-    pub artifact: Artifact,
+    /// A file of the launcher's own beside its packages and natives; none for a launcher that is only those.
+    pub artifact: Option<Artifact>,
     pub runtime: Option<String>,
     /// The native `fastrsc-cli` builds of that version, one per system that has one.
     pub natives: Vec<Artifact>,
@@ -65,6 +66,10 @@ impl Launcher {
     }
 }
 
+/// A client: its id, name, version, the runtime it runs on (None for a native build), its jar or executable (`main`),
+/// the realms it plays, and its artifacts. One with a `folder` runs in that folder of the realm's and keeps its user's
+/// files there; `by_hand`, one the user runs from there; `examples`, the install's folder of its stock scripts' sources;
+/// `scripts`, the folder of the user's own scripts; `accounts`, the form of its account files.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Client {
     pub id: String,
@@ -74,6 +79,18 @@ pub struct Client {
     pub main: String,
     pub folder: Option<String>,
     pub accounts: Option<String>,
+    pub realms: Vec<String>,
+    pub artifacts: Vec<Artifact>,
+    pub by_hand: bool,
+    pub examples: Option<String>,
+    pub scripts: Option<String>,
+}
+
+impl Client {
+    /// Its artifact for `os` and `arch`, the first that fits.
+    pub fn artifact(&self, os: &str, arch: &str) -> Option<&Artifact> {
+        self.artifacts.iter().find(|a| a.fits(os, arch))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -84,6 +101,13 @@ pub struct Release {
     pub launcher: Option<Launcher>,
     pub runtimes: Vec<Runtime>,
     pub clients: Vec<Client>,
+}
+
+impl Release {
+    /// The runtime `id` for `os` and `arch`, the first that fits.
+    pub fn runtime(&self, id: &str, os: &str, arch: &str) -> Option<&Runtime> {
+        self.runtimes.iter().find(|r| r.id == id && r.artifact.fits(os, arch))
+    }
 }
 
 /// The newest release this launcher has taken: its serial and its manifest's SHA-256.
@@ -312,8 +336,9 @@ pub fn parse(o: &Map) -> Result<Release, String> {
     }
     let mut clients = Vec::new();
     for c in o.maps("clients")? {
+        let mut artifacts = Vec::new();
         for a in c.maps("artifacts")? {
-            artifact(a, &tag)?;
+            artifacts.push(artifact(a, &tag)?);
         }
         let id = c.string("id")?;
         let version = c.string("version")?;
@@ -328,21 +353,37 @@ pub fn parse(o: &Map) -> Result<Release, String> {
             None => None,
         };
         let main = relative(&c.string("main")?)?;
-        c.strings("realms")?;
+        let realms = c.strings("realms")?;
         let folder = match folder {
             Some(f) => Some(name(f, "a client's folder")?),
             None => None,
         };
+        let by_hand = folder.is_some() && c.is_true("byHand");
+        let mut examples = None;
+        let mut scripts = None;
         if folder.is_some() {
             if !matches!(c.get("examples"), None | Some(json::Value::Null)) {
-                relative(&c.string("examples")?)?;
+                examples = Some(relative(&c.string("examples")?)?);
             }
             if !matches!(c.get("scripts"), None | Some(json::Value::Null)) {
-                relative(&c.string("scripts")?)?;
+                scripts = Some(relative(&c.string("scripts")?)?);
             }
         }
         let accounts = if folder.is_some() { c.string_or("accounts", None) } else { None };
-        clients.push(Client { id, name: name_, version, runtime, main, folder, accounts });
+        clients.push(Client {
+            id,
+            name: name_,
+            version,
+            runtime,
+            main,
+            folder,
+            accounts,
+            realms,
+            artifacts,
+            by_hand,
+            examples,
+            scripts,
+        });
     }
     let mut launcher = None;
     if !matches!(o.get("launcher"), None | Some(json::Value::Null)) {
@@ -371,7 +412,7 @@ pub fn parse(o: &Map) -> Result<Release, String> {
             }
             packages.push(p);
         }
-        let artifact = artifact(l, &tag)?;
+        let artifact = if matches!(l.get("asset"), None | Some(json::Value::Null)) { None } else { Some(artifact(l, &tag)?) };
         let runtime = match runtime {
             Some(r) => Some(name(r, "the launcher's runtime")?),
             None => None,
@@ -494,5 +535,35 @@ mod tests {
         );
         let none = manifest("").replace(",\"packages\":[]", "");
         assert!(parse(&json::object(&none).unwrap()).unwrap().launcher.unwrap().packages.is_empty());
+    }
+
+    #[test]
+    fn a_clients_artifacts_realms_and_folder_parts_are_read_and_looked_up_by_system() {
+        let m = format!(
+            "{{\"format\":1,\"serial\":1,\"tag\":\"v1\",\"runtimes\":[\
+             {{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"rt-linux.zip\",\"sha256\":\"{S}\",\"size\":5,\"java\":\"bin/java\"}},\
+             {{\"id\":\"jdk-27\",\"os\":\"windows\",\"arch\":\"x64\",\"asset\":\"rt-windows.zip\",\"sha256\":\"{S}\",\"size\":5,\"java\":\"bin/javaw.exe\"}}],\
+             \"clients\":[\
+             {{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v1\",\"main\":\"plutonium\",\"realms\":[\"kimchi\",\"radium\"],\
+             \"folder\":\"Plutonium\",\"byHand\":true,\"examples\":\"scripts\",\"scripts\":\"scripts\",\"accounts\":\"plutonium\",\"artifacts\":[\
+             {{\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"p-linux.zip\",\"sha256\":\"{S}\",\"size\":9}},\
+             {{\"os\":\"macos\",\"asset\":\"p-macos.zip\",\"sha256\":\"{S}\",\"size\":9}}]}},\
+             {{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v1\",\"runtime\":\"jdk-27\",\"main\":\"c.jar\",\
+             \"byHand\":true,\"examples\":\"x\",\"artifacts\":[{{\"asset\":\"c.zip\",\"sha256\":\"{S}\",\"size\":9}}]}}]}}"
+        );
+        let r = parse(&json::object(&m).unwrap()).unwrap();
+        let p = &r.clients[0];
+        assert_eq!(p.realms, vec!["kimchi".to_string(), "radium".to_string()]);
+        assert!(p.by_hand);
+        assert_eq!((p.examples.as_deref(), p.scripts.as_deref()), (Some("scripts"), Some("scripts")));
+        assert_eq!(p.artifact("linux", "x64").unwrap().asset, "p-linux.zip");
+        assert_eq!(p.artifact("macos", "arm64").unwrap().asset, "p-macos.zip", "any arch");
+        assert!(p.artifact("windows", "x64").is_none());
+        let j = &r.clients[1];
+        assert!(!j.by_hand && j.examples.is_none() && j.realms.is_empty(), "no folder: no folder's parts");
+        assert_eq!(j.artifact("windows", "arm64").unwrap().tag, "v1");
+        assert_eq!(r.runtime("jdk-27", "windows", "x64").unwrap().java, "bin/javaw.exe");
+        assert!(r.runtime("jdk-27", "macos", "x64").is_none());
+        assert!(r.runtime("jdk-28", "linux", "x64").is_none());
     }
 }

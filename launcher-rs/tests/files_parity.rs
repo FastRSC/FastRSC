@@ -182,14 +182,15 @@ fn releases_are_verified_as_java_verifies_them() {
             Err(m) => Map::new().with("refused", m),
             Ok(r) => {
                 let launcher = r.launcher.map(|l| {
+                    let a = l.artifact.expect("the vectors' launchers each have a file of their own");
                     Value::Map(
                         Map::new()
                             .with("version", l.version)
-                            .with("os", l.artifact.os)
-                            .with("arch", l.artifact.arch)
-                            .with("asset", l.artifact.asset)
-                            .with("sha256", l.artifact.sha256)
-                            .with("size", l.artifact.size)
+                            .with("os", a.os)
+                            .with("arch", a.arch)
+                            .with("asset", a.asset)
+                            .with("sha256", a.sha256)
+                            .with("size", a.size)
                             .with("runtime", l.runtime),
                     )
                 });

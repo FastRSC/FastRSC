@@ -30,9 +30,25 @@ pub fn begin(app: &Shared) {
         s.window().on_close_requested(|| {
             app::end_now();
         });
+        let from = std::env::var(crate::update::SPLASH).ok().filter(|f| !f.is_empty()).map(std::path::PathBuf::from);
+        let went_on = from.as_deref().and_then(went_on_from);
+        if let Some(w) = &went_on {
+            let now = bar::now();
+            a.splash_bar.borrow_mut().motion = bar::Motion::new(w.fill, w.since, now);
+            s.set_line(w.line.clone().into());
+            if let Some((x, y)) = w.at {
+                s.window().set_position(slint::PhysicalPosition::new(x, y));
+            }
+        }
         let _ = s.show();
         crate::window::icons(s.window());
-        a.splash_bar.borrow_mut().motion.wait_from(bar::now());
+        match (&went_on, from) {
+            // The predecessor's splash goes once this one has been drawn over it.
+            (Some(_), Some(f)) => Timer::single_shot(Duration::from_millis(150), move || {
+                let _ = std::fs::remove_file(&f);
+            }),
+            _ => a.splash_bar.borrow_mut().motion.wait_from(bar::now()),
+        }
         app::wake(&a.splash_bar);
         if let Some(dir) = a.o.shots.clone() {
             let weak = Rc::downgrade(app);
@@ -48,6 +64,46 @@ pub fn begin(app: &Shared) {
     prepare(app);
 }
 
+/// Where a predecessor's splash was, what it said and its bar, which this one goes on from.
+struct WentOn {
+    at: Option<(i32, i32)>,
+    line: String,
+    fill: f64,
+    since: i64,
+}
+
+fn went_on_from(file: &std::path::Path) -> Option<WentOn> {
+    let p = fastrsc_cli::props::Props::load(&std::fs::read_to_string(file).ok()?).ok()?;
+    let num = |k: &str| p.get(k).and_then(|v| v.parse::<i64>().ok());
+    Some(WentOn {
+        at: num("x").zip(num("y")).map(|(x, y)| (x as i32, y as i32)),
+        line: p.get("line").unwrap_or(" ").to_string(),
+        fill: p.get("fill").and_then(|v| v.parse().ok()).unwrap_or(0.0),
+        since: num("waitingSince").unwrap_or_else(bar::now),
+    })
+}
+
+/// The splash's place, line and bar written for the launcher started in this one's place to go on from: the file, in
+/// the data folder's `launcher/`; None where it could not be written.
+fn hand_over(a: &App) -> Option<std::path::PathBuf> {
+    let s = a.splash.as_ref()?;
+    let dir = a.places.data.join("launcher");
+    std::fs::create_dir_all(&dir).ok()?;
+    let mut p = fastrsc_cli::props::Props::new();
+    let at = s.window().position();
+    p.set("x", &at.x.to_string());
+    p.set("y", &at.y.to_string());
+    p.set("line", &s.get_line());
+    let now = bar::now();
+    let mut d = a.splash_bar.borrow_mut();
+    p.set("fill", &d.motion.fill(now).to_string());
+    p.set("waitingSince", &now.to_string());
+    let f = dir.join(format!(".splash-{}.properties", std::process::id()));
+    let text = p.store("fastrsc launcher: the splash a successor goes on from", &fastrsc_cli::props::java_date_now(), "\n");
+    std::fs::write(&f, text).ok()?;
+    Some(f)
+}
+
 /// Working, with nothing to say: the line empty, Retry gone, the bar as it was, moving once the wait lasts.
 fn busy(a: &App) {
     if let Some(s) = &a.splash {
@@ -56,6 +112,26 @@ fn busy(a: &App) {
         a.splash_bar.borrow_mut().motion.waiting(bar::now());
         app::wake(&a.splash_bar);
     }
+}
+
+/// An install behind the splash: its line says what installs, and the bar measures it; once done the line is empty
+/// again, the bar as it was.
+fn splash_event(a: &App, e: crate::clients::Event) {
+    use crate::clients::Event;
+    let Some(s) = &a.splash else { return };
+    let now = bar::now();
+    match e {
+        Event::Began(text) => {
+            s.set_line(text.into());
+            a.splash_bar.borrow_mut().motion.task(now);
+        }
+        Event::At(f) => a.splash_bar.borrow_mut().motion.measured(f),
+        Event::Ended => {
+            s.set_line(" ".into());
+            a.splash_bar.borrow_mut().motion.waiting(now);
+        }
+    }
+    app::wake(&a.splash_bar);
 }
 
 /// What failed, on the splash in the error colour, with Retry.
@@ -76,6 +152,8 @@ fn prepare(app: &Shared) {
     let trusted = o.trusted.clone();
     let cli = o.cli.clone();
     let home = o.home.clone();
+    let client_java = o.client_java.clone();
+    let args = o.args.clone();
     crate::work(move || {
         let api = SiteApi::new(&site, &rel, None);
         let taken = tokio::runtime::Builder::new_current_thread()
@@ -93,7 +171,40 @@ fn prepare(app: &Shared) {
         if fastrsc_cli::updater::source_build(fastrsc_cli::VERSION) {
             println!("{}", fastrsc_cli::updater::source_build_line(&r));
         }
-        let realms = client_realms(&places);
+        let splash_events = |e: crate::clients::Event| ui(move |app| splash_event(&app.borrow(), e));
+        if let Some(newer) = fastrsc_cli::updater::newer(&r, fastrsc_cli::VERSION) {
+            let program = match fastrsc_cli::updater::own_program() {
+                Ok(p) => p,
+                Err(m) => {
+                    ui(move |app| splash_fail(&app.borrow(), &format!("The launcher {} could not be installed: {}", newer, m)));
+                    return;
+                }
+            };
+            let handed = std::sync::Mutex::new(None::<std::path::PathBuf>);
+            let env = || {
+                let (tx, rx) = std::sync::mpsc::channel();
+                ui(move |app| {
+                    let _ = tx.send(hand_over(&app.borrow()));
+                });
+                let f = rx.recv().ok().flatten();
+                *handed.lock().unwrap() = f.clone();
+                f.map(|f| vec![(crate::update::SPLASH.to_string(), f.to_string_lossy().into_owned())]).unwrap_or_default()
+            };
+            match crate::package_update::update(&api, &r, &newer, &places, &program, &args, &env, &splash_events) {
+                Ok(crate::package_update::Updated::HandedOver) => {
+                    crate::package_update::await_taken(handed.lock().unwrap().as_deref());
+                    ui(|_| app::end_now());
+                }
+                Ok(crate::package_update::Updated::Installed) => ui(|_| app::end_now()),
+                Err(m) => ui(move |app| splash_fail(&app.borrow(), &m)),
+            }
+            return;
+        }
+        let cx = crate::clients::Context { site: &api, places: &places, client_java: client_java.as_deref() };
+        if let Err(m) = crate::clients::install_runtimes(&cx, &r, &splash_events) {
+            ui(move |app| splash_fail(&app.borrow(), &m));
+            return;
+        }
         let mono = app::mono_family();
         let tunnel = match crate::tunnel() {
             Some(t) => t,
@@ -118,7 +229,6 @@ fn prepare(app: &Shared) {
         ui(move |app| {
             let mut a = app.borrow_mut();
             a.release = Some(release);
-            a.client_realms = realms;
             a.main.global::<Theme>().set_mono(mono.into());
         });
         let Some(s) = tunnel.await_start(failed, START_WAIT) else {
@@ -141,21 +251,6 @@ fn prepare(app: &Shared) {
         }
         ui(move |app| settle_then_show(app, s));
     });
-}
-
-/// Each client's realms, by its id, from the manifest taken.
-fn client_realms(places: &fastrsc_cli::places::Places) -> Vec<(String, Vec<String>)> {
-    std::fs::read_to_string(places.release_file())
-        .ok()
-        .and_then(|t| fastrsc_cli::json::object(&t).ok())
-        .map(|o| {
-            o.maps("clients")
-                .unwrap_or_default()
-                .into_iter()
-                .filter_map(|c| Some((c.string("id").ok()?, c.strings("realms").unwrap_or_default())))
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// What the tunnel says, on the window's thread.
@@ -325,48 +420,156 @@ pub fn shots(app: &Shared) {
     });
 }
 
-/// Play: the chosen client started as the selected character. Stage 2 ports the installs.
+/// The release's client of `id`.
+fn client_of(a: &App, id: &str) -> Option<fastrsc_cli::release::Client> {
+    a.release.as_ref()?.clients.iter().find(|c| c.id == id).cloned()
+}
+
+/// What a worker needs of the window for Play and Folder.
+struct Work {
+    o: Rc<crate::options::Options>,
+    places: fastrsc_cli::places::Places,
+    token: String,
+    token_file: std::path::PathBuf,
+    directory: std::sync::Arc<fastrsc_cli::tunnel::directory::Directory>,
+    release: Option<fastrsc_cli::release::Release>,
+}
+
+impl Work {
+    fn of(a: &App) -> Work {
+        Work {
+            o: a.o.clone(),
+            places: a.places.clone(),
+            token: a.token.token(),
+            token_file: a.token.file().to_path_buf(),
+            directory: a.state.directory.clone(),
+            release: a.release.clone(),
+        }
+    }
+}
+
+/// The parts of `Work` that cross to the worker.
+struct Sent {
+    site: String,
+    rel: String,
+    client_java: Option<std::path::PathBuf>,
+    places: fastrsc_cli::places::Places,
+    token: String,
+    token_file: std::path::PathBuf,
+    directory: std::sync::Arc<fastrsc_cli::tunnel::directory::Directory>,
+    release: Option<fastrsc_cli::release::Release>,
+}
+
+impl From<Work> for Sent {
+    fn from(w: Work) -> Sent {
+        Sent {
+            site: w.o.site.clone(),
+            rel: w.o.release.clone(),
+            client_java: w.o.client_java.clone(),
+            places: w.places,
+            token: w.token,
+            token_file: w.token_file,
+            directory: w.directory,
+            release: w.release,
+        }
+    }
+}
+
+fn events(e: crate::clients::Event) {
+    ui(move |app| app.borrow_mut().install_event(e));
+}
+
+/// Play: the chosen client installed and started as the selected character, in its folder of the realm's; Custom starts
+/// nothing.
 pub fn play(app: &Shared) {
     let mut a = app.borrow_mut();
     let Some((id, _)) = a.client() else { return };
     if id == app::CUSTOM {
         return;
     }
-    if !a.state.signed_in {
-        a.say("Sign in first.");
-        return;
-    }
-    if a.release.is_none() {
-        a.say("No release of the clients.");
-        return;
-    }
-    if a.lead < 0 || a.realm.is_none() {
-        a.say("Pick a character.");
-        return;
-    }
     let realm = a.realm.clone().unwrap_or_default();
-    if a.state.port(&realm) == 0 {
-        let m = format!("{} has no port: see Settings.", app::cap(&realm));
-        a.fail(&m);
+    let port = a.state.port(&realm) as u16;
+    let name = if a.lead >= 0 { a.names.get(a.lead as usize).cloned() } else { None };
+    let client = client_of(&a, &id);
+    if let Some(m) =
+        crate::clients::refusal(a.state.signed_in, a.release.is_some(), name.is_some() && client.is_some(), &realm, port)
+    {
+        if m.ends_with("see Settings.") {
+            a.fail(&m);
+        } else {
+            a.say(&m);
+        }
+        return;
     }
+    let (Some(client), Some(name)) = (client, name) else { return };
+    a.main.set_play_enabled(false);
+    a.say(&crate::clients::starting(&client));
+    let w: Sent = Work::of(&a).into();
+    drop(a);
+    crate::work(move || {
+        let api = SiteApi::new(&w.site, &w.rel, None);
+        let cx = crate::clients::Context { site: &api, places: &w.places, client_java: w.client_java.as_deref() };
+        let login = crate::clients::Login { token: &w.token, token_file: &w.token_file, directory: &w.directory };
+        let release = w.release.clone().expect("a release");
+        let r = crate::clients::play(&cx, &release, &client, &realm, port, &name, &login, &events);
+        ui(move |app| {
+            let mut a = app.borrow_mut();
+            a.main.set_play_enabled(true);
+            match r {
+                Ok(crate::clients::PlayOutcome::Started { said, .. }) => a.say(&said),
+                Ok(crate::clients::PlayOutcome::ByHand { said, folder, unopened }) => {
+                    a.say(&said);
+                    crate::open::open_later(folder.to_string_lossy().into_owned(), move || {
+                        ui(move |app| app.borrow_mut().say(&unopened))
+                    });
+                }
+                Err(m) => a.fail(&m),
+            }
+        });
+    });
 }
 
 /// Folder: the client's folder in the realm's, readied as Play readies it, opened; `~/FastRSC` for Custom or no realm.
 pub fn folder(app: &Shared) {
-    let a = app.borrow();
-    let custom = a.client().is_none_or(|c| c.0 == app::CUSTOM);
-    if custom || a.realm.is_none() {
-        let folders = a.places.folders.clone();
-        crate::work(move || {
-            if let Err(e) = std::fs::create_dir_all(&folders) {
-                let m = format!("{} could not be made: {}", folders.display(), e);
-                ui(move |app| app.borrow_mut().fail(&m));
-                return;
-            }
-            let said = format!("Open {} in your file manager.", folders.display());
-            crate::open::open_later(folders.to_string_lossy().into_owned(), move || {
-                ui(move |app| app.borrow_mut().say(&said))
-            });
-        });
+    let a = app.borrow_mut();
+    let client = a.client().filter(|c| c.0 != app::CUSTOM).and_then(|c| client_of(&a, &c.0));
+    let realm = a.realm.clone();
+    let port = realm.as_ref().map(|r| a.state.port(r) as u16).unwrap_or(0);
+    let custom = client.is_none();
+    if !custom {
+        a.main.set_folder_enabled(false);
     }
+    let w: Sent = Work::of(&a).into();
+    drop(a);
+    crate::work(move || {
+        let api = SiteApi::new(&w.site, &w.rel, None);
+        let cx = crate::clients::Context { site: &api, places: &w.places, client_java: w.client_java.as_deref() };
+        let login = crate::clients::Login { token: &w.token, token_file: &w.token_file, directory: &w.directory };
+        let r = crate::clients::open_folder(
+            &cx,
+            w.release.as_ref(),
+            client.as_ref(),
+            if client.is_some() { realm.as_deref() } else { None },
+            port,
+            &login,
+            &events,
+        );
+        ui(move |app| {
+            let mut a = app.borrow_mut();
+            a.main.set_folder_enabled(true);
+            match r {
+                Ok(Some(o)) => {
+                    if let Some(s) = &o.said {
+                        a.say(s);
+                    }
+                    let unopened = o.unopened;
+                    crate::open::open_later(o.folder.to_string_lossy().into_owned(), move || {
+                        ui(move |app| app.borrow_mut().say(&unopened))
+                    });
+                }
+                Ok(None) => {}
+                Err(m) => a.fail(&m),
+            }
+        });
+    });
 }

@@ -1,0 +1,1754 @@
+{
+  "scenarios": [
+    {
+      "name": "idlersc",
+      "client": {
+        "id": "idlersc",
+        "name": "IdleRSC",
+        "version": "v3",
+        "runtime": "jdk-27",
+        "main": "IdleRSC.jar",
+        "folder": "IdleRSC",
+        "byHand": false,
+        "examples": null,
+        "scripts": "scripts",
+        "accounts": "idlersc"
+      },
+      "install": {
+        "IdleRSC.jar": "jar",
+        "Cache/config.txt": "stock\n",
+        "Cache/sub/a.bin": "a"
+      },
+      "steps": [
+        {
+          "edits": {
+            "FastRSC/Kimchi/IdleRSC/accounts/Wren.properties": "# mine\r\naccount-name=Wren\r\naccount-password=old\r\n"
+          },
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren",
+              "Mr Robin",
+              "../x"
+            ],
+            "played": "Wren",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": "/j/java",
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/IdleRSC",
+            "command": [
+              "/j/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/IdleRSC",
+              "-jar",
+              "<root>/clients/idlersc/v3/IdleRSC.jar"
+            ],
+            "played": [
+              "--auto-start",
+              "--account",
+              "Wren"
+            ],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/.fastrsc-examples",
+                "394924622dfba63003e3b0eb4bdf696c73c71e55c83c12d5a74e87a31c944779 config.txt\nca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb sub/a.bin\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/config.txt",
+                "stock\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/ip.txt",
+                "127.0.0.1\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/port.txt",
+                "43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/sub/a.bin",
+                "a",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/accounts/Mr Robin.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\naccount-name=Mr Robin\naccount-password=abcdefghij0123456789\naccount-server-option-address=custom\naccount-server-custom-address=127.0.0.1\naccount-server-option-port=custom\naccount-server-custom-port=43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/accounts/Wren.properties",
+                "# mine\r\naccount-name=Wren\r\naccount-password=abcdefghij0123456789\r\naccount-server-option-address=custom\r\naccount-server-custom-address=127.0.0.1\r\naccount-server-option-port=custom\r\naccount-server-custom-port=43595\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/run-idlersc.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/idlersc/v3/IdleRSC.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/scripts/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/Cache/config.txt",
+                "stock\n",
+                "rw-"
+              ],
+              [
+                "clients/idlersc/v3/Cache/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/Cache/sub/a.bin",
+                "a",
+                "rw-"
+              ],
+              [
+                "clients/idlersc/v3/IdleRSC.jar",
+                "jar",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {
+            "FastRSC/Kimchi/IdleRSC/Cache/config.txt": "mine\n",
+            "clients/idlersc/v3/Cache/config.txt": "stock 2\n",
+            "clients/idlersc/v3/Cache/new.txt": "new\n"
+          },
+          "deletes": [
+            "clients/idlersc/v3/Cache/sub/a.bin"
+          ],
+          "setup": {
+            "token": "bcdefghij0123456789a",
+            "port": 43596,
+            "characters": [
+              "Wren",
+              "Mr Robin"
+            ],
+            "played": "mr robin",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": "C:/j/javaw.exe",
+          "windows": true,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/IdleRSC",
+            "command": [
+              "C:/j/javaw.exe",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/IdleRSC",
+              "-jar",
+              "<root>/clients/idlersc/v3/IdleRSC.jar"
+            ],
+            "played": [
+              "--auto-start",
+              "--account",
+              "Mr Robin"
+            ],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/.fastrsc-examples",
+                "cc68cad863c694b1e72b99120b2fd80ecf02316706635bd42d90be6386c70f4f config.txt\n7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c new.txt\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/config.txt",
+                "mine\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/ip.txt",
+                "127.0.0.1\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/new.txt",
+                "new\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/port.txt",
+                "43596\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/Cache/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/accounts/Mr Robin.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\naccount-name=Mr Robin\naccount-password=bcdefghij0123456789a\naccount-server-option-address=custom\naccount-server-custom-address=127.0.0.1\naccount-server-option-port=custom\naccount-server-custom-port=43596\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/accounts/Wren.properties",
+                "# mine\r\naccount-name=Wren\r\naccount-password=bcdefghij0123456789a\r\naccount-server-option-address=custom\r\naccount-server-custom-address=127.0.0.1\r\naccount-server-option-port=custom\r\naccount-server-custom-port=43596\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/run-idlersc.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"C:/j/javaw.exe\" \"-Dfastrsc.folder=%~dp0.\" \"-jar\" \"<root>/clients/idlersc/v3/IdleRSC.jar\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/run-idlersc.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs IdleRSC as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/idlersc/v3/IdleRSC.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/IdleRSC/scripts/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/Cache/config.txt",
+                "stock 2\n",
+                "rw-"
+              ],
+              [
+                "clients/idlersc/v3/Cache/new.txt",
+                "new\n",
+                "rw-"
+              ],
+              [
+                "clients/idlersc/v3/Cache/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/idlersc/v3/IdleRSC.jar",
+                "jar",
+                "rw-"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "apos",
+      "client": {
+        "id": "apos",
+        "name": "APOS",
+        "version": "v3",
+        "runtime": "jdk-27",
+        "main": "bot.jar",
+        "folder": "APOS",
+        "byHand": false,
+        "examples": null,
+        "scripts": "script",
+        "accounts": "apos"
+      },
+      "install": {
+        "bot.jar": ""
+      },
+      "steps": [
+        {
+          "edits": {
+            "FastRSC/Kimchi/APOS/bot.properties": "font=x\nhost=game.example\n"
+          },
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Mr Wren",
+              "Robin"
+            ],
+            "played": "Mr Wren",
+            "exponent": "65537",
+            "modulus": "1234567"
+          },
+          "java": "/j/java",
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/APOS",
+            "command": [
+              "/j/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/APOS",
+              "-jar",
+              "<root>/clients/apos/v3/bot.jar"
+            ],
+            "played": [
+              "--username=Mr Wren"
+            ],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/Mr Wren.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\nusername=Mr Wren\npassword=abcdefghij0123456789\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/Robin.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\nusername=Robin\npassword=abcdefghij0123456789\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/bot.properties",
+                "font=x\nhost=127.0.0.1\nport=43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/run-apos.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/script/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/v3/bot.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {},
+          "deletes": [],
+          "setup": null,
+          "java": "/j/java",
+          "windows": true,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/APOS",
+            "command": [
+              "/j/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/APOS",
+              "-jar",
+              "<root>/clients/apos/v3/bot.jar"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/Mr Wren.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\nusername=Mr Wren\npassword=abcdefghij0123456789\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/Robin.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\nusername=Robin\npassword=abcdefghij0123456789\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/bot.properties",
+                "font=x\nhost=127.0.0.1\nport=43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/run-apos.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"/j/java\" \"-Dfastrsc.folder=%~dp0.\" \"-jar\" \"<root>/clients/apos/v3/bot.jar\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/run-apos.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/script/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/v3/bot.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {
+            "FastRSC/Kimchi/APOS/accounts/ash.properties": "username=ash\r\npassword=x"
+          },
+          "deletes": [],
+          "setup": {
+            "token": "bcdefghij0123456789a",
+            "port": 43595,
+            "characters": [
+              "Mr Wren"
+            ],
+            "played": "ASH",
+            "exponent": "65537",
+            "modulus": "1234567"
+          },
+          "java": "/j/java",
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/APOS",
+            "command": [
+              "/j/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/APOS",
+              "-jar",
+              "<root>/clients/apos/v3/bot.jar"
+            ],
+            "played": [
+              "--username=ash"
+            ],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/Mr Wren.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\nusername=Mr Wren\npassword=bcdefghij0123456789a\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/Robin.properties",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\nusername=Robin\npassword=bcdefghij0123456789a\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/accounts/ash.properties",
+                "username=ash\r\npassword=bcdefghij0123456789a",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/bot.properties",
+                "font=x\nhost=127.0.0.1\nport=43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/run-apos.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"/j/java\" \"-Dfastrsc.folder=%~dp0.\" \"-jar\" \"<root>/clients/apos/v3/bot.jar\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/run-apos.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs APOS as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/apos/v3/bot.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/APOS/script/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/apos/v3/bot.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "plutonium",
+      "client": {
+        "id": "plutonium",
+        "name": "Plutonium",
+        "version": "v3",
+        "runtime": null,
+        "main": "plutonium",
+        "folder": "Plutonium",
+        "byHand": true,
+        "examples": "scripts",
+        "scripts": "scripts",
+        "accounts": "plutonium"
+      },
+      "install": {
+        "plutonium": "",
+        "settings.toml": "[server]\naddress = \"game.example:43235\"\n\n[data]\ndirectory = \"data\"\n",
+        "data/keep.txt": "k",
+        "scripts/a.py": "a1",
+        "scripts/b.py": "b1",
+        "scripts/sub/c.py": "c1"
+      },
+      "steps": [
+        {
+          "edits": {
+            "FastRSC/Kimchi/Plutonium/accounts/Ash.toml": "[account]\nuser = \"Ash\"\npass = \"old\"\nenabled = true\n",
+            "FastRSC/Kimchi/Plutonium/accounts/Wren.toml": "# mine\r\n[account]\r\nuser = \"Wren\"\r\npass = \"old\"\r\nenabled = false  # off for now\r\n\r\n[script]\r\nname = \"mine.py\"\r\nenabled = false",
+            "FastRSC/Kimchi/Plutonium/scripts/mine.py": "print('mine')\n"
+          },
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren",
+              "Robin",
+              "Ash",
+              "null"
+            ],
+            "played": "wren",
+            "exponent": "65537",
+            "modulus": "1234567"
+          },
+          "java": null,
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/Plutonium",
+            "command": [
+              "<root>/clients/plutonium/v3/plutonium"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Ash.toml",
+                "[account]\nuser = \"Ash\"\npass = \"abcdefghij0123456789\"\nenabled = true\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Robin.toml",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\n# Plutonium runs every account enabled here, each its [script] of scripts/.\n[account]\nuser = \"Robin\"\npass = \"abcdefghij0123456789\"\nautologin = true\nenabled = false\ndebug = true\n\n[script]\nname = \"skip_tutorial.py\"\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Wren.toml",
+                "# mine\r\n[account]\r\nuser = \"Wren\"\r\npass = \"abcdefghij0123456789\"\r\nenabled = true\r\n\r\n[script]\r\nname = \"mine.py\"\r\nenabled = false",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/null.toml",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\n# Plutonium runs every account enabled here, each its [script] of scripts/.\n[account]\nuser = \"null\"\npass = \"abcdefghij0123456789\"\nautologin = true\nenabled = false\ndebug = true\n\n[script]\nname = \"skip_tutorial.py\"\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/.fastrsc-examples",
+                "f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114 a.py\n7dc96f776c8423e57a2785489a3f9c43fb6e756876d6ad9a9cac4aa4e72ec193 b.py\nd0f631ca1ddba8db3bcfcb9e057cdc98d0379f1bee00e75a545147a27dadd982 sub/c.py\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/a.py",
+                "a1",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/b.py",
+                "b1",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/sub/c.py",
+                "c1",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/run-plutonium.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Plutonium as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '<root>/clients/plutonium/v3/plutonium' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/scripts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/scripts/mine.py",
+                "print('mine')\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/settings.toml",
+                "[server]\naddress = \"127.0.0.1:43595\"\n\n[data]\ndirectory = \"data\"\n",
+                "rw-"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/data/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/data/RSA.json",
+                "{\"Exponent\":\"65537\",\"Modulus\":\"1234567\"}\n",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/data/keep.txt",
+                "k",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/plutonium",
+                "",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/scripts/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/scripts/a.py",
+                "a1",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/scripts/b.py",
+                "b1",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/scripts/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/scripts/sub/c.py",
+                "c1",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/settings.toml",
+                "[server]\naddress = \"game.example:43235\"\n\n[data]\ndirectory = \"data\"\n",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {
+            "FastRSC/Kimchi/Plutonium/examples/b.py": "b mine",
+            "FastRSC/Kimchi/Plutonium/examples/mine.py": "mine",
+            "clients/plutonium/v3/scripts/a.py": "a2",
+            "clients/plutonium/v3/scripts/b.py": "b2",
+            "FastRSC/Kimchi/Plutonium/accounts/Mine.toml": "[account]\nuser = \"Mine\"\n"
+          },
+          "deletes": [
+            "clients/plutonium/v3/scripts/sub/c.py"
+          ],
+          "setup": {
+            "token": "bcdefghij0123456789a",
+            "port": 43595,
+            "characters": [
+              "Wren",
+              "Robin",
+              "null"
+            ],
+            "played": null,
+            "exponent": "65537",
+            "modulus": "1234567"
+          },
+          "java": null,
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/Plutonium",
+            "command": [
+              "<root>/clients/plutonium/v3/plutonium"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Ash.toml",
+                "[account]\nuser = \"Ash\"\npass = \"bcdefghij0123456789a\"\nenabled = true\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Mine.toml",
+                "[account]\nuser = \"Mine\"\npass = \"bcdefghij0123456789a\"\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Robin.toml",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\n# Plutonium runs every account enabled here, each its [script] of scripts/.\n[account]\nuser = \"Robin\"\npass = \"bcdefghij0123456789a\"\nautologin = true\nenabled = false\ndebug = true\n\n[script]\nname = \"skip_tutorial.py\"\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/Wren.toml",
+                "# mine\r\n[account]\r\nuser = \"Wren\"\r\npass = \"bcdefghij0123456789a\"\r\nenabled = true\r\n\r\n[script]\r\nname = \"mine.py\"\r\nenabled = false",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/accounts/null.toml",
+                "# Written by the FastRSC launcher for you to edit; it keeps the password and the server lines.\n# Plutonium runs every account enabled here, each its [script] of scripts/.\n[account]\nuser = \"null\"\npass = \"bcdefghij0123456789a\"\nautologin = true\nenabled = true\ndebug = true\n\n[script]\nname = \"skip_tutorial.py\"\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/.fastrsc-examples",
+                "2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07 a.py\n4814d92093ac8a0f4a2163ab87dee509ba306a58f5888be0edcb2fcd0712028b b.py\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/a.py",
+                "a2",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/b.py",
+                "b mine",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/mine.py",
+                "mine",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/examples/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/run-plutonium.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Plutonium as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '<root>/clients/plutonium/v3/plutonium' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/scripts/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/scripts/mine.py",
+                "print('mine')\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Plutonium/settings.toml",
+                "[server]\naddress = \"127.0.0.1:43595\"\n\n[data]\ndirectory = \"data\"\n",
+                "rw-"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/data/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/data/RSA.json",
+                "{\"Exponent\":\"65537\",\"Modulus\":\"1234567\"}\n",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/data/keep.txt",
+                "k",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/plutonium",
+                "",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/scripts/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/scripts/a.py",
+                "a2",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/scripts/b.py",
+                "b2",
+                "rw-"
+              ],
+              [
+                "clients/plutonium/v3/scripts/sub/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/plutonium/v3/settings.toml",
+                "[server]\naddress = \"game.example:43235\"\n\n[data]\ndirectory = \"data\"\n",
+                "rw-"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rsc-c",
+      "client": {
+        "id": "rsc-c",
+        "name": "rsc-c",
+        "version": "v3",
+        "runtime": null,
+        "main": "rsc-c",
+        "folder": "rsc-c",
+        "byHand": false,
+        "examples": null,
+        "scripts": null,
+        "accounts": "rsc-c"
+      },
+      "install": {
+        "rsc-c.exe": "",
+        "cache/a.dat": "x"
+      },
+      "steps": [
+        {
+          "edits": {},
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren"
+            ],
+            "played": "Wren",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": null,
+          "windows": true,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/rsc-c",
+            "command": [
+              "<root>/clients/rsc-c/v3/rsc-c.exe"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/cache/.fastrsc-examples",
+                "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881 a.dat\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/cache/a.dat",
+                "x",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/options.ini",
+                "password = abcdefghij0123456789\nusername = Wren\nlast_world = 0\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/run-rsc-c.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs rsc-c as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"<root>/clients/rsc-c/v3/rsc-c.exe\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/worlds.cfg",
+                "FastRSC 127.0.0.1 43595 00010001 a717f5fd8a4139a633e920c89b7c60ffa8d6b1905a44598ff16b9ac2ebde231ce1a844b8701fe7b4a17a9e01555fe39685fa796726ec6b35c9ffbc8e561fe051\n",
+                "rw-"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/v3/cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/v3/cache/a.dat",
+                "x",
+                "rw-"
+              ],
+              [
+                "clients/rsc-c/v3/rsc-c.exe",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {
+            "FastRSC/Kimchi/rsc-c/options.ini": "; mine\r\nusername = Wren\r\nscreen = 2\r\n"
+          },
+          "deletes": [],
+          "setup": {
+            "token": "bcdefghij0123456789a",
+            "port": 43597,
+            "characters": [
+              "Wren"
+            ],
+            "played": null,
+            "exponent": "65537",
+            "modulus": "1234567"
+          },
+          "java": null,
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/rsc-c",
+            "command": [
+              "<root>/clients/rsc-c/v3/rsc-c.exe"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/cache/.fastrsc-examples",
+                "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881 a.dat\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/cache/a.dat",
+                "x",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/options.ini",
+                "; mine\r\nusername = Wren\r\nscreen = 2\r\npassword = bcdefghij0123456789a\r\nlast_world = 0\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/run-rsc-c.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs rsc-c as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"<root>/clients/rsc-c/v3/rsc-c.exe\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/run-rsc-c.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs rsc-c as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '<root>/clients/rsc-c/v3/rsc-c.exe' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/rsc-c/worlds.cfg",
+                "FastRSC 127.0.0.1 43597 00010001 0012d687\n",
+                "rw-"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/v3/cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/rsc-c/v3/cache/a.dat",
+                "x",
+                "rw-"
+              ],
+              [
+                "clients/rsc-c/v3/rsc-c.exe",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "java",
+      "client": {
+        "id": "java",
+        "name": "Java client",
+        "version": "v3",
+        "runtime": "jdk-27",
+        "main": "lib/Open_RSC_Client.jar",
+        "folder": "Java",
+        "byHand": false,
+        "examples": null,
+        "scripts": null,
+        "accounts": "java"
+      },
+      "install": {
+        "lib/Open_RSC_Client.jar": "",
+        "Cache/video/x": "v"
+      },
+      "steps": [
+        {
+          "edits": {},
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren"
+            ],
+            "played": "Wren",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": "/j/rt/bin/java",
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/Java",
+            "command": [
+              "/j/rt/bin/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/Java",
+              "-jar",
+              "<root>/clients/java/v3/lib/Open_RSC_Client.jar"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/.fastrsc-examples",
+                "4c94485e0c21ae6c41ce1dfe7b6bfaceea5ab68e40a2476f50208e526f506080 video/x\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/ip.txt",
+                "127.0.0.1\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/port.txt",
+                "43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/video/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/video/x",
+                "v",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/run-java.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/rt/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/java/v3/lib/Open_RSC_Client.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/Cache/video/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/Cache/video/x",
+                "v",
+                "rw-"
+              ],
+              [
+                "clients/java/v3/lib/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/lib/Open_RSC_Client.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {},
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren"
+            ],
+            "played": "Wren",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": "/j/rt/bin/java",
+          "windows": true,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/Java",
+            "command": [
+              "/j/rt/bin/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/Java",
+              "-jar",
+              "<root>/clients/java/v3/lib/Open_RSC_Client.jar"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/.fastrsc-examples",
+                "4c94485e0c21ae6c41ce1dfe7b6bfaceea5ab68e40a2476f50208e526f506080 video/x\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/ip.txt",
+                "127.0.0.1\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/port.txt",
+                "43595\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/video/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Java/Cache/video/x",
+                "v",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/run-java.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"/j/rt/bin/java\" \"-Dfastrsc.folder=%~dp0.\" \"-jar\" \"<root>/clients/java/v3/lib/Open_RSC_Client.jar\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Java/run-java.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs Java client as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/rt/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/java/v3/lib/Open_RSC_Client.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/Cache/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/Cache/video/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/Cache/video/x",
+                "v",
+                "rw-"
+              ],
+              [
+                "clients/java/v3/lib/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/java/v3/lib/Open_RSC_Client.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "quoted",
+      "client": {
+        "id": "odd",
+        "name": "O'Brien's \"client\"",
+        "version": "v3",
+        "runtime": "jdk-27",
+        "main": "my app.jar",
+        "folder": "Odd",
+        "byHand": false,
+        "examples": "ex",
+        "scripts": null,
+        "accounts": "other"
+      },
+      "install": {
+        "my app.jar": "",
+        "ex/it's.txt": "q"
+      },
+      "steps": [
+        {
+          "edits": {},
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren"
+            ],
+            "played": "Wren",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": "/j/it's java/bin/java",
+          "windows": false,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/Odd",
+            "command": [
+              "/j/it's java/bin/java",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/Odd",
+              "-jar",
+              "<root>/clients/odd/v3/my app.jar"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/examples/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/examples/.fastrsc-examples",
+                "8e35c2cd3bf6641bdb0e2050b76932cbb2e6034a0ddacc1d9bea82a6ba57f7cf it's.txt\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/examples/it's.txt",
+                "q",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/run-odd.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/it'\\''s java/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/odd/v3/my app.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/v3/ex/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/v3/ex/it's.txt",
+                "q",
+                "rw-"
+              ],
+              [
+                "clients/odd/v3/my app.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        },
+        {
+          "edits": {},
+          "deletes": [],
+          "setup": {
+            "token": "abcdefghij0123456789",
+            "port": 43595,
+            "characters": [
+              "Wren"
+            ],
+            "played": "Wren",
+            "exponent": "65537",
+            "modulus": "8751401790854725351001470188831540538410362094769245597037872687365983848672025048218817923800364260182036419264357713741515863504822797758133597814906961"
+          },
+          "java": "C:/j/it's java/javaw.exe",
+          "windows": true,
+          "result": {
+            "folder": "<root>/FastRSC/Kimchi/Odd",
+            "command": [
+              "C:/j/it's java/javaw.exe",
+              "-Dfastrsc.folder=<root>/FastRSC/Kimchi/Odd",
+              "-jar",
+              "<root>/clients/odd/v3/my app.jar"
+            ],
+            "played": [],
+            "tree": [
+              [
+                "FastRSC/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/examples/",
+                "",
+                "rwx"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/examples/.fastrsc-examples",
+                "8e35c2cd3bf6641bdb0e2050b76932cbb2e6034a0ddacc1d9bea82a6ba57f7cf it's.txt\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/examples/it's.txt",
+                "q",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/run-odd.cmd",
+                "@rem Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\r\n@cd /d \"%~dp0\"\r\n@\"C:/j/it's java/javaw.exe\" \"-Dfastrsc.folder=%~dp0.\" \"-jar\" \"<root>/clients/odd/v3/my app.jar\" %*\r\n",
+                "rw-"
+              ],
+              [
+                "FastRSC/Kimchi/Odd/run-odd.sh",
+                "#!/bin/sh\n# Written by the FastRSC launcher at each Play: runs O'Brien's \"client\" as installed, its own files this folder's; a copy of the folder elsewhere runs as its own.\ndir=$(cd \"$(dirname \"$0\")\" && pwd) || exit 1\ncd \"$dir\" && exec '/j/it'\\''s java/bin/java' \"-Dfastrsc.folder=$dir\" '-jar' '<root>/clients/odd/v3/my app.jar' \"$@\"\n",
+                "rwx"
+              ],
+              [
+                "clients/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/v3/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/v3/ex/",
+                "",
+                "rwx"
+              ],
+              [
+                "clients/odd/v3/ex/it's.txt",
+                "q",
+                "rw-"
+              ],
+              [
+                "clients/odd/v3/my app.jar",
+                "",
+                "rw-"
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

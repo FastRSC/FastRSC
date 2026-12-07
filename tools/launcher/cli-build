@@ -5,7 +5,8 @@
 # cargo-zigbuild and zig; macos-arm64 and macos-x64 on macOS, each signed ad hoc; windows-x64 and
 # windows-arm64 on Windows, by MSVC with its C runtime linked in. Cargo, and the Rust launcher-rs/rust-toolchain.toml
 # names, are the machine's (GitHub's runners have rustup); zig and cargo-zigbuild, pinned here, are fetched into $CACHE
-# (default a temporary folder) when a Linux target needs them.
+# (default a temporary folder) when a Linux target needs them. The crate's other program, fastrsc-release (the
+# release-signing tool, in no release), is never built here.
 set -euo pipefail
 [[ $# -ge 2 ]] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
@@ -67,18 +68,18 @@ for target in "$@"; do
     linux-*)
       [[ $(uname -s) == Linux ]] || { say "cli-build: $target builds on Linux"; exit 1; }
       [[ ${PATH} == *zigbuild* ]] || zigbuild
-      cargo zigbuild --release --locked --target "$rt"
+      cargo zigbuild --release --locked --target "$rt" --bin fastrsc-cli
       ;;
     macos-*)
       [[ $(uname -s) == Darwin ]] || { say "cli-build: $target builds on macOS"; exit 1; }
-      cargo build --release --locked --target "$rt"
+      cargo build --release --locked --target "$rt" --bin fastrsc-cli
       # Apple's linker signs an arm64 program ad hoc and leaves an x86_64 one unsigned: that one is signed here.
       codesign --verify "target/$rt/release/fastrsc-cli" 2>/dev/null ||
         codesign --sign - "target/$rt/release/fastrsc-cli"
       ;;
     windows-*)
       [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]] || { say "cli-build: $target builds on Windows"; exit 1; }
-      RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target "$rt"
+      RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target "$rt" --bin fastrsc-cli
       asset+=.exe
       ;;
   esac

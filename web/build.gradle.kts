@@ -30,8 +30,6 @@ dependencies {
 
     testImplementation(testFixtures(project(":backbone")))
     testImplementation(project(":test-inputs"))
-    // The launcher's sign-in, run against the website (LauncherSignInTest).
-    testImplementation(project(":launcher"))
     // The live map's stream client on a fake socket, a viewer of the map's tests.
     testImplementation((testFixtures("openrsc.bot:live-map") as ModuleDependency).apply {
         exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
@@ -168,6 +166,12 @@ tasks.withType<Test>().configureEach {
 
 tasks.test {
     useJUnitPlatform { excludeTags("browser") }
+    // LauncherEndpointsTest: the native fastrsc-cli's sign-in against the website.
+    dependsOn(":launcher-rs:cargoBuild")
+    val nativeCli = rootProject.file("launcher-rs/target/debug/fastrsc-cli"
+        + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "")
+    inputs.file(nativeCli).withPropertyName("nativeCli").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("fastrsc.nativeCli", nativeCli.absolutePath)
     // A *Bench is a measurement run by hand (mapBench), not a check.
     exclude("**/*Bench.class")
 }
