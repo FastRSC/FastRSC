@@ -20,15 +20,17 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.LongSupplier;
 
 /**
  * The users who own accounts (docs/2026-11-27-users-and-accounts.md): a person, who signs in to the website with a
- * provider's login (Discord), owns accounts, may have up to their online limit's characters logged in at once, and
+ * provider's login (Discord), owns accounts, may have up to their online limit's characters logged in in each realm, and
  * holds the rank, the ban and the mutes ({@link AccountRows#change}), and upstream's game password, which the world's own
  * login, registration and password change keep and check and no page of the website sets or shows.
  *
@@ -37,7 +39,7 @@ import java.util.function.LongSupplier;
  * #link}, {@link #unlink}, {@link #setOnlineLimit}), every call of theirs a staff row; and the operator's tools ({@code
  * UsersCli}), as the Owner. A change of what a game login reads (the rank, the ban) is an account change of each of the user's accounts, so every world learns of it as it
  * commits; a login and the policy are the website's alone, and the online limit each world's claim reads as it counts
- * ({@code online_admits}, V16__online_limit.sql).
+ * ({@code online_admits}, V31__online_limit_per_realm.sql).
  */
 public final class Users {
 
@@ -83,10 +85,10 @@ public final class Users {
     public record OwnedAccount(long id, String name, long createdMs, List<Character> characters) {}
 
     /**
-     * How many of the user's characters are logged in, over every world of every realm, and how many may be at once: its
-     * admin's {@code override}, else the policy's default.
+     * How many of the user's characters are logged in in each realm they have one in, by the realm's name, and how many
+     * may be in each realm: its admin's {@code override}, else the policy's default.
      */
-    public record OnlineLimit(int online, int limit, Integer override) {}
+    public record OnlineLimit(Map<String, Integer> online, int limit, Integer override) {}
 
     /**
      * A user as its page and staff see it: its handle, label, rank, ban and mute ends (0 none, -1 for good, else epoch ms), its
@@ -316,15 +318,15 @@ public final class Users {
         }
         List<OwnedAccount> owned = owned(c, id);
         Policy policy = policy(c);
-        int online = 0;
+        Map<String, Integer> online = new TreeMap<>();
         for (OwnedAccount a : owned) {
             for (Character ch : a.characters()) {
-                online += ch.online() != null ? 1 : 0;
+                online.merge(ch.realm(), ch.online() != null ? 1 : 0, Integer::sum);
             }
         }
         long next = policy.nextCreate(bucketFull);
         return new User(id, handle, label, rank, group(rank), banned, muteExpires, globalMute,
-                created, new OnlineLimit(online, override != null ? override : policy.defaultOnlineLimit(), override),
+                created, new OnlineLimit(Collections.unmodifiableMap(online), override != null ? override : policy.defaultOnlineLimit(), override),
                 next > clock.getAsLong() ? next : 0, logins(c, id), owned,
                 banned == -1 || banned > clock.getAsLong() ? banReason(c, id, banned) : null);
     }
@@ -1291,9 +1293,8 @@ public final class Users {
     }
 
     /**
-     * How many characters the user may have logged in at once, over every world of every realm: {@code limit}, or the
-     * policy's default for null. Characters logged in past a smaller limit stay; the next login is refused until fewer
-     * are.
+     * How many characters the user may have logged in in each realm: {@code limit}, or the policy's default for null.
+     * Characters logged in past a smaller limit stay; the next login in their realm is refused until fewer are.
      */
     public void setOnlineLimit(StaffActor staff, long user, Integer limit) {
         if (limit != null && (limit < 0 || limit > 100_000)) {
@@ -2223,7 +2224,7 @@ public final class Users {
         try (PreparedStatement p = c.prepareStatement("SELECT default_online_limit, accounts_need_login, create_burst, create_refill_seconds"
                 + " FROM signup_policy");
                 ResultSet rs = p.executeQuery()) {
-            return rs.next() ? new Policy(rs.getInt(1), rs.getBoolean(2), rs.getInt(3), rs.getInt(4)) : new Policy(100, true, 100, 600);
+            return rs.next() ? new Policy(rs.getInt(1), rs.getBoolean(2), rs.getInt(3), rs.getInt(4)) : new Policy(300, true, 100, 600);
         }
     }
 

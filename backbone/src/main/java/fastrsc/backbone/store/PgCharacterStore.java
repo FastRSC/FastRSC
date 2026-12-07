@@ -2442,10 +2442,10 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     /**
-     * A claim refused by the online limit: the account's user has as many of their other accounts' sessions held by live
-     * world instances, over every world of every realm, as their limit ({@code online_admits}, V16__online_limit.sql),
-     * counted under the user's advisory lock in the claim's own transaction after its session's row lock, so claims of
-     * one user's accounts at once never pass it together. A deliberate deviation (design §2, D-online-limit).
+     * A claim refused by the online limit: the account's user has as many of their other accounts' sessions in its realm
+     * held by live world instances as their limit ({@code online_admits}, V31__online_limit_per_realm.sql), counted under
+     * the user's advisory lock for the realm in the claim's own transaction after its session's row lock, so claims of
+     * one user's accounts in a realm at once never pass it together. A deliberate deviation (design §2, D-online-limit).
      */
     private static fastrsc.server.persist.OnlineLimitReached full(CharacterRow loaded) {
         return new fastrsc.server.persist.OnlineLimitReached(loaded.username() + "'s user has their online limit's characters logged in");

@@ -121,8 +121,8 @@ class SignUpTest {
         assertEquals("80351110224678912", u.path("logins").get(0).path("subject").asString());
         assertEquals("discord", me(token).path("session").path("via").asString());
         assertEquals(0, u.path("accounts").size());
-        assertEquals(100, u.path("onlineLimit").path("limit").asInt(), "characters logged in at once, the policy's default");
-        assertEquals(0, u.path("onlineLimit").path("online").asInt());
+        assertEquals(300, u.path("onlineLimit").path("limit").asInt(), "characters logged in in each realm, the policy's default");
+        assertEquals(0, u.path("onlineLimit").path("online").size(), "no character in any realm");
         assertEquals(0, u.path("nextCreateMs").asLong(), "an account may be made now");
         assertTrue(f.status(token).path("authed").asBoolean(), "the map's status knows the session");
 

@@ -397,6 +397,7 @@ function Rank({p, viewer, onSet}: {p: PlayerData; viewer: number | null; onSet: 
 
 function Header({
     p,
+    realms,
     now,
     viewer,
     rankViewer,
@@ -404,6 +405,7 @@ function Header({
     onSet,
 }: {
     p: PlayerData;
+    realms: readonly Realm[];
     now: number;
     viewer: number;
     rankViewer: number | null;
@@ -417,7 +419,7 @@ function Header({
                 <h1>{p.label}</h1>
                 <Rank key={p.rank} p={p} viewer={rankViewer} onSet={onSet} />
                 <span className="muted num">{p.handle}</span>
-                {powers.kick && p.onlineLimit.online > 0 && (
+                {powers.kick && Object.values(p.onlineLimit.online).some((n) => n > 0) && (
                     <>
                         <span className="spacer" />
                         <Kick p={p} onSet={onSet} />
@@ -433,12 +435,14 @@ function Header({
                     <small>Created</small>
                     <b className="num">{p.createdMs > 0 ? when(p.createdMs) : "—"}</b>
                 </div>
-                <div>
-                    <small>Online</small>
-                    <b className="num">
-                        {p.onlineLimit.online} / {p.onlineLimit.limit}
-                    </b>
-                </div>
+                {realms.map((r) => (
+                    <div key={r.key}>
+                        <small>Online in {r.name}</small>
+                        <b className="num">
+                            {p.onlineLimit.online[r.key] ?? 0} / {p.onlineLimit.limit}
+                        </b>
+                    </div>
+                ))}
                 {p.logins.map((l) => (
                     <div key={`${l.provider}-${l.username}`}>
                         <small>{l.provider === "discord" ? "Discord" : l.provider}</small>
@@ -699,6 +703,7 @@ export function Player({
             {p ? (
                 <Header
                     p={p}
+                    realms={realms}
                     now={now}
                     viewer={viewerRank}
                     rankViewer={capabilities.includes("manage_ranks") ? viewerRank : null}

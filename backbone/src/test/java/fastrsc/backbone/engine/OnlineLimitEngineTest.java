@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.net.ServerSocket;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -116,7 +117,7 @@ class OnlineLimitEngineTest {
             try (Client arya = loggedIn(port, "Arya", "gamepass", keys, answer, false);
                     TestBotLink second = linked(botPort, "Brienne", token.token())) {
                 assertTrue(arya != null && second != null, "two characters, by the password and by a login token");
-                assertEquals(2, users.user(in.user()).onlineLimit().online());
+                assertEquals(List.of(2), List.copyOf(users.user(in.user()).onlineLimit().online().values()), "two in the one realm");
                 assertEquals(null, loggedIn(port, "Cersei", "gamepass", keys, answer, false));
                 assertEquals(OVER_THE_LIMIT, answer[0], "the third is over the limit");
                 assertTrue(arya.logOut(Duration.ofSeconds(20)));

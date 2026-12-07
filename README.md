@@ -112,24 +112,36 @@ docker run -d --name fastrsc --restart unless-stopped -v fastrsc:/data \
 
 #### Plutonium in Docker
 
-[`tools/launcher/docker/compose.yaml`](tools/launcher/docker/compose.yaml) runs the launcher and Plutonium
-(`ghcr.io/fastrsc/fastrsc-plutonium`) together. Set `FASTRSC_CHARACTERS` in it, then:
+[`tools/launcher/docker/compose/compose.yaml`](tools/launcher/docker/compose/compose.yaml) runs the launcher and Plutonium
+(`ghcr.io/fastrsc/fastrsc-plutonium`) together:
 
 ```sh
+mkdir -p plutonium/accounts
 docker compose up -d
 docker compose logs launcher                      # the sign-in code
 docker compose exec launcher fastrsc-cli token    # other commands
 ```
 
+Each character Plutonium runs is a file in `plutonium/accounts/`, e.g. `Alder.toml`:
+
+```toml
+[account]
+user = "Alder"
+autologin = true
+enabled = true
+
+[script]
+name = "skip_tutorial.py"
+```
+
 | Environment | |
 |---|---|
-| `FASTRSC_CHARACTERS` | characters, comma separated: each gets `accounts/<Name>.toml`, enabled, unless it has one |
 | `FASTRSC_REALM` | the realm, `radium` by default; or `FASTRSC_PORT`, its port |
 | `FASTRSC_HOST` | the launcher, `launcher` by default |
-| `FASTRSC_TOKEN` | the machine token; by default read from the launcher's volume |
 
-The volume `plutonium` is Plutonium's folder: `accounts/`, your `scripts/`, `settings.toml`, `logs/`. An account runs
-its file's `[script]`, `skip_tutorial.py` until you change it.
+`plutonium/`, beside `compose.yaml`, is Plutonium's folder, edited there: `accounts/`, your `scripts/`, a
+`settings.toml` of your own, `logs/`. Each enabled account file runs its `[script]`, yours in `scripts/` before
+Plutonium's own; `docker compose restart plutonium` after a change.
 
 ## Building from source
 

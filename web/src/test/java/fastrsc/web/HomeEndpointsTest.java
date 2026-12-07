@@ -163,7 +163,7 @@ class HomeEndpointsTest {
         assertEquals(18, realm.path("skills").asInt());
         assertEquals("[]", realm.path("modes").toString(), "a conf that makes no iron men");
         assertEquals(1.0, realm.path("combatXpRate").asDouble());
-        assertEquals(100, site.path("onlineLimit").asInt(), "the sign-up policy's default online limit");
+        assertEquals(300, site.path("onlineLimit").asInt(), "the sign-up policy's default online limit");
         f.operator.accounts().users().setPolicy(42, null, null, null);
         assertEquals(42, WebFixture.MAPPER.readTree(f.get("/api/site").body()).path("onlineLimit").asInt(), "as it stands, not a constant");
     }

@@ -666,7 +666,8 @@ components:
         createdMs: {type: integer}
         onlineLimit:
           type: object
-          properties: {online: {type: integer}, limit: {type: integer}, override: {type: [integer, "null"]}}
+          description: "characters logged in by realm; the limit in each realm"
+          properties: {online: {type: object, additionalProperties: {type: integer}}, limit: {type: integer}, override: {type: [integer, "null"]}}
         logins: {type: array, items: {$ref: "#/components/schemas/Login"}}
         accounts:
           type: array

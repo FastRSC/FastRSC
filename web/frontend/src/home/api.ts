@@ -71,8 +71,8 @@ export interface User {
     muteExpires: number;
     globalMute: number;
     createdMs: number;
-    /** Its characters logged in now, over every realm, and how many may be at once. */
-    onlineLimit: {online: number; limit: number; override: number | null};
+    /** Its characters logged in now, by realm, and how many may be in each realm. */
+    onlineLimit: {online: Record<string, number>; limit: number; override: number | null};
     /** When it may make its next account (ms); 0 now. */
     nextCreateMs: number;
     logins: Login[];
@@ -331,7 +331,7 @@ export interface SiteRealm {
 }
 export interface SiteFacts {
     providers: Provider[];
-    /** How many characters a user may have logged in at once. */
+    /** How many characters a user may have logged in in each realm. */
     onlineLimit: number;
     realms: SiteRealm[];
 }

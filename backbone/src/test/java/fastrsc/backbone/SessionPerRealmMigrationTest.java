@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
  * {@code V30__session_per_realm} on a populated database at V29: a session held on a Radium world stays that realm's,
  * the account's Kimchi character gets a free row at its epoch; a free session becomes a row for each character, its
  * opener kept; the privacy settings are Kimchi's in every realm; the online limit and the bus's kept state take the
- * realm. A deliberate deviation (design §2, D-session-per-realm).
+ * realm. Then {@code V31__online_limit_per_realm}: the default limit is 300, a user's own kept.
+ * A deliberate deviation (design §2, D-session-per-realm).
  */
 class SessionPerRealmMigrationTest {
 
@@ -38,7 +39,7 @@ class SessionPerRealmMigrationTest {
         Pg.exec(url, "INSERT INTO realms (name) VALUES ('radium'), ('kimchi')");
         Pg.exec(url, "INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at) SELECT 1, id, 'One', 7, true, now(), now()"
                 + " FROM realms WHERE name = 'radium'");
-        Pg.exec(url, "INSERT INTO users (label, created_ms) VALUES ('held', 0), ('free', 0), ('one', 0)");
+        Pg.exec(url, "INSERT INTO users (label, created_ms, online_limit) VALUES ('held', 0, null), ('free', 0, null), ('one', 0, 1)");
         Pg.exec(url, "INSERT INTO accounts (username, username_hash, user_id, former_name, created_ws, creation_ip)"
                 + " SELECT 'Held', 1, id, '', 0, '' FROM users WHERE label = 'held'"
                 + " UNION ALL SELECT 'Free', 2, id, '', 0, '' FROM users WHERE label = 'free'"
@@ -69,6 +70,8 @@ class SessionPerRealmMigrationTest {
                     + " JOIN accounts a ON a.id = c.account_id"), "Kimchi's privacy settings in every realm");
             assertEquals("true", Pg.text(url, "SELECT online_admits(a.id, r.id, 30)::text FROM accounts a, realms r WHERE a.username = 'Held'"
                     + " AND r.name = 'kimchi'"));
+            assertEquals("300 1", Pg.text(url, "SELECT p.default_online_limit || ' ' || u.online_limit FROM signup_policy p, users u"
+                    + " WHERE u.label = 'one'"), "V31's default per realm; a user's own limit kept, now a realm's");
             assertEquals("0", Pg.text(url, "SELECT count(*) FROM bus_state WHERE scope <> 0"), "every kept message unscoped");
             assertEquals("kind,key,scope", Pg.text(url, "SELECT string_agg(a.attname, ',' ORDER BY array_position(i.indkey::int2[], a.attnum))"
                     + " FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)"

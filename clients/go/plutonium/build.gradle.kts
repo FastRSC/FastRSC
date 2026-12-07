@@ -3,8 +3,8 @@
 // its folder. `:clients:plutonium:dist` builds it for each system the launcher installs it on (Go cross-builds, no cgo)
 // into build/dist/plutonium-<system>.zip, the release's assets. `:clients:plutonium:image` is the build context of
 // its container image (tools/launcher/docker/plutonium): the linux-x64 build the zip holds, a linux-arm64 one, and its
-// files with the launcher's login key as data/RSA.json. It needs Go 1.21 or later, which this build does not provide;
-// apart from `assemble` for that reason.
+// files with the launcher's login key as data/RSA.json. `:clients:plutonium:test` is `go test`. It needs Go 1.21 or
+// later, which this build does not provide; apart from `assemble` and `check` for that reason.
 plugins {
     base
 }
@@ -33,6 +33,13 @@ tasks.register<Exec>("plutonium") {
     workingDir(plutonium)
     val binary = out.map { it.file("plutonium").asFile.path }
     commandLine("go", "build", "-trimpath", "-o", binary.get(), ".")
+}
+
+tasks.register<Exec>("test") {
+    description = "Plutonium's tests: go test."
+    group = "verification"
+    workingDir(plutonium)
+    commandLine("go", "test", ".")
 }
 
 // The launcher's systems (docs/launcher.md §6.2) and Go's names for them.

@@ -180,6 +180,8 @@ class StaffPageBrowserTest {
         browser.viewport(390, 844, true);
         browser.navigate(site + "/staff/p/Wren");
         browser.waitFor("document.querySelectorAll('.st-chars.st-row').length === 1");
+        assertTrue(browser.eval("[...document.querySelectorAll('.st-facts small')].some(s => s.textContent.startsWith('Online in ')"
+                + " && /^\\d+ \\/ \\d+$/.test(s.nextElementSibling.textContent))").asBoolean(), "a realm's online count and the limit");
         assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
         browser.screenshot(SHOTS.resolve("staff-player-phone.png"));
         browser.navigate(site + "/staff/characters");

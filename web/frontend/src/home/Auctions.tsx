@@ -115,6 +115,7 @@ export function Auctions({realms, realm, me}: {realms: Realm[]; realm: string | 
                 <h1>
                     <PageIcon name="gavel" /> Auction house
                 </h1>
+                {shown && houses.length === 1 && <span className="chip surface ah-realm">{shown.name}</span>}
                 {houses.length > 1 && (
                     <RealmSwitch realms={houses} shown={key} href={(r) => `/auctions/${encodeURIComponent(r)}`} />
                 )}

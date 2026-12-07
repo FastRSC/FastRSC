@@ -118,6 +118,9 @@ Kept small, so pulls merge cleanly: new files and small hooks rather than rewrit
   Gradle wrapper jar is Gradle's own.
 - `plutonium/`: walking into the Mage Arena after its gates despawn, from the fork gitlab.com/swazrgb/plutonium. The
   user's files (account files, scripts of their own, progress reports, `settings.toml`) from the working directory.
+  `PLUTONIUM_ADDRESS` in place of `settings.toml`'s `[server] address`, and `PLUTONIUM_PASS_FILE`, a file whose trimmed
+  contents are the password of every account file whose `pass` is empty or missing (`launcher_env.go`, hooked into `config.go`),
+  for the container image (`docs/launcher.md` §6.7); unset, nothing changes. Its tests: `:clients:plutonium:test`.
 
 ## Building
 

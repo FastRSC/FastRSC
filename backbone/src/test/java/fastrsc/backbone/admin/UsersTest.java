@@ -19,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -95,7 +96,7 @@ class UsersTest {
         assertEquals("wren2 Wren Two", u.logins().getFirst().username() + " " + u.logins().getFirst().displayName());
         assertEquals(10, u.rank());
         assertEquals(List.of(""), query("SELECT password FROM users WHERE id = " + first.user()), "no game password");
-        assertEquals(new Users.OnlineLimit(0, 100, null), u.onlineLimit());
+        assertEquals(new Users.OnlineLimit(Map.of(), 300, null), u.onlineLimit());
         assertEquals(0, u.nextCreateMs(), "a full creation bucket");
         assertNotEquals(first.user(), discord("1002", "kestrel").user(), "another subject is another user");
         assertEquals(List.of("1 user_made"), query("SELECT count(*), min(action) FROM staff_actions WHERE user_id = " + first.user()));
@@ -203,10 +204,10 @@ class UsersTest {
     void an_admin_sets_the_online_limit_and_takes_it_back_to_the_default() {
         long u = discord("4501", "limited").user();
         users.setOnlineLimit(null, u, 3);
-        assertEquals(new Users.OnlineLimit(0, 3, 3), users.user(u).onlineLimit());
+        assertEquals(new Users.OnlineLimit(Map.of(), 3, 3), users.user(u).onlineLimit());
         users.setOnlineLimit(null, u, null);
         users.setPolicy(7, null, null, null);
-        assertEquals(new Users.OnlineLimit(0, 7, null), users.user(u).onlineLimit(), "back to the policy's default");
+        assertEquals(new Users.OnlineLimit(Map.of(), 7, null), users.user(u).onlineLimit(), "back to the policy's default");
         assertEquals(Accounts.Refusal.RULES, assertThrows(Accounts.Refused.class, () -> users.setOnlineLimit(null, u, -1)).kind());
     }
 

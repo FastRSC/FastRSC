@@ -82,7 +82,7 @@ public interface CharacterStore extends AutoCloseable {
      * holds with nothing loaded for it, as a claim whose answer was lost leaves it, is taken again. By default every claim is
      * granted with the row it loaded. A store that holds sessions for several worlds refuses every save of a character
      * it holds no claim for, with {@link SessionLost}; one that keeps the deployment's users fails a claim with {@link
-     * OnlineLimitReached} while the account's user has their online limit's characters logged in.
+     * OnlineLimitReached} while the account's user has their online limit's characters logged in in its realm.
      */
     @CheckResult
     default CompletableFuture<Optional<CharacterRow>> claim(CharacterRow loaded) {

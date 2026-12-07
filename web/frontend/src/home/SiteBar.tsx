@@ -24,7 +24,7 @@ const NAV: NavTab[] = [
     {tab: "map", href: "/map", label: "Map", icon: "map"},
     {tab: "rules", href: "/rules", label: "Rules", icon: "book"},
     {tab: "hiscores", href: "/hiscores", label: "Hiscores", icon: "trophy"},
-    {tab: "auctions", href: "/auctions", label: "Auction house", icon: "gavel"},
+    {tab: "auctions", href: "/auctions", label: "Auctions", icon: "gavel"},
     {tab: "faq", href: "/faq", label: "FAQ", icon: "info"},
 ];
 

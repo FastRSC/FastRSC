@@ -120,15 +120,18 @@ class SessionPerRealmTest {
     }
 
     @Test
-    void the_online_limit_counts_the_name_once_in_each_realm() {
+    void the_online_limit_counts_each_realm_on_its_own() {
         Pg.exec(url, "UPDATE users SET online_limit = 1 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Ann')");
         claimed(one, "Ann");
-        assertInstanceOf(OnlineLimitReached.class, assertThrows(CompletionException.class,
-                () -> kimchi.claim(kimchi.loadForLogin("Ann").join().orElseThrow().row()).join()).getCause(),
-                "the name online in Radium counts against Kimchi's login");
-        Pg.exec(url, "UPDATE users SET online_limit = 2 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Ann')");
         claimed(kimchi, "Ann");
-        assertEquals(2, held());
+        assertEquals(2, held(), "the name online in Radium counts nothing against Kimchi's login");
+        one.create(Fixtures.registration("Bob", "pw")).join();
+        Pg.exec(url, "UPDATE accounts SET user_id = (SELECT user_id FROM accounts WHERE username = 'Ann') WHERE username = 'Bob'");
+        for (PgCharacterStore s : List.of(two, kimchi)) {
+            assertInstanceOf(OnlineLimitReached.class, assertThrows(CompletionException.class,
+                    () -> s.claim(s.loadForLogin("Bob").join().orElseThrow().row()).join()).getCause(),
+                    "Ann counts against Bob's login in each realm");
+        }
     }
 
     @Test

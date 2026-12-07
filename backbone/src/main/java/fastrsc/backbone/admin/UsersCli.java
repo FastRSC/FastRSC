@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * The operator's user tools (docs/2026-11-27-users-and-accounts.md), beside {@link AccountsCli}, on the same config file:
@@ -15,7 +16,7 @@ import java.util.List;
  * UsersCli &lt;config.properties&gt; link &lt;user&gt; &lt;provider&gt; &lt;subject&gt; [--move]
  * UsersCli &lt;config.properties&gt; unlink &lt;user&gt; &lt;provider&gt;
  * UsersCli &lt;config.properties&gt; group &lt;user&gt; &lt;group id or name&gt; [--owner]
- * UsersCli &lt;config.properties&gt; online-limit &lt;user&gt; &lt;characters, or default&gt;
+ * UsersCli &lt;config.properties&gt; online-limit &lt;user&gt; &lt;characters per realm, or default&gt;
  * UsersCli &lt;config.properties&gt; give &lt;account&gt; &lt;user&gt; [--last]
  * UsersCli &lt;config.properties&gt; delete-user &lt;user&gt;
  * UsersCli &lt;config.properties&gt; policy [--default-online-limit &lt;n&gt;] [--accounts-need-login true|false]
@@ -148,7 +149,7 @@ public final class UsersCli {
                         Integer refill = number(opts.get("--create-refill-seconds"));
                         Users.Policy p = n == null && need == null && burst == null && refill == null ? users.policy()
                                 : users.setPolicy(n, need == null ? null : Boolean.valueOf(need), burst, refill);
-                        out.println("default online limit " + p.defaultOnlineLimit() + " characters at once; making an account on the"
+                        out.println("default online limit " + p.defaultOnlineLimit() + " characters per realm; making an account on the"
                                 + " website " + (p.accountsNeedLogin() ? "needs" : "does not need") + " a linked login, "
                                 + p.createBurst() + " at once, then one every " + p.createRefillSeconds() + " s");
                     }
@@ -204,7 +205,9 @@ public final class UsersCli {
         out.println("user #" + u.id() + " " + u.label() + ", made " + Instant.ofEpochMilli(u.createdMs()));
         out.println("  group " + u.rank() + " (" + u.groupName() + ")" + (u.bannedUntil() != 0 ? ", banned " + until(u.bannedUntil()) : "")
                 + (u.muteExpires() != 0 ? ", muted " + until(u.muteExpires()) : ""));
-        out.println("  online " + u.onlineLimit().online() + " of " + u.onlineLimit().limit() + " at once"
+        out.println("  online " + (u.onlineLimit().online().isEmpty() ? "0" : u.onlineLimit().online().entrySet().stream()
+                .map(e -> e.getKey() + " " + e.getValue()).collect(Collectors.joining(", ")))
+                + " of " + u.onlineLimit().limit() + " per realm"
                 + (u.onlineLimit().override() == null ? " (the default)" : " (set for them)") + ", " + u.accounts().size()
                 + " accounts, the next on the website " + (u.nextCreateMs() == 0 ? "now" : Instant.ofEpochMilli(u.nextCreateMs()).toString()));
         for (Users.Login l : u.logins()) {
@@ -246,7 +249,7 @@ public final class UsersCli {
         err.println("UsersCli <config.properties> link <user> <provider> <subject> [--move]");
         err.println("UsersCli <config.properties> unlink <user> <provider>");
         err.println("UsersCli <config.properties> group <user> <group id or name> [--owner]");
-        err.println("UsersCli <config.properties> online-limit <user> <characters, or default>");
+        err.println("UsersCli <config.properties> online-limit <user> <characters per realm, or default>");
         err.println("UsersCli <config.properties> give <account> <user> [--last]");
         err.println("UsersCli <config.properties> delete-user <user>");
         err.println("UsersCli <config.properties> policy [--default-online-limit <n>] [--accounts-need-login true|false]"

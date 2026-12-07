@@ -83,7 +83,7 @@ export const PAGES: Record<"/faq" | "/rules", InfoPage> = {
         title: "FAQ",
         sections: [
             {heading: "Are bots allowed?", lines: ["Yes."]},
-            {heading: "How many characters can I play?", lines: [(site) => `${site.onlineLimit}.`]},
+            {heading: "How many characters can I play?", lines: [(site) => `${site.onlineLimit} per realm.`]},
             {heading: "Is it free?", lines: ["Yes."]},
             {
                 heading: "What custom content does Kimchi have?",
@@ -136,7 +136,10 @@ export const PAGES: Record<"/faq" | "/rules", InfoPage> = {
         title: "Rules",
         sections: [
             {heading: "Be decent", lines: ["No harassment, no real-world trading, no exploiting bugs."]},
-            {heading: "Bots", lines: [(site) => `Welcome. You may play ${site.onlineLimit} bots concurrently.`]},
+            {
+                heading: "Bots",
+                lines: [(site) => `Welcome. You may play ${site.onlineLimit} bots concurrently in each realm.`],
+            },
         ],
     },
 };

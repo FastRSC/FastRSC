@@ -1,30 +1,35 @@
 #!/usr/bin/env bash
 # image-smoke <image> [<platform>] [<context>]: Plutonium's container image (tools/launcher/docker/plutonium) as a user
-# runs it: its user not root but the launcher's uid, its volume and defaults, -v and --help; its entry point waiting
-# for a launcher that does not answer yet, with an account file made from FASTRSC_CHARACTERS and an existing one's pass
-# line alone rewritten, every other byte kept, and settings.toml's address; then tools/launcher/docker/compose.yaml
-# with a stand-in launcher, Plutonium reaching it by its service name and sending its login. With <context>
+# runs it: its user not root but the launcher's uid, its volume and defaults, -v and --help. Alone, in a volume: waiting
+# for a launcher that does not answer, once, stopping at once on SIGTERM; once it answers, waiting for an account file
+# in an empty folder, once, and the user's own account file run, untouched, nothing written. Then
+# tools/launcher/docker/compose/compose.yaml
+# with a stand-in launcher: Plutonium in a folder of this user's, as this user, logging in with the machine token at
+# launcher:43594; after a restart, an account file and a script put in the folder used. With <context>
 # (`:clients:plutonium:image`'s build/image), the image's Plutonium and RSA.json must be its bytes. Nothing reaches a
 # registry.
 set -euo pipefail
-[[ $# -ge 1 && $# -le 3 ]] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 1 && $# -le 3 ]] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 image=$1
 platform=${2:+--platform=$2}
 context=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
-# A stand-in launcher for the compose run: busybox's nc on the realm's port, sending a session id's 4 bytes.
+# A stand-in launcher: busybox's tcpsvd on the realm's port, every connection at once, each sent a session id's 4 bytes
+# and what it sends kept for 3 s.
 standin=busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+listen='tcpsvd 0 43594 sh -c "printf sess; timeout 3 cat >> /got"'
 token=abcdefghij0123456789
 tag=$$
 launcher=fastrsc-plutonium-smoke-launcher-$tag
 folder=fastrsc-plutonium-smoke-folder-$tag
+empty=fastrsc-plutonium-smoke-empty-$tag
 project=fastrsc-plutonium-smoke-$tag
 work=$(mktemp -d)
 cleanup() {
-  docker rm -f "plutonium-smoke-$tag" >/dev/null 2>&1 || true
+  docker rm -f "plutonium-smoke-$tag" "plutonium-smoke-empty-$tag" "plutonium-smoke-listener-$tag" >/dev/null 2>&1 || true
   [[ ! -f $work/override.yaml ]] ||
-    docker compose -p "$project" -f "$here/../compose.yaml" -f "$work/override.yaml" down -v >/dev/null 2>&1 || true
-  docker volume rm -f "$launcher" "$folder" >/dev/null
+    docker compose -p "$project" -f "$here/../compose/compose.yaml" -f "$work/override.yaml" down -v >/dev/null 2>&1 || true
+  docker volume rm -f "$launcher" "$folder" "$empty" >/dev/null
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -52,85 +57,63 @@ if [[ -n $context ]]; then
   done
 fi
 
-# The launcher's volume as the launcher leaves it: the token owner-only, launcher.json with the realms' ports.
-seed() {
-  docker run --rm -i $platform -u 0 -v "$1:/data" --entrypoint bash "$image" -s <<EOF
+# The launcher's volume as the launcher leaves it: the token owner-only.
+docker run --rm -i $platform -u 0 -v "$launcher:/data" --entrypoint bash "$image" -s <<EOF
 set -e
 mkdir -p /data/FastRSC
 printf '%s\n' $token > /data/FastRSC/.token
-cat > /data/FastRSC/launcher.json <<'JSON'
-{
-  "folder": "/data/FastRSC",
-  "realms": [
-    {
-      "key": "radium",
-      "port": 43594,
-      "listening": true
-    },
-    {
-      "key": "kimchi",
-      "port": 43595,
-      "listening": true
-    }
-  ]
-}
-JSON
 chown -R 10001:10001 /data
 chmod 700 /data /data/FastRSC
 chmod 600 /data/FastRSC/.token
 EOF
-}
-seed "$launcher"
-
-# An account file of the user's: CRLF endings, a comment, a [script] with its own pass, no line break at its end.
-printf '%s\r\n' '# mine' '[account]' 'user = "Wren"' '  PASS="old"  # spaced' 'enabled = false' '' '[script]' \
-  'name = "mine.py"' 'pass = "kept"' > "$work/Wren.toml"
-printf '[script.settings]\r\nore = "iron"' >> "$work/Wren.toml"
+# An account file of the user's.
+printf '%s\r\n' '[account]' 'user = "Wren"' 'pass = "mine"' 'enabled = false' > "$work/Wren.toml"
 docker run --rm -i $platform -v "$folder:/plutonium" --entrypoint bash "$image" -c \
   'mkdir -p accounts && cat > accounts/Wren.toml' < "$work/Wren.toml"
+alone=(docker run $platform -v "$folder:/plutonium" -v "$launcher:/data:ro" -e FASTRSC_HOST=127.0.0.1)
 
-docker run -d --name "plutonium-smoke-$tag" $platform -v "$folder:/plutonium" -v "$launcher:/data:ro" \
-  -e FASTRSC_HOST=127.0.0.1 -e 'FASTRSC_CHARACTERS= wren , Alder' -e FASTRSC_WAIT_SECONDS=1 "$image" >/dev/null
-waiting='plutonium: waiting: the launcher at 127.0.0.1:43594 does not answer'
-for _ in $(seq 60); do
-  logs=$(docker logs "plutonium-smoke-$tag" 2>&1)
-  grep -q "^$waiting" <<<"$logs" && break
+"${alone[@]}" -d --name "plutonium-smoke-$tag" "$image" >/dev/null
+sleep 7
+logs=$(docker logs "plutonium-smoke-$tag" 2>&1)
+[[ $logs == 'plutonium: waiting for the launcher at 127.0.0.1:43594 to be signed in' ]] ||
+  fail "did not say once that it waits for the launcher: $logs"
+started=$SECONDS
+docker stop -t 10 "plutonium-smoke-$tag" >/dev/null
+((SECONDS - started < 3)) || fail "took $((SECONDS - started)) s to stop on SIGTERM"
+code=$(docker inspect "plutonium-smoke-$tag" --format '{{.State.ExitCode}}')
+[[ $code == 0 || $code == 143 ]] || fail "exited $code on SIGTERM"
+docker rm "plutonium-smoke-$tag" >/dev/null
+
+# The launcher answering, at 127.0.0.1 in a stand-in's network.
+docker run -d --name "plutonium-smoke-listener-$tag" $platform "$standin" sh -c "$listen" >/dev/null
+net=--network=container:plutonium-smoke-listener-$tag
+# A folder with no account file: it waits for one, saying so once.
+docker run -d --name "plutonium-smoke-empty-$tag" $platform $net -v "$empty:/plutonium" -v "$launcher:/data:ro" \
+  -e FASTRSC_HOST=127.0.0.1 "$image" >/dev/null
+sleep 7
+logs=$(docker logs "plutonium-smoke-empty-$tag" 2>&1)
+docker rm -f "plutonium-smoke-empty-$tag" >/dev/null
+[[ $logs == 'plutonium: waiting for account files in accounts/' ]] ||
+  fail "with no account file, did not say once that it waits for one: $logs"
+"${alone[@]}" -d --name "plutonium-smoke-$tag" $net "$image" >/dev/null
+for _ in $(seq 30); do
+  docker logs "plutonium-smoke-$tag" 2>&1 | grep -q 'Loading account \[Wren.toml\]' && break
   sleep 1
 done
-grep -q "^$waiting" <<<"$logs" || fail "never said it waits for the launcher: $logs"
-[[ $(grep -c '^plutonium: waiting' <<<"$logs") == 1 ]] || fail "said it waits more than once: $logs"
 docker rm -f "plutonium-smoke-$tag" >/dev/null
+docker run --rm $platform -v "$folder:/plutonium" --entrypoint tar "$image" -cf - accounts | tar -xf - -C "$work"
+cmp -s "$work/accounts/Wren.toml" "$work/Wren.toml" ||
+  fail "changed accounts/Wren.toml: $(cat -A "$work/accounts/Wren.toml")"
+[[ $(ls "$work/accounts") == Wren.toml ]] || fail "accounts/ holds $(ls "$work/accounts" | tr '\n' ' ')"
+docker run --rm $platform -v "$folder:/plutonium" --entrypoint test "$image" ! -e settings.toml ||
+  fail "wrote a settings.toml"
 
-docker run --rm $platform -v "$folder:/plutonium" --entrypoint tar "$image" -cf - accounts settings.toml |
-  tar -xf - -C "$work"
-printf '%s\r\n' '# mine' '[account]' 'user = "Wren"' "pass = \"$token\"" 'enabled = false' '' '[script]' \
-  'name = "mine.py"' 'pass = "kept"' > "$work/Wren.expected"
-printf '[script.settings]\r\nore = "iron"' >> "$work/Wren.expected"
-cmp -s "$work/accounts/Wren.toml" "$work/Wren.expected" ||
-  fail "accounts/Wren.toml is not its own lines with the token's pass: $(cat -A "$work/accounts/Wren.toml")"
-cat > "$work/Alder.expected" <<EOF
-# Written for you to edit; the container sets its pass line at each start.
-# Plutonium runs every account enabled here, each its [script] of scripts/.
-[account]
-user = "Alder"
-pass = "$token"
-autologin = true
-enabled = true
-debug = true
-
-[script]
-name = "skip_tutorial.py"
-EOF
-cmp -s "$work/accounts/Alder.toml" "$work/Alder.expected" ||
-  fail "accounts/Alder.toml is not the account made: $(cat "$work/accounts/Alder.toml")"
-[[ $(ls "$work/accounts") == $'Alder.toml\nWren.toml' ]] || fail "accounts/ holds $(ls "$work/accounts" | tr '\n' ' ')"
-grep -qx 'address = "127.0.0.1:43594"' "$work/settings.toml" || fail "settings.toml has no address 127.0.0.1:43594"
-modes=$(docker run --rm $platform -v "$folder:/plutonium" --entrypoint stat "$image" -c '%a %u %n' \
-  accounts/Alder.toml accounts/Wren.toml settings.toml)
-[[ $modes == $'600 10001 accounts/Alder.toml\n600 10001 accounts/Wren.toml\n600 10001 settings.toml' ]] ||
-  fail "its files are not the user's alone: $modes"
-
-# The sample compose file, the launcher a stand-in that seeds its volume and records what reaches its port.
+# The sample compose file, Plutonium's folder this user's. Its login key has the exponent 1, so the password goes as
+# it is.
+mkdir -p "$work/plutonium/accounts"
+printf '%s\n' '[account]' 'user = "Alder"' '' '[script]' 'name = "skip_tutorial.py"' > "$work/plutonium/accounts/Alder.toml"
+printf '{"Exponent":"1","Modulus":"%s"}\n' "$(printf '7%.0s' {1..150})" > "$work/RSA.json"
+chmod 644 "$work/RSA.json"
 cat > "$work/override.yaml" <<EOF
 services:
   launcher:
@@ -140,28 +123,41 @@ services:
     command:
       - |
         mkdir -p /data/FastRSC && printf '%s\n' $token > /data/FastRSC/.token
-        printf '{\n  "realms": [\n    {\n      "key": "radium",\n      "port": 43594\n    }\n  ]\n}\n' > /data/FastRSC/launcher.json
         chown -R 10001:10001 /data && chmod 700 /data && chmod 600 /data/FastRSC/.token
-        while :; do { printf 'sess'; sleep 5; } | nc -l -p 43594 >> /got; done
+        $listen
   plutonium:
     image: $image
     platform: ${2:-linux/amd64}
-    environment:
-      FASTRSC_CHARACTERS: Wren
-      FASTRSC_WAIT_SECONDS: "1"
+    volumes:
+      - $work/plutonium:/plutonium
+      - $work/RSA.json:/opt/plutonium/data/RSA.json:ro
 EOF
-compose=(docker compose -p "$project" -f "$here/../compose.yaml" -f "$work/override.yaml")
+compose=(docker compose -p "$project" -f "$here/../compose/compose.yaml" -f "$work/override.yaml")
+# Until the logs of Plutonium's latest start hold $1 and the launcher has had $2 logins with the token.
+until_seen() {
+  for _ in $(seq 60); do
+    logs=$("${compose[@]}" logs --no-log-prefix plutonium 2>&1)
+    logins=$("${compose[@]}" exec -T launcher sh -c "grep -o $token /got | wc -l" 2>/dev/null | tr -d ' \r' || true)
+    [[ $logs == *"$1"* && ${logins:-0} -ge $2 ]] && return
+    sleep 1
+  done
+  fail "in compose, no '$1' or no login $2 with the token at launcher:43594: $logs"
+}
 "${compose[@]}" up -d --quiet-pull >/dev/null 2>&1 || fail "compose up failed: $("${compose[@]}" up -d 2>&1 | tail -5)"
-got=0
-for _ in $(seq 60); do
-  got=$("${compose[@]}" exec -T launcher sh -c 'wc -c < /got 2>/dev/null || echo 0' | tr -d ' \r')
-  [[ $got -gt 100 ]] && break
-  sleep 1
-done
-logs=$("${compose[@]}" logs plutonium 2>&1)
-[[ $got -gt 100 ]] || fail "no login reached the launcher's port in compose: $logs"
-grep -q 'plutonium: the launcher at launcher:43594' <<<"$logs" ||
-  fail "compose's Plutonium did not find launcher:43594: $logs"
-echo "image-smoke: $image ${2:-}: user $user (uid $uid), /plutonium, $version, an account made and one kept but its" \
-  "pass, settings.toml's address, waited once; in compose, $got bytes of its login reached" \
-  "launcher:43594${context:+, Plutonium and RSA.json from $context}"
+until_seen 'Loading account [Alder.toml]...enabled' 1
+me=$(id -u):$(id -g)
+owners=$(stat -c '%u:%g %n' "$work/plutonium/accounts" "$work/plutonium/accounts/Alder.toml" "$work/plutonium/logs")
+[[ $(cut -d' ' -f1 <<<"$owners" | sort -u) == "$me" ]] || fail "in compose, its files are not $me's: $owners"
+
+# What the user changes in the folder: an account file of their own, and their own skip_tutorial.py for both.
+printf '%s\n' '[account]' 'user = "Wren"' '[script]' 'name = "skip_tutorial.py"' > "$work/plutonium/accounts/Wren.toml"
+mkdir -p "$work/plutonium/scripts"
+printf '%s\n' 'print("image-smoke: the folder'\''s skip_tutorial.py")' 'def loop():' '    return 1000' \
+  > "$work/plutonium/scripts/skip_tutorial.py"
+"${compose[@]}" restart plutonium >/dev/null 2>&1
+until_seen 'Loading account [Wren.toml]...enabled' 3
+[[ $(grep -c "image-smoke: the folder's skip_tutorial.py" <<<"$logs") -ge 2 ]] ||
+  fail "in compose, the folder's skip_tutorial.py did not run for both accounts: $logs"
+echo "image-smoke: $image ${2:-}: user $user (uid $uid), /plutonium, $version; alone, waited once, stopped on" \
+  "SIGTERM, waited for an account file, the user's run and kept; in compose, as $me, logins with the token at" \
+  "launcher:43594, then the folder's account and script${context:+; Plutonium and RSA.json from $context}"

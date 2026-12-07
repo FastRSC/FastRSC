@@ -37,7 +37,7 @@ public final class Database implements AutoCloseable {
             "V19__ip_sanction_list_for_good", "V20__realm_names", "V21__public_handles", "V22__character_list",
             "V23__identity_cleanup", "V24__operator_sessions", "V25__account_recovery",
             "V26__world_links", "V27__staff_sorts", "V28__staff_edits", "V29__staff_auction",
-            "V30__session_per_realm");
+            "V30__session_per_realm", "V31__online_limit_per_realm");
     /** The advisory lock key migrations take, so JVMs booting together migrate once. */
     static final long MIGRATION_LOCK = 0x6661_7374_7273_6331L;
     private static final int RETRIES = 3;

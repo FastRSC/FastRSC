@@ -868,6 +868,13 @@ body {
     align-items: center;
     gap: 8px;
 }
+/* The one realm with a house, after the heading, as the home page's label. */
+.ah-head .ah-realm {
+    height: 28px;
+    border: 1px solid var(--ov-line);
+    color: var(--ov-text);
+    font-weight: 600;
+}
 .ah-list {
     grid-template-columns: minmax(0, 1fr) 80px 96px 112px minmax(0, 200px);
 }

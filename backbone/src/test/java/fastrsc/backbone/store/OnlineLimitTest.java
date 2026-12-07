@@ -24,10 +24,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The online limit at the session claim (docs/2026-11-27-users-and-accounts.md, The online limit): a user's characters
- * logged in at once, over every world of every realm, are at most their limit; the next claim fails with {@link
- * OnlineLimitReached} and writes nothing. Claims of one user's accounts at once on several worlds never pass it together;
- * a logout frees a place; a claim of an account already counted is not counted twice; a crashed world's sessions count
- * none once its heartbeat is stale; another user's characters are not theirs. A limit per person,
+ * logged in in a realm, over every world of it, are at most their limit, and each realm has its own count; the next
+ * claim fails with {@link OnlineLimitReached} and writes nothing. Claims of one user's accounts at once on several worlds
+ * never pass it together; a logout frees a place; a claim of an account already counted is not counted twice; a crashed
+ * world's sessions count none once its heartbeat is stale; another user's characters are not theirs. A limit per person,
  * a deliberate deviation (design §2, D-online-limit).
  */
 class OnlineLimitTest {
@@ -91,21 +91,28 @@ class OnlineLimitTest {
     }
 
     @Test
-    void the_limit_holds_over_every_world_and_realm_and_a_logout_frees_a_place() {
-        user(3, "Ann", "Bea", "Cat", "Dot");
+    void the_limit_holds_over_every_world_of_a_realm_each_realm_its_own_and_a_logout_frees_a_place() {
+        user(2, "Ann", "Bea", "Cat", "Dot");
         CharacterRow ann = claim(one, "Ann", true).orElseThrow();
         claim(two, "Bea", false).orElseThrow();
+        refused(one, "Cat", true);
+        refused(two, "Cat", false);
         claim(kimchi, "Cat", true).orElseThrow();
-        refused(one, "Dot", true);
-        refused(two, "Dot", false);
-        refused(kimchi, "Dot", true);
-        assertEquals(3, held(), "a refused claim takes nothing");
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM characters c JOIN accounts a ON a.id = c.account_id WHERE a.username = 'Dot'"
-                + " AND c.holder <> 0"));
+        claim(kimchi, "Dot", false).orElseThrow();
+        refused(kimchi, "Ann", true);
+        assertEquals(4, held(), "the limit in each realm; a refused claim takes nothing");
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM characters c JOIN accounts a ON a.id = c.account_id JOIN realms r ON r.id = c.realm"
+                + " WHERE a.username = 'Cat' AND r.name = 'radium' AND c.holder <> 0"));
 
         one.saveAndRelease(Fixtures.played(ann, 1)).join();
-        assertTrue(kimchi.claim(kimchi.load("Dot").join().orElseThrow()).join().isPresent(), "a logout frees a place, in any realm");
+        assertTrue(two.claim(two.load("Cat").join().orElseThrow()).join().isPresent(), "a logout frees a place in its realm");
         refused(one, "Ann", true);
+        refused(kimchi, "Ann", true);
+    }
+
+    @Test
+    void the_default_is_300() {
+        assertEquals(300, Pg.one(url, "SELECT default_online_limit FROM signup_policy"));
     }
 
     @Test
@@ -118,9 +125,9 @@ class OnlineLimitTest {
         assertTrue(one.claim(loaded).join().isEmpty(), "and here");
         refused(two, "Fay", true);
         assertTrue(two.claim(two.load("Gus").join().orElseThrow()).join().isPresent(), "another user's character");
-        assertEquals(1, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Eve' AND online_admits(id, (SELECT min(realm) FROM characters WHERE account_id = accounts.id), 30)"),
+        assertEquals(1, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Eve' AND online_admits(id, (SELECT id FROM realms WHERE name = 'radium'), 30)"),
                 "Eve's own session is not among those counted against Eve, so a reconnect taking it back is admitted");
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Fay' AND online_admits(id, (SELECT min(realm) FROM characters WHERE account_id = accounts.id), 30)"));
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Fay' AND online_admits(id, (SELECT id FROM realms WHERE name = 'radium'), 30)"));
     }
 
     @Test
@@ -131,7 +138,7 @@ class OnlineLimitTest {
         claim(two, "Lou", true).orElseThrow();
         claim(kimchi, "Max", false).orElseThrow();
         Pg.exec(url, "UPDATE users SET rank = 8 WHERE id = (SELECT user_id FROM accounts WHERE username = 'Kai')");
-        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Max' AND online_admits(id, (SELECT min(realm) FROM characters WHERE account_id = accounts.id), 30)"),
+        assertEquals(0, Pg.one(url, "SELECT count(*) FROM accounts WHERE username = 'Max' AND online_admits(id, (SELECT id FROM realms WHERE name = 'radium'), 30)"),
                 "a Player Moderator is a player, held to the limit");
     }
 
@@ -149,12 +156,12 @@ class OnlineLimitTest {
 
     /**
      * Claims of the user's every account at once, on three worlds in two realms, after reads and after loads: exactly the
-     * limit are granted, each round, the rest refused by the limit.
+     * limit are granted in each realm, each round, the rest refused by the limit.
      */
     @Test
     void claims_at_once_on_several_worlds_never_pass_the_limit_together() throws Exception {
         List<String> names = List.of("Kai", "Lea", "Max", "Ned", "Oli", "Pam", "Quin", "Rex", "Sue");
-        user(4, names.toArray(String[]::new));
+        user(2, names.toArray(String[]::new));
         List<PgCharacterStore> worlds = List.of(one, two, kimchi);
         for (int round = 0; round < 4; round++) {
             CountDownLatch go = new CountDownLatch(1);
@@ -186,7 +193,8 @@ class OnlineLimitTest {
                     assertInstanceOf(OnlineLimitReached.class, e.getCause());
                 }
             }
-            assertEquals(4, granted.size(), "round " + round + ": the limit's four of nine");
+            assertEquals(2, granted.stream().filter(i -> where.get(i) == kimchi).count(), "round " + round + ": the limit's two of Kimchi's three");
+            assertEquals(4, granted.size(), "round " + round + ": and two of Radium's six");
             assertEquals(4, held());
             for (int k = 0; k < granted.size(); k++) {
                 where.get(granted.get(k)).saveAndRelease(Fixtures.played(got.get(k), round)).join();

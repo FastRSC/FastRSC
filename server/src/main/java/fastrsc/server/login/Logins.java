@@ -2956,8 +2956,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         handoff.then(store.claim(row), (claimed, e) -> {
             touch(hash);
             if (e != null && cause(e) instanceof fastrsc.server.persist.OnlineLimitReached) {
-                // The user has their online limit's characters logged in, over every world of every realm, which upstream
-                // has no per person: answered as the players per IP are, "You may only use 1 character at once."
+                // The user has their online limit's characters logged in in this realm, which upstream has no per person:
+                // answered as the players per IP are, "You may only use 1 character at once."
                 // (mudclient.java:14916-14918), a deliberate deviation (design §2, D-online-limit).
                 answer(r, IP_IN_USE, null, NOT_RENAMED);
                 done.run();

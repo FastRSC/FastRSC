@@ -129,6 +129,7 @@ func parseConfig(filePath string) {
 	if wd, err := os.Getwd(); err == nil {
 		settings.userPath = wd
 	}
+	envAddress()
 }
 
 // scriptFile is the script named name: the user's own if userPath holds it, else the one installed.
@@ -161,6 +162,11 @@ func loadAccount(path string) (*account, error) {
 		needsFirstNotif: true,
 		botMessages:     make(chan *botMessage, botMessagesSize),
 		botMessageLock:  &sync.Mutex{},
+	}
+	if acct.password == "" {
+		if acct.password, err = envPassword(); err != nil {
+			return nil, err
+		}
 	}
 
 	if autologin, ok := config.Account.Autologin.(bool); ok {

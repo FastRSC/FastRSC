@@ -263,10 +263,10 @@ class HomePageBrowserTest {
         browser.screenshot(SHOTS.resolve("account.png"));
         // The rules and the FAQ give the sign-up policy's online limit as the website serves it.
         browser.navigate(site + "/rules");
-        browser.waitFor("document.body.innerText.includes('Welcome. You may play 100 bots concurrently.')");
+        browser.waitFor("document.body.innerText.includes('Welcome. You may play 300 bots concurrently in each realm.')");
         browser.navigate(site + "/faq");
         browser.waitFor("document.body.innerText.includes('How many characters can I play?')");
-        assertTrue(browser.eval("document.body.innerText").asString().contains("100."), "the FAQ's number the same");
+        assertTrue(browser.eval("document.body.innerText").asString().contains("300 per realm."), "the FAQ's number the same");
         assertEquals("https://rsc.vet/wiki/index.php/RSC_Cabbage#RSC_Coleslaw|https://github.com/FastRSC/FastRSC|https://rsc.vet",
                 browser.eval("[...document.querySelectorAll('.info-sec a')].map(a => a.href.replace(/\\/$/, ''))"
                         + ".filter(h => !h.endsWith('LICENSE')).join('|')").asString(),

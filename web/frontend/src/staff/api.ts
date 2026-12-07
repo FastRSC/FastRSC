@@ -65,7 +65,7 @@ export interface Player {
     muteExpires: number;
     globalMute: number;
     createdMs: number;
-    onlineLimit: {online: number; limit: number; override: number | null};
+    onlineLimit: {online: Record<string, number>; limit: number; override: number | null};
     logins: LoginView[];
     accounts: PlayerAccount[];
 }
