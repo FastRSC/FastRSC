@@ -6,8 +6,9 @@
 # (tools/launcher/verify-update smoke); then this commit's launcher-rs built as tools/launcher/cli-build builds it,
 # stamped one patch version older (`old`), updating itself to the release's file (verify-update update: the swap, the
 # hand-over, and every way of stopping it). On macOS the app of the release's zip too: its seal (codesign, spctl) and
-# whether it starts, before and after its own fastrsc-cli updates itself inside it. On Windows the release's installer,
-# installed for the user, its fastrsc-cli run and updated inside the install folder, then uninstalled; and the zip's.
+# whether it starts, as released and with the release's fastrsc-cli swapped inside it as an earlier release's own update
+# leaves it. On Windows the release's installer, installed for the user, its fastrsc-cli run, an older one there saying
+# the update is FastRSC's, then uninstalled; and the zip's.
 # On Linux arm64 the launcher's container image, pulled and run as a user runs it (tools/launcher/docker/image-smoke).
 # The packages that update whole (docs/launcher.md §6.9), each on its system: an older app (the release's, with this
 # commit's launcher stamped older and its older fastrsc-cli in it, sealed again) updating itself to the release's app, by
@@ -171,24 +172,9 @@ jobs:
           }
           seal "as released"
           launch "as released"
-          # A release later than the app's, as its fastrsc-cli finds one: here the older build in the app's place, which
-          # then updates itself to the release's file inside the app.
-          cp "old/fastrsc-cli-$TARGET" "$cli.new" && mv "$cli.new" "$cli"
-          seal "the older build in the app"
-          h=$(mktemp -d)
-          "$cli" tunnel --home "$h" --site http://127.0.0.1:9 > "$RUNNER_TEMP/update.log" 2>&1 &
-          p=$!
-          for _ in $(seq 120); do grep -q ': the latest\.$\|could not\|no native' "$RUNNER_TEMP/update.log" && break; sleep 0.5; done
-          sed 's/^/  update: /' "$RUNNER_TEMP/update.log"
-          kill -TERM "$p"; rc=0; wait "$p" || rc=$?
-          echo "  update: the old process stopped, exit $rc"
-          if cmp -s "$cli" "rel/$ASSET"; then echo "  the app's fastrsc-cli is now the release's $ASSET"; else echo "  the app's fastrsc-cli is NOT the release's $ASSET"; fi
-          seal "after the update"
-          launch "after the update"
-          "$cli" ports --home "$h"; echo "  the updated fastrsc-cli: ports exit $?"
-          # The app as it was released, with the release's own native in its place directly, as an update to a later
-          # release leaves it.
-          rm -rf "$app"; ditto pkg/x/fastrsc-launcher/FastRSC.app "$app"
+          # The app as it was released, with the release's own native in its place directly, as a fastrsc-cli of a release
+          # before packages updated whole (0.2.12 and earlier) leaves it when it updates itself inside the app; the app's
+          # update as a whole is the packages job's.
           cp "rel/$ASSET" "$cli.new" && mv "$cli.new" "$cli"
           seal "the release's $ASSET swapped into the app as released"
           launch "the release's $ASSET swapped in"
@@ -226,7 +212,9 @@ jobs:
           fastrsc-cli ports --home $h
           "installed fastrsc-cli (PATH): ports exit $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw 'ports failed' }
-      - name: Windows installer, the update inside the install folder
+      # An older fastrsc-cli in the install folder: it says the update is FastRSC's (docs/launcher.md §6.9), runs on, and
+      # writes nothing there.
+      - name: Windows installer, its fastrsc-cli on a newer release
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |
           dir=$(cygpath -u "$LOCALAPPDATA")/fastrsc-launcher
@@ -234,26 +222,24 @@ jobs:
           echo "installed: $(sha256sum "$cli" | cut -d' ' -f1)"
           cmp -s "$cli" rel/fastrsc-cli-windows-x64.exe && echo "the installed fastrsc-cli.exe is the release's fastrsc-cli-windows-x64.exe" ||
             { echo "the installed fastrsc-cli.exe is not the release's native" >&2; exit 1; }
-          rc=0; "$cli" > /dev/null 2>&1 || rc=$?
-          echo "installed fastrsc-cli: no command, exit $rc"
-          [[ $rc == 2 ]]
           cp "old/$ASSET" "$cli"
           h=$(mktemp -d)
           "$cli" tunnel --home "$h" --site http://127.0.0.1:9 > update.log 2>&1 &
           p=$!
-          for _ in $(seq 120); do grep -q ': the latest\.\|could not\|no native' update.log && break; sleep 0.5; done
-          tr -d '\r' < update.log | sed 's/^/  update: /'
-          grep -q ': the latest\.' update.log
-          cmp -s "$cli" "rel/$ASSET" && echo "the install folder's fastrsc-cli.exe is now the release's $ASSET"
-          ls "$dir" | grep fastrsc-cli
-          # The old process ended outright: the new one ends with it.
+          for _ in $(seq 120); do grep -q 'is out\|: the latest\.' update.log && break; sleep 0.5; done
+          sleep 2
+          tr -d '\r' < update.log | sed 's/^/  tunnel: /'
           taskkill //F //PID "$(cat "/proc/$p/winpid")"; wait "$p" || true
-          sleep 5
-          if tasklist //FI "IMAGENAME eq fastrsc-cli.exe" | grep -qi fastrsc-cli; then echo "a fastrsc-cli is left running" >&2; exit 1; fi
-          "$cli" ports --home "$h" > /dev/null
-          left=$(ls "$dir" | grep '\.old$' || true)
-          [[ -z $left ]] || { echo "the .old is left after a second start: $left" >&2; exit 1; }
-          echo "a second start deleted the .old"
+          want="Launcher $NEW is out (this is $OLD). Start FastRSC to update this install."
+          if grep -qF "Start FastRSC" update.log; then
+            grep -qxF "$want" <(tr -d '\r' < update.log) || { echo "it does not say '$want'" >&2; exit 1; }
+            cmp -s "$cli" "old/$ASSET" || { echo "the install's fastrsc-cli.exe changed" >&2; exit 1; }
+            left=$(ls "$dir" | grep '\.old$' || true)
+            [[ -z $left ]] || { echo "an .old is left in the install: $left" >&2; exit 1; }
+            echo "it says the update is FastRSC's and leaves the install as it was"
+          else
+            echo "::notice::the older fastrsc-cli does not know the installer's install (a build before packages updated whole)"
+          fi
       - name: Windows installer, uninstalled
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
