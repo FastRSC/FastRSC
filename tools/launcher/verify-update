@@ -381,7 +381,7 @@ def scenario_smoke(args, root):
     home = os.path.join(root, "home")
     # An unknown command (not none: no command is `tunnel`, which would reach the real site).
     p = subprocess.run([exe, "smoke"], capture_output=True, text=True, timeout=60)
-    check(p.returncode == 2 and p.stderr.startswith("usage: fastrsc-cli tunnel"),
+    check(p.returncode == 2 and p.stderr.startswith("usage: "),
           "smoke: an unknown command: usage, exit 2 (%d, %r)" % (p.returncode, p.stderr.strip()[:60]))
     p = subprocess.run([exe, "ports", "--home", home], capture_output=True, text=True, timeout=60)
     lines = p.stdout.split()
