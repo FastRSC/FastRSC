@@ -5,9 +5,22 @@ plugins {
     base
 }
 
+/**
+ * rust-toolchain.toml's Rust installed once, before any cargo runs: two cargo tasks at once on a machine without it each
+ * install it, and the second fails on the first's files.
+ */
+val rustToolchain by tasks.registering(Exec::class) {
+    description = "the Rust of rust-toolchain.toml, installed by rustup where it is missing"
+    workingDir = projectDir
+    commandLine("rustup", "toolchain", "install")
+    inputs.file("rust-toolchain.toml").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.upToDateWhen { false }
+}
+
 val cargoTest by tasks.registering(Exec::class) {
     description = "fastrsc-cli's tests, by cargo"
     group = "verification"
+    dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "test", "--locked")
     inputs.files(fileTree("src"), fileTree("tests"), "Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
@@ -24,6 +37,7 @@ tasks.check {
 /** The native fastrsc-cli built for this machine, which :launcher's NativeCliTunnelTest runs beside the Java one. */
 val cargoBuild by tasks.registering(Exec::class) {
     description = "fastrsc-cli built by cargo, for the tests"
+    dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "build", "--locked")
     inputs.files(fileTree("src"), "Cargo.toml", "Cargo.lock", "rust-toolchain.toml").withPathSensitivity(PathSensitivity.RELATIVE)
