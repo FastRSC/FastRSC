@@ -82,7 +82,9 @@ jobs:
         run: |
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p "$ASSET" -p release.json -p release.json.sig \
             -p SHA256SUMS
-          (cd rel && grep " $ASSET\$" SHA256SUMS | sha256sum -c)
+          check=(sha256sum -c)
+          [[ $RUNNER_OS != macOS ]] || check=(shasum -a 256 -c)
+          (cd rel && grep " $ASSET\$" SHA256SUMS | "${check[@]}")
           gh attestation verify "rel/$ASSET" --repo "$GITHUB_REPOSITORY" > attestation.log 2>&1 ||
             { cat attestation.log >&2; exit 1; }
           echo "$ASSET: attested by $GITHUB_REPOSITORY"
@@ -205,7 +207,7 @@ jobs:
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'the installer did not finish within 5 minutes' }
           "installer: exit $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "the installer exited $($p.ExitCode)" }
-          Start-Sleep -Seconds 15
+          # The install starts FastRSC, which is not what is checked here.
           Get-Process -Name FastRSC -ErrorAction Ignore | Stop-Process -Force
           $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
           Get-ChildItem $dir -Filter 'fastrsc-cli*' | Format-Table Name, Length
@@ -267,8 +269,6 @@ jobs:
             { cat image-attestation.log >&2; exit 1; }
           echo "$image: attested by $GITHUB_REPOSITORY"
           docker pull -q --platform linux/arm64 "$image"
-          rc=0; docker run --rm "$image" || rc=$?
-          echo "no command: exit $rc"
           tools/launcher/docker/image-smoke "$image" linux/arm64 "rel/$ASSET"
           image=ghcr.io/fastrsc/fastrsc-plutonium:$NEW
           gh attestation verify "oci://$image" --repo "$GITHUB_REPOSITORY" > image-attestation.log 2>&1 ||
