@@ -94,6 +94,8 @@ pub struct Realm {
     pub key: String,
     pub label: String,
     pub authentic: bool,
+    /// Its worlds' tick, the conf's `game_tick`; None where the site does not say.
+    pub tick_ms: Option<i64>,
 }
 
 pub struct Device {
@@ -119,6 +121,7 @@ pub fn parse_realms(o: &Map) -> Result<Vec<Realm>, String> {
             key: r.string("realm")?,
             label: r.string_or("label", Some("")).expect("default"),
             authentic: r.is_true("authenticClients"),
+            tick_ms: r.number("tickMs").ok().filter(|t| *t > 0),
         });
     }
     Ok(out)

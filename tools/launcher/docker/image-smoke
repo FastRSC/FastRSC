@@ -13,6 +13,18 @@ volume=fastrsc-image-smoke-$$
 container=
 trap 'docker rm -f "$container" >/dev/null 2>&1 || true; docker volume rm -f "$volume" >/dev/null' EXIT
 fail() { echo "image-smoke: $image: $*" >&2; exit 1; }
+# Each docker call given at most IMAGE_SMOKE_WAIT seconds (180): one that hangs (a container that will not stop under
+# emulation, say) fails the smoke with what docker shows, not the job's whole time.
+docker() {
+  local rc=0
+  timeout --kill-after=10 "${IMAGE_SMOKE_WAIT:-180}" docker "$@" || rc=$?
+  if ((rc == 124 || rc == 137)); then
+    echo "image-smoke: $image: docker $1 ${2:-} did not finish within ${IMAGE_SMOKE_WAIT:-180} s" >&2
+    timeout 30 docker ps -a >&2 || true
+    exit 1
+  fi
+  return $rc
+}
 
 user=$(docker image inspect "$image" --format '{{.Config.User}}')
 [[ -n $user && $user != root && $user != 0 ]] || fail "runs as '${user:-root}'"

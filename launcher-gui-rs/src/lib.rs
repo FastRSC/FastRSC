@@ -1,8 +1,9 @@
 //! The launcher's window (docs/launcher.md, docs/launcher-tunnel.md §3.1, its layout the user's), in Rust and Slint: the
 //! splash, the sign-in screen, the realms' characters with their worlds, the client and Play, the account menu with the
-//! settings, Restart to update, and a tray icon. The tunnel, the sign-in and the website's poll are the native
-//! fastrsc-cli's, run as a child (`tunnel`), whose state the window shows. Work that waits (the release, installs, the
-//! control port's calls) runs on one worker thread (`work`); the window is changed on Slint's (`ui`).
+//! settings, Restart to update, and a tray icon. The tunnel, the sign-in and the website's poll are launcher-rs's, run in
+//! this process on a thread of their own (`tunnel`), whose state the window shows. Work that waits (the release,
+//! installs, an attached tunnel's control port) runs on one worker thread (`work`); the window is changed on Slint's
+//! (`ui`).
 
 pub mod app;
 pub mod bar;

@@ -4,16 +4,48 @@
 //! offered zstd; this side's are never compressed.
 
 use super::pipe::{self, Why};
+use super::tick::{RoundTrip, TickGrid};
 use super::wire::{self, In, Out};
 use crate::http::Url;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
-use tokio::sync::{Semaphore, mpsc, oneshot, watch};
+use tokio::sync::{Notify, Semaphore, mpsc, oneshot, watch};
 
 /// How long without a byte from the server before the link is taken for lost.
 pub const SILENCE: Duration = Duration::from_secs(45);
+/// Frames held past this many bytes go at once: well within a WebSocket message the server takes.
+pub const HELD_MAX: usize = 32 * 1024;
+/// A deadline this near is now.
+const NEAR: Duration = Duration::from_millis(2);
+/// How long a frame is held with no tick period known, as bot-link holds every frame.
+pub const FALLBACK_HOLD: Duration = Duration::from_millis(5);
+
+/// When this side's frames go (docs/bot-transport.md §3.7): each as written, or held and sent together, ended by a BATCH.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Batching {
+    /// Each as it is written.
+    Off,
+    /// At the server's next BATCH, or this long after the first held.
+    Fixed(Duration),
+    /// Just before the next tick of each held frame's world reads its input, from the world's tick period (`tick`) and
+    /// its batches' arrivals (`tick::TickGrid`). A world not yet placed is not held; with no period known, `Fixed`'s
+    /// `FALLBACK_HOLD`.
+    Predicted,
+}
+
+impl Batching {
+    /// `off`, `fixed` (5 ms), `fixed:<ms>` or `predicted`.
+    pub fn parse(s: &str) -> Option<Batching> {
+        match s.trim() {
+            "off" => Some(Batching::Off),
+            "fixed" => Some(Batching::Fixed(FALLBACK_HOLD)),
+            "predicted" => Some(Batching::Predicted),
+            other => other.strip_prefix("fixed:")?.parse().ok().map(|ms| Batching::Fixed(Duration::from_millis(ms))),
+        }
+    }
+}
 
 pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 /// Where a raw channel's bytes go, on the link's reader, in order; an error ends the link as a frame it cannot read.
@@ -52,7 +84,9 @@ pub struct Options {
     pub client: String,
     pub connect_timeout: Duration,
     pub open_timeout: Duration,
-    pub linger_ms: u64,
+    pub batching: Batching,
+    /// The worlds' tick period, their realm's; None where it is not known.
+    pub tick: Option<Duration>,
     pub log: Log,
     pub compression: Compression,
     pub liveness: Liveness,
@@ -66,7 +100,8 @@ impl Options {
             client: client.into(),
             connect_timeout: Duration::from_secs(15),
             open_timeout: Duration::from_secs(120),
-            linger_ms: 5,
+            batching: Batching::Fixed(FALLBACK_HOLD),
+            tick: None,
             log: Arc::new(|_| {}),
             compression: Compression::Auto,
             liveness: Liveness::default(),
@@ -229,6 +264,7 @@ struct EndState {
 pub struct Channel {
     link: Arc<BotLink>,
     id: i32,
+    world: i32,
     username: String,
     code: i32,
     receiver: Option<Receiver>,
@@ -239,6 +275,9 @@ pub struct Channel {
 impl Channel {
     pub fn id(&self) -> i32 {
         self.id
+    }
+    pub fn world(&self) -> i32 {
+        self.world
     }
     pub fn username(&self) -> &str {
         &self.username
@@ -267,7 +306,7 @@ impl Channel {
             }
             i.0.extend_from_slice(b);
         }
-        self.link.dirty(self);
+        self.link.dirty(self, b.len());
         Ok(())
     }
 
@@ -348,13 +387,22 @@ enum Item {
 struct St {
     channels: BTreeMap<i32, Arc<Channel>>,
     opening: HashMap<i32, oneshot::Sender<Result<Answer, LinkErr>>>,
-    opening_req: HashMap<i32, (String, Option<Receiver>)>,
+    opening_req: HashMap<i32, (String, Option<Receiver>, i32)>,
     open_since: HashMap<i32, Instant>,
     ids: Vec<bool>,
     dirty: Vec<Arc<Channel>>,
-    lingering: bool,
-    linger_gen: u64,
+    /// Bytes held in `dirty`'s channels.
+    held: usize,
+    /// When what is held goes.
+    flush_at: Option<Instant>,
+    /// Whether something held waits for the server's next BATCH, its world's ticks not known.
+    unplaced: bool,
     batch_seq: u64,
+    /// Each world's ticks, from its batches.
+    grids: HashMap<i32, TickGrid>,
+    /// DATA frames read since the server's last BATCH, by world.
+    inbound: Vec<(i32, u32)>,
+    rtt: RoundTrip,
 }
 
 struct Live {
@@ -383,6 +431,7 @@ pub struct BotLink {
     open_slots: OnceLock<Arc<Semaphore>>,
     zstd_window_log: u8,
     live: Mutex<Live>,
+    flush_wake: Notify,
 }
 
 /// `retryWaitMs`: `hint`, and up to as long again at random, the random part at most half of what the hint leaves.
@@ -437,14 +486,17 @@ impl BotLink {
                 probe_nonce: 0,
                 bytes_received: 0,
             }),
+            flush_wake: Notify::new(),
         });
         tokio::spawn(write_loop(link.clone(), writer, rx, done_tx));
         tokio::spawn(read_loop(link.clone(), reader));
         tokio::spawn(watch_loop(link.clone()));
+        tokio::spawn(flush_loop(link.clone()));
         let mut hello = wire::preamble().to_vec();
         let mut h = Out::new().str(&options.client).str(session);
         h = if zstd { h.uv(wire::ZSTD).u8(wire::ZSTD_WINDOW_LOG) } else { h.uv(0) };
         hello.extend_from_slice(&h.control(wire::HELLO));
+        let hello_sent = Instant::now();
         link.enqueue(hello);
         let welcome = {
             let mut w = link.welcome.subscribe();
@@ -459,6 +511,7 @@ impl BotLink {
         };
         match welcome {
             Ok(w) => {
+                link.st.lock().expect("link").rtt.handshake(hello_sent.elapsed());
                 let _ = link.open_slots.set(Arc::new(Semaphore::new(std::cmp::max(1, w.opens_in_flight) as usize)));
                 (options.log)(&format!(
                     "bot link #{} to {} up: {} worlds [{}], {} channels, hold {} s, {}",
@@ -566,7 +619,7 @@ impl BotLink {
             };
             st.ids[id] = true;
             st.opening.insert(id as i32, tx);
-            st.opening_req.insert(id as i32, (r.username.clone(), receiver));
+            st.opening_req.insert(id as i32, (r.username.clone(), receiver, r.world));
             st.open_since.insert(id as i32, Instant::now());
             id as i32
         };
@@ -584,7 +637,7 @@ impl BotLink {
         if r.reattach_only {
             open = open.uv(wire::REATTACH_ONLY);
         }
-        self.send_control(open.control(wire::OPEN));
+        self.send_control(open.control(wire::OPEN), false);
         let left = deadline.saturating_duration_since(Instant::now()).max(Duration::from_nanos(1));
         let got = tokio::time::timeout(left, &mut rx).await;
         self.forget_open(id);
@@ -635,56 +688,87 @@ impl BotLink {
         if c.is_ended() || !self.alive() {
             return;
         }
-        self.send_control(Out::new().uv(c.id as u64).control(wire::CLOSE));
+        self.send_control(Out::new().uv(c.id as u64).control(wire::CLOSE), true);
     }
 
-    /// `c` has bytes to send: they go with the server's next batch, or after the linger.
-    fn dirty(self: &Arc<Self>, c: &Arc<Channel>) {
+    /// `c` has `n` more bytes to send: they go when the batching says, with whatever else is held then.
+    fn dirty(self: &Arc<Self>, c: &Arc<Channel>, n: usize) {
+        let now = Instant::now();
         let mut st = self.st.lock().expect("link");
         if !st.dirty.iter().any(|d| Arc::ptr_eq(d, c)) {
             st.dirty.push(c.clone());
         }
-        if !st.lingering {
-            st.lingering = true;
-            let generation = st.linger_gen;
-            let link = self.clone();
-            let linger = self.options.linger_ms;
-            tokio::spawn(async move {
-                if linger > 0 {
-                    tokio::time::sleep(Duration::from_millis(linger)).await;
-                } else {
-                    tokio::task::yield_now().await;
-                }
-                let mut st = link.st.lock().expect("link");
-                if st.lingering && st.linger_gen == generation {
-                    let b = link.drain_dirty(&mut st, true);
-                    if !b.is_empty() {
-                        link.enqueue(b);
-                    }
-                }
-            });
+        st.held += n;
+        if st.held >= HELD_MAX {
+            let b = self.drain_dirty(&mut st, true);
+            self.enqueue(b);
+            return;
+        }
+        let (at, placed) = self.flush_time(&st, c.world, now);
+        if !placed {
+            st.unplaced = true;
+        }
+        if st.flush_at.map(|f| at < f).unwrap_or(true) {
+            st.flush_at = Some(at);
+            self.flush_wake.notify_one();
         }
     }
 
-    fn send_control(&self, frame: Vec<u8>) {
+    /// When a frame for `world` written at `now` goes, and whether its world's ticks placed it.
+    fn flush_time(&self, st: &St, world: i32, now: Instant) -> (Instant, bool) {
+        match self.options.batching {
+            Batching::Off => (now, true),
+            Batching::Fixed(d) => (now + d, false),
+            Batching::Predicted if self.options.tick.is_none() => (now + FALLBACK_HOLD, false),
+            // A world whose first few batches have not come yet is not held.
+            Batching::Predicted => match st.grids.get(&world).and_then(|g| g.send_by(st.rtt.round_trip())) {
+                Some(by) if by > now + NEAR => (by, true),
+                _ => (now, true),
+            },
+        }
+    }
+
+    /// What is held, if its time has come.
+    fn flush_due(&self) {
         let mut st = self.st.lock().expect("link");
-        let mut b = self.drain_dirty(&mut st, false);
+        if st.flush_at.map(|f| f <= Instant::now()).unwrap_or(false) {
+            let b = self.drain_dirty(&mut st, true);
+            self.enqueue(b);
+        }
+    }
+
+    /// A control frame now: after what is held where `drain` (a CLOSE after its channel's DATA), alone otherwise.
+    fn send_control(&self, frame: Vec<u8>, drain: bool) {
+        let mut st = self.st.lock().expect("link");
+        let mut b = if drain { self.drain_dirty(&mut st, true) } else { Vec::new() };
         b.extend_from_slice(&frame);
         self.enqueue(b);
     }
 
-    /// Every channel's held bytes now, ended by a BATCH.
-    fn flush(&self) {
+    /// The server's BATCH came at `now`: each world whose tick it ended placed by it, and what is held sent unless
+    /// every held frame's world is placed (each then goes before its world's next tick reads).
+    fn server_batch(&self, now: Instant) {
         let mut st = self.st.lock().expect("link");
-        let b = self.drain_dirty(&mut st, true);
-        if !b.is_empty() {
+        let inbound = std::mem::take(&mut st.inbound);
+        if let Some(period) = self.options.tick {
+            for (world, frames) in inbound {
+                // A tick's batch writes to every channel of its world; a login's answer or a logout between ticks to one.
+                let channels = st.channels.values().filter(|c| c.world == world).count();
+                if (frames as usize) * 2 >= channels {
+                    st.grids.entry(world).or_insert_with(|| TickGrid::new(period, now)).observe(now);
+                }
+            }
+        }
+        if self.options.batching != Batching::Predicted || st.unplaced {
+            let b = self.drain_dirty(&mut st, true);
             self.enqueue(b);
         }
     }
 
     fn drain_dirty(&self, st: &mut St, batch: bool) -> Vec<u8> {
-        st.lingering = false;
-        st.linger_gen += 1;
+        st.flush_at = None;
+        st.held = 0;
+        st.unplaced = false;
         let mut b = Vec::new();
         let mut any = false;
         let max = self.max_frame();
@@ -777,7 +861,7 @@ impl BotLink {
                 v.probe_sent = Some(now);
                 v.last_probe = now;
             }
-            self.send_control(Out::new().uv(n).control(wire::PING));
+            self.send_control(Out::new().uv(n).control(wire::PING), false);
         }
     }
 
@@ -792,7 +876,17 @@ impl BotLink {
         let proto = LinkErr::io;
         if f.data() {
             self.live.lock().expect("live").last_data = Instant::now();
-            let c = self.st.lock().expect("link").channels.get(&f.channel()).cloned();
+            let c = {
+                let mut st = self.st.lock().expect("link");
+                let c = st.channels.get(&f.channel()).cloned();
+                if let Some(c) = &c {
+                    match st.inbound.iter_mut().find(|(w, _)| *w == c.world) {
+                        Some(t) => t.1 += 1,
+                        None => st.inbound.push((c.world, 1)),
+                    }
+                }
+                c
+            };
             if let Some(c) = c {
                 c.received(&f.payload).map_err(proto)?;
             }
@@ -851,13 +945,14 @@ impl BotLink {
                 let sender = {
                     let mut st = self.st.lock().expect("link");
                     if status == 0 {
-                        let (username, receiver) = match st.opening_req.get(&id) {
-                            Some((u, r)) => (u.clone(), r.clone()),
-                            None => ("?".to_string(), None),
+                        let (username, receiver, world) = match st.opening_req.get(&id) {
+                            Some((u, r, w)) => (u.clone(), r.clone(), *w),
+                            None => ("?".to_string(), None, 0),
                         };
                         let ch = Arc::new(Channel {
                             link: self.clone(),
                             id,
+                            world,
                             username,
                             code: code as i32,
                             receiver,
@@ -907,16 +1002,19 @@ impl BotLink {
                 // After the end: no bytes of the old channel may go out on the id once it is reused.
                 self.free(id);
             }
-            wire::BATCH => self.flush(),
+            wire::BATCH => self.server_batch(Instant::now()),
             wire::PING => {
                 let n = i.uv().map_err(proto)?;
-                self.send_control(Out::new().uv(n).control(wire::PONG));
+                self.send_control(Out::new().uv(n).control(wire::PONG), false);
             }
             wire::PONG => {
                 let n = i.uv().map_err(proto)?;
-                let mut v = self.live.lock().expect("live");
-                if n == v.probe_nonce {
-                    v.probe_sent = None;
+                let sent = {
+                    let mut v = self.live.lock().expect("live");
+                    if n == v.probe_nonce { v.probe_sent.take() } else { None }
+                };
+                if let Some(sent) = sent {
+                    self.st.lock().expect("link").rtt.sample(sent.elapsed());
                 }
             }
             wire::HELLO => {}
@@ -961,6 +1059,8 @@ impl BotLink {
             let open: Vec<_> = std::mem::take(&mut st.channels).into_values().collect();
             st.ids.clear();
             st.dirty.clear();
+            st.held = 0;
+            st.flush_at = None;
             (open, waiting, channels_open, opens_waiting)
         };
         for s in waiting {
@@ -1027,9 +1127,21 @@ async fn write_loop(
             item = rx.recv() => item,
         };
         match item {
-            Some(Item::Bytes(b)) => {
+            Some(Item::Bytes(mut b)) => {
                 if !link.alive() {
                     break;
+                }
+                // What else is queued goes in the same write.
+                let mut stop = false;
+                while b.len() < HELD_MAX {
+                    match rx.try_recv() {
+                        Ok(Item::Bytes(more)) => b.extend_from_slice(&more),
+                        Ok(Item::Stop) => {
+                            stop = true;
+                            break;
+                        }
+                        Err(_) => break,
+                    }
                 }
                 let r = tokio::select! {
                     biased;
@@ -1038,6 +1150,9 @@ async fn write_loop(
                 };
                 if let Err(e) = r {
                     link.lose(LinkErr::io(e), Why::Failed);
+                    break;
+                }
+                if stop {
                     break;
                 }
             }
@@ -1085,7 +1200,10 @@ async fn read_loop(link: Arc<BotLink>, mut r: pipe::Reader) {
                     if matches!(e, LinkErr::Server { .. }) {
                         link.lose(e, Why::Done);
                     } else {
-                        link.send_control(Out::new().uv(wire::ERROR_PROTOCOL).str(&e.message()).control(wire::ERROR));
+                        link.send_control(
+                            Out::new().uv(wire::ERROR_PROTOCOL).str(&e.message()).control(wire::ERROR),
+                            true,
+                        );
                         link.lose(e, Why::Protocol);
                     }
                 }
@@ -1149,6 +1267,26 @@ fn feed_reader(
         (Ok(()), _) => Ok(()),
         (Err(_), Some(e)) => Err(e),
         (Err(m), None) => Err(LinkErr::io(m)),
+    }
+}
+
+/// Sends what is held when its time comes.
+async fn flush_loop(link: Arc<BotLink>) {
+    let mut lost = link.lost_signal.subscribe();
+    loop {
+        let at = link.st.lock().expect("link").flush_at;
+        match at {
+            Some(t) if t <= Instant::now() => link.flush_due(),
+            Some(t) => tokio::select! {
+                _ = lost.wait_for(|l| *l) => return,
+                _ = link.flush_wake.notified() => {}
+                _ = tokio::time::sleep_until(t.into()) => link.flush_due(),
+            },
+            None => tokio::select! {
+                _ = lost.wait_for(|l| *l) => return,
+                _ = link.flush_wake.notified() => {}
+            },
+        }
     }
 }
 

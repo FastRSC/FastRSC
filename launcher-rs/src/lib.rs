@@ -44,9 +44,21 @@ pub fn version_line() -> String {
     format!("fastrsc-cli {}", VERSION)
 }
 
+type Tee = Box<dyn Fn(&str, bool) + Send + Sync>;
+static COPY: std::sync::OnceLock<Tee> = std::sync::OnceLock::new();
+
+/// From now on each line `say` and `warn` write also given to `copy`, with whether it is an error: the window's log. Set
+/// once; later calls change nothing.
+pub fn copy_output(copy: impl Fn(&str, bool) + Send + Sync + 'static) {
+    let _ = COPY.set(Box::new(copy));
+}
+
 /// `System.out.println`: a line and the system's line separator.
 pub fn say(line: &str) {
     use std::io::Write;
+    if let Some(c) = COPY.get() {
+        c(line, false);
+    }
     let mut o = std::io::stdout().lock();
     let _ = o.write_all(line.as_bytes());
     let _ = o.write_all(EOL.as_bytes());
@@ -56,6 +68,9 @@ pub fn say(line: &str) {
 /// `System.err.println`.
 pub fn warn(line: &str) {
     use std::io::Write;
+    if let Some(c) = COPY.get() {
+        c(line, true);
+    }
     let mut o = std::io::stderr().lock();
     let _ = o.write_all(line.as_bytes());
     let _ = o.write_all(EOL.as_bytes());

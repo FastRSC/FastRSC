@@ -71,6 +71,15 @@ out_dir() {  # out_dir <run>: where a fetched run's files go
   echo "$data/$TOOL/$1"
 }
 
+# prune_runs <keep>: of the fetched runs beside out_dir's, the newest <keep> kept (RUNS_KEPT overrides), the rest
+# deleted; a run's results are in the checkout that fetched them and on GitHub, so these are only for a later look.
+prune_runs() {
+  local dir keep=${RUNS_KEPT:-$1}
+  dir=$(dirname "$(out_dir x)")
+  [ -d "$dir" ] || return 0
+  (cd "$dir" && ls -t | grep -E '^[0-9]+$' | tail -n +"$((keep + 1))" | xargs -r rm -rf --)
+}
+
 recipients() {  # the recipients of what is pushed: the workflow's key and the logs' key
   local r
   for r in recordings.pub age.pub; do [ -f "$KEYS/$r" ] || die "no recipients file $KEYS/$r"; done

@@ -2,13 +2,13 @@
 //!
 //! ```text
 //! FastRSC [--site <url>] [--release <url>] [--trust-key <base64 Ed25519 public key>] [--home <dir>]
-//!     [--client-java <java>] [--cli <fastrsc-cli>] [--shots <dir>] [--quit-after-shots]
+//!     [--client-java <java>] [--shots <dir>] [--quit-after-shots]
 //! ```
 //!
 //! `--site` the website; `--release` the folder the release's manifest is read from; `--trust-key` one more release key,
 //! taken only for a release on loopback; `--home` one folder for the token, the settings and the clients in place of the
-//! system's; `--client-java` the Java the clients run on in place of the release's runtime; `--cli` the fastrsc-cli the
-//! tunnel runs; `--shots` each screen's snapshot written there, for the comparison workflow.
+//! system's; `--client-java` the Java the clients run on in place of the release's runtime; `--shots` each screen's
+//! snapshot written there, for the comparison workflow.
 
 use std::path::PathBuf;
 
@@ -17,7 +17,7 @@ pub const SITE: &str = "https://fastrsc.spud.best";
 pub const RELEASE: &str = "https://github.com/FastRSC/FastRSC/releases/latest/download/";
 
 pub const USAGE: &str =
-    "usage: [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>] [--cli <fastrsc-cli>]";
+    "usage: [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]";
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -26,7 +26,6 @@ pub struct Options {
     pub trusted: Vec<Vec<u8>>,
     pub home: Option<PathBuf>,
     pub client_java: Option<PathBuf>,
-    pub cli: Option<PathBuf>,
     pub shots: Option<PathBuf>,
     pub quit_after_shots: bool,
     /// The arguments as given, which a restart starts the window with again.
@@ -57,7 +56,6 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
         trusted: fastrsc_cli::release::trusted_keys(),
         home: None,
         client_java: None,
-        cli: None,
         shots: None,
         quit_after_shots: false,
         args: args.to_vec(),
@@ -80,7 +78,6 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
             }
             "--home" => o.home = Some(PathBuf::from(v)),
             "--client-java" => o.client_java = Some(PathBuf::from(v)),
-            "--cli" => o.cli = Some(PathBuf::from(v)),
             "--shots" => o.shots = Some(PathBuf::from(v)),
             _ => return Err(format!("unknown option {}", a)),
         }

@@ -9,6 +9,7 @@ use crate::{Shared, Theme, Tray, bar, ui};
 use fastrsc_cli::site::SiteApi;
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// The longest the start waits for the tunnel's first word from the website, which rides out a restart of it.
@@ -143,15 +144,13 @@ pub fn splash_fail(a: &App, line: &str) {
 }
 
 fn prepare(app: &Shared) {
-    let (o, places, failed) = {
+    let (o, places, failed, token) = {
         let a = app.borrow();
-        (a.o.clone(), a.places.clone(), a.failed_start)
+        (a.o.clone(), a.places.clone(), a.failed_start, a.token.clone())
     };
     let site = o.site.clone();
     let rel = o.release.clone();
     let trusted = o.trusted.clone();
-    let cli = o.cli.clone();
-    let home = o.home.clone();
     let client_java = o.client_java.clone();
     let args = o.args.clone();
     crate::work(move || {
@@ -209,17 +208,18 @@ fn prepare(app: &Shared) {
         let tunnel = match crate::tunnel() {
             Some(t) => t,
             None => {
-                let Some(program) = crate::tunnel::program(cli) else {
-                    ui(|app| splash_fail(&app.borrow(), "fastrsc-cli could not be found beside the launcher."));
-                    return;
+                let headless = fastrsc_cli::headless::Headless {
+                    api: Arc::new(SiteApi::new(&site, &rel, Some(fastrsc_cli::label::current(false)))),
+                    places: places.clone(),
+                    trusted: trusted.clone(),
+                    token: token.clone(),
+                    label: fastrsc_cli::label::current(false),
+                    version: fastrsc_cli::VERSION.to_string(),
+                    bind: std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
+                    args: Vec::new(),
                 };
-                let mut options = vec!["--site".to_string(), site.clone()];
-                if let Some(h) = &home {
-                    options.push("--home".into());
-                    options.push(fastrsc_cli::files::absolute(h).to_string_lossy().into_owned());
-                }
-                let log = places.data.join("logs").join("fastrsc-cli.log");
-                let t = Tunnel::new(&program, options, places.clone(), log, |news| ui(move |app| heard(app, news)));
+                let log = places.data.join("logs").join("tunnel.log");
+                let t = Tunnel::new(headless, log, |news| ui(move |app| heard(app, news)));
                 crate::set_tunnel(t.clone());
                 t.start();
                 t

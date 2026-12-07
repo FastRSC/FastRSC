@@ -1,6 +1,6 @@
 # installer-smoke.ps1 -Installer <exe> -App <app folder> -Version <x.y.z> -Logs <dir>: the Windows installer
-# (windows-installer) as a player runs it, with no arguments, on this desktop, which must be this user's interactive
-# one. A first install; a reinstall over the running FastRSC; an uninstall; then, when the latest published release is
+# (windows-installer) as the launcher's update runs it (/passive: its progress, no question), on this desktop, which
+# must be this user's interactive one. A first install; a reinstall over the running FastRSC; an uninstall; then, when the latest published release is
 # older, an upgrade from its installer while it runs, and an uninstall. Each install exits 0 (no reboot asked for), ends
 # the FastRSC that ran before it, has this build's FastRSC.exe and fastrsc-cli.exe (those of -App) in place in
 # %LOCALAPPDATA%\fastrsc-launcher and leaves exactly
@@ -23,7 +23,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Installer = (Resolve-Path $Installer).Path
-$App = (Resolve-Path $App).Path
+# The build's folder, by a name of its own: PowerShell's names ignore case, and $app is the installed program.
+$build = (Resolve-Path $App).Path
 $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
 $app = Join-Path $dir 'FastRSC.exe'
 $cli = Join-Path $dir 'fastrsc-cli.exe'
@@ -47,9 +48,12 @@ function Instances([string] $exe = $app) {
   @($all | Where-Object { $ids -notcontains $_.ParentProcessId })
 }
 
+# A WiX installer (its log option /log) runs as the launcher's update runs it: its progress shown, no question asked,
+# where a double click shows its Install button; jpackage's asked none.
 function Run([string] $exe, [string] $what, [string[]] $more = @(), [string] $logOption = '/log') {
   $log = Join-Path $Logs "$what.log"
-  $p = Start-Process -FilePath $exe -ArgumentList (@($logOption, $log) + $more) -PassThru
+  $quiet = if ($logOption -eq '/log') { @('/passive', '/norestart') } else { @() }
+  $p = Start-Process -FilePath $exe -ArgumentList ($quiet + @($logOption, $log) + $more) -PassThru
   $null = $p.Handle
   if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "${what}: the installer did not finish within 5 minutes" }
   if ($p.ExitCode -ne 0) { throw "${what}: the installer exited with $($p.ExitCode)" }
@@ -86,7 +90,7 @@ function Assert-Ended([string] $what, [int[]] $before) {
 
 function Assert-ThisBuild([string] $what) {
   foreach ($f in 'FastRSC.exe', 'fastrsc-cli.exe') {
-    if ((Get-FileHash (Join-Path $dir $f)).Hash -ne (Get-FileHash (Join-Path $App $f)).Hash) {
+    if ((Get-FileHash (Join-Path $dir $f)).Hash -ne (Get-FileHash (Join-Path $build $f)).Hash) {
       throw "${what}: the installed $f is not this build's"
     }
   }
@@ -206,7 +210,8 @@ function Test-Installer {
   Assert-DataKept 'install'
 
   $before = @((Launchers).ProcessId)
-  Run $Installer 'reinstall'
+  # The same version again: WiX's installer program repairs it only when asked, as its Repair button does.
+  Run $Installer 'reinstall' @('/repair')
   Assert-Ended 'reinstall' $before
   Assert-Started 'reinstall' $before
   Assert-Cli 'reinstall'

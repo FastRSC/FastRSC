@@ -48,6 +48,14 @@ impl Directory {
         out
     }
 
+    /// The tick of the worlds whose JVM's link is `link`: their realm's.
+    pub fn tick(&self, link: &str) -> Option<std::time::Duration> {
+        let me = self.me.as_ref()?;
+        let realm = &me.worlds.iter().find(|w| w.link == link)?.realm;
+        let ms = self.realms.iter().find(|r| eq_ignore_case(&r.key, realm))?.tick_ms?;
+        Some(std::time::Duration::from_millis(ms as u64))
+    }
+
     pub fn world(&self, realm: &str, number: i32) -> Option<World> {
         self.worlds(realm).into_iter().find(|w| w.world == number)
     }

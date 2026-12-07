@@ -1,8 +1,8 @@
-//! One tunnel a data folder (docs/launcher-tunnel.md §10.3): a second refused, a stale record ignored, and a port another
-//! program holds told plainly.
+//! One tunnel a data folder (docs/launcher-tunnel.md §10.3): a second refused, a stale record ignored. The window's own
+//! tunnel, in its process, is launcher-gui-rs's tests/tunnel.rs.
 
 use fastrsc_cli::places::Places;
-use fastrsc_cli::running::{self, Running, TUNNEL};
+use fastrsc_cli::running::{self, TUNNEL};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -64,10 +64,6 @@ fn a_second_tunnel_in_the_same_data_folder_is_refused_with_the_first_ones_pid() 
     assert_eq!(String::from_utf8_lossy(&second.stderr).trim(), format!("FastRSC is already running (pid {})", r.pid));
     assert!(second.stdout.is_empty(), "nothing else said: {}", String::from_utf8_lossy(&second.stdout));
 
-    let window = cli(&h, &s, &["tunnel", "--control"]).env("FASTRSC_CONTROL_TOKEN", "abc").output().unwrap();
-    assert_eq!(window.status.code(), Some(1), "a window's child refused too");
-    assert!(String::from_utf8_lossy(&window.stderr).contains(&format!("FastRSC is already running (pid {})", r.pid)));
-
     assert_eq!(stop(&mut first), 0);
     assert!(!running::file(&places(&h), TUNNEL).exists(), "its record removed on a clean exit");
     let _ = std::fs::remove_dir_all(&h);
@@ -118,32 +114,4 @@ fn site() -> String {
         }
     });
     format!("http://127.0.0.1:{}", port)
-}
-
-#[test]
-#[cfg(unix)]
-fn a_port_another_program_holds_is_told_plainly() {
-    let h = home("held");
-    let held = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = held.local_addr().unwrap().port();
-    std::fs::create_dir_all(h.join("config")).unwrap();
-    std::fs::write(h.join("config/settings.properties"), format!("port.kimchi={}\n", port)).unwrap();
-    let mut t = cli(&h, &site(), &["tunnel", "--control"])
-        .env("FASTRSC_CONTROL_TOKEN", "s3cret")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    let r: Running = until("the tunnel", || running::find(&places(&h), TUNNEL));
-    let state = until("the ports' failure", || {
-        let (_, body) = running::call(r.port, &r.secret, "GET", "/control/state", running::ANSWER).ok()?;
-        body.contains("portFailure\":\"").then_some(body)
-    });
-    let want =
-        format!("Port {} is in use, perhaps by another FastRSC launcher. Stop it, or change it in Settings.", port);
-    assert!(state.contains(&format!("\"portFailure\":\"{}\"", want)), "{}", state);
-    assert!(state.contains(&format!("\"portFailures\":{{\"kimchi\":\"{}\"}}", want)), "{}", state);
-    assert_eq!(stop(&mut t), 0);
-    drop(held);
-    let _ = std::fs::remove_dir_all(&h);
 }

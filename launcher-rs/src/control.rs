@@ -1,19 +1,18 @@
-//! `tunnel --control`: the tunnel as the launcher's window runs it, a child that ends with it (docs/launcher-tunnel.md
-//! §10.2). Before anything else it binds a control port on loopback and prints `control 127.0.0.1:<port>`, and claims its
-//! data folder (`running`, §10.3); then it reads the website, binds the realms' ports, and signs in by device codes until
-//! one is approved, never ending on a failure but saying it in its state. The window reads that state and asks for a
-//! sign-out, the ports bound again, or a stop. A headless `tunnel` serves the same port, for a window that attaches:
+//! The control port of a running tunnel (docs/launcher-tunnel.md §10.2, §10.3), and the tunnel as the launcher's window
+//! runs it in its own process (`run`). Each tunnel binds a control port on loopback and records it in its data folder's
+//! `tunnel.properties` (`running`), so that a window attaches to a headless `fastrsc-cli tunnel` and a second tunnel is
+//! refused. The window's own tunnel reads the website, binds the realms' ports, and signs in by device codes until one is
+//! approved, never ending on a failure but saying it in its state, which the window reads from the `Control` directly.
 //!
 //! ```text
 //! GET  /control/state[?since=<version>]  the state, once its version is past `since` (at most 5 s on)
 //! POST /control/signout                   the session ended on the website and forgotten; a new code follows
 //! POST /control/ports                     each realm's port bound again from the settings; the state after
-//! POST /control/stop                      every client let go, then the program ends 0
+//! POST /control/stop                      every client let go, then the tunnel ends
 //! ```
 //!
-//! Every call carries `Authorization: Bearer <secret>`, the secret the window makes for each child
-//! (`FASTRSC_CONTROL_TOKEN`) or a headless tunnel makes for itself, both in the data folder's `tunnel.properties`; and
-//! follows the realm ports' API's rules: a loopback `Host` with a port, no `Origin`.
+//! Every call carries `Authorization: Bearer <secret>`, the secret the tunnel makes for itself, in `tunnel.properties`;
+//! and follows the realm ports' API's rules: a loopback `Host` with a port, no `Origin`.
 
 use crate::characters::Characters;
 use crate::headless::{self, Headless, SignInNews};
@@ -32,8 +31,6 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Notify, watch};
 
-/// The control port's secret, in the child's environment.
-pub const SECRET_ENV: &str = "FASTRSC_CONTROL_TOKEN";
 /// How often the website is read, as the window's poll.
 pub const POLL: Duration = Duration::from_secs(5);
 /// The longest a state request waits for a change.
@@ -92,6 +89,35 @@ impl Control {
             _ = crate::signals::stopped() => {}
             _ = self.stop.notified() => {}
         }
+    }
+
+    /// A sign-out asked for: the session ended on the website and forgotten, and a new code follows.
+    pub fn ask_signout(&self) {
+        self.signout.store(true, Ordering::SeqCst);
+        self.wake.notify_one();
+    }
+
+    /// A stop asked for: every client let go, then the tunnel ends.
+    pub fn ask_stop(&self) {
+        self.stopping.store(true, Ordering::SeqCst);
+        self.stop.notify_one();
+    }
+
+    /// The state as `GET /control/state` gives it, once its version is past `since` (at most `LONG_POLL` on).
+    pub async fn state_after(&self, t: &Tunnel, since: Option<u64>) -> Value {
+        let mut rx = self.state.subscribe();
+        if let Some(since) = since {
+            let _ = tokio::time::timeout(LONG_POLL, rx.wait_for(|s| s.version > since)).await;
+        }
+        let s = rx.borrow().clone();
+        state_json(&s, t.games())
+    }
+
+    /// Each realm's port bound again from the settings: the state after, as `POST /control/ports` gives it.
+    pub fn rebind(&self, t: &Arc<Tunnel>) -> Value {
+        listen(self, t);
+        let s = self.state.borrow().clone();
+        state_json(&s, t.games())
     }
 
     /// Completes once a sign-out or the ports are asked for on the control port.
@@ -174,16 +200,12 @@ pub fn serve(listener: TcpListener, c: Arc<Control>, t: Arc<Tunnel>) {
     });
 }
 
-pub async fn run(h: &Headless) -> Result<headless::Status, String> {
-    let secret = std::env::var(SECRET_ENV).unwrap_or_default();
-    if secret.is_empty() {
-        return Err(format!("--control takes its secret from {}", SECRET_ENV));
-    }
+/// The tunnel in this process, as the window runs it, until a stop is asked for (`Control::ask_stop`): the data folder
+/// claimed (a running tunnel refuses it), the control port served, then the website read every `POLL`, the ports bound
+/// once it is, and sign-ins by device code while signed out. `started` is given the tunnel and its control port.
+pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>, u16)) -> Result<(), String> {
     let (listener, port) = bind().await?;
-    crate::say(&format!("control 127.0.0.1:{}", port));
-    let _claim = crate::running::claim(&h.places, crate::running::TUNNEL, port, &secret)?;
-    crate::signals::hook();
-    let c = Control::new(secret, &h.places);
+    let _claim = crate::running::claim(&h.places, crate::running::TUNNEL, port, &c.secret)?;
     let store = Arc::new(MachineStore::new(&h.places.machine_file()));
     let session: Arc<Mutex<Option<Machine>>> = Arc::new(Mutex::new(None));
     match store.load(&h.api.site) {
@@ -205,9 +227,10 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
         IpAddr::V4(Ipv4Addr::LOCALHOST),
     );
     serve(listener, c.clone(), t.clone());
+    started(t.clone(), port);
     let signing_in = Arc::new(AtomicBool::new(false));
     let mut bound = false;
-    loop {
+    while !c.stopping.load(Ordering::SeqCst) {
         if c.signout.swap(false, Ordering::SeqCst) {
             let m = session.lock().expect("session").take();
             if let Some(m) = m {
@@ -216,7 +239,11 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
             }
             forget(&c, &store, &t).await;
         }
-        match t.refresh().await {
+        let refreshed = tokio::select! {
+            r = t.refresh() => r,
+            _ = c.stopped() => break,
+        };
+        match refreshed {
             Ok(()) => {
                 c.read(&t);
                 if !bound {
@@ -240,12 +267,9 @@ pub async fn run(h: &Headless) -> Result<headless::Status, String> {
             _ = c.wake.notified() => {}
             _ = tokio::time::sleep(POLL) => {}
         }
-        if c.stopping.load(Ordering::SeqCst) {
-            break;
-        }
     }
     t.close().await;
-    Ok(0)
+    Ok(())
 }
 
 /// The session forgotten: the sign-in's file cleared, the user's characters and links let go.
@@ -364,29 +388,16 @@ async fn answer(c: &Arc<Control>, t: &Arc<Tunnel>, q: &http_api::Request) -> Res
                 return resp(405, http_api::error("method", "not a method of this route"));
             }
             let since = query.strip_prefix("since=").and_then(|v| v.parse::<u64>().ok());
-            let mut rx = c.state.subscribe();
-            if let Some(since) = since {
-                let _ = tokio::time::timeout(LONG_POLL, rx.wait_for(|s| s.version > since)).await;
-            }
-            let s = rx.borrow().clone();
-            resp(200, json::write(&state_json(&s, t.games())))
+            resp(200, json::write(&c.state_after(t, since).await))
         }
-        "/control/signout" => post(&|| {
-            c.signout.store(true, Ordering::SeqCst);
-            c.wake.notify_one();
-        }),
+        "/control/signout" => post(&|| c.ask_signout()),
         "/control/ports" => {
             if q.method != "POST" {
                 return resp(405, http_api::error("method", "not a method of this route"));
             }
-            listen(c, t);
-            let s = c.state.borrow().clone();
-            resp(200, json::write(&state_json(&s, t.games())))
+            resp(200, json::write(&c.rebind(t)))
         }
-        "/control/stop" => post(&|| {
-            c.stopping.store(true, Ordering::SeqCst);
-            c.stop.notify_one();
-        }),
+        "/control/stop" => post(&|| c.ask_stop()),
         _ => resp(404, http_api::error("not_found", "no such route")),
     }
 }

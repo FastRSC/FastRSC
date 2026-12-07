@@ -164,25 +164,19 @@ fn main() {
     if !o.update && command == "tunnel" && !words.iter().any(|w| w == "--no-update") {
         words.push("--no-update".into());
     }
-    // The window's child (`tunnel --control`) carries the window's label, and ends with it.
-    let control = command == "tunnel" && words.iter().any(|w| w == "--control");
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a runtime");
     let status = rt.block_on(async {
         signals::install();
         if let Ok(p) = updater::own_program() {
             updater::delete_old(&p);
         }
-        if control {
-            updater::watch_parent();
-        } else {
-            updater::end_with_parent();
-        }
+        updater::end_with_parent();
         let h = Headless {
-            api: Arc::new(SiteApi::new(&o.site, &o.release, Some(label::current(!control)))),
+            api: Arc::new(SiteApi::new(&o.site, &o.release, Some(label::current(true)))),
             places,
             trusted: o.trusted,
             token,
-            label: label::current(!control),
+            label: label::current(true),
             version: fastrsc_cli::VERSION.to_string(),
             bind: o.bind,
             args: args.clone(),

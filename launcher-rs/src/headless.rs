@@ -62,7 +62,7 @@ impl Headless {
     /// `command` with its `words`: the exit status.
     pub async fn run(&self, command: &str, words: &[String]) -> Status {
         let flags: &[&str] = match command {
-            "tunnel" => &["--no-update", "--control"],
+            "tunnel" => &["--no-update"],
             "token" => &["--regenerate"],
             _ => &[],
         };
@@ -74,11 +74,7 @@ impl Headless {
         }
         let r = match command {
             "tunnel" => {
-                if words.iter().any(|w| w == "--control")
-                    && words.iter().all(|w| w == "--control" || w == "--no-update")
-                {
-                    crate::control::run(self).await
-                } else if words.iter().all(|w| w == "--no-update") {
+                if words.iter().all(|w| w == "--no-update") {
                     self.tunnel(words.is_empty()).await
                 } else {
                     Ok(usage())

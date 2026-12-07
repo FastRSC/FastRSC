@@ -68,6 +68,11 @@ fn signed_in(version: i64, names: &[&str], games: i64) -> State {
     .unwrap()
 }
 
+/// Two places the same to a hundredth of a pixel: a layout's sums round differently.
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.01
+}
+
 fn find(w: &impl ComponentHandle, label: &str) -> ElementHandle {
     ElementHandle::find_by_accessible_label(w, label).next().unwrap_or_else(|| panic!("no element labelled {:?}", label))
 }
@@ -146,6 +151,10 @@ fn the_window() {
     assert_eq!(main.get_code(), "KQ7M-3XWP");
     assert_eq!(find(&main, "Copy").accessible_enabled(), Some(true));
     assert_eq!(tab_order(w, focus), names(&["Sign-in code", "Copy", "fastrsc.spud.best/link"]));
+    mock_elapsed_time(Duration::from_millis(50));
+    let copy_width = find(&main, "Copy").size().width;
+    let gap = find(&main, "Copy").absolute_position().x
+        - (find(&main, "Sign-in code").absolute_position().x + find(&main, "Sign-in code").size().width);
 
     // A double click on the code selects it whole, the hyphen too: Ctrl+C copies all of it.
     let code = find(&main, "Sign-in code");
@@ -278,22 +287,33 @@ fn the_window() {
     assert!(d[5].1.contains('…') && d[5].1.chars().count() == 21);
     assert_eq!(main.invoke_detail(5), fastrsc_cli::tunnel::launcher_keys().modulus.to_string());
     assert_eq!(find(&main, "Play").accessible_enabled(), Some(false));
-    // Show and Hide: the password's place, its button and every Copy stay where they are.
+    // The Copy buttons: each column's on one line, every one as wide as the sign-in code's.
     mock_elapsed_time(Duration::from_millis(50));
     let places = |label: &str| -> Vec<(f32, f32, f32)> {
         ElementHandle::find_by_accessible_label(&main, label)
             .map(|e| (e.absolute_position().x, e.absolute_position().y, e.size().width))
             .collect()
     };
-    let (copies, toggle) = (places("Copy"), places("Show"));
-    assert_eq!((copies.len(), toggle.len()), (6, 1));
-    main.invoke_toggle_reveal();
+    let copies = places("Copy");
+    assert_eq!(copies.len(), 6);
+    for (i, c) in copies.iter().enumerate() {
+        assert!(near(c.0, copies[i % 2].0), "Copy {} on its column's line: {:?}", i, copies);
+        assert!(near(c.2, copy_width), "Copy {} as wide as the others: {:?}", i, copies);
+    }
+    assert!(copies[1].0 > copies[0].0);
+    // The password's eye: in its field, on the keyboard's way; Show and Hide move nothing.
+    let eye = places("Show password");
+    assert_eq!(eye.len(), 1);
+    assert_eq!(find(&main, "Show password").accessible_role(), Some(i_slint_core::items::AccessibleRole::Button));
+    find(&main, "Show password").mock_single_click(PointerEventButton::Left);
     mock_elapsed_time(Duration::from_millis(50));
+    assert!(main.get_reveal());
     assert_eq!(places("Copy"), copies, "every Copy where it was");
-    assert_eq!(places("Hide"), toggle, "Hide where Show was, as wide");
-    main.invoke_toggle_reveal();
+    assert_eq!(places("Hide password"), eye, "the eye where it was");
+    find(&main, "Hide password").invoke_accessible_default_action();
     mock_elapsed_time(Duration::from_millis(50));
-    assert_eq!(places("Show"), toggle);
+    assert!(!main.get_reveal());
+    assert_eq!(places("Show password"), eye);
     assert_eq!(a.borrow().settings.get("client.kimchi"), Some("custom"));
     main.set_client_current(0);
     main.invoke_client_chosen(0);
@@ -321,6 +341,16 @@ fn the_window() {
         tab_order(sw.window(), || sw.global::<Focus>().get_label().to_string()),
         names(&["Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Save"])
     );
+    mock_elapsed_time(Duration::from_millis(50));
+    // The field, not its label before it.
+    let token = ElementHandle::find_by_accessible_label(&sw, "Machine token")
+        .max_by(|a, b| a.absolute_position().x.total_cmp(&b.absolute_position().x))
+        .unwrap();
+    let copy = find(&sw, "Copy");
+    assert!(near(copy.size().width, copy_width), "the token's Copy as wide as every other");
+    // The field's edge is its text's, 6px of padding and its 1px line on.
+    let edge = token.absolute_position().x + token.size().width + 7.0;
+    assert!(near(copy.absolute_position().x - edge, gap), "as far from its value: {} and {}", copy.absolute_position().x - edge, gap);
     assert_eq!(sw.get_version(), fastrsc_cli::VERSION);
     assert_eq!(sw.get_token(), a.borrow().token.token());
     let ports = |r: &str, k: &str| {

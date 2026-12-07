@@ -64,10 +64,10 @@
     <!--
       A running launcher stopped and waited for before any file is checked or replaced, so none is in use: every process
       named FastRSC or fastrsc-cli that the user may end, ended at once, as Task Manager's End task does. An immediate
-      action, before InstallValidate, where Windows Installer would ask about files in use. The command holds no square
-      brackets but the one property, as Windows Installer formats it.
+      action, before InstallValidate, where Windows Installer would ask about files in use. The command is set by an action
+      of its own, which formats it (a Property's value is not): it holds no square brackets but the one property.
     -->
-    <Property Id="WixQuietExec64CmdLine"
+    <SetProperty Id="WixQuietExec64CmdLine" Before="StopRunningApp" Sequence="execute"
               Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name 'FastRSC','fastrsc-cli' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
     <CustomAction Id="StopRunningApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec64"
                   Execute="immediate" Impersonate="yes" Return="ignore" />
@@ -76,7 +76,7 @@
       reinstall, a repair and an upgrade, never on an uninstall. An immediate action, impersonated: it runs as the user who
       runs the installer.
     -->
-    <Property Id="WixShellExecTarget" Value="[INSTALLDIR]FastRSC.exe" />
+    <SetProperty Id="WixShellExecTarget" Before="LaunchApp" Sequence="execute" Value="[INSTALLDIR]FastRSC.exe" />
     <CustomAction Id="LaunchApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec"
                   Execute="immediate" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>

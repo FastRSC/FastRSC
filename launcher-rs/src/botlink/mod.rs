@@ -4,4 +4,5 @@
 pub mod link;
 pub mod pipe;
 pub mod pool;
+pub mod tick;
 pub mod wire;

@@ -185,7 +185,7 @@ component SignIn inherits Rectangle {
     }
 
     copy := Btn {
-        x: code-input.x + code-input.width + 12px;
+        x: code-input.x + code-input.width + 10px;
         y: root.mid - self.preferred-height / 2;
         width: self.preferred-width;
         height: self.preferred-height;
@@ -499,6 +499,62 @@ component Table inherits FocusScope {
 // Custom's details, two to a row: a label, its value and Copy, which copies the value whole.
 // Custom's details, two to a row: a label, its value and Copy, which copies the value whole. Each value holds the place
 // of its longest, in the monospaced face, and Show and Hide one place: nothing moves when a value changes or shows.
+// The eye inside the password's field (FlatLaf's reveal button, its icon FlatRevealIcon in the text's colour): the
+// password shown or hidden; slashed while it shows. Enter or Space toggles it once the keyboard is on it.
+component Eye inherits FocusScope {
+    in property <bool> revealed;
+    callback toggled;
+    focus-on-click: false;
+    width: 22px;
+    height: 22px;
+    accessible-role: button;
+    accessible-label: root.revealed ? "Hide password" : "Show password";
+    accessible-action-default => {
+        root.toggled();
+    }
+    changed has-focus => {
+        if (self.has-focus) {
+            Focus.label = self.accessible-label;
+        }
+    }
+    key-pressed(e) => {
+        if (e.text == " " || e.text == Key.Return) {
+            root.toggled();
+            return accept;
+        }
+        reject
+    }
+    ta := TouchArea {
+        clicked => {
+            root.toggled();
+        }
+    }
+
+    Rectangle {
+        border-radius: Theme.r-ctl - 2px;
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Theme.focus;
+        background: ta.pressed ? Theme.press : ta.has-hover ? Theme.hover : transparent;
+    }
+
+    Path {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: "M 2.6 9.5 A 5.425 5.425 0 0 1 13.4 9.5 M 5.575 9 A 2.425 2.425 0 1 1 10.425 9 A 2.425 2.425 0 1 1 5.575 9"
+            + (root.revealed ? " M 3 3.5 L 13 13.5" : "");
+        stroke: Theme.text;
+        stroke-width: 0.85px;
+        fill: transparent;
+    }
+}
+
+// Custom's details, two to a row, each its name, its value and Copy, in columns: each value as wide as its widest can
+// be (`Detail.cols` characters of the mono face), so every Copy of a column on one line and nothing moving when a value
+// changes. The password in a field with its eye, as a password field.
 component Details inherits Rectangle {
     in property <[Detail]> details;
     in property <bool> reveal;
@@ -512,39 +568,27 @@ component Details inherits Rectangle {
         font-weight: 700;
     }
 
-    show-width := Text {
-        visible: false;
-        text: "Show";
-        font-weight: 500;
-        font-size: Theme.fs-body;
-    }
-
-    hide-width := Text {
-        visible: false;
-        text: "Hide";
-        font-weight: 500;
-        font-size: Theme.fs-body;
-    }
-
     GridLayout {
         spacing-horizontal: 10px;
         padding-top: 10px;
         padding-left: 4px;
+        for d[i] in root.details: Text {
+            row: i / 2;
+            col: Math.mod(i, 2) * 4;
+            min-height: 32px;
+            text: d.name;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
         for d[i] in root.details: HorizontalLayout {
             row: i / 2;
-            col: Math.mod(i, 2);
-            spacing: 10px;
-            Text {
-                text: d.name;
-                color: Theme.text-2;
-                vertical-alignment: center;
-            }
-
-            Text {
+            col: Math.mod(i, 2) * 4 + 1;
+            alignment: start;
+            if !d.secret: Text {
                 property <length> place: d.cols * digits.preferred-width / 10;
                 min-width: self.place;
                 max-width: self.place;
-                text: d.secret && !root.reveal ? d.masked : d.shown;
+                text: d.shown;
                 color: Theme.text;
                 font-family: Theme.mono;
                 font-size: 12px;
@@ -552,27 +596,59 @@ component Details inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
             }
+            if d.secret: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    property <length> place: d.cols * digits.preferred-width / 10;
+                    width: self.place + 6px + 26px;
+                    height: 26px;
+                    border-radius: Theme.r-ctl;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: Theme.field;
+                    Text {
+                        x: 6px;
+                        width: parent.place;
+                        text: root.reveal ? d.shown : d.masked;
+                        color: Theme.text;
+                        font-family: Theme.mono;
+                        font-size: 12px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
 
-            if d.secret: Btn {
-                text: root.reveal ? "Hide" : "Show";
-                widest: show-width.preferred-width >= hide-width.preferred-width ? "Show" : "Hide";
-                borderless: true;
-                clicked => {
-                    root.toggle-reveal();
+                    Eye {
+                        x: parent.width - self.width - 2px;
+                        y: (parent.height - self.height) / 2;
+                        revealed: root.reveal;
+                        toggled => {
+                            root.toggle-reveal();
+                        }
+                    }
                 }
             }
-            Btn {
-                text: "Copy";
-                widest: "Copied";
-                borderless: true;
-                clicked => {
-                    root.copy(i);
-                }
+        }
+        for d[i] in root.details: Btn {
+            row: i / 2;
+            col: Math.mod(i, 2) * 4 + 2;
+            text: "Copy";
+            widest: "Copied";
+            borderless: true;
+            clicked => {
+                root.copy(i);
             }
+        }
+        Rectangle {
+            row: 0;
+            col: 3;
+            horizontal-stretch: 1;
+        }
 
-            Rectangle {
-                horizontal-stretch: 1;
-            }
+        Rectangle {
+            row: 0;
+            col: 7;
+            horizontal-stretch: 1;
         }
     }
 }
@@ -958,23 +1034,28 @@ export component SettingsWindow inherits Window {
                     color: Theme.text;
                 }
 
-                Field {
-                    width: 270px;
-                    height: 32px;
-                    label: "Machine token";
-                    text: root.token;
-                    read-only: true;
-                    font-family: Theme.mono;
-                    font-size: 14px;
-                    font-weight: 700;
-                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field {
+                        width: 270px;
+                        height: 32px;
+                        label: "Machine token";
+                        text: root.token;
+                        read-only: true;
+                        font-family: Theme.mono;
+                        font-size: 14px;
+                        font-weight: 700;
+                    }
 
-                Btn {
-                    text: "Copy";
-                    clicked => {
-                        clipboard.select-all();
-                        clipboard.copy();
-                        clipboard.clear-selection();
+                    Btn {
+                        text: "Copy";
+                        widest: "Copied";
+                        borderless: true;
+                        clicked => {
+                            clipboard.select-all();
+                            clipboard.copy();
+                            clipboard.clear-selection();
+                        }
                     }
                 }
 
@@ -1088,10 +1169,8 @@ export component ConfirmWindow inherits Window {
     }
 }
 
-// The tray's icon while the launcher runs: Show (a click on the icon too), what the tunnel is doing, Quit.
+// The tray's icon while the launcher runs: Show (a click on the icon too) and Quit.
 export component Tray inherits SystemTrayIcon {
-    in property <string> account-line;
-    in property <string> ports-line;
     callback show-window();
     callback quit();
     icon: @image-url("../icons/icon-64.png");
@@ -1107,20 +1186,6 @@ export component Tray inherits SystemTrayIcon {
                 root.show-window();
             }
         }
-
-        MenuSeparator { }
-
-        MenuItem {
-            title: root.account-line;
-            enabled: false;
-        }
-
-        MenuItem {
-            title: root.ports-line;
-            enabled: false;
-        }
-
-        MenuSeparator { }
 
         MenuItem {
             title: "Quit";

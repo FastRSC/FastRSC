@@ -1,6 +1,6 @@
 # The launcher's window (launcher-gui-rs) on Windows and macOS, by hand: `gh workflow run launcher-gui.yml`. Nothing is
 # published: each job builds this commit's window and fastrsc-cli, runs the window's tests (on Slint's testing backend,
-# and its tunnel against fastrsc-cli), runs the window against the stand-in site on the runner
+# its tunnel, and a headless fastrsc-cli attached to on macOS), runs the window against the stand-in site on the runner
 # (launcher-gui-rs/standin/site.py, nothing real signs in), and uploads what launcher-gui-rs/ci/compare.sh made: its
 # snapshots, the screen with it on it, its start-up, memory and size. One macOS job at a time: the organisation's macOS
 # runners are few.

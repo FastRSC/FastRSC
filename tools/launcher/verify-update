@@ -468,9 +468,12 @@ def same_app(what, app, new):
 
 
 def running_from(program):
+    """The processes run from `program`, by its path as given or as resolved (macOS's /var is /private/var, which a
+    program that starts its successor by its own resolved path names)."""
+    names = (program, os.path.realpath(program))
     out = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True).stdout
     return [int(l.split(None, 1)[0]) for l in out.splitlines() if l.split(None, 1)[1:] and
-            l.split(None, 1)[1].startswith(program)]
+            l.split(None, 1)[1].startswith(names)]
 
 
 def scenario_app(a, root):

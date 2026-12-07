@@ -1,7 +1,8 @@
-//! The window's tunnel (docs/launcher-tunnel.md §10.2, §10.3) against the native fastrsc-cli and a stand-in website:
-//! the code, signed in and out, the ports bound again and one another program holds, the control port's refusals, a
-//! killed child started again, a stop; a headless tunnel attached to, left running and taken over from, a stale record,
-//! a second tunnel refused. `FASTRSC_CLI` names the program (Gradle's `:launcher-gui-rs:cargoTest` sets it).
+//! The window's tunnel (docs/launcher-tunnel.md §10.2, §10.3), in the test's process, against a stand-in website: the
+//! code, signed in and out, the ports bound again and one another program holds, the control port's refusals, a tunnel
+//! that cannot start told of and started again, a stop that lets everything go; a headless fastrsc-cli tunnel attached
+//! to, left running and taken over from, a stale record, a second tunnel refused. `FASTRSC_CLI` names the headless
+//! program (Gradle's `:launcher-gui-rs:cargoTest` sets it).
 #![cfg(unix)]
 
 use fastrsc_cli::places::Places;
@@ -163,11 +164,21 @@ fn fixture(name: &str) -> Fixture {
     let site = site();
     let ends = Arc::new(Mutex::new(Vec::new()));
     let e = ends.clone();
+    let p = places(&dir);
+    let token = fastrsc_cli::token::MachineToken::load(&fastrsc_cli::token::file(None, &p.folders)).unwrap();
+    let headless = fastrsc_cli::headless::Headless {
+        api: Arc::new(fastrsc_cli::site::SiteApi::new(&site.url, &format!("{}/rel/", site.url), Some("pc".into()))),
+        places: p,
+        trusted: Vec::new(),
+        token: Arc::new(token),
+        label: "pc".into(),
+        version: "source".into(),
+        bind: std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
+        args: Vec::new(),
+    };
     let tunnel = Tunnel::new(
-        &program(),
-        vec!["--site".into(), site.url.clone(), "--home".into(), dir.to_string_lossy().into_owned()],
-        places(&dir),
-        dir.join("logs/fastrsc-cli.log"),
+        headless,
+        dir.join("logs/tunnel.log"),
         move |n| {
             if let News::Ended(why) = n {
                 e.lock().unwrap().push(why);
@@ -301,35 +312,48 @@ fn the_control_port_takes_its_secret_alone_from_this_machine_and_no_web_page() {
 }
 
 #[test]
-fn a_child_that_ends_unasked_is_told_of_and_started_again() {
-    let f = fixture("killed");
+fn a_tunnel_that_cannot_start_is_told_of_and_started_again() {
+    let f = fixture("unstartable");
+    let data = places(&f.dir).data;
+    std::fs::write(&data, "a file where the data folder goes").unwrap();
     f.tunnel.start();
-    let first = f.tunnel.await_start(-1, Duration::from_secs(30)).expect("a first state");
-    let port = f.tunnel.control_port().unwrap();
-    libc_kill(f.tunnel.child_pid().unwrap(), 9);
     let end = Instant::now() + Duration::from_secs(30);
-    while (f.ends.lock().unwrap().is_empty() || f.tunnel.control_port().is_none_or(|p| p == port))
-        && Instant::now() < end
-    {
-        std::thread::sleep(Duration::from_millis(50));
+    while f.ends.lock().unwrap().len() < 2 && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(20));
     }
-    assert_eq!(f.ends.lock().unwrap().len(), 1, "told once: {:?}", f.ends.lock().unwrap());
-    assert!(f.tunnel.control_port().is_some(), "started again");
-    let again = f.until("its first state again", |x| x.started() && x.version != first.version && x.ports.len() == 2);
-    assert_eq!(again.code.as_deref(), Some("WXYZ-1234"));
+    let ends = f.ends.lock().unwrap().clone();
+    assert!(ends.len() >= 2, "told, and tried again: {:?}", ends);
+    assert!(ends[0].starts_with("the tunnel could not start: "), "{:?}", ends);
+    assert_eq!(f.tunnel.last_error().as_ref(), ends.last());
+    std::fs::remove_file(&data).unwrap();
+    let s = f.until("its first state once it can start", |x| x.started() && x.ports.len() == 2);
+    assert_eq!(s.code.as_deref(), Some("WXYZ-1234"));
+    assert!(f.tunnel.own());
 }
 
 #[test]
-fn stopped_the_child_ends_and_is_not_started_again() {
+fn stopped_the_tunnel_lets_its_ports_and_the_data_folder_go_and_is_not_started_again() {
     let f = fixture("stopped");
     f.tunnel.start();
-    f.tunnel.await_start(-1, Duration::from_secs(30)).expect("a first state");
-    let pid = f.tunnel.child_pid().unwrap();
+    let s = f.until("its ports", |x| x.started() && x.ports.len() == 2);
+    assert!(f.tunnel.own());
+    assert_eq!(running::find(&places(&f.dir), TUNNEL).map(|r| r.pid), Some(std::process::id()), "its record");
+    let control = f.tunnel.control_port().unwrap();
     assert!(f.tunnel.stop());
+    assert!(!f.tunnel.own());
+    for (realm, port) in &s.ports {
+        assert!(TcpListener::bind(("127.0.0.1", *port as u16)).is_ok(), "{}'s port {} let go", realm, port);
+    }
+    assert!(TcpStream::connect(("127.0.0.1", control)).is_err(), "its control port closed");
+    assert!(!running::file(&places(&f.dir), TUNNEL).exists(), "its record removed");
     std::thread::sleep(Duration::from_millis(1500));
     assert!(f.ends.lock().unwrap().is_empty(), "a stop asked for is no end to tell");
-    assert!(f.tunnel.child_pid().is_none());
-    assert!(!running::pid_alive(pid) || std::fs::read_to_string(format!("/proc/{}/stat", pid)).is_ok_and(|s| s.contains(") Z ")));
+    assert!(!f.tunnel.own(), "not started again");
+
+    f.tunnel.resume();
+    f.until("its ports again, after resume", |x| x.started() && x.version != s.version && x.ports.len() == 2);
+    assert!(f.tunnel.own());
+    assert!(f.tunnel.stop());
 }
 
 #[test]
@@ -340,7 +364,7 @@ fn a_headless_tunnel_running_first_is_attached_to_and_left_running_when_the_wind
     f.tunnel.await_start(-1, Duration::from_secs(30)).expect("a first state");
     assert!(f.tunnel.attached());
     assert_eq!(f.until("a code", |x| x.code.is_some()).code.as_deref(), Some("WXYZ-1234"), "the headless one's sign-in");
-    assert!(f.tunnel.child_pid().is_none(), "no child of the window's own");
+    assert!(!f.tunnel.own(), "no tunnel of the window's own");
 
     f.site.approved.store(true, Ordering::SeqCst);
     let i = f.until("signed in", |x| x.signed_in && x.directory.me.is_some() && x.ports.len() == 2);
@@ -364,16 +388,16 @@ fn the_attached_tunnel_stopping_the_window_starts_its_own() {
     libc_kill(pid, 15);
     h.wait().unwrap();
     let end = Instant::now() + Duration::from_secs(30);
-    while (f.tunnel.attached() || f.tunnel.child_pid().is_none() || f.tunnel.control_port().is_none())
+    while (f.tunnel.attached() || !f.tunnel.own() || f.tunnel.control_port().is_none())
         && Instant::now() < end
     {
         std::thread::sleep(Duration::from_millis(50));
     }
     assert_eq!(*f.ends.lock().unwrap(), vec![format!("pid {} ended", pid)], "told once");
     assert!(!f.tunnel.attached());
-    f.until("its own child's state", |x| x.started() && x.ports.len() == 2);
+    f.until("its own tunnel's state", |x| x.started() && x.ports.len() == 2);
     let own = running::find(&places(&f.dir), TUNNEL).expect("recorded");
-    assert_eq!(Some(own.pid), f.tunnel.child_pid(), "the window's child holds the data folder");
+    assert_eq!(own.pid, std::process::id(), "the window's own tunnel holds the data folder");
 }
 
 #[test]
@@ -386,8 +410,8 @@ fn a_stale_record_is_ignored_and_a_second_tunnel_is_refused() {
     f.tunnel.start();
     f.tunnel.await_start(-1, Duration::from_secs(30)).expect("a first state");
     assert!(!f.tunnel.attached(), "a stale record is no tunnel");
-    let own = running::find(&places(&f.dir), TUNNEL).expect("the child's own record, over the stale one");
-    assert_eq!(Some(own.pid), f.tunnel.child_pid());
+    let own = running::find(&places(&f.dir), TUNNEL).expect("the window's own record, over the stale one");
+    assert_eq!(own.pid, std::process::id());
 
     let out = f.headless_command().stderr(Stdio::piped()).stdout(Stdio::piped()).output().unwrap();
     assert_eq!(out.status.code(), Some(1));

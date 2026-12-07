@@ -8,7 +8,7 @@ pub mod port;
 pub mod session;
 pub mod world_command;
 
-use crate::botlink::link::{self, BotLink, End, LinkErr, OpenRequest, Options, Receiver};
+use crate::botlink::link::{self, Batching, BotLink, End, LinkErr, OpenRequest, Options, Receiver};
 use crate::botlink::pool::{LinkPool, Listener};
 use crate::characters::Characters;
 use crate::folder_files;
@@ -47,11 +47,14 @@ pub fn launcher_keys() -> RsaKeys {
     .clone()
 }
 
-/// The links' options: plaintext and certificates as bot-link takes them, zstd offered unless on this machine, a
-/// client's frames sent as they are read, and a THROTTLED open the login's answer at once.
+/// How the links batch the clients' frames, unless `FASTRSC_LINK_BATCHING` says (`Batching::parse`).
+pub const BATCHING: Batching = Batching::Predicted;
+
+/// The links' options: plaintext and certificates as bot-link takes them, zstd offered unless on this machine, the
+/// clients' frames held until just before their world's tick reads them, and a THROTTLED open the login's answer at once.
 pub fn link_options(log: link::Log) -> Options {
     let mut o = Options::defaults(&format!("fastrsc-launcher/{}", crate::VERSION));
-    o.linger_ms = 0;
+    o.batching = std::env::var("FASTRSC_LINK_BATCHING").ok().and_then(|v| Batching::parse(&v)).unwrap_or(BATCHING);
     o.wait_out_throttled = false;
     o.log = log;
     o
@@ -359,7 +362,9 @@ impl Tunnel {
             return Ok(p.clone());
         }
         let s = self.session.lock().expect("session").clone().ok_or_else(|| "not signed in".to_string())?;
-        let p = LinkPool::new(address, &s.token, self.link_options.clone(), LINKS_PER_JVM);
+        let mut options = self.link_options.clone();
+        options.tick = self.directory().tick(address);
+        let p = LinkPool::new(address, &s.token, options, LINKS_PER_JVM);
         links.insert(address.to_string(), p.clone());
         Ok(p)
     }

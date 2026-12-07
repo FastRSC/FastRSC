@@ -1,23 +1,23 @@
-//! The window's tunnel (docs/launcher-tunnel.md §10.2, §10.3): `fastrsc-cli tunnel --control` run as a child, which signs
-//! in, reads the website, binds the realms' ports and carries every client; the window reads its state from its control
-//! port by long polls and asks it to sign out, bind the ports again or stop. A child that ends without being asked is
-//! started again, after 0.5 s doubling to 8 s, and its last line of error told to the window. A tunnel already running in
-//! the data folder (a headless `fastrsc-cli tunnel`, or another window's child) is attached to instead, through its
-//! control port: the window shows it and leaves it running; once it stops, the window starts its own child.
+//! The window's tunnel (docs/launcher-tunnel.md §10.2, §10.3), in the window's own process: launcher-rs's `control::run`
+//! signs in, reads the website, binds the realms' ports and carries every client, and the window reads its state from
+//! it directly and asks it to sign out, bind the ports again or stop. A tunnel that cannot start, or ends without being
+//! asked, is started again, after 0.5 s doubling to 8 s, and why told to the window. A tunnel already running in the data
+//! folder (a headless `fastrsc-cli tunnel`) is attached to instead, through its control port: the window shows it and
+//! leaves it running; once it stops, the window starts its own.
 
+use fastrsc_cli::control::{self, Control};
+use fastrsc_cli::headless::Headless;
 use fastrsc_cli::json::{self, Value};
-use fastrsc_cli::places::Places;
 use fastrsc_cli::running::{self, Running};
 use fastrsc_cli::site;
 use fastrsc_cli::tunnel::directory::Directory;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// What the window shows of the tunnel: its control port's state, the website's last word in it.
+/// What the window shows of the tunnel: its state as the control port gives it, the website's last word in it.
 #[derive(Clone, Debug, Default)]
 pub struct State {
     pub version: i64,
@@ -101,14 +101,21 @@ pub enum News {
 
 pub const FIRST_BACKOFF: Duration = Duration::from_millis(500);
 pub const MAX_BACKOFF: Duration = Duration::from_secs(8);
-/// A child that ran this long before it ended starts again after the first backoff.
+/// A tunnel that ran this long before it ended starts again after the first backoff.
 pub const STEADY: Duration = Duration::from_secs(60);
-/// The longest the control port is waited for after the child's start.
-pub const CONTROL_LINE: Duration = Duration::from_secs(20);
+/// The longest a stop is waited for.
+pub const STOP_WAIT: Duration = Duration::from_secs(10);
 const LOG_MAX: u64 = 1 << 20;
 
+/// The window's own tunnel while it runs.
+struct Own {
+    control: Arc<Control>,
+    /// Set once it has started.
+    tunnel: Option<(Arc<fastrsc_cli::tunnel::Tunnel>, tokio::runtime::Handle)>,
+}
+
 struct Inner {
-    child: Option<Child>,
+    own: Option<Own>,
     /// The control port and the secret it takes; None while no tunnel answers.
     control: Option<(u16, String)>,
     /// The tunnel attached to, a running one not this window's.
@@ -116,12 +123,10 @@ struct Inner {
 }
 
 pub struct Tunnel {
-    command: Vec<String>,
-    places: Places,
-    log: PathBuf,
-    /// The secret of this window's own child.
-    secret: String,
+    headless: Headless,
     inner: Mutex<Inner>,
+    /// Whether the window's own tunnel runs: its ports and its claim on the data folder held.
+    running: AtomicBool,
     state: Mutex<State>,
     last_error: Mutex<Option<String>>,
     stopping: AtomicBool,
@@ -130,50 +135,24 @@ pub struct Tunnel {
     news: Box<dyn Fn(News) + Send + Sync>,
 }
 
-/// The native fastrsc-cli the window runs: the one named, else the one beside this program (the packages'), else the
-/// newest of the tree's cargo builds (a source build's).
-pub fn program(given: Option<PathBuf>) -> Option<PathBuf> {
-    let name = if cfg!(windows) { "fastrsc-cli.exe" } else { "fastrsc-cli" };
-    if given.is_some() {
-        return given;
-    }
-    let own = std::env::current_exe().ok()?;
-    let own = std::fs::canonicalize(&own).unwrap_or(own);
-    let beside = own.parent()?.join(name);
-    if beside.is_file() {
-        return Some(beside);
-    }
-    let mut up = own.parent();
-    while let Some(d) = up {
-        let target = d.join("launcher-rs/target");
-        if target.is_dir() {
-            let mut c: Vec<PathBuf> =
-                ["release", "debug"].iter().map(|k| target.join(k).join(name)).filter(|p| p.is_file()).collect();
-            c.sort_by_key(|p| std::cmp::Reverse(std::fs::metadata(p).and_then(|m| m.modified()).ok()));
-            return c.into_iter().next();
-        }
-        up = d.parent();
-    }
-    None
-}
+/// The log the tunnel's lines go to, besides the window's own output.
+static LOG: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 impl Tunnel {
-    /// `program` run with the window's own `options` (`--site`, `--home`), its output to `log`; `news` hears each state.
-    pub fn new(
-        program: &Path,
-        options: Vec<String>,
-        places: Places,
-        log: PathBuf,
-        news: impl Fn(News) + Send + Sync + 'static,
-    ) -> Arc<Tunnel> {
-        let mut command = vec![program.to_string_lossy().into_owned(), "tunnel".into(), "--control".into()];
-        command.extend(options);
+    /// The tunnel `headless` describes (its website, data folder and machine token), its lines to `log`; `news` hears
+    /// each state.
+    pub fn new(headless: Headless, log: PathBuf, news: impl Fn(News) + Send + Sync + 'static) -> Arc<Tunnel> {
+        *LOG.lock().unwrap() = Some(log);
+        fastrsc_cli::copy_output(|line, _| {
+            let path = LOG.lock().unwrap();
+            if let Some(f) = path.as_ref().and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok()) {
+                let _ = writeln!(&f, "{}", line);
+            }
+        });
         Arc::new(Tunnel {
-            command,
-            places,
-            log,
-            secret: running::secret(),
-            inner: Mutex::new(Inner { child: None, control: None, attached: None }),
+            headless,
+            inner: Mutex::new(Inner { own: None, control: None, attached: None }),
+            running: AtomicBool::new(false),
             state: Mutex::new(State::none()),
             last_error: Mutex::new(None),
             stopping: AtomicBool::new(false),
@@ -182,28 +161,26 @@ impl Tunnel {
         })
     }
 
-    /// Whether the tunnel shown is one already running, not this window's child: closing the window leaves it running.
+    /// Whether the tunnel shown is one already running, not this window's: closing the window leaves it running.
     pub fn attached(&self) -> bool {
         self.inner.lock().unwrap().attached.is_some()
+    }
+
+    /// Whether the window's own tunnel runs.
+    pub fn own(&self) -> bool {
+        self.running.load(Ordering::SeqCst)
     }
 
     pub fn state(&self) -> State {
         self.state.lock().unwrap().clone()
     }
 
-    /// The control port shown now; None while no tunnel answers.
+    /// The control port shown now, the window's own tunnel's or the one attached to; None while no tunnel answers.
     pub fn control_port(&self) -> Option<u16> {
         self.inner.lock().unwrap().control.as_ref().map(|c| c.0)
     }
 
-    /// The pid of this window's own child, while it runs.
-    pub fn child_pid(&self) -> Option<u32> {
-        let mut inner = self.inner.lock().unwrap();
-        let c = inner.child.as_mut()?;
-        matches!(c.try_wait(), Ok(None)).then(|| c.id())
-    }
-
-    /// The last line the child wrote to its standard error; None for none.
+    /// Why the window's own tunnel last failed to start or ended; None for no failure.
     pub fn last_error(&self) -> Option<String> {
         self.last_error.lock().unwrap().clone()
     }
@@ -211,13 +188,13 @@ impl Tunnel {
     /// The tunnel started, or attached to, and watched on a thread of its own.
     pub fn start(self: &Arc<Tunnel>) {
         let t = self.clone();
-        std::thread::Builder::new().name("fastrsc-cli".into()).spawn(move || t.supervise()).expect("a thread");
+        std::thread::Builder::new().name("tunnel".into()).spawn(move || t.supervise()).expect("a thread");
     }
 
     fn supervise(&self) {
         let mut backoff = FIRST_BACKOFF;
         while !self.stopping.load(Ordering::SeqCst) {
-            if let Some(r) = running::find(&self.places, running::TUNNEL) {
+            if let Some(r) = running::find(&self.headless.places, running::TUNNEL) {
                 self.follow(&r);
                 if self.stopping.load(Ordering::SeqCst) {
                     return;
@@ -227,16 +204,16 @@ impl Tunnel {
                 continue;
             }
             let started = Instant::now();
-            let why = self.run_once();
+            let why = self.run_own();
             if self.stopping.load(Ordering::SeqCst) {
                 return;
             }
-            if running::find(&self.places, running::TUNNEL).is_some() {
-                // Another tunnel claimed the data folder first: this child was refused, and that one is attached to.
+            if running::find(&self.headless.places, running::TUNNEL).is_some() {
+                // Another tunnel claimed the data folder first: that one is attached to.
                 continue;
             }
             self.ends.fetch_add(1, Ordering::SeqCst);
-            (self.news)(News::Ended(self.last_error().unwrap_or(why)));
+            (self.news)(News::Ended(why));
             if started.elapsed() > STEADY {
                 backoff = FIRST_BACKOFF;
             }
@@ -245,87 +222,71 @@ impl Tunnel {
         }
     }
 
-    /// One child, started and followed until it ends: why it did.
-    fn run_once(&self) -> String {
-        *self.last_error.lock().unwrap() = None;
-        self.rotate();
-        let mut c = Command::new(&self.command[0]);
-        c.args(&self.command[1..])
-            .env("FASTRSC_NO_UPDATE", "1")
-            .env("FASTRSC_CONTROL_TOKEN", &self.secret)
-            .env_remove("FASTRSC_BIND")
-            .env_remove(fastrsc_cli::updater::HANDED_OVER)
-            .env_remove(crate::update::SPLASH)
-            .env_remove(crate::update::SUCCEEDS)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        #[cfg(windows)]
+    /// The window's own tunnel, run on this thread until it ends: why it did.
+    fn run_own(&self) -> String {
+        let c = Control::new(running::secret(), &self.headless.places);
         {
-            use std::os::windows::process::CommandExt;
-            // CREATE_NO_WINDOW: no console for the child of a window.
-            c.creation_flags(0x0800_0000);
-        }
-        let (out, err) = {
             let mut inner = self.inner.lock().unwrap();
             if self.stopping.load(Ordering::SeqCst) {
                 return "stopped".into();
             }
-            let mut child = match c.spawn() {
-                Ok(ch) => ch,
-                Err(e) => return format!("fastrsc-cli could not be started: {}", e),
-            };
-            let pipes = (child.stdout.take().expect("stdout"), child.stderr.take().expect("stderr"));
-            inner.child = Some(child);
-            inner.control = None;
-            pipes
-        };
-        let (tx, rx) = std::sync::mpsc::channel::<u16>();
-        let log = Arc::new(Mutex::new(self.log.clone()));
-        {
-            let log = log.clone();
-            std::thread::spawn(move || copy(out, Some(tx), None, &log));
+            inner.own = Some(Own { control: c.clone(), tunnel: None });
         }
-        let (etx, erx) = std::sync::mpsc::channel::<String>();
-        {
-            let log = log.clone();
-            std::thread::spawn(move || copy(err, None, Some(etx), &log));
-        }
-        let errors = || {
-            while let Ok(l) = erx.try_recv() {
-                *self.last_error.lock().unwrap() = Some(l);
-            }
-        };
-        let port = match rx.recv_timeout(CONTROL_LINE) {
-            Ok(p) => p,
-            Err(_) => {
-                let code = self.kill();
-                errors();
-                return format!("fastrsc-cli gave no control port (exit {})", code);
-            }
-        };
-        self.inner.lock().unwrap().control = Some((port, self.secret.clone()));
-        let mut since = -1;
-        let mut shown = String::new();
-        while self.alive() {
-            errors();
-            match self.call("GET", &format!("/control/state?since={}", since), Duration::from_secs(15)) {
-                Ok(body) => match State::parse(&body) {
-                    Ok(s) => {
-                        since = s.version;
-                        self.heard(s, &body, &mut shown);
+        self.running.store(true, Ordering::SeqCst);
+        rotate();
+        let ended = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+            Ok(rt) => {
+                let (tx, rx) = tokio::sync::oneshot::channel();
+                let r = rt.block_on(async {
+                    let run = control::run(&self.headless, c.clone(), |t, port| {
+                        let mut inner = self.inner.lock().unwrap();
+                        inner.control = Some((port, c.secret.clone()));
+                        if let Some(o) = inner.own.as_mut() {
+                            o.tunnel = Some((t.clone(), tokio::runtime::Handle::current()));
+                        }
+                        let _ = tx.send(t);
+                    });
+                    let follow = async {
+                        match rx.await {
+                            Ok(t) => self.forward(&c, &t).await,
+                            Err(_) => std::future::pending().await,
+                        }
+                    };
+                    tokio::select! {
+                        r = run => r,
+                        _ = follow => Ok(()),
                     }
-                    Err(_) => std::thread::sleep(Duration::from_millis(500)),
-                },
-                Err(_) => std::thread::sleep(Duration::from_millis(500)),
+                });
+                rt.shutdown_timeout(Duration::from_millis(100));
+                r
+            }
+            Err(e) => Err(e.to_string()),
+        };
+        {
+            let mut inner = self.inner.lock().unwrap();
+            inner.own = None;
+            inner.control = None;
+        }
+        self.running.store(false, Ordering::SeqCst);
+        let why = match ended {
+            Ok(()) => "the tunnel ended".to_string(),
+            Err(m) => format!("the tunnel could not start: {}", m),
+        };
+        *self.last_error.lock().unwrap() = Some(why.clone());
+        why
+    }
+
+    /// The window's own tunnel's state followed as the control port's long polls give it, never ending.
+    async fn forward(&self, c: &Control, t: &fastrsc_cli::tunnel::Tunnel) {
+        let mut since = None;
+        let mut shown = String::new();
+        loop {
+            let body = json::write(&c.state_after(t, since).await);
+            if let Ok(s) = State::parse(&body) {
+                since = Some(s.version as u64);
+                self.heard(s, &body, &mut shown);
             }
         }
-        let code = self.wait();
-        // The child's last words, which its pipes give once it has ended.
-        std::thread::sleep(Duration::from_millis(50));
-        errors();
-        self.inner.lock().unwrap().control = None;
-        format!("fastrsc-cli ended (exit {})", code)
     }
 
     /// The running tunnel `r` followed, its state the window's, until it stops: its pid gone, or its control port not
@@ -374,92 +335,63 @@ impl Tunnel {
         }
     }
 
-    fn alive(&self) -> bool {
-        match self.inner.lock().unwrap().child.as_mut() {
-            Some(c) => matches!(c.try_wait(), Ok(None)),
-            None => false,
-        }
+    /// The window's own tunnel once it has started: its control and itself, with its runtime.
+    fn own_tunnel(&self) -> Option<(Arc<Control>, Arc<fastrsc_cli::tunnel::Tunnel>, tokio::runtime::Handle)> {
+        let inner = self.inner.lock().unwrap();
+        let o = inner.own.as_ref()?;
+        let (t, h) = o.tunnel.clone()?;
+        Some((o.control.clone(), t, h))
     }
 
-    fn wait(&self) -> i32 {
-        loop {
-            {
-                let mut inner = self.inner.lock().unwrap();
-                match inner.child.as_mut() {
-                    Some(c) => {
-                        if let Ok(Some(s)) = c.try_wait() {
-                            return s.code().unwrap_or(-1);
-                        }
-                    }
-                    None => return -1,
-                }
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-    }
-
-    fn kill(&self) -> i32 {
-        if let Some(c) = self.inner.lock().unwrap().child.as_mut() {
-            let _ = c.kill();
-        }
-        self.wait()
-    }
-
-    /// The log kept under 1 MiB: past it, the last start's moved aside.
-    fn rotate(&self) {
-        if let Some(dir) = self.log.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        if std::fs::metadata(&self.log).is_ok_and(|m| m.is_file() && m.len() > LOG_MAX) {
-            let mut old = self.log.clone().into_os_string();
-            old.push(".old");
-            let _ = std::fs::rename(&self.log, old);
-        }
-    }
-
-    /// A call to the control port: its answer's body.
+    /// A call to the control port of the tunnel attached to: its answer's body.
     fn call(&self, method: &str, path: &str, timeout: Duration) -> Result<String, String> {
-        let (port, key) = self.inner.lock().unwrap().control.clone().ok_or("fastrsc-cli is not running")?;
+        let (port, key) = self.inner.lock().unwrap().control.clone().ok_or("the tunnel is not running")?;
         let (status, body) = running::call(port, &key, method, path, timeout).map_err(|e| e.to_string())?;
         if status != 200 {
-            return Err(format!("fastrsc-cli answered {}: {}", status, body.trim()));
+            return Err(format!("the tunnel answered {}: {}", status, body.trim()));
         }
         Ok(body)
     }
 
     /// Signed out: the session ended on the website and forgotten; the next code follows in the state.
     pub fn sign_out(&self) -> Result<(), String> {
+        if let Some((c, _, _)) = self.own_tunnel() {
+            c.ask_signout();
+            return Ok(());
+        }
         self.call("POST", "/control/signout", Duration::from_secs(10)).map(|_| ())
     }
 
     /// Each realm's port bound again from the settings: the state after, what could not be bound in it.
     pub fn rebind(&self) -> Result<State, String> {
-        let s = State::parse(&self.call("POST", "/control/ports", Duration::from_secs(10))?)?;
+        let body = match self.own_tunnel() {
+            Some((c, t, h)) => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                h.spawn(async move {
+                    let _ = tx.send(json::write(&c.rebind(&t)));
+                });
+                rx.recv_timeout(Duration::from_secs(10)).map_err(|_| "the tunnel did not answer".to_string())?
+            }
+            None => self.call("POST", "/control/ports", Duration::from_secs(10))?,
+        };
+        let s = State::parse(&body)?;
         *self.state.lock().unwrap() = s.clone();
         (self.news)(News::State(s.clone()));
         Ok(s)
     }
 
-    /// The child stopped, every client let go and the ports with them, and not started again (`resume` starts it):
-    /// true once it has ended. A tunnel attached to is left running.
+    /// The window's own tunnel stopped, every client let go and the ports with them, and not started again (`resume`
+    /// starts it): true once it has ended. A tunnel attached to is left running.
     pub fn stop(&self) -> bool {
         self.stopping.store(true, Ordering::SeqCst);
-        if !self.alive() {
-            return true;
+        if let Some(o) = self.inner.lock().unwrap().own.as_ref() {
+            o.control.ask_stop();
         }
-        if self.call("POST", "/control/stop", Duration::from_secs(2)).is_err() {
-            if let Some(c) = self.inner.lock().unwrap().child.as_mut() {
-                let _ = c.kill();
-            }
+        let end = Instant::now() + STOP_WAIT;
+        while self.own() && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(10));
         }
-        let end = Instant::now() + Duration::from_secs(10);
-        while self.alive() && Instant::now() < end {
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        if self.alive() {
-            self.kill();
-        }
-        !self.alive()
+        !self.own()
     }
 
     /// After `stop`: the tunnel started again, as at the start.
@@ -484,31 +416,16 @@ impl Tunnel {
     }
 }
 
-/// The child's output to the log; its first line, the control port, to `port`; each line of its errors to `errors`.
-fn copy(
-    from: impl Read,
-    mut port: Option<std::sync::mpsc::Sender<u16>>,
-    errors: Option<std::sync::mpsc::Sender<String>>,
-    log: &Mutex<PathBuf>,
-) {
-    for line in BufReader::new(from).lines() {
-        let Ok(line) = line else { break };
-        if let Some(tx) = port.take() {
-            if let Some(p) = line.strip_prefix("control 127.0.0.1:").and_then(|p| p.trim().parse::<u16>().ok()) {
-                let _ = tx.send(p);
-                continue;
-            }
-            port = Some(tx);
-        }
-        if let Some(e) = &errors {
-            if !line.trim().is_empty() {
-                let _ = e.send(line.clone());
-            }
-        }
-        let path = log.lock().unwrap();
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&*path) {
-            let _ = writeln!(f, "{}", line);
-        }
+/// The log kept under 1 MiB: past it, the last start's moved aside.
+fn rotate() {
+    let Some(log) = LOG.lock().unwrap().clone() else { return };
+    if let Some(dir) = log.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if std::fs::metadata(&log).is_ok_and(|m| m.is_file() && m.len() > LOG_MAX) {
+        let mut old = log.clone().into_os_string();
+        old.push(".old");
+        let _ = std::fs::rename(&log, old);
     }
 }
 

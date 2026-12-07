@@ -428,6 +428,7 @@ jobs:
       # nowhere, each run as a user runs it (the tree's tools/launcher/docker/image-smoke).
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: The launcher's container image
+        timeout-minutes: 30
         working-directory: ${{ env.TREE }}
         env:
           VERSION: ${{ steps.kit.outputs.version }}
@@ -451,6 +452,7 @@ jobs:
       # Plutonium's container image as release.yml builds it, from `:clients:plutonium:image`'s context, for both
       # platforms, pushed nowhere, each run as a user runs it, alone and in the sample compose file.
       - name: Plutonium's container image
+        timeout-minutes: 30
         working-directory: ${{ env.TREE }}
         env:
           VERSION: ${{ steps.kit.outputs.version }}

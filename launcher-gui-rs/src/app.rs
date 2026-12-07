@@ -354,25 +354,6 @@ impl App {
         }
         *self.watched.lock().unwrap() = s.realm_keys();
         self.show_directory();
-        self.show_tray();
-    }
-
-    pub fn show_tray(&self) {
-        let Some(t) = &self.tray else { return };
-        let s = &self.state;
-        t.set_account_line(
-            if s.signed_in {
-                format!("Signed in as {}", s.directory.me.as_ref().map(|m| m.user.as_str()).unwrap_or("you"))
-            } else {
-                "Signed out".into()
-            }
-            .into(),
-        );
-        t.set_ports_line(if s.ports.is_empty() {
-            "No ports".into()
-        } else {
-            s.ports.iter().map(|(k, p)| format!("{} {}", cap(k), p)).collect::<Vec<_>>().join(" · ").into()
-        });
     }
 
     /// The realms' tabs, the realm's characters and the clients, from the website's last word and the files.

@@ -151,8 +151,8 @@ Plutonium's own; `docker compose restart plutonium` after a change.
 To build the launcher:
 
 ```
+(cd launcher-gui-rs && cargo run)               # the window, its tunnel in its own process
 (cd launcher-rs && cargo build)                 # fastrsc-cli
-(cd launcher-gui-rs && cargo run)               # the window, which runs that fastrsc-cli as its tunnel
 launcher-rs/target/debug/fastrsc-cli tunnel     # headless
 ```
 

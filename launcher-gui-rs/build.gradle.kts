@@ -1,6 +1,6 @@
 // The launcher's window in Rust and Slint (launcher-gui-rs/src/lib.rs): a cargo crate beside launcher-rs, whose library it
-// uses and whose fastrsc-cli it runs as its tunnel. `check` runs its tests: the window on Slint's testing backend, and its
-// tunnel against this tree's fastrsc-cli.
+// uses, its tunnel among it. `check` runs its tests: the window on Slint's testing backend, and its tunnel, attached to
+// this tree's headless fastrsc-cli too.
 plugins {
     base
 }
