@@ -114,7 +114,7 @@ jobs:
           --old-version "$OLD"
 
       - name: macOS app
-        if: runner.os == 'macOS'
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
         # What macOS does is printed, not judged: the step fails only when a file is not the release's.
         run: |
           zip=fastrsc-launcher-$TARGET.zip
@@ -186,7 +186,7 @@ jobs:
           launch "the release's $ASSET swapped in"
 
       - name: Windows zip
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p fastrsc-launcher-windows-x64.zip -p fastrsc-launcher-windows-x64.exe -p SHA256SUMS
           (cd pkg && grep -E ' fastrsc-launcher-windows-x64\.(zip|exe)$' SHA256SUMS | sha256sum -c)
@@ -197,7 +197,7 @@ jobs:
             { echo "the zip's fastrsc-cli.exe is not the release's native" >&2; exit 1; }
           tools/launcher/cli-smoke "$zcli"
       - name: Windows installer
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -219,7 +219,7 @@ jobs:
           "installed fastrsc-cli (PATH): ports exit $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw 'ports failed' }
       - name: Windows installer, the update inside the install folder
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |
           dir=$(cygpath -u "$LOCALAPPDATA")/fastrsc-launcher
           cli=$dir/fastrsc-cli.exe
@@ -247,7 +247,7 @@ jobs:
           [[ -z $left ]] || { echo "the .old is left after a second start: $left" >&2; exit 1; }
           echo "a second start deleted the .old"
       - name: Windows installer, uninstalled
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -262,7 +262,7 @@ jobs:
           "the install folder is gone"
 
       - name: The container image
-        if: matrix.target == 'linux-arm64'
+        if: ${{ !cancelled() && matrix.target == 'linux-arm64' }}
         run: |
           image=ghcr.io/fastrsc/fastrsc-launcher:$NEW
           gh attestation verify "oci://$image" --repo "$GITHUB_REPOSITORY" > image-attestation.log 2>&1 ||

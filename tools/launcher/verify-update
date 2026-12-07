@@ -340,6 +340,9 @@ def ctrl_c_windows(args, root, new_version):
 def ctrl_c_inner(a):
     import ctypes
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # Ctrl-C on for the programs it starts, as in a console a user opened: a program started in a new process group
+    # (a CI runner's steps can be) has it off, and its children inherit that.
+    ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
     r = {"updated": False}
     run = Run([a.exe, "tunnel", "--home", a.home, "--site", DEAD_SITE], group=False)
     want = "Launcher %s is out (this is %s): updating." % (a.new_version, a.old_version)
