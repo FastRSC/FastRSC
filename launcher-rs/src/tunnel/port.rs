@@ -161,7 +161,7 @@ async fn open(s: &mut TcpStream, realm: &str, tunnel: &Arc<Tunnel>) -> Option<(V
     if !http(&first) {
         return Some((first, None));
     }
-    let mut src = Socket { first, at: 0, s };
+    let mut src = Socket::new(first, s);
     let r = http_api::serve(&**tunnel, realm, &mut src).await;
     let r = r.ok()?;
     let _ = s.write_all(&http_api::bytes(&r)).await;
@@ -174,10 +174,16 @@ async fn open(s: &mut TcpStream, realm: &str, tunnel: &Arc<Tunnel>) -> Option<(V
 }
 
 /// The opener's reads: the sniffed bytes, then the socket's, one at a time with its time-out, as a socket's stream reads.
-struct Socket<'a> {
+pub struct Socket<'a> {
     first: Vec<u8>,
     at: usize,
     s: &'a mut TcpStream,
+}
+
+impl<'a> Socket<'a> {
+    pub fn new(first: Vec<u8>, s: &'a mut TcpStream) -> Socket<'a> {
+        Socket { first, at: 0, s }
+    }
 }
 
 impl http_api::Source for Socket<'_> {

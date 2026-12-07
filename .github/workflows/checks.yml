@@ -30,10 +30,9 @@
 # a Windows runner encrypted to the workflow's own key (the recordings key's recipient), there made into the Windows
 # installer (the tree's tools/launcher/windows-installer) and smoke-tested (its tools/launcher/installer-smoke.ps1), as
 # release.yml does with each release's. Its version is the latest release's next patch, so the smoke test upgrades from
-# that release. The Windows and Apple Silicon zips (the tree's tools/launcher/package) go with the jar: each one's
-# fastrsc-cli is run there (tools/launcher/cli-smoke), the Windows one beside the installer, the macOS one on
-# macos-latest. The launcher's container image is built from the jar for linux/amd64 and linux/arm64, pushed nowhere,
-# and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the tree's Plutonium builds, each run alone
+# that release. The Windows and Apple Silicon zips (the tree's tools/launcher/package) go with the jar, and the native
+# fastrsc-cli is built and run (tools/launcher/cli-smoke) beside the installer on Windows and on macos-latest. The
+# launcher's container image is built from the jar for linux/amd64 and linux/arm64, pushed nowhere, and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the tree's Plutonium builds, each run alone
 # and in the sample compose file beside a stand-in launcher (tools/launcher/docker/plutonium/image-smoke). The run fails when the installer or a test does; Windows
 # Installer's logs go, encrypted to AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
 name: Checks
@@ -477,11 +476,6 @@ jobs:
         with:
           distribution: temurin
           java-version-file: ${{ runner.temp }}/kit/.tool-versions
-      - name: The zip's fastrsc-cli
-        working-directory: ${{ runner.temp }}/kit
-        run: |
-          unzip -q fastrsc-launcher-windows-x64.zip -d zip
-          tools/launcher/cli-smoke zip/fastrsc-launcher/fastrsc-cli.exe
       # The native fastrsc-cli as release.yml builds it, run, and then the one the installer carries.
       - name: The native fastrsc-cli
         working-directory: ${{ runner.temp }}/kit
@@ -551,14 +545,6 @@ jobs:
           (umask 077 && printf '%s\n' "$AGE_KEY" > "$identity")
           "$RUNNER_TEMP/age/age" -d -i "$identity" "$RUNNER_TEMP/enc/kit.tar.age" | tar -xf - -C "$RUNNER_TEMP"
           [ -f "$RUNNER_TEMP/kit/fastrsc-launcher-macos-arm64.zip" ] || { echo "the kit holds no macOS zip" >&2; exit 1; }
-      # By its full path and through a link, as the README suggests for typing it by its name.
-      - name: The app's fastrsc-cli
-        working-directory: ${{ runner.temp }}/kit
-        run: |
-          unzip -q fastrsc-launcher-macos-arm64.zip -d zip
-          tools/launcher/cli-smoke zip/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli
-          mkdir bin && ln -s "$PWD/zip/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli" bin/
-          tools/launcher/cli-smoke bin/fastrsc-cli
       # The native fastrsc-cli as release.yml builds it, by its path and through a link.
       - name: The native fastrsc-cli
         working-directory: ${{ runner.temp }}/kit
@@ -567,5 +553,5 @@ jobs:
         run: |
           tools/launcher/cli-build cli macos-arm64 macos-x64 > cli-build.log 2>&1 || { tail -20 cli-build.log >&2; exit 1; }
           tools/launcher/cli-smoke cli/fastrsc-cli-macos-arm64
-          ln -s "$PWD/cli/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
+          mkdir bin && ln -s "$PWD/cli/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
           tools/launcher/cli-smoke bin/fastrsc-cli-native

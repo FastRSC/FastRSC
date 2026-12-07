@@ -4,6 +4,7 @@
 pub mod botlink;
 pub mod characters;
 pub mod client_configs;
+pub mod control;
 pub mod files;
 pub mod folder_files;
 pub mod headless;

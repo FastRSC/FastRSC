@@ -88,6 +88,22 @@ impl Conn {
         self.close_after_writes();
     }
 
+    /// Closes once everything written before is out, and at once when that has not happened in `within`, whatever the
+    /// client has still to read.
+    pub fn close_after_writes_within(self: &Arc<Self>, within: std::time::Duration) -> tokio::task::JoinHandle<()> {
+        self.close_after_writes();
+        let conn = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(within).await;
+            conn.close();
+        })
+    }
+
+    /// The bytes handed over and not yet taken by the kernel, the one being written aside.
+    pub fn queued(&self) -> u64 {
+        self.queued.load(Ordering::SeqCst)
+    }
+
     /// Whether a close was asked for, or it has ended.
     pub fn closing(&self) -> bool {
         self.close_asked.load(Ordering::SeqCst) || self.aborted.load(Ordering::SeqCst)

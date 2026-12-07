@@ -1,4 +1,5 @@
-//! A connection's writes: in order, closed after them, and a client that reads nothing let go past 4 MiB waiting (U7).
+//! A connection's writes: in order, closed after them, and a client that reads nothing let go past 4 MiB waiting (U7)
+//! or, its channel ended by the world, 2.5 s on.
 
 use fastrsc_cli::tunnel::conn::{self, Conn, MAX_QUEUED};
 use std::sync::{Arc, Mutex};
@@ -55,4 +56,30 @@ async fn a_client_that_reads_nothing_is_let_go_past_four_mib_waiting() {
     assert!(lines[0].starts_with("closing connection 7 of 127.0.0.1:9 (Wren): "), "{}", lines[0]);
     assert!(lines[0].ends_with(&format!("bytes queued, past {}", MAX_QUEUED)), "{}", lines[0]);
     drop(client);
+}
+
+/// The world ended the channel: the connection closes after what was written, and outright 2.5 s on whatever the client
+/// has still to read, as the world's "Free channel memory" event closes its own socket.
+#[tokio::test]
+async fn a_channel_the_world_ended_is_closed_outright_two_and_a_half_seconds_on() {
+    use fastrsc_cli::tunnel::session::FREE_CHANNEL;
+    let (server, mut client) = pair().await;
+    let c = Arc::new(Conn::new(3, 4, "127.0.0.1".into(), Arc::new(|_: &str| {})));
+    let task = tokio::spawn(conn::run(server, c.clone(), |_| true, || {}));
+    let chunk = vec![5u8; 64 * 1024];
+    let mut sent = 0usize;
+    // Written until the kernel takes no more: some of it left waiting, under the 4 MiB bound.
+    while c.queued() < 512 * 1024 {
+        c.write(chunk.clone());
+        sent += chunk.len();
+        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+    }
+    let ended = std::time::Instant::now();
+    let _free = c.close_after_writes_within(FREE_CHANNEL);
+    task.await.unwrap();
+    let ms = ended.elapsed().as_millis();
+    assert!((2450..3500).contains(&ms), "closed {} ms after the channel ended", ms);
+    let mut got = Vec::new();
+    let _ = client.read_to_end(&mut got).await;
+    assert!(got.len() < sent, "what the client had not taken is dropped: {} of {}", got.len(), sent);
 }

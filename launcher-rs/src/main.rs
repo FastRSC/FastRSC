@@ -1,7 +1,7 @@
 //! `fastrsc-cli`: the headless launcher (docs/launcher-tunnel.md §10, docs/launcher.md §6.8, §11.1).
 //!
 //! ```text
-//! fastrsc-cli <command> [--site <url>] [--release <url>] [--trust-key <base64 Ed25519 public key>] [--home <dir>]
+//! fastrsc-cli [<command>] [--site <url>] [--release <url>] [--trust-key <base64 Ed25519 public key>] [--home <dir>]
 //!     [--client-java <java>] [--bind <address>]
 //! ```
 
@@ -116,15 +116,13 @@ fn options(args: &[String]) -> Result<Options, String> {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() || !headless::COMMANDS.contains(&args[0].as_str()) {
-        // The Java launcher opens its window here; this one has none, so its options are read as the window's are, and
-        // then it says what it takes.
-        if let Err(m) = options(&args) {
-            fastrsc_cli::warn(&m);
-        } else {
-            fastrsc_cli::warn(headless::USAGE);
-        }
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // No command, or options alone, is `tunnel`.
+    if args.first().is_none_or(|a| a.starts_with("--")) {
+        args.insert(0, "tunnel".into());
+    }
+    if !headless::COMMANDS.contains(&args[0].as_str()) {
+        fastrsc_cli::warn(headless::USAGE);
         std::process::exit(2);
     }
     let command = args[0].clone();
@@ -161,19 +159,25 @@ fn main() {
     if !o.update && command == "tunnel" && !words.iter().any(|w| w == "--no-update") {
         words.push("--no-update".into());
     }
+    // The window's child (`tunnel --control`) carries the window's label, and ends with it.
+    let control = command == "tunnel" && words.iter().any(|w| w == "--control");
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a runtime");
     let status = rt.block_on(async {
         signals::install();
         if let Ok(p) = updater::own_program() {
             updater::delete_old(&p);
         }
-        updater::end_with_parent();
+        if control {
+            updater::watch_parent();
+        } else {
+            updater::end_with_parent();
+        }
         let h = Headless {
-            api: Arc::new(SiteApi::new(&o.site, &o.release, Some(label::current(true)))),
+            api: Arc::new(SiteApi::new(&o.site, &o.release, Some(label::current(!control)))),
             places,
             trusted: o.trusted,
             token,
-            label: label::current(true),
+            label: label::current(!control),
             version: fastrsc_cli::VERSION.to_string(),
             bind: o.bind,
             args: args.clone(),

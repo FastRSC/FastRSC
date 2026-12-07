@@ -173,6 +173,18 @@ impl Tunnel {
         Ok(())
     }
 
+    /// Signed out: the user's characters forgotten, every link closed.
+    pub async fn signed_out(&self) {
+        {
+            let mut d = self.directory.lock().expect("directory");
+            *d = Arc::new(Directory { realms: d.realms.clone(), worlds: d.worlds.clone(), me: None });
+        }
+        let all: Vec<Arc<LinkPool>> = self.links.lock().await.drain().map(|(_, v)| v).collect();
+        for p in all {
+            p.close().await;
+        }
+    }
+
     /// Each realm's port bound as `wanted` says; what could not be bound, by realm, with why.
     pub fn listen(self: &Arc<Self>, wanted: &[(String, u16)]) -> Vec<(String, String)> {
         *self.wanted.lock().expect("wanted") = Some(wanted.to_vec());

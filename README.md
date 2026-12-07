@@ -54,12 +54,12 @@ The first start asks once:
 | Windows zip | `fastrsc-launcher\fastrsc-cli` |
 | macOS | `/Applications/FastRSC.app/Contents/MacOS/fastrsc-cli` |
 | Linux tar.gz | `~/fastrsc-launcher/bin/fastrsc-cli` |
-| Linux Flatpak | `flatpak run io.github.fastrsc.Launcher` |
+| Linux Flatpak | `flatpak run --die-with-parent io.github.fastrsc.Launcher` |
 | Jar | `java -jar fastrsc-launcher.jar` |
 
 ### Signing in
 
-`fastrsc-cli tunnel` is the command to run. When it is not signed in, it prints
+`fastrsc-cli` is the command to run. When it is not signed in, it prints
 `Sign in: open https://fastrsc.spud.best/link and enter <code>`. Open that address on any device signed in to the website,
 type the code and press **Approve**.
 
@@ -84,7 +84,7 @@ In game, `::world 3` sets the world for the next login (`::world default` for th
 ### Commands
 
 ```text
-fastrsc-cli tunnel [--no-update]                    sign in if needed, serve the realms' ports, print how to connect
+fastrsc-cli [tunnel] [--no-update]                  sign in if needed, serve the realms' ports, print how to connect
 fastrsc-cli token [--regenerate]                    print the machine token; --regenerate makes a new one
 fastrsc-cli characters                              each realm's characters and their worlds
 fastrsc-cli world <character> <realm> <n|default>   set a character's world in a realm

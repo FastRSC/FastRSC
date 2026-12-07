@@ -663,12 +663,7 @@ impl Session {
     }
 
     fn close_released(&self, st: &mut St) {
-        self.conn.close_after_writes();
-        let conn = self.conn.clone();
-        st.free_channel = Some(tokio::spawn(async move {
-            tokio::time::sleep(FREE_CHANNEL).await;
-            conn.close();
-        }));
+        st.free_channel = Some(self.conn.close_after_writes_within(FREE_CHANNEL));
     }
 
     /// The client let go: its channel closed, as its leaving would close it, and its connection at once.

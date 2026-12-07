@@ -35,7 +35,8 @@ import java.util.Map;
  * {@code keygen} writes a new Ed25519 key (PKCS#8, owner-only) and prints its public half, which {@link ReleaseKeys}
  * holds. {@code spec} prints the spec of release {@code tag} whose assets are in {@code dir}: what the launcher's
  * catalog ({@code release-catalog.json}) names, each with its system from the asset list and the launcher's version from
- * its jar; the catalog's launcher {@code natives}, the native {@code fastrsc-cli} builds, are named so too. {@code
+ * its jar; the catalog's launcher {@code natives}, the native {@code fastrsc-cli} builds, and {@code packages}, the
+ * packages that update whole, each with its {@code kind}, are named so too. {@code
  * publish} reads a spec, the manifest with each {@code asset}, {@code sha256} and {@code size} replaced by a {@code file} (relative to the spec), copies each file into {@code dir} under its own name, and writes {@code
  * release.json} there with its signature, its serial given: {@code --serial}, or one past the serial of {@code
  * --previous}, the latest release published (docs/launcher.md §6.2). {@code sign} checks a manifest made elsewhere as the launcher reads it and writes {@code release.json.sig}
@@ -182,6 +183,13 @@ public final class ReleaseTool {
             natives.add(file(asset, listed, dir));
         }
         launcher.put("natives", natives);
+        List<Object> packages = new ArrayList<>();
+        for (Map<String, Object> p : Json.maps(l, "packages")) {
+            Map<String, Object> o = file(Json.string(p, "asset"), listed, dir);
+            o.put("kind", Json.string(p, "kind"));
+            packages.add(o);
+        }
+        launcher.put("packages", packages);
         out.put("launcher", launcher);
         List<Object> runtimes = new ArrayList<>();
         for (Map<String, Object> r : Json.maps(catalog, "runtimes")) {
@@ -276,6 +284,16 @@ public final class ReleaseTool {
             }
             if (!natives.isEmpty()) {
                 out.put("natives", natives);
+            }
+            List<Object> packages = new ArrayList<>();
+            for (Map<String, Object> p : Json.maps(l, "packages")) {
+                Map<String, Object> o = new LinkedHashMap<>();
+                o.put("kind", Json.string(p, "kind"));
+                o.putAll(object(p, base, objects, names));
+                packages.add(o);
+            }
+            if (!packages.isEmpty()) {
+                out.put("packages", packages);
             }
             m.put("launcher", out);
         }

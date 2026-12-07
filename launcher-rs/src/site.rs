@@ -217,6 +217,11 @@ impl SiteApi {
         Ok(me)
     }
 
+    /// The session ended on the website.
+    pub async fn sign_out(&self, token: &str) -> R<()> {
+        self.post("/api/launcher/signout", Some(token), Map::new(), true).await.map(|_| ())
+    }
+
     pub async fn worlds(&self) -> R<Vec<World>> {
         let r = self.send("GET", &self.at("/api/worlds"), None, None, true).await?;
         let v = json::parse(&String::from_utf8_lossy(&r.body)).map_err(bad)?;

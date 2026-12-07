@@ -154,12 +154,28 @@ pub async fn run_successor(program: &Path, args: &[String], own: &str) -> Option
     let pid = child.id();
     crate::signals::hook();
     tokio::select! {
-        s = child.wait() => Some(s.ok().and_then(|s| s.code()).unwrap_or(1)),
+        s = child.wait() => Some(status(s.ok())),
         _ = crate::signals::stopped() => {
             stop(pid);
-            Some(child.wait().await.ok().and_then(|s| s.code()).unwrap_or(1))
+            Some(status(child.wait().await.ok()))
         }
     }
+}
+
+/// The exit status a shell gives a program: its code, 128 and the signal's number for one a signal ended, else 1.
+fn status(s: Option<std::process::ExitStatus>) -> i32 {
+    let Some(s) = s else { return 1 };
+    if let Some(c) = s.code() {
+        return c;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        if let Some(n) = s.signal() {
+            return 128 + n;
+        }
+    }
+    1
 }
 
 #[cfg(unix)]
@@ -183,9 +199,13 @@ fn stop(pid: Option<u32>) {
 
 /// A program handed over to ends when the one that started it does, however that one ended.
 pub fn end_with_parent() {
-    if std::env::var_os(HANDED_OVER).is_none() {
-        return;
+    if std::env::var_os(HANDED_OVER).is_some() {
+        watch_parent();
     }
+}
+
+/// This program stopped, as a stop signal stops it, once its parent has ended.
+pub fn watch_parent() {
     #[cfg(windows)]
     std::thread::spawn(|| {
         if let Some(parent) = windows_parent() {

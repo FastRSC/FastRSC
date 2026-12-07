@@ -209,6 +209,9 @@ class ReleaseTest {
             # name os arch from contents
             fastrsc-launcher.jar                 any      any    launcher  the launcher's jar
             fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher app
+            fastrsc-launcher-windows-x64.exe     windows  x64    launcher  the installer
+            fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the app
+            fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the app
             fastrsc-cli-linux-x64                linux    x64    launcher  fastrsc-cli
             fastrsc-cli-linux-arm64              linux    arm64  launcher  fastrsc-cli
             fastrsc-cli-macos-arm64              macos    arm64  launcher  fastrsc-cli
@@ -251,7 +254,8 @@ class ReleaseTest {
                 "plutonium-macos-x64.zip", "rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip",
                 "rsc-c-macos-x64.zip", "SHA256SUMS", "fastrsc-cli-linux-x64", "fastrsc-cli-linux-arm64",
                 "fastrsc-cli-macos-arm64", "fastrsc-cli-macos-x64", "fastrsc-cli-windows-x64.exe",
-                "fastrsc-cli-windows-arm64.exe")) {
+                "fastrsc-cli-windows-arm64.exe", "fastrsc-launcher-windows-x64.exe", "fastrsc-launcher-macos-arm64.zip",
+                "fastrsc-launcher-macos-x64.zip")) {
             Files.writeString(assets.resolve(name), name);
         }
 
@@ -266,6 +270,9 @@ class ReleaseTest {
         assertEquals("jdk-27", r.launcher().runtime());
         assertEquals(List.of("linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"),
                 r.launcher().natives().stream().map(n -> n.os() + "-" + n.arch()).toList(), "a native fastrsc-cli a system");
+        assertEquals(List.of("macos-app macos-arm64", "macos-app macos-x64", "windows-installer windows-x64"),
+                r.launcher().packages().stream().map(p -> p.kind() + " " + p.artifact().os() + "-" + p.artifact().arch()).toList(),
+                "the macOS apps and the Windows installer update whole");
         assertEquals("bin/javaw.exe", r.runtime("jdk-27", "windows", "x64").java());
         assertEquals("runtime-macos-x64.zip", r.runtime("jdk-27", "macos", "x64").artifact().asset());
         assertEquals(List.of("idlersc", "apos", "plutonium", "java", "rsc-c"),
@@ -344,6 +351,53 @@ class ReleaseTest {
                 "\"os\":\"any\",\"arch\":\"x64\""))), "a native build is for one system");
         Files.delete(assets.resolve("fastrsc-cli-linux-arm64"));
         assertThrows(IllegalArgumentException.class, () -> ReleaseTool.spec(list, assets, "v4", catalog), "a native the catalog names is missing");
+    }
+
+    @Test
+    void the_packages_that_update_whole_are_the_launchers_packages_one_per_kind_and_system() throws Exception {
+        keys();
+        Path list = dir.resolve("release-assets.txt");
+        Files.writeString(list, """
+                fastrsc-launcher.jar               any      any    launcher  the launcher's jar
+                fastrsc-launcher-macos-arm64.zip   macos    arm64  launcher  the app
+                fastrsc-launcher-macos-x64.zip     macos    x64    launcher  the app
+                fastrsc-launcher-windows-x64.exe   windows  x64    launcher  the installer
+                """);
+        Path assets = Files.createDirectories(dir.resolve("draft"));
+        var manifest = new java.util.jar.Manifest();
+        manifest.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().put(java.util.jar.Attributes.Name.IMPLEMENTATION_VERSION, "1.2.3");
+        try (var jar = new java.util.jar.JarOutputStream(Files.newOutputStream(assets.resolve("fastrsc-launcher.jar")), manifest)) {
+            jar.putNextEntry(new ZipEntry("x"));
+        }
+        for (String name : List.of("fastrsc-launcher-macos-arm64.zip", "fastrsc-launcher-macos-x64.zip", "fastrsc-launcher-windows-x64.exe")) {
+            Files.writeString(assets.resolve(name), name);
+        }
+        var catalog = Json.object("{\"launcher\": {\"asset\": \"fastrsc-launcher.jar\", \"runtime\": null, \"packages\": ["
+                + "{\"kind\": \"macos-app\", \"asset\": \"fastrsc-launcher-macos-arm64.zip\"},"
+                + "{\"kind\": \"macos-app\", \"asset\": \"fastrsc-launcher-macos-x64.zip\"},"
+                + "{\"kind\": \"windows-installer\", \"asset\": \"fastrsc-launcher-windows-x64.exe\"}]}}");
+        Path spec = assets.resolve(".release-spec.json");
+        Files.writeString(spec, Json.write(ReleaseTool.spec(list, assets, "v4", catalog)));
+        Path out = Files.createDirectories(dir.resolve("out"));
+        ReleaseTool.publish(key, spec, out, 1);
+        Release.Launcher l = read(out, List.of(pub), 0).launcher();
+        assertEquals(List.of("macos-app macos-arm64 fastrsc-launcher-macos-arm64.zip", "macos-app macos-x64 fastrsc-launcher-macos-x64.zip",
+                "windows-installer windows-x64 fastrsc-launcher-windows-x64.exe"),
+                l.packages().stream().map(p -> p.kind() + " " + p.artifact().os() + "-" + p.artifact().arch() + " " + p.artifact().asset()).toList());
+        assertEquals("fastrsc-launcher-macos-x64.zip", l.packageFor(Release.Package.MACOS_APP, "macos", "x64").artifact().asset());
+        assertEquals(null, l.packageFor(Release.Package.WINDOWS_INSTALLER, "windows", "arm64"));
+        for (Release.Package p : l.packages()) {
+            Installer.check(out.resolve(p.artifact().asset()), p.artifact());
+        }
+
+        String text = Files.readString(out.resolve(Release.FILE));
+        assertThrows(IllegalArgumentException.class, () -> Release.parse(Json.object(text.replace(
+                "\"os\":\"macos\",\"arch\":\"x64\"", "\"os\":\"macos\",\"arch\":\"arm64\""))), "two of a kind for one system");
+        assertThrows(IllegalArgumentException.class, () -> Release.parse(Json.object(text.replace(
+                "\"os\":\"windows\",\"arch\":\"x64\"", "\"os\":\"any\",\"arch\":\"x64\""))), "a package is for one system");
+        assertEquals(List.of(), Release.parse(Json.object(text.replaceAll(",\"packages\":\\[[^]]*]", ""))).launcher().packages(),
+                "a manifest with no packages");
     }
 
     @Test

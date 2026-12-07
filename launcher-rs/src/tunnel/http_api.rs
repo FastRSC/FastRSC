@@ -162,7 +162,7 @@ pub fn error(code: &str, message: &str) -> String {
 }
 
 /// `(?i)(127\.0\.0\.1|\[::1]|localhost):[1-9][0-9]{0,4}`.
-fn loopback_host(h: &str) -> bool {
+pub fn loopback_host(h: &str) -> bool {
     let lower = h.to_ascii_lowercase();
     let port = ["127.0.0.1:", "[::1]:", "localhost:"].iter().find_map(|p| lower.strip_prefix(p));
     match port {

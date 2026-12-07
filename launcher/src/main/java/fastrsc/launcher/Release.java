@@ -51,14 +51,30 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
     record Runtime(String id, Artifact artifact, String java) {}
 
     /**
-     * The launcher's own build: its version, its jar, the runtime it runs on (null for the one it has), and the native
-     * {@code fastrsc-cli} builds of that version, one per system that has one ({@code natives}; docs/launcher.md §6.8),
-     * which this launcher reads but never runs.
+     * A package of the launcher that updates whole (docs/launcher.md §6.9): {@link #MACOS_APP}, a zip of {@code
+     * fastrsc-launcher/FastRSC.app}, or {@link #WINDOWS_INSTALLER}, the installer.
      */
-    record Launcher(String version, Artifact artifact, String runtime, List<Artifact> natives) {
+    record Package(String kind, Artifact artifact) {
+
+        static final String MACOS_APP = "macos-app";
+        static final String WINDOWS_INSTALLER = "windows-installer";
+    }
+
+    /**
+     * The launcher's own build: its version, its jar, the runtime it runs on (null for the one it has), the native
+     * {@code fastrsc-cli} builds of that version, one per system that has one ({@code natives}; docs/launcher.md §6.8),
+     * which this launcher reads but never runs, and the packages that update whole ({@code packages}, one per kind and
+     * system; §6.9).
+     */
+    record Launcher(String version, Artifact artifact, String runtime, List<Artifact> natives, List<Package> packages) {
 
         Launcher(String version, Artifact artifact, String runtime) {
-            this(version, artifact, runtime, List.of());
+            this(version, artifact, runtime, List.of(), List.of());
+        }
+
+        /** The package of {@code kind} for {@code os} and {@code arch}; null for none. */
+        Package packageFor(String kind, String os, String arch) {
+            return packages.stream().filter(p -> p.kind().equals(kind) && p.artifact().fits(os, arch)).findFirst().orElse(null);
         }
     }
 
@@ -279,8 +295,17 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
                 }
                 natives.add(a);
             }
+            List<Package> packages = new ArrayList<>();
+            for (Map<String, Object> n : Json.maps(l, "packages")) {
+                Package p = new Package(name(Json.string(n, "kind"), "a package's kind"), artifact(n, tag));
+                if (p.artifact().os().equals("any") || p.artifact().arch().equals("any") || packages.stream().anyMatch(
+                        q -> q.kind().equals(p.kind()) && q.artifact().fits(p.artifact().os(), p.artifact().arch()))) {
+                    throw new IllegalArgumentException("a package is one per kind and system: " + p.artifact().asset());
+                }
+                packages.add(p);
+            }
             launcher = new Launcher(version, artifact(l, tag), runtime == null ? null : name(runtime, "the launcher's runtime"),
-                    List.copyOf(natives));
+                    List.copyOf(natives), List.copyOf(packages));
         }
         return new Release((int) Json.number(o, "format"), Json.number(o, "serial"), tag, launcher, List.copyOf(runtimes),
                 List.copyOf(clients));

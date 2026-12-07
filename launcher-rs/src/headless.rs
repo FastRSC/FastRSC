@@ -58,7 +58,7 @@ impl Headless {
     /// `command` with its `words`: the exit status.
     pub async fn run(&self, command: &str, words: &[String]) -> Status {
         let flags: &[&str] = match command {
-            "tunnel" => &["--no-update"],
+            "tunnel" => &["--no-update", "--control"],
             "token" => &["--regenerate"],
             _ => &[],
         };
@@ -70,7 +70,11 @@ impl Headless {
         }
         let r = match command {
             "tunnel" => {
-                if words.iter().all(|w| w == "--no-update") {
+                if words.iter().any(|w| w == "--control")
+                    && words.iter().all(|w| w == "--control" || w == "--no-update")
+                {
+                    crate::control::run(self).await
+                } else if words.iter().all(|w| w == "--no-update") {
                     self.tunnel(words.is_empty()).await
                 } else {
                     Ok(usage())
@@ -247,15 +251,7 @@ impl Headless {
     }
 
     fn settings(&self) -> Props {
-        let f = self.places.settings_file();
-        if f.is_file() {
-            if let Ok(text) = crate::files::read_string(&f) {
-                if let Ok(p) = Props::load(&text) {
-                    return p;
-                }
-            }
-        }
-        Props::new()
+        settings(&self.places)
     }
 
     /// The release checked, a newer program run in this one's place, else signed in, the ports bound and what a client
@@ -339,7 +335,13 @@ impl Headless {
         *opened = Some(t.clone());
         loop {
             if session.lock().expect("session").is_none() {
-                let m = self.sign_in(store).await;
+                let m = self
+                    .sign_in(store, &|n| match n {
+                        SignInNews::Code(c) => out(&format!("Sign in: open {} and enter {}", self.api.at("/link"), c)),
+                        SignInNews::Failed(m) => err(&format!("Not signed in: {}", m)),
+                        SignInNews::Approved => out("Signed in."),
+                    })
+                    .await;
                 *session.lock().expect("session") = Some(m);
             }
             match t.refresh().await {
@@ -372,15 +374,15 @@ impl Headless {
         Ok(Some(t))
     }
 
-    /// Sign-ins one after another until one is approved: each code printed with the page to enter it on, a lapsed or
-    /// refused one replaced at once, a failure said and tried again.
-    async fn sign_in(&self, store: &MachineStore) -> Machine {
+    /// Sign-ins one after another until one is approved: each code told with the page to enter it on, a lapsed or
+    /// refused one replaced at once, a failure told and tried again.
+    pub async fn sign_in(&self, store: &MachineStore, news: &(dyn Fn(SignInNews) + Send + Sync)) -> Machine {
         let mut wait = FIRST_WAIT_MS;
         loop {
             let mut shown = false;
-            match self.sign_in_once(store, &mut shown).await {
+            match self.sign_in_once(store, &mut shown, news).await {
                 Ok(m) => {
-                    out("Signed in.");
+                    news(SignInNews::Approved);
                     return m;
                 }
                 Err(SignInError::Lapsed | SignInError::Denied) => wait = FIRST_WAIT_MS,
@@ -388,7 +390,7 @@ impl Headless {
                     if shown {
                         wait = FIRST_WAIT_MS;
                     }
-                    err(&format!("Not signed in: {}", m));
+                    news(SignInNews::Failed(&m));
                     tokio::time::sleep(Duration::from_millis(wait)).await;
                     wait = std::cmp::min(MAX_WAIT_MS, wait * 2);
                 }
@@ -396,10 +398,15 @@ impl Headless {
         }
     }
 
-    async fn sign_in_once(&self, store: &MachineStore, shown: &mut bool) -> Result<Machine, SignInError> {
+    async fn sign_in_once(
+        &self,
+        store: &MachineStore,
+        shown: &mut bool,
+        news: &(dyn Fn(SignInNews) + Send + Sync),
+    ) -> Result<Machine, SignInError> {
         let d = self.api.device(&self.label).await.map_err(|e| SignInError::Failed(e.to_string()))?;
         *shown = true;
-        out(&format!("Sign in: open {} and enter {}", self.api.at("/link"), d.user_code));
+        news(SignInNews::Code(&d.user_code));
         let deadline =
             Instant::now() + std::cmp::min(Duration::from_secs(600), Duration::from_secs(d.expires_in.max(0) as u64));
         let mut interval = std::cmp::max(1, d.interval) as u64 * 1000;
@@ -496,10 +503,32 @@ impl Headless {
     }
 }
 
+/// What a sign-in has to tell, as it goes.
+pub enum SignInNews<'a> {
+    /// A code to enter on the website's `/link` page.
+    Code(&'a str),
+    /// A try that failed other than by its code lapsing or being refused, and is tried again.
+    Failed(&'a str),
+    Approved,
+}
+
 enum SignInError {
     Lapsed,
     Denied,
     Failed(String),
+}
+
+/// The window's settings, the realms' ports among them; none when they cannot be read.
+pub fn settings(places: &Places) -> Props {
+    let f = places.settings_file();
+    if f.is_file() {
+        if let Ok(text) = crate::files::read_string(&f) {
+            if let Ok(p) = Props::load(&text) {
+                return p;
+            }
+        }
+    }
+    Props::new()
 }
 
 /// Each realm's port: the settings' `port.<realm>`, else its default.

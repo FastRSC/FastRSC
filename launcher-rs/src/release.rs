@@ -43,6 +43,26 @@ pub struct Launcher {
     pub runtime: Option<String>,
     /// The native `fastrsc-cli` builds of that version, one per system that has one.
     pub natives: Vec<Artifact>,
+    /// The packages that update whole (docs/launcher.md §6.9), one per kind and system.
+    pub packages: Vec<Package>,
+}
+
+/// A package of the launcher that updates whole: `macos-app`, a zip of `fastrsc-launcher/FastRSC.app`, or
+/// `windows-installer`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Package {
+    pub kind: String,
+    pub artifact: Artifact,
+}
+
+pub const MACOS_APP: &str = "macos-app";
+pub const WINDOWS_INSTALLER: &str = "windows-installer";
+
+impl Launcher {
+    /// The package of `kind` for `os` and `arch`.
+    pub fn package_for(&self, kind: &str, os: &str, arch: &str) -> Option<&Package> {
+        self.packages.iter().find(|p| p.kind == kind && p.artifact.fits(os, arch))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -344,12 +364,23 @@ pub fn parse(o: &Map) -> Result<Release, String> {
             }
             natives.push(a);
         }
+        let mut packages: Vec<Package> = Vec::new();
+        for n in l.maps("packages")? {
+            let p = Package { kind: name(n.string("kind")?, "a package's kind")?, artifact: artifact(n, &tag)? };
+            if p.artifact.os == "any"
+                || p.artifact.arch == "any"
+                || packages.iter().any(|q| q.kind == p.kind && q.artifact.fits(&p.artifact.os, &p.artifact.arch))
+            {
+                return Err(format!("a package is one per kind and system: {}", p.artifact.asset));
+            }
+            packages.push(p);
+        }
         let artifact = artifact(l, &tag)?;
         let runtime = match runtime {
             Some(r) => Some(name(r, "the launcher's runtime")?),
             None => None,
         };
-        launcher = Some(Launcher { version, artifact, runtime, natives });
+        launcher = Some(Launcher { version, artifact, runtime, natives, packages });
     }
     Ok(Release { format: o.number("format")?, serial: o.number("serial")?, tag, launcher, runtimes, clients })
 }
@@ -425,4 +456,39 @@ pub fn is_release(v: &str) -> bool {
 pub fn trusted_keys() -> Vec<Vec<u8>> {
     use base64::Engine;
     TRUSTED.iter().map(|k| base64::engine::general_purpose::STANDARD.decode(k).expect("a trusted key")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const S: &str = "0000000000000000000000000000000000000000000000000000000000000001";
+
+    fn manifest(packages: &str) -> String {
+        format!(
+            "{{\"format\":1,\"serial\":1,\"tag\":\"v1.2.3\",\"launcher\":{{\"version\":\"1.2.3\",\"asset\":\"fastrsc-launcher.jar\",\
+             \"sha256\":\"{S}\",\"size\":1,\"runtime\":null,\"packages\":[{packages}]}},\"runtimes\":[],\"clients\":[]}}"
+        )
+    }
+
+    fn package(kind: &str, os: &str, arch: &str, asset: &str) -> String {
+        format!("{{\"kind\":\"{kind}\",\"os\":\"{os}\",\"arch\":\"{arch}\",\"asset\":\"{asset}\",\"sha256\":\"{S}\",\"size\":3}}")
+    }
+
+    #[test]
+    fn the_packages_that_update_whole_are_one_per_kind_and_system() {
+        let arm = package(MACOS_APP, "macos", "arm64", "fastrsc-launcher-macos-arm64.zip");
+        let x64 = package(MACOS_APP, "macos", "x64", "fastrsc-launcher-macos-x64.zip");
+        let win = package(WINDOWS_INSTALLER, "windows", "x64", "fastrsc-launcher-windows-x64.exe");
+        let r = parse(&json::object(&manifest(&[arm.clone(), x64, win].join(","))).unwrap()).unwrap();
+        let l = r.launcher.unwrap();
+        assert_eq!(l.packages.len(), 3);
+        assert_eq!(l.package_for(MACOS_APP, "macos", "x64").unwrap().artifact.asset, "fastrsc-launcher-macos-x64.zip");
+        assert_eq!(l.package_for(WINDOWS_INSTALLER, "windows", "x64").unwrap().artifact.tag, "v1.2.3");
+        assert!(l.package_for(WINDOWS_INSTALLER, "windows", "arm64").is_none());
+        assert!(parse(&json::object(&manifest(&[arm.clone(), arm.clone()].join(","))).unwrap()).is_err(), "two of a kind");
+        assert!(parse(&json::object(&manifest(&package(MACOS_APP, "any", "x64", "a.zip"))).unwrap()).is_err(), "any system");
+        let none = manifest("").replace(",\"packages\":[]", "");
+        assert!(parse(&json::object(&none).unwrap()).unwrap().launcher.unwrap().packages.is_empty());
+    }
 }
