@@ -472,7 +472,9 @@ mod tests {
     }
 
     fn package(kind: &str, os: &str, arch: &str, asset: &str) -> String {
-        format!("{{\"kind\":\"{kind}\",\"os\":\"{os}\",\"arch\":\"{arch}\",\"asset\":\"{asset}\",\"sha256\":\"{S}\",\"size\":3}}")
+        format!(
+            "{{\"kind\":\"{kind}\",\"os\":\"{os}\",\"arch\":\"{arch}\",\"asset\":\"{asset}\",\"sha256\":\"{S}\",\"size\":3}}"
+        )
     }
 
     #[test]
@@ -486,8 +488,14 @@ mod tests {
         assert_eq!(l.package_for(MACOS_APP, "macos", "x64").unwrap().artifact.asset, "fastrsc-launcher-macos-x64.zip");
         assert_eq!(l.package_for(WINDOWS_INSTALLER, "windows", "x64").unwrap().artifact.tag, "v1.2.3");
         assert!(l.package_for(WINDOWS_INSTALLER, "windows", "arm64").is_none());
-        assert!(parse(&json::object(&manifest(&[arm.clone(), arm.clone()].join(","))).unwrap()).is_err(), "two of a kind");
-        assert!(parse(&json::object(&manifest(&package(MACOS_APP, "any", "x64", "a.zip"))).unwrap()).is_err(), "any system");
+        assert!(
+            parse(&json::object(&manifest(&[arm.clone(), arm.clone()].join(","))).unwrap()).is_err(),
+            "two of a kind"
+        );
+        assert!(
+            parse(&json::object(&manifest(&package(MACOS_APP, "any", "x64", "a.zip"))).unwrap()).is_err(),
+            "any system"
+        );
         let none = manifest("").replace(",\"packages\":[]", "");
         assert!(parse(&json::object(&none).unwrap()).unwrap().launcher.unwrap().packages.is_empty());
     }

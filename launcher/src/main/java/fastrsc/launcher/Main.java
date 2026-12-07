@@ -109,7 +109,7 @@ public final class Main {
         String label = MachineLabel.of(false);
         Window.open(new SiteApi(o.site(), o.release(), label), places, o.trusted(), o.clientJava(), label, token,
                 env -> Updater.restart(places, VERSION, o.trusted(), Launch.ownJava(), given, env),
-                () -> Updater.relaunch(Launch.ownJava(), given));
+                () -> Updater.relaunch(Launch.ownJava(), given), given);
     }
 
     /**

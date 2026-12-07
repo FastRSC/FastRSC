@@ -8,8 +8,10 @@
 #   <bundle>      the single-file bundle to write, e.g. fastrsc-launcher-linux-x64.flatpak
 #
 # It needs flatpak and the runtime installed for the user (`flatpak install --user flathub $RUNTIME//$BRANCH`); the bundle
-# names Flathub's repository, so installing it fetches the runtime where it is missing. The launcher keeps everything it
-# installs, its updates among them, in its data folder, inside the sandbox ~/.var/app/$APP/data: it updates as elsewhere.
+# names Flathub's repository, so installing it fetches the runtime where it is missing. Once the launcher's Flatpak
+# repository has its key (tools/launcher/flatpak-repo.gpg, docs/launcher.md §7.1), the bundle names that repository and
+# key too, so an install of it is updated by `flatpak update` from there. The launcher keeps what it installs (clients,
+# runtimes) in its data folder, inside the sandbox ~/.var/app/$APP/data; it never updates itself there.
 set -euo pipefail
 
 APP=io.github.fastrsc.Launcher
@@ -67,5 +69,10 @@ sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%F)/" "$ROOT/tools/launch
 flatpak build-finish "$build" --command=fastrsc-launcher --share=network --share=ipc --socket=x11 --socket=pulseaudio \
   --device=dri --filesystem=~/FastRSC:create >/dev/null
 flatpak build-export "$work/repo" "$build" >/dev/null
-flatpak build-bundle --runtime-repo="$RUNTIME_REPO" "$work/repo" "$bundle" "$APP"
+origin=()
+if [[ -s $ROOT/tools/launcher/flatpak-repo.gpg ]]; then
+  origin=(--repo-url="$(sed -n 's/^URL=\${URL:-\(.*\)}$/\1/p' "$ROOT/tools/launcher/flatpak-repo")repo/"
+    --gpg-keys="$ROOT/tools/launcher/flatpak-repo.gpg")
+fi
+flatpak build-bundle --runtime-repo="$RUNTIME_REPO" "${origin[@]}" "$work/repo" "$bundle" "$APP"
 echo "$bundle: $(du -h "$bundle" | cut -f1)" >&2

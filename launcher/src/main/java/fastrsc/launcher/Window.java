@@ -147,18 +147,22 @@ final class Window {
     private boolean firstRowStandsIn = true;
     private final Function<Map<String, String>, Process> restart;
     private final BooleanSupplier relaunch;
+    /** The launcher's own arguments, which a package updated as a whole is started with again. */
+    private final String[] args;
     /** What the start has to say once the window shows; null for nothing. */
     private volatile String note;
 
     /**
      * {@code restart} starts the newer launcher just installed, the environment given added to its own, its process when
      * it did, and this one then ends ({@link Updater#restart}); {@code relaunch} starts this launcher again, as a fresh start ({@link Updater#relaunch}).
+     * {@code args} are the launcher's own, which a package updated as a whole starts with again ({@link Packages}).
      */
     Window(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, MachineToken token,
-            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch) {
+            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch, String[] args) {
         this.api = api;
         this.restart = restart;
         this.relaunch = relaunch;
+        this.args = args.clone();
         this.places = places;
         this.opener = Opener.of(places.os());
         this.trusted = trusted;
@@ -180,7 +184,7 @@ final class Window {
      * #prepare}).
      */
     static void open(SiteApi api, Places places, List<byte[]> trusted, Path clientJava, String label, MachineToken token,
-            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch) {
+            Function<Map<String, String>, Process> restart, BooleanSupplier relaunch, String[] args) {
         SwingUtilities.invokeLater(() -> {
             if (!Theme.install()) {
                 try {
@@ -189,7 +193,7 @@ final class Window {
                     // the default look stays
                 }
             }
-            Window w = new Window(api, places, trusted, clientJava, label, token, restart, relaunch);
+            Window w = new Window(api, places, trusted, clientJava, label, token, restart, relaunch, args);
             Splash[] splash = new Splash[1];
             splash[0] = new Splash(() -> w.work.submit(() -> w.prepare(splash[0])), System.getenv(Updater.SPLASH));
             splash[0].show();
@@ -422,6 +426,12 @@ final class Window {
             System.out.println(Updater.sourceBuildLine(r));
         }
         String newer = Updater.updateAtStart(r, Main.VERSION, places.os(), places.arch());
+        Packages.Package pkg = newer == null ? null : Packages.current();
+        // A release that names no file for the package (one made before packages updated whole) is taken as the jar's.
+        if (pkg != null && (pkg.kind().equals(Packages.FLATPAK) || Packages.file(r, pkg, places.os(), places.arch()) != null)) {
+            updatePackage(r, pkg, newer, splash);
+            return;
+        }
         if (newer != null) {
             Installer.Progress bar = splash.task("Updating to " + newer + "…", Updater.downloads(r, Main.VERSION, places));
             try {
@@ -467,6 +477,52 @@ final class Window {
             splash.close();
             show();
         });
+    }
+
+    /**
+     * The package this launcher runs from updated as a whole to {@code newer} (docs/launcher.md §6.9), behind the splash:
+     * a macOS app swapped for the release's and its program started with this launcher's arguments, its splash going on
+     * from this one's; the Windows installer's install upgraded by the release's installer, which ends this launcher and
+     * starts the new one. Inside the Flatpak the splash says how to update it. What fails stays on the splash. Taken
+     * only when the release names the package's file.
+     */
+    private void updatePackage(Release r, Packages.Package pkg, String newer, Splash splash) {
+        String advice = Packages.advice(pkg, newer);
+        if (advice != null) {
+            splash.fail(advice);
+            return;
+        }
+        Release.Artifact a = Packages.file(r, pkg, places.os(), places.arch());
+        Installer.Progress bar = splash.task("Updating to " + newer + "…", List.of(a));
+        try {
+            if (pkg.kind().equals(Release.Package.MACOS_APP)) {
+                Path old = Packages.updateApp(api, a, pkg.path(), bar);
+                Path state = splash.handOver(places.data().resolve("launcher"));
+                Process next = Updater.start(Packages.appCommand(pkg.path(), args), Main.VERSION,
+                        state == null ? Map.of() : Map.of(Updater.SPLASH, state.toString()));
+                if (next == null) {
+                    Packages.deleteLeftover(old);
+                    splash.fail("The launcher " + newer + " could not be started.");
+                    return;
+                }
+                Splash.awaitTaken(state, next);
+                Packages.deleteLeftover(old);
+                System.exit(0);
+            }
+            Path exe = Packages.installer(api, a, places.data().resolve("launcher/installer"), bar);
+            Path log = places.data().resolve("launcher/installer/install.log");
+            Process p = new ProcessBuilder(Packages.installerCommand(exe, log)).start();
+            // The installer ends this launcher before it replaces a file, and starts the new one once done.
+            int status = p.waitFor();
+            if (status == 0) {
+                System.exit(0);
+            }
+            splash.fail("The installer of " + newer + " exited with " + status + " (" + log + ").");
+        } catch (IOException e) {
+            splash.fail("The launcher " + newer + " could not be installed: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**

@@ -12,6 +12,7 @@ pub mod http;
 pub mod json;
 pub mod jstr;
 pub mod label;
+pub mod package;
 pub mod places;
 pub mod platform;
 pub mod prelogin;

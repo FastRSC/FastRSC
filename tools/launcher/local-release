@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""local-release: a release for a test, signed with a key of its own, to serve on this machine (docs/launcher.md §6.4).
+
+  local-release <out> --jar <launcher jar> [--native <os>-<arch>=<file>]... [--package <kind>:<os>-<arch>=<file>]...
+
+Writes into <out> the jar and each file under its own name (the release's stable names: name them so), release.json
+(serial 1, tag v<the jar's version>) and its signature by a new key, <out>/../<out's name>.key; prints the key's public
+half, which a launcher takes with --trust-key for a --release on loopback. The jar's own ReleaseTool signs, on the java
+of JAVA_HOME, else the PATH's. Nothing else: no runtime, no client.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+
+
+def system(text):
+    os_, _, arch = text.partition("-")
+    if os_ not in ("linux", "macos", "windows") or arch not in ("x64", "arm64"):
+        sys.exit("local-release: not <os>-<arch>: " + text)
+    return os_, arch
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--jar", required=True)
+    ap.add_argument("--native", action="append", default=[])
+    ap.add_argument("--package", action="append", default=[])
+    a = ap.parse_args()
+    out = os.path.abspath(a.out)
+    os.makedirs(out, exist_ok=True)
+    with zipfile.ZipFile(a.jar) as z:
+        mf = z.read("META-INF/MANIFEST.MF").decode()
+    version = next(l.split(":", 1)[1].strip() for l in mf.splitlines() if l.startswith("Implementation-Version:"))
+    java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
+    tool = [java, "-cp", os.path.abspath(a.jar), "fastrsc.launcher.ReleaseTool"]
+    key = out.rstrip("/\\") + ".key"
+    if os.path.exists(key):
+        os.remove(key)
+    public = subprocess.run(tool + ["keygen", key], check=True, capture_output=True, text=True).stdout.strip()
+
+    files = os.path.join(out, ".files")
+    os.makedirs(files, exist_ok=True)
+
+    def file(path):
+        name = os.path.basename(path)
+        shutil.copyfile(path, os.path.join(files, name))
+        return os.path.join(".files", name).replace("\\", "/")
+
+    shutil.copyfile(a.jar, os.path.join(files, "fastrsc-launcher.jar"))
+    launcher = {"version": version, "file": ".files/fastrsc-launcher.jar", "runtime": None, "natives": [], "packages": []}
+    for n in a.native:
+        sys_, _, path = n.partition("=")
+        os_, arch = system(sys_)
+        launcher["natives"].append({"os": os_, "arch": arch, "file": file(path)})
+    for p in a.package:
+        head, _, path = p.partition("=")
+        kind, _, sys_ = head.partition(":")
+        os_, arch = system(sys_)
+        launcher["packages"].append({"kind": kind, "os": os_, "arch": arch, "file": file(path)})
+    spec = os.path.join(out, ".spec.json")
+    with open(spec, "w") as f:
+        json.dump({"tag": "v" + version, "launcher": launcher, "runtimes": [], "clients": []}, f)
+    subprocess.run(tool + ["publish", key, spec, out, "--serial", "1"], check=True, stdout=subprocess.DEVNULL)
+    shutil.rmtree(files)
+    os.remove(spec)
+    print(public)
+
+
+if __name__ == "__main__":
+    main()

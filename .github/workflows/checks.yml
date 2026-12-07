@@ -381,7 +381,6 @@ jobs:
             launcher/src/main/resources/fastrsc/launcher | tar -xf - -C "$RUNNER_TEMP/kit"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "the launcher's jar, $version"
-      # The kit, encrypted: the jar, the zips and the tree's tools/launcher.
       - name: The launcher's zips
         working-directory: ${{ env.TREE }}
         env:
@@ -391,7 +390,26 @@ jobs:
           tools/launcher/package fetch
           tools/launcher/package windows-x64 macos-arm64
           cp "$OUT/fastrsc-launcher-windows-x64.zip" "$OUT/fastrsc-launcher-macos-arm64.zip" "$RUNNER_TEMP/kit/"
-          tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
+      # The release after it, for the packages' updates as a whole (docs/launcher.md §6.9): its jar, one patch later,
+      # and its Apple Silicon app; the macOS and Windows jobs make the rest and a release of them served on loopback.
+      - name: The next release's launcher
+        working-directory: ${{ env.TREE }}
+        env:
+          CACHE: ${{ runner.temp }}/launcher-jdks
+          VERSION: ${{ steps.jar.outputs.version }}
+        run: |
+          IFS=. read -r major minor patch <<<"$VERSION"
+          next=$major.$minor.$((patch + 1))
+          ./gradlew --no-configuration-cache -PlauncherVersion="$next" :launcher:jar > "$RUNNER_TEMP/gradle-next.log" 2>&1 ||
+            { echo "the next launcher's jar did not build" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/kit/next"
+          cp launcher/build/libs/fastrsc-launcher.jar "$RUNNER_TEMP/kit/next/"
+          JAR=$RUNNER_TEMP/kit/next/fastrsc-launcher.jar OUT=$RUNNER_TEMP/launcher-next tools/launcher/package macos-arm64
+          cp "$RUNNER_TEMP/launcher-next/fastrsc-launcher-macos-arm64.zip" "$RUNNER_TEMP/kit/next/"
+          echo "$next" > "$RUNNER_TEMP/kit/next/version"
+          echo "the next release's launcher, $next"
+      - name: The kit, encrypted
+        run: tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-kit
@@ -500,6 +518,26 @@ jobs:
         run: >-
           ./tools/launcher/installer-smoke.ps1 -Installer fastrsc-launcher-windows-x64.exe -Jar fastrsc-launcher.jar
           -Version $env:VERSION -Logs (Join-Path $env:RUNNER_TEMP 'installer-logs')
+      # The install updated as a whole (tools/launcher/verify-update installer): this tree's installer, then the next
+      # release's, its native fastrsc-cli built here, in a release signed by a key of the run's own, served on loopback.
+      - name: The next release's installer
+        working-directory: ${{ runner.temp }}/kit
+        run: |
+          next=$(cat next/version)
+          VERSION=$next tools/launcher/cli-build next/cli windows-x64 > cli-build-next.log 2>&1 || { tail -20 cli-build-next.log >&2; exit 1; }
+          NATIVE_CLI=next/cli bash tools/launcher/windows-installer next/fastrsc-launcher.jar next/fastrsc-launcher-windows-x64.exe
+      - name: The install's update as a whole
+        working-directory: ${{ runner.temp }}/kit
+        timeout-minutes: 20
+        env:
+          VERSION: ${{ needs.installer-kit.outputs.version }}
+        run: |
+          key=$(python -I tools/launcher/local-release rel --jar next/fastrsc-launcher.jar \
+            --native windows-x64=next/cli/fastrsc-cli-windows-x64.exe \
+            --package windows-installer:windows-x64=next/fastrsc-launcher-windows-x64.exe)
+          python -I tools/launcher/verify-update installer --old fastrsc-launcher-windows-x64.exe \
+            --new next/fastrsc-launcher-windows-x64.exe --new-cli next/cli/fastrsc-cli-windows-x64.exe \
+            --old-version "$VERSION" --release rel --key "$key"
       - name: Logs, encrypted
         if: always()
         env:
@@ -555,3 +593,32 @@ jobs:
           tools/launcher/cli-smoke cli/fastrsc-cli-macos-arm64
           mkdir bin && ln -s "$PWD/cli/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
           tools/launcher/cli-smoke bin/fastrsc-cli-native
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: ${{ runner.temp }}/kit/.tool-versions
+      # The app updated as a whole (tools/launcher/verify-update app): this tree's app and the next release's, each
+      # with its native fastrsc-cli in it and sealed again, the next one's zip in a release signed by a key of the run's
+      # own, served on loopback.
+      - name: The app's update as a whole
+        working-directory: ${{ runner.temp }}/kit
+        timeout-minutes: 20
+        env:
+          VERSION: ${{ needs.installer-kit.outputs.version }}
+        run: |
+          next=$(cat next/version)
+          VERSION=$next tools/launcher/cli-build next/cli macos-arm64 > cli-build-next.log 2>&1 || { tail -20 cli-build-next.log >&2; exit 1; }
+          app() {
+            ditto -x -k "$1" "$3"
+            cp "$2" "$3/fastrsc-launcher/FastRSC.app/Contents/MacOS/fastrsc-cli"
+            codesign --force --sign - "$3/fastrsc-launcher/FastRSC.app"
+          }
+          app fastrsc-launcher-macos-arm64.zip cli/fastrsc-cli-macos-arm64 old-app
+          app next/fastrsc-launcher-macos-arm64.zip next/cli/fastrsc-cli-macos-arm64 new-app
+          mkdir rel-files
+          (cd new-app && ditto -c -k --keepParent fastrsc-launcher ../rel-files/fastrsc-launcher-macos-arm64.zip)
+          key=$(python3 -I tools/launcher/local-release rel --jar next/fastrsc-launcher.jar \
+            --native macos-arm64=next/cli/fastrsc-cli-macos-arm64 \
+            --package macos-app:macos-arm64=rel-files/fastrsc-launcher-macos-arm64.zip)
+          python3 -I tools/launcher/verify-update app --old old-app/fastrsc-launcher/FastRSC.app \
+            --new new-app/fastrsc-launcher/FastRSC.app --old-version "$VERSION" --release rel --key "$key"

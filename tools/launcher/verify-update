@@ -3,6 +3,8 @@
 
   verify-update update --old <cli> --asset <file> --manifest <release.json> --old-version <x.y.z>
   verify-update smoke --cli <file> --version <x.y.z>
+  verify-update app --old <FastRSC.app> --new <FastRSC.app> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
+  verify-update installer --old <installer.exe> --new <installer.exe> --new-cli <fastrsc-cli.exe> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
 
 `update`: <cli>, a build of an older version for this system, updating itself to the release's native (<asset>, its file
 from the release): in a new folder of its own, with a new --home, against a site where nothing answers so nothing signs
@@ -17,6 +19,18 @@ in FASTRSC_LAUNCHER_HANDED_OVER, and leave no process behind however it is stopp
 
 `smoke`: a release's native run as it is: an unknown command's usage with exit 2, `ports`, and a `tunnel --no-update` against the dead
 site, which says the latest release, fails to sign in, runs on, and exits 0 when stopped.
+
+`app` (macOS, docs/launcher.md §6.9): an older app, copied into a folder of its own, updating to the release's app as a
+whole: its fastrsc-cli's tunnel swaps the whole app for the release's (the new app's exact files, its seal whole), runs
+the new app's fastrsc-cli in its place, and leaves nothing beside it; then the app's own FastRSC, started with the same
+release, swaps a second copy and hands over to the new app's FastRSC, which runs on once the old one has ended.
+
+`installer` (Windows, §6.9): an older installer installed for the user; its fastrsc-cli's tunnel says the update is
+FastRSC's and runs on, its files untouched; then its FastRSC upgrades the install with the release's installer, which
+ends it and starts the new FastRSC: the install holds the release's version and fastrsc-cli. Uninstalled at the end.
+
+Each takes the release from --release, a folder served here on loopback (tools/launcher/local-release) whose key
+--key is, or else the published one --manifest is from (GitHub's latest).
 
 On Windows it runs itself again in a console of its own, where it can send console events. Prints one line per check;
 exits 1 on any failure.
@@ -386,9 +400,212 @@ def scenario_smoke(args, root):
     check(rc == 0, "smoke: tunnel stopped exits 0 (%s)" % rc)
 
 
+def serve(folder):
+    """`folder` served over HTTP on loopback: its URL."""
+    import functools
+    import http.server
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
+    handler.log_message = lambda *a: None
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return "http://127.0.0.1:%d/" % server.server_address[1]
+
+
+def release_args(a):
+    """The options that point a launcher at the release checked, and that release's manifest."""
+    if a.release:
+        return ["--release", serve(a.release), "--trust-key", a.key], os.path.join(a.release, "release.json")
+    return [], a.manifest
+
+
+def tree(root):
+    """Each file and link under `root`, by its path, with its SHA-256, its link's target, or its being a folder."""
+    out = {}
+    for d, dirs, files in os.walk(root):
+        for n in dirs + files:
+            p = os.path.join(d, n)
+            rel = os.path.relpath(p, root)
+            if os.path.islink(p):
+                out[rel] = "-> " + os.readlink(p)
+            elif os.path.isdir(p):
+                out[rel] = "dir"
+            else:
+                out[rel] = sha256(p) + (" x" if os.access(p, os.X_OK) else "")
+    return out
+
+
+def copy_app(app, folder):
+    os.makedirs(folder)
+    to = os.path.join(folder, os.path.basename(app.rstrip("/")))
+    subprocess.run(["ditto", app, to], check=True)
+    return to
+
+
+def same_app(what, app, new):
+    want, have = tree(new), tree(app)
+    differ = sorted(k for k in set(want) | set(have) if want.get(k) != have.get(k))
+    check(not differ, "%s: the app is the release's, file for file (%d differ: %s)" % (what, len(differ), differ[:5]))
+    p = subprocess.run(["codesign", "--verify", "--deep", "--strict", app], capture_output=True, text=True)
+    check(p.returncode == 0, "%s: its seal holds (codesign --verify --deep --strict: %d %s)"
+          % (what, p.returncode, p.stderr.strip()[-200:]))
+    left = [n for n in os.listdir(os.path.dirname(app)) if n != os.path.basename(app)]
+    check(not left, "%s: nothing left beside the app (%s)" % (what, left))
+
+
+def running_from(program):
+    out = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True).stdout
+    return [int(l.split(None, 1)[0]) for l in out.splitlines() if l.split(None, 1)[1:] and
+            l.split(None, 1)[1].startswith(program)]
+
+
+def scenario_app(a, root):
+    extra, manifest = release_args(a)
+    new_version = json.load(open(manifest, "rb"))["launcher"]["version"]
+    say("old %s app, release %s, on %s" % (a.old_version, new_version, sys.platform))
+
+    # The headless tunnel: the whole app swapped, the new app's fastrsc-cli run in this one's place.
+    app = copy_app(a.old, os.path.join(root, "cli"))
+    cli = os.path.join(app, "Contents", "MacOS", "fastrsc-cli")
+    home = os.path.join(root, "cli-home")
+    run = Run([cli, "tunnel", "--home", home, "--site", DEAD_SITE] + extra, group=True)
+    first = run.wait_line(lambda k, l: k == "out", 60)
+    want = "Launcher %s is out (this is %s): updating." % (new_version, a.old_version)
+    if check(first == want, "app cli: says '%s' (said '%s')" % (want, first)):
+        latest = "Launcher %s: the latest." % new_version
+        line = run.wait_line(lambda k, l: l == latest or "could not" in l or "has no" in l, 300)
+        check(line == latest, "app cli: the new app's fastrsc-cli runs and says '%s' (said '%s')" % (latest, line))
+        kids = children(run.p.pid)
+        check(len(kids) == 1 and run.p.poll() is None, "app cli: the old process waits for one child (%s)" % kids)
+        same_app("app cli", app, a.new)
+        time.sleep(1)
+        stop(run.p.pid)
+        rc = run.wait(30)
+        run.drain()
+        check(rc == 0, "app cli: the old process stopped exits 0 (%s)" % rc)
+        check(all(gone_within(k, 10) for k in kids), "app cli: the new program has ended too")
+        again = Run([cli, "tunnel", "--home", home, "--site", DEAD_SITE] + extra, group=True)
+        first = again.wait_line(lambda k, l: k == "out", 60)
+        check(first == latest, "app cli: a second start says '%s' (said '%s')" % (latest, first))
+        stop(again.p.pid)
+        check(again.wait(30) == 0, "app cli: and stops with 0")
+    if run.p.poll() is None:
+        run.p.kill()
+
+    # The window: the whole app swapped behind its splash, and the new app's FastRSC started in its place.
+    app = copy_app(a.old, os.path.join(root, "gui"))
+    program = os.path.join(app, "Contents", "MacOS", "FastRSC")
+    gui = Run([program, "--home", os.path.join(root, "gui-home"), "--site", DEAD_SITE] + extra, group=True)
+    rc = gui.wait(300)
+    gui.drain()
+    check(rc == 0, "app window: the old FastRSC hands over and exits 0 within 5 minutes (%s)" % rc)
+    same_app("app window", app, a.new)
+    pids = []
+    deadline = time.time() + 30
+    while not pids and time.time() < deadline:
+        pids = running_from(program)
+        time.sleep(0.5)
+    check(len(pids) == 1, "app window: one FastRSC runs from the app, the new one (%s)" % pids)
+    time.sleep(10)
+    check(all(alive(p) for p in pids) and pids, "app window: and still runs 10 s on")
+    for p in running_from(program):
+        kill(p)
+    if gui.p.poll() is None:
+        gui.p.kill()
+
+
+def local_app_data():
+    return os.environ["LOCALAPPDATA"]
+
+
+def installed_version(folder):
+    import zipfile
+    try:
+        with zipfile.ZipFile(os.path.join(folder, "app", "fastrsc-launcher.jar")) as z:
+            mf = z.read("META-INF/MANIFEST.MF").decode()
+        return next(l.split(":", 1)[1].strip() for l in mf.splitlines() if l.startswith("Implementation-Version:"))
+    except (OSError, KeyError, StopIteration, Exception):
+        return None
+
+
+def fastrsc_processes(folder):
+    """The ids of the FastRSC.exe processes running from `folder`."""
+    exe = os.path.join(folder, "FastRSC.exe").lower()
+    out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                          "Get-CimInstance Win32_Process -Filter \"Name = 'FastRSC.exe'\" | "
+                          "ForEach-Object { \"$($_.ProcessId) $($_.ExecutablePath)\" }"],
+                         capture_output=True, text=True).stdout
+    return [int(l.split(" ", 1)[0]) for l in out.splitlines() if " " in l and l.split(" ", 1)[1].strip().lower() == exe]
+
+
+def msi(exe, log, *more):
+    p = subprocess.run([exe, "/quiet", "/norestart", "/L*v", log] + list(more), timeout=600)
+    return p.returncode
+
+
+def scenario_installer(a, root):
+    extra, manifest = release_args(a)
+    new_version = json.load(open(manifest, "rb"))["launcher"]["version"]
+    folder = os.path.join(local_app_data(), "fastrsc-launcher")
+    say("old %s installer, release %s, on %s" % (a.old_version, new_version, sys.platform))
+    rc = msi(a.old, os.path.join(root, "install.log"))
+    check(rc == 0, "installer: the older installer installs, exit 0 (%s)" % rc)
+    # The install starts FastRSC, which is not what is checked here.
+    time.sleep(5)
+    for p in fastrsc_processes(folder):
+        kill(p)
+    check(installed_version(folder) == a.old_version, "installer: %s installed (%s)"
+          % (a.old_version, installed_version(folder)))
+    cli = os.path.join(folder, "fastrsc-cli.exe")
+    before = sha256(cli)
+
+    # The headless tunnel: says the update is FastRSC's, and runs on.
+    run = Run([cli, "tunnel", "--home", os.path.join(root, "cli-home"), "--site", DEAD_SITE] + extra, group=True)
+    first = run.wait_line(lambda k, l: k == "out", 60)
+    want = "Launcher %s is out (this is %s). Start FastRSC to update this install." % (new_version, a.old_version)
+    check(first == want, "installer cli: says '%s' (said '%s')" % (want, first))
+    line = run.wait_line(lambda k, l: l.startswith("Not signed in:"), 120)
+    check(line is not None and run.p.poll() is None and children(run.p.pid) == [],
+          "installer cli: runs on itself, trying to sign in (%r)" % line)
+    stop(run.p.pid)
+    rc = run.wait(30)
+    run.drain()
+    check(rc == 0, "installer cli: stopped, exits 0 (%s)" % rc)
+    check(sha256(cli) == before and not [n for n in os.listdir(folder) if n.endswith(".old")],
+          "installer cli: the install's files untouched")
+
+    # The window: the release's installer run behind its splash, which ends it and starts the new FastRSC.
+    home = os.path.join(root, "gui-home")
+    gui = subprocess.Popen([os.path.join(folder, "FastRSC.exe"), "--home", home, "--site", DEAD_SITE] + extra)
+    deadline = time.time() + 600
+    while time.time() < deadline and installed_version(folder) != new_version:
+        time.sleep(2)
+    check(installed_version(folder) == new_version, "installer window: %s installed by the release's installer (%s)"
+          % (new_version, installed_version(folder)))
+    new_cli = a.new_cli and sha256(a.new_cli)
+    check(not new_cli or (os.path.exists(cli) and sha256(cli) == new_cli),
+          "installer window: the install's fastrsc-cli.exe is the release's")
+    check(gone_within(gui.pid, 60), "installer window: the old FastRSC has ended")
+    pids = []
+    deadline = time.time() + 120
+    while not pids and time.time() < deadline:
+        pids = fastrsc_processes(folder)
+        time.sleep(1)
+    check(bool(pids), "installer window: the installer started the new FastRSC (%s)" % pids)
+    log = os.path.join(home, "data", "launcher", "installer", "install.log")
+    if failures and os.path.exists(log):
+        with open(log, "rb") as f:
+            text = f.read().decode("utf-16", "replace")
+        for l in [l for l in text.splitlines() if "Return value 3" in l or "error" in l.lower()][:20]:
+            say("  [install.log] " + l.strip())
+    for p in fastrsc_processes(folder):
+        kill(p)
+    rc = msi(a.new or a.old, os.path.join(root, "uninstall.log"), "uninstall")
+    check(rc == 0, "installer: uninstalled, exit 0 (%s)" % rc)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["update", "smoke", "ctrl-c-inner"])
+    ap.add_argument("what", choices=["update", "smoke", "app", "installer", "ctrl-c-inner"])
     ap.add_argument("--old")
     ap.add_argument("--asset")
     ap.add_argument("--manifest")
@@ -399,6 +616,10 @@ def main():
     ap.add_argument("--exe")
     ap.add_argument("--home")
     ap.add_argument("--out")
+    ap.add_argument("--new")
+    ap.add_argument("--new-cli")
+    ap.add_argument("--release")
+    ap.add_argument("--key")
     a = ap.parse_args()
     if a.what == "ctrl-c-inner":
         ctrl_c_inner(a)
@@ -412,10 +633,8 @@ def main():
         return p.returncode
     root = tempfile.mkdtemp(prefix="verify-update-")
     try:
-        if a.what == "update":
-            scenario_update(a, root)
-        else:
-            scenario_smoke(a, root)
+        {"update": scenario_update, "smoke": scenario_smoke, "app": scenario_app,
+         "installer": scenario_installer}[a.what](a, root)
     finally:
         shutil.rmtree(root, ignore_errors=True)
     say("%d failed" % len(failures) if failures else "all passed")

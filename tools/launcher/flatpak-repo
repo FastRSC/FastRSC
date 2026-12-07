@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# The launcher's Flatpak repository (docs/launcher.md §7.1): an OSTree repository of static files, served by GitHub
+# Pages, from which `flatpak update` keeps an install current.
+#
+#   tools/launcher/flatpak-repo publish <site> <bundle> --key <GPG key> [--homedir <GnuPG home>]
+#   tools/launcher/flatpak-repo files <site>
+#
+# publish: the release's bundle (tools/launcher/flatpak's, attested) committed into <site>/repo (made when missing) as
+# the next commit of its ref, its tree the bundle's exactly (checked), signed with the GPG key; then the summary signed,
+# a static delta to it made, and the ref's history pruned to $DEPTH commits; then `files`. Nothing is pushed.
+# files: <site>'s fastrsc.flatpakrepo (for flatpak remote-add), io.github.fastrsc.Launcher.flatpakref (for one-click
+# install) and .nojekyll, each naming the repository at $URL with the public key of $KEY_FILE.
+#
+#   $URL       where <site> is served (https://fastrsc.github.io/flatpak/)
+#   $KEY_FILE  the repository's public key, as `gpg --export` writes it (tools/launcher/flatpak-repo.gpg)
+#   $DEPTH     the commits of the ref kept (10)
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+APP=$(sed -n 's/^APP=//p' "$here/flatpak")
+RUNTIME_REPO=$(sed -n 's/^RUNTIME_REPO=//p' "$here/flatpak")
+URL=${URL:-https://fastrsc.github.io/flatpak/}
+URL=${URL%/}/
+KEY_FILE=${KEY_FILE:-$here/flatpak-repo.gpg}
+DEPTH=${DEPTH:-10}
+
+usage() { sed -n '4,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+die() { echo "flatpak-repo: $*" >&2; exit 1; }
+
+files() {
+  local site=$1 key
+  [ -s "$KEY_FILE" ] || die "no public key at $KEY_FILE"
+  key=$(base64 -w0 "$KEY_FILE")
+  mkdir -p "$site"
+  cat >"$site/fastrsc.flatpakrepo" <<EOF
+[Flatpak Repo]
+Title=FastRSC
+Url=${URL}repo/
+Homepage=https://github.com/FastRSC/FastRSC
+Comment=The FastRSC launcher
+GPGKey=$key
+EOF
+  cat >"$site/$APP.flatpakref" <<EOF
+[Flatpak Ref]
+Title=FastRSC
+Name=$APP
+Branch=master
+Url=${URL}repo/
+SuggestRemoteName=fastrsc
+Homepage=https://github.com/FastRSC/FastRSC
+IsRuntime=false
+GPGKey=$key
+RuntimeRepo=$RUNTIME_REPO
+EOF
+  : >"$site/.nojekyll"
+}
+
+publish() {
+  local site=$1 bundle=$2 key='' homedir=''
+  shift 2
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --key) key=${2:?--key <GPG key>}; shift 2 ;;
+      --homedir) homedir=${2:?--homedir <GnuPG home>}; shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  [ -n "$key" ] || usage
+  [ -f "$bundle" ] || die "no bundle at $bundle"
+  local gpg=(--gpg-sign="$key")
+  [ -z "$homedir" ] || gpg+=(--gpg-homedir="$homedir")
+  local repo=$site/repo work ref
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' RETURN
+  # The site holds no tmp/, which OSTree writes through.
+  mkdir -p "$repo/tmp"
+  [ -f "$repo/config" ] || ostree init --repo="$repo" --mode=archive-z2
+  ostree init --repo="$work/bundle" --mode=archive-z2
+  flatpak build-import-bundle --no-update-summary "$work/bundle" "$bundle" >/dev/null
+  ref=$(ostree --repo="$work/bundle" refs | grep "^app/$APP/") || die "$bundle holds no app/$APP ref"
+  [ "$(wc -l <<<"$ref")" = 1 ] || die "$bundle holds several refs: $ref"
+  flatpak build-commit-from --src-repo="$work/bundle" "${gpg[@]}" --timestamp=NOW --no-update-summary "$repo" "$ref" >&2
+  # The commit made here holds the bundle's files exactly: each file's and folder's checksum, its mode and owner.
+  diff <(ostree --repo="$work/bundle" ls -R -C "$ref") <(ostree --repo="$repo" ls -R -C "$ref") >/dev/null ||
+    die "the commit of $ref is not the bundle's tree"
+  flatpak build-update-repo "${gpg[@]}" --title=FastRSC --generate-static-deltas --prune --prune-depth="$DEPTH" "$repo" >/dev/null
+  echo "flatpak-repo: $ref is $(ostree --repo="$repo" rev-parse "$ref"), signed with $key, in $site" >&2
+  rm -rf "$repo/tmp" "$repo/.lock"
+  files "$site"
+}
+
+[ $# -ge 2 ] || usage
+command=$1
+shift
+case $command in
+  publish) [ $# -ge 2 ] || usage; publish "$@" ;;
+  files) [ $# = 1 ] || usage; files "$1" ;;
+  *) usage ;;
+esac

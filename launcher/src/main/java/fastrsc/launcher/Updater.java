@@ -254,12 +254,21 @@ final class Updater {
     }
 
     /**
-     * This launcher started again, as a fresh start, with {@code args}: its classes on {@code ownJava}. True when it
-     * started, and this one should end.
+     * This launcher started again, as a fresh start, with {@code args}: its package's program when it has one ({@code
+     * jpackage.app-path}), so the start updates the package as a whole (§6.9); else its classes on {@code ownJava}. True
+     * when it started, and this one should end.
      */
     static boolean relaunch(Path ownJava, String[] args) {
+        String app = System.getProperty("jpackage.app-path");
+        List<String> cmd = new ArrayList<>();
+        if (app != null) {
+            cmd.add(app);
+            cmd.addAll(List.of(args));
+        } else {
+            cmd.addAll(again(ownJava, System.getProperty("java.class.path"), args));
+        }
         try {
-            ProcessBuilder b = new ProcessBuilder(again(ownJava, System.getProperty("java.class.path"), args)).inheritIO();
+            ProcessBuilder b = new ProcessBuilder(cmd).inheritIO();
             b.environment().remove(HANDED_OVER);
             b.environment().remove(SPLASH);
             b.start();

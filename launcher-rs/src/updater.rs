@@ -1,11 +1,11 @@
 //! A native `fastrsc-cli` updating itself (docs/launcher.md §6.8): the release read and recorded as the Java launcher
 //! reads it, a newer version's file for this system downloaded beside the running program, checked, swapped in place,
-//! and run in this one's place as a child this one waits for.
+//! and run in this one's place as a child this one waits for. Inside a macOS app the whole app is swapped instead
+//! (§6.9, `package`).
 
 use crate::places::Places;
 use crate::release::{self, Artifact, Release, Seen};
 use crate::site::SiteApi;
-use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
 /// Set in the environment of a program handed over to: the version that started it.
@@ -80,14 +80,7 @@ pub fn own_program() -> Result<PathBuf, String> {
 
 /// The file of `a` downloaded beside `program`, checked, made executable, and swapped in place of it.
 pub async fn install(api: &SiteApi, a: &Artifact, program: &Path, own: &str) -> Result<(), String> {
-    let bytes = api.fetch_artifact(&a.tag, &a.asset, a.size as u64).await.map_err(|e| e.to_string())?;
-    if bytes.len() as i64 != a.size {
-        return Err(format!("{} is {} bytes, not the release's {}", a.asset, bytes.len(), a.size));
-    }
-    let sha = release::hex(&Sha256::digest(&bytes));
-    if sha != a.sha256 {
-        return Err(format!("{}'s SHA-256 is {}, not the release's {}", a.asset, sha, a.sha256));
-    }
+    let bytes = crate::package::fetch_checked(api, a).await?;
     let dir = program.parent().ok_or_else(|| "the program has no folder".to_string())?;
     let name = program.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let (tmp, mut f) =
