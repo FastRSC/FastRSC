@@ -1201,7 +1201,6 @@ class NativeCliVectorsTest {
         cs.add(new C(good.replace("\"serial\":3,", "\"serial\":3,\"extra\":{\"x\":[1,2]},\"natives\":[],"), k1, List.of(b1), 0, "", null));
         cs.add(new C(good.replace("\"java\":\"bin/java\"", "\"java\":\"../java\""), k1, List.of(b1), 0, "", null));
         cs.add(new C(good.replace("\"id\":\"idlersc\"", "\"id\":\"Idle RSC\""), k1, List.of(b1), 0, "", null));
-        cs.add(new C(good.replace("\"main\":\"plutonium\",", "\"main\":\"plutonium\",\"workdir\":\"elsewhere\","), k1, List.of(b1), 0, "", null));
         cs.add(new C(good.replace(",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\""
                 + s + "\",\"size\":77538,\"runtime\":\"jdk-27\"}", ",\"launcher\":null"), k1, List.of(b1), 0, "", null));
         cs.add(new C("[1,2]", k1, List.of(b1), 0, "", null));

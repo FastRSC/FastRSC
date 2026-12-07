@@ -14,7 +14,7 @@ in FASTRSC_LAUNCHER_HANDED_OVER, and leave no process behind however it is stopp
   stop      the old process stopped (SIGTERM; on Windows Ctrl-Break): it stops the new one and exits 0;
   again     a second start in the same folder runs the new file, updates nothing, and on Windows has deleted the .old;
   ctrl-c    Ctrl-C at the terminal (the whole process group; on Windows the console): both end, exit 0;
-  child     the new process killed: the old one exits with its status;
+  child     the new process killed: the old one exits with its status (on Unix 128 and the signal's number);
   parent    the old process killed: the new one ends by itself.
 
 `smoke`: a release's native run as it is: an unknown command's usage with exit 2, `ports`, and a `tunnel --no-update` against the dead
@@ -28,6 +28,9 @@ release, swaps a second copy and hands over to the new app's FastRSC, which runs
 `installer` (Windows, §6.9): an older installer installed for the user; its fastrsc-cli's tunnel says the update is
 FastRSC's and runs on, its files untouched; then its FastRSC upgrades the install with the release's installer, which
 ends it and starts the new FastRSC: the install holds the release's version and fastrsc-cli. Uninstalled at the end.
+The FastRSC each install starts by itself reads the published release from the launcher's own data folder: an
+unreadable release record put there first makes it refuse every update, so it cannot upgrade the install behind the
+checks (an older one would update to the published release); the folder's record is put back at the end.
 
 Each takes the release from --release, a folder served here on loopback (tools/launcher/local-release) whose key
 --key is, or else the published one --manifest is from (GitHub's latest).
@@ -319,9 +322,9 @@ def scenario_update(args, root):
         kill(child, 7)
         rc = run.wait(30)
         run.drain()
-        # A Windows program killed with 7 ends 7; a Unix one killed by a signal has no status, which the old one
-        # gives as 1.
-        want = 7 if WINDOWS else 1
+        # A Windows program killed with 7 ends 7; a Unix one ended by a signal has no status, which the old one gives
+        # as a shell does, 128 and the signal's number.
+        want = 7 if WINDOWS else 128 + signal.SIGKILL
         check(rc == want, "child: the new program killed, the old one exits %d (%s)" % (want, rc))
     else:
         run.p.kill()
@@ -551,8 +554,24 @@ def msi(exe, log, *more):
 def scenario_installer(a, root):
     extra, manifest = release_args(a)
     new_version = json.load(open(manifest, "rb"))["launcher"]["version"]
-    folder = os.path.join(local_app_data(), "fastrsc-launcher")
     say("old %s installer, release %s, on %s" % (a.old_version, new_version, sys.platform))
+    seen = os.path.join(local_app_data(), "fastrsc", "release.seen")
+    kept = open(seen, "rb").read() if os.path.exists(seen) else None
+    os.makedirs(os.path.dirname(seen), exist_ok=True)
+    with open(seen, "w") as f:
+        f.write("unreadable: verify-update installer\n")
+    try:
+        installer_checks(a, root, extra, new_version)
+    finally:
+        if kept is None:
+            os.remove(seen)
+        else:
+            with open(seen, "wb") as f:
+                f.write(kept)
+
+
+def installer_checks(a, root, extra, new_version):
+    folder = os.path.join(local_app_data(), "fastrsc-launcher")
     rc = msi(a.old, os.path.join(root, "install.log"))
     check(rc == 0, "installer: the older installer installs, exit 0 (%s)" % rc)
     # The install starts FastRSC, which is not what is checked here.
@@ -562,7 +581,7 @@ def scenario_installer(a, root):
     check(installed_version(folder) == a.old_version, "installer: %s installed (%s)"
           % (a.old_version, installed_version(folder)))
     cli = os.path.join(folder, "fastrsc-cli.exe")
-    before = sha256(cli)
+    before = tree(folder)
 
     # The headless tunnel: says the update is FastRSC's, and runs on.
     run = Run([cli, "tunnel", "--home", os.path.join(root, "cli-home"), "--site", DEAD_SITE] + extra, group=True)
@@ -576,8 +595,9 @@ def scenario_installer(a, root):
     rc = run.wait(30)
     run.drain()
     check(rc == 0, "installer cli: stopped, exits 0 (%s)" % rc)
-    check(sha256(cli) == before and not [n for n in os.listdir(folder) if n.endswith(".old")],
-          "installer cli: the install's files untouched")
+    after = tree(folder)
+    differ = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+    check(not differ, "installer cli: the install's files untouched (%d differ: %s)" % (len(differ), differ[:10]))
 
     # The window: the release's installer run behind its splash, which ends it and starts the new FastRSC.
     home = os.path.join(root, "gui-home")

@@ -2940,20 +2940,6 @@
       }
     },
     {
-      "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\n \"launcher\":{\"version\":\"0.3.1\",\"os\":\"any\",\"arch\":\"any\",\"asset\":\"fastrsc-launcher.jar\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":77538,\"runtime\":\"jdk-27\"},\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"workdir\":\"elsewhere\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
-      "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\n2F8QiDlLg1LrLgXr6YTMmlAF9hF+bE7flW/jnw8EM9CEfhRM8ZtQ5YaQfSxenm45vq1/XmEM7BByQOcIjrYCBg==\n",
-      "trusted": [
-        "UoFwdw3l5ErP84vjxtPKQbiq//7RqoEpD3v1w9bM6kw="
-      ],
-      "seen": {
-        "serial": 0,
-        "sha256": ""
-      },
-      "result": {
-        "refused": "the release is signed but unreadable: a client's workdir is install or account: elsewhere"
-      }
-    },
-    {
       "manifest": "{\"format\":1,\"serial\":3,\"tag\":\"v0.3.1\",\"launcher\":null,\"runtimes\":[{\"id\":\"jdk-27\",\"os\":\"linux\",\"arch\":\"x64\",\"asset\":\"runtime-linux-x64.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":5,\"java\":\"bin/java\"}],\"clients\":[{\"id\":\"idlersc\",\"name\":\"IdleRSC\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"IdleRSC.jar\",\"realms\":[],\"folder\":\"IdleRSC\",\"accounts\":\"idlersc\",\"artifacts\":[{\"asset\":\"client-idlersc.zip\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"size\":9}]},{\"id\":\"java\",\"name\":\"Java client\",\"version\":\"v0.3.1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[\"kimchi\"],\"artifacts\":[]},{\"id\":\"plutonium\",\"name\":\"Plutonium\",\"version\":\"v0.3.1\",\"main\":\"plutonium\",\"realms\":[],\"folder\":\"Plutonium\",\"accounts\":\"plutonium\",\"byHand\":true,\"artifacts\":[]}]}",
       "sig": "fastrsc-release 1\nkey 8bcf6f830d3540bf\nL/arFD0ciiWD3lzDffFybvwILoUSpXvBzIawaGsccKxQvVhRIpHbtVKuZCzsGbLtXPnDqNFt1iacKcQEP2r3DQ==\n",
       "trusted": [

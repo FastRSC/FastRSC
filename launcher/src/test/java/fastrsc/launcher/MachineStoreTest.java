@@ -74,9 +74,9 @@ class MachineStoreTest {
         Places places = Places.of(Map.of(), "Linux", "amd64", dir.toString(), null);
         assertEquals(folders, places.folders());
         Release.Client idle = new Release.Client("idlersc", "IdleRSC", "v3", "jdk-27", "IdleRSC.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "IdleRSC", false, null, "scripts", "idlersc");
+                java.util.List.of(), "IdleRSC", false, null, "scripts", "idlersc");
         Release.Client client = new Release.Client("java", "Java client", "v3", "jdk-27", "Open_RSC_Client.jar",
-                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL, "Java", false, null, null, "java");
+                java.util.List.of(), java.util.List.of(), "Java", false, null, null, "java");
         Path idleInstall = Files.createDirectories(dir.resolve("clients/idlersc/v3/Cache"));
         Path clientInstall = Files.createDirectories(dir.resolve("clients/java/v3/Cache"));
         Files.writeString(idleInstall.resolve("config.txt"), "stock\n");
@@ -123,7 +123,7 @@ class MachineStoreTest {
     @Test
     void a_client_is_started_with_no_secret_in_its_arguments() {
         Release.Client c = new Release.Client("java", "Java client", "1", null, "Open_RSC_Client.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
+                java.util.List.of(), null, false, null, null, null);
         var cmd = Launch.command(c, Path.of("/i"), Path.of("/j/java"));
         assertEquals(java.util.List.of("/j/java", "-jar", "/i/Open_RSC_Client.jar"), cmd);
     }
@@ -131,7 +131,7 @@ class MachineStoreTest {
     @Test
     void a_native_client_is_its_program_or_its_windows_build() throws Exception {
         Release.Client c = new Release.Client("plutonium", "Plutonium", "1", null, "plutonium", java.util.List.of(),
-                java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
+                java.util.List.of(), null, false, null, null, null);
         Path unix = Files.createDirectories(dir.resolve("unix"));
         Files.writeString(unix.resolve("plutonium"), "");
         assertEquals(java.util.List.of(unix.resolve("plutonium").toString()), Launch.command(c, unix, null));
@@ -148,7 +148,7 @@ class MachineStoreTest {
     @Test
     void a_client_the_user_runs_by_hand_gets_its_folder_with_the_token_and_nothing_else_of_theirs_touched() throws Exception {
         Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "Plutonium", true, "scripts", "scripts", "plutonium");
+                java.util.List.of(), "Plutonium", true, "scripts", "scripts", "plutonium");
         Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
         Files.writeString(install.resolve("plutonium"), "");
         Files.createDirectories(install.resolve("data"));
@@ -216,8 +216,7 @@ class MachineStoreTest {
                 new SiteApi.Character("Wren", "kimchi", 3, 32, null), new SiteApi.Character("Robin", "kimchi", 3, 32, null),
                 new SiteApi.Character("Wren", "radium", 3, 32, 2), new SiteApi.Character("Ash", "radium", 3, 32, null)),
                 List.of()));
-        Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", List.of(), List.of(),
-                Release.Client.ACCOUNT, "Plutonium", true, "scripts", "scripts", "plutonium");
+        Release.Client c = new Release.Client("plutonium", "Plutonium", "v3", null, "plutonium", List.of(), List.of(), "Plutonium", true, "scripts", "scripts", "plutonium");
         Path install = Files.createDirectories(dir.resolve("clients/plutonium/v3"));
         Places places = Places.of(Map.of(), "Linux", "amd64", "/h/u", dir.resolve("home"));
         java.math.BigInteger e = java.math.BigInteger.valueOf(65537);
@@ -281,7 +280,7 @@ class MachineStoreTest {
     @Test
     void a_java_client_with_a_folder_is_told_it_and_its_accounts_made() throws Exception {
         Release.Client c = new Release.Client("apos", "APOS", "v3", "jdk-27", "bot.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "APOS", false, null, "script", "apos");
+                java.util.List.of(), "APOS", false, null, "script", "apos");
         Path install = dir.resolve("clients/apos/v3");
         Path folders = dir.resolve("FastRSC");
         Path f = Launch.folder(c, install, Path.of("/j/java"), folders, null, false);
@@ -305,7 +304,7 @@ class MachineStoreTest {
     void a_bot_is_started_past_its_account_selector_for_the_character_played() throws Exception {
         Path folders = dir.resolve("FastRSC");
         Release.Client idle = new Release.Client("idlersc", "IdleRSC", "v3", "jdk-27", "IdleRSC.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "IdleRSC", false, null, "scripts", "idlersc");
+                java.util.List.of(), "IdleRSC", false, null, "scripts", "idlersc");
         Path idleFolder = Launch.folder(idle, dir.resolve("clients/idlersc/v3"), Path.of("/j/java"), folders,
                 setup("abcdefghij0123456789", "Mr Wren", "Mr Wren", "Robin"), false);
         assertEquals(java.util.List.of("--auto-start", "--account", "Mr Wren"), Launch.played(idle, idleFolder, "Mr Wren"));
@@ -315,14 +314,14 @@ class MachineStoreTest {
         assertEquals(java.util.List.of(), Launch.played(idle, idleFolder, null));
 
         Release.Client apos = new Release.Client("apos", "APOS", "v3", "jdk-27", "bot.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "APOS", false, null, "script", "apos");
+                java.util.List.of(), "APOS", false, null, "script", "apos");
         Path aposFolder = Launch.folder(apos, dir.resolve("clients/apos/v3"), Path.of("/j/java"), folders,
                 setup("abcdefghij0123456789", "Wren", "Wren"), false);
         assertEquals(java.util.List.of("--username=Wren"), Launch.played(apos, aposFolder, "Wren"));
         assertEquals(java.util.List.of(), Launch.played(apos, aposFolder, "Robin"), "APOS stops on a --username of no file");
 
         Release.Client client = new Release.Client("java", "Java client", "v3", "jdk-27", "Open_RSC_Client.jar",
-                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL, "Java", false, null, null, "java");
+                java.util.List.of(), java.util.List.of(), "Java", false, null, null, "java");
         assertEquals(java.util.List.of(), Launch.played(client, folders.resolve("Java"), "Wren"));
     }
 
@@ -334,7 +333,7 @@ class MachineStoreTest {
         Files.writeString(program, "#!/bin/sh\nprintf '%s\\n' \"$@\" > args.txt\nprintf '%s\\n' \"$FASTRSC_CHARACTER\" \"$FASTRSC_AUTOLOGIN\" >> args.txt\n");
         Files.setPosixFilePermissions(program, PosixFilePermissions.fromString("rwx------"));
         Release.Client c = new Release.Client("idlersc", "IdleRSC", "v3", null, "idlersc", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, "IdleRSC", false, null, "scripts", "idlersc");
+                java.util.List.of(), "IdleRSC", false, null, "scripts", "idlersc");
         Path folder = Launch.folder(c, install, null, dir.resolve("FastRSC"),
                 setup("abcdefghij0123456789", "Wren", "Wren"), false);
         Process p = Launch.start(c, install, folder, null, folder, dir.resolve("token"), "Wren", dir.resolve("logs/idlersc.log"));
@@ -369,18 +368,5 @@ class MachineStoreTest {
         Files.writeString(v2.resolve("b.py"), "b3");
         Launch.examples(v2, ex);
         assertEquals("b mine", Files.readString(ex.resolve("b.py")), "still the user's");
-    }
-
-    @Test
-    void a_client_runs_in_its_install_or_in_a_folder_of_the_accounts_own() throws Exception {
-        Path install = dir.resolve("clients/idlersc/v3");
-        Release.Client shared = new Release.Client("java", "Java client", "v3", null, "Open_RSC_Client.jar",
-                java.util.List.of(), java.util.List.of(), Release.Client.INSTALL, null, false, null, null, null);
-        assertEquals(install, Launch.workdir(shared, install, dir.resolve("instances"), "Wren"));
-        Release.Client own = new Release.Client("idlersc", "IdleRSC", "v3", null, "IdleRSC.jar", java.util.List.of(),
-                java.util.List.of(), Release.Client.ACCOUNT, null, false, null, null, null);
-        Path w = Launch.workdir(own, install, dir.resolve("instances"), "Mr Wren");
-        assertEquals(dir.resolve("instances/idlersc/mr_wren"), w);
-        assertEquals(true, Files.isDirectory(w));
     }
 }

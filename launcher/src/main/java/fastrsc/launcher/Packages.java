@@ -40,20 +40,10 @@ final class Packages {
     static final String FLATPAK = "flatpak";
     static final String NONE = "none";
 
-    /**
-     * The package this launcher runs from: the program its jpackage launcher names ({@code jpackage.app-path}); for a
-     * launcher handed over to by an older one (§6.5), its parent's program while it runs, so a package an older launcher
-     * left updates as a whole. Inside the Flatpak, a launcher handed over to stays one of none: a bundle installed with no
-     * remote has no {@code flatpak update}.
-     */
+    /** The package this launcher runs from: the program its jpackage launcher names ({@code jpackage.app-path}). */
     static Package current() {
-        String app = System.getProperty("jpackage.app-path");
-        boolean handedOver = System.getenv(Updater.HANDED_OVER) != null;
-        if (app == null && handedOver) {
-            app = ProcessHandle.current().parent().flatMap(p -> p.info().command()).orElse(null);
-        }
-        return of(app, Places.os(System.getProperty("os.name", "")), !handedOver && Files.exists(Path.of("/.flatpak-info")),
-                System.getenv("LOCALAPPDATA"));
+        return of(System.getProperty("jpackage.app-path"), Places.os(System.getProperty("os.name", "")),
+                Files.exists(Path.of("/.flatpak-info")), System.getenv("LOCALAPPDATA"));
     }
 
     /**

@@ -7,10 +7,8 @@
 # PATH once, where a new console finds fastrsc-cli, the console command: typed by its name and by its full path, its
 # output and exit status reach the console. Each install has one Start menu entry and one desktop shortcut, both to the
 # installed FastRSC.exe, and the uninstall entry names the folder. An uninstall starts nothing, removes the folder, the
-# shortcuts and the PATH entry. The upgrade removes the earlier version's program, PATH entry and shortcuts, wherever it
-# was installed: where that is the launcher's data folder (%LOCALAPPDATA%\FastRSC), the folder stays with the data. No
-# install or uninstall touches the launcher's data folder, %LOCALAPPDATA%\fastrsc, which holds files of the test's own
-# from the start.
+# shortcuts and the PATH entry. The upgrade replaces the earlier version in the same folder. No install or uninstall
+# touches the launcher's data folder, %LOCALAPPDATA%\fastrsc, which holds files of the test's own from the start.
 # Windows Installer's logs go into -Logs, one per run; a failure prints their lines about the install's own actions.
 # GH_TOKEN and REPO (owner/name) name the releases. release.yml runs it on each release's installer, checks.yml on a lab
 # tree's (gh-check run --installer).
@@ -224,15 +222,13 @@ function Test-Installer {
   Run (Join-Path $previous 'fastrsc-launcher-windows-x64.exe') "previous-$latest"
   $products = Installed
   if ($products.Count -ne 1) { throw "previous-${latest}: $($products.Count) installed products, not 1" }
-  $old = $products[0].Folder
-  $oldApp = Join-Path $old 'FastRSC.exe'
-  if (-not (Launchers $oldApp)) { Start-Process $oldApp }
-  Assert-Started "previous-$latest" @() $oldApp
-  $n = (PathEntries $old).Count
-  if ($n -ne 1) { throw "previous-${latest}: the user's PATH names $old $n times, not once" }
-  Write-Host "previous-${latest}: installed in $old"
+  if ($products[0].Folder -ne $dir) { throw "previous-${latest}: installed in $($products[0].Folder), not $dir" }
+  if (-not (Launchers)) { Start-Process $app }
+  Assert-Started "previous-$latest"
+  $n = (PathEntries $dir).Count
+  if ($n -ne 1) { throw "previous-${latest}: the user's PATH names $dir $n times, not once" }
 
-  $before = @((Launchers $oldApp).ProcessId)
+  $before = @((Launchers).ProcessId)
   Run $Installer 'upgrade'
   Assert-Ended 'upgrade' $before
   Assert-ThisBuild 'upgrade'
@@ -240,17 +236,6 @@ function Test-Installer {
   Assert-Cli 'upgrade'
   Assert-Installed 'upgrade'
   Assert-DataKept 'upgrade'
-  if ($old -ne $dir) {
-    if (PathEntries $old) { throw "upgrade: the user's PATH still names $old" }
-    if ($old -eq $data) {
-      # The program's files, the same names in each version's folder.
-      $left = @(Get-ChildItem -LiteralPath $dir | Where-Object { Test-Path -LiteralPath (Join-Path $old $_.Name) } | ForEach-Object { $_.Name })
-      if ($left) { throw "upgrade: $latest's $($left -join ', ') are still in $old" }
-    } elseif (Test-Path $old) {
-      throw "upgrade: $old, where $latest was installed, is still there"
-    }
-    Write-Host "upgrade: $latest's program and PATH entry are gone from $old; the data folder's files are kept"
-  }
 
   Uninstall 'uninstall-after-upgrade'
   Write-Host "FastRSC $Version's installer: install, reinstall, uninstall and the upgrade from $latest pass"

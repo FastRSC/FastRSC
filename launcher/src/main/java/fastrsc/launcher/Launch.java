@@ -49,20 +49,6 @@ final class Launch {
     }
 
     /**
-     * The folder {@code client} installed in {@code dir} runs in for {@code account} when it has no folder of the user's
-     * ({@link #folder}), in which it runs, as its run script does, its sessions sharing what they write there (IdleRSC's
-     * {@code Cache}) as upstream's sessions run from one folder do: the install's, or one of the account's own under
-     * {@code instances}, made if it is not there.
-     */
-    static Path workdir(Release.Client client, Path dir, Path instances, String account) throws IOException {
-        if (!client.workdir().equals(Release.Client.ACCOUNT)) {
-            return dir;
-        }
-        String folder = account.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "_");
-        return Files.createDirectories(instances.resolve(client.id()).resolve(folder));
-    }
-
-    /**
      * {@code client} installed in {@code dir} started in {@code workdir}, told its user's {@code folder} (null for none),
      * the machine token's file and the {@code character} played ({@link #CHARACTER}, {@link #played}), to log in as at
      * once ({@link #AUTOLOGIN}), its output appended to {@code log}.

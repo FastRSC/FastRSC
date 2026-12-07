@@ -9,9 +9,8 @@
 # tunnel and the headless commands, with no shortcut, put into jpackage's app image, from which the installer is then
 # made (without it, the window installs the release's at its first start). jpackage
 # makes it with the WiX Toolset and its UI and Util extensions, pinned, and the main WiX source of wix/ (main.wxs): a
-# running FastRSC or fastrsc-cli is stopped before any file is replaced, an earlier version installed in the launcher's
-# data folder is removed without that folder, FastRSC starts when an install, reinstall, repair or upgrade is done, and
-# the install folder is on the user's PATH while installed, for fastrsc-cli. Unsigned, as the zip: SmartScreen asks
+# running FastRSC or fastrsc-cli is stopped before any file is replaced, FastRSC starts when an install, reinstall,
+# repair or upgrade is done, and the install folder is on the user's PATH while installed, for fastrsc-cli. Unsigned, as the zip: SmartScreen asks
 # once. The version is the jar's Implementation-Version. release.yml makes the release's; checks.yml, a lab tree's for
 # its smoke test (installer-smoke.ps1).
 set -euo pipefail

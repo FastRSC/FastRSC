@@ -321,10 +321,6 @@ pub fn parse(o: &Map) -> Result<Release, String> {
             return Err(format!("a client's id or version is not a plain name: {} {}", id, version));
         }
         let runtime = c.string_or("runtime", None);
-        let workdir = c.string_or("workdir", Some("install")).expect("default");
-        if workdir != "install" && workdir != "account" {
-            return Err(format!("a client's workdir is install or account: {}", workdir));
-        }
         let folder = c.string_or("folder", None);
         let name_ = c.string("name")?;
         let runtime = match runtime {

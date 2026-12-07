@@ -120,17 +120,12 @@
       FastRSC: a running launcher is stopped and waited for before the earlier version is removed, so no file of it is
       in use: every process named as the app's program or fastrsc-cli (jpackage's program and the child it restarts
       itself as) that the user may end, ended at once, as Task Manager's End task does.
-      Then an earlier version installed in the launcher's data folder, %LOCALAPPDATA%\fastrsc (Places.java; on
-      Windows the same folder as %LOCALAPPDATA%\FastRSC), is removed without that folder: jpackage's removal of an
-      install deletes its whole folder (util:RemoveFolderEx on INSTALLDIR, its path read from the version's
-      RM_RF<id> value under HKCU\Software\<vendor>\<name>\<version>), so that value is pointed at a folder that does
-      not exist, which RemoveFolderEx skips. Windows Installer still removes the earlier version's own files.
       An immediate action: the earlier version's removal runs before the install's script, where a deferred one would
-      run. The system folders' properties are set from the start; the app's own folder, INSTALLDIR, only once costing
-      is done. The command holds no square brackets but the one property, as Windows Installer formats it.
+      run. The system folders' properties are set from the start. The command holds no square brackets but the one
+      property, as Windows Installer formats it.
     -->
     <Property Id="WixQuietExec64CmdLine"
-              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name '$(var.JpAppName)','fastrsc-cli' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore; $data = Join-Path $env:LOCALAPPDATA 'fastrsc'; Get-ChildItem 'HKCU:\Software\$(var.JpAppVendor)\$(var.JpAppName)' -ErrorAction Ignore | ForEach-Object { $key = $_; $key.GetValueNames() | Where-Object { $_ -like 'RM_RF*' -and ('' + $key.GetValue($_)).TrimEnd('\') -eq $data } | ForEach-Object { Set-ItemProperty -LiteralPath $key.PSPath -Name $_ -Value (Join-Path $data '.no-such-folder') } }&quot;" />
+              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name '$(var.JpAppName)','fastrsc-cli' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
     <CustomAction Id="StopRunningApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec64"
                   Execute="immediate" Impersonate="yes" Return="ignore" />
 

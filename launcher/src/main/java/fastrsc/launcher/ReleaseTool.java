@@ -208,9 +208,6 @@ public final class ReleaseTool {
             o.put("runtime", c.get("runtime"));
             o.put("main", Json.string(c, "main"));
             o.put("realms", Json.strings(c, "realms"));
-            if (c.get("workdir") != null) {
-                o.put("workdir", Json.string(c, "workdir"));
-            }
             if (c.get("folder") != null) {
                 o.put("folder", Json.string(c, "folder"));
             }
@@ -315,9 +312,6 @@ public final class ReleaseTool {
             out.put("runtime", c.get("runtime"));
             out.put("main", Json.string(c, "main"));
             out.put("realms", Json.strings(c, "realms"));
-            if (c.get("workdir") != null) {
-                out.put("workdir", Json.string(c, "workdir"));
-            }
             if (c.get("folder") != null) {
                 out.put("folder", Json.string(c, "folder"));
             }

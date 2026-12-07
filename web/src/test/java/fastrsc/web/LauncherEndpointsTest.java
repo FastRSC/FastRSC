@@ -1,7 +1,6 @@
 package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -134,11 +133,7 @@ class LauncherEndpointsTest {
         String token = json(taken).path("token").asString();
         assertTrue(SessionTokens.shaped(token), "a login token's shape: every client sends it as its password, unchanged");
         assertEquals("box", json(taken).path("session").path("label").asString());
-        JsonNode number = json(taken).path("session").path("id");
-        assertTrue(number.isIntegralNumber(), "a released launcher reads a whole number here: " + taken.body());
-        assertEquals(LauncherEndpoints.legacyNumber(f.query("SELECT handle FROM session_tokens").getFirst()), number.asLong(),
-                "the session's handle's number, not its row's id");
-        HomeEndpointsTest.assertNoId(json(taken), "/api/launcher/token", java.util.Set.of("session.id"));
+        HomeEndpointsTest.assertNoId(json(taken), "/api/launcher/token");
         assertEquals("expired_token", json(poll(d[0])).path("error").asString(), "once");
         assertEquals(0, count("launcher_grants"));
         assertEquals(List.of("launcher " + HexFormat.of().formatHex(SessionTokens.digest(token)) + " true true box"),
@@ -201,7 +196,7 @@ class LauncherEndpointsTest {
     @Test
     void the_session_reads_the_users_characters_and_the_worlds() throws Exception {
         start();
-        long wren = PlayTokenTest.character(f, "Wren", "radium");
+        PlayTokenTest.character(f, "Wren", "radium");
         PlayTokenTest.character(f, "Kestrel", "radium");
         String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
         String token = launcher(cookie);
@@ -211,13 +206,7 @@ class LauncherEndpointsTest {
         JsonNode me = json(r);
         assertEquals(1, me.path("characters").size(), "the user's own characters alone");
         assertEquals("Wren", me.path("characters").get(0).path("account").asString());
-        JsonNode number = me.path("characters").get(0).path("id");
-        assertTrue(number.isIntegralNumber(), "a released launcher reads a whole number here: " + me);
-        assertNotEquals(wren, number.asLong(), "not the character's row's id");
-        assertEquals(LauncherEndpoints.legacyNumber("radium/wren"), number.asLong(), "its realm's and account's number, the same at each call");
-        assertTrue(me.path("session").path("id").isIntegralNumber(), me.toString());
-        assertEquals(LauncherEndpoints.legacyNumber(f.query("SELECT handle FROM session_tokens").getFirst()), me.path("session").path("id").asLong());
-        HomeEndpointsTest.assertNoId(me, "/api/launcher/me", java.util.Set.of("session.id", "characters[].id"));
+        HomeEndpointsTest.assertNoId(me, "/api/launcher/me");
         assertEquals("radium", me.path("characters").get(0).path("realm").asString());
         assertEquals("wss://fastrsc.example/ws/radium-1", me.path("worlds").get(0).path("link").asString());
         assertEquals("radium", me.path("worlds").get(0).path("realm").asString());

@@ -114,9 +114,9 @@ class LauncherEndpoints {
     public record TokenBody(@Nullable String deviceCode) {}
 
     /**
-     * A device code's poll: {@code {"deviceCode"}} answers, once approved, {@code {"token", "session": {"id", "label"}}},
-     * the session's token, which no other answer carries, and its {@link #legacyNumber}; before, 400 {@code
-     * authorization_pending}, {@code slow_down} or {@code expired_token} (RFC 8628 §3.5).
+     * A device code's poll: {@code {"deviceCode"}} answers, once approved, {@code {"token", "session": {"label"}}}, the
+     * session's token, which no other answer carries; before, 400 {@code authorization_pending}, {@code slow_down} or
+     * {@code expired_token} (RFC 8628 §3.5).
      */
     @PostMapping("/api/launcher/token")
     ResponseEntity<Map<String, Object>> token(@RequestBody(required = false) @Nullable TokenBody body, HttpServletRequest request) {
@@ -135,14 +135,14 @@ class LauncherEndpoints {
     }
 
     private static ResponseEntity<Map<String, Object>> signedIn(Launchers.SignedIn in) {
-        return ok(Map.of("token", in.token(), "session", Map.of("id", legacyNumber(in.handle()), "label", in.label())));
+        return ok(Map.of("token", in.token(), "session", Map.of("label", in.label())));
     }
 
     /**
      * What a launcher or runner shows: the user (its label, and its name as the website shows it: the first provider
      * login's display name, else its username, else the label, so a sign-in approved into another's account shows), its
      * session, the user's characters in every realm, each named by its account and realm, and the worlds as {@code
-     * /api/launcher/worlds} gives them. The session's and each character's {@code id} is a {@link #legacyNumber}.
+     * /api/launcher/worlds} gives them.
      */
     @GetMapping("/api/launcher/me")
     ResponseEntity<Map<String, Object>> me(HttpServletRequest request) {
@@ -153,7 +153,6 @@ class LauncherEndpoints {
         for (Users.OwnedAccount a : u.accounts()) {
             for (Users.Character c : a.characters()) {
                 Map<String, Object> o = new LinkedHashMap<>();
-                o.put("id", legacyNumber(c.realm() + "/" + a.name().toLowerCase(java.util.Locale.ROOT)));
                 o.put("account", a.name());
                 o.put("realm", c.realm());
                 o.put("combatLevel", c.combatLevel());
@@ -168,7 +167,7 @@ class LauncherEndpoints {
         String name = java.util.stream.Stream.of(first == null ? null : first.displayName(), first == null ? null : first.username(),
                 u.label()).filter(s -> s != null && !s.isEmpty()).findFirst().orElse("?");
         o.put("user", Map.of("label", u.label(), "name", name));
-        o.put("session", Map.of("id", legacyNumber(m.handle()), "kind", m.kind(), "label", m.label()));
+        o.put("session", Map.of("kind", m.kind(), "label", m.label()));
         o.put("characters", characters);
         o.put("worlds", worlds());
         return ok(o);
@@ -241,21 +240,6 @@ class LauncherEndpoints {
             throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no such session of yours");
         }
         return ok(Map.of("revoked", true));
-    }
-
-    /**
-     * {@code key}'s number in a released launcher's {@code id} fields: the first 52 bits of its SHA-256, the same for the
-     * same session or character at every call, and no row's id. A released launcher parses a session's and each
-     * character's {@code id} as a whole number and fails without one (docs/launcher.md §4.5); this repository's reads neither.
-     */
-    static long legacyNumber(String key) {
-        byte[] h;
-        try {
-            h = java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-        return java.nio.ByteBuffer.wrap(h).getLong() >>> 12;
     }
 
     private void on() {

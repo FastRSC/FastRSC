@@ -172,11 +172,7 @@ class ReleaseTest {
                 + "\"asset\":\"r.zip\",\"sha256\":\"" + "0".repeat(64) + "\",\"size\":1,\"java\":\"bin/java\"}],\"clients\":[{\"id\":"
                 + "\"java\",\"name\":\"J\",\"version\":\"1\",\"runtime\":\"jdk-27\",\"main\":\"Open_RSC_Client.jar\",\"realms\":[],"
                 + "\"artifacts\":[]}]}";
-        assertEquals(Release.Client.INSTALL, Release.parse(Json.object(good)).clients().get(0).workdir());
-        assertEquals(Release.Client.ACCOUNT, Release.parse(Json.object(good.replace("\"artifacts\":[]",
-                "\"workdir\":\"account\",\"artifacts\":[]"))).clients().get(0).workdir());
-        assertThrows(IllegalArgumentException.class, () -> Release.parse(Json.object(good.replace("\"artifacts\":[]",
-                "\"workdir\":\"..\",\"artifacts\":[]"))), "a workdir is install or account");
+        Release.parse(Json.object(good));
         for (String[] bad : List.of(new String[] {"Open_RSC_Client.jar", "../x.jar"}, new String[] {"Open_RSC_Client.jar", "/etc/x"},
                 new String[] {"Open_RSC_Client.jar", "C:\\\\x.exe"}, new String[] {"Open_RSC_Client.jar", "a/../../x"},
                 new String[] {"\"id\":\"jdk-27\"", "\"id\":\"../jdk\""}, new String[] {"bin/java", "../../bin/sh"},
@@ -283,21 +279,17 @@ class ReleaseTest {
         Release.Artifact a = c.artifact("windows", "x64");
         assertEquals("client-java.zip", a.asset());
         Installer.check(assets.resolve(a.asset()), a);
-        assertEquals(Release.Client.INSTALL, c.workdir());
         Release.Client rscC = r.clients().get(4);
         assertNull(rscC.runtime(), "a native build");
         assertEquals(List.of("authentic"), rscC.realms(), "the authentic protocol alone");
         assertEquals("rsc-c-windows-x64.zip", rscC.artifact("windows", "x64").asset());
         Release.Client idlersc = r.clients().get(0);
         assertEquals("jdk-27", idlersc.runtime());
-        assertEquals(Release.Client.ACCOUNT, idlersc.workdir(), "a folder of its own per account");
         Release.Client apos = r.clients().get(1);
         assertEquals("jdk-27", apos.runtime());
         assertEquals(List.of("authentic"), apos.realms());
-        assertEquals(Release.Client.ACCOUNT, apos.workdir(), "its settings and screenshots kept across versions");
         Release.Client plutonium = r.clients().get(2);
         assertNull(plutonium.runtime(), "a native build");
-        assertEquals(Release.Client.ACCOUNT, plutonium.workdir());
         assertEquals("plutonium-macos-arm64.zip", plutonium.artifact("macos", "arm64").asset());
         assertEquals("plutonium-windows-x64.zip", plutonium.artifact("windows", "x64").asset());
 

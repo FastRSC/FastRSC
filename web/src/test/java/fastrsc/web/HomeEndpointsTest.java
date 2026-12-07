@@ -95,7 +95,7 @@ class HomeEndpointsTest {
     /**
      * No field of {@code node} is a database id: nothing called {@code id} or {@code *Id} but at the paths {@code allowed}
      * (fields joined by {@code .}, an array's items {@code []}: {@code characters[].id}), whose numbers are no row's (a
-     * game item's, a random handle, a released launcher's number); and every field that names a user ({@link #USERS})
+     * game item's, a random handle); and every field that names a user ({@link #USERS})
      * names it by its handle, never a number.
      */
     static void assertNoId(JsonNode node, String what, java.util.Set<String> allowed) {

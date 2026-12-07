@@ -80,11 +80,9 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
 
     /**
      * A client: its id, name, version, the runtime it runs on (null for a native build), its jar or executable ({@code
-     * main}), the realms it plays, its artifacts, and the folder it runs in ({@code workdir}): {@link #INSTALL}, its
-     * install's, or {@link #ACCOUNT}, one of its own for each account, kept from version to version. A client with a
-     * {@code folder} (null for none) keeps its user's own files in that folder of {@link Places#folders}, which the
-     * launcher never changes but for the script that runs it there and, for one the user runs by hand ({@code byHand}),
-     * its login file; a launcher that knows neither key runs it in its {@code workdir} as ever, so they are apart.
+     * main}), the realms it plays, and its artifacts. A client with a {@code folder} (null for none) runs in that folder
+     * of {@link Places#folders} and keeps its user's own files there, which the launcher never changes but for the script
+     * that runs it there and, for one the user runs by hand ({@code byHand}), its login file.
      * {@code examples} (null for none) is the folder of the install that holds its stock scripts' sources, which the
      * launcher lays out in the user's folder as {@code examples/}; {@code scripts} (null for none), the folder of the
      * user's folder the client reads the user's own scripts from, which the launcher makes when it is missing; {@code
@@ -92,10 +90,7 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
      * their passwords the launcher's token ({@link Launch#accounts}).
      */
     record Client(String id, String name, String version, String runtime, String main, List<String> realms, List<Artifact> artifacts,
-            String workdir, String folder, boolean byHand, String examples, String scripts, String accounts) {
-
-        static final String INSTALL = "install";
-        static final String ACCOUNT = "account";
+            String folder, boolean byHand, String examples, String scripts, String accounts) {
 
         Artifact artifact(String os, String arch) {
             for (Artifact a : artifacts) {
@@ -267,13 +262,9 @@ record Release(int format, long serial, String tag, Launcher launcher, List<Runt
                 throw new IllegalArgumentException("a client's id or version is not a plain name: " + id + " " + version);
             }
             String runtime = Json.stringOr(c, "runtime", null);
-            String workdir = Json.stringOr(c, "workdir", Client.INSTALL);
-            if (!workdir.equals(Client.INSTALL) && !workdir.equals(Client.ACCOUNT)) {
-                throw new IllegalArgumentException("a client's workdir is install or account: " + workdir);
-            }
             String folder = Json.stringOr(c, "folder", null);
             clients.add(new Client(id, Json.string(c, "name"), version, runtime == null ? null : name(runtime, "a client's runtime"),
-                    relative(Json.string(c, "main")), Json.strings(c, "realms"), List.copyOf(artifacts), workdir,
+                    relative(Json.string(c, "main")), Json.strings(c, "realms"), List.copyOf(artifacts),
                     folder == null ? null : name(folder, "a client's folder"), folder != null && Boolean.TRUE.equals(c.get("byHand")),
                     folder == null || c.get("examples") == null ? null : relative(Json.string(c, "examples")),
                     folder == null || c.get("scripts") == null ? null : relative(Json.string(c, "scripts")),

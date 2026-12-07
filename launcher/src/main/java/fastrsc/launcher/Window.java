@@ -423,8 +423,7 @@ final class Window {
         }
         String newer = Updater.updateAtStart(r, Main.VERSION, places.os(), places.arch());
         Packages.Package pkg = newer == null ? null : Packages.current();
-        // A release that names no file for the package (one made before packages updated whole) is taken as the jar's.
-        if (pkg != null && (pkg.kind().equals(Packages.FLATPAK) || Packages.file(r, pkg, places.os(), places.arch()) != null)) {
+        if (pkg != null && !pkg.kind().equals(Packages.NONE)) {
             updatePackage(r, pkg, newer, splash);
             return;
         }
@@ -537,8 +536,8 @@ final class Window {
      * The package this launcher runs from updated as a whole to {@code newer} (docs/launcher.md §6.9), behind the splash:
      * a macOS app swapped for the release's and its program started with this launcher's arguments, its splash going on
      * from this one's; the Windows installer's install upgraded by the release's installer, which ends this launcher and
-     * starts the new one. Inside the Flatpak the splash says how to update it. What fails stays on the splash. Taken
-     * only when the release names the package's file.
+     * starts the new one. Inside the Flatpak the splash says how to update it. What fails stays on the splash, a release
+     * that names no file for the package among it.
      */
     private void updatePackage(Release r, Packages.Package pkg, String newer, Splash splash) {
         String advice = Packages.advice(pkg, newer);
@@ -547,6 +546,10 @@ final class Window {
             return;
         }
         Release.Artifact a = Packages.file(r, pkg, places.os(), places.arch());
+        if (a == null) {
+            splash.fail("The launcher " + newer + " has no " + pkg.kind() + " for " + places.os() + "-" + places.arch() + ".");
+            return;
+        }
         Installer.Progress bar = splash.task("Updating to " + newer + "…", List.of(a));
         try {
             if (pkg.kind().equals(Release.Package.MACOS_APP)) {
@@ -1149,8 +1152,8 @@ final class Window {
     }
 
     /** The Client list's last entry: a client of the user's own, which the launcher does not start. */
-    static final Release.Client CUSTOM = new Release.Client("custom", "Custom", "", null, "", List.of(), List.of(),
-            Release.Client.INSTALL, null, false, null, null, null);
+    static final Release.Client CUSTOM = new Release.Client("custom", "Custom", "", null, "", List.of(), List.of(), null, false, null,
+            null, null);
 
     /** The table's rows from the directory and the search: the realm's characters whose name holds it, any case. */
     private void showRows() {

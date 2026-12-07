@@ -6,16 +6,14 @@
 # (tools/launcher/verify-update smoke); then this commit's launcher-rs built as tools/launcher/cli-build builds it,
 # stamped one patch version older (`old`), updating itself to the release's file (verify-update update: the swap, the
 # hand-over, and every way of stopping it). On macOS the app of the release's zip too: its seal (codesign, spctl) and
-# whether it starts, as released and with the release's fastrsc-cli swapped inside it as an earlier release's own update
-# leaves it. On Windows the release's installer, installed for the user, its fastrsc-cli run, an older one there saying
-# the update is FastRSC's, then uninstalled; and the zip's.
+# whether it starts. On Windows the release's installer, installed for the user, its fastrsc-cli run, the older build
+# there saying the update is FastRSC's, then uninstalled; and the zip's.
 # On Linux arm64 the launcher's container image, pulled and run as a user runs it (tools/launcher/docker/image-smoke).
 # The packages that update whole (docs/launcher.md §6.9), each on its system: an older app (the release's, with this
 # commit's launcher stamped older and its older fastrsc-cli in it, sealed again) updating itself to the release's app, by
 # its fastrsc-cli and by its window (verify-update app); this commit's installer stamped older, installed, then upgraded
-# by its window to the release's installer (verify-update installer). A release whose manifest names no packages (one
-# before them) skips both. The Flatpak repository: added and installed from as a user does, its commit the release's
-# bundle's files, its tunnel run, and an update to it from the commit before.
+# by its window to the release's installer (verify-update installer). The Flatpak repository: added and installed from
+# as a user does, its commit the release's bundle's files, its tunnel run, and an update to it from the commit before.
 # Every site the programs are pointed at is one where nothing answers, so nothing signs in.
 name: Verify release
 run-name: Verify release · ${{ inputs.tag }}
@@ -172,12 +170,6 @@ jobs:
           }
           seal "as released"
           launch "as released"
-          # The app as it was released, with the release's own native in its place directly, as a fastrsc-cli of a release
-          # before packages updated whole (0.2.12 and earlier) leaves it when it updates itself inside the app; the app's
-          # update as a whole is the packages job's.
-          cp "rel/$ASSET" "$cli.new" && mv "$cli.new" "$cli"
-          seal "the release's $ASSET swapped into the app as released"
-          launch "the release's $ASSET swapped in"
 
       - name: Windows zip
         if: ${{ !cancelled() && runner.os == 'Windows' }}
@@ -212,8 +204,8 @@ jobs:
           fastrsc-cli ports --home $h
           "installed fastrsc-cli (PATH): ports exit $LASTEXITCODE"
           if ($LASTEXITCODE -ne 0) { throw 'ports failed' }
-      # An older fastrsc-cli in the install folder: it says the update is FastRSC's (docs/launcher.md §6.9), runs on, and
-      # writes nothing there.
+      # The older build of fastrsc-cli in the install folder: it says the update is FastRSC's (docs/launcher.md §6.9),
+      # runs on, and writes nothing there.
       - name: Windows installer, its fastrsc-cli on a newer release
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |
@@ -231,15 +223,11 @@ jobs:
           tr -d '\r' < update.log | sed 's/^/  tunnel: /'
           taskkill //F //PID "$(cat "/proc/$p/winpid")"; wait "$p" || true
           want="Launcher $NEW is out (this is $OLD). Start FastRSC to update this install."
-          if grep -qF "Start FastRSC" update.log; then
-            grep -qxF "$want" <(tr -d '\r' < update.log) || { echo "it does not say '$want'" >&2; exit 1; }
-            cmp -s "$cli" "old/$ASSET" || { echo "the install's fastrsc-cli.exe changed" >&2; exit 1; }
-            left=$(ls "$dir" | grep '\.old$' || true)
-            [[ -z $left ]] || { echo "an .old is left in the install: $left" >&2; exit 1; }
-            echo "it says the update is FastRSC's and leaves the install as it was"
-          else
-            echo "::notice::the older fastrsc-cli does not know the installer's install (a build before packages updated whole)"
-          fi
+          grep -qxF "$want" <(tr -d '\r' < update.log) || { echo "it does not say '$want'" >&2; exit 1; }
+          cmp -s "$cli" "old/$ASSET" || { echo "the install's fastrsc-cli.exe changed" >&2; exit 1; }
+          left=$(ls "$dir" | grep '\.old$' || true)
+          [[ -z $left ]] || { echo "an .old is left in the install: $left" >&2; exit 1; }
+          echo "it says the update is FastRSC's and leaves the install as it was"
       - name: Windows installer, uninstalled
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
@@ -355,26 +343,19 @@ jobs:
           gh attestation verify "rel/$pkg" --repo "$GITHUB_REPOSITORY" > attestation.log 2>&1 ||
             { cat attestation.log >&2; exit 1; }
           { echo "PKG=$pkg"; echo "NATIVE=$native"; echo "PY=$py"; } >> "$GITHUB_ENV"
-          if "$py" -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["launcher"].get("packages") else 1)' rel/release.json; then
-            echo "PACKAGES=1" >> "$GITHUB_ENV"
-          else
-            echo "::notice::$TAG's manifest names no packages that update whole: their checks are skipped"
-          fi
       - name: Rust
-        if: env.PACKAGES
         run: |
           if command -v cargo >/dev/null; then cargo --version; exit 0; fi
           curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: The older fastrsc-cli
-        if: env.PACKAGES
         env:
           CACHE: ${{ runner.temp }}
         run: |
           VERSION=$OLD tools/launcher/cli-build old "$TARGET" > cli-build.log 2>&1 || { tail -30 cli-build.log >&2; exit 1; }
           tail -1 cli-build.log
       - name: The app updated as a whole
-        if: env.PACKAGES && runner.os == 'macOS'
+        if: runner.os == 'macOS'
         run: |
           ditto -x -k "rel/$PKG" new
           ditto -x -k "rel/$PKG" old
@@ -385,12 +366,12 @@ jobs:
           $PY -I tools/launcher/verify-update app --old "$app" --new new/fastrsc-launcher/FastRSC.app --old-version "$OLD" \
             --manifest rel/release.json
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: env.PACKAGES && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         with:
           distribution: temurin
           java-version-file: .tool-versions
       - name: The install upgraded as a whole
-        if: env.PACKAGES && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         run: |
           NATIVE_CLI=old bash tools/launcher/windows-installer older/fastrsc-launcher.jar old/fastrsc-launcher-windows-x64.exe
           $PY -I tools/launcher/verify-update installer --old old/fastrsc-launcher-windows-x64.exe --new "rel/$PKG" \

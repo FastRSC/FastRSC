@@ -77,11 +77,6 @@ record Places(Path config, Path data, Path folders, String os, String arch) {
         return data.resolve("clients");
     }
 
-    /** The folders of the clients that run in one of their own per account. */
-    Path instances() {
-        return data.resolve("instances");
-    }
-
     /**
      * The folder of {@code realm}'s clients' folders: {@code ~/FastRSC/<Realm>}, the realm's key as the launcher shows
      * it ({@link #realmFolder}).
