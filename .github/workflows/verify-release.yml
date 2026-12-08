@@ -372,9 +372,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
       APP: io.github.fastrsc.Launcher
-      # A Flatpak installation of the job's own: nothing configured beforehand, as on a player's machine.
-      FLATPAK_USER_DIR: ${{ runner.temp }}/flatpak
     steps:
+      # A Flatpak installation of the job's own: nothing configured beforehand, as on a player's machine. (A job's env
+      # cannot name the runner context, so a step sets it.)
+      - name: The job's own Flatpak installation
+        run: echo "FLATPAK_USER_DIR=$RUNNER_TEMP/flatpak" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
