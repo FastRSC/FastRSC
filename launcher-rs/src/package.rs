@@ -1,7 +1,6 @@
-//! The package a program runs from, and the whole-package update of a macOS app (docs/launcher.md §6.9): the release's app
-//! downloaded, checked against the manifest, unpacked beside the app, swapped into its place in one step, and the old one
-//! deleted. A package whose files the program cannot replace itself (the Windows installer's install, the Flatpak) is
-//! only said.
+//! The package a program runs from (docs/launcher.md §6.9); the one program a release's archive holds; and the
+//! whole-package update of a macOS app: the release's app, checked against the manifest, unpacked beside the app,
+//! swapped into its place in one step, and the old one deleted.
 
 use crate::release::Artifact;
 use crate::site::SiteApi;
@@ -24,8 +23,8 @@ pub enum Package {
     WindowsInstaller(PathBuf),
     /// Inside the Flatpak.
     Flatpak,
-    /// A folder of the user's own: the Linux tar.gz, the Windows zip, a program alone.
-    None,
+    /// A program of the user's own, alone: the window of the Linux tar.gz or the Windows zip, fastrsc-cli.
+    Program,
 }
 
 /// The package `program` runs from.
@@ -45,7 +44,7 @@ pub fn of(program: &Path) -> Package {
             }
         }
     }
-    Package::None
+    Package::Program
 }
 
 /// The bundle of a program at `<name>.app/Contents/MacOS/<program>`.
@@ -70,16 +69,6 @@ fn same_folder(a: &Path, b: &Path) -> bool {
     norm(a) == norm(b)
 }
 
-/// What a package the program cannot update says of a newer launcher, after `Launcher <new> is out (this is <own>).`;
-/// None for one it updates, and for none.
-pub fn advice(p: &Package) -> Option<String> {
-    match p {
-        Package::WindowsInstaller(_) => Some("Start FastRSC to update this install.".into()),
-        Package::Flatpak => Some(format!("Update it with: flatpak update {}", FLATPAK_ID)),
-        _ => None,
-    }
-}
-
 /// `a`'s bytes downloaded and checked against the manifest's size and SHA-256.
 pub async fn fetch_checked(api: &SiteApi, a: &Artifact) -> Result<Vec<u8>, String> {
     use sha2::{Digest, Sha256};
@@ -94,15 +83,66 @@ pub async fn fetch_checked(api: &SiteApi, a: &Artifact) -> Result<Vec<u8>, Strin
     Ok(bytes)
 }
 
-/// The app of `a` (a zip of `fastrsc-launcher/<name>.app`) in place of `app`: downloaded and checked, unpacked by
-/// `ditto` into a new folder beside `app`, swapped with it in one step (`renameatx_np`'s `RENAME_SWAP`), and the old
-/// one deleted with that folder. The app's name stays the user's.
-pub async fn update_app(api: &SiteApi, a: &Artifact, app: &Path) -> Result<(), String> {
-    let bytes = fetch_checked(api, a).await?;
-    swap_in_app(&bytes, app)
+/// The file `file`, a release's `asset` already checked, made the one program it holds: a `.tar.gz` (Linux, macOS) or a
+/// `.zip` (Windows) of one file at its top.
+pub fn program_in_place(asset: &str, file: &Path) -> Result<(), String> {
+    let program = if asset.ends_with(".tar.gz") {
+        let bytes = std::fs::read(file).map_err(|e| crate::files::message(&e, file))?;
+        program_of_tar_gz(&bytes)
+    } else if asset.ends_with(".zip") {
+        std::fs::File::open(file).and_then(program_of_zip)
+    } else {
+        return Err(format!("the release's {} is not an archive of one program", asset));
+    };
+    match program.map_err(|e| format!("{}: {}", asset, e))? {
+        Some(p) => std::fs::File::create(file)
+            .and_then(|mut f| {
+                use std::io::Write;
+                f.write_all(&p)?;
+                f.sync_all()
+            })
+            .map_err(|e| crate::files::message(&e, file)),
+        None => Err(format!("the release's {} holds no one program at its top", asset)),
+    }
 }
 
-/// The app in `zip`, a release's zip already checked, swapped in place of `app` as `update_app` swaps it.
+/// The one file at the top of a tar.gz, and nothing else in it; None for another archive.
+fn program_of_tar_gz(bytes: &[u8]) -> std::io::Result<Option<Vec<u8>>> {
+    use std::io::Read;
+    use std::path::Component;
+    let mut t = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
+    let mut program = None;
+    for e in t.entries()? {
+        let mut e = e?;
+        let path = e.path()?.into_owned();
+        let parts: Vec<_> = path.components().filter(|c| *c != Component::CurDir).collect();
+        let top = matches!(parts.as_slice(), [Component::Normal(_)]);
+        if !e.header().entry_type().is_file() || !top || program.is_some() {
+            return Ok(None);
+        }
+        let mut v = Vec::new();
+        e.read_to_end(&mut v)?;
+        program = Some(v);
+    }
+    Ok(program)
+}
+
+/// The one file at the top of a zip, and nothing else in it; None for another archive.
+fn program_of_zip(file: std::fs::File) -> std::io::Result<Option<Vec<u8>>> {
+    let mut z = crate::zip::Zip::open(file)?;
+    let [e] = z.entries.as_slice() else { return Ok(None) };
+    let name = e.name.strip_prefix("./").unwrap_or(&e.name);
+    if e.is_dir() || name.is_empty() || name.contains(['/', '\\']) || name == ".." {
+        return Ok(None);
+    }
+    let mut v = Vec::new();
+    z.extract(0, &mut v, &mut |_| {})?;
+    Ok(Some(v))
+}
+
+/// The app in `zip`, a release's zip of `<name>.app` already checked, unpacked by `ditto` into a new folder beside
+/// `app`, swapped with it in one step (`renameatx_np`'s `RENAME_SWAP`), and the old one deleted with that folder. The
+/// app's name stays the user's.
 pub fn swap_in_app(zip: &[u8], app: &Path) -> Result<(), String> {
     let bytes = zip;
     let dir = app.parent().ok_or_else(|| "the app has no folder".to_string())?;
@@ -127,15 +167,14 @@ fn unpack_and_swap(zip: &[u8], work: &Path, app: &Path) -> Result<(), String> {
     if !s.success() {
         return Err(format!("ditto could not unpack the app ({})", s));
     }
-    let top = out.join("fastrsc-launcher");
-    let apps: Vec<PathBuf> = std::fs::read_dir(&top)
-        .map_err(|e| crate::files::message(&e, &top))?
+    let apps: Vec<PathBuf> = std::fs::read_dir(&out)
+        .map_err(|e| crate::files::message(&e, &out))?
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|e| e == "app") && p.is_dir())
         .collect();
     let [new] = apps.as_slice() else {
-        return Err(format!("the release's zip holds {} apps in fastrsc-launcher/, not one", apps.len()));
+        return Err(format!("the release's zip holds {} apps at its top, not one", apps.len()));
     };
     swap(new, app).map_err(|e| crate::files::message(&e, app))
 }
@@ -219,7 +258,7 @@ mod tests {
     #[test]
     fn a_program_inside_an_app_names_its_bundle() {
         assert_eq!(
-            app_of(Path::new("/Applications/FastRSC.app/Contents/MacOS/fastrsc-cli")),
+            app_of(Path::new("/Applications/FastRSC.app/Contents/MacOS/FastRSC")),
             Some(PathBuf::from("/Applications/FastRSC.app"))
         );
         assert_eq!(
@@ -227,8 +266,73 @@ mod tests {
             Some(PathBuf::from("/Users/a/My FastRSC.app"))
         );
         assert_eq!(app_of(Path::new("/usr/local/bin/fastrsc-cli")), None);
-        assert_eq!(app_of(Path::new("/x/FastRSC/Contents/MacOS/fastrsc-cli")), None);
+        assert_eq!(app_of(Path::new("/x/FastRSC/Contents/MacOS/FastRSC")), None);
         assert_eq!(app_of(Path::new("fastrsc-cli")), None);
+    }
+
+    fn tar_gz(files: &[(&str, &[u8], tar::EntryType)]) -> Vec<u8> {
+        let mut t = tar::Builder::new(flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast()));
+        for (name, body, kind) in files {
+            let mut h = tar::Header::new_gnu();
+            h.set_entry_type(*kind);
+            h.set_size(body.len() as u64);
+            h.set_mode(0o755);
+            h.set_cksum();
+            t.append_data(&mut h, name, *body).unwrap();
+        }
+        t.into_inner().unwrap().finish().unwrap()
+    }
+
+    /// A zip of `files`, stored.
+    fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
+        let (mut out, mut dir) = (Vec::new(), Vec::new());
+        for (name, body) in files {
+            let crc = crc32fast::hash(body).to_le_bytes();
+            let (n, len) = ((name.len() as u16).to_le_bytes(), (body.len() as u32).to_le_bytes());
+            let at = (out.len() as u32).to_le_bytes();
+            out.extend([&0x0403_4b50u32.to_le_bytes()[..], &[20, 0, 0, 0, 0, 0, 0, 0, 0, 0], &crc, &len, &len, &n, &[0, 0]]
+                .concat());
+            out.extend(name.as_bytes());
+            out.extend(*body);
+            dir.extend([&0x0201_4b50u32.to_le_bytes()[..], &[20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0], &crc, &len, &len, &n]
+                .concat());
+            dir.extend([0u8; 12]);
+            dir.extend(at);
+            dir.extend(name.as_bytes());
+        }
+        let (count, size, at) = ((files.len() as u16).to_le_bytes(), (dir.len() as u32).to_le_bytes(), out.len() as u32);
+        out.extend(dir);
+        out.extend([&0x0605_4b50u32.to_le_bytes()[..], &[0, 0, 0, 0], &count, &count, &size, &at.to_le_bytes(), &[0, 0]].concat());
+        out
+    }
+
+    /// `bytes` as the file of `asset`, made its program: the program, or the error.
+    fn program(asset: &str, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        let f = std::env::temp_dir().join(format!("fastrsc-program-{}", crate::files::random_u64()));
+        std::fs::write(&f, bytes).unwrap();
+        let r = program_in_place(asset, &f).map(|_| std::fs::read(&f).unwrap());
+        std::fs::remove_file(&f).unwrap();
+        r
+    }
+
+    #[test]
+    fn a_release_s_archive_holds_one_program_at_its_top() {
+        use tar::EntryType::{Directory, Regular};
+        let linux = tar_gz(&[("FastRSC", b"window", Regular)]);
+        assert_eq!(program("fastrsc-launcher-linux-x64.tar.gz", &linux).unwrap(), b"window");
+        assert_eq!(program("a.tar.gz", &tar_gz(&[("./fastrsc-cli", b"cli", Regular)])).unwrap(), b"cli");
+        assert_eq!(program("fastrsc-launcher-windows-x64.zip", &zip(&[("FastRSC.exe", b"exe")])).unwrap(), b"exe");
+        let none = |asset: &str| format!("the release's {} holds no one program at its top", asset);
+        let two = tar_gz(&[("FastRSC", b"a", Regular), ("fastrsc-cli", b"b", Regular)]);
+        assert_eq!(program("a.tar.gz", &two).unwrap_err(), none("a.tar.gz"));
+        assert_eq!(program("a.tar.gz", &tar_gz(&[("top/FastRSC", b"a", Regular)])).unwrap_err(), none("a.tar.gz"));
+        assert_eq!(program("a.tar.gz", &tar_gz(&[("d", b"", Directory)])).unwrap_err(), none("a.tar.gz"));
+        assert_eq!(program("a.tar.gz", &tar_gz(&[])).unwrap_err(), none("a.tar.gz"));
+        assert_eq!(program("a.zip", &zip(&[("a.exe", b"a"), ("b.exe", b"b")])).unwrap_err(), none("a.zip"));
+        assert_eq!(program("a.zip", &zip(&[("top/FastRSC.exe", b"a")])).unwrap_err(), none("a.zip"));
+        assert!(program("a.tar.gz", b"not gzip").unwrap_err().starts_with("a.tar.gz: "));
+        assert!(program("a.zip", b"not a zip").unwrap_err().starts_with("a.zip: "));
+        assert_eq!(program("fastrsc-cli-linux-x64", b"x").unwrap_err(), "the release's fastrsc-cli-linux-x64 is not an archive of one program");
     }
 
     #[test]

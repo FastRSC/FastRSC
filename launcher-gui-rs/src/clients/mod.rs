@@ -7,7 +7,6 @@ pub mod configs;
 pub mod install;
 pub mod launch;
 pub mod old_installs;
-mod zip;
 
 use configs::Setup;
 use fastrsc_cli::places::{self, Places};

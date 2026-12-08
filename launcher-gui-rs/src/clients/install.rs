@@ -6,8 +6,8 @@
 
 use super::old_installs::{self, Running};
 use super::resolve;
-use super::zip::Zip;
 use fastrsc_cli::files;
+use fastrsc_cli::zip::Zip;
 use fastrsc_cli::release::{Artifact, Client, Runtime};
 use fastrsc_cli::site::SiteApi;
 use fastrsc_cli::sync::Locked;

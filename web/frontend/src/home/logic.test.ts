@@ -165,7 +165,7 @@ void test("a system's launcher, and the world a realm's page opens on", () => {
         },
         {
             url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
-            name: "tar.gz",
+            name: "Program",
         },
     ]);
     assert.deepEqual(launcherFor("windows"), [

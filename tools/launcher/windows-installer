@@ -1,16 +1,15 @@
 #!/bin/bash
 # windows-installer <app folder> <version> <installer.exe>: the launcher's Windows installer, made on Windows (Git Bash,
-# with .NET's SDK for the WiX Toolset) from a folder holding FastRSC.exe and fastrsc-cli.exe (tools/launcher/package's
-# Windows folder, fastrsc-launcher/). The WiX Toolset, pinned, makes the Windows Installer package of wix/main.wxs
-# (installed for the user alone, no administrator, in %LOCALAPPDATA%\fastrsc-launcher, with a Start menu entry and a
-# desktop shortcut, the folder on the user's PATH for fastrsc-cli; a running FastRSC or fastrsc-cli stopped before any
+# with .NET's SDK for the WiX Toolset) from a folder holding the window, FastRSC.exe. The WiX Toolset, pinned, makes the
+# Windows Installer package of wix/main.wxs (installed for the user alone, no administrator, in
+# %LOCALAPPDATA%\fastrsc-launcher, with a Start menu entry and a desktop shortcut; a running FastRSC stopped before any
 # file is replaced; FastRSC started when an install, reinstall, repair or upgrade is done; the launcher's upgrade code
 # for good, so each release's replaces the one before), then wraps it in WiX's installer program (wix/bundle.wxs).
 # Unsigned, as the zip: SmartScreen asks once. release.yml makes the release's; checks.yml, a lab tree's for its smoke
 # test (installer-smoke.ps1).
 set -euo pipefail
 here=$(dirname "$0")
-[ $# -eq 3 ] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[ $# -eq 3 ] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 app=$1 version=$2 out=$3
 WIX_VERSION=5.0.2
 
@@ -18,8 +17,7 @@ WIX_VERSION=5.0.2
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "windows-installer: the version is not x.y.z: '$version'" >&2; exit 1; }
-[[ -f $app/FastRSC.exe && -f $app/fastrsc-cli.exe ]] ||
-  { echo "windows-installer: $app holds no FastRSC.exe and fastrsc-cli.exe" >&2; exit 1; }
+[[ -f $app/FastRSC.exe ]] || { echo "windows-installer: $app holds no FastRSC.exe" >&2; exit 1; }
 dotnet tool install --global wix --version "$WIX_VERSION"
 export PATH="$PATH:$USERPROFILE/.dotnet/tools"
 for ext in WixToolset.Util.wixext WixToolset.BootstrapperApplications.wixext; do

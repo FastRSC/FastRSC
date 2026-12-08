@@ -30,10 +30,10 @@
 # Windows and a macOS runner encrypted to the workflow's own key (the recordings key's recipient). Each builds the window
 # and fastrsc-cli for its own system as release.yml does (tools/launcher/gui-build, cli-build), at the latest release's
 # next patch and at the patch after it, and runs them: on Windows the installer (tools/launcher/windows-installer) and
-# its smoke test (installer-smoke.ps1), which upgrades from the latest release, then the install and a zip's folder
-# updated as a whole to the later build (tools/launcher/verify-update installer, folder); on macOS the app
-# (tools/launcher/package) updated to the later app (verify-update app). On Linux the same for the tar.gz's folder, under
-# Xvfb. Each later release is signed by a key of the run's own and served on loopback (tools/launcher/local-release).
+# its smoke test (installer-smoke.ps1), which upgrades from the latest release, then the install and the window alone
+# updated to the later build, the window from its zip (tools/launcher/verify-update installer, program); on macOS the
+# app (tools/launcher/package) updated to the later app (verify-update app). On Linux the window alone from its tar.gz,
+# under Xvfb. Each later release is signed by a key of the run's own and served on loopback (tools/launcher/local-release).
 # The launcher's container image is built from the static fastrsc-cli for linux/amd64 and linux/arm64, pushed nowhere,
 # and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the tree's Plutonium builds, each run alone
 # and in the sample compose file beside a stand-in launcher (tools/launcher/docker/plutonium/image-smoke). The run fails
@@ -396,10 +396,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
-      # The tar.gz's folder updated in place by its window (verify-update folder), under Xvfb: the window and fastrsc-cli
-      # at the release's version and at the next, each packaged as release.yml packages them, the next one in a release
-      # of the run's own key served on loopback.
-      - name: The Linux folder's update as a whole
+      # The window alone updated by itself from the next release's tar.gz (verify-update program), under Xvfb: the
+      # window at the release's version and at the next, each packaged as release.yml packages it, the next one in a
+      # release of the run's own key served on loopback.
+      - name: The Linux window's update
         working-directory: ${{ runner.temp }}/kit
         env:
           CACHE: ${{ runner.temp }}
@@ -409,20 +409,17 @@ jobs:
           sudo apt-get install -y -q xvfb libxkbcommon-x11-0 > /dev/null
           version=$(cat version) next=$(cat next)
           for v in "$version" "$next"; do
-            VERSION=$v tools/launcher/cli-build "b-$v" linux-x64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
             VERSION=$v tools/launcher/gui-build "b-$v" linux-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
-            NO_RUNTIME=1 NATIVE_GUI="b-$v" NATIVE_CLI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package linux-x64
+            NO_RUNTIME=1 NATIVE_GUI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package linux-x64
           done
-          mkdir old new
+          mkdir old
           tar -xzf "p-$version/fastrsc-launcher-linux-x64.tar.gz" -C old
-          tar -xzf "p-$next/fastrsc-launcher-linux-x64.tar.gz" -C new
           (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
             { tail -20 release-tool.log >&2; exit 1; }
           key=$(python3 -I tools/launcher/local-release rel --version "$next" --tool launcher-rs/target/release/fastrsc-release \
-            --native "linux-x64=b-$next/fastrsc-cli-linux-x64" \
-            --package "folder:linux-x64=p-$next/fastrsc-launcher-linux-x64.tar.gz")
-          xvfb-run -a python3 -I tools/launcher/verify-update folder --old old/fastrsc-launcher --new new/fastrsc-launcher \
-            --old-version "$version" --release rel --key "$key"
+            --package "program:linux-x64=p-$next/fastrsc-launcher-linux-x64.tar.gz")
+          xvfb-run -a python3 -I tools/launcher/verify-update program --old old/FastRSC \
+            --new "p-$next/fastrsc-launcher-linux-x64.tar.gz" --old-version "$version" --release rel --key "$key"
       # The container image release.yml pushes, built here as release.yml builds it, from the tree's static Linux
       # fastrsc-cli (tools/launcher/cli-build) for both its platforms (arm64 under QEMU, as release.yml sets it up), pushed
       # nowhere, each run as a user runs it (the tree's tools/launcher/docker/image-smoke).
@@ -498,7 +495,8 @@ jobs:
           printf '%s\n' "$AGE_KEY" > "$identity"
           "$temp/age/age.exe" -d -i "$identity" "$temp/enc/kit.tar.age" | tar -xf - -C "$temp"
           [ -f "$temp/kit/version" ] || { echo "the kit holds no version" >&2; exit 1; }
-      # The window and fastrsc-cli as release.yml builds them, at the release's version and the next, each run.
+      # The window as release.yml builds it, at the release's version and the next, each run; fastrsc-cli at the
+      # release's, run.
       - name: The native programs
         working-directory: ${{ runner.temp }}/kit
         env:
@@ -506,15 +504,15 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
           for v in $(cat version) $(cat next); do
-            VERSION=$v tools/launcher/cli-build "b-$v" windows-x64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
             VERSION=$v tools/launcher/gui-build "b-$v" windows-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
             out=$("b-$v/fastrsc-gui-windows-x64.exe" --version | tr -d '\r')
             [ "$out" = "FastRSC $v" ] || { echo "the window $v says '$out'" >&2; exit 1; }
             mkdir -p "app-$v"
             cp "b-$v/fastrsc-gui-windows-x64.exe" "app-$v/FastRSC.exe"
-            cp "b-$v/fastrsc-cli-windows-x64.exe" "app-$v/fastrsc-cli.exe"
           done
-          tools/launcher/cli-smoke "b-$(cat version)/fastrsc-cli-windows-x64.exe"
+          v=$(cat version)
+          VERSION=$v tools/launcher/cli-build "b-$v" windows-x64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
+          tools/launcher/cli-smoke "b-$v/fastrsc-cli-windows-x64.exe"
       - name: Installer
         working-directory: ${{ runner.temp }}/kit
         run: bash tools/launcher/windows-installer "app-$(cat version)" "$(cat version)" fastrsc-launcher-windows-x64.exe
@@ -529,36 +527,34 @@ jobs:
         run: >-
           ./tools/launcher/installer-smoke.ps1 -Installer fastrsc-launcher-windows-x64.exe -App "app-$(Get-Content version)"
           -Version $env:VERSION -Logs (Join-Path $env:RUNNER_TEMP 'installer-logs')
-      # The install and a zip's folder updated as a whole (tools/launcher/verify-update installer, folder): to the next
+      # The install and the window alone updated (tools/launcher/verify-update installer, program): to the next
       # release's installer and zip, in a release signed by a key of the run's own, served on loopback.
       - name: The next release
         working-directory: ${{ runner.temp }}/kit
         run: |
           next=$(cat next)
           bash tools/launcher/windows-installer "app-$next" "$next" "fastrsc-launcher-windows-x64-$next.exe"
-          mkdir -p "zip-$next/fastrsc-launcher" && cp "app-$next"/* "zip-$next/fastrsc-launcher/"
-          python -I -c "import shutil, sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2], 'fastrsc-launcher')" \
-            "folder-$next" "zip-$next"
+          mkdir -p "zip-$next"
+          python -I -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED).write(sys.argv[2], 'FastRSC.exe')" \
+            "zip-$next/fastrsc-launcher-windows-x64.zip" "app-$next/FastRSC.exe"
           (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
             { tail -20 release-tool.log >&2; exit 1; }
           python -I tools/launcher/local-release rel --version "$next" --tool launcher-rs/target/release/fastrsc-release.exe \
-            --native "windows-x64=b-$next/fastrsc-cli-windows-x64.exe" \
             --package "windows-installer:windows-x64=fastrsc-launcher-windows-x64-$next.exe" \
-            --package "folder:windows-x64=folder-$next.zip" > key
+            --package "program:windows-x64=zip-$next/fastrsc-launcher-windows-x64.zip" > key
       - name: The install's update as a whole
         working-directory: ${{ runner.temp }}/kit
         timeout-minutes: 20
         run: |
           python -I tools/launcher/verify-update installer --old fastrsc-launcher-windows-x64.exe \
-            --new "fastrsc-launcher-windows-x64-$(cat next).exe" --new-cli "app-$(cat next)/fastrsc-cli.exe" \
+            --new "fastrsc-launcher-windows-x64-$(cat next).exe" \
             --old-version "$(cat version)" --release rel --key "$(cat key)"
-      - name: The zip's update as a whole
+      - name: The window's update from its zip
         working-directory: ${{ runner.temp }}/kit
         timeout-minutes: 20
         run: |
-          mkdir -p old-zip/fastrsc-launcher && cp "app-$(cat version)"/* old-zip/fastrsc-launcher/
-          python -I tools/launcher/verify-update folder --old old-zip/fastrsc-launcher --new "zip-$(cat next)/fastrsc-launcher" \
-            --old-version "$(cat version)" --release rel --key "$(cat key)"
+          python -I tools/launcher/verify-update program --old "app-$(cat version)/FastRSC.exe" \
+            --new "zip-$(cat next)/fastrsc-launcher-windows-x64.zip" --old-version "$(cat version)" --release rel --key "$(cat key)"
       - name: Logs, encrypted
         if: always()
         env:
@@ -604,8 +600,8 @@ jobs:
           (umask 077 && printf '%s\n' "$AGE_KEY" > "$identity")
           "$RUNNER_TEMP/age/age" -d -i "$identity" "$RUNNER_TEMP/enc/kit.tar.age" | tar -xf - -C "$RUNNER_TEMP"
           [ -f "$RUNNER_TEMP/kit/version" ] || { echo "the kit holds no version" >&2; exit 1; }
-      # The window and fastrsc-cli as release.yml builds them, at the release's version and the next, each run; the
-      # fastrsc-cli by its path and through a link.
+      # The window as release.yml builds it, at the release's version and the next, each run; fastrsc-cli at the
+      # release's, by its path and through a link.
       - name: The native programs
         working-directory: ${{ runner.temp }}/kit
         env:
@@ -613,13 +609,13 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
           for v in $(cat version) $(cat next); do
-            VERSION=$v tools/launcher/cli-build "b-$v" macos-arm64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
             VERSION=$v tools/launcher/gui-build "b-$v" macos-arm64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
             out=$("b-$v/fastrsc-gui-macos-arm64" --version)
             [ "$out" = "FastRSC $v" ] || { echo "the window $v says '$out'" >&2; exit 1; }
-            NATIVE_GUI="b-$v" NATIVE_CLI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package macos-arm64
+            NATIVE_GUI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package macos-arm64
           done
           v=$(cat version)
+          VERSION=$v tools/launcher/cli-build "b-$v" macos-arm64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
           tools/launcher/cli-smoke "b-$v/fastrsc-cli-macos-arm64"
           mkdir bin && ln -s "$PWD/b-$v/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
           tools/launcher/cli-smoke bin/fastrsc-cli-native
@@ -635,7 +631,6 @@ jobs:
           (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
             { tail -20 release-tool.log >&2; exit 1; }
           key=$(python3 -I tools/launcher/local-release rel --version "$next" --tool launcher-rs/target/release/fastrsc-release \
-            --native "macos-arm64=b-$next/fastrsc-cli-macos-arm64" \
             --package "macos-app:macos-arm64=p-$next/fastrsc-launcher-macos-arm64.zip")
-          python3 -I tools/launcher/verify-update app --old old-app/fastrsc-launcher/FastRSC.app \
-            --new new-app/fastrsc-launcher/FastRSC.app --old-version "$version" --release rel --key "$key"
+          python3 -I tools/launcher/verify-update app --old old-app/FastRSC.app \
+            --new new-app/FastRSC.app --old-version "$version" --release rel --key "$key"

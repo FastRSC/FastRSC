@@ -157,7 +157,7 @@ jobs:
       matrix:
         include:
           - name: launcher
-            artifact: dist-cli-linux
+            artifact: cli-linux
             dockerfile: tools/launcher/docker/Dockerfile
             description: "The FastRSC launcher without a window: fastrsc-cli tunnel"
             licenses: AGPL-3.0-only
@@ -278,8 +278,8 @@ jobs:
   # The native fastrsc-cli (launcher-rs, docs/launcher.md §6.8) for each system, at the release's version, by
   # tools/launcher/cli-build: both Linux builds on one runner, static (musl, by zig), each run once (arm64 under QEMU);
   # both macOS builds on macOS, the arm64 one run; both Windows builds on Windows, the x64 one run (tools/launcher/
-  # cli-smoke). Each is a release asset of its own (the manifest's launcher.natives), and goes into the packages and the
-  # container image.
+  # cli-smoke). Each goes into an archive of its own, a release asset (the manifest's launcher.natives; tools/launcher/package
+  # cli), and the Linux ones into the container image.
   cli:
     name: fastrsc-cli (${{ matrix.system }})
     needs: tag
@@ -325,7 +325,7 @@ jobs:
           for f in $RUN; do tools/launcher/cli-smoke "dist/$f"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist-cli-${{ matrix.system }}
+          name: cli-${{ matrix.system }}
           path: dist/
           if-no-files-found: error
 
@@ -450,10 +450,11 @@ jobs:
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
       - name: Output folder
         run: mkdir -p dist
-      # The native fastrsc-cli and window of every system, which the packages carry (NATIVE_CLI, NATIVE_GUI).
+      # The native fastrsc-cli and window of every system, which fastrsc-cli's archives and the packages carry
+      # (NATIVE_CLI, NATIVE_GUI).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: dist-cli-*
+          pattern: cli-*
           merge-multiple: true
           path: ${{ runner.temp }}/cli
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -487,9 +488,9 @@ jobs:
           ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
 
-      # The launcher's packages for every system and the clients' runtimes: tools/launcher/package, which puts them
-      # together on Linux x64 from the native builds (jlink from each target's jmods for the runtimes), and refuses on
-      # any other.
+      # The launcher's packages for every system, fastrsc-cli's archives and the clients' runtimes: tools/launcher/package,
+      # which puts them together on Linux x64 from the native builds (jlink from each target's jmods for the runtimes),
+      # and refuses on any other.
       - name: Launcher packages
         if: runner.os == 'Linux'
         env:
@@ -500,9 +501,10 @@ jobs:
         run: |
           tools/launcher/package fetch
           tools/launcher/package
-          cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* dist/
+          tools/launcher/package cli
+          cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* "$OUT"/fastrsc-cli-*.* dist/
 
-      # The Linux folder above as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub.
+      # The Linux window above as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub.
       - name: Launcher Flatpak
         if: runner.os == 'Linux'
         env:
@@ -512,22 +514,20 @@ jobs:
           runtime=$(sed -n 's/^RUNTIME=//p' tools/launcher/flatpak)//$(sed -n 's/^BRANCH=//p' tools/launcher/flatpak)
           flatpak remote-add --user --if-not-exists flathub "$(sed -n 's/^RUNTIME_REPO=//p' tools/launcher/flatpak)"
           flatpak install --user -y --noninteractive flathub "$runtime"
-          tools/launcher/flatpak "$OUT/linux-x64/fastrsc-launcher" dist/fastrsc-launcher-linux-x64.flatpak
+          tools/launcher/flatpak "$OUT/linux-x64/window/FastRSC" dist/fastrsc-launcher-linux-x64.flatpak
 
       # The Windows installer (tools/launcher/windows-installer: the WiX Toolset, of the launcher's own WiX sources) of
-      # the window and fastrsc-cli as the zip has them, then its smoke test (tools/launcher/installer-smoke.ps1):
+      # the window as the zip has it, then its smoke test (tools/launcher/installer-smoke.ps1):
       # install, reinstall over a running FastRSC, uninstall, and the upgrade from the latest published release while it
       # runs. checks.yml runs the same two on a lab tree (gh-check run --installer).
       - name: Launcher installer (Windows)
         if: runner.os == 'Windows'
         env:
           APP: ${{ runner.temp }}/app
-          NATIVE_CLI: ${{ runner.temp }}/cli
           NATIVE_GUI: ${{ runner.temp }}/gui
         run: |
           mkdir -p "$APP"
           cp "$NATIVE_GUI/fastrsc-gui-windows-x64.exe" "$APP/FastRSC.exe"
-          cp "$NATIVE_CLI/fastrsc-cli-windows-x64.exe" "$APP/fastrsc-cli.exe"
           bash tools/launcher/windows-installer "$APP" "$VERSION" dist/fastrsc-launcher-windows-x64.exe
       - name: Launcher installer smoke test (Windows)
         if: runner.os == 'Windows'
@@ -579,9 +579,9 @@ jobs:
         run: |
           mkdir window runtime
           if [[ $TARGET == windows-* ]]; then
-            unzip -q "dist/fastrsc-launcher-$TARGET.zip" -d window; program=window/fastrsc-launcher/FastRSC.exe; java=bin/java.exe
+            unzip -q "dist/fastrsc-launcher-$TARGET.zip" -d window; program=window/FastRSC.exe; java=bin/java.exe
           else
-            tar -xzf "dist/fastrsc-launcher-$TARGET.tar.gz" -C window; program=window/fastrsc-launcher/FastRSC; java=bin/java
+            tar -xzf "dist/fastrsc-launcher-$TARGET.tar.gz" -C window; program=window/FastRSC; java=bin/java
           fi
           out=$("$program" --version | tr -d '\r')
           [ "$out" = "FastRSC $VERSION" ] || { echo "$program --version printed '$out'" >&2; exit 1; }
@@ -635,13 +635,30 @@ jobs:
         run: |
           at="https://github.com/$REPO/releases/download/$TAG"
           cat >"$RUNNER_TEMP/notes.md" <<EOF
-          ## Download the launcher
+          ## Downloads
 
-          - **Windows:** [installer]($at/fastrsc-launcher-windows-x64.exe) · [zip]($at/fastrsc-launcher-windows-x64.zip) · [Arm zip]($at/fastrsc-launcher-windows-arm64.zip)
-          - **macOS:** [Apple Silicon]($at/fastrsc-launcher-macos-arm64.zip) · [Intel]($at/fastrsc-launcher-macos-x64.zip)
-          - **Linux:** [x64]($at/fastrsc-launcher-linux-x64.tar.gz) · [arm64]($at/fastrsc-launcher-linux-arm64.tar.gz) · [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak)
-          - **Headless, one program:** \`fastrsc-cli\` for [Linux x64]($at/fastrsc-cli-linux-x64) · [Linux arm64]($at/fastrsc-cli-linux-arm64) · [macOS Apple Silicon]($at/fastrsc-cli-macos-arm64) · [macOS Intel]($at/fastrsc-cli-macos-x64) · [Windows x64]($at/fastrsc-cli-windows-x64.exe) · [Windows arm64]($at/fastrsc-cli-windows-arm64.exe)
-          - **Docker:** \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}\`, and Plutonium beside it: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-plutonium:${TAG#v}\`
+          | | Launcher | Headless (\`fastrsc-cli\`) |
+          |---|---|---|
+          | Windows x64 | [Installer]($at/fastrsc-launcher-windows-x64.exe) · [Program]($at/fastrsc-launcher-windows-x64.zip) | [fastrsc-cli.exe]($at/fastrsc-cli-windows-x64.zip) |
+          | Windows Arm | [Program]($at/fastrsc-launcher-windows-arm64.zip) | [fastrsc-cli.exe]($at/fastrsc-cli-windows-arm64.zip) |
+          | macOS Apple Silicon | [App]($at/fastrsc-launcher-macos-arm64.zip) | [fastrsc-cli]($at/fastrsc-cli-macos-arm64.tar.gz) |
+          | macOS Intel | [App]($at/fastrsc-launcher-macos-x64.zip) | [fastrsc-cli]($at/fastrsc-cli-macos-x64.tar.gz) |
+          | Linux x64 | [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak) · [Program]($at/fastrsc-launcher-linux-x64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-x64.tar.gz) |
+          | Linux Arm | [Program]($at/fastrsc-launcher-linux-arm64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-arm64.tar.gz) |
+
+          Flatpak:
+
+          \`\`\`
+          flatpak remote-add --user fastrsc https://fastrsc.github.io/flatpak/fastrsc.flatpakrepo
+          flatpak install fastrsc io.github.fastrsc.Launcher
+          \`\`\`
+
+          Docker:
+
+          \`\`\`
+          ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-launcher:${TAG#v}
+          ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fastrsc-plutonium:${TAG#v}
+          \`\`\`
 
           EOF
           gh release create "$TAG" dist/* --repo "$REPO" --draft --verify-tag --title "$TAG" \

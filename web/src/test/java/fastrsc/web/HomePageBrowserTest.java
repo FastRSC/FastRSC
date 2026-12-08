@@ -113,10 +113,10 @@ class HomePageBrowserTest {
         assertTrue(browser.eval("document.querySelector('.wl-row.on') != null").asBoolean(), "a world picked");
         assertTrue(browser.eval("document.querySelector('.pl-big.off') != null").asBoolean(), "no browser client here");
         assertEquals("Flatpak https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak|"
-                + "tar.gz https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
+                + "Program https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz",
                 browser.eval("[...document.querySelectorAll('.pl-big .pl-downloads a.btn')]"
                         + ".map(a => a.innerText.trim() + ' ' + a.getAttribute('href')).join('|')").asString(),
-                "this system's launcher, Linux's as a Flatpak or a tar.gz, from the latest GitHub release");
+                "this system's launcher, Linux's as a Flatpak or the program alone, from the latest GitHub release");
         assertEquals("Windows|macOS|Headless https://github.com/FastRSC/FastRSC#headless _blank noopener",
                 browser.eval("[...document.querySelectorAll('.pl-other > *')].map(e => e.localName === 'a'"
                         + " ? [e.innerText.trim(), e.getAttribute('href'), e.target, e.rel].join(' ') : e.innerText.trim()).join('|')")

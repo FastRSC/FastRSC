@@ -32,6 +32,11 @@ sha2 = "0.10"
 base64 = "0.22"
 # fastrsc-release's alone: a jar's manifest inflated.
 miniz_oxide = "0.8"
+# A release's program out of its archive (package::program_in_place); zips read by our own reader (src/zip.rs):
+# inflate and CRC-32 alone.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = { version = "0.4", default-features = false }
+crc32fast = "1"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

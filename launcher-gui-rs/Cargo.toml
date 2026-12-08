@@ -26,10 +26,6 @@ png = "0.18"
 base64 = "0.22"
 num-bigint = "0.4"
 sha2 = "0.10"
-# The clients' zips read by our own reader (src/clients/zip.rs): inflate and CRC-32 alone.
-flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-tar = { version = "0.4", default-features = false }
-crc32fast = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # fontconfig loaded at run time, as the system has it: no development files needed to build.
@@ -42,6 +38,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shel
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"
 i-slint-core = "=1.19.1"
+# Archives made for the tests.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = { version = "0.4", default-features = false }
+crc32fast = "1"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"

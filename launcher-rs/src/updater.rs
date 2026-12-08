@@ -90,29 +90,37 @@ fn plain(p: PathBuf) -> PathBuf {
     }
 }
 
-/// The file of `a` downloaded beside `program`, checked, made executable, and swapped in place of it.
+/// The archive `a` downloaded and checked, written beside `program`, made the one program it holds
+/// (`package::program_in_place`), made executable, and swapped in place of it.
 pub async fn install(api: &SiteApi, a: &Artifact, program: &Path, own: &str) -> Result<(), String> {
     let bytes = crate::package::fetch_checked(api, a).await?;
     let dir = program.parent().ok_or_else(|| "the program has no folder".to_string())?;
     let name = program.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let (tmp, mut f) =
         crate::files::temp_file(dir, &format!(".{}", name), ".new").map_err(|e| crate::files::message(&e, dir))?;
-    let r = (|| -> std::io::Result<()> {
+    let r = (|| -> Result<(), String> {
         use std::io::Write;
-        f.write_all(&bytes)?;
-        f.sync_all()?;
+        f.write_all(&bytes).map_err(|e| crate::files::message(&e, &tmp))?;
         drop(f);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
-        }
-        swap(&tmp, program, own)
+        crate::package::program_in_place(&a.asset, &tmp)?;
+        place(&tmp, program, own).map_err(|e| crate::files::message(&e, program))
     })();
     if r.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
-    r.map_err(|e| crate::files::message(&e, program))
+    r
+}
+
+/// `new`, a checked file beside `program`, made executable and renamed over it: on Windows, which cannot replace a
+/// running program but can rename it, `program` renamed aside to `<name>.<own>.old` first (`delete_old`), the rename
+/// undone if the new file's fails.
+pub fn place(new: &Path, program: &Path, own: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(new, std::fs::Permissions::from_mode(0o755))?;
+    }
+    swap(new, program, own)
 }
 
 #[cfg(not(windows))]

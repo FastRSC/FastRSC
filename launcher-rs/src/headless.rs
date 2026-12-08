@@ -8,10 +8,8 @@ use crate::client_configs;
 use crate::control::{self, Control};
 use crate::folder_files;
 use crate::jstr;
-use crate::package::{self, Package};
 use crate::places::{self, Places};
 use crate::props::Props;
-use crate::release;
 use crate::running;
 use crate::site::{Realm, SiteApi, SiteError};
 use crate::store::{Machine, MachineStore};
@@ -527,33 +525,17 @@ impl Headless {
                 return None;
             }
         };
-        let pkg = package::of(&program);
-        if let Some(advice) = package::advice(&pkg) {
-            out(&format!("Launcher {} is out (this is {}). {}", newer, self.version, advice));
-            return None;
-        }
         out(&format!("Launcher {} is out (this is {}): updating.", newer, self.version));
-        let installed = if let Package::MacosApp(app) = &pkg {
-            let os_arch = (crate::platform::os(), crate::platform::arch());
-            let Some(a) = r.launcher.as_ref().and_then(|l| l.package_for(release::MACOS_APP, os_arch.0, os_arch.1))
-            else {
-                err(&format!("Launcher {} has no macOS app for {}-{}.", newer, os_arch.0, os_arch.1));
-                return None;
-            };
-            package::update_app(&self.api, &a.artifact, app).await
-        } else {
-            let Some(a) = updater::native(&r) else {
-                err(&format!(
-                    "Launcher {} has no native fastrsc-cli for {}-{}.",
-                    newer,
-                    crate::platform::os(),
-                    crate::platform::arch()
-                ));
-                return None;
-            };
-            updater::install(&self.api, &a, &program, &self.version).await
+        let Some(a) = updater::native(&r) else {
+            err(&format!(
+                "Launcher {} has no native fastrsc-cli for {}-{}.",
+                newer,
+                crate::platform::os(),
+                crate::platform::arch()
+            ));
+            return None;
         };
-        if let Err(m) = installed {
+        if let Err(m) = updater::install(&self.api, &a, &program, &self.version).await {
             err(&format!("Launcher {} could not be installed: {}", newer, m));
             return None;
         }

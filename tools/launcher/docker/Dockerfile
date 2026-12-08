@@ -1,6 +1,7 @@
 # The launcher's container image: fastrsc-cli with no window, the native build, for linux/amd64 and linux/arm64
 # (docs/launcher.md §6.7). The build context holds the release's static Linux builds of fastrsc-cli, their bytes:
-# linux-amd64/fastrsc-cli (the asset fastrsc-cli-linux-x64) and linux-arm64/fastrsc-cli (fastrsc-cli-linux-arm64).
+# linux-amd64/fastrsc-cli (the program of the asset fastrsc-cli-linux-x64.tar.gz) and linux-arm64/fastrsc-cli
+# (fastrsc-cli-linux-arm64.tar.gz's).
 #
 #   docker build --build-arg VERSION=<v> -f tools/launcher/docker/Dockerfile <folder with linux-<arch>/fastrsc-cli>
 #

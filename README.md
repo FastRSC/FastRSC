@@ -27,14 +27,14 @@ The latest release:
 | System | Download | Then |
 |---|---|---|
 | Windows x64 | [Installer](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.exe) | Run it. It installs for your user in `%LOCALAPPDATA%\fastrsc-launcher`, with a Start menu entry and a desktop shortcut. |
-| | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip) | Unzip it and run `fastrsc-launcher\FastRSC.exe`. |
-| Windows on Arm | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-arm64.zip) | Unzip it and run `fastrsc-launcher\FastRSC.exe`. |
-| macOS, Apple silicon | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip) | Unzip it and move `fastrsc-launcher/FastRSC.app` to Applications. |
-| macOS, Intel | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.zip) | Unzip it and move `fastrsc-launcher/FastRSC.app` to Applications. |
+| | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-x64.zip) | Unzip it and run `FastRSC.exe`. |
+| Windows on Arm | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-arm64.zip) | Unzip it and run `FastRSC.exe`. |
+| macOS, Apple silicon | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip) | Unzip it and move `FastRSC.app` to Applications. |
+| macOS, Intel | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.zip) | Unzip it and move `FastRSC.app` to Applications. |
 | Linux x64 | Flatpak | `flatpak remote-add --user fastrsc https://fastrsc.github.io/flatpak/fastrsc.flatpakrepo`, then `flatpak install fastrsc io.github.fastrsc.Launcher`, then start FastRSC from your menu. `flatpak update` updates it. |
 | | [Flatpak bundle](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak) | `flatpak install --user fastrsc-launcher-linux-x64.flatpak` |
-| | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz) | `tar -xzf fastrsc-launcher-linux-x64.tar.gz -C ~`, then run `~/fastrsc-launcher/FastRSC`. |
-| Linux arm64 | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-arm64.tar.gz) | `tar -xzf fastrsc-launcher-linux-arm64.tar.gz -C ~`, then run `~/fastrsc-launcher/FastRSC`. |
+| | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz) | `tar -xzf fastrsc-launcher-linux-x64.tar.gz`, then run `./FastRSC`. |
+| Linux arm64 | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-arm64.tar.gz) | `tar -xzf fastrsc-launcher-linux-arm64.tar.gz`, then run `./FastRSC`. |
 
 The first start asks once:
 
@@ -50,14 +50,14 @@ The first start asks once:
 
 ## Headless
 
-| Download | Program |
-|---|---|
-| Windows installer | `fastrsc-cli`, on the `PATH` in a new terminal |
-| Windows zip | `fastrsc-launcher\fastrsc-cli` |
-| macOS | `/Applications/FastRSC.app/Contents/MacOS/fastrsc-cli` |
-| Linux tar.gz | `~/fastrsc-launcher/fastrsc-cli` |
-| Linux Flatpak | `flatpak run --die-with-parent io.github.fastrsc.Launcher` |
-| Any other | the release's `fastrsc-cli` for your system, one program (`fastrsc-cli-linux-arm64`, `fastrsc-cli-windows-arm64.exe`, …) |
+| System | Download | Then |
+|---|---|---|
+| Windows x64 | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-cli-windows-x64.zip) | Unzip it and run `fastrsc-cli.exe` in a terminal. |
+| Windows on Arm | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-cli-windows-arm64.zip) | Unzip it and run `fastrsc-cli.exe` in a terminal. |
+| macOS, Apple silicon | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-cli-macos-arm64.tar.gz) | `tar -xzf fastrsc-cli-macos-arm64.tar.gz`, then run `./fastrsc-cli`. |
+| macOS, Intel | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-cli-macos-x64.tar.gz) | `tar -xzf fastrsc-cli-macos-x64.tar.gz`, then run `./fastrsc-cli`. |
+| Linux x64 | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-cli-linux-x64.tar.gz) | `tar -xzf fastrsc-cli-linux-x64.tar.gz`, then run `./fastrsc-cli`. |
+| Linux arm64 | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-cli-linux-arm64.tar.gz) | `tar -xzf fastrsc-cli-linux-arm64.tar.gz`, then run `./fastrsc-cli`. |
 
 ### Signing in
 

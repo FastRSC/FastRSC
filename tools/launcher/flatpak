@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# The launcher as a Flatpak bundle (docs/launcher.md §7): tools/launcher/package's Linux x64 folder, as it is, in a
+# The launcher as a Flatpak bundle (docs/launcher.md §7): tools/launcher/package's Linux x64 window, as it is, in a
 # Flatpak on the Freedesktop runtime, for `flatpak install --user <bundle>`. Nothing is compiled, so the runtime is its
 # own SDK. The window is a native program: the bundle carries no Java; the Java clients' runtime is installed into the
 # data folder at the window's first start, as everywhere.
 #
-#   VERSION=<x.y.z> tools/launcher/flatpak <app folder> <bundle>
+#   VERSION=<x.y.z> tools/launcher/flatpak <window> <bundle>
 #
-#   <app folder>  the Linux folder tools/launcher/package builds: <OUT>/linux-x64/fastrsc-launcher (FastRSC, fastrsc-cli)
-#   <bundle>      the single-file bundle to write, e.g. fastrsc-launcher-linux-x64.flatpak
+#   <window>  the Linux window tools/launcher/package builds: <OUT>/linux-x64/window/FastRSC
+#   <bundle>  the single-file bundle to write, e.g. fastrsc-launcher-linux-x64.flatpak
 #
 # It needs flatpak and the runtime installed for the user (`flatpak install --user flathub $RUNTIME//$BRANCH`); the bundle
 # names Flathub's repository, so installing it fetches the runtime where it is missing. Once the launcher's Flatpak
@@ -23,28 +23,18 @@ RUNTIME_REPO=https://dl.flathub.org/repo/flathub.flatpakrepo
 
 [[ $# == 2 ]] || { sed -n '4,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-image=$(cd "$1" && pwd)
+window=$1
 bundle=$2
-[[ -x $image/FastRSC && -x $image/fastrsc-cli ]] ||
-  { echo "$image is not the Linux launcher folder (no FastRSC and fastrsc-cli)" >&2; exit 1; }
+[[ -f $window && -x $window ]] || { echo "$window is not the Linux window (a program)" >&2; exit 1; }
 version=${VERSION:-0}
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 build=$work/build
 flatpak build-init "$build" "$APP" "$RUNTIME" "$RUNTIME" "$BRANCH"
-mkdir -p "$build/files/lib" "$build/files/bin" "$build/files/share/applications" "$build/files/share/metainfo"
-cp -a "$image" "$build/files/lib/fastrsc-launcher"
-# The bundle's one command: the headless commands run the app's native fastrsc-cli, any
-# other starts the window.
-cat >"$build/files/bin/fastrsc-launcher" <<'EOF'
-#!/bin/sh
-case "$1" in
-  tunnel|token|characters|world|ports|connection|version) exec /app/lib/fastrsc-launcher/fastrsc-cli "$@" ;;
-  *) exec /app/lib/fastrsc-launcher/FastRSC "$@" ;;
-esac
-EOF
-chmod 755 "$build/files/bin/fastrsc-launcher"
+mkdir -p "$build/files/share/applications" "$build/files/share/metainfo"
+# The bundle's one command, the window.
+install -Dm755 "$window" "$build/files/bin/fastrsc-launcher"
 # StartupWMClass is the window's X11 class, and Wayland's app id the same name (launcher-gui-rs/src/window.rs), so a
 # desktop shows the window under this entry's icon.
 cat >"$build/files/share/applications/$APP.desktop" <<EOF

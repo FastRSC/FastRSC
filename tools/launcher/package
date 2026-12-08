@@ -1,25 +1,30 @@
 #!/usr/bin/env bash
-# The launcher's packages, and the clients' Java runtimes, for every system, put together on Linux x64 (docs/launcher.md
-# §7): a GitHub runner (ubuntu-latest) or a workstation. It needs bash, curl, sha256sum, zip, unzip and tar, and no
-# secret. Nothing is compiled here: the programs are the native builds of each system's own runner.
+# The launcher's packages, fastrsc-cli's archives and the clients' Java runtimes, for every system, put together on Linux
+# x64 (docs/launcher.md §7): a GitHub runner (ubuntu-latest) or a workstation. It needs bash, curl, sha256sum, zip, unzip
+# and tar, and no secret. Nothing is compiled here: the programs are the native builds of each system's own runner.
 #
 #   tools/launcher/package fetch                    download and check the JDKs and rcodesign (once; cached)
 #   tools/launcher/package [<target>...]            build the targets: linux-x64 linux-arm64 windows-x64 windows-arm64
 #                                                   macos-arm64 macos-x64 (all six when none is named); on macOS the
 #                                                   macOS ones alone, signed by codesign, with no runtime
+#   tools/launcher/package cli [<target>...]        fastrsc-cli's archives of the targets (all six when none is named)
 #
 #   $NATIVE_GUI  a folder of the window's builds (tools/launcher/gui-build): fastrsc-gui-<target> (.exe on Windows)
-#   $NATIVE_CLI  a folder of the native fastrsc-cli builds (tools/launcher/cli-build): fastrsc-cli-<target> (.exe)
+#   $NATIVE_CLI  a folder of the native fastrsc-cli builds (tools/launcher/cli-build): fastrsc-cli-<target> (.exe), for
+#                `cli`
 #   $VERSION     the release's version (x.y.z), which the macOS app's Info.plist says; none for a build of no release
 #   $NO_RUNTIME  set to anything, no runtime is built (a check of the packages alone)
 #   $OUT    where the packages go (launcher-gui-rs/target/dist)
 #   $CACHE  where the downloads are kept ($FASTRSC_DATA/launcher-jdks, else launcher-gui-rs/target/jdks)
 #
-# Each target gets, in $OUT:
-#   fastrsc-launcher-<target>.<tar.gz|zip>  the launcher, ready to unpack and double-click, all of it in one folder,
-#                                         fastrsc-launcher/: the window, FastRSC, and fastrsc-cli beside it (a macOS
-#                                         app, FastRSC.app, holding both)
+# Each target gets, in $OUT, each archive's one program or app at its top, with no folder around it:
+#   fastrsc-launcher-<target>.<tar.gz|zip>  the window alone: FastRSC in a tar.gz on Linux, FastRSC.exe in a zip on
+#                                         Windows, the app FastRSC.app in a zip on macOS; the same, unpacked, in
+#                                         <target>/window/ (the Flatpak's and the Windows installer's)
 #   runtime-<target>.zip                  the runtime the release ships the Java clients, its java at bin/java
+# and with `cli`:
+#   fastrsc-cli-<target>.<tar.gz|zip>       fastrsc-cli alone: in a tar.gz on Linux and macOS, fastrsc-cli.exe in a zip
+#                                         on Windows
 #
 # The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. Every macOS
 # Mach-O file and the app are signed ad hoc by rcodesign: Apple Silicon runs no unsigned code. There is no paid
@@ -40,10 +45,8 @@ VERSION=${VERSION:-0}
 NAME=FastRSC
 # The window's build's name, before it is the package's FastRSC.
 GUI=fastrsc-gui
-# The native program beside it: the window's tunnel and the headless commands.
+# The headless launcher, a download of its own.
 CLI=fastrsc-cli
-# The archives' one top folder.
-TOP=fastrsc-launcher
 
 TEMURIN=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4
 # name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods); Zulu 27.0.1.1+4 for
@@ -85,6 +88,12 @@ normalize() {
 # The zip $1 of the tree $3 under the folder $2: its folders, files and links, sorted, with no extra fields.
 zip_tree() {
   (cd "$2" && find "$3" | sed 's|^\./||' | grep -vx '\.' | LC_ALL=C sort | zip -q -X -y -@ "$1")
+}
+
+# The tar.gz $1 of what the folder $2 holds, at its top: sorted, owned by 0:0, gzipped without a name or time.
+tar_tree() {
+  (cd "$2" && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | LC_ALL=C sort |
+    tar --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -T -) | gzip -n >"$1"
 }
 
 fetch() {
@@ -226,29 +235,19 @@ runtime() {
   say "$target: $(du -h "$OUT/runtime-$target.zip" | cut -f1) runtime"
 }
 
-# The launcher's package for target $1.
+# The launcher's package for target $1: the window alone, in $OUT/<target>/window and in its archive.
 package() {
   local target=$1 work image
-  work=$OUT/$target
-  rm -rf "$work/$TOP" && mkdir -p "$work/$TOP"
+  work=$OUT/$target/window
+  rm -rf "$work" && mkdir -p "$work"
   case $target in
-    linux-*)
-      image=$work/$TOP
-      native "$GUI" "$target" "${NATIVE_GUI:-}" "$image/$NAME"
-      native "$CLI" "$target" "${NATIVE_CLI:-}" "$image/$CLI"
-      cp "$ROOT/launcher-gui-rs/icons/icon-256.png" "$image/$NAME.png"
-      ;;
-    windows-*)
-      image=$work/$TOP
-      native "$GUI" "$target" "${NATIVE_GUI:-}" "$image/$NAME.exe"
-      native "$CLI" "$target" "${NATIVE_CLI:-}" "$image/$CLI.exe"
-      ;;
+    linux-*) native "$GUI" "$target" "${NATIVE_GUI:-}" "$work/$NAME" ;;
+    windows-*) native "$GUI" "$target" "${NATIVE_GUI:-}" "$work/$NAME.exe" ;;
     macos-*)
-      image=$work/$TOP/$NAME.app
+      image=$work/$NAME.app
       local c=$image/Contents
       mkdir -p "$c/MacOS" "$c/Resources"
       native "$GUI" "$target" "${NATIVE_GUI:-}" "$c/MacOS/$NAME"
-      native "$CLI" "$target" "${NATIVE_CLI:-}" "$c/MacOS/$CLI"
       cp "$ROOT/tools/launcher/icons/$NAME.icns" "$c/Resources/$NAME.icns"
       info_plist >"$c/Info.plist"
       printf 'APPL????' >"$c/PkgInfo"
@@ -257,14 +256,45 @@ package() {
       ;;
   esac
   rm -f "$OUT/fastrsc-launcher-$target".*
-  normalize "$work/$TOP"
+  normalize "$work"
   case $target in
-    linux-*) tar --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -C "$work" "$TOP" | gzip -n \
-               >"$OUT/fastrsc-launcher-$target.tar.gz" ;;
-    *) zip_tree "$OUT/fastrsc-launcher-$target.zip" "$work" "$TOP" ;;
+    linux-*) tar_tree "$OUT/fastrsc-launcher-$target.tar.gz" "$work" ;;
+    *) zip_tree "$OUT/fastrsc-launcher-$target.zip" "$work" . ;;
   esac
   say "$target: $(du -h "$OUT/fastrsc-launcher-$target".* | cut -f1) package"
 }
+
+# fastrsc-cli of target $1 in its archive.
+cli() {
+  local target=$1 work
+  work=$OUT/$target/cli
+  rm -rf "$work" && mkdir -p "$work"
+  rm -f "$OUT/$CLI-$target".*
+  case $target in
+    windows-*)
+      native "$CLI" "$target" "${NATIVE_CLI:-}" "$work/$CLI.exe"
+      normalize "$work"
+      zip_tree "$OUT/$CLI-$target.zip" "$work" .
+      ;;
+    *)
+      native "$CLI" "$target" "${NATIVE_CLI:-}" "$work/$CLI"
+      normalize "$work"
+      tar_tree "$OUT/$CLI-$target.tar.gz" "$work"
+      ;;
+  esac
+}
+
+ALL=(linux-x64 linux-arm64 windows-x64 windows-arm64 macos-arm64 macos-x64)
+if [[ ${1:-} == cli ]]; then
+  [[ $(uname -s) == Linux ]] || { say "fastrsc-cli's archives are put together on Linux"; exit 2; }
+  shift
+  targets=("$@")
+  [[ ${#targets[@]} -eq 0 ]] && targets=("${ALL[@]}")
+  for t in "${targets[@]}"; do
+    case " ${ALL[*]} " in *" $t "*) cli "$t" ;; *) say "unknown target $t"; exit 2 ;; esac
+  done
+  exit 0
+fi
 
 # On macOS, for a check of a lab tree (checks.yml): its own system's apps alone, signed by codesign, and no runtime.
 if [[ $(uname -s) == Darwin ]]; then
@@ -281,7 +311,7 @@ fetch
 RCODESIGN=$(find "$(unpacked rcodesign.tar.gz)" -name rcodesign -type f -print -quit)
 mkdir -p "$OUT"
 targets=("$@")
-[[ ${#targets[@]} -eq 0 ]] && targets=(linux-x64 linux-arm64 windows-x64 windows-arm64 macos-arm64 macos-x64)
+[[ ${#targets[@]} -eq 0 ]] && targets=("${ALL[@]}")
 for t in "${targets[@]}"; do
   case $t in
     linux-x64|linux-arm64|windows-x64|windows-arm64|macos-arm64|macos-x64) package "$t"; [[ -n ${NO_RUNTIME:-} ]] || runtime "$t" ;;

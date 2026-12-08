@@ -222,15 +222,15 @@ fn a_launcher_of_no_jar_is_specified_published_and_verified() {
     let v = vectors("release-tool");
     let dir = temp("no-jar");
     std::fs::write(dir.join("key"), hex(&v, "key")).expect("key");
-    let assets = "cli-linux-x64 linux x64\nfastrsc-linux-x64.tar.gz linux x64\nruntime-linux-x64.zip linux x64\n";
+    let assets = "cli-linux-x64.tar.gz linux x64\nfastrsc-linux-x64.tar.gz linux x64\nruntime-linux-x64.zip linux x64\n";
     std::fs::write(dir.join("assets.txt"), assets).expect("assets");
     std::fs::create_dir_all(dir.join("files")).expect("files");
-    for name in ["cli-linux-x64", "fastrsc-linux-x64.tar.gz", "runtime-linux-x64.zip"] {
+    for name in ["cli-linux-x64.tar.gz", "fastrsc-linux-x64.tar.gz", "runtime-linux-x64.zip"] {
         std::fs::write(dir.join("files").join(name), name).expect("file");
     }
     std::fs::write(
         dir.join("catalog.json"),
-        r#"{"launcher": {"natives": ["cli-linux-x64"], "packages": [{"kind": "folder", "asset": "fastrsc-linux-x64.tar.gz"}]},
+        r#"{"launcher": {"natives": ["cli-linux-x64.tar.gz"], "packages": [{"kind": "program", "asset": "fastrsc-linux-x64.tar.gz"}]},
             "runtimes": [{"id": "jdk-27", "asset": "runtime-linux-x64.zip", "java": "bin/java"}], "clients": []}"#,
     )
     .expect("catalog");
@@ -259,7 +259,7 @@ fn a_launcher_of_no_jar_is_specified_published_and_verified() {
     assert!(l.artifact.is_none() && l.runtime.is_none());
     assert_eq!(l.natives.len(), 1);
     assert_eq!(
-        l.package_for("folder", "linux", "x64").expect("the folder package").artifact.asset,
+        l.package_for("program", "linux", "x64").expect("the program package").artifact.asset,
         "fastrsc-linux-x64.tar.gz"
     );
     let _ = std::fs::remove_dir_all(&dir);

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The public README's download links: each a {@code releases/latest/download/<asset>} link to an asset the release
  * workflow builds ({@code .github/release-assets.txt}'s {@code build} and {@code launcher} rows), and every launcher
- * package among them.
+ * package and fastrsc-cli archive among them.
  */
 class ReadmeLinksTest {
 
@@ -34,11 +34,12 @@ class ReadmeLinksTest {
             if (f[3].equals("build") || f[3].equals("launcher")) {
                 built.add(f[0]);
             }
-            if (f[3].equals("launcher") && f[0].startsWith("fastrsc-launcher")) {
+            if (f[3].equals("launcher") && (f[0].startsWith("fastrsc-launcher") || f[0].startsWith("fastrsc-cli"))) {
                 launchers.add(f[0]);
             }
         }
-        assertTrue(launchers.contains("fastrsc-launcher-linux-x64.tar.gz"), "the asset list is read: " + launchers);
+        assertTrue(launchers.containsAll(Set.of("fastrsc-launcher-linux-x64.tar.gz", "fastrsc-cli-linux-x64.tar.gz")),
+                "the asset list is read: " + launchers);
 
         String readme = Files.readString(Path.of(System.getProperty("fastrsc.readme")), StandardCharsets.UTF_8);
         Set<String> linked = new TreeSet<>();
@@ -53,6 +54,6 @@ class ReadmeLinksTest {
             assertTrue(built.contains(asset), "a linked asset the release workflow builds: " + asset);
             linked.add(asset);
         }
-        assertEquals(launchers, linked, "the README links every launcher package and nothing else");
+        assertEquals(launchers, linked, "the README links every launcher package and fastrsc-cli archive, and nothing else");
     }
 }

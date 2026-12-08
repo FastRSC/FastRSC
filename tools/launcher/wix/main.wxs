@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The launcher's Windows Installer package (tools/launcher/windows-installer), which bundle.wxs wraps into the release's
-  installer: FastRSC.exe and fastrsc-cli.exe for the user alone (no administrator) in %LOCALAPPDATA%\fastrsc-launcher,
-  a Start menu entry and a desktop shortcut, both named FastRSC, and the folder at the end of the user's PATH while
-  installed. Its upgrade code is the launcher's for good, so each release's package replaces the one before.
-  Variables: Version (x.y.z), App (the folder of the two programs), Icon (FastRSC.ico).
+  installer: FastRSC.exe, the window, for the user alone (no administrator) in %LOCALAPPDATA%\fastrsc-launcher, with a
+  Start menu entry and a desktop shortcut, both named FastRSC. Its upgrade code is the launcher's for good, so each
+  release's package replaces the one before.
+  Variables: Version (x.y.z), App (the folder of FastRSC.exe), Icon (FastRSC.ico).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="FastRSC" Manufacturer="FastRSC" Version="$(var.Version)" UpgradeCode="c97142f6-3224-488e-8a94-8d182e085b05"
@@ -27,20 +27,10 @@
 
     <!-- Each component of the user's profile keyed by a value in HKCU, as Windows Installer wants of a per-user one. -->
     <ComponentGroup Id="Files" Directory="INSTALLDIR">
-      <Component Id="Programs" Guid="0b6f0a43-7d2e-4f0c-9a43-3f5c1c2f5b11">
+      <Component Id="Program" Guid="6767dd4b-3930-476d-8b19-81effe46c566">
         <File Id="FastRSC.exe" Source="$(var.App)\FastRSC.exe" />
-        <File Id="fastrsc_cli.exe" Source="$(var.App)\fastrsc-cli.exe" />
         <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
-        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="Programs" Type="integer" Value="1" KeyPath="yes" />
-      </Component>
-      <!--
-        The install folder at the end of the user's PATH while FastRSC is installed, so a new console runs fastrsc-cli by
-        its name. Windows Installer adds it once, tells running programs the environment changed, and takes it out again
-        on an uninstall (an upgrade's removal of the earlier version, then the install's adding it again).
-      -->
-      <Component Id="CliPath" Guid="85ca1da7-49b4-4e85-8566-13b2ed104772">
-        <Environment Id="CliPath" Name="PATH" Value="[INSTALLDIR]" Part="last" Action="set" System="no" Permanent="no" />
-        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="CliPath" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\FastRSC\FastRSC" Name="Program" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="Shortcuts">
@@ -63,12 +53,12 @@
 
     <!--
       A running launcher stopped and waited for before any file is checked or replaced, so none is in use: every process
-      named FastRSC or fastrsc-cli that the user may end, ended at once, as Task Manager's End task does. An immediate
+      named FastRSC that the user may end, ended at once, as Task Manager's End task does. An immediate
       action, before InstallValidate, where Windows Installer would ask about files in use. The command is set by an action
       of its own, which formats it (a Property's value is not): it holds no square brackets but the one property.
     -->
     <SetProperty Id="WixQuietExec64CmdLine" Before="StopRunningApp" Sequence="execute"
-              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name 'FastRSC','fastrsc-cli' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
+              Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process -Name 'FastRSC' -ErrorAction Ignore | Stop-Process -Force -PassThru -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore&quot;" />
     <CustomAction Id="StopRunningApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec64"
                   Execute="immediate" Impersonate="yes" Return="ignore" />
     <!--

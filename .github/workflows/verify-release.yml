@@ -3,19 +3,18 @@
 # published: each job downloads the release's files and checks them as they are.
 #
 # On each system: the release's window and the clients' Java runtime for it, attested and run (its version, java's);
-# the release's fastrsc-cli for it, its attestation and its bytes against SHA256SUMS; run as it is
+# the release's fastrsc-cli archive for it, its attestation and its bytes against SHA256SUMS; its program run as it is
 # (tools/launcher/verify-update smoke); then this commit's launcher-rs built as tools/launcher/cli-build builds it,
-# stamped one patch version older (`old`), updating itself to the release's file (verify-update update: the swap, the
+# stamped one patch version older (`old`), updating itself to the release's archive (verify-update update: the swap, the
 # hand-over, and every way of stopping it). On macOS the app of the release's zip too: its seal (codesign, spctl) and
-# whether it starts. On Windows the release's installer, installed for the user, its fastrsc-cli run, the older build
-# there saying the update is FastRSC's, then uninstalled; and the zip's.
+# whether it starts. On Windows the release's installer, installed for the user, then uninstalled.
 # On Linux arm64 the launcher's container image, pulled and run as a user runs it (tools/launcher/docker/image-smoke).
 # The packages that update whole (docs/launcher.md §6.9), each on its system: an older app (the release's, with this
-# commit's window and fastrsc-cli stamped older in it, sealed again) updating itself to the release's app, by its
-# fastrsc-cli and by its window (verify-update app); this commit's installer of those programs stamped older, installed,
-# then upgraded by its window to the release's installer (verify-update installer); a folder of the older programs, as
-# the Linux tar.gz and the Windows zip unpack, swapped in place by its window for the release's (verify-update folder). The Flatpak repository: added and installed from
-# as a user does, its commit the release's bundle's files, its tunnel run, and an update to it from the commit before.
+# commit's window stamped older in it, sealed again) updating itself to the release's app (verify-update app); this
+# commit's installer of that window stamped older, installed, then upgraded by its window to the release's installer
+# (verify-update installer); the older window alone replaced by itself with the program of the release's Linux tar.gz or
+# Windows zip (verify-update program). The Flatpak repository: added and installed from as a user does, its commit the
+# release's bundle's files, its window run, and an update to it from the commit before.
 # Every site the programs are pointed at is one where nothing answers, so nothing signs in.
 name: Verify release
 run-name: Verify release · ${{ inputs.tag }}
@@ -79,11 +78,14 @@ jobs:
             OLD=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] - 1))
           fi
           [[ $OLD =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "old is not <x>.<y>.<z>: $OLD" >&2; exit 1; }
-          asset=fastrsc-cli-$TARGET
-          [[ $RUNNER_OS == Windows ]] && asset+=.exe
-          if [[ $RUNNER_OS == Windows ]]; then py=python; else py=python3; fi
+          if [[ $RUNNER_OS == Windows ]]; then
+            asset=fastrsc-cli-$TARGET.zip build=fastrsc-cli-$TARGET.exe prog=rel/cli/fastrsc-cli.exe py=python
+          else
+            asset=fastrsc-cli-$TARGET.tar.gz build=fastrsc-cli-$TARGET prog=rel/cli/fastrsc-cli py=python3
+          fi
           "$py" --version
-          { echo "TAG=$TAG"; echo "NEW=$new"; echo "OLD=$OLD"; echo "ASSET=$asset"; echo "PY=$py"; } >> "$GITHUB_ENV"
+          { echo "TAG=$TAG"; echo "NEW=$new"; echo "OLD=$OLD"; echo "ASSET=$asset"; echo "BUILD=$build"; echo "PROG=$prog"
+            echo "PY=$py"; } >> "$GITHUB_ENV"
           echo "release $new, older build $OLD, $asset on $(uname -sm)"
       - name: The release's file
         run: |
@@ -95,6 +97,9 @@ jobs:
           gh attestation verify "rel/$ASSET" --repo "$GITHUB_REPOSITORY" > attestation.log 2>&1 ||
             { cat attestation.log >&2; exit 1; }
           echo "$ASSET: attested by $GITHUB_REPOSITORY"
+          mkdir -p rel/cli
+          case $ASSET in *.zip) unzip -q "rel/$ASSET" -d rel/cli ;; *) tar -xzf "rel/$ASSET" -C rel/cli ;; esac
+          [[ $(ls rel/cli) == $(basename "$PROG") ]] || { echo "$ASSET holds $(ls rel/cli), not $(basename "$PROG") alone" >&2; exit 1; }
       - name: Rust
         run: |
           if command -v cargo >/dev/null; then cargo --version; exit 0; fi
@@ -115,11 +120,11 @@ jobs:
           tail -1 cli-build.log
       - name: The release's fastrsc-cli, run
         run: |
-          [[ $RUNNER_OS != macOS ]] || codesign -dv "rel/$ASSET" 2>&1 | grep -E '^(Identifier|Signature|CodeDirectory)' || true
-          $PY -I tools/launcher/verify-update smoke --cli "rel/$ASSET" --version "$NEW"
+          [[ $RUNNER_OS != macOS ]] || codesign -dv "$PROG" 2>&1 | grep -E '^(Identifier|Signature|CodeDirectory)' || true
+          $PY -I tools/launcher/verify-update smoke --cli "$PROG" --version "$NEW"
       - name: The update
         run: >-
-          $PY -I tools/launcher/verify-update update --old "old/$ASSET" --asset "rel/$ASSET" --manifest rel/release.json
+          $PY -I tools/launcher/verify-update update --old "old/$BUILD" --asset "rel/$ASSET" --manifest rel/release.json
           --old-version "$OLD"
 
       # The release's window and the clients' Java runtime for this system, each attested, run as they are: the window
@@ -128,9 +133,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           case $TARGET in
-            windows-*) pkg=fastrsc-launcher-$TARGET.zip; window=fastrsc-launcher/FastRSC.exe; java=bin/java.exe ;;
-            macos-*) pkg=fastrsc-launcher-$TARGET.zip; window=fastrsc-launcher/FastRSC.app/Contents/MacOS/FastRSC; java=bin/java ;;
-            *) pkg=fastrsc-launcher-$TARGET.tar.gz; window=fastrsc-launcher/FastRSC; java=bin/java ;;
+            windows-*) pkg=fastrsc-launcher-$TARGET.zip; window=FastRSC.exe; java=bin/java.exe ;;
+            macos-*) pkg=fastrsc-launcher-$TARGET.zip; window=FastRSC.app/Contents/MacOS/FastRSC; java=bin/java ;;
+            *) pkg=fastrsc-launcher-$TARGET.tar.gz; window=FastRSC; java=bin/java ;;
           esac
           runtime=runtime-$TARGET.zip
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p "$pkg" -p "$runtime" --clobber
@@ -166,16 +171,14 @@ jobs:
           ditto -x -k "pkg/$zip" pkg/x
           app=/Applications/FastRSC.app
           rm -rf "$app"
-          ditto pkg/x/fastrsc-launcher/FastRSC.app "$app"
-          cli=$app/Contents/MacOS/fastrsc-cli
+          ditto pkg/x/FastRSC.app "$app"
           seal() {
             echo "== the seal, $1"
             codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | sed 's/^/  codesign: /'
             echo "  codesign --verify --deep --strict: exit ${PIPESTATUS[0]}"
             spctl --assess --type execute -vv "$app" 2>&1 | sed 's/^/  spctl: /'
             echo "  spctl --assess: exit ${PIPESTATUS[0]}"
-            codesign -dv "$cli" 2>&1 | grep -E '^(Identifier|Signature|CDHash|TeamIdentifier)' | sed 's/^/  fastrsc-cli: /'
-            echo "  fastrsc-cli: sha256 $(shasum -a 256 "$cli" | cut -d' ' -f1)"
+            codesign -dv "$app/Contents/MacOS/FastRSC" 2>&1 | grep -E '^(Identifier|Signature|CDHash|TeamIdentifier)' | sed 's/^/  FastRSC: /'
           }
           # The app's own program run directly, then through Launch Services, each against the dead site in a new home:
           # it started when it still runs after 30 s.
@@ -206,17 +209,11 @@ jobs:
           seal "as released"
           launch "as released"
 
-      - name: Windows zip
+      - name: Windows installer's file
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p fastrsc-launcher-windows-x64.zip -p fastrsc-launcher-windows-x64.exe -p SHA256SUMS
-          (cd pkg && grep -E ' fastrsc-launcher-windows-x64\.(zip|exe)$' SHA256SUMS | sha256sum -c)
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p fastrsc-cli-windows-x64.exe --skip-existing
-          unzip -q pkg/fastrsc-launcher-windows-x64.zip -d pkg/zip
-          zcli=pkg/zip/fastrsc-launcher/fastrsc-cli.exe
-          cmp -s "$zcli" rel/fastrsc-cli-windows-x64.exe && echo "the zip's fastrsc-cli.exe is the release's fastrsc-cli-windows-x64.exe" ||
-            { echo "the zip's fastrsc-cli.exe is not the release's native" >&2; exit 1; }
-          tools/launcher/cli-smoke "$zcli"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p fastrsc-launcher-windows-x64.exe -p SHA256SUMS
+          (cd pkg && grep -E ' fastrsc-launcher-windows-x64\.exe$' SHA256SUMS | sha256sum -c)
       - name: Windows installer
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
@@ -231,38 +228,9 @@ jobs:
           # The install starts FastRSC, which is not what is checked here.
           Get-Process -Name FastRSC -ErrorAction Ignore | Stop-Process -Force
           $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
-          Get-ChildItem $dir -Filter 'fastrsc-cli*' | Format-Table Name, Length
-          # A new console's PATH, as the installer left it.
-          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
-          "where: $((Get-Command fastrsc-cli).Source)"
-          $h = Join-Path $env:RUNNER_TEMP 'installed-home'
-          fastrsc-cli ports --home $h
-          "installed fastrsc-cli (PATH): ports exit $LASTEXITCODE"
-          if ($LASTEXITCODE -ne 0) { throw 'ports failed' }
-      # The older build of fastrsc-cli in the install folder: it says the update is FastRSC's (docs/launcher.md §6.9),
-      # runs on, and writes nothing there.
-      - name: Windows installer, its fastrsc-cli on a newer release
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: |
-          dir=$(cygpath -u "$LOCALAPPDATA")/fastrsc-launcher
-          cli=$dir/fastrsc-cli.exe
-          echo "installed: $(sha256sum "$cli" | cut -d' ' -f1)"
-          cmp -s "$cli" rel/fastrsc-cli-windows-x64.exe && echo "the installed fastrsc-cli.exe is the release's fastrsc-cli-windows-x64.exe" ||
-            { echo "the installed fastrsc-cli.exe is not the release's native" >&2; exit 1; }
-          cp "old/$ASSET" "$cli"
-          h=$(mktemp -d)
-          "$cli" tunnel --home "$h" --site http://127.0.0.1:9 > update.log 2>&1 &
-          p=$!
-          for _ in $(seq 120); do grep -q 'is out\|: the latest\.' update.log && break; sleep 0.5; done
-          sleep 2
-          tr -d '\r' < update.log | sed 's/^/  tunnel: /'
-          taskkill //F //PID "$(cat "/proc/$p/winpid")"; wait "$p" || true
-          want="Launcher $NEW is out (this is $OLD). Start FastRSC to update this install."
-          grep -qxF "$want" <(tr -d '\r' < update.log) || { echo "it does not say '$want'" >&2; exit 1; }
-          cmp -s "$cli" "old/$ASSET" || { echo "the install's fastrsc-cli.exe changed" >&2; exit 1; }
-          left=$(ls "$dir" | grep '\.old$' || true)
-          [[ -z $left ]] || { echo "an .old is left in the install: $left" >&2; exit 1; }
-          echo "it says the update is FastRSC's and leaves the install as it was"
+          $files = @(Get-ChildItem -LiteralPath $dir -File | ForEach-Object { $_.Name })
+          "installed: $($files -join ', ')"
+          if (($files -join ', ') -ne 'FastRSC.exe') { throw "$dir holds $($files -join ', '), not FastRSC.exe alone" }
       - name: Windows installer, uninstalled
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
@@ -286,7 +254,7 @@ jobs:
             { cat image-attestation.log >&2; exit 1; }
           echo "$image: attested by $GITHUB_REPOSITORY"
           docker pull -q --platform linux/arm64 "$image"
-          tools/launcher/docker/image-smoke "$image" linux/arm64 "rel/$ASSET"
+          tools/launcher/docker/image-smoke "$image" linux/arm64 "$PROG"
           image=ghcr.io/fastrsc/fastrsc-plutonium:$NEW
           gh attestation verify "oci://$image" --repo "$GITHUB_REPOSITORY" > image-attestation.log 2>&1 ||
             { cat image-attestation.log >&2; exit 1; }
@@ -333,66 +301,64 @@ jobs:
           echo "OLD=$OLD" >> "$GITHUB_ENV"
       - name: The release's files
         run: |
+          # The package that updates whole (the installer, the app) and the window's own archive.
           case $TARGET in
-            windows-*) pkg=fastrsc-launcher-windows-x64.exe; folder=fastrsc-launcher-$TARGET.zip; native=fastrsc-cli-$TARGET.exe
-                       py=python; check=(sha256sum -c) ;;
-            macos-*) pkg=fastrsc-launcher-$TARGET.zip; folder=; native=fastrsc-cli-$TARGET; py=python3; check=(shasum -a 256 -c) ;;
-            *) pkg=fastrsc-launcher-$TARGET.tar.gz; folder=$pkg; native=fastrsc-cli-$TARGET; py=python3; check=(sha256sum -c) ;;
+            windows-*) pkg=fastrsc-launcher-windows-x64.exe; prog=fastrsc-launcher-$TARGET.zip; py=python; check=(sha256sum -c) ;;
+            macos-*) pkg=fastrsc-launcher-$TARGET.zip; prog=; py=python3; check=(shasum -a 256 -c) ;;
+            *) pkg=; prog=fastrsc-launcher-$TARGET.tar.gz; py=python3; check=(sha256sum -c) ;;
           esac
-          pats=(-p "$pkg" -p "$native" -p release.json -p SHA256SUMS)
-          [[ -n $folder && $folder != "$pkg" ]] && pats+=(-p "$folder")
+          files=($pkg $prog)
+          pats=(-p release.json -p SHA256SUMS)
+          for f in "${files[@]}"; do pats+=(-p "$f"); done
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel "${pats[@]}"
-          (cd rel && grep -E " ($pkg|$native|${folder:-none})\$" SHA256SUMS | "${check[@]}")
-          for f in "$pkg" ${folder:+"$folder"}; do
+          (cd rel && grep -E " ($(IFS='|'; echo "${files[*]}"))\$" SHA256SUMS | "${check[@]}")
+          for f in "${files[@]}"; do
             gh attestation verify "rel/$f" --repo "$GITHUB_REPOSITORY" > attestation.log 2>&1 ||
               { cat attestation.log >&2; exit 1; }
           done
-          { echo "PKG=$pkg"; echo "FOLDER=$folder"; echo "NATIVE=$native"; echo "PY=$py"; } >> "$GITHUB_ENV"
+          { echo "PKG=$pkg"; echo "PROG=$prog"; echo "PY=$py"; } >> "$GITHUB_ENV"
       - name: Rust
         run: |
           if command -v cargo >/dev/null; then cargo --version; exit 0; fi
           curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      # This commit's window and fastrsc-cli, stamped older, as the release builds them.
-      - name: The older programs
+      # This commit's window, stamped older, as the release builds it.
+      - name: The older window
         env:
           CACHE: ${{ runner.temp }}
         run: |
-          VERSION=$OLD tools/launcher/cli-build old "$TARGET" > cli-build.log 2>&1 || { tail -30 cli-build.log >&2; exit 1; }
           VERSION=$OLD tools/launcher/gui-build old "$TARGET" > gui-build.log 2>&1 || { tail -30 gui-build.log >&2; exit 1; }
-          tail -1 cli-build.log; tail -1 gui-build.log
+          tail -1 gui-build.log
           exe=; [[ $TARGET == windows-* ]] && exe=.exe
-          mkdir -p old-folder/fastrsc-launcher
-          cp "old/fastrsc-gui-$TARGET$exe" "old-folder/fastrsc-launcher/FastRSC$exe"
-          cp "old/fastrsc-cli-$TARGET$exe" "old-folder/fastrsc-launcher/fastrsc-cli$exe"
+          mkdir -p old-app
+          cp "old/fastrsc-gui-$TARGET$exe" "old-app/FastRSC$exe"
+          echo "OLD_WINDOW=old-app/FastRSC$exe" >> "$GITHUB_ENV"
       - name: The app updated as a whole
         if: runner.os == 'macOS'
         run: |
           ditto -x -k "rel/$PKG" new
           ditto -x -k "rel/$PKG" old
-          app=old/fastrsc-launcher/FastRSC.app
-          cp old-folder/fastrsc-launcher/FastRSC old-folder/fastrsc-launcher/fastrsc-cli "$app/Contents/MacOS/"
+          app=old/FastRSC.app
+          cp "$OLD_WINDOW" "$app/Contents/MacOS/"
           codesign --force --sign - "$app"
-          $PY -I tools/launcher/verify-update app --old "$app" --new new/fastrsc-launcher/FastRSC.app --old-version "$OLD" \
+          $PY -I tools/launcher/verify-update app --old "$app" --new new/FastRSC.app --old-version "$OLD" \
             --manifest rel/release.json
       - name: The install upgraded as a whole
         if: runner.os == 'Windows'
         run: |
-          bash tools/launcher/windows-installer old-folder/fastrsc-launcher "$OLD" old/fastrsc-launcher-windows-x64.exe
+          bash tools/launcher/windows-installer old-app "$OLD" old/fastrsc-launcher-windows-x64.exe
           $PY -I tools/launcher/verify-update installer --old old/fastrsc-launcher-windows-x64.exe --new "rel/$PKG" \
-            --new-cli "rel/$NATIVE" --old-version "$OLD" --manifest rel/release.json
-      - name: The folder swapped in place
+            --old-version "$OLD" --manifest rel/release.json
+      - name: The window alone, replaced by itself
         if: runner.os != 'macOS'
         run: |
-          mkdir new-folder
-          if [[ $FOLDER == *.zip ]]; then unzip -q "rel/$FOLDER" -d new-folder; else tar -xzf "rel/$FOLDER" -C new-folder; fi
           run=()
           if [[ $RUNNER_OS == Linux ]]; then
             sudo apt-get install -y -q xvfb libxkbcommon-x11-0 > /dev/null
             run=(xvfb-run -a)
           fi
-          "${run[@]}" $PY -I tools/launcher/verify-update folder --old old-folder/fastrsc-launcher \
-            --new new-folder/fastrsc-launcher --old-version "$OLD" --manifest rel/release.json
+          "${run[@]}" $PY -I tools/launcher/verify-update program --old "$OLD_WINDOW" --new "rel/$PROG" --old-version "$OLD" \
+            --manifest rel/release.json
 
   flatpak:
     name: Flatpak repository
@@ -430,10 +396,9 @@ jobs:
           diff <(files bundle "$ref") <(files ~/.local/share/flatpak/repo "$installed") > tree.diff ||
             { head -20 tree.diff >&2; echo "the repository's commit $installed is not $TAG's bundle" >&2; exit 1; }
           echo "the repository's commit $installed holds $TAG's bundle's files"
-          (timeout 60 flatpak run --die-with-parent io.github.fastrsc.Launcher tunnel --home "$RUNNER_TEMP/h" \
-            --site http://127.0.0.1:9 > tunnel.log 2>&1 || true)
-          head -3 tunnel.log
-          [[ $(head -1 tunnel.log) == "Launcher ${TAG#v}: the latest." ]]
+          out=$(timeout 60 flatpak run --die-with-parent io.github.fastrsc.Launcher --version)
+          [[ $out == "FastRSC ${TAG#v}" ]] || { echo "the Flatpak's window says '$out', not 'FastRSC ${TAG#v}'" >&2; exit 1; }
+          echo "the Flatpak's window: $out"
       - name: An update to it
         if: env.URL
         run: |

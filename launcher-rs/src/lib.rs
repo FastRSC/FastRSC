@@ -27,6 +27,7 @@ pub mod tls;
 pub mod token;
 pub mod tunnel;
 pub mod updater;
+pub mod zip;
 
 /// The line separator Java's `BufferedWriter.newLine` writes.
 #[cfg(windows)]

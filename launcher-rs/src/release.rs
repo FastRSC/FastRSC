@@ -48,8 +48,8 @@ pub struct Launcher {
     pub packages: Vec<Package>,
 }
 
-/// A package of the launcher that updates whole: `macos-app`, a zip of `fastrsc-launcher/FastRSC.app`, or
-/// `windows-installer`.
+/// A package of the launcher that updates whole: `macos-app`, a zip of `FastRSC.app`;
+/// `windows-installer`; or `program`, the window alone (Linux, Windows).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Package {
     pub kind: String,
@@ -58,6 +58,7 @@ pub struct Package {
 
 pub const MACOS_APP: &str = "macos-app";
 pub const WINDOWS_INSTALLER: &str = "windows-installer";
+pub const PROGRAM: &str = "program";
 
 impl Launcher {
     /// The package of `kind` for `os` and `arch`.
@@ -519,9 +520,15 @@ mod tests {
         let arm = package(MACOS_APP, "macos", "arm64", "fastrsc-launcher-macos-arm64.zip");
         let x64 = package(MACOS_APP, "macos", "x64", "fastrsc-launcher-macos-x64.zip");
         let win = package(WINDOWS_INSTALLER, "windows", "x64", "fastrsc-launcher-windows-x64.exe");
-        let r = parse(&json::object(&manifest(&[arm.clone(), x64, win].join(","))).unwrap()).unwrap();
+        let program = package(PROGRAM, "windows", "x64", "fastrsc-launcher-windows-x64.zip");
+        let r = parse(&json::object(&manifest(&[arm.clone(), x64, win, program].join(","))).unwrap()).unwrap();
         let l = r.launcher.unwrap();
-        assert_eq!(l.packages.len(), 3);
+        assert_eq!(l.packages.len(), 4);
+        assert_eq!(
+            l.package_for(PROGRAM, "windows", "x64").unwrap().artifact.asset,
+            "fastrsc-launcher-windows-x64.zip",
+            "the window alone beside the installer of the same system"
+        );
         assert_eq!(l.package_for(MACOS_APP, "macos", "x64").unwrap().artifact.asset, "fastrsc-launcher-macos-x64.zip");
         assert_eq!(l.package_for(WINDOWS_INSTALLER, "windows", "x64").unwrap().artifact.tag, "v1.2.3");
         assert!(l.package_for(WINDOWS_INSTALLER, "windows", "arm64").is_none());

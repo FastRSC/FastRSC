@@ -2,13 +2,12 @@
 # (windows-installer) as the launcher's update runs it (/passive: its progress, no question), on this desktop, which
 # must be this user's interactive one. A first install; a reinstall over the running FastRSC; an uninstall; then, when the latest published release is
 # older, an upgrade from its installer while it runs, and an uninstall. Each install exits 0 (no reboot asked for), ends
-# the FastRSC that ran before it, has this build's FastRSC.exe and fastrsc-cli.exe (those of -App) in place in
+# the FastRSC that ran before it, has this build's FastRSC.exe (that of -App) alone in
 # %LOCALAPPDATA%\fastrsc-launcher and leaves exactly
-# one FastRSC running from there, as this user, its window on this desktop. Each install puts that folder on the user's
-# PATH once, where a new console finds fastrsc-cli, the console command: typed by its name and by its full path, its
-# output and exit status reach the console. Each install has one Start menu entry and one desktop shortcut, both to the
-# installed FastRSC.exe, and the uninstall entry names the folder. An uninstall starts nothing, removes the folder, the
-# shortcuts and the PATH entry. The upgrade replaces the earlier version in the same folder. No install or uninstall
+# one FastRSC running from there, as this user, its window on this desktop. Each install has one Start menu entry and
+# one desktop shortcut, both to the installed FastRSC.exe, the uninstall entry names the folder, and the user's PATH
+# does not name it. An uninstall starts nothing, removes the folder and the shortcuts. The upgrade replaces the earlier
+# version in the same folder, and takes the earlier one's PATH entry with it. No install or uninstall
 # touches the launcher's data folder, %LOCALAPPDATA%\fastrsc, which holds files of the test's own from the start.
 # The installer's and Windows Installer's logs go into -Logs, one per run; a failure prints their lines about the
 # install's own actions. An installer of an earlier release made by jpackage takes Windows Installer's log option,
@@ -27,7 +26,6 @@ $Installer = (Resolve-Path $Installer).Path
 $build = (Resolve-Path $App).Path
 $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
 $app = Join-Path $dir 'FastRSC.exe'
-$cli = Join-Path $dir 'fastrsc-cli.exe'
 # The launcher's data folder on Windows (Places.java).
 $data = Join-Path $env:LOCALAPPDATA 'fastrsc'
 $kept = @((Join-Path $data 'installer-smoke.txt'), (Join-Path $data 'installer-smoke\nested\kept.txt'))
@@ -89,11 +87,11 @@ function Assert-Ended([string] $what, [int[]] $before) {
 }
 
 function Assert-ThisBuild([string] $what) {
-  foreach ($f in 'FastRSC.exe', 'fastrsc-cli.exe') {
-    if ((Get-FileHash (Join-Path $dir $f)).Hash -ne (Get-FileHash (Join-Path $build $f)).Hash) {
-      throw "${what}: the installed $f is not this build's"
-    }
+  if ((Get-FileHash $app).Hash -ne (Get-FileHash (Join-Path $build 'FastRSC.exe')).Hash) {
+    throw "${what}: the installed FastRSC.exe is not this build's"
   }
+  $files = @(Get-ChildItem -LiteralPath $dir -File | ForEach-Object { $_.Name })
+  if (($files -join ', ') -ne 'FastRSC.exe') { throw "${what}: $dir holds $($files -join ', '), not FastRSC.exe alone" }
 }
 
 # The user's PATH entries naming a folder, the installed one by default, as the registry holds them for a new console.
@@ -131,6 +129,7 @@ function Assert-Installed([string] $what) {
   if ($products.Count -ne 1 -or $products[0].Folder -ne $dir) {
     throw "${what}: the installed products are '$(($products | ForEach-Object { "$($_.Code) in $($_.Folder)" }) -join ', ')', not one in $dir"
   }
+  if (PathEntries) { throw "${what}: the user's PATH names $dir" }
   Write-Host "${what}: shortcuts $listed; installed in $($products[0].Folder)"
 }
 
@@ -141,36 +140,6 @@ function Assert-DataKept([string] $what) {
       throw "${what}: $f, in the launcher's data folder, is gone or changed"
     }
   }
-}
-
-# fastrsc-cli run as a new console runs it, with PATH as a new console gets it (the system's, then the user's): by its
-# name, through cmd as typed there, and by its full path. Sets a port in a --home of its own, prints it, and exits 2 on a
-# wrong command.
-function Assert-Cli([string] $what) {
-  $n = (PathEntries).Count
-  if ($n -ne 1) { throw "${what}: the user's PATH names $dir $n times, not once" }
-  $cliHome = Join-Path ([IO.Path]::GetTempPath()) "fastrsc-cli-$what"
-  Remove-Item -Recurse -Force $cliHome -ErrorAction Ignore
-  $saved = $env:Path
-  try {
-    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
-    $found = (Get-Command fastrsc-cli -CommandType Application -ErrorAction Ignore | Select-Object -First 1).Source
-    if (-not $found -or [IO.Path]::GetFullPath($found) -ne $cli) { throw "${what}: fastrsc-cli on the PATH is '$found', not $cli" }
-    $out = & cmd.exe /d /c "fastrsc-cli ports smoke 43594 --home `"$cliHome`""
-    if ($LASTEXITCODE -ne 0) { throw "${what}: fastrsc-cli ports smoke 43594 exited $LASTEXITCODE" }
-    if (($out -join ' | ') -ne 'smoke 43594 (from the next start)') { throw "${what}: fastrsc-cli ports smoke 43594 printed '$out'" }
-    $out = @(& $cli ports --home $cliHome)
-    if ($LASTEXITCODE -ne 0) { throw "${what}: $cli ports exited $LASTEXITCODE" }
-    if ($out -notcontains 'smoke 43594') { throw "${what}: $cli ports printed no 'smoke 43594': '$($out -join ' | ')'" }
-    & cmd.exe /d /c "fastrsc-cli ports smoke --home `"$cliHome`" 2>nul"
-    if ($LASTEXITCODE -ne 2) { throw "${what}: fastrsc-cli ports smoke exited $LASTEXITCODE, not 2" }
-    # The runner's shell ends the script with the last program's exit status.
-    $global:LASTEXITCODE = 0
-  } finally {
-    $env:Path = $saved
-    Remove-Item -Recurse -Force $cliHome -ErrorAction Ignore
-  }
-  Write-Host "${what}: fastrsc-cli runs from the PATH and from $cli; ports: $($out -join ', ')"
 }
 
 function Stop-Launchers {
@@ -188,7 +157,7 @@ function Uninstall([string] $what) {
   Start-Sleep -Seconds 20
   if (Get-Process -Name FastRSC -ErrorAction SilentlyContinue) { throw "${what}: FastRSC started" }
   if (Test-Path $dir) { throw "${what}: $dir is still there" }
-  if (PathEntries) { throw "${what}: the user's PATH still names $dir" }
+  if (PathEntries) { throw "${what}: the user's PATH names $dir" }
   $left = @(Shortcuts | Where-Object { (Split-Path $_.Path -Leaf) -eq 'FastRSC.lnk' -or $_.Target -eq $app })
   if ($left) { throw "${what}: shortcuts are left: $(($left | ForEach-Object { $_.Path }) -join ', ')" }
   if (Installed) { throw "${what}: Windows Installer still lists FastRSC" }
@@ -205,7 +174,6 @@ function Test-Installer {
   Run $Installer 'install'
   Assert-ThisBuild 'install'
   Assert-Started 'install'
-  Assert-Cli 'install'
   Assert-Installed 'install'
   Assert-DataKept 'install'
 
@@ -214,7 +182,6 @@ function Test-Installer {
   Run $Installer 'reinstall' @('/repair')
   Assert-Ended 'reinstall' $before
   Assert-Started 'reinstall' $before
-  Assert-Cli 'reinstall'
   Assert-Installed 'reinstall'
   Assert-DataKept 'reinstall'
 
@@ -238,15 +205,12 @@ function Test-Installer {
   if ($products[0].Folder -ne $dir) { throw "previous-${latest}: installed in $($products[0].Folder), not $dir" }
   if (-not (Launchers)) { Start-Process $app }
   Assert-Started "previous-$latest"
-  $n = (PathEntries $dir).Count
-  if ($n -ne 1) { throw "previous-${latest}: the user's PATH names $dir $n times, not once" }
 
   $before = @((Launchers).ProcessId)
   Run $Installer 'upgrade'
   Assert-Ended 'upgrade' $before
   Assert-ThisBuild 'upgrade'
   Assert-Started 'upgrade' $before
-  Assert-Cli 'upgrade'
   Assert-Installed 'upgrade'
   Assert-DataKept 'upgrade'
 

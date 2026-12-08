@@ -89,16 +89,12 @@ pub fn set_tunnel(t: Arc<tunnel::Tunnel>) {
     *TUNNEL.locked() = Some(t);
 }
 
-/// The programs an update renamed aside on Windows (`<name>.<version>.old`, `package_update::swap_folder`) deleted: at the
-/// start, and again once the launcher this one took over from (`predecessor`) has ended, its program then in use by
+/// The program an update renamed aside on Windows (`<name>.<version>.old`, `fastrsc_cli::updater::place`) deleted: at
+/// the start, and again once the launcher this one took over from (`predecessor`) has ended, its program then in use by
 /// nothing; at most a minute on.
 fn delete_old_programs(predecessor: u32) {
     let Ok(program) = fastrsc_cli::updater::own_program() else { return };
-    let cli = program.with_file_name(if cfg!(windows) { "fastrsc-cli.exe" } else { "fastrsc-cli" });
-    let delete = move || {
-        fastrsc_cli::updater::delete_old(&program);
-        fastrsc_cli::updater::delete_old(&cli);
-    };
+    let delete = move || fastrsc_cli::updater::delete_old(&program);
     delete();
     if predecessor == 0 {
         return;
