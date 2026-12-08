@@ -213,6 +213,7 @@ fn prepare(app: &Shared) {
             fastrsc_cli::say(&fastrsc_cli::updater::source_build_line(&r));
         }
         let splash_events = |e: crate::clients::Event| ui(move |app| splash_event(&app.borrow(), e));
+        let mut deferred = false;
         if let Some(newer) = fastrsc_cli::updater::newer(&r, fastrsc_cli::VERSION) {
             let program = match fastrsc_cli::updater::own_program() {
                 Ok(p) => p,
@@ -244,6 +245,10 @@ fn prepare(app: &Shared) {
                 Ok(crate::package_update::Updated::Skipped(m)) => {
                     fastrsc_cli::warn(&m);
                     ui(move |app| splash_warn(&app.borrow(), &m));
+                }
+                Ok(crate::package_update::Updated::Deferred) => {
+                    fastrsc_cli::warn(&format!("FastRSC {} is out: Restart to update once the window is opened.", newer));
+                    deferred = true;
                 }
                 Err(m) => {
                     ui(move |app| splash_fail(&app.borrow(), &m));
@@ -301,7 +306,12 @@ fn prepare(app: &Shared) {
             });
             return;
         }
-        ui(move |app| settle_then_show(app, s));
+        ui(move |app| {
+            if deferred {
+                app.borrow().main.set_update_shown(true);
+            }
+            settle_then_show(app, s);
+        });
     });
 }
 

@@ -23,6 +23,9 @@ pub enum Updated {
     Installed,
     /// The Flatpak's update failed, as the line says, for a reason `flatpak update` would not mend: the start goes on.
     Skipped(String),
+    /// A start unseen inside the Flatpak: the portal may ask the user, so nothing is installed and the start goes on,
+    /// the window offering Restart to update once it is opened.
+    Deferred,
 }
 
 fn kind(p: &Package) -> &'static str {
@@ -170,7 +173,8 @@ pub fn update(
 /// The Flatpak's newest commit installed through Flatpak's portal, the bar measuring it, then the newest version started
 /// in this one's place with `args` and `env` added to its environment. Where the portal does not update it (it is
 /// missing, the new version needs more permissions, updates are denied) the splash says to run `flatpak update`; any
-/// other failure is one line, and the start goes on.
+/// other failure is one line, and the start goes on. A start unseen (`--hidden` in `args`) asks the portal nothing, as
+/// its first update asks the user: `Updated::Deferred`.
 #[cfg(target_os = "linux")]
 pub fn flatpak_update(
     newer: &str,
@@ -180,6 +184,9 @@ pub fn flatpak_update(
     events: Events,
 ) -> Result<Updated, String> {
     use crate::flatpak::{self, Installed};
+    if args.iter().any(|a| a == fastrsc_cli::login_item::HIDDEN) {
+        return Ok(Updated::Deferred);
+    }
     events(Event::Began(format!("Updating to {}…", newer)));
     let r = flatpak::install(&mut |f| events(Event::At(f)));
     events(Event::Ended);

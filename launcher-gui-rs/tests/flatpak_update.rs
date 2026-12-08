@@ -1,8 +1,8 @@
 //! The Flatpak's update against a Flatpak portal of the test's own, on a session bus of its own: a newer commit
 //! announced (`UpdateAvailable`) is heard; the update installed (`Update`) is measured by its `Progress`, then the newest
 //! version started (`Spawn`, `LATEST_VERSION`) with the same arguments and the splash it goes on from; an update the
-//! portal does not do (no portal, `NotSupported`) says `flatpak update`; one that fails is one line. Nothing reaches the
-//! desktop's bus.
+//! portal does not do (no portal, `NotSupported`) says `flatpak update`; one that fails is one line; a start unseen
+//! (`--hidden`) asks the portal nothing, as its first update asks the user. Nothing reaches the desktop's bus.
 #![cfg(target_os = "linux")]
 
 use fastrsc_gui::clients::Event;
@@ -29,6 +29,8 @@ type Spawned = (Vec<String>, HashMap<String, String>, u32);
 struct Portal {
     outcome: Outcome,
     spawned: Arc<Mutex<Vec<Spawned>>>,
+    /// Every method called, the monitors' too.
+    called: Arc<Mutex<Vec<&'static str>>>,
 }
 
 #[zbus::interface(name = "org.freedesktop.portal.Flatpak")]
@@ -44,7 +46,8 @@ impl Portal {
             options.get("handle_token").and_then(|v| String::try_from(v.try_clone().ok()?).ok()).unwrap_or_default();
         let sender = header.sender().map(|s| s.trim_start_matches(':').replace('.', "_")).unwrap_or_default();
         let path = format!("/org/freedesktop/portal/Flatpak/update_monitor/{}/{}", sender, token);
-        server.at(path.as_str(), Monitor { outcome: self.outcome }).await?;
+        self.called.lock().unwrap().push("CreateUpdateMonitor");
+        server.at(path.as_str(), Monitor { outcome: self.outcome, called: self.called.clone() }).await?;
         let mut info: HashMap<&str, Value> = HashMap::new();
         info.insert("running-commit", Value::from("a"));
         info.insert("local-commit", Value::from("a"));
@@ -63,6 +66,7 @@ impl Portal {
         flags: u32,
         _options: HashMap<String, OwnedValue>,
     ) -> u32 {
+        self.called.lock().unwrap().push("Spawn");
         let text = |b: &[u8]| String::from_utf8_lossy(b.strip_suffix(&[0]).unwrap_or(b)).into_owned();
         self.spawned.lock().unwrap().push((argv.iter().map(|a| text(a)).collect(), envs, flags));
         4242
@@ -71,6 +75,7 @@ impl Portal {
 
 struct Monitor {
     outcome: Outcome,
+    called: Arc<Mutex<Vec<&'static str>>>,
 }
 
 #[zbus::interface(name = "org.freedesktop.portal.Flatpak.UpdateMonitor")]
@@ -81,6 +86,7 @@ impl Monitor {
         _parent_window: &str,
         _options: HashMap<String, OwnedValue>,
     ) -> zbus::fdo::Result<()> {
+        self.called.lock().unwrap().push("Update");
         let progress =
             |n_ops: u32, op: u32, progress: u32, status: u32, error: Option<(&'static str, &'static str)>| {
                 let mut info: HashMap<&str, Value> = HashMap::new();
@@ -112,7 +118,9 @@ impl Monitor {
         Ok(())
     }
 
-    async fn close(&self) {}
+    async fn close(&self) {
+        self.called.lock().unwrap().push("Close");
+    }
 }
 
 /// A session bus's configuration that starts no service: the system's session configuration would start the desktop's
@@ -131,11 +139,22 @@ const BUS: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus C
 "#;
 
 fn serve(outcome: Outcome, spawned: &Arc<Mutex<Vec<Spawned>>>) -> zbus::blocking::Connection {
+    serve_counted(outcome, spawned, &Arc::new(Mutex::new(Vec::new())))
+}
+
+fn serve_counted(
+    outcome: Outcome,
+    spawned: &Arc<Mutex<Vec<Spawned>>>,
+    called: &Arc<Mutex<Vec<&'static str>>>,
+) -> zbus::blocking::Connection {
     zbus::blocking::connection::Builder::session()
         .unwrap()
         .name("org.freedesktop.portal.Flatpak")
         .unwrap()
-        .serve_at("/org/freedesktop/portal/Flatpak", Portal { outcome, spawned: spawned.clone() })
+        .serve_at(
+            "/org/freedesktop/portal/Flatpak",
+            Portal { outcome, spawned: spawned.clone(), called: called.clone() },
+        )
         .unwrap()
         .build()
         .unwrap()
@@ -160,17 +179,19 @@ fn the_portal_installs_the_update_and_starts_the_newest_version() {
     unsafe { std::env::set_var("DBUS_SESSION_BUS_ADDRESS", address.trim()) };
 
     let program = Path::new("/app/bin/fastrsc-launcher");
-    let args = vec!["--hidden".to_string()];
+    let args = vec!["--home".to_string(), "/h".to_string()];
     let env = || vec![("FASTRSC_LAUNCHER_SPLASH".to_string(), "/x/.splash".to_string())];
     let advice = package_update::flatpak_advice("0.3.0");
-    let update = || {
+    let update_with = |args: &[String]| {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let s = seen.clone();
         let events = move |e: Event| s.lock().unwrap().push(e);
-        let r = package_update::flatpak_update("0.3.0", program, &args, &env, &events);
+        let r = package_update::flatpak_update("0.3.0", program, args, &env, &events);
         let e = seen.lock().unwrap().clone();
         (r, e)
     };
+
+    let update = || update_with(&args);
 
     // No portal: `flatpak update`.
     let (r, _) = update();
@@ -192,7 +213,7 @@ fn the_portal_installs_the_update_and_starts_the_newest_version() {
     let s = spawned.lock().unwrap().clone();
     assert_eq!(s.len(), 1);
     let (argv, envs, flags) = &s[0];
-    assert_eq!(argv, &vec!["/app/bin/fastrsc-launcher".to_string(), "--hidden".to_string()]);
+    assert_eq!(argv, &vec!["/app/bin/fastrsc-launcher".to_string(), "--home".to_string(), "/h".to_string()]);
     assert_eq!(*flags, 2, "FLATPAK_SPAWN_FLAGS_LATEST_VERSION");
     assert_eq!(envs.get("FASTRSC_LAUNCHER_SPLASH").map(String::as_str), Some("/x/.splash"));
     assert_eq!(envs.get("FASTRSC_LAUNCHER_SUCCEEDS"), Some(&std::process::id().to_string()));
@@ -220,6 +241,16 @@ fn the_portal_installs_the_update_and_starts_the_newest_version() {
     assert!(e.contains(&Event::At(0.1)));
     assert_eq!(e.last(), Some(&Event::Ended));
     assert!(spawned.lock().unwrap().is_empty());
+    drop(served);
+
+    // A start unseen: the portal is asked nothing, nothing is shown, and the start goes on.
+    let spawned = Arc::new(Mutex::new(Vec::new()));
+    let called = Arc::new(Mutex::new(Vec::new()));
+    let served = serve_counted(Outcome::Done, &spawned, &called);
+    let (r, e) = update_with(&["--hidden".to_string()]);
+    assert!(matches!(r, Ok(Updated::Deferred)), "{:?}", r.err());
+    assert!(e.is_empty(), "nothing on the splash: {:?}", e);
+    assert!(called.lock().unwrap().is_empty(), "the portal asked: {:?}", called.lock().unwrap());
     drop(served);
 
     let _ = daemon.kill();

@@ -3,7 +3,7 @@
 # Strict: every input the tests read is there (the inputs table, ops/inputs.tsv), so nothing skips.
 #
 #   gh-check run [--shards N] [--fetch PATH]... [--commit [REF]] [--coverage] [--conclusion tests]
-#                [--installer] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
+#                [--installer [SYSTEMS]] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
 #       and the arguments encrypted in the run's input; starts the run on main, waits for it (unless --no-watch) and
@@ -23,9 +23,10 @@
 #                    smoke-tested there (tools/launcher/windows-installer, installer-smoke.ps1: install, reinstall over a
 #                    running FastRSC, uninstall, the upgrade from the latest release, fastrsc-cli after each install),
 #                    as each release's is, and the Windows and macOS zips' fastrsc-cli run (cli-smoke) on windows-latest
-#                    and macos-latest, and the container image built for amd64 and arm64 and run (image-smoke). Its
+#                    and macos-latest, and the container images built for amd64 and arm64 and run (image-smoke). Its
 #                    tests' lines are in the run's public log; it exits 1 when the run failed, and
-#                    Windows Installer's logs come back into DIR/installer-logs.
+#                    Windows Installer's logs come back into DIR/installer-logs. SYSTEMS, of windows, macos and linux
+#                    joined by commas (--installer windows), runs only theirs; default all.
 #       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
 #       cleans as `clean` does.
@@ -151,7 +152,7 @@ fetch() {
   local enc f n
   enc=$(mktemp -d -p "$SCRATCH")
   case $(gh run view "$run" -R "$REPO" --json displayTitle --jq .displayTitle) in
-    *" · installer · "*) installer_fetch "$run" "$out" "$enc"; return ;;
+    *" · installer · "* | *" · installer "*" · "*) installer_fetch "$run" "$out" "$enc"; return ;;
   esac
   gh run download "$run" -R "$REPO" -p 'checks-shard-*' -D "$enc" || die "run $run has no results to download"
   while IFS= read -r -d '' f; do
@@ -212,7 +213,7 @@ installer_fetch() {
 }
 
 run() {
-  local shards='' fetchp=() installer='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
+  local shards='' fetchp=() installer='' systems='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
@@ -221,7 +222,10 @@ run() {
         if [ $# -gt 1 ] && [[ $2 != -* ]]; then commit=$2; shift 2; else commit=HEAD; shift; fi ;;
       --coverage) coverage=1; shift ;;
       --conclusion) conclusion=$2; shift 2 ;;
-      --installer) installer=1; shift ;;
+      --installer)
+        installer=1
+        shift
+        if [ $# -gt 0 ] && [[ $1 =~ ^(windows|macos|linux)(,(windows|macos|linux))*$ ]]; then systems=$1; shift; fi ;;
       --no-watch) watch=0; shift ;;
       --out) out+=(--out "$2"); shift 2 ;;
       --no-checkout) out+=(--no-checkout); shift ;;
@@ -259,9 +263,11 @@ run() {
   tag=$(new_tag)
   local name sha
   name=$(src_name "$source") sha=$(src_commit "$source")
-  local options=${coverage:+ · coverage}${installer:+ · installer} extra=()
+  local options=${coverage:+ · coverage}${installer:+ · installer}${systems:+ $systems} extra=()
   [ -z "$coverage" ] || extra+=(-f coverage=true)
   [ -z "$installer" ] || extra+=(-f installer=true)
+  # The workflow's default, every system, is not sent.
+  [ -z "$systems" ] || extra+=(-f "systems=$systems")
   # The workflow's default, machinery, is not sent.
   [ "$conclusion" = machinery ] || extra+=(-f "conclusion=$conclusion")
   [ "$conclusion" = machinery ] || options+=" · tests"

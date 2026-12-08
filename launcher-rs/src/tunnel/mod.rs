@@ -23,9 +23,11 @@ use directory::Directory;
 use port::LocalPort;
 use session::Carried;
 use std::collections::HashMap;
+use std::future::Future;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 /// The first realm's port: the stock clients' own (upstream's `server_port`).
 pub const FIRST_PORT: u16 = 43594;
@@ -34,6 +36,12 @@ pub const FIRST_PORT: u16 = 43594;
 pub const LINKS_PER_JVM: usize = 4;
 /// The bot transport's ERROR for a JVM that is stopping (docs/bot-transport.md §12.2).
 pub const ERROR_STOPPING: i64 = 7;
+/// How long a client's connection waits for what is not there yet: its realm's worlds, which the website has not told
+/// since the sign-in or while it restarts, or its world's JVM while it restarts.
+pub const WAIT: Duration = Duration::from_secs(20);
+/// The first pause between two tries a client waits on, doubled after each up to `RETRY_MAX`.
+const RETRY_FIRST: Duration = Duration::from_millis(250);
+const RETRY_MAX: Duration = Duration::from_secs(2);
 
 /// The launcher's login key pair, published: the login it decrypts crossed this machine's loopback alone.
 pub fn launcher_keys() -> RsaKeys {
@@ -150,6 +158,10 @@ pub struct Tunnel {
     address: IpAddr,
     wanted: Mutex<Option<Vec<(String, u16)>>>,
     published: AtomicBool,
+    reading: tokio::sync::Mutex<()>,
+    read_ended: Mutex<Option<Instant>>,
+    wait: Mutex<Duration>,
+    closed: AtomicBool,
 }
 
 impl http_api::Backend for Tunnel {
@@ -191,6 +203,10 @@ impl Tunnel {
             address,
             wanted: Mutex::new(None),
             published: AtomicBool::new(false),
+            reading: tokio::sync::Mutex::new(()),
+            read_ended: Mutex::new(None),
+            wait: Mutex::new(WAIT),
+            closed: AtomicBool::new(false),
         })
     }
 
@@ -214,8 +230,56 @@ impl Tunnel {
     }
 
     /// The website read again: the realms, the worlds and, signed in, the user's characters, each given a file in each
-    /// realm it is in if it has none there.
+    /// realm it is in if it has none there. One read at a time.
     pub async fn refresh(&self) -> Result<(), SiteError> {
+        let _one = self.reading.lock().await;
+        let r = self.read_site().await;
+        *self.read_ended.locked() = Some(Instant::now());
+        r
+    }
+
+    /// The website read again for a client waiting on it, unless a read ended less than `RETRY_FIRST` before it asked
+    /// or while it waited its turn: the clients waiting at once share one read, and the poll's.
+    async fn read_again(&self) {
+        let asked = Instant::now();
+        let _one = self.reading.lock().await;
+        if self.read_ended.locked().is_some_and(|e| e + RETRY_FIRST > asked) {
+            return;
+        }
+        let _ = self.read_site().await;
+        *self.read_ended.locked() = Some(Instant::now());
+    }
+
+    /// When a client's connection that begins to wait now stops waiting.
+    fn deadline(&self) -> Instant {
+        Instant::now() + *self.wait.locked()
+    }
+
+    /// For the tests alone: how long a client's connection waits, in place of `WAIT`.
+    #[doc(hidden)]
+    pub fn set_wait(&self, wait: Duration) {
+        *self.wait.locked() = wait;
+    }
+
+    /// The directory once `ready` holds of it: the website read again at once while it does not, then after a pause
+    /// doubling from `RETRY_FIRST` to `RETRY_MAX`, until `deadline`; at the deadline the last one read, whatever it holds.
+    async fn directory_where(&self, deadline: Instant, ready: impl Fn(&Directory) -> bool) -> Arc<Directory> {
+        let mut pause = RETRY_FIRST;
+        loop {
+            let d = self.directory();
+            if ready(&d) || self.closed.load(Ordering::SeqCst) || Instant::now() >= deadline {
+                return d;
+            }
+            let _ = tokio::time::timeout_at(deadline.into(), self.read_again()).await;
+            if ready(&self.directory()) {
+                continue;
+            }
+            tokio::time::sleep_until(std::cmp::min(Instant::now() + pause, deadline).into()).await;
+            pause = std::cmp::min(pause * 2, RETRY_MAX);
+        }
+    }
+
+    async fn read_site(&self) -> Result<(), SiteError> {
         let known = self.directory().realms.clone();
         let realms = if known.is_empty() { self.api.realms().await? } else { known };
         let worlds = self.api.worlds().await?;
@@ -323,12 +387,13 @@ impl Tunnel {
                 }
             }
         }
-        let d = self.directory();
+        let deadline = self.deadline();
+        let d = self.directory_where(deadline, |d| d.default_world(realm).is_some()).await;
         let Some(w) = d.default_world(realm) else {
             return Err(format!("java.io.IOException: no world of {} is known", realm));
         };
-        let pool = self.pool(&w.link).await.map_err(|e| format!("java.io.IOException: {}", e))?;
-        let welcome = pool.welcome().await.map_err(|e| java_class(&e))?;
+        let welcome =
+            self.on_link(&w.link, deadline, |p| async move { p.welcome().await }).await.map_err(|e| java_class(&e))?;
         self.keep(realm, &welcome.configs)
     }
 
@@ -339,25 +404,62 @@ impl Tunnel {
         Ok(mine)
     }
 
-    /// `r`'s channel on the link of the world JVM at `address`, connected if it is not, kept across a lost link.
+    /// `r`'s channel on the link of the world JVM at `address`, connected if it is not (`on_link`), kept across a lost
+    /// link.
     pub async fn open(
         &self,
         address: &str,
+        deadline: Instant,
         r: OpenRequest,
         receiver: Receiver,
         listener: Arc<dyn Listener>,
     ) -> Result<Carried, LinkErr> {
-        let pool = self.pool(address).await.map_err(LinkErr::io)?;
         let wrapper = Arc::new(Stopping { listener, managed: Mutex::new(None), ended: AtomicBool::new(false) });
-        let m = pool.open_managed(r, receiver, wrapper.clone()).await?;
+        let m = self
+            .on_link(address, deadline, |pool| {
+                let (r, receiver, listener) = (r.clone(), receiver.clone(), wrapper.clone() as Arc<dyn Listener>);
+                async move { pool.open_managed(r, receiver, listener).await }
+            })
+            .await?;
         *wrapper.managed.locked() = Some(Arc::downgrade(&m));
         let code = m.current().map(|c| c.code()).unwrap_or(0);
         Ok(Carried { code, managed: m })
     }
 
+    /// `attempt` on the pool of the world JVM whose link is `address` until it succeeds, fails as a JVM that is up
+    /// fails, or the pool's next connect would begin past `deadline`: a JVM out of reach for a moment, or restarting, is
+    /// tried again after a pause doubling from `RETRY_FIRST` to `RETRY_MAX`, or the pool's backoff if longer.
+    async fn on_link<T, F, Fut>(&self, address: &str, deadline: Instant, attempt: F) -> Result<T, LinkErr>
+    where
+        F: Fn(Arc<LinkPool>) -> Fut,
+        Fut: Future<Output = Result<T, LinkErr>>,
+    {
+        let mut pause = RETRY_FIRST;
+        loop {
+            let pool = self.pool(address).await.map_err(LinkErr::io)?;
+            let e = match attempt(pool.clone()).await {
+                Ok(t) => return Ok(t),
+                Err(e) => e,
+            };
+            if !passing(&e) || self.closed.load(Ordering::SeqCst) {
+                return Err(e);
+            }
+            let now = Instant::now();
+            let next = std::cmp::max(now + pause, pool.next_connect().await.unwrap_or(now));
+            if next >= deadline {
+                return Err(e);
+            }
+            tokio::time::sleep_until(next.into()).await;
+            pause = std::cmp::min(pause * 2, RETRY_MAX);
+        }
+    }
+
     /// The pool of the world JVM whose link is `address`, which every world naming that link shares.
     async fn pool(&self, address: &str) -> Result<Arc<LinkPool>, String> {
         let mut links = self.links.lock().await;
+        if self.closed.load(Ordering::SeqCst) {
+            return Err("the tunnel closed".to_string());
+        }
         if let Some(p) = links.get(address) {
             return Ok(p.clone());
         }
@@ -380,6 +482,7 @@ impl Tunnel {
     }
 
     pub async fn close(&self) {
+        self.closed.store(true, Ordering::SeqCst);
         let ports: Vec<Arc<LocalPort>> = std::mem::take(&mut *self.ports.locked());
         for p in &ports {
             p.close();
@@ -398,6 +501,15 @@ pub fn java_class(e: &LinkErr) -> String {
         LinkErr::Server { .. } => format!("openrsc.botlink.BotLink$LinkError: {}", e.message()),
         LinkErr::Refused { .. } => format!("openrsc.botlink.BotLink$OpenRefused: {}", e.message()),
         _ => format!("java.io.IOException: {}", e.message()),
+    }
+}
+
+/// A link's failure that a JVM starting, stopping or out of reach for a moment gives: the connect's, or its ERROR 7.
+fn passing(e: &LinkErr) -> bool {
+    match e {
+        LinkErr::Io { .. } => true,
+        LinkErr::Server { code, .. } => *code == ERROR_STOPPING,
+        _ => false,
     }
 }
 

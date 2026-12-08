@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# cargo-cache key | clean <target>: the cargo caches of the installer checks' builds (checks.yml), which only
+# launcher-cache.yml saves, from main's public tree, and the checks restore.
+#   key           the part of the cache's key that says which crates it holds: the two crates' lock files and Rust
+#                 versions, and cli-build's pinned zig and cargo-zigbuild; from the tree this script is in, its line
+#                 ends aside (Windows' checkout may write CR LF).
+#   clean TARGET  removes from a cargo target folder what the two crates themselves built, before it is saved: a check
+#                 builds them again from its own sources, and never takes them as fresh from main's.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+case ${1:-} in
+  key)
+    cd "$here/../.."
+    sum=sha256sum
+    command -v sha256sum > /dev/null || sum="shasum -a 256"
+    cat launcher-rs/Cargo.lock launcher-gui-rs/Cargo.lock launcher-rs/rust-toolchain.toml \
+      launcher-gui-rs/rust-toolchain.toml tools/launcher/cli-build | tr -d '\r' | $sum | cut -c1-16
+    ;;
+  clean)
+    [[ $# == 2 && -d $2 ]] || { echo "cargo-cache clean: no folder $2" >&2; exit 2; }
+    find "$2" \( -name 'fastrsc[-_]*' -o -name 'libfastrsc_*' \) -prune -exec rm -rf {} +
+    ;;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

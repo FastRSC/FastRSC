@@ -4,7 +4,7 @@
 
 use super::Tunnel;
 use super::conn::Conn;
-use super::directory::World;
+use super::directory::{Directory, World};
 use super::world_command;
 use crate::botlink::link::{Channel, End, LinkErr, OpenRequest};
 use crate::botlink::pool::{Listener, Managed};
@@ -528,7 +528,8 @@ impl Session {
             return;
         }
         let name = usernames::sanitize(&l.username);
-        if self.tunnel.directory().character(&name).is_none() {
+        let d = self.tunnel.directory();
+        if d.me.is_some() && d.character(&name).is_none() {
             self.refuse(st, l.version, codes::INVALID_CREDENTIALS);
             return;
         }
@@ -554,8 +555,7 @@ impl Session {
     }
 
     /// The character's world in the port's realm, by its file now: a number of the realm's, or default's.
-    fn resolve(&self, login: &Login) -> Result<Option<World>, String> {
-        let d = self.tunnel.directory();
+    fn resolve(&self, login: &Login, d: &Directory) -> Result<Option<World>, String> {
         let name = d.character(&usernames::sanitize(&login.username));
         if let Some(chosen) = &self.chosen {
             return Ok(if characters::number(chosen) {
@@ -572,17 +572,37 @@ impl Session {
         Ok(named.or_else(|| d.default_world(&self.realm)))
     }
 
-    /// The channel on the world the character's file names now, its OPENED's code the login's answer.
+    /// The channel on the world the character's file names now, its OPENED's code the login's answer. The user's
+    /// characters and the world not yet known, the website is read again for them until the tunnel's deadline.
     async fn open(self: &Arc<Self>) -> Result<bool, String> {
         let login = self.st.locked().login.clone().expect("a login");
-        let world = self.resolve(&login)?;
+        let name = usernames::sanitize(&login.username);
+        let deadline = self.tunnel.deadline();
+        let d = self
+            .tunnel
+            .directory_where(deadline, |d| {
+                self.st.locked().ended
+                    || (d.me.is_some()
+                        && (d.character(&name).is_none() || !matches!(self.resolve(&login, d), Ok(None))))
+            })
+            .await;
+        if self.st.locked().ended {
+            return Ok(false);
+        }
+        if d.me.is_some() && d.character(&name).is_none() {
+            let mut st = self.st.locked();
+            self.refuse(&mut st, login.version, codes::INVALID_CREDENTIALS);
+            return Ok(false);
+        }
+        let world = self.resolve(&login, &d)?;
         *self.world.locked() = world.clone();
         let Some(world) = world else {
+            self.tunnel
+                .log(&format!("a client on {}'s port ({}): no world of {} is known", self.realm, name, self.realm));
             let mut st = self.st.locked();
             self.refuse(&mut st, login.version, codes::SERVER_REJECT);
             return Ok(false);
         };
-        let name = usernames::sanitize(&login.username);
         let framing = families::framing(login.version).expect("a family");
         let rsa = self.tunnel.rsa();
         *self.outbound.locked() = Some(Outbound::new(
@@ -615,7 +635,7 @@ impl Session {
             reattach_only: false,
         };
         let listener: Arc<dyn Listener> = Arc::new(ChannelListener { session: Arc::downgrade(self) });
-        let carried = match self.tunnel.open(&world.link, request, receiver, listener).await {
+        let carried = match self.tunnel.open(&world.link, deadline, request, receiver, listener).await {
             Ok(c) => c,
             Err(LinkErr::Refused { code, .. }) => {
                 let mut st = self.st.locked();

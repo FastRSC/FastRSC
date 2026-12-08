@@ -2,6 +2,8 @@
 
 #![allow(dead_code)]
 
+pub mod stand_in;
+
 use fastrsc_cli::json::{self, Map, Value};
 
 pub fn vectors(name: &str) -> Map {

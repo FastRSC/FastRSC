@@ -26,22 +26,25 @@
 # With `coverage`, every test task runs under JaCoCo's agent (the tree's tools/fcov/fcov.init.gradle.kts), each writing
 # its .exec into the shard's results, encrypted with them: tools/fcov/tests.sh merges the shards' and reports them.
 #
-# With `installer` (gh-check run --installer), in place of the shards: the tree's launcher sources, sent from Linux to a
-# Windows and a macOS runner encrypted to the workflow's own key (the recordings key's recipient). Each builds the window
-# and fastrsc-cli for its own system as release.yml does (tools/launcher/gui-build, cli-build), at the latest release's
-# next patch and at the patch after it, and runs them: on Windows the installer (tools/launcher/windows-installer) and
-# its smoke test (installer-smoke.ps1), which upgrades from the latest release, then the install and the window alone
-# updated to the later build, the window from its zip (tools/launcher/verify-update installer, program); on macOS the
-# app (tools/launcher/package) updated to the later app (verify-update app). On Linux the window alone from its tar.gz,
-# under Xvfb. Each later release is signed by a key of the run's own and served on loopback (tools/launcher/local-release).
-# The launcher's container image is built from the static fastrsc-cli for linux/amd64 and linux/arm64, pushed nowhere,
-# and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the tree's Plutonium builds, each run alone
-# and in the sample compose file beside a stand-in launcher (tools/launcher/docker/plutonium/image-smoke). The run fails
-# when the installer or a test does; the installer's logs go, encrypted to AGE_RECIPIENT, into its artifact
-# `installer-logs`. No job's key file outlives the step that decrypts.
+# With `installer` (gh-check run --installer), in place of the shards, on the systems `systems` names (default all):
+# the tree's launcher sources, sent from Linux to a Windows and a macOS runner encrypted to the workflow's own key (the
+# recordings key's recipient). Each builds the window and fastrsc-cli for its own system as release.yml does
+# (tools/launcher/gui-build, cli-build), at the latest release's next patch and at the patch after it, and runs them: on
+# Windows the installer (tools/launcher/windows-installer) and its smoke test (installer-smoke.ps1), which upgrades from
+# the latest release, then the install and the window alone updated to the later build, the window from its zip
+# (tools/launcher/verify-update installer, program); on macOS the app (tools/launcher/package) updated to the later app
+# (verify-update app). On Linux, in jobs of their own beside those, which clone the tree themselves: the window alone
+# from its tar.gz, under Xvfb. Each later release is signed by a key of the run's own and served on loopback
+# (tools/launcher/local-release). The launcher's container image is built from the static fastrsc-cli for linux/amd64
+# and linux/arm64, pushed nowhere, and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the
+# tree's Plutonium builds, each run alone and in the sample compose file beside a stand-in launcher
+# (tools/launcher/docker/plutonium/image-smoke). The run fails when the installer or a test does; the installer's logs
+# go, encrypted to AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
+# The cargo jobs restore the crates launcher-cache.yml builds from main's public tree (tools/launcher/cargo-cache), and
+# never save: what they build from the lab's tree stays on the runner.
 name: Checks
 run-name: >-
-  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.conclusion == 'tests' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
+  Checks · ${{ inputs.branch || inputs.source }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.installer && ' · installer' || '' }}${{ inputs.installer && inputs.systems && format(' {0}', inputs.systems) || '' }}${{ inputs.conclusion == 'tests' && ' · tests' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -80,9 +83,13 @@ on:
         required: false
         default: ""
       installer:
-        description: "In place of Gradle's shards: the tree's Windows installer, built and smoke-tested on windows-latest (gh-check run --installer)"
+        description: "In place of Gradle's shards: the tree's launcher, its Windows installer among it, built and run on each system (gh-check run --installer)"
         type: boolean
         default: false
+      systems:
+        description: "With installer: the systems it runs on, of windows, macos and linux, joined by commas; none is all (gh-check run --installer windows,linux)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -104,7 +111,14 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       count: ${{ steps.plan.outputs.count }}
+      windows: ${{ steps.plan.outputs.windows }}
+      macos: ${{ steps.plan.outputs.macos }}
+      linux: ${{ steps.plan.outputs.linux }}
+      version: ${{ steps.plan.outputs.version }}
+      next: ${{ steps.plan.outputs.next }}
     steps:
+      # With installer, the systems it runs on, and the release's version: the latest release's next patch, so the
+      # installer's smoke test upgrades from that release, and the patch after it, which the update checks take.
       - name: Plan
         id: plan
         env:
@@ -112,6 +126,10 @@ jobs:
           ARGS: ${{ inputs.args }}
           SHARDS_INPUT: ${{ inputs.shards }}
           TAG: ${{ inputs.tag }}
+          INSTALLER: ${{ inputs.installer }}
+          SYSTEMS: ${{ inputs.systems }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           [[ $SOURCE =~ ^src/[a-z0-9][a-z0-9.-]{0,79}$ ]] || { echo "source: src/<id>" >&2; exit 1; }
           [[ $ARGS == "-----BEGIN AGE ENCRYPTED FILE-----"* ]] || { echo "args: age-encrypted, armoured" >&2; exit 1; }
@@ -120,6 +138,16 @@ jobs:
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+          [ "$INSTALLER" = true ] || exit 0
+          [ -z "$SYSTEMS" ] || [[ $SYSTEMS =~ ^(windows|macos|linux)(,(windows|macos|linux))*$ ]] ||
+            { echo "systems: windows, macos and linux, joined by commas" >&2; exit 1; }
+          for s in windows macos linux; do
+            if [ -z "$SYSTEMS" ] || [[ ,$SYSTEMS, == *",$s,"* ]]; then echo "$s=true"; else echo "$s=false"; fi
+          done >> "$GITHUB_OUTPUT"
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+          [[ $latest =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "the latest release's tag is not v<x>.<y>.<z>" >&2; exit 1; }
+          echo "version=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))" >> "$GITHUB_OUTPUT"
+          echo "next=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 2))" >> "$GITHUB_OUTPUT"
 
   shard:
     name: Shard ${{ matrix.shard }}
@@ -309,12 +337,10 @@ jobs:
   installer-kit:
     name: Installer kit
     needs: plan
-    if: ${{ inputs.installer }}
+    if: ${{ inputs.installer && (needs.plan.outputs.windows == 'true' || needs.plan.outputs.macos == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment: replays
-    outputs:
-      version: ${{ steps.kit.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -330,7 +356,7 @@ jobs:
           echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
           tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
-      # The kit's recipient is the workflow's own key's, which the Windows job decrypts with.
+      # The kit's recipient is the workflow's own key's, which the Windows and macOS jobs decrypt with.
       - name: Lab branch
         env:
           SOURCE: ${{ inputs.source }}
@@ -345,6 +371,170 @@ jobs:
           tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
           [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
           age-keygen -y "$identity" > "$RUNNER_TEMP/kit-recipient"
+      # The launcher's sources, which each system's job builds for itself, and the plan's two versions.
+      - name: The kit
+        working-directory: ${{ env.TREE }}
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          NEXT: ${{ needs.plan.outputs.next }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/kit"
+          tar -cf - tools/launcher tools/lab-env.sh tools/lab_env.py launcher-rs/Cargo.toml launcher-rs/Cargo.lock launcher-rs/rust-toolchain.toml \
+            launcher-rs/src launcher-gui-rs/Cargo.toml launcher-gui-rs/Cargo.lock launcher-gui-rs/rust-toolchain.toml \
+            launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
+            launcher-gui-rs/icons launcher-rs/resources | tar -xf - -C "$RUNNER_TEMP/kit"
+          echo "$VERSION" > "$RUNNER_TEMP/kit/version"
+          echo "$NEXT" > "$RUNNER_TEMP/kit/next"
+          echo "the launcher's sources, $VERSION and $NEXT"
+      - name: The kit, encrypted
+        run: tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-kit
+          path: ${{ runner.temp }}/out/kit.tar.age
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  # The Linux window's update and the launcher's container image: both cargo, on one runner, from the lab's tree, which
+  # this job clones itself.
+  launcher-linux:
+    name: Launcher (Linux)
+    needs: plan
+    if: ${{ inputs.installer && needs.plan.outputs.linux == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: replays
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_INCREMENTAL: "0"
+      VERSION: ${{ needs.plan.outputs.version }}
+      NEXT: ${{ needs.plan.outputs.next }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # One cargo target folder for every build here, and cli-build's zig and cargo-zigbuild, both in the cache.
+      - name: Paths
+        run: |
+          {
+            echo "TREE=$RUNNER_TEMP/source/tree"
+            echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo"
+            echo "CACHE=$RUNNER_TEMP/tools"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/tools"
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Lab branch
+        id: tree
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
+          echo "cargo=launcher-cargo-linux-$("$TREE/tools/launcher/cargo-cache" key)" >> "$GITHUB_OUTPUT"
+      # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
+      - name: Cargo's cache (launcher-cache.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/cargo
+            ${{ runner.temp }}/tools
+          key: ${{ steps.tree.outputs.cargo }}
+          restore-keys: launcher-cargo-linux-
+      # The window alone updated by itself from the next release's tar.gz (verify-update program), under Xvfb: the
+      # window at the release's version and at the next, each packaged as release.yml packages it, the next one in a
+      # release of the run's own key served on loopback.
+      - name: The Linux window's update
+        working-directory: ${{ env.TREE }}
+        run: |
+          sudo apt-get install -y -q xvfb libxkbcommon-x11-0 > /dev/null
+          for v in "$VERSION" "$NEXT"; do
+            VERSION=$v tools/launcher/gui-build "b-$v" linux-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
+            NO_RUNTIME=1 NATIVE_GUI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package linux-x64
+          done
+          mkdir old
+          tar -xzf "p-$VERSION/fastrsc-launcher-linux-x64.tar.gz" -C old
+          (cd launcher-rs && cargo build --release --locked --target x86_64-unknown-linux-gnu --bin fastrsc-release > ../release-tool.log 2>&1) ||
+            { tail -20 release-tool.log >&2; exit 1; }
+          key=$(python3 -I tools/launcher/local-release rel --version "$NEXT" \
+            --tool "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/release/fastrsc-release" \
+            --package "program:linux-x64=p-$NEXT/fastrsc-launcher-linux-x64.tar.gz")
+          xvfb-run -a python3 -I tools/launcher/verify-update program --old old/FastRSC \
+            --new "p-$NEXT/fastrsc-launcher-linux-x64.tar.gz" --old-version "$VERSION" --release rel --key "$key"
+      # The container image release.yml pushes, built here as release.yml builds it, from the tree's static Linux
+      # fastrsc-cli (tools/launcher/cli-build) for both its platforms, both built on this runner (release.yml builds each
+      # on a runner of its own processor), pushed nowhere, each run as a user runs it (the tree's
+      # tools/launcher/docker/image-smoke; arm64 under QEMU, as release.yml's image job sets it up).
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - name: The launcher's container image
+        timeout-minutes: 30
+        working-directory: ${{ env.TREE }}
+        run: |
+          tools/launcher/cli-build "$RUNNER_TEMP/cli" linux-x64 linux-arm64 > "$RUNNER_TEMP/cli-build.log" 2>&1 ||
+            { echo "the native fastrsc-cli did not build" >&2; exit 1; }
+          for a in x64:amd64 arm64:arm64; do
+            mkdir -p "$RUNNER_TEMP/image/linux-${a#*:}"
+            cp "$RUNNER_TEMP/cli/fastrsc-cli-linux-${a%%:*}" "$RUNNER_TEMP/image/linux-${a#*:}/fastrsc-cli"
+          done
+          for arch in amd64 arm64; do
+            docker buildx build -q --platform "linux/$arch" --load -t "fastrsc-launcher:smoke-$arch" \
+              --build-arg VERSION="$VERSION" -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
+            tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" "$RUNNER_TEMP/image/linux-$arch/fastrsc-cli"
+          done
+
+  # Plutonium's container image as release.yml builds it, from `:clients:plutonium:image`'s context, for both platforms,
+  # pushed nowhere, each run as a user runs it, alone and in the sample compose file; from the lab's tree, which this job
+  # clones itself.
+  plutonium-image:
+    name: Plutonium's image
+    needs: plan
+    if: ${{ inputs.installer && needs.plan.outputs.linux == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: replays
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Paths
+        run: echo "TREE=$RUNNER_TEMP/source/tree" >> "$GITHUB_ENV"
+      - name: age
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+            https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Lab branch
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          [ -f "$TREE/settings.gradle.kts" ] || { echo "$SOURCE holds no tree" >&2; exit 1; }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -364,96 +554,16 @@ jobs:
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
-      # The launcher's sources, which each system's job builds for itself, and the release's version: the latest
-      # release's next patch, so the installer's smoke test upgrades from that release, and the patch after it, which
-      # the update checks take.
-      - name: The kit
-        id: kit
-        working-directory: ${{ env.TREE }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
-          [[ $latest =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "the latest release's tag is not v<x>.<y>.<z>" >&2; exit 1; }
-          version=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))
-          next=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 2))
-          mkdir -p "$RUNNER_TEMP/kit"
-          tar -cf - tools/launcher tools/lab-env.sh tools/lab_env.py launcher-rs/Cargo.toml launcher-rs/Cargo.lock launcher-rs/rust-toolchain.toml \
-            launcher-rs/src launcher-gui-rs/Cargo.toml launcher-gui-rs/Cargo.lock launcher-gui-rs/rust-toolchain.toml \
-            launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
-            launcher-gui-rs/icons launcher-rs/resources | tar -xf - -C "$RUNNER_TEMP/kit"
-          echo "$version" > "$RUNNER_TEMP/kit/version"
-          echo "$next" > "$RUNNER_TEMP/kit/next"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "the launcher's sources, $version and $next"
-      - name: The kit, encrypted
-        run: tar -cf - -C "$RUNNER_TEMP" kit | age -R "$RUNNER_TEMP/kit-recipient" > "$RUNNER_TEMP/out/kit.tar.age"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: installer-kit
-          path: ${{ runner.temp }}/out/kit.tar.age
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-      # The window alone updated by itself from the next release's tar.gz (verify-update program), under Xvfb: the
-      # window at the release's version and at the next, each packaged as release.yml packages it, the next one in a
-      # release of the run's own key served on loopback.
-      - name: The Linux window's update
-        working-directory: ${{ runner.temp }}/kit
-        env:
-          CACHE: ${{ runner.temp }}
-          CARGO_PROFILE_RELEASE_LTO: "false"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: |
-          sudo apt-get install -y -q xvfb libxkbcommon-x11-0 > /dev/null
-          version=$(cat version) next=$(cat next)
-          for v in "$version" "$next"; do
-            VERSION=$v tools/launcher/gui-build "b-$v" linux-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
-            NO_RUNTIME=1 NATIVE_GUI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package linux-x64
-          done
-          mkdir old
-          tar -xzf "p-$version/fastrsc-launcher-linux-x64.tar.gz" -C old
-          (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
-            { tail -20 release-tool.log >&2; exit 1; }
-          key=$(python3 -I tools/launcher/local-release rel --version "$next" --tool launcher-rs/target/release/fastrsc-release \
-            --package "program:linux-x64=p-$next/fastrsc-launcher-linux-x64.tar.gz")
-          xvfb-run -a python3 -I tools/launcher/verify-update program --old old/FastRSC \
-            --new "p-$next/fastrsc-launcher-linux-x64.tar.gz" --old-version "$version" --release rel --key "$key"
-      # The container image release.yml pushes, built here as release.yml builds it, from the tree's static Linux
-      # fastrsc-cli (tools/launcher/cli-build) for both its platforms, both built on this runner (release.yml builds each
-      # on a runner of its own processor), pushed nowhere, each run as a user runs it (the tree's
-      # tools/launcher/docker/image-smoke; arm64 under QEMU, as release.yml's image job sets it up).
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-      - name: The launcher's container image
-        timeout-minutes: 30
-        working-directory: ${{ env.TREE }}
-        env:
-          VERSION: ${{ steps.kit.outputs.version }}
-          CACHE: ${{ runner.temp }}
-        run: |
-          tools/launcher/cli-build "$RUNNER_TEMP/cli" linux-x64 linux-arm64 > "$RUNNER_TEMP/cli-build.log" 2>&1 ||
-            { echo "the native fastrsc-cli did not build" >&2; exit 1; }
-          for a in x64:amd64 arm64:arm64; do
-            mkdir -p "$RUNNER_TEMP/image/linux-${a#*:}"
-            cp "$RUNNER_TEMP/cli/fastrsc-cli-linux-${a%%:*}" "$RUNNER_TEMP/image/linux-${a#*:}/fastrsc-cli"
-          done
-          for arch in amd64 arm64; do
-            docker buildx build -q --platform "linux/$arch" --load -t "fastrsc-launcher:smoke-$arch" \
-              --build-arg VERSION="$VERSION" -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
-            tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" "$RUNNER_TEMP/image/linux-$arch/fastrsc-cli"
-          done
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.23"
           cache: false
-      # Plutonium's container image as release.yml builds it, from `:clients:plutonium:image`'s context, for both
-      # platforms, pushed nowhere, each run as a user runs it, alone and in the sample compose file.
       - name: Plutonium's container image
         timeout-minutes: 30
         working-directory: ${{ env.TREE }}
         env:
-          VERSION: ${{ steps.kit.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           ./gradlew --no-configuration-cache :clients:plutonium:image > "$RUNNER_TEMP/gradle-plutonium.log" 2>&1 ||
             { echo "Plutonium's image context did not build" >&2; exit 1; }
@@ -466,13 +576,21 @@ jobs:
 
   installer:
     name: Installer (Windows)
-    needs: installer-kit
+    needs: [plan, installer-kit]
+    if: ${{ needs.plan.outputs.windows == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 45
     environment: replays
     defaults:
       run:
         shell: bash
+    # Every cargo build here as release.yml's programs are built, without its link-time optimisation, in one target
+    # folder (launcher-cache.yml builds the same).
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_INCREMENTAL: "0"
+      RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -487,6 +605,7 @@ jobs:
           echo "f48d8f8f9ebe903ab5027ed067652f2cc1db94bc206976430133b905dcd8e8c7  $temp/age.zip" | sha256sum -c --quiet
           unzip -q "$temp/age.zip" -d "$temp"
       - name: The kit
+        id: kit
         env:
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
         run: |
@@ -496,14 +615,24 @@ jobs:
           printf '%s\n' "$AGE_KEY" > "$identity"
           "$temp/age/age.exe" -d -i "$identity" "$temp/enc/kit.tar.age" | tar -xf - -C "$temp"
           [ -f "$temp/kit/version" ] || { echo "the kit holds no version" >&2; exit 1; }
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
+          echo "cargo=launcher-cargo-windows-$("$temp/kit/tools/launcher/cargo-cache" key)" >> "$GITHUB_OUTPUT"
+      # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
+      - name: Cargo's cache (launcher-cache.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/cargo
+            ${{ runner.temp }}/tools
+          key: ${{ steps.kit.outputs.cargo }}
+          restore-keys: launcher-cargo-windows-
       # The window as release.yml builds it, at the release's version and the next, each run; fastrsc-cli at the
-      # release's, run. The builds share one cargo target folder, as release.yml's do.
+      # release's, run.
       - name: The native programs
         working-directory: ${{ runner.temp }}/kit
-        env:
-          CARGO_PROFILE_RELEASE_LTO: "false"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
         run: |
           for v in $(cat version) $(cat next); do
             VERSION=$v tools/launcher/gui-build "b-$v" windows-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
@@ -525,7 +654,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          VERSION: ${{ needs.installer-kit.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: >-
           ./tools/launcher/installer-smoke.ps1 -Installer fastrsc-launcher-windows-x64.exe -App "app-$(Get-Content version)"
           -Version $env:VERSION -Logs (Join-Path $env:RUNNER_TEMP 'installer-logs')
@@ -539,9 +668,10 @@ jobs:
           mkdir -p "zip-$next"
           python -I -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED).write(sys.argv[2], 'FastRSC.exe')" \
             "zip-$next/fastrsc-launcher-windows-x64.zip" "app-$next/FastRSC.exe"
-          (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
+          (cd launcher-rs && cargo build --release --locked --target x86_64-pc-windows-msvc --bin fastrsc-release > ../release-tool.log 2>&1) ||
             { tail -20 release-tool.log >&2; exit 1; }
-          python -I tools/launcher/local-release rel --version "$next" --tool launcher-rs/target/release/fastrsc-release.exe \
+          python -I tools/launcher/local-release rel --version "$next" \
+            --tool "$CARGO_TARGET_DIR/x86_64-pc-windows-msvc/release/fastrsc-release.exe" \
             --package "windows-installer:windows-x64=fastrsc-launcher-windows-x64-$next.exe" \
             --package "program:windows-x64=zip-$next/fastrsc-launcher-windows-x64.zip" > key
       - name: The install's update as a whole
@@ -577,10 +707,17 @@ jobs:
 
   launcher-macos:
     name: Launcher (macOS)
-    needs: installer-kit
+    needs: [plan, installer-kit]
+    if: ${{ needs.plan.outputs.macos == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 30
     environment: replays
+    # Every cargo build here as release.yml's programs are built, without its link-time optimisation, in one target
+    # folder (launcher-cache.yml builds the same).
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -594,6 +731,7 @@ jobs:
           echo "e2020b073c44f692685a24d6abc378817eb81ffaaf49fd0531ef8565f767f2f5  $RUNNER_TEMP/age.tgz" | shasum -a 256 -c --quiet
           tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
       - name: The kit
+        id: kit
         env:
           AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
         run: |
@@ -602,14 +740,24 @@ jobs:
           (umask 077 && printf '%s\n' "$AGE_KEY" > "$identity")
           "$RUNNER_TEMP/age/age" -d -i "$identity" "$RUNNER_TEMP/enc/kit.tar.age" | tar -xf - -C "$RUNNER_TEMP"
           [ -f "$RUNNER_TEMP/kit/version" ] || { echo "the kit holds no version" >&2; exit 1; }
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
+          echo "cargo=launcher-cargo-macos-$("$RUNNER_TEMP/kit/tools/launcher/cargo-cache" key)" >> "$GITHUB_OUTPUT"
+      # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
+      - name: Cargo's cache (launcher-cache.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/cargo
+            ${{ runner.temp }}/tools
+          key: ${{ steps.kit.outputs.cargo }}
+          restore-keys: launcher-cargo-macos-
       # The window as release.yml builds it, at the release's version and the next, each run; fastrsc-cli at the
-      # release's, by its path and through a link. The builds share one cargo target folder, as release.yml's do.
+      # release's, by its path and through a link.
       - name: The native programs
         working-directory: ${{ runner.temp }}/kit
-        env:
-          CARGO_PROFILE_RELEASE_LTO: "false"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
         run: |
           for v in $(cat version) $(cat next); do
             VERSION=$v tools/launcher/gui-build "b-$v" macos-arm64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
@@ -632,9 +780,10 @@ jobs:
           version=$(cat version) next=$(cat next)
           tools/launcher/dmg-open "p-$version/fastrsc-launcher-macos-arm64.dmg" old-app
           ditto -x -k "p-$next/fastrsc-launcher-macos-arm64.zip" new-app
-          (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
+          (cd launcher-rs && cargo build --release --locked --target aarch64-apple-darwin --bin fastrsc-release > ../release-tool.log 2>&1) ||
             { tail -20 release-tool.log >&2; exit 1; }
-          key=$(python3 -I tools/launcher/local-release rel --version "$next" --tool launcher-rs/target/release/fastrsc-release \
+          key=$(python3 -I tools/launcher/local-release rel --version "$next" \
+            --tool "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/fastrsc-release" \
             --package "macos-app:macos-arm64=p-$next/fastrsc-launcher-macos-arm64.zip")
           python3 -I tools/launcher/verify-update app --old old-app/FastRSC.app \
             --new new-app/FastRSC.app --old-version "$version" --release rel --key "$key"

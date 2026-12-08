@@ -171,6 +171,11 @@ impl LinkPool {
         }
     }
 
+    /// When the backoff lets the next connect begin; None when it may begin now.
+    pub async fn next_connect(&self) -> Option<Instant> {
+        self.st.lock().await.next_connect
+    }
+
     pub fn closed(&self) -> bool {
         self.closed.load(Ordering::SeqCst)
     }
