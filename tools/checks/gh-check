@@ -207,7 +207,7 @@ installer_fetch() {
     "\(.displayTitle): \(.conclusion), \(.url)"] | join("\t")')
   IFS=$'\t' read -r conclusion line <<< "$said"
   echo "run $run: $line"
-  gh run view "$run" -R "$REPO" --json jobs --jq '.jobs[] | "  \(.name): \(.conclusion)"'
+  gh run view "$run" -R "$REPO" --json jobs --jq '.jobs[] | select(.conclusion != "skipped") | "  \(.name): \(.conclusion)"'
   [ -d "$out/installer-logs" ] && echo "Windows Installer's logs: $out/installer-logs"
   [ "$conclusion" = success ] || { echo "$TOOL: the installer or a smoke test failed: gh run view $run -R $REPO --log-failed"; return 1; }
 }

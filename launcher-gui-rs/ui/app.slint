@@ -556,7 +556,8 @@ component Eye inherits FocusScope {
 
 // Custom's details, two to a row, each its name, its value and Copy, in columns: each value as wide as its widest can
 // be (`Detail.cols` characters of the mono face), so every Copy of a column on one line and nothing moving when a value
-// changes. The password in a field with its eye, as a password field.
+// changes. The two of a row a fixed gap apart, the window's width beyond theirs after the second. The password in a
+// field with its eye, as a password field.
 component Details inherits Rectangle {
     in property <[Detail]> details;
     in property <bool> reveal;
@@ -644,7 +645,7 @@ component Details inherits Rectangle {
         Rectangle {
             row: 0;
             col: 3;
-            horizontal-stretch: 1;
+            width: 16px;
         }
 
         Rectangle {
@@ -701,9 +702,9 @@ export component MainWindow inherits Window {
     callback restart-to-update();
     title: "FastRSC";
     icon: @image-url("../icons/icon-256.png");
-    preferred-width: 760px;
+    preferred-width: max(760px, self.min-width);
     preferred-height: 520px;
-    min-width: 620px;
+    min-width: max(620px, body.min-width);
     min-height: 420px;
     background: Theme.surface;
     default-font-family: Theme.font;
@@ -722,7 +723,7 @@ export component MainWindow inherits Window {
         clipboard.clear-selection();
     }
 
-    VerticalLayout {
+    body := VerticalLayout {
         Rectangle {
             height: 49px;
             HorizontalLayout {

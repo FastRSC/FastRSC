@@ -73,6 +73,13 @@ fn near(a: f32, b: f32) -> bool {
     (a - b).abs() < 0.01
 }
 
+/// The least width the window takes, as it gives it to the system.
+fn least_width(w: &slint::Window) -> f32 {
+    use i_slint_core::layout::Orientation;
+    let c = i_slint_core::window::WindowInner::from_pub(w).component();
+    i_slint_core::item_tree::ItemTreeRc::borrow_pin(&c).as_ref().layout_info(Orientation::Horizontal).min as f32
+}
+
 fn find(w: &impl ComponentHandle, label: &str) -> ElementHandle {
     ElementHandle::find_by_accessible_label(w, label).next().unwrap_or_else(|| panic!("no element labelled {:?}", label))
 }
@@ -314,6 +321,31 @@ fn the_window() {
     mock_elapsed_time(Duration::from_millis(50));
     assert!(!main.get_reveal());
     assert_eq!(places("Show password"), eye);
+    // The window no narrower than the details: at its least width every Copy within the card, as far right as Play at
+    // most. Wider, the two of a row stay where they were, the width over after the second.
+    let least = least_width(w);
+    assert!(least >= 620.0, "{}", least);
+    let size = w.size().to_logical(w.scale_factor());
+    let between = |c: &[(f32, f32, f32)]| find(&main, "Port").absolute_position().x - (c[0].0 + c[0].2);
+    let at = |width: f32| {
+        w.set_size(slint::LogicalSize::new(width, size.height));
+        mock_elapsed_time(Duration::from_millis(50));
+        places("Copy")
+    };
+    let narrow = at(least);
+    let play = find(&main, "Play");
+    let right = play.absolute_position().x + play.size().width;
+    for c in &narrow {
+        assert!(c.0 + c.2 <= right + 0.01, "Copy past Play's edge {} at {}: {:?}", right, least, narrow);
+    }
+    assert!(between(&narrow) > 0.0, "{:?}", narrow);
+    let wide = at(2000.0);
+    assert_eq!(wide, at(size.width), "every Copy where it was");
+    assert_eq!(wide, narrow, "every Copy where it was at the least width");
+    let (w0, n0) = (between(&wide), between(&narrow));
+    assert!(near(w0, n0), "the gap between a row's two fixed: {} and {}", w0, n0);
+    w.set_size(size);
+    mock_elapsed_time(Duration::from_millis(50));
     assert_eq!(a.borrow().settings.get("client.kimchi"), Some("custom"));
     main.set_client_current(0);
     main.invoke_client_chosen(0);
