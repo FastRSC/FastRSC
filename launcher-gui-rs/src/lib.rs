@@ -8,6 +8,8 @@
 pub mod app;
 pub mod bar;
 pub mod clients;
+#[cfg(target_os = "linux")]
+pub mod flatpak;
 pub mod instance;
 pub mod move_offer;
 pub mod login;

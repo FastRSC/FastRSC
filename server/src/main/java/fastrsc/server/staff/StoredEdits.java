@@ -13,20 +13,33 @@ import java.util.TreeMap;
 /**
  * A staff edit made to the stored row of a character no world holds (docs/staff-edits.md §3): what the world's own paths
  * would leave, read from the realm's conf and definitions. Each edit is whole or refused: an item moved is taken from one
- * container and put in the other together, or neither when the other has no room.
+ * container and put in the other together, or neither when the other has no room; a batch's edits all, or none. A world
+ * holding the character tries a batch here first, on its player as a row ({@code playing}), before it makes any of it.
  * A deliberate deviation (design §2, D-staff-edits).
  *
  * @param bankSize {@code World.maxBankSize} of the realm's worlds
  * @param restrictItemId {@code restrict_item_id}, -1 for none
  * @param levelLimit {@code player_level_limit}
  * @param uncappedExperience {@code uncapped_experience}
+ * @param experienceCap what a skill's experience set is held at, in quarter points: {@code experience_limit} read unsigned
+ *     under {@code want_experience_cap} without {@code uncapped_experience}, else -1 for none
  * @param fatigue {@code want_fatigue}
  * @param quests whether quest stages are kept: not on a world with {@code want_openpk_points} (Player.java:2852-2854)
  * @param skills the realm's skill names
  * @param wield the realm's rules of putting an item on, the ones its worlds' equip reads
+ * @param maxItemId the highest item id a container may be given: the client's, for a player in play
+ * @param playing whether the row is a player's in play, whose inventory may be dropped at its feet
  */
 public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, int levelLimit, boolean uncappedExperience,
-        boolean fatigue, boolean quests, List<String> skills, fastrsc.server.player.Wield wield) {
+        long experienceCap, boolean fatigue, boolean quests, List<String> skills, fastrsc.server.player.Wield wield, int maxItemId,
+        boolean playing) {
+
+    /** The rules of a stored character's edits: any item id, no drop. */
+    public StoredEdits(Definitions defs, int bankSize, int restrictItemId, int levelLimit, boolean uncappedExperience, long experienceCap,
+            boolean fatigue, boolean quests, List<String> skills, fastrsc.server.player.Wield wield) {
+        this(defs, bankSize, restrictItemId, levelLimit, uncappedExperience, experienceCap, fatigue, quests, skills, wield,
+                fastrsc.server.protocol.ClientProfile.UNBOUNDED, false);
+    }
 
     public static final int INVENTORY_SIZE = fastrsc.server.model.player.Player.INVENTORY_SIZE;
 
@@ -48,15 +61,44 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
             case StaffEdit.Remove x -> remove(r, x);
             case StaffEdit.Spawn x -> spawn(r, x);
             case StaffEdit.Move x -> move(r, x);
-            case StaffEdit.Drop _ -> Result.refused("an item is dropped only where the character plays");
+            case StaffEdit.Drop x -> playing ? drop(r, x) : Result.refused("an item is dropped only where the character plays");
             case StaffEdit.Stat x -> stat(r, x);
+            case StaffEdit.Experience x -> experience(r, x);
             case StaffEdit.Location x -> location(r, x);
             case StaffEdit.Quest x -> quest(r, x);
             case StaffEdit.Cache x -> cache(r, x);
             case StaffEdit.Fatigue x -> fatigue(r, x);
             case StaffEdit.Equip x -> equip(r, x);
             case StaffEdit.Unequip x -> unequip(r, x);
+            case StaffEdit.Batch x -> batch(r, x);
         };
+    }
+
+    /**
+     * The batch's edits made in order, each to the row the ones before it left: what each read and left as JSON arrays, in
+     * order, and their lines one a line; refused, with the edit's number ({@link #numbered}), at the first refused.
+     */
+    private Result batch(CharacterRow r, StaffEdit.Batch b) {
+        CharacterRow row = r;
+        List<String> before = new ArrayList<>();
+        List<String> after = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < b.edits().size(); i++) {
+            Result one = apply(row, b.edits().get(i));
+            if (!one.applied()) {
+                return Result.refused(numbered(i, one.refused()));
+            }
+            row = one.next();
+            before.add(one.before());
+            after.add(one.after());
+            lines.add(one.line());
+        }
+        return new Result(row, StaffEdit.array(before), StaffEdit.array(after), String.join("\n", lines), null);
+    }
+
+    /** A batch's refusal: the refused edit's number, from 1, then why. */
+    public static String numbered(int index, String why) {
+        return "edit " + (index + 1) + ": " + why;
     }
 
     // ---- items ----
@@ -126,7 +168,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
 
     /** Why the item is none a container of a stored character may be given ({@link fastrsc.server.player.Items#known}); null when it is. */
     private String unknown(int id) {
-        return fastrsc.server.player.Items.known(def(id), id, restrictItemId, fastrsc.server.protocol.ClientProfile.UNBOUNDED) ? null
+        return fastrsc.server.player.Items.known(def(id), id, restrictItemId, maxItemId) ? null
                 : UNKNOWN_ITEM;
     }
 
@@ -256,6 +298,19 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         take(b, x.from(), x.slot(), x.amount());
         return new Result(b.row(r), before, counts(b.inventory, b.bank, b.equipment, x.item()),
                 "removed " + x.amount() + " " + name(x.item()) + " from the " + x.from().key(), null);
+    }
+
+    /** A playing row's drop: the amount out of the inventory slot, onto the ground the row does not hold. */
+    private Result drop(CharacterRow r, StaffEdit.Drop x) {
+        Boxes b = new Boxes(r);
+        String not = stillHolds(b, StaffEdit.Box.INVENTORY, x.slot(), x.item(), x.noted(), x.expected());
+        if (not != null) {
+            return Result.refused(not);
+        }
+        String before = counts(b.inventory, b.bank, b.equipment, x.item());
+        take(b, StaffEdit.Box.INVENTORY, x.slot(), x.amount());
+        return new Result(b.row(r), before, counts(b.inventory, b.bank, b.equipment, x.item()),
+                "dropped " + x.amount() + " " + name(x.item()), null);
     }
 
     private Result spawn(CharacterRow r, StaffEdit.Spawn x) {
@@ -513,6 +568,76 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
                 r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(),
                 r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
         return new Result(next, before, after, "set " + skills.get(s) + " to " + level[s] + "/" + maxLevel[s], null);
+    }
+
+    /**
+     * The quarter points an experience edit of {@code whole} sets, as {@code ::setxp} holds what it is given
+     * (Admins.java:3270-3275, Skills.java:132-134): with {@code uncapped_experience} the count itself; without, held at
+     * {@code cap} where one is set, then upstream's int. Null when it does not fit that int, which the command would wrap.
+     */
+    public static Long experienceSet(boolean uncapped, long cap, long whole) {
+        long quarters = whole * 4;
+        if (uncapped) {
+            return fastrsc.server.player.Xp.set(true, quarters);
+        }
+        if (quarters > fastrsc.server.player.Xp.UNSIGNED_INT_MAX) {
+            return null;
+        }
+        if (cap >= 0 && quarters >= cap) {
+            quarters = cap;
+        }
+        return fastrsc.server.player.Xp.set(false, quarters);
+    }
+
+    /** The {@code cap} of {@link #experienceSet} on a realm of {@code sc}. */
+    public static long experienceCap(fastrsc.world.config.ServerConfig sc, boolean uncapped) {
+        return sc.game().wantExperienceCap() && !uncapped ? Integer.toUnsignedLong(sc.game().experienceLimit()) : -1;
+    }
+
+    /** Why an experience edit is refused where {@link #experienceSet} gives null. */
+    static String experienceRefusal() {
+        return "this realm holds at most " + grouped(fastrsc.server.player.Xp.UNSIGNED_INT_MAX / 4) + " experience a skill";
+    }
+
+    private static String grouped(long n) {
+        return String.format(java.util.Locale.ROOT, "%,d", n);
+    }
+
+    /** A skill's levels and experience, as an edit of them reads and leaves them. */
+    static String skillJson(int current, int max, long xp) {
+        return new StaffEdit.Json().i("current", current).i("max", max).i("xp", xp).done();
+    }
+
+    /** The line an experience edit answers with. */
+    static String experienceLine(String skill, long xp, int current, int max) {
+        return "set " + skill + " experience to " + grouped(fastrsc.server.player.Xp.stored(xp) / 4) + " at " + current + "/" + max;
+    }
+
+    private Result experience(CharacterRow r, StaffEdit.Experience x) {
+        int s = x.skill();
+        if (s >= r.level().length || s >= skills.size()) {
+            return Result.refused("no such skill on this realm");
+        }
+        Long set = experienceSet(uncappedExperience, experienceCap, x.xp());
+        if (set == null) {
+            return Result.refused(experienceRefusal());
+        }
+        int[] level = r.level().clone();
+        int[] maxLevel = r.maxLevel().clone();
+        long[] xp = r.xp().clone();
+        String before = skillJson(level[s], maxLevel[s], xp[s]);
+        // Skills.setExperience (Skills.java:132-151): both levels move by what the maximum moves, the current level's
+        // drain or boost kept.
+        xp[s] = set;
+        int moved = fastrsc.server.login.SkillTable.levelForExperience(set, levelLimit) - maxLevel[s];
+        level[s] += moved;
+        maxLevel[s] += moved;
+        CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
+                r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), level, maxLevel, xp, r.inventory(), r.equipment(), r.bank(), r.cache(),
+                r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(),
+                r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+        return new Result(next, before, skillJson(level[s], maxLevel[s], xp[s]), experienceLine(skills.get(s), xp[s], level[s], maxLevel[s]),
+                null);
     }
 
     private Result location(CharacterRow r, StaffEdit.Location x) {

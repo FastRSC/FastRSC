@@ -1,8 +1,8 @@
 //! The window updating itself at its start (docs/launcher.md §6.5, §6.9): a newer launcher in the release is taken as
 //! the whole package the window runs from. A macOS app is swapped for the release's; the Windows installer's install is
-//! upgraded by the release's installer, which ends this launcher and starts the new one; inside the Flatpak the splash
-//! says how to update it; the window alone (Linux, Windows) is replaced by the release's program, whatever the user named
-//! its file. Each file is checked against the signed manifest before anything is unpacked or run.
+//! upgraded by the release's installer, which ends this launcher and starts the new one; the Flatpak is updated by
+//! Flatpak's portal, which starts the new one; the window alone (Linux, Windows) is replaced by the release's program,
+//! whatever the user named its file. Each file is checked against the signed manifest before anything is unpacked or run.
 
 use crate::clients::{self, Event, Events};
 use fastrsc_cli::package::{self, Package};
@@ -21,6 +21,8 @@ pub enum Updated {
     HandedOver,
     /// The installer ran and ended 0: this one ends, if the installer has not ended it already.
     Installed,
+    /// The Flatpak's update failed, as the line says, for a reason `flatpak update` would not mend: the start goes on.
+    Skipped(String),
 }
 
 fn kind(p: &Package) -> &'static str {
@@ -60,7 +62,7 @@ pub fn take_hidden(places: &Places) -> bool {
     std::fs::remove_file(&f).is_ok() && fresh
 }
 
-/// What the splash says of a Flatpak with a newer launcher out.
+/// What the splash says of a Flatpak with a newer launcher out that Flatpak's portal does not update.
 pub fn flatpak_advice(newer: &str) -> String {
     format!("FastRSC {} is out. Update it with: flatpak update {}", newer, package::FLATPAK_ID)
 }
@@ -100,7 +102,7 @@ pub fn update(
 ) -> Result<Updated, String> {
     let pkg = package::of(program);
     if pkg == Package::Flatpak {
-        return Err(flatpak_advice(newer));
+        return flatpak_update(newer, program, args, env, events);
     }
     let k = kind(&pkg);
     let (os, arch) = (fastrsc_cli::platform::os(), fastrsc_cli::platform::arch());
@@ -163,6 +165,47 @@ pub fn update(
     })();
     events(Event::Ended);
     r
+}
+
+/// The Flatpak's newest commit installed through Flatpak's portal, the bar measuring it, then the newest version started
+/// in this one's place with `args` and `env` added to its environment. Where the portal does not update it (it is
+/// missing, the new version needs more permissions, updates are denied) the splash says to run `flatpak update`; any
+/// other failure is one line, and the start goes on.
+#[cfg(target_os = "linux")]
+pub fn flatpak_update(
+    newer: &str,
+    program: &Path,
+    args: &[String],
+    env: &dyn Fn() -> Vec<(String, String)>,
+    events: Events,
+) -> Result<Updated, String> {
+    use crate::flatpak::{self, Installed};
+    events(Event::Began(format!("Updating to {}…", newer)));
+    let r = flatpak::install(&mut |f| events(Event::At(f)));
+    events(Event::Ended);
+    match r {
+        Installed::Done => {
+            flatpak::spawn_latest(program, args, &env())
+                .map_err(|_| format!("The launcher {} could not be started.", newer))?;
+            Ok(Updated::HandedOver)
+        }
+        Installed::ByHand(why) => {
+            fastrsc_cli::warn(&format!("Flatpak's portal does not update the launcher: {}", why));
+            Err(flatpak_advice(newer))
+        }
+        Installed::Failed(m) => Ok(Updated::Skipped(format!("The launcher {} could not be installed: {}", newer, m))),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn flatpak_update(
+    newer: &str,
+    _: &Path,
+    _: &[String],
+    _: &dyn Fn() -> Vec<(String, String)>,
+    _: Events,
+) -> Result<Updated, String> {
+    Err(flatpak_advice(newer))
 }
 
 /// The release's file `a` downloaded beside `program` and checked, made the one program it holds

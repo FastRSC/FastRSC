@@ -475,7 +475,8 @@ jobs:
   # Put together on Linux x64 from the programs job's builds: the Linux and Windows packages (tools/launcher/package),
   # every system's runtime for the clients (jlinked by a Linux JDK from each target's jmods, so the same bytes every
   # release; the macOS ones signed ad hoc by rcodesign), fastrsc-cli's Linux and Windows archives (package cli), rsc-c
-  # for Linux and Windows (its Makefile.windows cross-builds with mingw-w64), and the Flatpak of the Linux x64 window.
+  # for Linux and Windows (its Makefile.windows cross-builds with mingw-w64), and the Flatpak bundle of the Linux x64
+  # window.
   packages:
     name: Packages and runtimes
     needs: [tag, programs]
@@ -540,7 +541,9 @@ jobs:
           tools/launcher/package runtime macos-arm64 macos-x64
           tools/launcher/package cli linux-x64 linux-arm64 windows-x64 windows-arm64
           cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* "$OUT"/fastrsc-cli-*.* dist/
-      # The Linux x64 window as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub.
+      # The Linux x64 window as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub:
+      # not a release asset, the artifact flatpak-bundle, attested by the draft job, which tools/release commits into the
+      # launcher's Flatpak repository, signed (docs/launcher.md §7.1).
       - name: Launcher Flatpak
         env:
           OUT: ${{ runner.temp }}/launcher-out
@@ -549,7 +552,13 @@ jobs:
           runtime=$(sed -n 's/^RUNTIME=//p' tools/launcher/flatpak)//$(sed -n 's/^BRANCH=//p' tools/launcher/flatpak)
           flatpak remote-add --user --if-not-exists flathub "$(sed -n 's/^RUNTIME_REPO=//p' tools/launcher/flatpak)"
           flatpak install --user -y --noninteractive flathub "$runtime"
-          tools/launcher/flatpak "$OUT/linux-x64/window/FastRSC" dist/fastrsc-launcher-linux-x64.flatpak
+          mkdir -p "$RUNNER_TEMP/flatpak"
+          tools/launcher/flatpak "$OUT/linux-x64/window/FastRSC" "$RUNNER_TEMP/flatpak/fastrsc-launcher-linux-x64.flatpak"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flatpak-bundle
+          path: ${{ runner.temp }}/flatpak/fastrsc-launcher-linux-x64.flatpak
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-linux-x64
@@ -620,6 +629,10 @@ jobs:
           pattern: dist-*
           path: dist
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flatpak-bundle
+          path: flatpak
       - name: Checksums
         working-directory: dist
         run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
@@ -632,9 +645,12 @@ jobs:
             echo "the built files are not the listed release assets (.github/release-assets.txt)" >&2
             exit 1
           fi
+      # The release's files, and the Flatpak bundle the repository is made from (tools/release checks it before).
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*
+          subject-path: |
+            dist/*
+            flatpak/fastrsc-launcher-linux-x64.flatpak
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -652,10 +668,16 @@ jobs:
           | Windows Arm | [Program]($at/fastrsc-launcher-windows-arm64.zip) | [fastrsc-cli.exe]($at/fastrsc-cli-windows-arm64.zip) |
           | macOS Apple Silicon | [App]($at/fastrsc-launcher-macos-arm64.dmg) | [fastrsc-cli]($at/fastrsc-cli-macos-arm64.tar.gz) |
           | macOS Intel | [App]($at/fastrsc-launcher-macos-x64.dmg) | [fastrsc-cli]($at/fastrsc-cli-macos-x64.tar.gz) |
-          | Linux x64 | [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak) · [Program]($at/fastrsc-launcher-linux-x64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-x64.tar.gz) |
+          | Linux x64 | [Flatpak](https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref) · [Program]($at/fastrsc-launcher-linux-x64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-x64.tar.gz) |
           | Linux Arm | [Program]($at/fastrsc-launcher-linux-arm64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-arm64.tar.gz) |
 
-          Flatpak:
+          Flatpak: open the .flatpakref above in your software centre, or
+
+          \`\`\`
+          flatpak install --user https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref
+          \`\`\`
+
+          or by hand:
 
           \`\`\`
           flatpak remote-add --user fastrsc https://fastrsc.github.io/flatpak/fastrsc.flatpakrepo

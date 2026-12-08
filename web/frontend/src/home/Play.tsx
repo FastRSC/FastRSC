@@ -13,9 +13,9 @@ import {WorldList} from "./WorldList";
 /**
  * A realm's play page: its worlds to pick from, the busiest picked first, and three big cards for the world picked:
  * the launcher (for the browser's own system, the others a click away, then a link to running it headless; Linux's as a
- * Flatpak or the program alone, macOS's for Apple silicon or Intel), downloaded from the latest GitHub release, the map,
- * and the browser client; a browser whose system it cannot tell is offered the others. The browser client's card
- * brings the characters under the page to the front (`onPlay`), whose rows' Play start it as that character; signed out, it opens the client's page, which signs in first. Signed in, a new
+ * Flatpak, from its repository, or the program alone, macOS's for Apple silicon or Intel), downloaded from the latest
+ * GitHub release, the map, and the browser client; a browser whose system it cannot tell is offered the others. The
+ * browser client's card brings the characters under the page to the front (`onPlay`), whose rows' Play start it as that character; signed out, it opens the client's page, which signs in first. Signed in, a new
  * account's row under the worlds. The realm switch keeps the character open (`character`), the same account's in the
  * other realm. While the realm's busiest world is still to be known, its count is to come, not another world's.
  */

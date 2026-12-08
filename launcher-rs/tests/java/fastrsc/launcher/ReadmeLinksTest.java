@@ -15,12 +15,14 @@ import org.junit.jupiter.api.Test;
 /**
  * The public README's download links: each a {@code releases/latest/download/<asset>} link to an asset the release
  * workflow builds ({@code .github/release-assets.txt}'s {@code build} and {@code launcher} rows), and every launcher
- * package and fastrsc-cli archive among them but a macOS app's zip, the update beside its disk image.
+ * package and fastrsc-cli archive among them but a macOS app's zip, the update beside its disk image; and the Flatpak's
+ * {@code .flatpakref} on the Flatpak repository's site ({@code tools/launcher/flatpak-repo}).
  */
 class ReadmeLinksTest {
 
     private static final Pattern LINK = Pattern.compile("https://github\\.com/FastRSC/FastRSC/releases/([^)\\s]*)");
     private static final String LATEST = "latest/download/";
+    private static final String FLATPAKREF = "https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref";
 
     @Test
     void the_readme_links_each_launcher_package_of_the_latest_release() throws Exception {
@@ -58,5 +60,6 @@ class ReadmeLinksTest {
             linked.add(asset);
         }
         assertEquals(launchers, linked, "the README links every launcher package and fastrsc-cli archive, and nothing else");
+        assertTrue(readme.contains("[Flatpak](" + FLATPAKREF + ")"), "the README links the Flatpak's .flatpakref");
     }
 }

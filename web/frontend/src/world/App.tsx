@@ -330,6 +330,7 @@ export default function App({
     camera,
     embedded = false,
     onTeleport,
+    ghost = null,
 }: {
     realms: readonly Realm[];
     initialRealm: Realm;
@@ -345,6 +346,11 @@ export default function App({
     embedded?: boolean;
     /** Offered on a ground tile's menu to staff, as "Teleport player", when given: the page may move the character. */
     onTeleport?: ((to: GameTile) => void) | null;
+    /**
+     * Embedded, the offline named player's tile (`z` absolute) and look as the page holds them now, after the address's:
+     * a save read again (an edit) moves its ghost there.
+     */
+    ghost?: {x: number; z: number; look: string | null} | null;
 }) {
     const pageLock = usePageLock();
     // The root: the page's zoom locked to it on the `/map` page; embedded, where its keys are heard.
@@ -1175,6 +1181,18 @@ export default function App({
             (namedLive.appearance ?? null) !== namedLast.appearance)
     ) {
         setNamedLast({x: namedLive.x, z: namedLive.z, appearance: namedLive.appearance ?? null});
+    }
+    // The page's own word on where the offline player is: its ghost moved when the page reads the save again.
+    const [ghostGiven, setGhostGiven] = useState(ghost);
+    if (ghost && (ghost.x !== ghostGiven?.x || ghost.z !== ghostGiven.z || ghost.look !== ghostGiven.look)) {
+        setGhostGiven(ghost);
+        if (!namedLive) {
+            setNamedLast({
+                x: ghost.x,
+                z: ghost.z,
+                appearance: ghost.look != null && LOOK_TOKEN.test(ghost.look) ? ghost.look : null,
+            });
+        }
     }
     const ghostAt = embedded && isStaff && named != null && namedLive == null ? namedLast : null;
     // Whether what the camera follows is the named player, shown or not.

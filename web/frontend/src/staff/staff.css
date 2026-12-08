@@ -647,18 +647,51 @@
     }
 }
 
-/* Edits: the staged edit's bar, the rows picked to edit, and the fields under them. */
+/* Edits: the draft's bar, the rows picked to edit, and the fields under them. */
 .ov .st-editbar {
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     overflow: visible;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
+    gap: 6px;
     padding: 10px 16px;
     position: sticky;
     top: 8px;
     z-index: 5;
+}
+.st-drafts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 30vh;
+    overflow-y: auto;
+}
+.st-drafts li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 0;
+}
+.st-drafts li.st-refused {
+    color: var(--ov-danger);
+}
+.ov .st-draft-x {
+    margin-left: auto;
+    border: 0;
+    background: none;
+    color: var(--ov-text-3);
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 4px;
+    cursor: pointer;
+}
+.ov .st-draft-x:hover:not(:disabled) {
+    color: var(--ov-danger);
+}
+.st-editbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
 }
 .st-edit-what {
     font-weight: 600;
@@ -740,6 +773,14 @@
 }
 .ov .st-inplace-field.through {
     pointer-events: none;
+}
+.st-edit-stats .stats-panel:has(.stats-skill.on) .st-xp {
+    cursor: text;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.st-xp:focus-visible {
+    outline: 1px solid var(--ov-accent);
 }
 .st-inplace-hit {
     position: absolute;

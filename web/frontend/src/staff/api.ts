@@ -385,6 +385,7 @@ export interface CharacterState {
     equipment: StoredEquipped[];
     bank: StoredSlot[];
     presets: {preset: number; inventory: StoredSlot[]; equipment: StoredEquipped[]}[];
+    /** Each skill's levels and its whole experience. */
     skills: {current: number; max: number; experience: number}[];
     quests: {id: number; stage: number}[];
     kills: {npc: number; count: number}[];
@@ -403,6 +404,8 @@ export interface CharacterPage {
     state: CharacterState | null;
     /** The look its last save shows, as the world feed's appearance token; null without the state or the realm's game data. */
     look: string | null;
+    /** Whether the realm's worn items go to an equipment tab; null without the state or the realm's game data. */
+    equipmentTab: boolean | null;
     questList?: {quest: number; name: string; members: boolean; questPoints: number}[];
 }
 
@@ -495,21 +498,28 @@ export type StaffEdit =
       }
     | {kind: "drop"; slot: number; item: number; noted: boolean; expected: number; amount: number}
     | {kind: "stat"; skill: number; current: number; max: number}
+    /** `xp` whole experience; the levels move with it. */
+    | {kind: "xp"; skill: number; xp: number}
     | {kind: "location"; x: number; y: number}
     | {kind: "quest"; quest: number; stage: number}
     | {kind: "cache"; key: string; type: "int" | "string" | "boolean" | "long" | null; value: string | null}
     | {kind: "fatigue"; percent: number}
     | {kind: "equip"; slot: number; item: number; noted: boolean; expected: number; force: boolean}
-    | {kind: "unequip"; from: "inventory" | "equipment"; slot: number; item: number; noted: boolean; expected: number};
+    | {kind: "unequip"; from: "inventory" | "equipment"; slot: number; item: number; noted: boolean; expected: number}
+    /** Made in order, each on what the ones before it left: all, or none where one is refused (`edit N: why`). */
+    | {kind: "batch"; edits: StaffEdit[]};
 
-/** An edit as it stands: pending (202) until the world holding the character makes or refuses it. */
+/**
+ * An edit as it stands: pending (202) until the world holding the character makes or refuses it. A batch's before and
+ * after are its edits', in order; its line theirs, one a line.
+ */
 export interface EditOutcome {
     id: string;
     status: "pending" | "applied" | "refused";
     line: string | null;
     op: StaffEdit;
-    before: Record<string, unknown> | null;
-    after: Record<string, unknown> | null;
+    before: Record<string, unknown> | unknown[] | null;
+    after: Record<string, unknown> | unknown[] | null;
     world: number | null;
     issuer: string;
     atMs: number;

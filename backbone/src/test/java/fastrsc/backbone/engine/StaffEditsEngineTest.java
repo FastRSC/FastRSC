@@ -53,6 +53,7 @@ class StaffEditsEngineTest {
 
     private static final int COINS = 10;
     private static final int BRONZE_AXE = 87;
+    private static final int COOKING = 7;
     private static final int ADMIN = StaffRules.ADMIN;
     private static final int MOD = StaffRules.MOD;
     private static final Duration WAIT = Duration.ofSeconds(20);
@@ -180,6 +181,11 @@ class StaffEditsEngineTest {
         return of(server, name, p -> List.of(count(p.inventory, item), count(p.bank, item)));
     }
 
+    /** A stored skill's current level, maximum and quarter points. */
+    private static List<Object> skill(fastrsc.server.persist.CharacterRow r, int skill) {
+        return List.of(r.level()[skill], r.maxLevel()[skill], r.xp()[skill]);
+    }
+
     private static int count(fastrsc.server.model.player.ItemList l, int item) {
         int n = 0;
         for (int i = 0; i < l.size(); i++) {
@@ -243,6 +249,12 @@ class StaffEditsEngineTest {
             }
             Thread.sleep(100);
         }
+    }
+
+    /** A skill's {current, max, xp} as read back from its JSON, whatever its keys' order. */
+    private static List<Long> levels(Object skill) {
+        java.util.Map<?, ?> m = (java.util.Map<?, ?>) skill;
+        return List.of(((Number) m.get("current")).longValue(), ((Number) m.get("max")).longValue(), ((Number) m.get("xp")).longValue());
     }
 
     /** The sum of an item op's counts (inventory, bank, equipment) as its outcome read them, before or after. */
@@ -310,6 +322,10 @@ class StaffEditsEngineTest {
             assertEquals(Accounts.Refusal.FORBIDDEN, rank.kind(), "an Admin edits no Admin");
             assertEquals("applied", d.edits().submit(admin, id(), "heron", "radium", new StaffEdit.Fatigue(10)).status(), "but their own character");
             assertEquals("applied", d.edits().submit(mod, id(), "wren", "radium", new StaffEdit.Fatigue(20)).status(), "a Moderator sets fatigue");
+            o = d.edits().submit(admin, id(), "wren", "radium", new StaffEdit.Experience(COOKING, 13_034_431));
+            assertEquals("applied", o.status(), o.line());
+            assertEquals(List.of(99L, 99L, 52_137_724L), levels(o.afterObject()), "whole experience stored as quarter points, the levels its");
+            assertEquals(List.of(99, 99, 52_137_724L), skill(row(d.db(), "Wren"), COOKING));
 
             // Online.
             try (Client wren = logIn(d, "Wren"); Client owl = logIn(d, "Owl")) {
@@ -432,10 +448,24 @@ class StaffEditsEngineTest {
                     return GameServers.world(w).ground.at(p.x, p.y).stream().anyMatch(g -> g.id == COINS && g.amount == 10);
                 }, 10_000), "on the ground at the player's feet");
 
+                // Experience: the levels move by what the maximum moves, the drained current level keeping its distance.
+                // A world without content has no equipment check for a level changed; Wren wears nothing.
+                w.call(() -> GameServers.world(w).checkEquipment = _ -> {}, 10_000);
+                String drain = id();
+                o = d.edits().submit(admin, drain, "wren", "radium", new StaffEdit.Stat(COOKING, 90, 99));
+                assertEquals("applied", (o.done() ? o : settled(d, admin, drain, wren)).status());
+                String xp = id();
+                o = d.edits().submit(admin, xp, "wren", "radium", new StaffEdit.Experience(COOKING, 101_333));
+                o = o.done() ? o : settled(d, admin, xp, wren);
+                assertEquals("applied", o.status(), o.line());
+                assertEquals(List.of(41L, 50L, 405_332L), levels(o.afterObject()), o.after());
+                assertEquals(List.of(41, 50, 405_332L), of(w, "Wren", p -> List.<Object>of(p.level[COOKING], p.maxLevel[COOKING], p.xp[COOKING])));
+
                 assertTrue(wren.logOut(WAIT));
                 waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
                         + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, owl, "Wren's final save");
                 assertEquals(List.of(240, 199, 0), stored(d.db(), "Wren", COINS), "every edit stored once");
+                assertEquals(List.of(41, 50, 405_332L), skill(row(d.db(), "Wren"), COOKING), "the experience stored with its levels");
                 assertEquals(List.of("0"), query(d.db(), "SELECT count(*) FROM staff_edits WHERE status IN ('pending', 'missed')"));
             }
         }
@@ -556,6 +586,122 @@ class StaffEditsEngineTest {
     private static boolean reaped(Database db, fastrsc.backbone.WorldNode node) {
         update(db, "UPDATE worlds SET heartbeat = now() - interval '1 hour' WHERE number = 7");
         return node.deployment().reapStale(7, node.instance());
+    }
+
+    /**
+     * A batch, the page's draft saved: its edits made in order, each on what the ones before it left, all of them or none.
+     * Offline in one transaction on the stored row, online by the world in one go; one staff row for it, each edit's before
+     * and after in order. Refused whole, naming the edit, where any edit is refused: by its capability, by a slot that no
+     * longer holds what the page saw because an earlier edit of the batch changed it, or because the player changed it
+     * since the page read it.
+     * Website edits are a deliberate deviation (design §2, D-staff-edits).
+     */
+    static class Batch {
+
+        private static StaffEdits.Outcome make(Deployment d, StaffActor a, List<StaffEdit> edits, Client keep) throws Exception {
+            String request = id();
+            StaffEdits.Outcome o = d.edits().submit(a, request, "wren", "radium", new StaffEdit.Batch(edits));
+            return o.done() ? o : settled(d, a, request, keep);
+        }
+
+        private static int fatigue(Database db) {
+            return Integer.parseInt(query(db, "SELECT ch.fatigue FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                    + " WHERE a.username = 'Wren'").getFirst());
+        }
+
+        @Test
+        void aBatchIsMadeWholeOrNotAtAll(@TempDir Path dir) throws Exception {
+            try (Deployment d = boot(dir, "Heron", "Wren", "Kestrel", "Owl")) {
+                StaffActor admin = staff(d.db(), "Heron", ADMIN);
+                StaffActor mod = staff(d.db(), "Kestrel", MOD);
+
+                // Offline: the move reads the stack the spawn made; one staff row, each edit's before and after.
+                StaffEdits.Outcome o = make(d, admin, List.of(new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 500),
+                        new StaffEdit.Move(StaffEdit.Box.INVENTORY, 0, COINS, false, 500, 200, StaffEdit.Box.BANK),
+                        new StaffEdit.Experience(COOKING, 13_034_431), new StaffEdit.Fatigue(10)), null);
+                assertEquals("applied", o.status(), o.line());
+                assertEquals(null, o.world(), "made on the stored row");
+                assertEquals(List.of(300, 200, 0), stored(d.db(), "Wren", COINS));
+                assertEquals(List.of(99, 99, 52_137_724L), skill(row(d.db(), "Wren"), COOKING));
+                assertEquals(15_000, fatigue(d.db()));
+                assertEquals(4, ((List<?>) o.afterObject()).size(), "each edit's after, in order");
+                assertEquals(List.of(99L, 99L, 52_137_724L), levels(((List<?>) o.afterObject()).get(2)));
+                assertEquals(List.of("1"), query(d.db(), "SELECT count(*) FROM staff_actions WHERE action = 'staff_edit'"
+                        + " AND detail->>'request' = '" + o.requestId() + "' AND jsonb_array_length(detail->'before') = 4"));
+
+                // One refused: none made, the refused one named.
+                o = make(d, admin, List.of(new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 1), new StaffEdit.Fatigue(50),
+                        new StaffEdit.Remove(StaffEdit.Box.INVENTORY, 0, COINS, false, 999, 1)), null);
+                assertEquals("refused", o.status());
+                assertTrue(o.line().startsWith("edit 3: the inventory slot no longer holds"), o.line());
+                assertEquals(List.of(300, 200, 0), stored(d.db(), "Wren", COINS), "the spawn before it not made");
+                assertEquals(15_000, fatigue(d.db()));
+
+                // The first edit takes the whole stack: the second's slot no longer holds what the page saw.
+                o = make(d, admin, List.of(new StaffEdit.Remove(StaffEdit.Box.INVENTORY, 0, COINS, false, 300, 300),
+                        new StaffEdit.Remove(StaffEdit.Box.INVENTORY, 0, COINS, false, 300, 1)), null);
+                assertEquals("refused", o.status());
+                assertTrue(o.line().startsWith("edit 2: "), o.line());
+                assertEquals(List.of(300, 200, 0), stored(d.db(), "Wren", COINS));
+
+                // Each edit's own capability: a Moderator's fatigue with a spawn it may not make.
+                Accounts.Refused below = assertThrows(Accounts.Refused.class, () -> make(d, mod,
+                        List.of(new StaffEdit.Fatigue(30), new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 1)), null));
+                assertEquals(Accounts.Refusal.FORBIDDEN, below.kind());
+                assertTrue(below.getMessage().contains("edit 2: "), below.getMessage());
+                assertEquals(15_000, fatigue(d.db()));
+
+                // Online: in one go by the world, the edits after the first on what it left.
+                try (Client wren = logIn(d, "Wren"); Client owl = logIn(d, "Owl")) {
+                    GameServer w = d.server();
+                    // A world without content has no equipment check for a level changed; Wren wears nothing.
+                    w.call(() -> GameServers.world(w).checkEquipment = _ -> {}, 10_000);
+                    int slot = slotOf(w, "Wren", COINS);
+                    o = make(d, admin, List.of(new StaffEdit.Move(StaffEdit.Box.INVENTORY, slot, COINS, false, 300, 100, StaffEdit.Box.BANK),
+                            new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 200, 50), new StaffEdit.Stat(COOKING, 90, 99),
+                            new StaffEdit.Experience(COOKING, 101_333)), wren);
+                    assertEquals("applied", o.status(), o.line());
+                    assertEquals(1, (int) o.world(), "made by the world holding it");
+                    assertEquals(List.of(150, 300), held(w, "Wren", COINS));
+                    assertEquals(List.of(41, 50, 405_332L), of(w, "Wren", p -> List.<Object>of(p.level[COOKING], p.maxLevel[COOKING], p.xp[COOKING])),
+                            "the experience on the drained level the stat left");
+
+                    // One refused: none made.
+                    o = make(d, admin, List.of(new StaffEdit.Spawn(StaffEdit.Box.INVENTORY, COINS, false, 5), new StaffEdit.Fatigue(50),
+                            new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 999, 1)), wren);
+                    assertEquals("refused", o.status());
+                    assertTrue(o.line().startsWith("edit 3: "), o.line());
+                    assertEquals(List.of(150, 300), held(w, "Wren", COINS), "the spawn before it not made");
+                    assertEquals(15_000, (int) of(w, "Wren", p -> p.fatigue));
+
+                    // The first edit takes the whole stack: the second's slot no longer holds what the page saw.
+                    o = make(d, admin, List.of(new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 150, 150),
+                            new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 150, 1)), wren);
+                    assertEquals("refused", o.status());
+                    assertTrue(o.line().startsWith("edit 2: "), o.line());
+                    assertEquals(List.of(150, 300), held(w, "Wren", COINS));
+
+                    // The player picks coins up after the page read the stack: the batch made on what the page saw is refused.
+                    w.call(() -> {
+                        Player p = GameServers.world(w).onlinePlayer.apply(Logins.usernameToHash("Wren"));
+                        p.inventory.get(slot).amount += 5;
+                        return null;
+                    }, 10_000);
+                    o = make(d, admin, List.of(new StaffEdit.Fatigue(40), new StaffEdit.Remove(StaffEdit.Box.INVENTORY, slot, COINS, false, 150, 10)),
+                            wren);
+                    assertEquals("refused", o.status());
+                    assertTrue(o.line().startsWith("edit 2: "), o.line());
+                    assertEquals(List.of(155, 300), held(w, "Wren", COINS));
+                    assertEquals(15_000, (int) of(w, "Wren", p -> p.fatigue), "the fatigue before it not set");
+
+                    assertTrue(wren.logOut(WAIT));
+                    waitFor(() -> query(d.db(), "SELECT 1 FROM game_sessions s JOIN accounts a ON a.id = s.account_id"
+                            + " WHERE a.username = 'Wren' AND s.world IS NULL").size() == 1, owl, "Wren's final save");
+                    assertEquals(List.of(155, 300, 0), stored(d.db(), "Wren", COINS), "the batch stored once");
+                    assertEquals(List.of(41, 50, 405_332L), skill(row(d.db(), "Wren"), COOKING));
+                }
+            }
+        }
     }
 
     /**

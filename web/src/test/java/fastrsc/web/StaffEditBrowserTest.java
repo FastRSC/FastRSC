@@ -21,12 +21,14 @@ import tools.jackson.databind.JsonNode;
  * The staff character page's edits in a headless Chromium against the website over a real database, the realm's world
  * reading the game's data ({@link WebFixture#gameData}): an Admin turns the page to its editing mode, which moves
  * nothing; clicks a skill's level, which turns into a field where the number was, its size, focused with the number
- * selected, nothing moved, stages a new level with Enter, confirms it from its before and after and sees it made;
- * spawns coins found by id from an empty inventory slot; clicks the stack's cell and sets its amount lower; sets the
- * fatigue where it is shown; each written once to the stored character. The paper doll stays as it was in the editing
- * mode, a worn item's slot clicked opening its amount over the slot; an inventory and a bank stack open from the
- * keyboard, Escape giving the focus back to the cell. A Moderator's page offers the tile and fatigue alone. The editing
- * mode fits a phone's width. Run by {@code :web:browserTest}; each step's capture is in
+ * selected, nothing moved, stages a new level with Enter, saves it from its before and after and sees it made; spawns
+ * coins found by id from an empty inventory slot; clicks the stack's cell and sets its amount lower; sets the fatigue
+ * where it is shown; sets a picked skill's whole experience on its Total xp line, by a click and from the keyboard; each
+ * written once to the stored character. A draft of two edits shows each in place and is saved as one; one refused for a
+ * change behind it keeps the draft, naming the change, and saves once that change is taken out. The paper doll stays as
+ * it was in the editing mode, a worn item's slot clicked opening its amount over the slot; an inventory and a bank stack
+ * open from the keyboard, Escape giving the focus back to the cell. A Moderator's page offers the tile and fatigue alone.
+ * The editing mode fits a phone's width. Run by {@code :web:browserTest}; each step's capture is in
  * {@code web/build/browser/}.
  */
 @Tag("browser")
@@ -51,6 +53,8 @@ class StaffEditBrowserTest {
     private static final String ATTACK_LEVEL = "(() => { const t = document.querySelector('.stats-skill b').firstChild;"
             + " const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, t.length);"
             + " const b = r.getBoundingClientRect(); return [b.x, b.y, b.width, b.height, t.data, t.parentElement.textContent]; })()";
+    /** The Total xp line under the stats panel's grid. */
+    private static final String TOTAL_XP = "[...document.querySelectorAll('.stats-overall span')].find(s => s.textContent.startsWith('Total xp:'))";
     private static final String FIELD = "(() => { const i = document.activeElement;"
             + " if (!i?.matches('.st-inplace-field')) return null; const b = i.getBoundingClientRect();"
             + " return [b.x, b.y, b.width, b.height, i.value, i.selectionStart === 0 && i.selectionEnd === i.value.length]; })()";
@@ -86,6 +90,12 @@ class StaffEditBrowserTest {
             }
         }
         return n;
+    }
+
+    /** Wren's stored experience in {@code skill}, in quarter points. */
+    private long storedXp(int skill) throws Exception {
+        return Long.parseLong(f.query("SELECT ch.skill_xp[" + (skill + 1) + "] FROM characters ch JOIN accounts a ON a.id = ch.account_id"
+                + " WHERE a.username = 'Wren'").getFirst());
     }
 
     @Test
@@ -152,9 +162,43 @@ class StaffEditBrowserTest {
         String before = level.get(5).asString();
         String staged = before + " → " + raised + before.substring(before.indexOf('/'));
         browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('" + staged + "')");
-        click(".st-editbar button", "Confirm");
+        click(".st-editbar button", "Save");
         browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
         browser.waitFor("document.querySelector('.stats-skill b')?.textContent.startsWith('" + raised + "/')");
+
+        // Attack's Total xp under the grid: picked, its line's number clicked is a field holding the whole experience;
+        // Enter stages a new one, stored as quarter points with the levels it reaches, the boost kept.
+        // The line where it is now: the outcome's bar above the panels has moved it down.
+        JsonNode attack = rect("document.querySelector('.stats-skill')");
+        double lineLeft = attack.get(0).asDouble();
+        y = attack.get(1).asDouble() + attack.get(3).asDouble() / 2;
+        clickAt(lineLeft + 2, y);
+        browser.waitFor("document.querySelector('.stats-skill')?.getAttribute('aria-pressed') === 'true'");
+        long xp = storedXp(0) / 4;
+        browser.waitFor(TOTAL_XP + "?.textContent === 'Total xp: " + String.format(java.util.Locale.ROOT, "%,d", xp) + "'");
+        clickOn(TOTAL_XP);
+        browser.waitFor(FIELD + "?.[4] === '" + xp + "'");
+        assertTrue(browser.eval(FIELD).get(5).asBoolean(), "the experience selected");
+        browser.screenshot(SHOTS.resolve("staff-edit-xp.png"));
+        browser.send("Input.insertText", Map.of("text", "13034431"));
+        key("Enter");
+        browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('attack xp')"
+                + " && document.querySelector('.st-editbar').textContent.includes('→ 13,034,431')");
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+        int max = Integer.parseInt(before.substring(before.indexOf('/') + 1));
+        browser.waitFor("document.querySelector('.stats-skill b')?.textContent === '" + (raised + 99 - max) + "/99'");
+        assertEquals(52_137_724L, storedXp(0), "whole experience stored as quarter points");
+        // From the keyboard: Enter on the picked skill's Total xp line, Escape dropping it.
+        browser.waitFor(TOTAL_XP + "?.textContent === 'Total xp: 13,034,431'");
+        browser.eval(TOTAL_XP + ".focus()");
+        key("Enter");
+        browser.waitFor(FIELD + "?.[4] === '13034431'");
+        key("Escape");
+        browser.waitFor(FIELD + " == null");
+        attack = rect("document.querySelector('.stats-skill')");
+        clickAt(lineLeft + 2, attack.get(1).asDouble() + attack.get(3).asDouble() / 2);
+        browser.waitFor("document.querySelector('.stats-skill')?.getAttribute('aria-pressed') === 'false'");
 
         // A spawn from an empty slot: coins found by id, an amount, confirmed from its before and after.
         browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Inventory').click()");
@@ -169,7 +213,7 @@ class StaffEditBrowserTest {
         click(".st-inplace-spawn button", "Spawn");
         browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('+1,000')");
         browser.screenshot(SHOTS.resolve("staff-edit-confirm.png"));
-        click(".st-editbar button", "Confirm");
+        click(".st-editbar button", "Save");
         browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
         browser.screenshot(SHOTS.resolve("staff-edit-applied.png"));
         assertEquals(coins + 1000, storedCoins(), "made once on the stored character");
@@ -188,12 +232,12 @@ class StaffEditBrowserTest {
         assertStill("nothing moved");
         browser.send("Input.insertText", Map.of("text", "400"));
         key("Enter");
-        browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('Confirm')");
-        click(".st-editbar button", "Confirm");
+        browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('Save')");
+        click(".st-editbar button", "Save");
         browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
         assertEquals(400, storedCoins(), "set to 400");
         browser.waitFor("[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].some(c => c.dataset.tip === 'Coins 400')");
-        assertEquals("3", f.query("SELECT count(*) FROM staff_actions WHERE action = 'staff_edit'").getFirst(), "a staff row each");
+        assertEquals("4", f.query("SELECT count(*) FROM staff_actions WHERE action = 'staff_edit'").getFirst(), "a staff row each");
 
         // The fatigue, where the facts show it.
         clickOn("document.querySelector('.st-facts .st-inplace-num.on[aria-label^=Fatigue] > span')");
@@ -201,10 +245,9 @@ class StaffEditBrowserTest {
         browser.send("Input.insertText", Map.of("text", "50"));
         key("Enter");
         browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('50%')");
-        click(".st-editbar button", "Confirm");
+        click(".st-editbar button", "Save");
         browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
-        assertEquals("75000", f.query("SELECT ch.fatigue FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'")
-                .getFirst());
+        assertEquals("75000", storedFatigue());
         browser.screenshot(SHOTS.resolve("staff-edit-desktop.png"));
 
         // The paper doll in the editing mode: as it was, its slots where they were.
@@ -264,6 +307,45 @@ class StaffEditBrowserTest {
         browser.waitFor(FIELD + " == null");
         assertTrue(browser.eval("document.activeElement === " + banked).asBoolean(), "the focus back on the bank cell");
 
+        // A draft of two edits, each shown in place before it is saved, the second made on what the first left: the fatigue,
+        // then the coins set lower; saved as one, both made, one staff row.
+        browser.eval("[...document.querySelectorAll('.cd-tab')].find(b => b.textContent === 'Inventory').click()");
+        String fatigue = "document.querySelector('.st-facts .st-inplace-num.on[aria-label^=Fatigue] > span')";
+        stageTyped(fatigue, "30");
+        browser.waitFor(fatigue + "?.textContent === '30'");
+        stageTyped(coinsCell400(), "250");
+        browser.waitFor(coinsCell(250) + " != null");
+        assertEquals(2, browser.eval(DRAFTS + ".length").asInt(), "two changes listed");
+        assertEquals(400, storedCoins(), "nothing made before the save");
+        browser.screenshot(SHOTS.resolve("staff-edit-draft.png"));
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+        assertEquals(250, storedCoins());
+        assertEquals("45000", storedFatigue());
+        assertEquals("6", f.query("SELECT count(*) FROM staff_actions WHERE action = 'staff_edit'").getFirst(), "one staff row for the draft");
+        browser.waitFor(coinsCell(250) + " != null && " + fatigue + "?.textContent === '30'");
+
+        // The stored coins changed behind the draft: its save refused whole, the change named and the draft kept; the
+        // change taken out, the rest saved.
+        stageTyped(fatigue, "60");
+        stageTyped(coinsCell(250), "200");
+        assertEquals("applied", browser.eval("fetch('/api/staff/characters/radium/Wren/edits', {method: 'POST', headers: {'Content-Type':"
+                + " 'application/json'}, body: JSON.stringify({id: crypto.randomUUID(), edit: {kind: 'spawn', to: 'inventory', item: " + COINS
+                + ", noted: false, amount: 5}})}).then(r => r.json()).then(o => o.status)").asString());
+        assertEquals(255, storedCoins());
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .st-gave')?.textContent.includes('no longer holds')");
+        assertEquals(2, browser.eval(DRAFTS + ".length").asInt(), "the draft kept");
+        assertTrue(browser.eval(DRAFTS + "[1].classList.contains('st-refused')").asBoolean(), "the refused change marked");
+        assertEquals("45000", storedFatigue(), "nothing made");
+        browser.screenshot(SHOTS.resolve("staff-edit-refused.png"));
+        browser.eval(DRAFTS + "[1].querySelector('button').click()");
+        browser.waitFor(DRAFTS + ".length === 1");
+        click(".st-editbar button", "Save");
+        browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+        assertEquals("90000", storedFatigue());
+        assertEquals(255, storedCoins());
+
         browser.viewport(390, 844, true);
         browser.navigate(site + "/staff/c/radium/Wren");
         browser.waitFor("document.querySelector('.st-who h1')?.textContent === 'Wren' && document.querySelector('.stats-panel') != null");
@@ -277,7 +359,7 @@ class StaffEditBrowserTest {
         assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
         browser.screenshot(SHOTS.resolve("staff-edit-phone.png"));
         click(".st-inplace-menu button", "To bank");
-        browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('Confirm')");
+        browser.waitFor("document.querySelector('.st-editbar')?.textContent.includes('Save')");
         browser.eval("document.querySelector('.st-editbar').scrollIntoView({block: 'start'})");
         assertTrue(browser.eval("document.documentElement.scrollWidth <= innerWidth").asBoolean(), "no sideways scroll");
         browser.screenshot(SHOTS.resolve("staff-edit-phone-confirm.png"));
@@ -285,7 +367,31 @@ class StaffEditBrowserTest {
 
     /** The inventory's coins cell, once the coins are 400. */
     private static String coinsCell400() {
-        return "[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].find(c => c.dataset.tip === 'Coins 400')";
+        return coinsCell(400);
+    }
+
+    /** The inventory's coins cell while it holds {@code n}. */
+    private static String coinsCell(int n) {
+        return "[...document.querySelectorAll('.cd-pane.on .slot-grid .slot')].find(c => c.dataset.tip === 'Coins "
+                + String.format(java.util.Locale.ROOT, "%,d", n) + "')";
+    }
+
+    /** The draft's changes listed in the edit bar. */
+    private static final String DRAFTS = "[...document.querySelectorAll('.st-drafts li')]";
+
+    /** Wren's stored fatigue. */
+    private String storedFatigue() throws Exception {
+        return f.query("SELECT ch.fatigue FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Wren'").getFirst();
+    }
+
+    /** The value {@code element} shows clicked open and {@code text} typed over it with Enter: a change added to the draft. */
+    private void stageTyped(String element, String text) throws Exception {
+        int drafts = browser.eval(DRAFTS + ".length").asInt();
+        clickOn(element);
+        browser.waitFor(FIELD + " != null");
+        browser.send("Input.insertText", Map.of("text", text));
+        key("Enter");
+        browser.waitFor(DRAFTS + ".length === " + (drafts + 1));
     }
 
     /** The page's Edit button pressed, turning the editing mode on or off. */

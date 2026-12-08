@@ -17,12 +17,15 @@ export default function EmbeddedMap({
     address,
     camera,
     onTeleport,
+    ghost = null,
 }: {
     realms: readonly Realm[];
     realm: Realm;
     address: URLSearchParams;
     camera: SharedCamera | null;
     onTeleport: ((to: GameTile) => void) | null;
+    /** The offline character's ghost as the page holds it now (App's `ghost`). */
+    ghost?: {x: number; z: number; look: string | null} | null;
 }) {
     return (
         <App
@@ -34,6 +37,7 @@ export default function EmbeddedMap({
             camera={camera}
             embedded
             onTeleport={onTeleport}
+            ghost={ghost}
         />
     );
 }

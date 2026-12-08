@@ -6,14 +6,14 @@ import {PanelTabIcon} from "@livemap/PanelTabIcon";
 import {questStageLabel} from "@livemap/quests";
 import type {StatsSkill} from "@livemap/StatsPanel";
 import {fetchNpcDefs, setAssetRoot} from "@world3d/api";
-import type {WornSlot} from "@world3d/wornSlots";
+import {WORN_SLOTS, type WornSlot} from "@world3d/wornSlots";
 import type {Realm} from "../home/api";
 import {useItemFacts, wornItems} from "../home/CharacterDetail";
 import {PageIcon} from "../home/icons";
 import {ago, skillNames, sortClick, type Sort} from "../home/logic";
 import {num} from "../home/numbers";
 import {RealmMap} from "../home/RealmMap";
-import {follow} from "../home/router";
+import {follow, useHoldPage} from "../home/router";
 import {SkFill} from "../home/Skeleton";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import {useNow, useOnce} from "../home/useData";
@@ -32,6 +32,7 @@ import {
     type Handover,
 } from "./api";
 import {ActionRows, actionPage, Failed, firstToCome, Head, More, usePages, when} from "./common";
+import {drafted, type ItemRule, type Rules, type Shown} from "./draft";
 import {
     anyPower,
     CacheEdit,
@@ -148,68 +149,98 @@ const PANELS: {key: PanelTab; label: string}[] = [
     {key: "bank", label: "Bank"},
 ];
 
-/** The game's own panels of the character: as last saved, or as its world shows them while online. */
+/**
+ * What the page shows of the character that its edits change: as last saved, or as its world shows it while online.
+ */
+function shownOf(s: CharacterState, live: CharacterLive | null): Shown {
+    return {
+        x: live?.x ?? s.x,
+        y: live ? live.y + live.floor * 944 : s.y,
+        fatigue: live?.fatigue ?? s.fatigue,
+        inventory: (live?.inventory ?? s.inventory).map((h) => ({
+            item: h.item,
+            amount: h.amount,
+            noted: h.noted === true,
+            worn: h.worn === true,
+        })),
+        bank: (live?.bank ?? s.bank).map((h) => ({item: h.item, amount: h.amount, noted: false, worn: false})),
+        equipment: live?.equipment ?? s.equipment,
+        skills: live?.skills ?? s.skills,
+        quests: live?.quests ?? s.quests,
+        cache: live?.cache ?? s.cache,
+    };
+}
+
+const NO_ITEM: ItemRule = {stackable: false, slot: null, blocks: []};
+
+/** The realm's rules a draft reads: its items' stacking and slots, and whether worn items go to an equipment tab. */
+function draftRules(facts: ItemFacts | undefined, equipmentTab: boolean): Rules {
+    const slot = (name: string | undefined) => {
+        const i = WORN_SLOTS.indexOf(name as WornSlot);
+        return i < 0 ? null : i;
+    };
+    return {
+        item: (id) => {
+            const d = facts?.[String(id)];
+            if (!d) return NO_ITEM;
+            return {
+                stackable: d.stackable === true,
+                slot: slot(d.slot),
+                blocks: (d.blocks ?? []).map(slot).filter((b) => b != null),
+            };
+        },
+        equipmentTab,
+        levelLimit: 99,
+    };
+}
+
+/** The game's own panels of the character, as `view` shows it. */
 function Panels({
-    s,
-    live,
+    view,
+    questPoints,
     facts,
     combatLevel,
     edit,
 }: {
-    s: CharacterState;
-    live: CharacterLive | null;
+    view: Shown;
+    questPoints: number;
     facts: ItemFacts | undefined;
     combatLevel: number;
     edit: Editing | null;
 }) {
     const [tab, setTab] = useState<PanelTab>("stats");
     const skills = useMemo<StatsSkill[]>(() => {
-        const of = live?.skills ?? s.skills;
-        const names = skillNames(of.length);
-        return of.map((k, i) => ({
+        const names = skillNames(view.skills.length);
+        return view.skills.map((k, i) => ({
             key: names[i] ?? `skill${i}`,
             level: k.current,
             maxLevel: k.max,
             xp: k.experience,
         }));
-    }, [s, live]);
-    const fatigue = live?.fatigue ?? s.fatigue;
+    }, [view]);
+    const fatigue = view.fatigue;
     const inventory = useMemo<PackCell[]>(
-        () =>
-            live?.inventory?.map((h) => ({id: h.item, amount: h.amount, worn: h.worn, noted: h.noted})) ??
-            s.inventory.map((h) => ({id: h.item, amount: h.amount, worn: h.worn === true, noted: h.noted === true})),
-        [s, live],
+        () => view.inventory.map((h) => ({id: h.item, amount: h.amount, worn: h.worn, noted: h.noted})),
+        [view],
     );
-    const bank = useMemo(
-        () => (live?.bank ?? s.bank).map((h, slot) => ({slot, id: h.item, amount: h.amount})),
-        [s, live],
-    );
+    const bank = useMemo(() => view.bank.map((h, slot) => ({slot, id: h.item, amount: h.amount})), [view]);
     const worn = useMemo(
         () =>
             wornItems(
-                [
-                    ...inventory.filter((c) => c.worn),
-                    ...(live?.equipment ?? s.equipment).map((e) => ({id: e.item, amount: e.amount})),
-                ],
+                [...inventory.filter((c) => c.worn), ...view.equipment.map((e) => ({id: e.item, amount: e.amount}))],
                 facts,
             ),
-        [inventory, s, live, facts],
+        [inventory, view, facts],
     );
     const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
-    const names = useMemo(() => skillNames(s.skills.length), [s]);
+    const names = useMemo(() => skillNames(view.skills.length), [view]);
     const packCells = useMemo<EditCell[]>(
         () => inventory.map((c, slot) => ({slot, item: c.id, amount: c.amount, noted: c.noted, worn: c.worn})),
         [inventory],
     );
     const wornCells = useMemo<EditCell[]>(
-        () =>
-            (live?.equipment ?? s.equipment).map((e) => ({
-                slot: e.slot,
-                item: e.item,
-                amount: e.amount,
-                noted: e.noted,
-            })),
-        [s, live],
+        () => view.equipment.map((e) => ({slot: e.slot, item: e.item, amount: e.amount, noted: e.noted})),
+        [view],
     );
     // What the doll's slot shows, as `worn` puts it there: the last worn stack whose item names the slot.
     const wornAt = (slot: WornSlot): {box: Box; cell: EditCell} | null => {
@@ -244,7 +275,7 @@ function Panels({
                     <StatsEdit
                         skills={skills}
                         names={names}
-                        questPoints={s.questPoints}
+                        questPoints={questPoints}
                         fatiguePercent={fatiguePercent(fatigue)}
                         combatLevel={combatLevel}
                         stats={edit?.powers.stats === true}
@@ -304,13 +335,13 @@ type DataTab = "quests" | "cache" | "kills" | "presets";
  */
 function Saved({
     p,
-    live,
+    view,
     facts,
     npcs,
     edit,
 }: {
     p: CharacterPage;
-    live: CharacterLive | null;
+    view: Shown | null;
     facts: ItemFacts | undefined;
     npcs: ReadonlyMap<number, string>;
     edit: Editing | null;
@@ -328,8 +359,8 @@ function Saved({
         {key: "kills", label: "Kills"},
         {key: "presets", label: "Presets"},
     ];
-    const stages = new Map((live?.quests ?? s.quests).map((q) => [q.id, q.stage]));
-    const cache = live?.cache ?? s.cache;
+    const stages = new Map((view?.quests ?? s.quests).map((q) => [q.id, q.stage]));
+    const cache = view?.cache ?? s.cache;
     const quests = sortQuests(
         (p.questList ?? []).map((q) => ({...q, stage: stages.get(q.quest) ?? 0})),
         questSort,
@@ -818,10 +849,19 @@ function Followed({
 }) {
     const [address] = useState(() => followAddress(world, account, at, offline, look));
     const [camera] = useState(() => followCamera(at));
+    // The map is made once from its address; the ghost it draws follows the page's tile and look after (an edit).
+    const ghost = offline && at ? {x: at.x, z: at.z, look} : null;
     return (
         <section className="card st-map">
             <Suspense fallback={null}>
-                <EmbeddedMap realms={realms} realm={realm} address={address} camera={camera} onTeleport={onTeleport} />
+                <EmbeddedMap
+                    realms={realms}
+                    realm={realm}
+                    address={address}
+                    camera={camera}
+                    onTeleport={onTeleport}
+                    ghost={ghost}
+                />
             </Suspense>
             <a className="btn surface cd-open" href={`/map?${address.toString()}`} target="_blank" rel="noopener">
                 <PageIcon name="map" />
@@ -838,12 +878,15 @@ function Followed({
  */
 function Where({
     p,
+    at,
     realms,
     realm,
     live,
     onTeleport,
 }: {
     p: CharacterPage;
+    /** Where the page shows it: its tile, `z` absolute, as saved, as its world shows it, or as the draft leaves it. */
+    at: {x: number; z: number} | null;
     realms: readonly Realm[];
     realm: Realm | null;
     live: CharacterLive | null;
@@ -851,7 +894,6 @@ function Where({
 }) {
     const id = p.identity;
     const s = p.state;
-    const at = s ? {x: s.x, z: s.y} : null;
     // Online now, or when the page loaded: a hop to another world opens that world's map.
     const onWorld = live?.world ?? id.online?.world ?? null;
     if (onWorld != null) {
@@ -940,6 +982,23 @@ export function Character({
     const powers = useMemo(() => editPowers(capabilities), [capabilities]);
     const [editing, setEditing] = useState(false);
     const editor = useEditor(realm, name, page.reload);
+    const unsaved = editor.drafts.length > 0;
+    useHoldPage(unsaved ? "Discard the unsaved changes?" : null);
+    const state = page.data?.state ?? null;
+    const shown = useMemo(() => (state ? shownOf(state, live) : null), [state, live]);
+    const tab = page.data?.equipmentTab ?? (shown != null && shown.equipment.length > 0);
+    const rules = useMemo(() => draftRules(facts, tab), [facts, tab]);
+    const view = useMemo(
+        () =>
+            shown
+                ? drafted(
+                      shown,
+                      editor.drafts.map((d) => d.edit),
+                      rules,
+                  )
+                : null,
+        [shown, editor.drafts, rules],
+    );
     if (page.error != null) {
         return (
             <section className="card st-card">
@@ -956,7 +1015,7 @@ export function Character({
     }
     const id = p.identity;
     const s = p.state;
-    const tile = live ?? (s ? {x: s.x, y: s.y % 944, floor: Math.floor(s.y / 944)} : null);
+    const tile = view ? {x: view.x, y: view.y % 944, floor: Math.floor(view.y / 944)} : live;
     const edit: Editing | null = editing && s ? {powers, editor, online: id.online != null} : null;
     // The map's "Teleport player": the Tile fact's edit, staged as if the tile were typed there.
     const teleport =
@@ -987,7 +1046,11 @@ export function Character({
                             type="button"
                             className={"btn sm" + (editing ? " primary" : "")}
                             aria-pressed={editing}
-                            onClick={() => setEditing(!editing)}
+                            onClick={() => {
+                                if (editing && unsaved && !confirm("Discard the unsaved changes?")) return;
+                                if (editing) editor.discard();
+                                setEditing(!editing);
+                            }}
                         >
                             Edit
                         </button>
@@ -1039,8 +1102,8 @@ export function Character({
                     {s && (
                         <Fact label="Fatigue">
                             <FatigueFact
-                                fatigue={live?.fatigue ?? s.fatigue}
-                                percent={fatiguePercent(live?.fatigue ?? s.fatigue)}
+                                fatigue={view?.fatigue ?? s.fatigue}
+                                percent={fatiguePercent(view?.fatigue ?? s.fatigue)}
                                 editor={edit?.powers.fatigue ? editor : null}
                             />
                         </Fact>
@@ -1103,12 +1166,25 @@ export function Character({
             </section>
             <EditBar editor={editor} />
             <div className="st-cgrid">
-                <Where p={p} realms={realms} realm={realmRow} live={live} onTeleport={teleport} />
-                {s && (
-                    <Panels s={s} live={live} facts={facts} combatLevel={live?.combat ?? id.combatLevel} edit={edit} />
+                <Where
+                    p={p}
+                    at={view ? {x: view.x, z: view.y} : null}
+                    realms={realms}
+                    realm={realmRow}
+                    live={live}
+                    onTeleport={teleport}
+                />
+                {s && view && (
+                    <Panels
+                        view={view}
+                        questPoints={s.questPoints}
+                        facts={facts}
+                        combatLevel={live?.combat ?? id.combatLevel}
+                        edit={edit}
+                    />
                 )}
             </div>
-            <Saved p={p} live={live} facts={facts} npcs={npcs} edit={edit} />
+            <Saved p={p} view={view} facts={facts} npcs={npcs} edit={edit} />
             <Logs realm={realm} name={id.account} staff={id.rank < USER} facts={facts} capabilities={capabilities} />
         </>
     );

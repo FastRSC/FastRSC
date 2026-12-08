@@ -68,6 +68,19 @@ class AuditLinesTest {
                 e("after", map(e("70 inventory", 0))), e("result", "equipped Bronze sword"))));
         assertEquals("set Attack 5/10 → 10", line("staff_edit", map(e("op", map(e("kind", "stat"))), e("before", map(e("current", 5), e("max", 10))),
                 e("after", map(e("current", 10), e("max", 10))), e("result", "set Attack to 10/10"))));
+        assertEquals("set Cooking experience 13,034,431 → 14,000,000 (99 → 100)", line("staff_edit", map(e("op", map(e("kind", "xp"), e("skill", 7),
+                e("xp", 14_000_000))), e("before", map(e("current", 99), e("max", 99), e("xp", 52_137_724))),
+                e("after", map(e("current", 100), e("max", 100), e("xp", 56_000_000))),
+                e("result", "set Cooking experience to 14,000,000 at 100/100"))),
+                "whole experience, the stored quarter points over 4; the levels where they moved");
+        assertEquals("set Attack experience 1,154 → 1,200", line("staff_edit", map(e("op", map(e("kind", "xp"))),
+                e("before", map(e("current", 5), e("max", 10), e("xp", 4_616))), e("after", map(e("current", 5), e("max", 10), e("xp", 4_800))),
+                e("result", "set Attack experience to 1,200 at 5/10"))), "no levels where none moved");
+        assertEquals("declined the trade; set Attack 5/10 → 10; moved from (120, 648) to (220, 440)", line("staff_edit", map(
+                e("op", map(e("kind", "batch"), e("edits", List.of(map(e("kind", "stat"), e("skill", 0)), map(e("kind", "location")))))),
+                e("before", List.of(map(e("current", 5), e("max", 10)), map(e("x", 120), e("y", 648)))),
+                e("after", List.of(map(e("current", 10), e("max", 10)), map(e("x", 220), e("y", 440)))),
+                e("result", "declined the trade\nset Attack to 10/10\nmoved to (220, 440) from (120, 648)"))), "a batch: each edit as its own");
         assertEquals("made 1 Coins in the bank", line("staff_edit", map(e("result", "made 1 Coins in the bank"))), "an edit's line alone, "
                 + "without what it read");
     }

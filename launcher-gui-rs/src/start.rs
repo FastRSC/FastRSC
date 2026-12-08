@@ -235,11 +235,21 @@ fn prepare(app: &Shared) {
                 Ok(crate::package_update::Updated::HandedOver) => {
                     crate::package_update::await_taken(handed.locked().as_deref());
                     ui(|_| app::end_now());
+                    return;
                 }
-                Ok(crate::package_update::Updated::Installed) => ui(|_| app::end_now()),
-                Err(m) => ui(move |app| splash_fail(&app.borrow(), &m)),
+                Ok(crate::package_update::Updated::Installed) => {
+                    ui(|_| app::end_now());
+                    return;
+                }
+                Ok(crate::package_update::Updated::Skipped(m)) => {
+                    fastrsc_cli::warn(&m);
+                    ui(move |app| splash_warn(&app.borrow(), &m));
+                }
+                Err(m) => {
+                    ui(move |app| splash_fail(&app.borrow(), &m));
+                    return;
+                }
             }
-            return;
         }
         let cx = crate::clients::Context { site: &api, places: &places, client_java: client_java.as_deref() };
         if let Err(m) = crate::clients::install_runtimes(&cx, &r, &splash_events) {
@@ -405,9 +415,13 @@ fn tray(app: &Shared) {
     }
 }
 
-/// A later release looked for every `update::check_every()`: Restart to update shown when there is one. The window
-/// never restarts by itself.
+/// A later release looked for every `update::check_every()`, and inside the Flatpak a newer commit as Flatpak's portal
+/// says: Restart to update shown when there is one. The window never restarts by itself.
 fn release_checks(app: &Shared) {
+    #[cfg(target_os = "linux")]
+    if fastrsc_cli::package::of(&crate::login::own()) == fastrsc_cli::package::Package::Flatpak {
+        crate::flatpak::watch(|| ui(|app| app.borrow().main.set_update_shown(true)));
+    }
     let t = Timer::default();
     let weak = Rc::downgrade(app);
     t.start(TimerMode::Repeated, crate::update::check_every(), move || crate::guard(|| {

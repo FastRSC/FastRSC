@@ -13,8 +13,9 @@
 # commit's window stamped older in it, sealed again) updating itself to the release's app (verify-update app); this
 # commit's installer of that window stamped older, installed, then upgraded by its window to the release's installer
 # (verify-update installer); the older window alone replaced by itself with the program of the release's Linux tar.gz or
-# Windows zip (verify-update program). The Flatpak repository: added and installed from as a user does, its commit the
-# release's bundle's files, its window run, and an update to it from the commit before.
+# Windows zip (verify-update program). The Flatpak: installed from its .flatpakref as a user does, in a Flatpak
+# installation of the job's own, the runtime from the remote the file names; its window the release's Linux program
+# exactly and run; and an update to it from the commit before.
 # Every site the programs are pointed at is one where nothing answers, so nothing signs in.
 name: Verify release
 run-name: Verify release · ${{ inputs.tag }}
@@ -364,52 +365,51 @@ jobs:
             --manifest rel/release.json
 
   flatpak:
-    name: Flatpak repository
+    name: Flatpak
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
+      APP: io.github.fastrsc.Launcher
+      # A Flatpak installation of the job's own: nothing configured beforehand, as on a player's machine.
+      FLATPAK_USER_DIR: ${{ runner.temp }}/flatpak
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The repository, as a user adds it
+      # The .flatpakref the README and the site link, as `flatpak install` takes it from them: its repository added with
+      # its key, and the runtime from the remote its RuntimeRepo names, which is not added beforehand.
+      - name: Installed from its .flatpakref
         run: |
-          url=$(sed -n 's/^URL=\${URL:-\(.*\)}$/\1/p' tools/launcher/flatpak-repo)
-          if ! curl -fsS -o /dev/null "${url}fastrsc.flatpakrepo"; then
-            echo "::notice::${url}fastrsc.flatpakrepo is not served: no Flatpak repository to check"
-            exit 0
+          url=$(sed -n 's/^URL=\${URL:-\(.*\)}$/\1/p' tools/launcher/flatpak-repo)$APP.flatpakref
+          sudo apt-get update -q && sudo apt-get install -y -q flatpak > /dev/null
+          [[ -z $(flatpak remotes --user) ]] || { echo "the job's Flatpak installation is not empty" >&2; exit 1; }
+          flatpak install --user -y --noninteractive "$url"
+          origin=$(flatpak info --user --show-origin "$APP")
+          flatpak remotes --user --columns=name,url,options
+          if flatpak remotes --user --columns=name,options | awk -v o="$origin" '$1 == o' | grep -q no-gpg-verify; then
+            echo "the remote $origin does not verify signatures" >&2
+            exit 1
           fi
-          echo "URL=$url" >> "$GITHUB_ENV"
-          sudo apt-get update -q && sudo apt-get install -y -q flatpak ostree > /dev/null
-          flatpak remote-add --user --if-not-exists flathub "$(sed -n 's/^RUNTIME_REPO=//p' tools/launcher/flatpak)"
-          flatpak remote-add --user fastrsc "${url}fastrsc.flatpakrepo"
-          flatpak install --user -y --noninteractive fastrsc io.github.fastrsc.Launcher
-      - name: Its commit is the release's bundle
-        if: env.URL
+          echo "ORIGIN=$origin" >> "$GITHUB_ENV"
+      - name: Its window is the release's
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p fastrsc-launcher-linux-x64.flatpak -p SHA256SUMS
-          (cd rel && grep ' fastrsc-launcher-linux-x64.flatpak$' SHA256SUMS | sha256sum -c)
-          ostree init --repo=bundle --mode=archive-z2
-          flatpak build-import-bundle bundle rel/fastrsc-launcher-linux-x64.flatpak > /dev/null
-          ref=$(ostree --repo=bundle refs | grep '^app/')
-          installed=$(flatpak info --user --show-commit io.github.fastrsc.Launcher)
-          files() { ostree --repo="$1" ls -R -C "$2" | awk '{print $1, $5, $NF}'; }
-          diff <(files bundle "$ref") <(files ~/.local/share/flatpak/repo "$installed") > tree.diff ||
-            { head -20 tree.diff >&2; echo "the repository's commit $installed is not $TAG's bundle" >&2; exit 1; }
-          echo "the repository's commit $installed holds $TAG's bundle's files"
-          out=$(timeout 60 flatpak run --die-with-parent io.github.fastrsc.Launcher --version)
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D rel -p fastrsc-launcher-linux-x64.tar.gz -p SHA256SUMS
+          (cd rel && grep ' fastrsc-launcher-linux-x64.tar.gz$' SHA256SUMS | sha256sum -c)
+          mkdir rel/x && tar -xzf rel/fastrsc-launcher-linux-x64.tar.gz -C rel/x
+          cmp rel/x/FastRSC "$FLATPAK_USER_DIR/app/$APP/current/active/files/bin/fastrsc-launcher" ||
+            { echo "the Flatpak's window is not $TAG's Linux program" >&2; exit 1; }
+          out=$(timeout 60 flatpak run --die-with-parent "$APP" --version)
           [[ $out == "FastRSC ${TAG#v}" ]] || { echo "the Flatpak's window says '$out', not 'FastRSC ${TAG#v}'" >&2; exit 1; }
-          echo "the Flatpak's window: $out"
+          echo "the Flatpak's window is $TAG's Linux program: $out"
       - name: An update to it
-        if: env.URL
         run: |
-          latest=$(flatpak info --user --show-commit io.github.fastrsc.Launcher)
-          parent=$(flatpak remote-info --user --log fastrsc io.github.fastrsc.Launcher | sed -n 's/^ *Parent: *//p' | head -1)
+          latest=$(flatpak info --user --show-commit "$APP")
+          parent=$(flatpak remote-info --user --log "$ORIGIN" "$APP" | sed -n 's/^ *Parent: *//p' | head -1)
           if [[ -z $parent || $parent == - ]]; then echo "::notice::the repository holds one commit: no update to check"; exit 0; fi
-          flatpak update --user -y --noninteractive --commit="$parent" io.github.fastrsc.Launcher
-          [[ $(flatpak info --user --show-commit io.github.fastrsc.Launcher) == "$parent" ]]
+          flatpak update --user -y --noninteractive --commit="$parent" "$APP"
+          [[ $(flatpak info --user --show-commit "$APP") == "$parent" ]]
           flatpak update --user -y --noninteractive
-          [[ $(flatpak info --user --show-commit io.github.fastrsc.Launcher) == "$latest" ]]
+          [[ $(flatpak info --user --show-commit "$APP") == "$latest" ]]
           echo "flatpak update: from $parent to $latest"

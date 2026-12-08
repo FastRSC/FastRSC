@@ -108,8 +108,8 @@ class CharacterLiveTest {
                     List.of(new WorldWire.QuestStage(2, -1), new WorldWire.QuestStage(7, 3)), cache, 1_200L,
                     List.of(new WorldWire.Worn(4, 1277, 1, 0))))));
             Map<String, Object> now = live.now();
-            assertEquals(List.of(Map.of("current", 9L, "max", 10L, "experience", 4_600L),
-                    Map.of("current", 1L, "max", 1L, "experience", 0L)), now.get("skills"));
+            assertEquals(List.of(Map.of("current", 9L, "max", 10L, "experience", 1_150L),
+                    Map.of("current", 1L, "max", 1L, "experience", 0L)), now.get("skills"), "whole experience, the feed's quarter points over 4");
             assertEquals(List.of(Map.of("id", 2L, "stage", -1L), Map.of("id", 7L, "stage", 3L)), now.get("quests"));
             assertEquals(List.of(Map.of("key", "a_flag", "type", "boolean", "value", "true"),
                     Map.of("key", "a_name", "type", "string", "value", "Wren"),
@@ -126,11 +126,11 @@ class CharacterLiveTest {
             assertEquals(List.of(), now.get("inventory"), "the inventory kept");
 
             publish("{\"e\":\"details\",\"d\":{\"tick\":103,\"players\":[{\"key\":0,\"name\":\"Wren\",\"quests\":[[2,-1]],"
-                    + "\"cache\":[[\"ticket\",0,6]],\"skills\":[[8,10,4700]]}]}}");
+                    + "\"cache\":[[\"ticket\",0,6]],\"skills\":[[8,10,4703]]}]}}");
             now = live.now();
             assertEquals(List.of(Map.of("id", 2L, "stage", -1L)), now.get("quests"));
             assertEquals(List.of(Map.of("key", "ticket", "type", "int", "value", "6")), now.get("cache"));
-            assertEquals(List.of(Map.of("current", 8L, "max", 10L, "experience", 4_700L)), now.get("skills"));
+            assertEquals(List.of(Map.of("current", 8L, "max", 10L, "experience", 1_175L)), now.get("skills"), "a part of a point dropped");
             assertEquals(1_300L, now.get("fatigue"), "the fatigue kept");
         }
     }

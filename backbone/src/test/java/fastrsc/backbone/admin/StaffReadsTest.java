@@ -904,7 +904,7 @@ class StaffReadsTest {
         return out;
     }
 
-    /** The stored character. */
+    /** The stored character; its experience whole, the stored quarter points over 4 (397 stored is 99). */
     @Test
     void the_stored_character() {
         StaffActor mod = actor(3);
@@ -912,6 +912,7 @@ class StaffReadsTest {
         assertEquals("Victim", c.account());
         assertEquals(List.of(new StaffReads.Slot(10, 5, false, false)), c.inventory());
         assertEquals(List.of(new StaffReads.Skill(7, 8, 99)), c.skills());
+        assertEquals(List.of(new StaffReads.Skill(7, 8, 99)), reads.characterPage(mod, "Victim", Fixtures.RADIUM).state().skills());
         assertEquals(List.of(new StaffReads.Slot(995, 1234, true, null)), c.bank());
         assertEquals(120, c.x());
         assertEquals(Accounts.Refusal.NOT_FOUND, assertThrows(Accounts.Refused.class,
@@ -943,7 +944,7 @@ class StaffReadsTest {
                 + " inv_worn, skill_cur, skill_max, skill_xp, quest_points, pk_kills, pk_deaths, npc_kills, combat_style,"
                 + " fatigue, x, y) SELECT a.id, r.id, " + T + ", '" + ip + "', 2, 8, 14, 0, 1, 2, true,"
                 + " 0, 0, 0, 0, false, false, false, '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{10}', '{5}',"
-                + " '{f}', '{f}', '{7}', '{8}', '{99}', 0, 0, 0, 0, 0, 0, 120, 648 FROM accounts a, realms r"
+                + " '{f}', '{f}', '{7}', '{8}', '{397}', 0, 0, 0, 0, 0, 0, 120, 648 FROM accounts a, realms r"
                 + " WHERE a.username = '" + account + "' AND r.name = '" + realm + "'");
         long id = Pg.one(url, "SELECT ch.id FROM characters ch JOIN accounts a ON a.id = ch.account_id JOIN realms r ON r.id = ch.realm"
                 + " WHERE a.username = '" + account + "' AND r.name = '" + realm + "'");

@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # The launcher as a Flatpak bundle (docs/launcher.md §7): tools/launcher/package's Linux x64 window, as it is, in a
-# Flatpak on the Freedesktop runtime, for `flatpak install --user <bundle>`. Nothing is compiled, so the runtime is its
-# own SDK. The window is a native program: the bundle carries no Java; the Java clients' runtime is installed into the
-# data folder at the window's first start, as everywhere.
+# Flatpak on the Freedesktop runtime. Nothing is compiled, so the runtime is its own SDK. The window is a native program:
+# the bundle carries no Java; the Java clients' runtime is installed into the data folder at the window's first start,
+# as everywhere.
 #
 #   VERSION=<x.y.z> tools/launcher/flatpak <window> <bundle>
 #
 #   <window>  the Linux window tools/launcher/package builds: <OUT>/linux-x64/window/FastRSC
 #   <bundle>  the single-file bundle to write, e.g. fastrsc-launcher-linux-x64.flatpak
 #
-# It needs flatpak and the runtime installed for the user (`flatpak install --user flathub $RUNTIME//$BRANCH`); the bundle
-# names Flathub's repository, so installing it fetches the runtime where it is missing. Once the launcher's Flatpak
-# repository has its key (tools/launcher/flatpak-repo.gpg, docs/launcher.md §7.1), the bundle names that repository and
-# key too, so an install of it is updated by `flatpak update` from there. The launcher keeps what it installs (clients,
-# runtimes) in its data folder, inside the sandbox ~/.var/app/$APP/data; it never updates itself there.
+# It needs flatpak and the runtime installed for the user (`flatpak install --user flathub $RUNTIME//$BRANCH`). The bundle
+# is not for users: the release workflow builds it and attests it, and tools/launcher/flatpak-repo commits it into the
+# launcher's Flatpak repository, signed (docs/launcher.md §7.1), which users install from by its .flatpakref and which
+# updates them. The launcher keeps what it installs (clients, runtimes) in its data folder, inside the sandbox
+# ~/.var/app/$APP/data.
 set -euo pipefail
 
 APP=io.github.fastrsc.Launcher
@@ -21,7 +21,7 @@ RUNTIME=org.freedesktop.Platform
 BRANCH=25.08
 RUNTIME_REPO=https://dl.flathub.org/repo/flathub.flatpakrepo
 
-[[ $# == 2 ]] || { sed -n '4,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# == 2 ]] || { sed -n '7,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 window=$1
 bundle=$2
@@ -57,15 +57,11 @@ sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%F)/" "$ROOT/tools/launch
   >"$build/files/share/metainfo/$APP.metainfo.xml"
 # The network for the website and the worlds; a display (the window on Wayland where there is one, the clients on X11,
 # under Wayland through Xwayland), the GPU and sound for the clients; ~/FastRSC, the clients' folders the user runs and
-# edits them in; the tray's StatusNotifierWatcher. The browser opens, and Restart to update starts the newest version,
-# through Flatpak's own portal.
+# edits them in; the tray's StatusNotifierWatcher. The browser opens, the launcher updates itself and starts the newest
+# version through Flatpak's own portals, which every Flatpak may call: an update that asks for more of these than the
+# installed version has is refused by the portal, and the user runs `flatpak update`.
 flatpak build-finish "$build" --command=fastrsc-launcher --share=network --share=ipc --socket=wayland --socket=x11 \
   --socket=pulseaudio --device=dri --filesystem=~/FastRSC:create --talk-name=org.kde.StatusNotifierWatcher >/dev/null
 flatpak build-export "$work/repo" "$build" >/dev/null
-origin=()
-if [[ -s $ROOT/tools/launcher/flatpak-repo.gpg ]]; then
-  origin=(--repo-url="$(sed -n 's/^URL=\${URL:-\(.*\)}$/\1/p' "$ROOT/tools/launcher/flatpak-repo")repo/"
-    --gpg-keys="$ROOT/tools/launcher/flatpak-repo.gpg")
-fi
-flatpak build-bundle --runtime-repo="$RUNTIME_REPO" "${origin[@]}" "$work/repo" "$bundle" "$APP"
+flatpak build-bundle --runtime-repo="$RUNTIME_REPO" "$work/repo" "$bundle" "$APP"
 echo "$bundle: $(du -h "$bundle" | cut -f1)" >&2

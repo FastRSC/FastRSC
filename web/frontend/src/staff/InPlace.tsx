@@ -142,8 +142,8 @@ function Field({
     );
 }
 
-/** The runs of digits in `el`'s text, each as a range over its text nodes. */
-function numberRanges(el: Element): Range[] {
+/** The runs of digits in `el`'s text (`pattern`'s matches), each as a range over its text nodes. */
+function numberRanges(el: Element, pattern = /\d+/g): Range[] {
     const texts: Text[] = [];
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) texts.push(n as Text);
@@ -160,7 +160,7 @@ function numberRanges(el: Element): Range[] {
         ...texts
             .map((t) => t.data)
             .join("")
-            .matchAll(/\d+/g),
+            .matchAll(pattern),
     ].map((m) => {
         const r = document.createRange();
         r.setStart(...at(m.index, false));
@@ -237,9 +237,28 @@ interface StatAt {
 }
 
 /**
+ * The field open over the panel: a number of a line, or the shown skill's Total xp under the grid, its skill picked
+ * while it is open where it was not (`picked`), so the panel keeps showing it.
+ */
+type Open = {kind: "line"; at: StatAt; value: string} | {kind: "xp"; skill: number; picked: boolean; value: string};
+
+/** The panel's Total xp line under its grid. */
+const totalXp = (wrap: HTMLElement | null) =>
+    Array.from(wrap?.querySelector(".stats-overall")?.children ?? []).find((s) =>
+        s.textContent.startsWith("Total xp:"),
+    );
+
+/** The whole experience a field takes: digits, grouped or not. */
+const experienceTyped = (text: string): number | null => {
+    const n = whole(text.replace(/,/g, ""));
+    return n != null && n >= 0 && n <= Number.MAX_SAFE_INTEGER ? n : null;
+};
+
+/**
  * The stats tab ({@link StatsPanel}) the same in editing mode, its numbers editable where they are shown: a skill's
- * current level and its maximum where `stats`, the fatigue where `fatigue`. A number clicked, or a skill's line given
- * Enter (its current level), is a field over it; Enter or leaving it stages the edit, Escape drops it.
+ * current level and its maximum where `stats`, and the Total xp of the skill shown under the grid (hovered, focused or
+ * picked); the fatigue where `fatigue`. A number clicked, or a skill's line given Enter (its current level), or the Total
+ * xp line given Enter, is a field over it; Enter or leaving it stages the edit, Escape drops it.
  */
 export function StatsEdit({
     skills,
@@ -261,7 +280,7 @@ export function StatsEdit({
     editor: Editor | null;
 }) {
     const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
-    const [open, setOpen] = useState<{at: StatAt; value: string} | null>(null);
+    const [open, setOpen] = useState<Open | null>(null);
     const cells = statsLayout(skills.length, true, true);
     const lines = () => wrap?.querySelector(".stats-grid")?.children ?? null;
     const editable = (line: number) => {
@@ -276,7 +295,7 @@ export function StatsEdit({
     };
     const openAt = (at: StatAt) => {
         const v = valueAt(at);
-        if (v != null) setOpen({at, value: String(v)});
+        if (v != null) setOpen({kind: "line", at, value: String(v)});
     };
     const lineOf = (el: Element): number | null => {
         const line = el.closest(".stats-line");
@@ -285,41 +304,115 @@ export function StatsEdit({
         const i = Array.prototype.indexOf.call(all, line);
         return i < 0 ? null : i;
     };
+    const skillLine = (skill: number) =>
+        lines()?.item(cells.findIndex((c) => c.kind === "skill" && c.skill === skill)) as
+            HTMLElement | null | undefined;
+    // The Total xp line under the grid, and the skill it is of: none while the panel shows the overall lines.
+    const xpLine = (): {el: HTMLElement; skill: number} | null => {
+        const all = lines();
+        const on = all ? Array.prototype.findIndex.call(all, (l: Element) => l.classList.contains("on")) : -1;
+        const c = on < 0 ? undefined : cells.at(on);
+        const el = totalXp(wrap);
+        return c?.kind === "skill" && el instanceof HTMLElement ? {el, skill: c.skill ?? 0} : null;
+    };
+    const xpEditable = editor != null && stats;
+    // The Total xp line is no button of the panel's: it is made one here, for the keyboard to reach.
+    useLayoutEffect(() => {
+        const el = totalXp(wrap);
+        if (!(el instanceof HTMLElement)) return;
+        if (xpEditable) {
+            el.tabIndex = 0;
+            el.setAttribute("role", "button");
+            el.classList.add("st-xp");
+        } else {
+            el.removeAttribute("tabindex");
+            el.removeAttribute("role");
+            el.classList.remove("st-xp");
+        }
+    });
+    const openXp = () => {
+        const x = xpLine();
+        const k = x ? skills.at(x.skill) : undefined;
+        if (!x || !k) return;
+        const line = skillLine(x.skill);
+        const picked = line != null && line.getAttribute("aria-pressed") !== "true";
+        if (picked) line.click();
+        setOpen({kind: "xp", skill: x.skill, picked, value: String(k.xp)});
+    };
     const numberAt = (e: MouseEvent): {b: Element; line: number} | null => {
         const b = e.target instanceof Element ? e.target.closest(".stats-line b") : null;
         const line = b ? lineOf(b) : null;
         return b && line != null && editable(line) ? {b, line} : null;
     };
+    const onXp = (e: MouseEvent | KeyboardEvent) => {
+        const x = xpEditable ? xpLine() : null;
+        return x != null && e.target instanceof Node && x.el.contains(e.target);
+    };
     // The press on a number leaves the focus where it is: the line it is on would take it, and its blur would drop the
     // line's lines under the panel back to the overall ones; an open field stays open until the click takes it over.
     const onMouseDown = (e: MouseEvent) => {
-        if (numberAt(e)) e.preventDefault();
+        if (numberAt(e) || onXp(e)) e.preventDefault();
     };
     const onClick = (e: MouseEvent) => {
+        if (onXp(e)) {
+            e.stopPropagation();
+            if (open?.kind === "xp") return;
+            if (open) done(open, open.value, "blur");
+            openXp();
+            return;
+        }
         const hit = numberAt(e);
         if (!hit) return;
         // The number's own click: the line's pick (the panel's) is left to the rest of the line.
         e.stopPropagation();
         const at = {line: hit.line, run: nearest(numberRanges(hit.b), e.clientX)};
-        if (open?.at.line === at.line && open.at.run === at.run) return;
-        if (open) done(open.at, open.value, "blur");
+        if (open?.kind === "line" && open.at.line === at.line && open.at.run === at.run) return;
+        if (open) done(open, open.value, "blur");
         openAt(at);
     };
     const onKey = (e: KeyboardEvent) => {
-        if (e.key !== "Enter" || !(e.target instanceof Element) || !e.target.classList.contains("stats-skill")) return;
+        if (e.key !== "Enter") return;
+        if (onXp(e)) {
+            e.preventDefault();
+            e.stopPropagation();
+            openXp();
+            return;
+        }
+        if (!(e.target instanceof Element) || !e.target.classList.contains("stats-skill")) return;
         const line = lineOf(e.target);
         if (line == null || !editable(line)) return;
         e.preventDefault();
         e.stopPropagation();
         openAt({line, run: 0});
     };
-    const locate = (at: StatAt) => (): Spot | null => {
-        const b = lines()?.item(at.line)?.querySelector("b");
-        const r = b ? numberRanges(b)[at.run] : undefined;
+    const locate = (o: Open) => (): Spot | null => {
+        if (o.kind === "xp") {
+            const el = xpLine()?.el;
+            const r = el ? numberRanges(el, /\d[\d,]*/g)[0] : undefined;
+            return el && r ? {rect: r.getBoundingClientRect(), font: el} : null;
+        }
+        const b = lines()?.item(o.at.line)?.querySelector("b");
+        const r = b ? numberRanges(b)[o.at.run] : undefined;
         return b && r ? {rect: r.getBoundingClientRect(), font: b} : null;
     };
-    const done = (at: StatAt, text: string | null, how: string) => {
+    const done = (o: Open, text: string | null, how: string) => {
         setOpen(null);
+        if (o.kind === "xp") {
+            const line = skillLine(o.skill);
+            if (how !== "blur") line?.focus({preventScroll: true});
+            if (o.picked && line?.getAttribute("aria-pressed") === "true") line.click();
+            const k = skills.at(o.skill);
+            const n = text == null ? null : experienceTyped(text);
+            if (n == null || !editor || !k || n === k.xp) return;
+            editor.stage({
+                edit: {kind: "xp", skill: o.skill, xp: n},
+                what: `${names[o.skill] ?? `Skill ${o.skill}`} xp`,
+                before: num(k.xp),
+                after: num(n),
+            });
+            return;
+        }
+        const at = o.at;
         if (how !== "blur") (lines()?.item(at.line) as HTMLElement | null | undefined)?.focus({preventScroll: true});
         const n = text == null ? null : whole(text);
         const c = cells.at(at.line);
@@ -351,27 +444,36 @@ export function StatsEdit({
             onKeyDownCapture={on ? onKey : undefined}
         >
             <StatsPanel skills={skills} questPoints={questPoints} fatigue={fatiguePercent} combatLevel={combatLevel} />
-            {wrap && on && fatigue && open?.at.line !== fatigueAt.line && (
+            {wrap && on && fatigue && !(open?.kind === "line" && open.at.line === fatigueAt.line) && (
                 <Hit
                     wrap={wrap}
-                    locate={locate(fatigueAt)}
+                    locate={locate({kind: "line", at: fatigueAt, value: ""})}
                     label={`Fatigue ${fatiguePercent}`}
                     onOpen={() => {
-                        if (open) done(open.at, open.value, "blur");
+                        if (open) done(open, open.value, "blur");
                         openAt(fatigueAt);
                     }}
                 />
             )}
             {open && wrap && on && (
                 <Field
-                    key={`${open.at.line}/${open.at.run}`}
+                    key={open.kind === "xp" ? `xp/${open.skill}` : `${open.at.line}/${open.at.run}`}
                     wrap={wrap}
-                    locate={locate(open.at)}
+                    locate={locate(open)}
                     className="through"
-                    label={cells.at(open.at.line)?.kind === "fatigue" ? "Fatigue" : open.at.run === 0 ? "Level" : "Max"}
+                    label={
+                        open.kind === "xp"
+                            ? "Total xp"
+                            : cells.at(open.at.line)?.kind === "fatigue"
+                              ? "Fatigue"
+                              : open.at.run === 0
+                                ? "Level"
+                                : "Max"
+                    }
                     value={open.value}
-                    onChange={(value) => setOpen({at: open.at, value})}
-                    onDone={(text, how) => done(open.at, text, how)}
+                    accepts={open.kind === "xp" ? (t) => experienceTyped(t) != null : undefined}
+                    onChange={(value) => setOpen({...open, value})}
+                    onDone={(text, how) => done(open, text, how)}
                 />
             )}
         </div>

@@ -31,8 +31,7 @@ The latest release:
 | Windows on Arm | [Zip](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-windows-arm64.zip) | Unzip it and run `FastRSC.exe`. |
 | macOS, Apple silicon | [Disk image](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.dmg) | Open it and drag FastRSC to Applications. |
 | macOS, Intel | [Disk image](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.dmg) | Open it and drag FastRSC to Applications. |
-| Linux x64 | Flatpak | `flatpak remote-add --user fastrsc https://fastrsc.github.io/flatpak/fastrsc.flatpakrepo`, then `flatpak install fastrsc io.github.fastrsc.Launcher`, then start FastRSC from your menu. `flatpak update` updates it. |
-| | [Flatpak bundle](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak) | `flatpak install --user fastrsc-launcher-linux-x64.flatpak` |
+| Linux x64 | [Flatpak](https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref) | Open it: your software centre installs FastRSC. Or `flatpak install --user https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref`. By hand: `flatpak remote-add --user fastrsc https://fastrsc.github.io/flatpak/fastrsc.flatpakrepo`, then `flatpak install fastrsc io.github.fastrsc.Launcher`. Start FastRSC from your menu. |
 | | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.tar.gz) | `tar -xzf fastrsc-launcher-linux-x64.tar.gz`, then run `./FastRSC`. |
 | Linux arm64 | [tar.gz](https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-arm64.tar.gz) | `tar -xzf fastrsc-launcher-linux-arm64.tar.gz`, then run `./FastRSC`. |
 

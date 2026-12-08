@@ -476,12 +476,32 @@ final class AuditLines {
 
     /** {@code set <name> to <current>/<max>}, the line a stat's edit answers with (LiveEdits, StoredEdits). */
     private static final Pattern STAT = Pattern.compile("set (.+) to -?\\d+/-?\\d+");
+    /** {@code set <name> experience to <whole> at <current>/<max>}, the line an experience edit answers with. */
+    private static final Pattern XP = Pattern.compile("set (.+) experience to [\\d,]+ at -?\\d+/-?\\d+");
 
     /**
      * A character edit made: what it set or moved, from what it read to what it left. An item's op names each place its
      * count changed; an equip or unequip its own line alone, as its counts are kept by item id.
      */
     static String edit(Map<String, Object> d) {
+        Map<String, Object> batch = map(d.get("op"));
+        if (batch != null && "batch".equals(text(batch.get("kind"))) && batch.get("edits") instanceof List<?> ops
+                && d.get("before") instanceof List<?> before && d.get("after") instanceof List<?> after) {
+            // Each edit as its own, its line the result's line of the same place, after the closed interfaces' where there is one.
+            String result = text(d.get("result"));
+            List<String> lines = result == null ? List.of() : List.of(result.split("\n", -1));
+            int skip = Math.max(0, lines.size() - ops.size());
+            List<String> out = new ArrayList<>(lines.subList(0, skip));
+            for (int i = 0; i < ops.size(); i++) {
+                Map<String, Object> one = new java.util.LinkedHashMap<>();
+                one.put("op", ops.get(i));
+                one.put("before", i < before.size() ? before.get(i) : null);
+                one.put("after", i < after.size() ? after.get(i) : null);
+                one.put("result", skip + i < lines.size() ? lines.get(skip + i) : null);
+                out.add(edit(one));
+            }
+            return String.join("; ", out);
+        }
         Map<String, Object> op = map(d.get("op"));
         Map<String, Object> before = map(d.get("before"));
         Map<String, Object> after = map(d.get("after"));
@@ -495,6 +515,14 @@ final class AuditLines {
                 Matcher m = result == null ? null : STAT.matcher(result);
                 String name = m != null && m.matches() ? m.group(1) : "skill " + text(op.get("skill"));
                 yield "set " + name + " " + level(before) + " → " + level(after);
+            }
+            case "xp" -> {
+                Matcher m = result == null ? null : XP.matcher(result);
+                String name = m != null && m.matches() ? m.group(1) : "skill " + text(op.get("skill"));
+                Long was = number(before.get("xp"));
+                Long now = number(after.get("xp"));
+                String levels = level(before).equals(level(after)) ? "" : " (" + level(before) + " → " + level(after) + ")";
+                yield "set " + name + " experience " + grouped(was == null ? 0 : was / 4) + " → " + grouped(now == null ? 0 : now / 4) + levels;
             }
             case "location" -> "moved from " + tile(before) + " to " + tile(after);
             case "quest" -> {

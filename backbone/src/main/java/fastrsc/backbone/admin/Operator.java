@@ -135,8 +135,10 @@ public final class Operator implements AutoCloseable {
                     fastrsc.world.defs.Definitions defs = fastrsc.world.defs.DefinitionLoader.load(w.dataRoot().resolve("conf/server"), sc)
                             .definitions();
                     SkillTable skills = SkillTable.of(sc);
+                    boolean uncapped = fastrsc.server.Settings.uncappedExperience(raw);
                     return new fastrsc.server.staff.StoredEdits(defs, ImportCli.maxBankSize(sc), sc.game().restrictItemId(),
-                            sc.game().playerLevelLimit(), fastrsc.server.Settings.uncappedExperience(raw), sc.game().wantFatigue(),
+                            sc.game().playerLevelLimit(), uncapped, fastrsc.server.staff.StoredEdits.experienceCap(sc, uncapped),
+                            sc.game().wantFatigue(),
                             !sc.custom().wantOpenpkPoints(), skills.names(), new fastrsc.server.player.Wield(defs, sc, skills.shortNames()::get));
                 } catch (Exception e) {
                     throw new IllegalStateException("world " + w.number() + "'s conf could not be read: " + e.getMessage(), e);
@@ -216,6 +218,12 @@ public final class Operator implements AutoCloseable {
             equipment.add(new CharacterRow.Slot(x.slot(), x.item(), (int) x.amount(), x.noted(), false));
         }
         return fastrsc.server.player.Look.token(rules.stored(s.appearance(), inventory, equipment), 0, true);
+    }
+
+    /** Whether {@code realm}'s worn items go to an equipment tab ({@code want_equipment_tab}); null where {@link #look} has no rules. */
+    public Boolean equipmentTab(String realm) {
+        fastrsc.server.player.Look.Rules rules = looks.computeIfAbsent(realm, this::lookRules);
+        return rules == null ? null : rules.equipmentTab();
     }
 
     private fastrsc.server.player.Look.Rules lookRules(String realm) {

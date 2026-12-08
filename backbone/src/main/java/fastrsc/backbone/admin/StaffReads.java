@@ -134,7 +134,13 @@ public final class StaffReads {
 
     public record Equipped(int slot, int item, long amount, boolean noted) {}
 
-    public record Skill(int current, int max, long experience) {}
+    /** A skill's levels and its whole experience: the stored quarter points over 4. */
+    public record Skill(int current, int max, long experience) {
+
+        static Skill stored(int current, int max, long quarterPoints) {
+            return new Skill(current, max, quarterPoints / 4);
+        }
+    }
 
     public record Quest(int id, int stage) {}
 
@@ -428,7 +434,7 @@ public final class StaffReads {
                     Long[] xp = longs(rs, 20);
                     List<Skill> skills = new ArrayList<>();
                     for (int i = 0; i < cur.length; i++) {
-                        skills.add(new Skill(cur[i], max[i], xp[i]));
+                        skills.add(Skill.stored(cur[i], max[i], xp[i]));
                     }
                     Integer[] qid = ints(rs, 21);
                     Integer[] qstage = ints(rs, 22);
@@ -548,7 +554,7 @@ public final class StaffReads {
                 Number[] xp = (Number[]) rs.getArray(16).getArray();
                 List<Skill> skills = new ArrayList<>();
                 for (int i = 0; i < cur.length; i++) {
-                    skills.add(new Skill(cur[i], max[i], xp[i].longValue()));
+                    skills.add(Skill.stored(cur[i], max[i], xp[i].longValue()));
                 }
                 Integer[] qid = ints(rs, 17);
                 Integer[] qstage = ints(rs, 18);

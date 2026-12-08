@@ -741,7 +741,7 @@ components:
         inventory: {type: array, items: {type: object}}
         equipment: {type: array, items: {type: object}}
         bank: {type: array, items: {type: object}}
-        skills: {type: array, items: {type: object}}
+        skills: {type: array, items: {type: object}, description: "Each {current, max, experience}, the experience whole."}
         quests: {type: array, items: {type: object}}
         kills: {type: array, items: {type: object}}
         savedAtMs: {type: integer}
@@ -850,7 +850,7 @@ components:
             equipment: {type: array, items: {type: object}}
             bank: {type: array, items: {type: object}}
             presets: {type: array, items: {type: object}}
-            skills: {type: array, items: {type: object}}
+            skills: {type: array, items: {type: object}, description: "Each {current, max, experience}, the experience whole."}
             quests: {type: array, items: {type: object}}
             kills: {type: array, items: {type: object}}
             pkKills: {type: integer}
@@ -867,6 +867,9 @@ components:
                   value: {type: string}
             privacy: {type: object}
             savedAtMs: {type: integer}
+        equipmentTab:
+          type: [boolean, "null"]
+          description: Whether the realm's worn items go to an equipment tab; null without state or the realm's game data.
         questList:
           type: array
           description: Every quest the worlds may have, custom ones among them, in the game's order; with state alone.

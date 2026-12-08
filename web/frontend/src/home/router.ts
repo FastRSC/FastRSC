@@ -1,4 +1,4 @@
-import {useSyncExternalStore, type MouseEvent} from "react";
+import {useEffect, useSyncExternalStore, type MouseEvent} from "react";
 
 /**
  * The page's routes, as the website serves them (fastrsc.web.Home.ROUTES, the staff pages among them, the browser client's
@@ -92,8 +92,52 @@ export function useLocation(): string {
     return useSyncExternalStore(subscribe, () => location.pathname + location.search);
 }
 
+/** The pages' holds: each asks before the address moves to another page. */
+const holds = new Set<{question: string}>();
+
+/** Whether every hold lets the page go, each asked in turn. */
+function mayLeave(): boolean {
+    for (const h of holds) if (!confirm(h.question)) return false;
+    return true;
+}
+
+/** The path the page shows, to put back where a hold keeps the page through the browser's back or forward. */
+let shownPath = typeof location === "undefined" ? "" : location.pathname + location.search + location.hash;
+
+if (typeof window !== "undefined") {
+    // First of the popstate listeners, so the routes read the path put back.
+    addEventListener("popstate", () => {
+        const at = location.pathname + location.search + location.hash;
+        if (new URL(shownPath, location.href).pathname === location.pathname || mayLeave()) {
+            shownPath = at;
+            return;
+        }
+        history.pushState(null, "", shownPath);
+    });
+}
+
+/**
+ * While `question` is given, leaving the page asks it first: a link or the browser's back or forward to another page,
+ * and a reload or a close (the browser's own question).
+ */
+export function useHoldPage(question: string | null): void {
+    useEffect(() => {
+        if (question == null) return;
+        const h = {question};
+        holds.add(h);
+        const unload = (e: BeforeUnloadEvent) => e.preventDefault();
+        window.addEventListener("beforeunload", unload);
+        return () => {
+            holds.delete(h);
+            window.removeEventListener("beforeunload", unload);
+        };
+    }, [question]);
+}
+
 export function navigate(to: string, replace = false): void {
     if (to === location.pathname + location.search + location.hash) return;
+    if (new URL(to, location.href).pathname !== location.pathname && !mayLeave()) return;
+    shownPath = to;
     if (replace) history.replaceState(null, "", to);
     else history.pushState(null, "", to);
     for (const l of listeners) l();

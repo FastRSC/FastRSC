@@ -42,8 +42,8 @@ public final class CharacterLive implements AutoCloseable {
     /**
      * What the feed shows of the character now: {@code {"world", "x", "y", "floor", "hp", "maxHp", "combat", "inCombat",
      * "inventory", "bank", "skills", "quests", "cache", "fatigue", "equipment"}}, each stack {@code {"item", "amount",
-     * "noted", "worn"}}, each skill {@code {"current", "max", "experience"}} in the game's order, each quest
-     * {@code {"id", "stage"}}, each cache entry {@code {"key", "type", "value"}} by key as a save stores it, each item
+     * "noted", "worn"}}, each skill {@code {"current", "max", "experience"}} in the game's order, its experience whole (the
+     * feed's quarter points over 4), each quest {@code {"id", "stage"}}, each cache entry {@code {"key", "type", "value"}} by key as a save stores it, each item
      * worn {@code {"slot", "item", "amount", "noted"}}, as the stored character's; each of the details null until the
      * feed has sent it; null while none of the worlds shows it. Its details are asked of the feed from the first call
      * on.
@@ -142,7 +142,7 @@ public final class CharacterLive implements AutoCloseable {
             Map<String, Object> s = new LinkedHashMap<>();
             s.put("current", k.current());
             s.put("max", k.max());
-            s.put("experience", k.xp());
+            s.put("experience", k.xp() / 4);
             out.add(s);
         }
         return out;

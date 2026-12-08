@@ -658,8 +658,9 @@ class StaffPageBrowserTest {
 
         /**
          * An offline character's page opened fresh: its ghost has the look its save shows, its stored colours and what its
-         * inventory wields on a realm without the equipment tab, handed to the 3D view from the map's address. Near
-         * logging in: the ghost gone for the player.
+         * inventory wields on a realm without the equipment tab, handed to the 3D view from the map's address. Teleported
+         * from the map's tile menu: the ghost on the new tile once saved, in the same map. Near logging in: the ghost gone
+         * for the player.
          */
         @Test
         void anOfflineCharactersGhostWearsItsLook() throws Exception {
@@ -702,6 +703,17 @@ class StaffPageBrowserTest {
                     + ",\"appearance\":\"" + look + "\"}]", browser.eval(ghosts).asString(), "the ghost handed to the 3D view");
             browser.screenshot(SHOTS.resolve("staff-map-ghost-look.png"));
 
+            // Teleported while offline: saved to the stored character, and the ghost drawn on its new tile, the map kept.
+            browser.eval(MARK);
+            browser.eval("window.__mapTileMenu({x: 130, z: 1584, floor: 1}).find(e => e.verb === 'Teleport player').run()");
+            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Save')");
+            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Save').click()");
+            browser.waitFor("document.querySelector('.st-editbar .good')?.textContent === 'applied'");
+            assertEquals(java.util.List.of("130 1584"),
+                    f.query("SELECT ch.x, ch.y FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = 'Near'"));
+            browser.waitFor(ghosts + " === '[{\"name\":\"Near\",\"x\":130,\"z\":1584,\"floor\":1,\"appearance\":\"" + look + "\"}]'");
+            assertTrue(browser.eval(SAME_MAP).asBoolean(), "the map never made again");
+
             away(false);
             browser.waitFor(LIVE + " && " + ghosts + " === '[]'");
         }
@@ -743,8 +755,8 @@ class StaffPageBrowserTest {
                 browser.send("Input.dispatchKeyEvent", java.util.Map.of("type", type, "key", "Enter", "code", "Enter",
                         "windowsVirtualKeyCode", 13));
             }
-            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Confirm')");
-            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Confirm').click()");
+            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Save')");
+            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Save').click()");
             WebFixture.eventually(() -> {
                 try {
                     return !f.query("SELECT 1 FROM staff_edits WHERE status = 'pending' AND world = 1").isEmpty();
@@ -763,7 +775,7 @@ class StaffPageBrowserTest {
 
         /**
          * "Teleport player" on a ground tile's menu in the map, for a Moderator, who may move characters: the Tile fact's
-         * edit, staged with editing turned on, confirmed and posted to the character's world like a tile typed there. For
+         * edit, staged with editing turned on, saved and posted to the character's world like a tile typed there. For
          * a Player Moderator, who may not, the menu offers none. The stand-in bake has no 3D view to right-click in: the
          * menu is the one the view would show ({@code window.__mapTileMenu}).
          */
@@ -777,13 +789,13 @@ class StaffPageBrowserTest {
             String bar = "document.querySelector('.st-editbar')";
             assertFalse(browser.eval(bar + " != null").asBoolean(), "nothing staged before it is chosen");
             browser.eval("window.__mapTileMenu({x: 130, z: 1584, floor: 1}).find(e => e.verb === 'Teleport player').run()");
-            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Confirm')");
+            browser.waitFor("[...document.querySelectorAll('.st-editbar button')].some(b => b.textContent === 'Save')");
             String staged = browser.eval(bar + ".textContent").asString();
             assertTrue(staged.contains("Tile") && staged.contains("130, 640 · floor 1"), staged);
             assertEquals("true", browser.eval("[...document.querySelectorAll('.st-who button')].find(b => b.textContent === 'Edit')"
                     + ".getAttribute('aria-pressed')").asString(), "editing turned on");
             browser.screenshot(SHOTS.resolve("staff-map-teleport.png"));
-            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Confirm').click()");
+            browser.eval("[...document.querySelectorAll('.st-editbar button')].find(b => b.textContent === 'Save').click()");
             WebFixture.eventually(() -> {
                 try {
                     return !f.query("SELECT 1 FROM staff_edits WHERE status = 'pending' AND world = 1").isEmpty();
@@ -792,7 +804,8 @@ class StaffPageBrowserTest {
                 }
             }, 10_000, "the edit posted to world 1");
             assertEquals(java.util.List.of("location 130 1584 Kestrel"),
-                    f.query("SELECT op->>'kind', op->>'x', op->>'y', issuer_name FROM staff_edits"), "the Tile fact's edit, Kestrel's");
+                    f.query("SELECT op->'edits'->0->>'kind', op->'edits'->0->>'x', op->'edits'->0->>'y', issuer_name FROM staff_edits"),
+                    "the Tile fact's edit, Kestrel's, the draft's one edit");
 
             browser.close();
             browser = Chromium.launch(Files.createDirectories(dir.resolve("profile-pmod")));

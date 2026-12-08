@@ -48,6 +48,15 @@ public sealed interface StaffEdit {
      * group the edit was posted with.
      */
     static String notAllowed(StaffRules rules, String issuer, int group, StaffEdit e) {
+        if (e instanceof Batch b) {
+            for (int i = 0; i < b.edits().size(); i++) {
+                String no = notAllowed(rules, issuer, group, b.edits().get(i));
+                if (no != null) {
+                    return StoredEdits.numbered(i, no);
+                }
+            }
+            return null;
+        }
         if (!rules.allows(group, e.capability())) {
             return issuer + "'s group (" + group + ") may not " + e.capability().key();
         }
@@ -65,10 +74,35 @@ public sealed interface StaffEdit {
         return !own && target != StaffRules.USER && group >= target ? "You can not modify a staff member of equal or greater rank." : null;
     }
 
-    /** Whether the edit is of items. */
+    /** Whether the edit is of items; a batch where any of its edits is. */
     default boolean items() {
+        if (this instanceof Batch b) {
+            return b.edits().stream().anyMatch(StaffEdit::items);
+        }
         return this instanceof Remove || this instanceof Spawn || this instanceof Move || this instanceof Drop || this instanceof Equip
                 || this instanceof Unequip;
+    }
+
+    /**
+     * Edits made together, in order, each on what the ones before it left: all of them, or none where one is refused. Each
+     * is allowed by its own capability.
+     */
+    record Batch(java.util.List<StaffEdit> edits) implements StaffEdit {
+        /** The most edits a batch holds. */
+        public static final int MAX = 100;
+
+        public Batch {
+            edits = java.util.List.copyOf(edits);
+            if (edits.isEmpty() || edits.size() > MAX || edits.stream().anyMatch(e -> e instanceof Batch)) {
+                throw new IllegalArgumentException("a batch is 1 to " + MAX + " edits, none of them a batch");
+            }
+        }
+
+        /** None of its own: {@link #notAllowed} checks each edit's. */
+        @Override
+        public StaffRules.Capability capability() {
+            throw new UnsupportedOperationException("a batch's edits each need their own capability");
+        }
     }
 
     /** {@code amount} of the item in the slot taken away; the slot holds {@code expected} of it. */
@@ -177,6 +211,26 @@ public sealed interface StaffEdit {
         }
     }
 
+    /**
+     * A skill's experience, {@code xp} whole points (a quarter of what the world holds): the levels move with it as
+     * {@code ::setxp} moves them, the current level keeping its distance from the maximum.
+     */
+    record Experience(int skill, long xp) implements StaffEdit {
+        /** The most whole experience there is room for in quarter points. */
+        public static final long MAX = Long.MAX_VALUE / 4;
+
+        public Experience {
+            if (skill < 0 || xp < 0 || xp > MAX) {
+                throw new IllegalArgumentException("a skill's experience is 0 to " + MAX);
+            }
+        }
+
+        @Override
+        public StaffRules.Capability capability() {
+            return StaffRules.Capability.EDIT_STATS;
+        }
+    }
+
     /** The character's tile; its floor is in {@code y}, 944 a floor. */
     record Location(int x, int y) implements StaffEdit {
         @Override
@@ -272,6 +326,7 @@ public sealed interface StaffEdit {
             case Drop d -> o.s("kind", "drop").i("slot", d.slot()).i("item", d.item()).b("noted", d.noted()).i("expected", d.expected())
                     .i("amount", d.amount());
             case Stat s -> o.s("kind", "stat").i("skill", s.skill()).i("current", s.current()).i("max", s.max());
+            case Experience x -> o.s("kind", "xp").i("skill", x.skill()).i("xp", x.xp());
             case Location l -> o.s("kind", "location").i("x", l.x()).i("y", l.y());
             case Quest q -> o.s("kind", "quest").i("quest", q.quest()).i("stage", q.stage());
             case Cache c -> o.s("kind", "cache").s("key", c.key()).s("type", c.type()).s("value", c.value());
@@ -280,6 +335,7 @@ public sealed interface StaffEdit {
                     .b("force", q.force());
             case Unequip u -> o.s("kind", "unequip").s("from", u.from().key()).i("slot", u.slot()).i("item", u.item()).b("noted", u.noted())
                     .i("expected", u.expected());
+            case Batch b -> o.s("kind", "batch").raw("edits", array(b.edits().stream().map(StaffEdit::json).toList()));
         }
         return o.done();
     }
@@ -294,14 +350,35 @@ public sealed interface StaffEdit {
                     box(o, "to"));
             case "drop" -> new Drop(num(o, "slot"), num(o, "item"), flag(o, "noted"), num(o, "expected"), num(o, "amount"));
             case "stat" -> new Stat(num(o, "skill"), num(o, "current"), num(o, "max"));
+            case "xp" -> new Experience(num(o, "skill"), whole(o, "xp"));
             case "location" -> new Location(num(o, "x"), num(o, "y"));
             case "quest" -> new Quest(num(o, "quest"), num(o, "stage"));
             case "cache" -> new Cache(text(o, "key"), text(o, "type"), text(o, "value"));
             case "fatigue" -> new Fatigue(num(o, "percent"));
             case "equip" -> new Equip(num(o, "slot"), num(o, "item"), flag(o, "noted"), num(o, "expected"), flag(o, "force"));
             case "unequip" -> new Unequip(box(o, "from"), num(o, "slot"), num(o, "item"), flag(o, "noted"), num(o, "expected"));
+            case "batch" -> {
+                if (!(o.get("edits") instanceof java.util.List<?> l)) {
+                    throw new IllegalArgumentException("a batch's edits are a list");
+                }
+                java.util.List<StaffEdit> edits = new java.util.ArrayList<>();
+                for (Object one : l) {
+                    if (!(one instanceof Map<?, ?> m)) {
+                        throw new IllegalArgumentException("a batch's edit is an object");
+                    }
+                    @SuppressWarnings("unchecked")
+                    Map<String, ?> edit = (Map<String, ?>) m;
+                    edits.add(of(edit));
+                }
+                yield new Batch(edits);
+            }
             default -> throw new IllegalArgumentException("no staff edit is of the kind " + kind);
         };
+    }
+
+    /** JSON values as one array. */
+    static String array(java.util.List<String> values) {
+        return "[" + String.join(",", values) + "]";
     }
 
     private static String text(Map<String, ?> o, String k) {
@@ -317,6 +394,18 @@ public sealed interface StaffEdit {
             throw new IllegalArgumentException(k + " is a whole number");
         }
         return n.intValue();
+    }
+
+    private static long whole(Map<String, ?> o, String k) {
+        Object v = o.get(k);
+        if (v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte) {
+            return ((Number) v).longValue();
+        }
+        if (v instanceof Number n && !(v instanceof java.math.BigInteger) && !(v instanceof java.math.BigDecimal)
+                && n.doubleValue() == Math.rint(n.doubleValue()) && Math.abs(n.doubleValue()) < 0x1p63) {
+            return n.longValue();
+        }
+        throw new IllegalArgumentException(k + " is a whole number");
     }
 
     private static boolean flag(Map<String, ?> o, String k) {
@@ -399,6 +488,18 @@ public sealed interface StaffEdit {
                 out.writeByte(11);
                 slotted(out, u.from(), u.slot(), u.item(), u.noted(), u.expected(), u.expected());
             }
+            case Experience x -> {
+                out.writeByte(12);
+                out.writeInt(x.skill());
+                out.writeLong(x.xp());
+            }
+            case Batch b -> {
+                out.writeByte(13);
+                out.writeInt(b.edits().size());
+                for (StaffEdit one : b.edits()) {
+                    one.write(out);
+                }
+            }
         }
     }
 
@@ -447,6 +548,18 @@ public sealed interface StaffEdit {
                 int expected = in.readInt();
                 var _ = in.readInt();
                 yield new Unequip(from, slot, item, noted, expected);
+            }
+            case 12 -> new Experience(in.readInt(), in.readLong());
+            case 13 -> {
+                int n = in.readInt();
+                if (n < 1 || n > Batch.MAX) {
+                    throw new IllegalArgumentException("not a staff edit batch");
+                }
+                java.util.List<StaffEdit> edits = new java.util.ArrayList<>(n);
+                for (int i = 0; i < n; i++) {
+                    edits.add(read(in));
+                }
+                yield new Batch(edits);
             }
             default -> throw new IllegalArgumentException("not a staff edit");
         };

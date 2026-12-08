@@ -4,6 +4,7 @@ import {questStageLabel} from "@livemap/quests";
 import {ApiError} from "../home/api";
 import {num} from "../home/numbers";
 import {type Box, type EditOutcome, fetchEdit, sendEdit, type StaffEdit} from "./api";
+import {refusalText, refusedDraft} from "./draft";
 import {Problem} from "./Player";
 
 /** The capabilities an edit needs, by its kind (`StaffRules`): what the page offers the viewer. */
@@ -33,7 +34,7 @@ export function editPowers(capabilities: readonly string[]): EditPowers {
 
 export const anyPower = (p: EditPowers) => Object.values(p).some((v) => v);
 
-/** An edit staged for confirming: what it is, and what the page saw before and expects after. */
+/** An edit drafted: what it is, and what the page showed before it and shows after. */
 export interface Draft {
     edit: StaffEdit;
     what: string;
@@ -41,25 +42,32 @@ export interface Draft {
     after: string;
 }
 
-/** The page's one edit at a time: staged, then sent, then its world's outcome. */
+/**
+ * The page's draft of edits: each staged one shown in place on what the ones before it left, then saved together, all
+ * of them made or none.
+ */
 export interface Editor {
-    draft: Draft | null;
+    drafts: readonly Draft[];
     stage: (d: Draft) => void;
-    cancel: () => void;
-    confirm: () => void;
+    remove: (i: number) => void;
+    discard: () => void;
+    save: () => void;
     sending: boolean;
     outcome: EditOutcome | null;
+    /** The draft a refused save named, from 0; null for none. */
+    refused: number | null;
     error: unknown;
 }
 
 const newId = () => crypto.randomUUID();
 
 /**
- * The editor of the character: an edit confirmed is sent under an id drawn once for it, sent again under the same id
- * while its answer is lost, and asked after until made or refused; `made` runs once it is.
+ * The editor of the character: a save sends the drafts as one batch under an id drawn once for it, sent again under the
+ * same id while its answer is lost, and asked after until made or refused; `made` runs once it is made, the drafts
+ * kept where it is refused.
  */
 export function useEditor(realm: string, name: string, made: () => void): Editor {
-    const [draft, setDraft] = useState<Draft | null>(null);
+    const [drafts, setDrafts] = useState<readonly Draft[]>([]);
     const [sending, setSending] = useState(false);
     const [outcome, setOutcome] = useState<EditOutcome | null>(null);
     const [error, setError] = useState<unknown>(null);
@@ -75,13 +83,16 @@ export function useEditor(realm: string, name: string, made: () => void): Editor
             aliveRef.current = false;
         };
     }, []);
-    const confirm = () => {
-        if (!draft || sending) return;
-        const id = newId();
-        const edit = draft.edit;
-        setSending(true);
-        setError(null);
+    const fresh = () => {
         setOutcome(null);
+        setError(null);
+    };
+    const save = () => {
+        if (drafts.length === 0 || sending) return;
+        const id = newId();
+        const edit: StaffEdit = {kind: "batch", edits: drafts.map((d) => d.edit)};
+        setSending(true);
+        fresh();
         void (async () => {
             let o: EditOutcome | null = null;
             for (let tries = 0; !gone(); tries++) {
@@ -91,7 +102,7 @@ export function useEditor(realm: string, name: string, made: () => void): Editor
                     setOutcome(o);
                     if (o.status !== "pending") break;
                 } catch (e) {
-                    // A refusal answers the edit; a lost answer is asked again under the same id.
+                    // A refusal answers the save; a lost answer is asked again under the same id.
                     if (gone()) return;
                     if (e instanceof ApiError && e.status !== 0 && e.status < 500) {
                         setError(e);
@@ -102,71 +113,86 @@ export function useEditor(realm: string, name: string, made: () => void): Editor
             }
             if (gone()) return;
             setSending(false);
-            setDraft(null);
-            if (o?.status === "applied") madeRef.current();
+            if (o?.status === "applied") {
+                setDrafts([]);
+                madeRef.current();
+            }
         })();
     };
     return {
-        draft,
+        drafts,
         stage: (d) => {
             if (sending) return;
-            setDraft(d);
-            setOutcome(null);
-            setError(null);
+            setDrafts((l) => [...l, d]);
+            fresh();
         },
-        cancel: () => !sending && setDraft(null),
-        confirm,
+        remove: (i) => {
+            if (sending) return;
+            setDrafts((l) => l.filter((_, k) => k !== i));
+            fresh();
+        },
+        discard: () => {
+            if (sending) return;
+            setDrafts([]);
+            fresh();
+        },
+        save,
         sending,
         outcome,
+        refused: outcome?.status === "refused" ? refusedDraft(outcome.line) : null,
         error,
     };
 }
 
-/** An outcome's before and after, the values it changed. */
-export function changeText(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string {
-    if (!before || !after) return "";
-    const show = (v: unknown) =>
-        typeof v === "number" ? num(v) : typeof v === "string" ? v : v == null ? "—" : JSON.stringify(v);
-    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-    const changed = keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
-    return (changed.length > 0 ? changed : keys).map((k) => `${k} ${show(before[k])} → ${show(after[k])}`).join(" · ");
-}
-
-/** The bar of the staged edit, its confirm, and the last edit's outcome. */
+/** The drafts, each removable, with their save and discard; the last save's outcome. */
 export function EditBar({editor}: {editor: Editor}) {
-    const {draft, outcome, error, sending} = editor;
-    if (!draft && !outcome && error == null) return null;
+    const {drafts, outcome, error, sending, refused} = editor;
+    if (drafts.length === 0 && !outcome && error == null) return null;
     return (
         <section className="card st-editbar" aria-live="polite">
-            {draft && (
-                <>
-                    <span className="st-edit-what">{draft.what}</span>
-                    <span className="num">
-                        {draft.before === "" ? draft.after : `${draft.before} → ${draft.after}`}
-                    </span>
-                    <span className="spacer" />
-                    {sending ? (
-                        <span className="muted">{outcome?.world != null ? `World ${outcome.world}…` : "Sending…"}</span>
+            {drafts.length > 0 && (
+                <ol className="st-drafts" aria-label="Changes">
+                    {drafts.map((d, i) => (
+                        <li key={i} className={i === refused ? "st-refused" : undefined}>
+                            <span className="st-edit-what">{d.what}</span>
+                            <span className="num">{d.before === "" ? d.after : `${d.before} → ${d.after}`}</span>
+                            <button
+                                type="button"
+                                className="st-draft-x"
+                                aria-label={`Remove ${d.what}`}
+                                disabled={sending}
+                                onClick={() => editor.remove(i)}
+                            >
+                                ×
+                            </button>
+                        </li>
+                    ))}
+                </ol>
+            )}
+            <div className="st-editbar-row">
+                {outcome?.status === "refused" && <span className="st-gave">{refusalText(outcome.line)}</span>}
+                {outcome?.status === "applied" && drafts.length === 0 && (
+                    <>
+                        <span className="good">applied</span>
+                        <span>{(outcome.line ?? "").split("\n").join(" · ")}</span>
+                    </>
+                )}
+                <Problem error={error} />
+                <span className="spacer" />
+                {drafts.length > 0 &&
+                    (sending ? (
+                        <span className="muted">{outcome?.world != null ? `World ${outcome.world}…` : "Saving…"}</span>
                     ) : (
                         <>
-                            <button type="button" className="btn sm" onClick={editor.cancel}>
-                                Cancel
+                            <button type="button" className="btn sm" onClick={editor.discard}>
+                                Discard
                             </button>
-                            <button type="button" className="btn sm primary" onClick={editor.confirm}>
-                                Confirm
+                            <button type="button" className="btn sm primary" onClick={editor.save}>
+                                Save
                             </button>
                         </>
-                    )}
-                </>
-            )}
-            {!draft && outcome && (
-                <>
-                    <span className={outcome.status === "applied" ? "good" : "st-gave"}>{outcome.status}</span>
-                    <span>{outcome.line}</span>
-                    <span className="num muted">{changeText(outcome.before, outcome.after)}</span>
-                </>
-            )}
-            {!draft && <Problem error={error} />}
+                    ))}
+            </div>
         </section>
     );
 }

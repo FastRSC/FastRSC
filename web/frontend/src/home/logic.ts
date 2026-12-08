@@ -244,15 +244,17 @@ export interface Download {
 }
 
 const RELEASE = "https://github.com/FastRSC/FastRSC/releases/latest/download";
+/** The Flatpak's one-click install, on the launcher's Flatpak repository's site (docs/launcher.md §7.1). */
+const FLATPAKREF = "https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref";
 
 /**
  * The launcher's downloads for each system: the latest GitHub release's assets of those names (docs/launcher.md §6.1),
- * which GitHub serves; the website serves no binary. Linux has the Flatpak and the program (its tar.gz), macOS a disk
- * image for each processor.
+ * which GitHub serves; the website serves no binary. Linux has the Flatpak (its `.flatpakref`, which the software centre
+ * installs from the launcher's Flatpak repository) and the program (its tar.gz), macOS a disk image for each processor.
  */
 export const LAUNCHERS: Record<Os, Download[]> = {
     linux: [
-        {url: `${RELEASE}/fastrsc-launcher-linux-x64.flatpak`, name: "Flatpak"},
+        {url: FLATPAKREF, name: "Flatpak"},
         {url: `${RELEASE}/fastrsc-launcher-linux-x64.tar.gz`, name: "Program"},
     ],
     windows: [{url: `${RELEASE}/fastrsc-launcher-windows-x64.exe`}],

@@ -184,21 +184,24 @@ class StaffEndpoints {
     /**
      * A character's page by its realm and its account's name: who it is, and for those who read characters what its last
      * save stored and the look that save shows ({@code look}, the world feed's appearance token; null where the realm's
-     * game data is not here).
+     * game data is not here), and whether the realm's worn items go to an equipment tab ({@code equipmentTab}, null the
+     * same).
      */
     @GetMapping("/api/staff/characters/{realm}/{name}")
     ResponseEntity<Map<String, Object>> characterPage(@PathVariable String realm, @PathVariable String name, HttpServletRequest request) {
         StaffActor a = actor(request);
-        record Read(StaffReads.CharacterPage page, @Nullable String look) {}
+        record Read(StaffReads.CharacterPage page, @Nullable String look, @Nullable Boolean equipmentTab) {}
         Read r = backend.call(op -> {
             StaffReads.CharacterPage page = op.accounts().staffReads().characterPage(a, name, realm);
-            return new Read(page, page.state() == null ? null : op.look(realm, page.state()));
+            return page.state() == null ? new Read(page, null, null)
+                    : new Read(page, op.look(realm, page.state()), op.equipmentTab(realm));
         });
         StaffReads.CharacterPage p = r.page();
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("identity", p.identity());
         o.put("state", p.state());
         o.put("look", r.look());
+        o.put("equipmentTab", r.equipmentTab());
         if (p.state() != null) {
             List<Map<String, Object>> quests = new ArrayList<>();
             for (fastrsc.world.quests.Quest q : fastrsc.world.quests.QuestList.plugins()) {

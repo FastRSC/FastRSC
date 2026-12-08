@@ -160,7 +160,7 @@ void test("the system a browser says it is", () => {
 void test("a system's launcher, and the world a realm's page opens on", () => {
     assert.deepEqual(launcherFor("linux"), [
         {
-            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-linux-x64.flatpak",
+            url: "https://fastrsc.github.io/flatpak/io.github.fastrsc.Launcher.flatpakref",
             name: "Flatpak",
         },
         {

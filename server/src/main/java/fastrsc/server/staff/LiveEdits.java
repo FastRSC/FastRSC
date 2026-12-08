@@ -4,6 +4,7 @@ import fastrsc.server.audit.AuditLog;
 import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.player.Item;
 import fastrsc.server.model.player.Player;
+import fastrsc.server.persist.CharacterRow;
 import fastrsc.server.player.Items;
 import fastrsc.server.protocol.Inbound;
 import fastrsc.server.protocol.Outbound;
@@ -17,8 +18,8 @@ import java.util.List;
  * {@code ::setquest}'s stage, the cache, {@code ::fatigue}'s fatigue; the player told what the command tells it. An
  * open interface never refuses an item edit: an offer screen is declined and the bank or a shop closed as the player's
  * own click would, then the edit made; only a staked item during a duel's fight is refused. Each edit is whole or
- * refused: nothing is taken unless its destination has room, and nothing ever lands on the ground but a drop,
- * a deliberate deviation (design §2, D-staff-edits).
+ * refused: nothing is taken unless its destination has room, and nothing ever lands on the ground but a drop; a batch
+ * is made whole or refused whole, at one tick boundary, a deliberate deviation (design §2, D-staff-edits).
  */
 public final class LiveEdits {
 
@@ -63,31 +64,18 @@ public final class LiveEdits {
         Object scope = world.audit.scope;
         world.audit.scope = AuditLog.STAFF;
         try {
+            if (e instanceof StaffEdit.Batch b) {
+                return batch(p, b);
+            }
             List<String> closed = new ArrayList<>();
             if (e.items()) {
-                if (!world.config.custom().wantEquipmentTab() && (e instanceof StaffEdit.Remove r && r.from() == StaffEdit.Box.EQUIPMENT
-                        || e instanceof StaffEdit.Unequip u && u.from() == StaffEdit.Box.EQUIPMENT)) {
-                    return Made.refused("this realm has no equipment tab");
-                }
-                String staked = staked(p, e);
-                if (staked != null) {
-                    return Made.refused(staked);
+                String refused = itemRefusal(p, e);
+                if (refused != null) {
+                    return Made.refused(refused);
                 }
                 close(p, closed);
             }
-            Made m = switch (e) {
-                case StaffEdit.Remove x -> remove(p, x);
-                case StaffEdit.Spawn x -> spawn(p, x);
-                case StaffEdit.Move x -> move(p, x);
-                case StaffEdit.Drop x -> drop(p, x);
-                case StaffEdit.Stat x -> stat(p, x);
-                case StaffEdit.Location x -> location(p, x);
-                case StaffEdit.Quest x -> quest(p, x);
-                case StaffEdit.Cache x -> cache(p, x);
-                case StaffEdit.Fatigue x -> fatigue(p, x);
-                case StaffEdit.Equip x -> equip(p, x);
-                case StaffEdit.Unequip x -> unequip(p, x);
-            };
+            Made m = one(p, e);
             if (closed.isEmpty()) {
                 return m;
             }
@@ -97,6 +85,128 @@ public final class LiveEdits {
         } finally {
             world.audit.scope = scope;
         }
+    }
+
+    /** The one edit made, through its command's path. */
+    private Made one(Player p, StaffEdit e) {
+        return switch (e) {
+            case StaffEdit.Remove x -> remove(p, x);
+            case StaffEdit.Spawn x -> spawn(p, x);
+            case StaffEdit.Move x -> move(p, x);
+            case StaffEdit.Drop x -> drop(p, x);
+            case StaffEdit.Stat x -> stat(p, x);
+            case StaffEdit.Experience x -> experience(p, x);
+            case StaffEdit.Location x -> location(p, x);
+            case StaffEdit.Quest x -> quest(p, x);
+            case StaffEdit.Cache x -> cache(p, x);
+            case StaffEdit.Fatigue x -> fatigue(p, x);
+            case StaffEdit.Equip x -> equip(p, x);
+            case StaffEdit.Unequip x -> unequip(p, x);
+            case StaffEdit.Batch _ -> throw new IllegalArgumentException("a batch holds no batch");
+        };
+    }
+
+    /** Why an item edit is refused before anything is closed for it: a slot of an equipment tab the realm lacks, a stake. */
+    private String itemRefusal(Player p, StaffEdit e) {
+        if (!world.config.custom().wantEquipmentTab() && (e instanceof StaffEdit.Remove r && r.from() == StaffEdit.Box.EQUIPMENT
+                || e instanceof StaffEdit.Unequip u && u.from() == StaffEdit.Box.EQUIPMENT)) {
+            return "this realm has no equipment tab";
+        }
+        return staked(p, e);
+    }
+
+    /** Whether a batch is being made: its edits leave the equipment's level check to its end. */
+    private boolean inBatch;
+
+    /**
+     * The batch made whole, in one go: refused before anything is made where any edit would be. Each edit is tried first,
+     * in order, on the player as a row ({@link StoredEdits}, {@code playing}), each on what the ones before it left, after
+     * what only play refuses (a slot of a missing tab, a stake, a busy player's equip); then the interfaces an item edit
+     * acts behind are closed, and each made through its command's path. The levels' equipment check runs once, at the end.
+     * An edit refused in play that the row let through is the rules and the engine disagreeing: thrown, a programming bug.
+     */
+    private Made batch(Player p, StaffEdit.Batch b) {
+        List<StaffEdit> edits = b.edits();
+        boolean moved = false;
+        for (int i = 0; i < edits.size(); i++) {
+            StaffEdit e = edits.get(i);
+            String no = e.items() ? itemRefusal(p, e) : null;
+            if (no == null && (e instanceof StaffEdit.Equip || e instanceof StaffEdit.Unequip)) {
+                no = passCheck(p);
+                // A teleport before it ends the fight that lets a busy player's equip through.
+                if (no == null && moved && p.busy) {
+                    no = "the player is busy";
+                }
+            }
+            moved |= e instanceof StaffEdit.Location;
+            if (no != null) {
+                return Made.refused(StoredEdits.numbered(i, no));
+            }
+        }
+        boolean uncapped = world.uncappedExperience;
+        StoredEdits rules = new StoredEdits(world.image.definitions(), items.maxBankSize(), world.config.game().restrictItemId(),
+                world.config.game().playerLevelLimit(), uncapped, StoredEdits.experienceCap(world.config, uncapped),
+                world.config.game().wantFatigue(), !world.config.custom().wantOpenpkPoints(), world.skills.names(), items.wield(),
+                p.profile.maxItemId(), true);
+        StoredEdits.Result tried = rules.apply(row(p), b);
+        if (!tried.applied()) {
+            return Made.refused(tried.refused());
+        }
+        List<String> closed = new ArrayList<>();
+        if (b.items()) {
+            close(p, closed);
+        }
+        List<String> before = new ArrayList<>();
+        List<String> after = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        boolean levels = false;
+        inBatch = true;
+        try {
+            for (int i = 0; i < edits.size(); i++) {
+                Made m = one(p, edits.get(i));
+                if (m.refused() != null) {
+                    throw new IllegalStateException("edit " + (i + 1) + " of a batch the rules let through was refused: " + m.refused());
+                }
+                before.add(m.before());
+                after.add(m.after());
+                lines.add(m.line());
+                levels |= edits.get(i) instanceof StaffEdit.Stat || edits.get(i) instanceof StaffEdit.Experience;
+            }
+        } finally {
+            inBatch = false;
+        }
+        if (levels) {
+            world.checkEquipment.accept(p);
+        }
+        String line = (closed.isEmpty() ? "" : String.join(", ", closed) + "\n") + String.join("\n", lines);
+        return new Made(StaffEdit.array(before), StaffEdit.array(after), line, null);
+    }
+
+    /** The player as the rules of a stored row read it: its containers, levels, tile, quests, cache, fatigue and look. */
+    private static CharacterRow row(Player p) {
+        List<CharacterRow.Slot> inventory = new ArrayList<>();
+        for (int i = 0; i < p.inventory.size(); i++) {
+            Item it = p.inventory.get(i);
+            inventory.add(new CharacterRow.Slot(i, it.id, it.amount, it.noted, it.wielded));
+        }
+        List<CharacterRow.Slot> equipment = new ArrayList<>();
+        for (int i = 0; i < p.equipment.length; i++) {
+            Item it = p.equipment[i];
+            if (it != null) {
+                equipment.add(new CharacterRow.Slot(i, it.id, it.amount, it.noted, true));
+            }
+        }
+        List<CharacterRow.Slot> bank = new ArrayList<>();
+        for (int i = 0; i < p.bank.size(); i++) {
+            Item it = p.bank.get(i);
+            bank.add(new CharacterRow.Slot(i, it.id, it.amount, it.noted, false));
+        }
+        return new CharacterRow(p.databaseId, p.username, "", p.groupId, p.x, p.y, 0, 0, "", p.fatigue, p.combatStyle, p.questPoints,
+                p.level.clone(), p.maxLevel.clone(), p.xp.clone(), inventory, equipment, bank, new java.util.TreeMap<>(p.cache),
+                new java.util.TreeMap<>(p.quests), java.util.Map.of(), new CharacterRow.Appearance(p.hairColour, p.topColour, p.trouserColour,
+                        p.skinColour, p.headSprite, p.bodySprite, p.male), null, null,
+                new CharacterRow.IronMan(p.ironMan, p.ironManRestriction, p.ironManHcDeath), List.of(), List.of(), null, p.expCaps.clone(),
+                p.accountVersion, 0);
     }
 
     /**
@@ -425,10 +535,42 @@ public final class LiveEdits {
             }
             tell(p, "Your effective " + name + " level has been set to " + x.current() + " by a staff member");
         }
-        world.checkEquipment.accept(p);
+        if (!inBatch) {
+            world.checkEquipment.accept(p);
+        }
         p.send(items.entry().stats(p));
         String after = new StaffEdit.Json().i("current", p.level[s]).i("max", p.maxLevel[s]).i("xp", p.xp[s]).done();
         return new Made(before, after, "set " + name + " to " + p.level[s] + "/" + p.maxLevel[s], null);
+    }
+
+    /**
+     * {@code Skills.setExperience} (Skills.java:132-151), as {@code ::setxp} sets it: both levels moved by what the maximum
+     * moves; the save that carries the edit stores the maximum. The command tells the player nothing (Admins.java:3283).
+     */
+    private Made experience(Player p, StaffEdit.Experience x) {
+        int s = x.skill();
+        if (s >= p.level.length || s >= world.skills.count()) {
+            return Made.refused("no such skill on this realm");
+        }
+        Long set = StoredEdits.experienceSet(world.uncappedExperience, StoredEdits.experienceCap(world.config, world.uncappedExperience), x.xp());
+        if (set == null) {
+            return Made.refused(StoredEdits.experienceRefusal());
+        }
+        String before = StoredEdits.skillJson(p.level[s], p.maxLevel[s], p.xp[s]);
+        p.xp[s] = set;
+        int moved = fastrsc.server.login.SkillTable.levelForExperience(set, world.config.game().playerLevelLimit()) - p.maxLevel[s];
+        if (moved != 0) {
+            // The prayer drain's count is kept, a deliberate deviation (design §2, U200).
+            p.level[s] += moved;
+            p.maxLevel[s] += moved;
+            p.appearanceChanged = true;
+        }
+        if (!inBatch) {
+            world.checkEquipment.accept(p);
+        }
+        p.send(items.entry().stats(p));
+        return new Made(before, StoredEdits.skillJson(p.level[s], p.maxLevel[s], p.xp[s]),
+                StoredEdits.experienceLine(world.skills.names().get(s), p.xp[s], p.level[s], p.maxLevel[s]), null);
     }
 
     private Made location(Player p, StaffEdit.Location x) {
