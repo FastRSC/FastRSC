@@ -173,11 +173,11 @@ void test("a system's launcher, and the world a realm's page opens on", () => {
     ]);
     assert.deepEqual(launcherFor("macos"), [
         {
-            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.zip",
+            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-arm64.dmg",
             name: "Apple silicon",
         },
         {
-            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.zip",
+            url: "https://github.com/FastRSC/FastRSC/releases/latest/download/fastrsc-launcher-macos-x64.dmg",
             name: "Intel",
         },
     ]);

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The public README's download links: each a {@code releases/latest/download/<asset>} link to an asset the release
  * workflow builds ({@code .github/release-assets.txt}'s {@code build} and {@code launcher} rows), and every launcher
- * package and fastrsc-cli archive among them.
+ * package and fastrsc-cli archive among them but a macOS app's zip, the update beside its disk image.
  */
 class ReadmeLinksTest {
 
@@ -40,6 +40,9 @@ class ReadmeLinksTest {
         }
         assertTrue(launchers.containsAll(Set.of("fastrsc-launcher-linux-x64.tar.gz", "fastrsc-cli-linux-x64.tar.gz")),
                 "the asset list is read: " + launchers);
+        // A macOS app's zip is its update; its disk image beside it is the download.
+        assertTrue(launchers.contains("fastrsc-launcher-macos-arm64.dmg"), "the macOS disk image is listed: " + launchers);
+        launchers.removeIf(a -> a.endsWith(".zip") && launchers.contains(a.replaceFirst("\\.zip$", ".dmg")));
 
         String readme = Files.readString(Path.of(System.getProperty("fastrsc.readme")), StandardCharsets.UTF_8);
         Set<String> linked = new TreeSet<>();

@@ -63,7 +63,7 @@ pub fn begin(app: &Shared) {
             });
         }
     }
-    prepare(app);
+    crate::move_offer::then(app, prepare);
 }
 
 /// Where a predecessor's splash was, what it said and its bar, which this one goes on from.
@@ -87,7 +87,7 @@ fn went_on_from(file: &std::path::Path) -> Option<WentOn> {
 
 /// The splash's place, line and bar written for the launcher started in this one's place to go on from: the file, in
 /// the data folder's `launcher/`; None where it could not be written.
-fn hand_over(a: &App) -> Option<std::path::PathBuf> {
+pub(crate) fn hand_over(a: &App) -> Option<std::path::PathBuf> {
     let s = a.splash.as_ref()?;
     let dir = a.places.data.join("launcher");
     std::fs::create_dir_all(&dir).ok()?;
@@ -110,6 +110,7 @@ fn hand_over(a: &App) -> Option<std::path::PathBuf> {
 fn busy(a: &App) {
     if let Some(s) = &a.splash {
         s.set_failed(false);
+        s.set_warned(false);
         s.set_line(" ".into());
         a.splash_bar.borrow_mut().motion.waiting(bar::now());
         app::wake(&a.splash_bar);
@@ -124,6 +125,7 @@ fn splash_event(a: &App, e: crate::clients::Event) {
     let now = bar::now();
     match e {
         Event::Began(text) => {
+            s.set_warned(false);
             s.set_line(text.into());
             a.splash_bar.borrow_mut().motion.task(now);
         }
@@ -134,6 +136,14 @@ fn splash_event(a: &App, e: crate::clients::Event) {
         }
     }
     app::wake(&a.splash_bar);
+}
+
+/// What failed, on the splash in the error colour, with no Retry: the start goes on.
+pub fn splash_warn(a: &App, line: &str) {
+    if let Some(s) = &a.splash {
+        s.set_warned(true);
+        s.set_line(line.into());
+    }
 }
 
 /// What failed, on the splash in the error colour, with Retry.

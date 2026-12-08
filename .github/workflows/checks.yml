@@ -619,14 +619,15 @@ jobs:
           tools/launcher/cli-smoke "b-$v/fastrsc-cli-macos-arm64"
           mkdir bin && ln -s "$PWD/b-$v/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
           tools/launcher/cli-smoke bin/fastrsc-cli-native
-      # The app updated as a whole (tools/launcher/verify-update app): this tree's app and the next release's, the next
-      # one's zip in a release signed by a key of the run's own, served on loopback.
+      # The app updated as a whole (tools/launcher/verify-update app): this tree's app, copied out of its disk image as a
+      # player opens it (tools/launcher/dmg-open), and the next release's, the next one's zip in a release signed by a key
+      # of the run's own, served on loopback. Then the move into Applications' copy (launcher-rs's app_move tests).
       - name: The app's update as a whole
         working-directory: ${{ runner.temp }}/kit
         timeout-minutes: 20
         run: |
           version=$(cat version) next=$(cat next)
-          ditto -x -k "p-$version/fastrsc-launcher-macos-arm64.zip" old-app
+          tools/launcher/dmg-open "p-$version/fastrsc-launcher-macos-arm64.dmg" old-app
           ditto -x -k "p-$next/fastrsc-launcher-macos-arm64.zip" new-app
           (cd launcher-rs && cargo build --release --locked --bin fastrsc-release > ../release-tool.log 2>&1) ||
             { tail -20 release-tool.log >&2; exit 1; }
@@ -634,3 +635,9 @@ jobs:
             --package "macos-app:macos-arm64=p-$next/fastrsc-launcher-macos-arm64.zip")
           python3 -I tools/launcher/verify-update app --old old-app/FastRSC.app \
             --new new-app/FastRSC.app --old-version "$version" --release rel --key "$key"
+      - name: The move into Applications' copy
+        working-directory: ${{ runner.temp }}/kit/launcher-rs
+        timeout-minutes: 15
+        run: |
+          cargo test --locked --lib app_move > ../app-move.log 2>&1 || { tail -40 ../app-move.log >&2; exit 1; }
+          grep -E '^test |^test result' ../app-move.log

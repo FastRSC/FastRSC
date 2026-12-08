@@ -182,7 +182,7 @@ fn unpack_and_swap(zip: &[u8], work: &Path, app: &Path) -> Result<(), String> {
 /// `new` and `app` swapped in one step where the file system can (APFS, HFS+), else `app` moved aside and `new` moved
 /// into its place, the first move undone if the second fails.
 #[cfg(target_os = "macos")]
-fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
+pub(crate) fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
     use std::ffi::CString;
     use std::os::unix::ffi::OsStrExt;
     unsafe extern "C" {
@@ -208,7 +208,7 @@ fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
+pub(crate) fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
     two_renames(new, app)
 }
 

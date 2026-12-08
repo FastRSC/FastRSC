@@ -373,6 +373,35 @@ fn the_window() {
     assert!(main.get_code_shown());
     assert_eq!(main.get_code(), "ZZZZ-YYYY");
 
+    // The move into Applications offered: Not now, the default, Esc and the dialog closed each go on with the start.
+    static WENT_ON: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    fn go(_: &Shared) {
+        WENT_ON.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+    let went_on = || WENT_ON.load(std::sync::atomic::Ordering::SeqCst);
+    let program = PathBuf::from("/Users/ann/Downloads/FastRSC.app/Contents/MacOS/FastRSC");
+    fastrsc_gui::move_offer::ask(&a, program.clone(), go);
+    let offer = a.borrow().confirm.as_ref().unwrap().clone_strong();
+    assert_eq!(offer.get_question(), "Move FastRSC to Applications?");
+    assert_eq!(
+        tab_order(offer.window(), || offer.global::<Focus>().get_label().to_string()),
+        names(&["Move", "Not now"])
+    );
+    assert_eq!(went_on(), 0, "the start waits for the answer");
+    find(&offer, "Not now").mock_single_click(PointerEventButton::Left);
+    assert!(a.borrow().confirm.is_none());
+    assert_eq!(went_on(), 1);
+    fastrsc_gui::move_offer::ask(&a, program.clone(), go);
+    let offer = a.borrow().confirm.as_ref().unwrap().clone_strong();
+    offer.show().unwrap();
+    key(offer.window(), Key::Escape);
+    assert_eq!(went_on(), 2, "Esc says Not now");
+    fastrsc_gui::move_offer::ask(&a, program, go);
+    let offer = a.borrow().confirm.as_ref().unwrap().clone_strong();
+    offer.window().dispatch_event(WindowEvent::CloseRequested);
+    assert!(a.borrow().confirm.is_none());
+    assert_eq!(went_on(), 3, "the dialog closed says Not now");
+
     let _ = std::fs::remove_dir_all(&home);
 }
 

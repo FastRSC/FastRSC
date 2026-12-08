@@ -9,8 +9,10 @@ fastrsc-launcher-linux-x64.flatpak   linux    x64    launcher  the window as a F
 fastrsc-launcher-windows-x64.zip     windows  x64    launcher  the launcher's window alone: FastRSC.exe
 fastrsc-launcher-windows-arm64.zip   windows  arm64  launcher  the same, for Windows on Arm
 fastrsc-launcher-windows-x64.exe     windows  x64    launcher  the window's installer: for the user alone, in the Start menu and on the desktop
-fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app: FastRSC.app, ad-hoc signed
-fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the launcher app: FastRSC.app, ad-hoc signed
+fastrsc-launcher-macos-arm64.dmg     macos    arm64  launcher  the launcher app's disk image: FastRSC.app, ad-hoc signed, beside a link to Applications
+fastrsc-launcher-macos-x64.dmg       macos    x64    launcher  the same, for Intel Macs
+fastrsc-launcher-macos-arm64.zip     macos    arm64  launcher  the launcher app alone, FastRSC.app: the app's update (§6.9)
+fastrsc-launcher-macos-x64.zip       macos    x64    launcher  the same, for Intel Macs
 fastrsc-cli-linux-x64.tar.gz         linux    x64    launcher  the headless launcher, one native program, static (musl): fastrsc-cli (§6.8)
 fastrsc-cli-linux-arm64.tar.gz       linux    arm64  launcher  the same, for 64-bit Arm
 fastrsc-cli-macos-arm64.tar.gz       macos    arm64  launcher  the same, for Apple Silicon, ad-hoc signed

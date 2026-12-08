@@ -6,8 +6,8 @@
 # the release's fastrsc-cli archive for it, its attestation and its bytes against SHA256SUMS; its program run as it is
 # (tools/launcher/verify-update smoke); then this commit's launcher-rs built as tools/launcher/cli-build builds it,
 # stamped one patch version older (`old`), updating itself to the release's archive (verify-update update: the swap, the
-# hand-over, and every way of stopping it). On macOS the app of the release's zip too: its seal (codesign, spctl) and
-# whether it starts. On Windows the release's installer, installed for the user, then uninstalled.
+# hand-over, and every way of stopping it). On macOS the app of the release's disk image too, opened as a player opens
+# it (tools/launcher/dmg-open) and put in Applications: its seal (codesign, spctl) and whether it starts. On Windows the release's installer, installed for the user, then uninstalled.
 # On Linux arm64 the launcher's container image, pulled and run as a user runs it (tools/launcher/docker/image-smoke).
 # The packages that update whole (docs/launcher.md §6.9), each on its system: an older app (the release's, with this
 # commit's window stamped older in it, sealed again) updating itself to the release's app (verify-update app); this
@@ -162,13 +162,16 @@ jobs:
 
       - name: macOS app
         if: ${{ !cancelled() && runner.os == 'macOS' }}
-        # What macOS does is printed, not judged: the step fails only when a file is not the release's.
+        # The app as a player installs it: its disk image attested and opened (tools/launcher/dmg-open), the app dragged
+        # to Applications. What macOS does is printed, not judged: the step fails only when a file is not the release's.
         run: |
-          zip=fastrsc-launcher-$TARGET.zip
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p "$zip" -p SHA256SUMS
-          (cd pkg && grep " $zip\$" SHA256SUMS | shasum -a 256 -c)
+          dmg=fastrsc-launcher-$TARGET.dmg
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D pkg -p "$dmg" -p SHA256SUMS
+          (cd pkg && grep " $dmg\$" SHA256SUMS | shasum -a 256 -c)
+          gh attestation verify "pkg/$dmg" --repo "$GITHUB_REPOSITORY" > attestation.log 2>&1 ||
+            { cat attestation.log >&2; exit 1; }
+          tools/launcher/dmg-open "pkg/$dmg" pkg/x
           set +e +o pipefail
-          ditto -x -k "pkg/$zip" pkg/x
           app=/Applications/FastRSC.app
           rm -rf "$app"
           ditto pkg/x/FastRSC.app "$app"

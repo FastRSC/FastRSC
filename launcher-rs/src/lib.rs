@@ -1,6 +1,7 @@
 //! fastrsc's headless launcher, `fastrsc-cli` (docs/launcher-tunnel.md §10): the Java CLI's commands, files and wire,
 //! natively.
 
+pub mod app_move;
 pub mod botlink;
 pub mod characters;
 pub mod client_configs;

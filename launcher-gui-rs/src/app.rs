@@ -890,10 +890,11 @@ pub fn reopen(app: &Shared) {
     let a = app.borrow();
     if let Some(s) = &a.splash {
         crate::window::raise(s.window());
-        return;
-    }
-    if a.shown_main {
+    } else if a.shown_main {
         crate::window::raise(a.main.window());
+    }
+    if let Some(d) = a.confirm.as_ref().filter(|d| d.window().is_visible()) {
+        crate::window::raise(d.window());
     }
 }
 

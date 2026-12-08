@@ -546,6 +546,54 @@ jobs:
           name: dist-${{ matrix.target }}
           path: dist/
           if-no-files-found: error
+      # The macOS apps again, alone, for their disk images (the dmg job).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: macos-apps
+          path: dist/fastrsc-launcher-macos-*.zip
+          if-no-files-found: error
+
+  # The macOS apps the Linux x64 job put together, each in the disk image a player downloads (tools/launcher/package
+  # dmg, by hdiutil), then opened as a player opens it (tools/launcher/dmg-open): its program the zip's, and the Apple
+  # Silicon one run.
+  dmg:
+    name: macOS disk images
+    needs: [tag, native]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-apps
+          path: ${{ runner.temp }}/apps
+      - name: Disk images
+        env:
+          OUT: ${{ runner.temp }}/apps
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          tools/launcher/package dmg macos-arm64 macos-x64
+          mkdir -p dist
+          cp "$OUT"/fastrsc-launcher-macos-*.dmg dist/
+          for t in macos-arm64 macos-x64; do
+            tools/launcher/dmg-open "dist/fastrsc-launcher-$t.dmg" "$RUNNER_TEMP/open-$t"
+            cmp "$RUNNER_TEMP/open-$t/FastRSC.app/Contents/MacOS/FastRSC" "$OUT/$t/window/FastRSC.app/Contents/MacOS/FastRSC"
+          done
+          out=$("$RUNNER_TEMP/open-macos-arm64/FastRSC.app/Contents/MacOS/FastRSC" --version)
+          [ "$out" = "FastRSC $VERSION" ] || { echo "the disk image's window says '$out'" >&2; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-macos-dmg
+          path: dist/
+          if-no-files-found: error
 
   # The arm64 packages and the clients' runtimes for them, which the Linux x64 job put together, run on their own
   # processors: the window says its version, and the runtime's java runs.
@@ -593,7 +641,7 @@ jobs:
 
   draft:
     name: Attest and draft the release
-    needs: [java, native, cli, gui, arm64]
+    needs: [java, native, cli, gui, arm64, dmg]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -641,8 +689,8 @@ jobs:
           |---|---|---|
           | Windows x64 | [Installer]($at/fastrsc-launcher-windows-x64.exe) · [Program]($at/fastrsc-launcher-windows-x64.zip) | [fastrsc-cli.exe]($at/fastrsc-cli-windows-x64.zip) |
           | Windows Arm | [Program]($at/fastrsc-launcher-windows-arm64.zip) | [fastrsc-cli.exe]($at/fastrsc-cli-windows-arm64.zip) |
-          | macOS Apple Silicon | [App]($at/fastrsc-launcher-macos-arm64.zip) | [fastrsc-cli]($at/fastrsc-cli-macos-arm64.tar.gz) |
-          | macOS Intel | [App]($at/fastrsc-launcher-macos-x64.zip) | [fastrsc-cli]($at/fastrsc-cli-macos-x64.tar.gz) |
+          | macOS Apple Silicon | [App]($at/fastrsc-launcher-macos-arm64.dmg) | [fastrsc-cli]($at/fastrsc-cli-macos-arm64.tar.gz) |
+          | macOS Intel | [App]($at/fastrsc-launcher-macos-x64.dmg) | [fastrsc-cli]($at/fastrsc-cli-macos-x64.tar.gz) |
           | Linux x64 | [Flatpak]($at/fastrsc-launcher-linux-x64.flatpak) · [Program]($at/fastrsc-launcher-linux-x64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-x64.tar.gz) |
           | Linux Arm | [Program]($at/fastrsc-launcher-linux-arm64.tar.gz) | [fastrsc-cli]($at/fastrsc-cli-linux-arm64.tar.gz) |
 

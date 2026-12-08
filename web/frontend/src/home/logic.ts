@@ -247,8 +247,8 @@ const RELEASE = "https://github.com/FastRSC/FastRSC/releases/latest/download";
 
 /**
  * The launcher's downloads for each system: the latest GitHub release's assets of those names (docs/launcher.md §6.1),
- * which GitHub serves; the website serves no binary. Linux has the Flatpak and the program (its tar.gz), macOS a build
- * for each processor.
+ * which GitHub serves; the website serves no binary. Linux has the Flatpak and the program (its tar.gz), macOS a disk
+ * image for each processor.
  */
 export const LAUNCHERS: Record<Os, Download[]> = {
     linux: [
@@ -257,8 +257,8 @@ export const LAUNCHERS: Record<Os, Download[]> = {
     ],
     windows: [{url: `${RELEASE}/fastrsc-launcher-windows-x64.exe`}],
     macos: [
-        {url: `${RELEASE}/fastrsc-launcher-macos-arm64.zip`, name: "Apple silicon"},
-        {url: `${RELEASE}/fastrsc-launcher-macos-x64.zip`, name: "Intel"},
+        {url: `${RELEASE}/fastrsc-launcher-macos-arm64.dmg`, name: "Apple silicon"},
+        {url: `${RELEASE}/fastrsc-launcher-macos-x64.dmg`, name: "Intel"},
     ],
 };
 

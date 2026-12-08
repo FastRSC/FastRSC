@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# dmg-open <dmg> <folder>: the launcher's disk image (tools/launcher/package) opened as a player opens it, on macOS:
+# attached read only and hidden from Finder, its volume named FastRSC, holding FastRSC.app and Applications, a link to
+# /Applications, and nothing else to see; the app copied out by ditto to <folder>/FastRSC.app; then detached.
+set -euo pipefail
+[[ $# == 2 ]] || { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+dmg=$1 out=$2
+fail() { echo "dmg-open: $dmg: $*" >&2; exit 1; }
+[[ -f $dmg ]] || fail "no such file"
+mnt=$(mktemp -d "${TMPDIR:-/tmp}/fastrsc-dmg.XXXXXX")
+detach() {
+  hdiutil detach -quiet "$mnt" 2>/dev/null || { sleep 2; hdiutil detach -quiet -force "$mnt" 2>/dev/null; } || true
+  rmdir "$mnt" 2>/dev/null || true
+}
+trap detach EXIT
+hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg" || fail "hdiutil could not attach it"
+name=$(diskutil info "$mnt" | sed -n 's/^ *Volume Name: *//p')
+[[ $name == FastRSC ]] || fail "its volume is named '$name', not FastRSC"
+seen=$(cd "$mnt" && find . -mindepth 1 -maxdepth 1 ! -name '.*' | sed 's|^\./||' | LC_ALL=C sort | paste -sd ' ' -)
+[[ $seen == "Applications FastRSC.app" ]] || fail "it holds '$seen', not 'Applications FastRSC.app'"
+[[ -L $mnt/Applications && $(readlink "$mnt/Applications") == /Applications ]] || fail "Applications is not a link to /Applications"
+[[ -d $mnt/FastRSC.app && -x $mnt/FastRSC.app/Contents/MacOS/FastRSC ]] || fail "FastRSC.app holds no Contents/MacOS/FastRSC"
+mkdir -p "$out"
+rm -rf "$out/FastRSC.app"
+ditto "$mnt/FastRSC.app" "$out/FastRSC.app"
+echo "dmg-open: $dmg: the volume FastRSC holds FastRSC.app and Applications (-> /Applications); the app copied to $out"

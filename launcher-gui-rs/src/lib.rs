@@ -9,6 +9,7 @@ pub mod app;
 pub mod bar;
 pub mod clients;
 pub mod instance;
+pub mod move_offer;
 pub mod open;
 pub mod options;
 pub mod package_update;

@@ -39,6 +39,8 @@ export struct BarState {
 export component SplashWindow inherits Window {
     in property <string> line: " ";
     in property <bool> failed;
+    // The line says what failed, and the start goes on.
+    in property <bool> warned;
     in property <BarState> bar;
     callback retry;
     title: "FastRSC";
@@ -67,7 +69,7 @@ export component SplashWindow inherits Window {
             Text {
                 vertical-stretch: 1;
                 text: root.line;
-                color: root.failed ? Theme.danger : Theme.text-2;
+                color: root.failed || root.warned ? Theme.danger : Theme.text-2;
                 font-size: 14px;
                 wrap: word-wrap;
                 horizontal-alignment: center;
@@ -1111,11 +1113,14 @@ export component SettingsWindow inherits Window {
     }
 }
 
-// Set all's question: Cancel, the default, and Esc say no.
+// A question with a yes and a no, the no the default, which Esc says too: Set all's, and the move into Applications'.
 export component ConfirmWindow inherits Window {
     in property <string> question;
+    in property <string> caption: "Set all";
+    in property <string> yes: "Set all";
+    in property <string> no: "Cancel";
     callback answer(bool);
-    title: "Set all";
+    title: root.caption;
     icon: @image-url("../icons/icon-256.png");
     background: Theme.surface;
     default-font-family: Theme.font;
@@ -1151,14 +1156,14 @@ export component ConfirmWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     cancel := Btn {
-                        text: "Cancel";
+                        text: root.no;
                         clicked => {
                             root.answer(false);
                         }
                     }
 
                     Btn {
-                        text: "Set all";
+                        text: root.yes;
                         clicked => {
                             root.answer(true);
                         }

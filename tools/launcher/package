@@ -6,7 +6,10 @@
 #   tools/launcher/package fetch                    download and check the JDKs and rcodesign (once; cached)
 #   tools/launcher/package [<target>...]            build the targets: linux-x64 linux-arm64 windows-x64 windows-arm64
 #                                                   macos-arm64 macos-x64 (all six when none is named); on macOS the
-#                                                   macOS ones alone, signed by codesign, with no runtime
+#                                                   macOS ones alone, signed by codesign, with no runtime, and each
+#                                                   one's disk image
+#   tools/launcher/package dmg <target>...          on macOS, the disk images of the macOS targets whose zips are in
+#                                                   $OUT (the Linux build's)
 #   tools/launcher/package cli [<target>...]        fastrsc-cli's archives of the targets (all six when none is named)
 #
 #   $NATIVE_GUI  a folder of the window's builds (tools/launcher/gui-build): fastrsc-gui-<target> (.exe on Windows)
@@ -19,8 +22,11 @@
 #
 # Each target gets, in $OUT, each archive's one program or app at its top, with no folder around it:
 #   fastrsc-launcher-<target>.<tar.gz|zip>  the window alone: FastRSC in a tar.gz on Linux, FastRSC.exe in a zip on
-#                                         Windows, the app FastRSC.app in a zip on macOS; the same, unpacked, in
-#                                         <target>/window/ (the Flatpak's and the Windows installer's)
+#                                         Windows, the app FastRSC.app in a zip on macOS (the app's update); the
+#                                         same, unpacked, in <target>/window/ (the Flatpak's and the Windows
+#                                         installer's)
+#   fastrsc-launcher-<target>.dmg         on macOS, the app's disk image, what a player downloads: FastRSC.app
+#                                         beside a link to /Applications
 #   runtime-<target>.zip                  the runtime the release ships the Java clients, its java at bin/java
 # and with `cli`:
 #   fastrsc-cli-<target>.<tar.gz|zip>       fastrsc-cli alone: in a tar.gz on Linux and macOS, fastrsc-cli.exe in a zip
@@ -264,6 +270,30 @@ package() {
   say "$target: $(du -h "$OUT/fastrsc-launcher-$target".* | cut -f1) package"
 }
 
+# The disk image of target $1's app, $OUT/fastrsc-launcher-$1.dmg: FastRSC.app beside a link to /Applications, on a
+# volume named FastRSC, compressed (UDZO), by hdiutil (macOS alone). The app is $OUT/<target>/window's, else the one
+# its zip in $OUT holds (a release's, put together on Linux).
+dmg() {
+  local target=$1 app=$OUT/$1/window/$NAME.app work=$OUT/$1/dmg image=$OUT/fastrsc-launcher-$1.dmg n
+  if [[ ! -d $app ]]; then
+    [[ -f $OUT/fastrsc-launcher-$target.zip ]] || { say "$target: no app in $OUT/$target/window and no zip of it"; exit 1; }
+    mkdir -p "$OUT/$target/window"
+    ditto -x -k "$OUT/fastrsc-launcher-$target.zip" "$OUT/$target/window"
+  fi
+  rm -rf "$work" && mkdir -p "$work"
+  ditto "$app" "$work/$NAME.app"
+  ln -s /Applications "$work/Applications"
+  # hdiutil on a CI runner now and then finds the device busy for a moment.
+  for n in 1 2 3 4 5; do
+    rm -f "$image"
+    hdiutil create -quiet -volname "$NAME" -srcfolder "$work" -fs HFS+ -format UDZO "$image" && break
+    [[ $n == 5 ]] && { say "$target: hdiutil could not make the disk image"; exit 1; }
+    sleep $((n * 3))
+  done
+  rm -rf "$work"
+  say "$target: $(du -h "$image" | cut -f1) disk image"
+}
+
 # fastrsc-cli of target $1 in its archive.
 cli() {
   local target=$1 work
@@ -296,15 +326,21 @@ if [[ ${1:-} == cli ]]; then
   exit 0
 fi
 
-# On macOS, for a check of a lab tree (checks.yml): its own system's apps alone, signed by codesign, and no runtime.
+# On macOS: for a check of a lab tree (checks.yml), its own system's apps alone, signed by codesign, each with its disk
+# image, and no runtime; with `dmg`, the disk images of the apps the Linux build put together (release.yml).
 if [[ $(uname -s) == Darwin ]]; then
+  images=
+  [[ ${1:-} == dmg ]] && { images=1; shift; }
   [[ $# -gt 0 && ${1:-} != fetch ]] || { say "on macOS, name the macOS targets"; exit 2; }
   mkdir -p "$OUT"
   for t in "$@"; do
-    case $t in macos-arm64|macos-x64) package "$t" ;; *) say "$t is put together on Linux x64"; exit 2 ;; esac
+    case $t in macos-arm64|macos-x64) ;; *) say "$t is put together on Linux x64"; exit 2 ;; esac
+    [[ -n $images ]] || package "$t"
+    dmg "$t"
   done
   exit 0
 fi
+[[ ${1:-} != dmg ]] || { say "the disk images are made on macOS"; exit 2; }
 [[ $(uname -s)-$(uname -m) == Linux-x86_64 ]] || { say "this builds on Linux x64 only (every target is put together there)"; exit 2; }
 fetch
 [[ ${1:-} == fetch ]] && exit 0
