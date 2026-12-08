@@ -418,6 +418,8 @@ struct St {
     /// DATA frames read since the server's last BATCH, by world.
     inbound: Vec<(i32, u32)>,
     rtt: RoundTrip,
+    /// The batch that asked for an ACK not yet come: its number and when it went.
+    timing: Option<(u64, Instant)>,
 }
 
 struct Live {
@@ -815,21 +817,15 @@ impl BotLink {
             }
         }
         if any && batch {
-            if self.options.batching == Batching::Predicted {
-                // A PING in each batch, when none is out: the round trip measured as the batch takes it, a full uplink's
-                // queue included, for no write of its own.
-                let mut v = self.live.lock().expect("live");
-                if v.probe_sent.is_none() {
-                    let now = Instant::now();
-                    v.probe_nonce += 1;
-                    v.probe_sent = Some(now);
-                    v.last_probe = now;
-                    b.extend_from_slice(&Out::new().uv(v.probe_nonce).control(wire::PING));
-                }
-            }
             let seq = st.batch_seq;
             st.batch_seq += 1;
-            b.extend_from_slice(&Out::new().uv(seq).control(wire::BATCH));
+            // While no ACK is out, the batch asks for one, which times its round trip, a full uplink's queue included.
+            if st.timing.is_none() {
+                st.timing = Some((seq, Instant::now()));
+                b.extend_from_slice(&Out::new().uv(seq).uv(wire::ACK_WANTED).control(wire::BATCH));
+            } else {
+                b.extend_from_slice(&Out::new().uv(seq).control(wire::BATCH));
+            }
         }
         b
     }
@@ -1059,6 +1055,17 @@ impl BotLink {
                 };
                 if let Some(sent) = sent {
                     self.st.locked().rtt.sample(sent.elapsed());
+                }
+            }
+            wire::ACK => {
+                let seq = i.uv().map_err(proto)?;
+                let now = Instant::now();
+                let mut st = self.st.lock().expect("link");
+                if let Some((asked, sent)) = st.timing {
+                    if asked == seq {
+                        st.timing = None;
+                        st.rtt.sample_at(now, now.duration_since(sent));
+                    }
                 }
             }
             wire::HELLO => {}

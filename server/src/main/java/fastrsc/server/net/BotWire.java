@@ -38,6 +38,10 @@ public final class BotWire {
     public static final int PING = 7;
     public static final int PONG = 8;
     public static final int ERROR = 9;
+    /** The answer, at once, to a client BATCH that asks for one, with its sequence number: its round trip (§3.7). */
+    public static final int ACK = 10;
+    /** A client BATCH's flags, an optional {@code uv} after its sequence number: answer it with ACK. */
+    public static final int ACK_WANTED = 1;
 
     /**
      * OPEN's flags, an optional {@code uv} after its limits: a reopen after a lost link, which takes up the account's held

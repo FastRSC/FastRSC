@@ -175,6 +175,40 @@ class BotLinkWorldsTest {
     }
 
     @Test
+    void a_client_batch_that_asks_is_answered_at_once_with_its_number_while_its_world_ticks() throws Exception {
+        BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false, 1000);
+        transport = new BotTransport(s, "kimchi");
+        BotTransport.World one = attach(1);
+        Pipe pipe = new Pipe();
+        BotLink l = new BotLink(transport, pipe, "127.0.0.1", true, false);
+        l.start();
+        pipe.toRead.add(hello());
+        pipe.writes.poll(10, TimeUnit.SECONDS);
+        BotChannel a = open(one, l, 1);
+        batches(pipe, 1);
+        one.tickStarted();
+        a.write(new byte[100]);
+        BotWire.Out unasked = new BotWire.Out(16);
+        unasked.frame(BotWire.control(BotWire.BATCH), new BotWire.Out(10).uv(299));
+        pipe.toRead.add(java.util.Arrays.copyOf(unasked.array(), unasked.size()));
+        assertNull(pipe.writes.poll(200, TimeUnit.MILLISECONDS), "a batch that does not ask is not answered");
+        BotWire.Out batch = new BotWire.Out(16);
+        batch.frame(BotWire.control(BotWire.BATCH), new BotWire.Out(10).uv(300).uv(BotWire.ACK_WANTED));
+        long sent = System.nanoTime();
+        pipe.toRead.add(java.util.Arrays.copyOf(batch.array(), batch.size()));
+        byte[] w = pipe.writes.poll(10, TimeUnit.SECONDS);
+        long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - sent);
+        assertNotNull(w, "an answer");
+        List<BotWire.Frame> got = frames(w);
+        assertEquals(List.of(BotWire.ACK, BotWire.BATCH), got.stream().map(f -> f.data() ? -1 : f.type()).toList(),
+                "the ACK alone in the link's own batch, the world's frames waiting for its flush point");
+        assertEquals(300, new BotWire.In(got.getFirst().payload()).uv(), "the client's batch number");
+        assertTrue(ms < 1000, "at once, not at the world's flush point: " + ms + " ms");
+        one.flushPoint();
+        assertEquals(List.of(Map.of(1, 100)), batches(pipe, 1));
+    }
+
+    @Test
     void two_worlds_writing_at_once_never_share_a_batch() throws Exception {
         BotSettings s = new BotSettings(true, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20, false, 1000);
         transport = new BotTransport(s, "kimchi");

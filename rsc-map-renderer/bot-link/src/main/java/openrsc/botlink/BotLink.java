@@ -995,7 +995,8 @@ public final class BotLink implements AutoCloseable {
                     probeSentNanos = 0;
                 }
             }
-            case Wire.HELLO -> {}
+            // A batch's answer, which this side never asks for.
+            case Wire.HELLO, Wire.ACK -> {}
             case Wire.ERROR -> {
                 int code = in.uvInt();
                 String text = in.str();

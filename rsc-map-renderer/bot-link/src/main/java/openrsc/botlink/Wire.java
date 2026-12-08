@@ -49,6 +49,11 @@ public final class Wire {
     public static final int PING = 7;
     public static final int PONG = 8;
     public static final int ERROR = 9;
+    /**
+     * The server's answer, at once, to a client BATCH that asks for one (bit 0 of an optional {@code uv flags} after its
+     * sequence number), carrying that number: the batch's round trip.
+     */
+    public static final int ACK = 10;
 
     /** CLOSED reasons. */
     public static final int CLOSED_BY_SERVER = 0;

@@ -89,7 +89,12 @@ class BotLinkTest {
             assertTrue(data.data());
             assertEquals(0, data.channel());
             assertArrayEquals(new byte[] {0, 1, 67, 0, 1, 68}, data.payload(), "writes coalesced into one DATA");
-            assertEquals(Wire.BATCH, c.take().type(), "and ended by a BATCH");
+            Wire.Reader.Frame batch = c.take();
+            assertEquals(Wire.BATCH, batch.type(), "and ended by a BATCH");
+
+            c.ack(new Wire.In(batch.payload()).uv());
+            c.data(0, new byte[] {7});
+            assertArrayEquals(new byte[] {7}, ch.in().readNBytes(1), "the batch's ACK taken, the link playing on");
         }
     }
 

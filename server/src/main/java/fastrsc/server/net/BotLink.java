@@ -412,8 +412,15 @@ final class BotLink {
                         c.detach(this, true);
                         control(c.world, BotWire.CLOSED, new BotWire.Out(8).uv(channel).u8(BotWire.ANSWER));
                     }
-                    case BotWire.PING -> control(null, BotWire.PONG, new BotWire.Out(10).uv(p.uv()));
-                    case BotWire.BATCH, BotWire.PONG -> {}
+                    case BotWire.PING -> answer(BotWire.PONG, new BotWire.Out(10).uv(p.uv()));
+                    case BotWire.BATCH -> {
+                        long seq = p.uv();
+                        // Answered here, on the link's reader, never by a world's tick: an echo, as PONG is.
+                        if (p.more() && (p.uv() & BotWire.ACK_WANTED) != 0) {
+                            answer(BotWire.ACK, new BotWire.Out(10).uv(seq));
+                        }
+                    }
+                    case BotWire.PONG -> {}
                     case BotWire.ERROR -> {
                         endedBy("ended by its client: ERROR " + p.uv() + " " + p.str(1024).replaceAll("[^\\x20-\\x7e]", "?"));
                         return;
@@ -581,6 +588,25 @@ final class BotLink {
             }
             p.out.frame(BotWire.control(type), body);
             queued(p);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** A control frame of the link's own, written at once after what waits there: an answer the client times. */
+    private void answer(int type, BotWire.Out body) {
+        lock.lock();
+        try {
+            if (dead || failing) {
+                return;
+            }
+            if (own.out.size() == 0) {
+                own.first = System.nanoTime();
+            }
+            own.out.frame(BotWire.control(type), body);
+            own.flushAsked = true;
+            queued(own);
+            wake.signalAll();
         } finally {
             lock.unlock();
         }

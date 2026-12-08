@@ -20,6 +20,10 @@ pub const BATCH: u64 = 6;
 pub const PING: u64 = 7;
 pub const PONG: u64 = 8;
 pub const ERROR: u64 = 9;
+/// The server's answer, at once, to a BATCH of this side's that asks for one, with its number.
+pub const ACK: u64 = 10;
+/// BATCH's flags, an optional `uv` after its number: answer it with ACK.
+pub const ACK_WANTED: u64 = 1;
 
 pub const CLOSED_ANSWER: u8 = 1;
 pub const CLOSED_LINK_RULES: u8 = 2;

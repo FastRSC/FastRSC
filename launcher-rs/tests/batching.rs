@@ -26,6 +26,8 @@ struct Seen {
     /// Each DATA frame: its channel, the bytes before it in its channel, when it came.
     arrivals: Vec<(i32, usize, Instant)>,
     client_batches: usize,
+    /// The client's batches that asked for an ACK.
+    acks: usize,
     /// Each world's tick starts.
     starts: HashMap<i32, Vec<Instant>>,
 }
@@ -126,7 +128,14 @@ async fn world(seen: Arc<Mutex<Seen>>) -> u16 {
                             s.closed_after.insert(id, at);
                             let _ = tx.send(Out::new().uv(id as u64).u8(wire::CLOSED_ANSWER).control(wire::CLOSED));
                         }
-                        wire::BATCH => s.client_batches += 1,
+                        wire::BATCH => {
+                            s.client_batches += 1;
+                            let seq = i.uv()?;
+                            if i.remaining() > 0 && i.uv()? & wire::ACK_WANTED != 0 {
+                                s.acks += 1;
+                                let _ = tx.send(Out::new().uv(seq).control(wire::ACK));
+                            }
+                        }
                         wire::PING => {
                             let _ = tx.send(Out::new().uv(i.uv()?).control(wire::PONG));
                         }
@@ -233,6 +242,7 @@ async fn held_frames_reach_the_world_whole_in_order_and_before_the_tick_they_wou
     }
     assert!(writes > 300, "{} writes", writes);
     assert!(s.client_batches * 3 < writes, "{} batches for {} writes", s.client_batches, writes);
+    assert!(s.acks > 10 && s.acks < s.client_batches, "{} of {} batches asked for an ACK", s.acks, s.client_batches);
     assert!(
         late.len() * 200 <= writes,
         "{} of {} writes a tick later than sent at once: {:?}",

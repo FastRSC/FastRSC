@@ -294,6 +294,10 @@ final class FakeBotServer implements AutoCloseable {
             send(new Wire.Out().uv(seq).control(Wire.BATCH));
         }
 
+        void ack(long seq) throws IOException {
+            send(new Wire.Out().uv(seq).control(Wire.ACK));
+        }
+
         void closed(int channel, int reason) throws IOException {
             send(new Wire.Out().uv(channel).u8(reason).control(Wire.CLOSED));
         }

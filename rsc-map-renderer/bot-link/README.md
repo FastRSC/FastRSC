@@ -54,6 +54,7 @@ ch.ended();           // completes with why it ended; LINK_LOST means the player
 
 A client sends `F R B T 02`, then frames: a varint head, a varint length, the payload. An even head is DATA for
 channel `head >> 1`; an odd head a control frame of type `head >> 1`: 0 HELLO, 1 WELCOME, 2 OPEN, 3 OPENED, 4 CLOSE,
-5 CLOSED, 6 BATCH, 7 PING, 8 PONG, 9 ERROR. `HELLO`'s capability bit 0, with a window log byte after it, offers
+5 CLOSED, 6 BATCH, 7 PING, 8 PONG, 9 ERROR, 10 ACK (the server's answer, at once, to a client `BATCH` whose optional
+flags after its sequence number ask for one; bot-link's never do). `HELLO`'s capability bit 0, with a window log byte after it, offers
 zstd; `WELCOME`'s grants it. `Wire.java` and `BotLink.java` have the field layouts; the server's design document has
 the rest.
