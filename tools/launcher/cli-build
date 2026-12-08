@@ -6,9 +6,10 @@
 # windows-arm64 on Windows, by MSVC with its C runtime linked in. Cargo, and the Rust launcher-rs/rust-toolchain.toml
 # names, are the machine's (GitHub's runners have rustup); zig and cargo-zigbuild, pinned here, are fetched into $CACHE
 # (default a temporary folder) when a Linux target needs them. The crate's other program, fastrsc-release (the
-# release-signing tool, in no release), is never built here.
+# release-signing tool, in no release), is never built here. Cargo builds in $CARGO_TARGET_DIR when it is set (one
+# tools/launcher/gui-build shares), else in launcher-rs/target.
 set -euo pipefail
-[[ $# -ge 2 ]] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# -ge 2 ]] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 crate=$here/../../launcher-rs
 out=$1
@@ -58,6 +59,7 @@ zigbuild() {
 export FASTRSC_LAUNCHER_VERSION=${VERSION:-source}
 [[ $FASTRSC_LAUNCHER_VERSION == source ]] && unset FASTRSC_LAUNCHER_VERSION
 cd "$crate"
+built=${CARGO_TARGET_DIR:-target}
 # The toolchain rust-toolchain.toml names, installed by its first use.
 cargo --version >&2
 for target in "$@"; do
@@ -74,8 +76,8 @@ for target in "$@"; do
       [[ $(uname -s) == Darwin ]] || { say "cli-build: $target builds on macOS"; exit 1; }
       cargo build --release --locked --target "$rt" --bin fastrsc-cli
       # Apple's linker signs an arm64 program ad hoc and leaves an x86_64 one unsigned: that one is signed here.
-      codesign --verify "target/$rt/release/fastrsc-cli" 2>/dev/null ||
-        codesign --sign - "target/$rt/release/fastrsc-cli"
+      codesign --verify "$built/$rt/release/fastrsc-cli" 2>/dev/null ||
+        codesign --sign - "$built/$rt/release/fastrsc-cli"
       ;;
     windows-*)
       [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]] || { say "cli-build: $target builds on Windows"; exit 1; }
@@ -83,7 +85,7 @@ for target in "$@"; do
       asset+=.exe
       ;;
   esac
-  binary=target/$rt/release/fastrsc-cli
+  binary=$built/$rt/release/fastrsc-cli
   [[ $target == windows-* ]] && binary+=.exe
   cp "$binary" "$out/$asset"
   chmod 755 "$out/$asset"

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # The launcher's packages, fastrsc-cli's archives and the clients' Java runtimes, for every system, put together on Linux
-# x64 (docs/launcher.md §7): a GitHub runner (ubuntu-latest) or a workstation. It needs bash, curl, sha256sum, zip, unzip
-# and tar, and no secret. Nothing is compiled here: the programs are the native builds of each system's own runner.
+# x64 (docs/launcher.md §7): a GitHub runner (ubuntu-latest) or a workstation; the macOS apps, their disk images and
+# fastrsc-cli's macOS archives also on macOS, where the release makes them. It needs bash, curl, sha256sum, zip, unzip
+# and GNU tar (gtar on macOS), and no secret. Nothing is compiled here: the programs are the native builds of each
+# system's own runner.
 #
 #   tools/launcher/package fetch                    download and check the JDKs and rcodesign (once; cached)
 #   tools/launcher/package [<target>...]            build the targets: linux-x64 linux-arm64 windows-x64 windows-arm64
 #                                                   macos-arm64 macos-x64 (all six when none is named); on macOS the
 #                                                   macOS ones alone, signed by codesign, with no runtime, and each
 #                                                   one's disk image
-#   tools/launcher/package dmg <target>...          on macOS, the disk images of the macOS targets whose zips are in
-#                                                   $OUT (the Linux build's)
-#   tools/launcher/package cli [<target>...]        fastrsc-cli's archives of the targets (all six when none is named)
+#   tools/launcher/package runtime [<target>...]    the targets' runtimes alone (all six when none is named)
+#   tools/launcher/package cli [<target>...]        fastrsc-cli's archives of the targets (all six when none is named;
+#                                                   on macOS the macOS ones)
 #
 #   $NATIVE_GUI  a folder of the window's builds (tools/launcher/gui-build): fastrsc-gui-<target> (.exe on Windows)
 #   $NATIVE_CLI  a folder of the native fastrsc-cli builds (tools/launcher/cli-build): fastrsc-cli-<target> (.exe), for
@@ -98,8 +100,10 @@ zip_tree() {
 
 # The tar.gz $1 of what the folder $2 holds, at its top: sorted, owned by 0:0, gzipped without a name or time.
 tar_tree() {
-  (cd "$2" && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | LC_ALL=C sort |
-    tar --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -T -) | gzip -n >"$1"
+  local tar=tar
+  [[ $(uname -s) == Darwin ]] && tar=gtar
+  (cd "$2" && find . -mindepth 1 -maxdepth 1 | sed 's|^\./||' | LC_ALL=C sort |
+    "$tar" --format=gnu --sort=name --owner=0 --group=0 --numeric-owner -cf - -T -) | gzip -n >"$1"
 }
 
 fetch() {
@@ -271,15 +275,9 @@ package() {
 }
 
 # The disk image of target $1's app, $OUT/fastrsc-launcher-$1.dmg: FastRSC.app beside a link to /Applications, on a
-# volume named FastRSC, compressed (UDZO), by hdiutil (macOS alone). The app is $OUT/<target>/window's, else the one
-# its zip in $OUT holds (a release's, put together on Linux).
+# volume named FastRSC, compressed (UDZO), by hdiutil (macOS alone). The app is $OUT/<target>/window's.
 dmg() {
   local target=$1 app=$OUT/$1/window/$NAME.app work=$OUT/$1/dmg image=$OUT/fastrsc-launcher-$1.dmg n
-  if [[ ! -d $app ]]; then
-    [[ -f $OUT/fastrsc-launcher-$target.zip ]] || { say "$target: no app in $OUT/$target/window and no zip of it"; exit 1; }
-    mkdir -p "$OUT/$target/window"
-    ditto -x -k "$OUT/fastrsc-launcher-$target.zip" "$OUT/$target/window"
-  fi
   rm -rf "$work" && mkdir -p "$work"
   ditto "$app" "$work/$NAME.app"
   ln -s /Applications "$work/Applications"
@@ -316,41 +314,51 @@ cli() {
 
 ALL=(linux-x64 linux-arm64 windows-x64 windows-arm64 macos-arm64 macos-x64)
 if [[ ${1:-} == cli ]]; then
-  [[ $(uname -s) == Linux ]] || { say "fastrsc-cli's archives are put together on Linux"; exit 2; }
   shift
   targets=("$@")
-  [[ ${#targets[@]} -eq 0 ]] && targets=("${ALL[@]}")
+  case $(uname -s) in
+    Linux) [[ ${#targets[@]} -eq 0 ]] && targets=("${ALL[@]}") ;;
+    Darwin)
+      [[ ${#targets[@]} -eq 0 ]] && targets=(macos-arm64 macos-x64)
+      for t in "${targets[@]}"; do
+        [[ $t == macos-* ]] || { say "$t's fastrsc-cli archive is put together on Linux"; exit 2; }
+      done
+      ;;
+    *) say "fastrsc-cli's archives are put together on Linux or macOS"; exit 2 ;;
+  esac
   for t in "${targets[@]}"; do
     case " ${ALL[*]} " in *" $t "*) cli "$t" ;; *) say "unknown target $t"; exit 2 ;; esac
   done
   exit 0
 fi
 
-# On macOS: for a check of a lab tree (checks.yml), its own system's apps alone, signed by codesign, each with its disk
-# image, and no runtime; with `dmg`, the disk images of the apps the Linux build put together (release.yml).
+# On macOS its own system's apps alone, signed by codesign, each with its disk image, and no runtime (release.yml's
+# and checks.yml's).
 if [[ $(uname -s) == Darwin ]]; then
-  images=
-  [[ ${1:-} == dmg ]] && { images=1; shift; }
-  [[ $# -gt 0 && ${1:-} != fetch ]] || { say "on macOS, name the macOS targets"; exit 2; }
+  [[ $# -gt 0 && ${1:-} != fetch && ${1:-} != runtime ]] || { say "on macOS, name the macOS targets"; exit 2; }
   mkdir -p "$OUT"
   for t in "$@"; do
     case $t in macos-arm64|macos-x64) ;; *) say "$t is put together on Linux x64"; exit 2 ;; esac
-    [[ -n $images ]] || package "$t"
+    package "$t"
     dmg "$t"
   done
   exit 0
 fi
-[[ ${1:-} != dmg ]] || { say "the disk images are made on macOS"; exit 2; }
 [[ $(uname -s)-$(uname -m) == Linux-x86_64 ]] || { say "this builds on Linux x64 only (every target is put together there)"; exit 2; }
 fetch
 [[ ${1:-} == fetch ]] && exit 0
+runtimes_only=
+[[ ${1:-} == runtime ]] && { runtimes_only=1; shift; }
 RCODESIGN=$(find "$(unpacked rcodesign.tar.gz)" -name rcodesign -type f -print -quit)
 mkdir -p "$OUT"
 targets=("$@")
 [[ ${#targets[@]} -eq 0 ]] && targets=("${ALL[@]}")
 for t in "${targets[@]}"; do
   case $t in
-    linux-x64|linux-arm64|windows-x64|windows-arm64|macos-arm64|macos-x64) package "$t"; [[ -n ${NO_RUNTIME:-} ]] || runtime "$t" ;;
+    linux-x64|linux-arm64|windows-x64|windows-arm64|macos-arm64|macos-x64)
+      [[ -n $runtimes_only ]] || package "$t"
+      [[ -n ${NO_RUNTIME:-} ]] || runtime "$t"
+      ;;
     *) say "unknown target $t"; exit 2 ;;
   esac
 done
