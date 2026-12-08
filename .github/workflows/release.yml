@@ -280,9 +280,9 @@ jobs:
   # tools/launcher/gui-build), each run (tools/launcher/cli-smoke, the window's `--version`). Linux on the oldest Ubuntu
   # GitHub has, so the window runs on as many systems' glibc as it can, and fastrsc-cli there static (musl, by zig). The
   # two builds share one cargo target folder, so the window's takes the crates the two have in common where the target is
-  # the same. On Windows x64 the window's installer too (tools/launcher/windows-installer, the WiX Toolset), then its
-  # smoke test (tools/launcher/installer-smoke.ps1): install, reinstall over a running FastRSC, uninstall, and the upgrade
-  # from the latest published release while it runs; checks.yml runs the same two on a lab tree (gh-check run
+  # the same. On Windows x64 the window's installer too (tools/launcher/windows-installer, Inno Setup), then its smoke
+  # test (tools/launcher/installer-smoke.ps1): install, reinstall over a running FastRSC, uninstall, and the upgrade from
+  # the latest published release while it runs; checks.yml runs the same two on a lab tree (gh-check run
   # --installer). fastrsc-cli goes up as `cli-<system>`, which the packages job's archives and, the Linux ones, the
   # container image take; the window as `gui-<system>`, which the packages job's packages take.
   programs:

@@ -4,7 +4,7 @@
   verify-update update --old <cli> --asset <archive> --manifest <release.json> --old-version <x.y.z>
   verify-update smoke --cli <file> --version <x.y.z>
   verify-update app --old <FastRSC.app> --new <FastRSC.app> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
-  verify-update installer --old <installer.exe> --new <installer.exe> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
+  verify-update installer --old <installer.exe> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
   verify-update program --old <FastRSC> --new <archive> --old-version <x.y.z> (--release <dir> --key <base64> | --manifest <release.json>)
 
 `update`: <cli>, a build of an older version for this system, updating itself to the release's native (<archive>, its
@@ -554,17 +554,19 @@ def fastrsc_processes(folder, program="FastRSC.exe"):
     return [int(l.split(" ", 1)[0]) for l in out.splitlines() if " " in l and name(l.split(" ", 1)[1].strip()) == name(exe)]
 
 
-def msi(exe, log, *more):
-    """The installer run with nothing shown: WiX's installer program takes /log; an older one made by jpackage, its
-    Windows Installer's /L*v, and `uninstall` for /uninstall."""
-    with open(exe, "rb") as f:
-        burn = b".wixburn" in f.read(4096)
-    more = list(more)
-    if burn:
-        argv = [exe, "/quiet", "/norestart", "/log", log] + ["/uninstall" if m == "uninstall" else m for m in more]
-    else:
-        argv = [exe, "/quiet", "/norestart", "/L*v", log] + more
-    return subprocess.run(argv, timeout=600).returncode
+def silent(exe, log):
+    """An Inno Setup installer or uninstaller run with nothing shown and nothing asked, its log in `log`: its exit code."""
+    return subprocess.run([exe, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=" + log], timeout=600).returncode
+
+
+def uninstall(folder, log):
+    """The install in `folder` uninstalled by its uninstaller, which returns while its copy in the temp folder still
+    removes the folder: the exit code, once the folder is gone (or 60 s on)."""
+    rc = silent(os.path.join(folder, "unins000.exe"), log)
+    deadline = time.time() + 60
+    while os.path.exists(folder) and time.time() < deadline:
+        time.sleep(1)
+    return rc
 
 
 def scenario_installer(a, root):
@@ -588,7 +590,7 @@ def scenario_installer(a, root):
 
 def installer_checks(a, root, extra, new_version):
     folder = os.path.join(local_app_data(), "fastrsc-launcher")
-    rc = msi(a.old, os.path.join(root, "install.log"))
+    rc = silent(a.old, os.path.join(root, "install.log"))
     check(rc == 0, "installer: the older installer installs, exit 0 (%s)" % rc)
     # The install starts FastRSC, which is not what is checked here.
     time.sleep(5)
@@ -615,13 +617,13 @@ def installer_checks(a, root, extra, new_version):
     if failures and os.path.exists(log):
         with open(log, "rb") as f:
             raw = f.read()
-        text = raw.decode("utf-16", "replace") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8", "replace")
-        for l in [l for l in text.splitlines() if "Return value 3" in l or "error" in l.lower()][:20]:
+        text = raw.decode("utf-8", "replace")
+        for l in [l for l in text.splitlines() if "error" in l.lower() or "failed" in l.lower()][:20]:
             say("  [install.log] " + l.strip())
     for p in fastrsc_processes(folder):
         kill(p)
-    rc = msi(a.new or a.old, os.path.join(root, "uninstall.log"), "uninstall")
-    check(rc == 0, "installer: uninstalled, exit 0 (%s)" % rc)
+    rc = uninstall(folder, os.path.join(root, "uninstall.log"))
+    check(rc == 0 and not os.path.exists(folder), "installer: uninstalled, exit 0 (%s), %s gone" % (rc, folder))
 
 
 def scenario_program(a, root):

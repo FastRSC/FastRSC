@@ -1,35 +1,49 @@
 #!/bin/bash
-# windows-installer <app folder> <version> <installer.exe>: the launcher's Windows installer, made on Windows (Git Bash,
-# with .NET's SDK for the WiX Toolset) from a folder holding the window, FastRSC.exe. The WiX Toolset, pinned, makes the
-# Windows Installer package of wix/main.wxs (installed for the user alone, no administrator, in
-# %LOCALAPPDATA%\fastrsc-launcher, with a Start menu entry and a desktop shortcut; a running FastRSC stopped before any
-# file is replaced; FastRSC started when an install, reinstall, repair or upgrade is done; the launcher's upgrade code
-# for good, so each release's replaces the one before), then wraps it in WiX's installer program (wix/bundle.wxs).
-# Unsigned, as the zip: SmartScreen asks once. release.yml makes the release's; checks.yml, a lab tree's for its smoke
-# test (installer-smoke.ps1).
+# windows-installer <app folder> <version> <installer.exe>: the launcher's Windows installer, made on Windows (Git Bash)
+# from a folder holding the window, FastRSC.exe, by Inno Setup, pinned and checked by its SHA-256, from
+# windows-installer.iss: one click, no page and no question, a small window with the logo and the install's bar; for the
+# user alone (no administrator) in %LOCALAPPDATA%\fastrsc-launcher, with a Start menu entry and a desktop shortcut; a
+# running FastRSC ended before any file is replaced; FastRSC started once it is done; the launcher's AppId for good, so
+# each release's upgrades the install before it. Unsigned, as the zip: SmartScreen asks once. release.yml makes the
+# release's; checks.yml, a lab tree's for its smoke test (installer-smoke.ps1).
 set -euo pipefail
-here=$(dirname "$0")
-[ $# -eq 3 ] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd)
+[ $# -eq 3 ] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 app=$1 version=$2 out=$3
-WIX_VERSION=5.0.2
+# Inno Setup's 64-bit edition, its release on GitHub pinned by its SHA-256 (GitHub's digest of the asset).
+INNO_VERSION=7.1.1
+INNO_SHA256=8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+INNO_URL=https://github.com/jrsoftware/issrc/releases/download/is-${INNO_VERSION//./_}/innosetup-$INNO_VERSION-x64.exe
 
 # A path as Windows programs take it.
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "windows-installer: the version is not x.y.z: '$version'" >&2; exit 1; }
 [[ -f $app/FastRSC.exe ]] || { echo "windows-installer: $app holds no FastRSC.exe" >&2; exit 1; }
-dotnet tool install --global wix --version "$WIX_VERSION"
-export PATH="$PATH:$USERPROFILE/.dotnet/tools"
-for ext in WixToolset.Util.wixext WixToolset.BootstrapperApplications.wixext; do
-  wix extension add --global "$ext/$WIX_VERSION"
-done
-wix extension list --global
+
+# Installed once a machine, portable (nothing in the registry or the Start menu), into the temp folder.
+temp=${RUNNER_TEMP:-${TEMP:-/tmp}}
+command -v cygpath > /dev/null && temp=$(cygpath -u "$temp")
+inno=$temp/innosetup-$INNO_VERSION
+if [[ ! -f $inno/ISCC.exe ]]; then
+  curl -fsSL --retry 3 -o "$temp/innosetup-$INNO_VERSION-x64.exe" "$INNO_URL"
+  echo "$INNO_SHA256  $temp/innosetup-$INNO_VERSION-x64.exe" | sha256sum -c --quiet
+  # Setup's options start with /, which Git Bash would take for paths to convert.
+  log=$temp/innosetup-$INNO_VERSION.log
+  rc=0
+  MSYS2_ARG_CONV_EXCL='*' "$temp/innosetup-$INNO_VERSION-x64.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- \
+    /CURRENTUSER /PORTABLE=1 "/DIR=$(win "$inno")" "/LOG=$(win "$log")" || rc=$?
+  if [[ $rc -ne 0 || ! -f $inno/ISCC.exe ]]; then
+    tail -40 "$log" >&2 || true
+    echo "windows-installer: Inno Setup $INNO_VERSION did not install into $inno (exit $rc)" >&2
+    exit 1
+  fi
+fi
+
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-icon=$(win "$here/icons/FastRSC.ico")
-wix build -arch x64 -ext WixToolset.Util.wixext -d Version="$version" -d App="$(win "$app")" -d Icon="$icon" \
-  -o "$(win "$work/FastRSC.msi")" "$(win "$here/wix/main.wxs")"
-wix build -arch x64 -ext WixToolset.BootstrapperApplications.wixext -d Version="$version" -d Msi="$(win "$work/FastRSC.msi")" -d Icon="$icon" \
-  -o "$(win "$work/FastRSC.exe")" "$(win "$here/wix/bundle.wxs")"
+"$inno/ISCC.exe" -Q "-DVersion=$version" "-DApp=$(win "$(cd "$app" && pwd)")" \
+  "-DIcon=$(win "$here/icons/FastRSC.ico")" "-DImages=$(win "$(cd "$here/../../launcher-gui-rs/icons" && pwd)")" \
+  "-O$(win "$work")" -FFastRSC "$(win "$here/windows-installer.iss")"
 cp "$work/FastRSC.exe" "$out"
 echo "windows-installer: $out, FastRSC $version"

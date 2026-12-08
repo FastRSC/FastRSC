@@ -36,15 +36,15 @@ fn kind(p: &Package) -> &'static str {
     }
 }
 
-/// The Windows installer run as an update: its progress shown, or nothing for a launcher started unseen (`hidden`);
-/// nothing asked, no restart, its log beside it.
+/// The Windows installer (Inno Setup's) run as an update: its window and bar shown, or nothing for a launcher started
+/// unseen (`hidden`); nothing asked, no restart, its log beside it.
 pub fn installer_command(exe: &Path, log: &Path, hidden: bool) -> Vec<String> {
     vec![
         exe.to_string_lossy().into_owned(),
-        if hidden { "/quiet" } else { "/passive" }.into(),
-        "/norestart".into(),
-        "/log".into(),
-        log.to_string_lossy().into_owned(),
+        if hidden { "/VERYSILENT" } else { "/SILENT" }.into(),
+        "/SUPPRESSMSGBOXES".into(),
+        "/NORESTART".into(),
+        format!("/LOG={}", log.to_string_lossy()),
     ]
 }
 
@@ -273,9 +273,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&home);
         assert_eq!(
             installer_command(Path::new("i.exe"), Path::new("l.log"), false),
-            vec!["i.exe", "/passive", "/norestart", "/log", "l.log"]
+            vec!["i.exe", "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=l.log"]
         );
-        assert_eq!(installer_command(Path::new("i.exe"), Path::new("l.log"), true)[1], "/quiet");
+        assert_eq!(installer_command(Path::new("i.exe"), Path::new("l.log"), true)[1], "/VERYSILENT");
         assert_eq!(
             flatpak_advice("0.3.0"),
             "FastRSC 0.3.0 is out. Update it with: flatpak update io.github.fastrsc.Launcher"

@@ -24,8 +24,8 @@
 #                    running FastRSC, uninstall, the upgrade from the latest release, fastrsc-cli after each install),
 #                    as each release's is, and the Windows and macOS zips' fastrsc-cli run (cli-smoke) on windows-latest
 #                    and macos-latest, and the container images built for amd64 and arm64 and run (image-smoke). Its
-#                    tests' lines are in the run's public log; it exits 1 when the run failed, and
-#                    Windows Installer's logs come back into DIR/installer-logs. SYSTEMS, of windows, macos and linux
+#                    tests' lines are in the run's public log; it exits 1 when the run failed, and the installer's
+#                    logs and screenshots come back into DIR/installer-logs. SYSTEMS, of windows, macos and linux
 #                    joined by commas (--installer windows), runs only theirs; default all.
 #       --out, --no-checkout  as for fetch.
 #       Before it sends anything, it publishes the private inputs again if they changed here (`inputs`); each run also
@@ -40,7 +40,7 @@
 #       reports into this checkout's build/test-results directories (removing the ones there first) and the fetched
 #       files at their paths. Prints each test task's counts, each failed test, and each shard whose Gradle failed;
 #       exits 1 on any, and when the run failed: it fails only when its machinery did (checks.yml), never for a test.
-#       An --installer run's: its conclusion, its jobs' and Windows Installer's logs, decrypted into DIR/installer-logs.
+#       An --installer run's: its conclusion; its jobs' and the installer's logs and screenshots in DIR/installer-logs.
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
@@ -197,7 +197,7 @@ fetch() {
   return $rc
 }
 
-# installer_fetch <run> <out> <download dir>: an --installer run's conclusion and Windows Installer's logs.
+# installer_fetch <run> <out> <download dir>: an --installer run's conclusion, the installer's logs and screenshots.
 installer_fetch() {
   local run=$1 out=$2 enc=$3 said conclusion line
   if gh run download "$run" -R "$REPO" -n installer-logs -D "$enc" 2> /dev/null; then
@@ -208,7 +208,7 @@ installer_fetch() {
   IFS=$'\t' read -r conclusion line <<< "$said"
   echo "run $run: $line"
   gh run view "$run" -R "$REPO" --json jobs --jq '.jobs[] | select(.conclusion != "skipped") | "  \(.name): \(.conclusion)"'
-  [ -d "$out/installer-logs" ] && echo "Windows Installer's logs: $out/installer-logs"
+  [ -d "$out/installer-logs" ] && echo "the installer's logs and screenshots: $out/installer-logs"
   [ "$conclusion" = success ] || { echo "$TOOL: the installer or a smoke test failed: gh run view $run -R $REPO --log-failed"; return 1; }
 }
 

@@ -224,29 +224,32 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $log = Join-Path $env:RUNNER_TEMP 'install.log'
-          $p = Start-Process -FilePath pkg/fastrsc-launcher-windows-x64.exe -ArgumentList @('/passive', '/norestart', '/log', $log) -PassThru
+          $p = Start-Process -FilePath pkg/fastrsc-launcher-windows-x64.exe -ArgumentList @('/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "`"/LOG=$log`"") -PassThru
           $null = $p.Handle
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'the installer did not finish within 5 minutes' }
           "installer: exit $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "the installer exited $($p.ExitCode)" }
           # The install starts FastRSC, which is not what is checked here.
+          Start-Sleep -Seconds 5
           Get-Process -Name FastRSC -ErrorAction Ignore | Stop-Process -Force
           $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
-          $files = @(Get-ChildItem -LiteralPath $dir -File | ForEach-Object { $_.Name })
-          "installed: $($files -join ', ')"
-          if (($files -join ', ') -ne 'FastRSC.exe') { throw "$dir holds $($files -join ', '), not FastRSC.exe alone" }
+          $files = (@(Get-ChildItem -LiteralPath $dir -Force | ForEach-Object { $_.Name }) | Sort-Object) -join ', '
+          "installed: $files"
+          if ($files -ne 'FastRSC.exe, unins000.dat, unins000.exe') { throw "$dir holds $files, not FastRSC.exe and its uninstaller" }
       - name: Windows installer, uninstalled
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $log = Join-Path $env:RUNNER_TEMP 'uninstall.log'
-          $p = Start-Process -FilePath pkg/fastrsc-launcher-windows-x64.exe -ArgumentList @('/uninstall', '/passive', '/norestart', '/log', $log) -PassThru
+          $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
+          $p = Start-Process -FilePath (Join-Path $dir 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "`"/LOG=$log`"") -PassThru
           $null = $p.Handle
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'the uninstall did not finish within 5 minutes' }
           "uninstall: exit $($p.ExitCode)"
-          Start-Sleep -Seconds 10
-          $dir = Join-Path $env:LOCALAPPDATA 'fastrsc-launcher'
+          if ($p.ExitCode -ne 0) { throw "the uninstaller exited $($p.ExitCode)" }
+          # The uninstaller returns while its copy in the temp folder still removes the folder.
+          Start-Sleep -Seconds 20
           if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 FullName; throw "$dir is left" }
           "the install folder is gone"
 
@@ -351,7 +354,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           bash tools/launcher/windows-installer old-app "$OLD" old/fastrsc-launcher-windows-x64.exe
-          $PY -I tools/launcher/verify-update installer --old old/fastrsc-launcher-windows-x64.exe --new "rel/$PKG" \
+          $PY -I tools/launcher/verify-update installer --old old/fastrsc-launcher-windows-x64.exe \
             --old-version "$OLD" --manifest rel/release.json
       - name: The window alone, replaced by itself
         if: runner.os != 'macOS'

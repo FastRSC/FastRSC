@@ -30,8 +30,9 @@
 # the tree's launcher sources, sent from Linux to a Windows and a macOS runner encrypted to the workflow's own key (the
 # recordings key's recipient). Each builds the window and fastrsc-cli for its own system as release.yml does
 # (tools/launcher/gui-build, cli-build), at the latest release's next patch and at the patch after it, and runs them: on
-# Windows the installer (tools/launcher/windows-installer) and its smoke test (installer-smoke.ps1), which upgrades from
-# the latest release, then the install and the window alone updated to the later build, the window from its zip
+# Windows the installer (tools/launcher/windows-installer) and its smoke test (installer-smoke.ps1), which screenshots
+# the installer's window and upgrades from the latest release when its installer is Inno Setup's, then the install and
+# the window alone updated to the later build, the window from its zip
 # (tools/launcher/verify-update installer, program); on macOS the app (tools/launcher/package) updated to the later app
 # (verify-update app). On Linux, in jobs of their own beside those, which clone the tree themselves: the window alone
 # from its tar.gz, under Xvfb. Each later release is signed by a key of the run's own and served on loopback
@@ -39,7 +40,8 @@
 # and linux/arm64, pushed nowhere, and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the
 # tree's Plutonium builds, each run alone and in the sample compose file beside a stand-in launcher
 # (tools/launcher/docker/plutonium/image-smoke). The run fails when the installer or a test does; the installer's logs
-# go, encrypted to AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the step that decrypts.
+# and screenshots go, encrypted to AGE_RECIPIENT, into its artifact `installer-logs`. No job's key file outlives the
+# step that decrypts.
 # The cargo jobs restore the crates launcher-cache.yml builds from main's public tree (tools/launcher/cargo-cache), and
 # never save: what they build from the lab's tree stays on the runner.
 name: Checks
@@ -679,7 +681,6 @@ jobs:
         timeout-minutes: 20
         run: |
           python -I tools/launcher/verify-update installer --old fastrsc-launcher-windows-x64.exe \
-            --new "fastrsc-launcher-windows-x64-$(cat next).exe" \
             --old-version "$(cat version)" --release rel --key "$(cat key)"
       - name: The window's update from its zip
         working-directory: ${{ runner.temp }}/kit
