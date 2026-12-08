@@ -1,7 +1,7 @@
 // The launcher's windows (docs/launcher-tunnel.md §3.1, the layout the user's): the splash; the main window, signed out its sign-in screen alone, signed in the realms' characters; the settings.
 
 import { Theme, Focus } from "theme.slint";
-import { Wordmark, Btn, Combo, Choice, Field, Segment, Segments, Bar, Link, Chevron, DownArrow } from "widgets.slint";
+import { Wordmark, Btn, Check, Combo, Choice, Field, Segment, Segments, Bar, Link, Chevron, DownArrow } from "widgets.slint";
 
 export { Theme, Choice, Focus }
 
@@ -1001,14 +1001,24 @@ export component MainWindow inherits Window {
     }
 }
 
-// The settings: the machine token, each realm's port, and the launcher's version, small, beside Save. Rows, not a grid:
-// Tab goes through a grid's repeated rows out of order.
+// The settings: the machine token, each realm's port, Start at login, and the launcher's version, small, beside Save.
+// Rows, not a grid: Tab goes through a grid's repeated rows out of order. Start at login takes effect at once: a box
+// showing what the system has, or, where the system cannot say, Turn on and Turn off.
 export component SettingsWindow inherits Window {
     in property <string> token;
     in-out property <[PortRow]> ports;
     in property <string> version;
+    in property <bool> login-buttons;
+    in-out property <bool> start-at-login;
+    // What came of a request, under Start at login: in the error colour when it failed, a link when it opens the
+    // system's settings.
+    in property <string> login-note;
+    in property <bool> login-note-failed;
+    in property <bool> login-note-link;
     callback regenerate();
     callback save([PortRow]);
+    callback start-at-login-toggled(bool);
+    callback open-login-items();
     title: "Settings";
     icon: @image-url("../icons/icon-256.png");
     background: Theme.surface;
@@ -1086,6 +1096,58 @@ export component SettingsWindow inherits Window {
                     text: p.port;
                     edited(t) => {
                         root.ports[i].port = t;
+                    }
+                }
+            }
+            if !root.login-buttons: HorizontalLayout {
+                alignment: start;
+                Check {
+                    text: "Start at login";
+                    checked <=> root.start-at-login;
+                    toggled(on) => {
+                        root.start-at-login-toggled(on);
+                    }
+                }
+            }
+            if root.login-buttons: HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Text {
+                    min-width: token-label.preferred-width;
+                    text: "Start at login";
+                    vertical-alignment: center;
+                    color: Theme.text;
+                }
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn {
+                        text: "Turn on";
+                        clicked => {
+                            root.start-at-login-toggled(true);
+                        }
+                    }
+
+                    Btn {
+                        text: "Turn off";
+                        clicked => {
+                            root.start-at-login-toggled(false);
+                        }
+                    }
+                }
+            }
+            if root.login-note != "" && !root.login-note-link: Text {
+                text: root.login-note;
+                color: root.login-note-failed ? Theme.danger : Theme.text-2;
+                font-size: Theme.fs-meta;
+            }
+            if root.login-note-link: HorizontalLayout {
+                alignment: start;
+                Link {
+                    text: root.login-note;
+                    font-size: Theme.fs-meta;
+                    clicked => {
+                        root.open-login-items();
                     }
                 }
             }

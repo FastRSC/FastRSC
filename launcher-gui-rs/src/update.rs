@@ -52,6 +52,7 @@ pub fn relaunch(args: &[String]) -> bool {
     c.args(args)
         .env_remove(fastrsc_cli::updater::HANDED_OVER)
         .env_remove(SPLASH)
+        .env_remove(crate::login::MOVED)
         .env(SUCCEEDS, std::process::id().to_string());
     c.spawn().is_ok()
 }

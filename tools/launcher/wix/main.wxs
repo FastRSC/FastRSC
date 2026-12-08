@@ -3,7 +3,7 @@
   The launcher's Windows Installer package (tools/launcher/windows-installer), which bundle.wxs wraps into the release's
   installer: FastRSC.exe, the window, for the user alone (no administrator) in %LOCALAPPDATA%\fastrsc-launcher, with a
   Start menu entry and a desktop shortcut, both named FastRSC. Its upgrade code is the launcher's for good, so each
-  release's package replaces the one before.
+  release's package replaces the one before. The uninstall turns Start at login off.
   Variables: Version (x.y.z), App (the folder of FastRSC.exe), Icon (FastRSC.ico).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
@@ -69,8 +69,19 @@
     <SetProperty Id="WixShellExecTarget" Before="LaunchApp" Sequence="execute" Value="[INSTALLDIR]FastRSC.exe" />
     <CustomAction Id="LaunchApp" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec"
                   Execute="immediate" Impersonate="yes" Return="ignore" />
+    <!--
+      Start at login turned off by the uninstall: the window's value in the user's Run key (launcher-gui-rs/src/login.rs),
+      and Task Manager's record of it, deleted. Never on an upgrade's removal of the version before, whose install keeps
+      the same program and the value with it. A deferred action, impersonated, its command in its own property.
+    -->
+    <SetProperty Id="RemoveStartAtLogin" Before="RemoveStartAtLogin" Sequence="execute"
+              Value="&quot;[System64Folder]cmd.exe&quot; /c &quot;&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v FastRSC /f &amp; &quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run /v FastRSC /f &amp; exit 0&quot;" />
+    <CustomAction Id="RemoveStartAtLogin" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec64"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="StopRunningApp" Before="InstallValidate" />
+      <Custom Action="RemoveStartAtLogin" Before="InstallFinalize"
+              Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
     </InstallExecuteSequence>
   </Package>

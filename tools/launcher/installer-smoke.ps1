@@ -6,8 +6,9 @@
 # %LOCALAPPDATA%\fastrsc-launcher and leaves exactly
 # one FastRSC running from there, as this user, its window on this desktop. Each install has one Start menu entry and
 # one desktop shortcut, both to the installed FastRSC.exe, the uninstall entry names the folder, and the user's PATH
-# does not name it. An uninstall starts nothing, removes the folder and the shortcuts. The upgrade replaces the earlier
-# version in the same folder, and takes the earlier one's PATH entry with it. No install or uninstall
+# does not name it. An uninstall starts nothing, removes the folder and the shortcuts, and turns Start at login off. The
+# upgrade replaces the earlier version in the same folder, and takes the earlier one's PATH entry with it; the reinstall
+# and the upgrade keep Start at login. No install or uninstall
 # touches the launcher's data folder, %LOCALAPPDATA%\fastrsc, which holds files of the test's own from the start.
 # The installer's and Windows Installer's logs go into -Logs, one per run; a failure prints their lines about the
 # install's own actions. An installer of an earlier release made by jpackage takes Windows Installer's log option,
@@ -31,6 +32,10 @@ $data = Join-Path $env:LOCALAPPDATA 'fastrsc'
 $kept = @((Join-Path $data 'installer-smoke.txt'), (Join-Path $data 'installer-smoke\nested\kept.txt'))
 $programs = [Environment]::GetFolderPath('Programs')
 $desktop = [Environment]::GetFolderPath('Desktop')
+# Start at login (launcher-gui-rs/src/login.rs): the window's value in the user's Run key, and Task Manager's record of it.
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$approvedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+$startAtLogin = "`"$app`" --hidden"
 $upgradeCode = '{' + (Select-String -Path (Join-Path $PSScriptRoot 'wix\main.wxs') -Pattern 'UpgradeCode="([0-9a-f-]+)"').Matches[0].Groups[1].Value.ToUpper() + '}'
 New-Item -ItemType Directory -Force $Logs | Out-Null
 $session = (Get-Process -Id $PID).SessionId
@@ -142,6 +147,23 @@ function Assert-DataKept([string] $what) {
   }
 }
 
+# Start at login turned on as the window turns it on, and off in Task Manager.
+function Set-StartAtLogin {
+  Set-ItemProperty -Path $runKey -Name FastRSC -Value $startAtLogin
+  if (-not (Test-Path $approvedKey)) { New-Item -Path $approvedKey -Force | Out-Null }
+  Set-ItemProperty -Path $approvedKey -Name FastRSC -Type Binary -Value ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+}
+
+function StartAtLogin([string] $key = $runKey) {
+  (Get-ItemProperty -Path $key -Name FastRSC -ErrorAction Ignore).FastRSC
+}
+
+function Assert-StartAtLoginKept([string] $what) {
+  $v = StartAtLogin
+  if ($v -ne $startAtLogin) { throw "${what}: the Run key's FastRSC is '$v', not '$startAtLogin'" }
+  Write-Host "${what}: Start at login kept ($v)"
+}
+
 function Stop-Launchers {
   Launchers | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   $deadline = (Get-Date).AddSeconds(30)
@@ -161,6 +183,7 @@ function Uninstall([string] $what) {
   $left = @(Shortcuts | Where-Object { (Split-Path $_.Path -Leaf) -eq 'FastRSC.lnk' -or $_.Target -eq $app })
   if ($left) { throw "${what}: shortcuts are left: $(($left | ForEach-Object { $_.Path }) -join ', ')" }
   if (Installed) { throw "${what}: Windows Installer still lists FastRSC" }
+  if ($null -ne (StartAtLogin) -or $null -ne (StartAtLogin $approvedKey)) { throw "${what}: Start at login is left in the registry" }
   Assert-DataKept $what
 }
 
@@ -177,6 +200,7 @@ function Test-Installer {
   Assert-Installed 'install'
   Assert-DataKept 'install'
 
+  Set-StartAtLogin
   $before = @((Launchers).ProcessId)
   # The same version again: WiX's installer program repairs it only when asked, as its Repair button does.
   Run $Installer 'reinstall' @('/repair')
@@ -184,6 +208,7 @@ function Test-Installer {
   Assert-Started 'reinstall' $before
   Assert-Installed 'reinstall'
   Assert-DataKept 'reinstall'
+  Assert-StartAtLoginKept 'reinstall'
 
   Uninstall 'uninstall'
 
@@ -206,6 +231,7 @@ function Test-Installer {
   if (-not (Launchers)) { Start-Process $app }
   Assert-Started "previous-$latest"
 
+  Set-StartAtLogin
   $before = @((Launchers).ProcessId)
   Run $Installer 'upgrade'
   Assert-Ended 'upgrade' $before
@@ -213,6 +239,7 @@ function Test-Installer {
   Assert-Started 'upgrade' $before
   Assert-Installed 'upgrade'
   Assert-DataKept 'upgrade'
+  Assert-StartAtLoginKept 'upgrade'
 
   Uninstall 'uninstall-after-upgrade'
   Write-Host "FastRSC $Version's installer: install, reinstall, uninstall and the upgrade from $latest pass"
@@ -224,7 +251,7 @@ try {
   # The install's own actions, as Windows Installer logged them.
   Get-ChildItem $Logs -Filter '*.log' | ForEach-Object {
     Write-Host "--- $($_.Name)"
-    Select-String -Path $_.FullName -Pattern 'Error|error 0x|StopRunningApp|LaunchApp|WriteEnvironmentStrings|RemoveEnvironmentStrings|WixQuietExec|WixShellExec|WixRemoveFoldersEx|Recursing path|RemoveExistingProducts|Return value 3|in use|Product: FastRSC' |
+    Select-String -Path $_.FullName -Pattern 'Error|error 0x|StopRunningApp|LaunchApp|RemoveStartAtLogin|WriteEnvironmentStrings|RemoveEnvironmentStrings|WixQuietExec|WixShellExec|WixRemoveFoldersEx|Recursing path|RemoveExistingProducts|Return value 3|in use|Product: FastRSC' |
       ForEach-Object { $_.Line }
   }
   throw

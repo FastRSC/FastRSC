@@ -16,15 +16,21 @@ pub fn predecessor() -> u32 {
     std::env::var(crate::update::SUCCEEDS).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(0)
 }
 
+/// Whether a window runs in `places`' data folder, not `predecessor`'s.
+pub fn elsewhere(places: &Places, predecessor: u32) -> bool {
+    running::find(places, running::WINDOW).is_some_and(|r| r.pid != predecessor)
+}
+
 /// Whether the window running in `places`' data folder, not `predecessor`'s, was asked to show itself: this start is
 /// to end.
 pub fn shown_elsewhere(places: &Places, predecessor: u32) -> bool {
-    running::find(places, running::WINDOW).is_some_and(|r| r.pid != predecessor) && running::show_window(places)
+    elsewhere(places, predecessor) && running::show_window(places)
 }
 
 /// This window's port served, `show` called (on the port's thread) for each later start, and the folder claimed for it;
-/// false when another window started at the same moment claimed it first and was shown instead: this start is to end.
-pub fn hold(places: &Places, predecessor: u32, show: impl Fn() + Send + 'static) -> bool {
+/// false when another window started at the same moment claimed it first and was shown instead, or left as it is by a
+/// start in the tray (`hidden`): this start is to end.
+pub fn hold(places: &Places, predecessor: u32, hidden: bool, show: impl Fn() + Send + 'static) -> bool {
     let secret = running::secret();
     let Ok(listener) = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)) else { return true };
     let Ok(port) = listener.local_addr().map(|a| a.port()) else { return true };
@@ -34,7 +40,8 @@ pub fn hold(places: &Places, predecessor: u32, show: impl Fn() + Send + 'static)
     }
     if predecessor == 0 {
         for _ in 0..30 {
-            if running::show_window(places) {
+            let ended = if hidden { elsewhere(places, 0) } else { running::show_window(places) };
+            if ended {
                 return false;
             }
             std::thread::sleep(Duration::from_millis(100));

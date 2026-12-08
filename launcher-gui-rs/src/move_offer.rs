@@ -3,7 +3,7 @@
 //! either), where its updates cannot swap it. Move copies it there (launcher-rs's `app_move`), starts the copy in this
 //! one's place, the splash going on, and lets the original go; Not now goes on with the start. A start given options (a
 //! test's, a developer's) and one started in another's place are not asked. What fails is said on the splash, and the
-//! start goes on.
+//! start goes on. Start at login moves with the app (`login::Item::leaving`, §6.10).
 
 use crate::{ConfirmWindow, Shared, app, start, ui};
 use fastrsc_cli::app_move::{self, Moved};
@@ -92,10 +92,15 @@ fn move_app(program: PathBuf, go: fn(&Shared)) {
                     let _ = tx.send(start::hand_over(&app.borrow()));
                 });
                 let splash = rx.recv().ok().flatten();
-                let env = splash
+                let mut env: Vec<(String, String)> = splash
                     .iter()
                     .map(|f| (crate::update::SPLASH.to_string(), f.to_string_lossy().into_owned()))
                     .collect();
+                let login = crate::login::Item::current();
+                let login_on = login.leaving(&program);
+                if login_on {
+                    env.push((crate::login::MOVED.into(), "1".into()));
+                }
                 match crate::package_update::start_in_place(&to.join(inside), &[], env) {
                     Ok(()) => {
                         crate::package_update::await_taken(splash.as_deref());
@@ -105,6 +110,9 @@ fn move_app(program: PathBuf, go: fn(&Shared)) {
                     Err(e) => {
                         if let Some(f) = &splash {
                             let _ = std::fs::remove_file(f);
+                        }
+                        if login_on && login == crate::login::Item::MainApp {
+                            let _ = login.set(&program, true);
                         }
                         failed(format!("{} could not be started ({})", to.display(), e));
                     }

@@ -14,7 +14,7 @@ use fastrsc_cli::release::Release;
 use fastrsc_cli::sync::Locked;
 use fastrsc_cli::token::MachineToken;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -101,7 +101,14 @@ pub struct App {
     pub restarting: bool,
     pub bar: Rc<RefCell<Drawn>>,
     pub started: Instant,
+    /// The main window is ready: shown, or in the tray.
     pub shown_main: bool,
+    /// Started in the tray (`--hidden`, or macOS's login item), and not shown since: the splash and the window stay
+    /// unseen.
+    pub hidden: Cell<bool>,
+    /// How long a start in the tray that failed waits before it tries again.
+    pub retry_in: Cell<Duration>,
+    pub login: crate::login::Item,
     pub shots_taken: Vec<&'static str>,
     /// The start's last state whose website read failed: a Retry waits for a later one.
     pub failed_start: i64,
@@ -231,6 +238,7 @@ impl App {
             }),
         }));
         let realm = settings.get("realm").map(str::to_lowercase);
+        let hidden = o.hidden;
         Rc::new(RefCell::new(App {
             main,
             splash: Some(splash),
@@ -263,6 +271,9 @@ impl App {
             bar,
             started: Instant::now(),
             shown_main: false,
+            hidden: Cell::new(hidden),
+            retry_in: Cell::new(crate::start::RETRY_FIRST),
+            login: crate::login::Item::current(),
             shots_taken: Vec::new(),
             failed_start: -1,
             tray: None,
@@ -766,7 +777,31 @@ pub fn confirm_set_all(app: &Shared) {
     app.borrow_mut().confirm = Some(w);
 }
 
-/// The settings: the machine token with Copy and Regenerate, each realm's port, the launcher's version.
+/// Start at login as the system has it now, shown: the box, or Turn on and Turn off where the system cannot say; and
+/// `note` under it.
+fn show_start_at_login(a: &App, w: &SettingsWindow, note: (String, bool)) {
+    use crate::login::State;
+    let state = a.login.state(&crate::login::own());
+    w.set_login_buttons(state == State::Unknown);
+    w.set_start_at_login(state == State::On);
+    let (note, failed) = match (state, note) {
+        (State::Approval, (n, false)) if n.is_empty() => (crate::login::APPROVE.to_string(), false),
+        (_, n) => n,
+    };
+    w.set_login_note_link(note == crate::login::APPROVE);
+    w.set_login_note(note.into());
+    w.set_login_note_failed(failed);
+}
+
+/// Start at login set to `wanted`, which `r` is what came of.
+fn start_at_login_set(app: &Shared, w: &slint::Weak<SettingsWindow>, wanted: bool, r: Result<bool, String>) {
+    let a = app.borrow();
+    let Some(w) = w.upgrade() else { return };
+    let now = a.login.state(&crate::login::own());
+    show_start_at_login(&a, &w, crate::login::outcome(wanted, &r, now));
+}
+
+/// The settings: the machine token with Copy and Regenerate, each realm's port, Start at login, the launcher's version.
 pub fn settings_window(app: &Shared) {
     if let Some(w) = &app.borrow().settings_window {
         if w.window().is_visible() {
@@ -787,7 +822,31 @@ pub fn settings_window(app: &Shared) {
                 .map(|(k, p)| PortRow { label: format!("{} port", cap(&k)).into(), port: p.to_string().into() })
                 .collect(),
         ));
+        show_start_at_login(&a, &w, (String::new(), false));
     }
+    w.on_open_login_items(|| crate::login::mac::open_login_items());
+    let weak = Rc::downgrade(app);
+    let ww = w.as_weak();
+    w.on_start_at_login_toggled(move |on| crate::guard(|| {
+        let Some(app) = weak.upgrade() else { return };
+        if let Some(w) = ww.upgrade() {
+            w.set_login_note("".into());
+            w.set_login_note_link(false);
+        }
+        let item = app.borrow().login.clone();
+        if !item.asks() {
+            start_at_login_set(&app, &ww, on, item.set(&crate::login::own(), on));
+            return;
+        }
+        let ww = ww.clone();
+        std::thread::Builder::new()
+            .name("start at login".into())
+            .spawn(move || {
+                let r = item.set(&crate::login::own(), on);
+                crate::ui(move |app| start_at_login_set(app, &ww, on, r));
+            })
+            .expect("a thread");
+    }));
     let weak = Rc::downgrade(app);
     let ww = w.as_weak();
     w.on_regenerate(move || crate::guard(|| {
@@ -863,7 +922,7 @@ pub fn restart_to_update(app: &Shared) {
         }
         a.restarting = true;
     }
-    let args = app.borrow().o.args.clone();
+    let args = crate::options::shown_args(&app.borrow().o.args);
     crate::work(move || {
         let t = crate::tunnel();
         if let Some(t) = &t {
@@ -885,16 +944,40 @@ pub fn restart_to_update(app: &Shared) {
     });
 }
 
-/// The window shown again and brought forward: from the tray, or a later start.
+/// The window shown again and brought forward: from the tray, or a later start; the splash, if the start is still on
+/// it.
 pub fn reopen(app: &Shared) {
     let a = app.borrow();
-    if let Some(s) = &a.splash {
-        crate::window::raise(s.window());
-    } else if a.shown_main {
-        crate::window::raise(a.main.window());
+    let w = match &a.splash {
+        Some(s) => Some(s.window()),
+        None if a.shown_main => Some(a.main.window()),
+        None => None,
+    };
+    if let Some(w) = w {
+        a.hidden.set(false);
+        crate::window::raise(w);
+        crate::window::icons(w);
     }
     if let Some(d) = a.confirm.as_ref().filter(|d| d.window().is_visible()) {
         crate::window::raise(d.window());
+    }
+}
+
+/// A start found to be at login (macOS's login item): unseen from now, as one with `--hidden`; the move into
+/// Applications, if offered, not now.
+pub fn unseen(app: &Shared) {
+    let offer = {
+        let a = app.borrow();
+        if a.hidden.replace(true) {
+            return;
+        }
+        if let Some(s) = &a.splash {
+            let _ = s.hide();
+        }
+        a.confirm.as_ref().map(|d| d.clone_strong())
+    };
+    if let Some(d) = offer {
+        d.invoke_answer(false);
     }
 }
 

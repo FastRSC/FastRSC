@@ -23,7 +23,8 @@ site, which says the latest release, fails to sign in, runs on, and exits 0 when
 
 `app` (macOS, docs/launcher.md §6.9): an older app, copied into a folder of its own, updating to the release's app as a
 whole: its FastRSC swaps the whole app for the release's (the new app's exact files, its seal whole), leaves nothing
-beside it, and hands over to the new app's FastRSC, which runs on once the old one has ended.
+beside it, and hands over to the new app's FastRSC, which runs on once the old one has ended. Then the new app
+registered as a login item and unregistered (`FastRSC --login-item-check`, §6.10), each step's outcome said.
 
 `installer` (Windows, §6.9): an older installer installed for the user; its FastRSC upgrades the install with the
 release's installer, which ends it and starts the new FastRSC: the install holds the release's version. Uninstalled at
@@ -519,6 +520,12 @@ def scenario_app(a, root):
         kill(p)
     if gui.p.poll() is None:
         gui.p.kill()
+
+    # Start at login (docs/launcher.md §6.10): the app, signed ad hoc, registered as a login item and unregistered.
+    out = subprocess.run([program, "--login-item-check"], capture_output=True, text=True, timeout=120)
+    for line in out.stdout.splitlines():
+        say("login item check: %s" % line)
+    check(out.returncode == 0, "login item check: exits 0 (%s)" % out.returncode)
 
 
 def local_app_data():

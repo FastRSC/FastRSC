@@ -334,13 +334,55 @@ fn the_window() {
     a.borrow_mut().apply(signed_in(7, &["Wren", "Alice", "Bob the Bot"], 0));
     assert_eq!(status(&a), " ");
 
-    // The settings: the token, each realm's port, the version; a port refused, then saved.
+    // The settings: the token, each realm's port, Start at login, the version; a port refused, then saved. Start at
+    // login on an autostart entry of the test's own, never the system's.
+    let entry = fastrsc_cli::login_item::FileEntry::Autostart(home.join("autostart/io.github.fastrsc.Launcher.desktop"));
+    a.borrow_mut().login = fastrsc_gui::login::Item::File(entry.clone());
     app::settings_window(&a);
     let sw = a.borrow().settings_window.as_ref().unwrap().clone_strong();
     assert_eq!(
         tab_order(sw.window(), || sw.global::<Focus>().get_label().to_string()),
-        names(&["Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Save"])
+        names(&["Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Start at login", "Save"])
     );
+    assert!(!sw.get_start_at_login());
+    find(&sw, "Start at login").invoke_accessible_default_action();
+    assert!(sw.get_start_at_login());
+    let own = fastrsc_gui::login::own();
+    assert!(entry.starts(&own), "the entry starts this program: {:?}", entry.program());
+    let written = std::fs::read_to_string(entry.file()).unwrap();
+    assert!(written.contains(" --hidden\n"), "{}", written);
+    find(&sw, "Start at login").invoke_accessible_default_action();
+    assert!(!sw.get_start_at_login());
+    assert!(!entry.file().exists());
+    assert_eq!(sw.get_login_note(), "");
+    // What the system has, read each time the settings open: an entry made elsewhere shows.
+    entry.write(&own).unwrap();
+    sw.hide().unwrap();
+    app::settings_window(&a);
+    let sw = a.borrow().settings_window.as_ref().unwrap().clone_strong();
+    assert!(sw.get_start_at_login());
+    assert!(!sw.get_login_buttons());
+    entry.remove().unwrap();
+    // Where the system cannot say (a LaunchAgent the user may have turned off in System Settings): Turn on and Turn
+    // off, each saying what came of it.
+    let agent = fastrsc_cli::login_item::FileEntry::LaunchAgent(home.join("LaunchAgents/io.github.fastrsc.Launcher.plist"));
+    a.borrow_mut().login = fastrsc_gui::login::Item::File(agent.clone());
+    sw.hide().unwrap();
+    app::settings_window(&a);
+    let sw = a.borrow().settings_window.as_ref().unwrap().clone_strong();
+    assert!(sw.get_login_buttons());
+    assert_eq!(
+        tab_order(sw.window(), || sw.global::<Focus>().get_label().to_string()),
+        names(&["Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Turn on", "Turn off", "Save"])
+    );
+    assert_eq!(sw.get_login_note(), "");
+    find(&sw, "Turn on").invoke_accessible_default_action();
+    assert_eq!(sw.get_login_note(), fastrsc_gui::login::TURNED_ON);
+    assert!(!sw.get_login_note_failed());
+    assert!(agent.starts(&own));
+    find(&sw, "Turn off").invoke_accessible_default_action();
+    assert_eq!(sw.get_login_note(), fastrsc_gui::login::TURNED_OFF);
+    assert!(!agent.file().exists());
     mock_elapsed_time(Duration::from_millis(50));
     // The field, not its label before it.
     let token = ElementHandle::find_by_accessible_label(&sw, "Machine token")
@@ -401,6 +443,52 @@ fn the_window() {
     offer.window().dispatch_event(WindowEvent::CloseRequested);
     assert!(a.borrow().confirm.is_none());
     assert_eq!(went_on(), 3, "the dialog closed says Not now");
+
+    // A start in the tray (`--hidden`): its splash unseen until the user asks for the window, a failed start too, which
+    // then shows what failed.
+    let tray = |name: &str| {
+        let h = temp(name);
+        let o = fastrsc_gui::options::parse(&["--home".into(), h.to_string_lossy().into_owned(), "--hidden".into()])
+            .unwrap();
+        let places = fastrsc_cli::places::Places::current(Some(&h));
+        let token = Arc::new(fastrsc_cli::token::MachineToken::load(&fastrsc_cli::token::file(None, &places.folders)).unwrap());
+        (App::new(o, places, token), h)
+    };
+    let splash_seen = |t: &Shared| t.borrow().splash.as_ref().unwrap().window().is_visible();
+    let (t, h) = tray("hidden-asked");
+    assert!(t.borrow().hidden.get());
+    assert!(!splash_seen(&t));
+    app::reopen(&t);
+    assert!(splash_seen(&t));
+    assert!(!t.borrow().hidden.get());
+    let _ = std::fs::remove_dir_all(&h);
+    let (t, h) = tray("hidden-failed");
+    let failed = "No release of the launcher could be read: offline";
+    fastrsc_gui::start::splash_fail(&t.borrow(), failed);
+    assert!(!splash_seen(&t));
+    assert!(t.borrow().hidden.get());
+    assert_eq!(t.borrow().retry_in.get(), 2 * fastrsc_gui::start::RETRY_FIRST, "tried again later, then later still");
+    app::reopen(&t);
+    assert!(splash_seen(&t));
+    let s = t.borrow().splash.as_ref().unwrap().clone_strong();
+    assert!(s.get_failed());
+    assert_eq!(s.get_line(), failed);
+    let _ = std::fs::remove_dir_all(&h);
+    // A start found to be at login (macOS's login item, no arguments): the splash hidden, the move not now.
+    let h = temp("login-launch");
+    let o = fastrsc_gui::options::parse(&["--home".into(), h.to_string_lossy().into_owned()]).unwrap();
+    let places = fastrsc_cli::places::Places::current(Some(&h));
+    let token = Arc::new(fastrsc_cli::token::MachineToken::load(&fastrsc_cli::token::file(None, &places.folders)).unwrap());
+    let t = App::new(o, places, token);
+    t.borrow().splash.as_ref().unwrap().show().unwrap();
+    fastrsc_gui::move_offer::ask(&t, PathBuf::from("/Users/ann/Downloads/FastRSC.app/Contents/MacOS/FastRSC"), go);
+    let before = went_on();
+    app::unseen(&t);
+    assert!(t.borrow().hidden.get());
+    assert!(!splash_seen(&t));
+    assert!(t.borrow().confirm.is_none());
+    assert_eq!(went_on(), before + 1, "the start goes on");
+    let _ = std::fs::remove_dir_all(&h);
 
     let _ = std::fs::remove_dir_all(&home);
 }

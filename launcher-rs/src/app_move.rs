@@ -455,7 +455,8 @@ mod tests {
             std::fs::read_dir(root.join("Applications")).unwrap().flatten().map(|e| e.file_name()).collect();
         assert_eq!(beside, vec![std::ffi::OsString::from(APP_NAME)]);
         assert!(!mac::runs_from(&to));
-        assert!(mac::mount_of(&to).is_some_and(|m| root.starts_with(m)));
+        assert!(mac::mount_of(&to).is_some());
+        assert_eq!(mac::mount_of(&to), mac::mount_of(&root), "the copy is on the folder's own volume");
         assert!(mac::trash(&from), "the original put in the Trash");
         assert!(!from.exists());
         std::fs::remove_dir_all(&root).unwrap();

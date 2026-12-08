@@ -2,13 +2,15 @@
 //!
 //! ```text
 //! FastRSC [--site <url>] [--release <url>] [--trust-key <base64 Ed25519 public key>] [--home <dir>]
-//!     [--client-java <java>] [--shots <dir>] [--quit-after-shots]
+//!     [--client-java <java>] [--hidden] [--shots <dir>] [--quit-after-shots]
 //! ```
 //!
 //! `--site` the website; `--release` the folder the release's manifest is read from; `--trust-key` one more release key,
 //! taken only for a release on loopback; `--home` one folder for the token, the settings and the clients in place of the
-//! system's; `--client-java` the Java the clients run on in place of the release's runtime; `--shots` each screen's
-//! snapshot written there, for the comparison workflow.
+//! system's; `--client-java` the Java the clients run on in place of the release's runtime; `--hidden` the start in the
+//! tray, the window not shown until asked for (start at login, `login`); `--shots` each screen's snapshot written there,
+//! for the comparison workflow. Alone, `--version` prints the version, and `--login-item-check` registers the app as a
+//! login item and unregisters it, saying each step's outcome (macOS, for `verify-update app`).
 
 use std::path::PathBuf;
 
@@ -17,7 +19,7 @@ pub const SITE: &str = "https://fastrsc.spud.best";
 pub const RELEASE: &str = "https://github.com/FastRSC/FastRSC/releases/latest/download/";
 
 pub const USAGE: &str =
-    "usage: [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>]";
+    "usage: [--site <url>] [--release <url>] [--trust-key <key>] [--home <dir>] [--client-java <java>] [--hidden]";
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -28,6 +30,7 @@ pub struct Options {
     pub client_java: Option<PathBuf>,
     pub shots: Option<PathBuf>,
     pub quit_after_shots: bool,
+    pub hidden: bool,
     /// The arguments as given, which a restart starts the window with again.
     pub args: Vec<String>,
 }
@@ -48,6 +51,11 @@ pub fn loopback(url: &str) -> bool {
     host(url).is_some_and(|(_, h)| matches!(h.as_str(), "localhost" | "127.0.0.1" | "[::1]" | "::1"))
 }
 
+/// `args` without `--hidden`: a start the user sees the window of.
+pub fn shown_args(args: &[String]) -> Vec<String> {
+    args.iter().filter(|a| *a != fastrsc_cli::login_item::HIDDEN).cloned().collect()
+}
+
 pub fn parse(args: &[String]) -> Result<Options, String> {
     use base64::Engine;
     let mut o = Options {
@@ -58,14 +66,19 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
         client_java: None,
         shots: None,
         quit_after_shots: false,
+        hidden: false,
         args: args.to_vec(),
     };
     let mut extra = None;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
-        if a == "--quit-after-shots" {
-            o.quit_after_shots = true;
+        match a {
+            "--quit-after-shots" => o.quit_after_shots = true,
+            "--hidden" => o.hidden = true,
+            _ => {}
+        }
+        if a == "--quit-after-shots" || a == "--hidden" {
             i += 1;
             continue;
         }
@@ -132,5 +145,9 @@ mod tests {
         assert_eq!(p(&["--home"]).unwrap_err(), USAGE);
         assert_eq!(p(&["--nope", "x"]).unwrap_err(), "unknown option --nope");
         assert!(p(&["--quit-after-shots", "--shots", "/tmp/s"]).unwrap().quit_after_shots);
+        assert!(!p(&[]).unwrap().hidden);
+        let o = p(&["--hidden", "--home", "/tmp/h"]).unwrap();
+        assert!(o.hidden);
+        assert_eq!(shown_args(&o.args), vec!["--home", "/tmp/h"]);
     }
 }

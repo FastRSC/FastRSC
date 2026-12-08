@@ -31,15 +31,33 @@ fn kind(p: &Package) -> &'static str {
     }
 }
 
-/// The Windows installer run as an update: its progress shown, nothing asked, no restart, its log beside it.
-pub fn installer_command(exe: &Path, log: &Path) -> Vec<String> {
+/// The Windows installer run as an update: its progress shown, or nothing for a launcher started unseen (`hidden`);
+/// nothing asked, no restart, its log beside it.
+pub fn installer_command(exe: &Path, log: &Path, hidden: bool) -> Vec<String> {
     vec![
         exe.to_string_lossy().into_owned(),
-        "/passive".into(),
+        if hidden { "/quiet" } else { "/passive" }.into(),
         "/norestart".into(),
         "/log".into(),
         log.to_string_lossy().into_owned(),
     ]
+}
+
+/// The file that has the launcher the Windows installer starts, with no arguments, start unseen as the one that ran
+/// the installer did: in the data folder's `launcher/`, taken by the next start within `HIDDEN_FOR`.
+pub fn hidden_file(places: &Places) -> PathBuf {
+    places.data.join("launcher").join("start-unseen")
+}
+
+pub const HIDDEN_FOR: Duration = Duration::from_secs(600);
+
+/// Whether this start is the one an update started for a launcher that ran unseen: the file taken.
+pub fn take_hidden(places: &Places) -> bool {
+    let f = hidden_file(places);
+    let fresh = std::fs::metadata(&f)
+        .and_then(|m| m.modified())
+        .is_ok_and(|t| t.elapsed().is_ok_and(|e| e < HIDDEN_FOR));
+    std::fs::remove_file(&f).is_ok() && fresh
 }
 
 /// What the splash says of a Flatpak with a newer launcher out.
@@ -101,13 +119,19 @@ pub fn update(
             let exe = dir.join(&a.asset);
             fetch(api, &a, &exe, events).map_err(failed)?;
             let log = dir.join("install.log");
-            let cmd = installer_command(&exe, &log);
+            let hidden = args.iter().any(|a| a == fastrsc_cli::login_item::HIDDEN);
+            if hidden {
+                let f = hidden_file(places);
+                std::fs::write(&f, b"").map_err(|e| failed(fastrsc_cli::files::message(&e, &f)))?;
+            }
+            let cmd = installer_command(&exe, &log, hidden);
             // The installer ends this launcher before it replaces a file, and starts the new one once done.
             let status = std::process::Command::new(&cmd[0])
                 .args(&cmd[1..])
                 .status()
                 .map_err(|e| failed(e.to_string()))?;
             if !status.success() {
+                let _ = std::fs::remove_file(hidden_file(places));
                 return Err(format!(
                     "The installer of {} exited with {} ({}).",
                     newer,
@@ -165,6 +189,7 @@ pub fn start_in_place(program: &Path, args: &[String], env: Vec<(String, String)
     c.args(args)
         .env_remove(fastrsc_cli::updater::HANDED_OVER)
         .env_remove(crate::update::SPLASH)
+        .env_remove(crate::login::MOVED)
         .env(crate::update::SUCCEEDS, std::process::id().to_string());
     for (k, v) in env {
         c.env(k, v);
@@ -188,10 +213,19 @@ mod tests {
 
     #[test]
     fn the_installer_runs_with_its_progress_shown_nothing_asked_and_its_log() {
+        let home = std::env::temp_dir().join(format!("fastrsc-gui-unseen-{}", std::process::id()));
+        let places = fastrsc_cli::places::Places::current(Some(&home));
+        assert!(!take_hidden(&places));
+        std::fs::create_dir_all(hidden_file(&places).parent().unwrap()).unwrap();
+        std::fs::write(hidden_file(&places), b"").unwrap();
+        assert!(take_hidden(&places), "the installer's start is unseen");
+        assert!(!take_hidden(&places), "once");
+        let _ = std::fs::remove_dir_all(&home);
         assert_eq!(
-            installer_command(Path::new("i.exe"), Path::new("l.log")),
+            installer_command(Path::new("i.exe"), Path::new("l.log"), false),
             vec!["i.exe", "/passive", "/norestart", "/log", "l.log"]
         );
+        assert_eq!(installer_command(Path::new("i.exe"), Path::new("l.log"), true)[1], "/quiet");
         assert_eq!(
             flatpak_advice("0.3.0"),
             "FastRSC 0.3.0 is out. Update it with: flatpak update io.github.fastrsc.Launcher"

@@ -1327,6 +1327,7 @@ dependencies = [
  "i-slint-core",
  "libc",
  "num-bigint",
+ "objc2 0.6.5",
  "png",
  "sha2",
  "slint",

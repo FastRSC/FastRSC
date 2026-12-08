@@ -10,6 +10,7 @@ pub mod bar;
 pub mod clients;
 pub mod instance;
 pub mod move_offer;
+pub mod login;
 pub mod open;
 pub mod options;
 pub mod package_update;
@@ -114,6 +115,39 @@ fn delete_old_programs(predecessor: u32) {
         .expect("a thread");
 }
 
+/// macOS: a start by the app's login item (`SMAppService.mainApp`, which passes no arguments) made unseen, as
+/// `--hidden` makes one. winit's `resumed` comes while the Apple event that launched the app is handled, before Slint
+/// shows the splash. Built everywhere, selected on macOS alone.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod login_launch {
+    use slint::winit_030::winit::event_loop::ActiveEventLoop;
+    use slint::winit_030::{CustomApplicationHandler, EventResult};
+
+    struct Handler {
+        seen: bool,
+    }
+
+    impl CustomApplicationHandler for Handler {
+        fn resumed(&mut self, _: &ActiveEventLoop) -> EventResult {
+            if !std::mem::replace(&mut self.seen, true) && crate::login::mac::launched_as_login_item() {
+                crate::with_app(crate::app::unseen);
+            }
+            EventResult::Propagate
+        }
+    }
+
+    /// Slint's winit backend, with the handler: before any window is made.
+    pub fn select() {
+        let r = slint::BackendSelector::new()
+            .backend_name("winit".into())
+            .with_winit_custom_application_handler(Handler { seen: false })
+            .select();
+        if let Err(e) = r {
+            fastrsc_cli::warn(&format!("The window's backend: {}", e));
+        }
+    }
+}
+
 /// The window's program: the options read, a second start sent to the first, the splash shown and the start begun.
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -121,7 +155,11 @@ pub fn run() {
         fastrsc_cli::say(&format!("FastRSC {}", fastrsc_cli::VERSION));
         return;
     }
-    let o = match options::parse(&args) {
+    if args == ["--login-item-check"] {
+        login::mac::check_registration();
+        return;
+    }
+    let mut o = match options::parse(&args) {
         Ok(o) => o,
         Err(m) => {
             fastrsc_cli::warn(&m);
@@ -129,8 +167,16 @@ pub fn run() {
         }
     };
     let places = fastrsc_cli::places::Places::current(o.home.as_deref());
+    // The Windows installer starts the updated launcher with no arguments.
+    if package_update::take_hidden(&places) && !o.hidden {
+        o.hidden = true;
+        o.args.push(fastrsc_cli::login_item::HIDDEN.into());
+    }
+    #[cfg(target_os = "macos")]
+    login_launch::select();
     let predecessor = instance::predecessor();
-    if instance::shown_elsewhere(&places, predecessor) {
+    // A start in the tray leaves a window already running as it is.
+    if o.hidden && instance::elsewhere(&places, predecessor) || instance::shown_elsewhere(&places, predecessor) {
         return;
     }
     let token = match fastrsc_cli::token::MachineToken::load(&fastrsc_cli::token::file(
@@ -148,10 +194,14 @@ pub fn run() {
     slint::set_xdg_app_id(window::APP_ID).ok();
     set_app(Some(app.clone()));
     app::wire(&app);
-    if !instance::hold(&places, predecessor, || ui(|app| app::reopen(app))) {
+    let hidden = app.borrow().hidden.get();
+    if !instance::hold(&places, predecessor, hidden, || ui(|app| app::reopen(app))) {
         return;
     }
     delete_old_programs(predecessor);
+    let login = app.borrow().login.clone();
+    let moved = std::env::var_os(login::MOVED).is_some();
+    work(move || login.check(&login::own(), moved));
     start::begin(&app);
     slint::run_event_loop_until_quit().expect("the event loop");
     app::end();

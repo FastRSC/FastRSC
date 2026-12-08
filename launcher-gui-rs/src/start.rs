@@ -17,6 +17,9 @@ use std::time::Duration;
 pub const START_WAIT: Duration = Duration::from_secs(90);
 /// The longest the window waits for the splash's bar to catch up before it opens.
 pub const SETTLE: Duration = Duration::from_millis(400);
+/// A start in the tray that failed tries again after the first, then after twice as long each time, up to the most.
+pub const RETRY_FIRST: Duration = Duration::from_secs(5);
+pub const RETRY_MOST: Duration = Duration::from_secs(300);
 
 /// The splash shown and the start begun.
 pub fn begin(app: &Shared) {
@@ -41,9 +44,13 @@ pub fn begin(app: &Shared) {
             if let Some((x, y)) = w.at {
                 s.window().set_position(slint::PhysicalPosition::new(x, y));
             }
+            // A predecessor's splash that was seen goes on, `--hidden` or not.
+            a.hidden.set(false);
         }
-        let _ = s.show();
-        crate::window::icons(s.window());
+        if !a.hidden.get() {
+            let _ = s.show();
+            crate::window::icons(s.window());
+        }
         match (&went_on, from) {
             // The predecessor's splash goes once this one has been drawn over it.
             (Some(_), Some(f)) => Timer::single_shot(Duration::from_millis(150), move || {
@@ -86,8 +93,11 @@ fn went_on_from(file: &std::path::Path) -> Option<WentOn> {
 }
 
 /// The splash's place, line and bar written for the launcher started in this one's place to go on from: the file, in
-/// the data folder's `launcher/`; None where it could not be written.
+/// the data folder's `launcher/`; None where it could not be written, or the splash was never seen.
 pub(crate) fn hand_over(a: &App) -> Option<std::path::PathBuf> {
+    if a.hidden.get() {
+        return None;
+    }
     let s = a.splash.as_ref()?;
     let dir = a.places.data.join("launcher");
     std::fs::create_dir_all(&dir).ok()?;
@@ -146,24 +156,45 @@ pub fn splash_warn(a: &App, line: &str) {
     }
 }
 
-/// What failed, on the splash in the error colour, with Retry.
+/// What failed, on the splash in the error colour, with Retry. A start in the tray shows nothing, and tries again by
+/// itself (`retry_in`), until the window is asked for: then the splash shows what failed, as at any start.
 pub fn splash_fail(a: &App, line: &str) {
-    if let Some(s) = &a.splash {
-        s.set_failed(true);
-        s.set_line(line.into());
+    let Some(s) = &a.splash else { return };
+    s.set_failed(true);
+    s.set_line(line.into());
+    if !a.hidden.get() {
+        return;
     }
+    let wait = a.retry_in.get();
+    a.retry_in.set((wait * 2).min(RETRY_MOST));
+    fastrsc_cli::warn(&format!("{} Trying again in {} s.", line, wait.as_secs()));
+    Timer::single_shot(wait, || {
+        crate::guard(|| {
+            crate::with_app(|app| {
+                if !app.borrow().hidden.get() {
+                    return;
+                }
+                busy(&app.borrow());
+                prepare(app);
+            })
+        })
+    });
 }
 
 fn prepare(app: &Shared) {
-    let (o, places, failed, token) = {
+    let (o, places, failed, token, hidden) = {
         let a = app.borrow();
-        (a.o.clone(), a.places.clone(), a.failed_start, a.token.clone())
+        (a.o.clone(), a.places.clone(), a.failed_start, a.token.clone(), a.hidden.get())
     };
     let site = o.site.clone();
     let rel = o.release.clone();
     let trusted = o.trusted.clone();
     let client_java = o.client_java.clone();
-    let args = o.args.clone();
+    // An update's launcher starts unseen as this one did, or seen once this one has been.
+    let mut args = crate::options::shown_args(&o.args);
+    if hidden {
+        args.push(fastrsc_cli::login_item::HIDDEN.into());
+    }
     crate::work(move || {
         let api = SiteApi::new(&site, &rel, None);
         let taken = tokio::runtime::Builder::new_current_thread()
@@ -334,9 +365,14 @@ pub fn show_main(app: &Shared, s: State) {
         if let Some(n) = note {
             a.fail(&n);
         }
-        let _ = a.main.show();
-        crate::window::icons(a.main.window());
-        fastrsc_cli::warn(&format!("window shown {} ms after start", a.started.elapsed().as_millis()));
+        // A start in the tray stays unseen, a tray or none: a start of the user's own shows the window.
+        if a.hidden.get() {
+            fastrsc_cli::warn(&format!("running unseen {} ms after start", a.started.elapsed().as_millis()));
+        } else {
+            let _ = a.main.show();
+            crate::window::icons(a.main.window());
+            fastrsc_cli::warn(&format!("window shown {} ms after start", a.started.elapsed().as_millis()));
+        }
     }
     release_checks(app);
     let (characters, watched) = {
