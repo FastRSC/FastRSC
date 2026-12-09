@@ -61,7 +61,7 @@ class GameClockTest {
     }
 
     /**
-     * The live driver polls every 10 ms, each poll a few ms late at random, and a tick takes a few ms more: a 5-tick
+     * The live driver's ticks start a few ms past their due instants at random, and a tick takes a few ms more: a 5-tick
      * timer, NpcBehavior.checkCombatTimer's test (NpcBehavior.java:449-451), started at a tick fires 5 ticks on every
      * time on the game clock, where the wall clock read as each tick starts fires it 5 or 6 ticks on.
      */

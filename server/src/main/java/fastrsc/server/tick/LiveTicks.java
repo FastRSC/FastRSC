@@ -1,17 +1,18 @@
 package fastrsc.server.tick;
 
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
 /**
- * The live tick driver, upstream's {@code Server.run} (Server.java:694-787), polled every 10 ms (:344) on the
- * monotonic clock. A poll runs a tick once a tick's length has passed since the last one's anchor; a server
- * behind by whole ticks after that skips them, its tick count and game time jumping past them unrun
- * (monitorTickPerformance and advanceTicks, :938-963, :1167-1169; audit-randomness-and-time §3). The clock
- * only schedules: game decisions read the tick count and the game time derived from it.
+ * The live tick driver, upstream's {@code Server.run} (Server.java:694-787) on the monotonic clock. Upstream polls it
+ * every 10 ms (:344), so a tick starts up to 10 ms after it is due; here a thread sleeps until the instant the next tick
+ * is due, a tick's length after the last one's anchor, and runs it then, or at once when it is already due. Only where
+ * within the wall clock a tick starts moves. A server behind by whole ticks after a tick skips them, its tick count and
+ * game time jumping past them unrun (monitorTickPerformance and advanceTicks, :938-963, :1167-1169;
+ * audit-randomness-and-time §3). The clock only schedules: game decisions read the tick count and the game time
+ * derived from it.
  */
 public final class LiveTicks implements Runnable {
 
@@ -45,7 +46,8 @@ public final class LiveTicks implements Runnable {
     /** The last tick run and how long it ran, for the next one's start to judge; -1 before the first. */
     private long lastTick = -1;
     private long lastDurationNs;
-    private ScheduledExecutorService executor;
+    private volatile boolean stopped;
+    private volatile Thread thread;
 
     /** Anchored where it starts, as upstream's is (Server.java:574). */
     public LiveTicks(Ticks ticks, LongSupplier nanoClock, int gameTickMs, Consumer<String> log) {
@@ -72,23 +74,40 @@ public final class LiveTicks implements Runnable {
         lastTickTimestamp += Math.floorMod(phase - lastTickTimestamp, gameTickNs);
     }
 
-    /** Polls every 10 ms on a thread of its own until {@link #stop()}. */
+    /** Drives the ticks on a thread of its own until {@link #stop()}. */
     public void start() {
-        executor = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "live ticks");
-            t.setDaemon(false);
-            return t;
-        });
-        executor.scheduleAtFixedRate(this, 0, 10, TimeUnit.MILLISECONDS);
+        thread = Thread.ofPlatform().name("live ticks").daemon(false).unstarted(() -> drive(LockSupport::parkNanos));
+        thread.start();
     }
 
+    /** Ends the driver, interrupting a tick in progress. */
     public void stop() {
-        if (executor != null) {
-            executor.shutdownNow();
+        stopped = true;
+        Thread t = thread;
+        if (t != null) {
+            LockSupport.unpark(t);
+            t.interrupt();
         }
     }
 
-    /** One poll (Server.java:699-701, :762-770). */
+    /**
+     * Until {@link #stop()}: parks for the time left to the next tick's due instant, reading the clock again on waking,
+     * since a park may end early; runs the tick once the clock reaches it.
+     */
+    void drive(LongConsumer parkNanos) {
+        while (!stopped) {
+            long wait = lastTickTimestamp + gameTickNs - nanoClock.getAsLong();
+            if (wait > 0) {
+                // An interrupt a tick left set would end every park at once; stop() unparks with a permit as well.
+                Thread.interrupted();
+                parkNanos.accept(wait);
+            } else {
+                run();
+            }
+        }
+    }
+
+    /** One pass of upstream's loop (Server.java:699-701, :762-770): a tick when one is due. */
     @Override
     public void run() {
         timeLate = nanoClock.getAsLong() - lastTickTimestamp;
@@ -111,7 +130,7 @@ public final class LiveTicks implements Runnable {
     }
 
     /**
-     * {@code monitorTickPerformance} (Server.java:938-963): whole ticks behind, as the poll measured before the tick,
+     * {@code monitorTickPerformance} (Server.java:938-963): whole ticks behind, as measured before the tick,
      * skipped. Upstream also logs every tick longer than a tick's length; here a tick is late, logged at the next one's
      * start in {@link #run}, only when that start slips past its due instant by more than a tenth of a tick, so that a
      * tick a little over, after which the next still starts on time, is not.

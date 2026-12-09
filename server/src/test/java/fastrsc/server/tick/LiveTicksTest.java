@@ -1,13 +1,23 @@
 package fastrsc.server.tick;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongSupplier;
 import org.junit.jupiter.api.Test;
 
-/** The live driver's polls on a fake monotonic clock: a tick per tick's length, whole ticks behind skipped. */
+/**
+ * The live driver on a fake monotonic clock: a tick per tick's length, whole ticks behind skipped, each tick started
+ * as soon as the clock reaches its due instant.
+ */
 class LiveTicksTest {
 
     private static final long MS = 1_000_000L;
@@ -20,13 +30,26 @@ class LiveTicksTest {
         final List<Long> skips = new ArrayList<>();
         final List<Long> due = new ArrayList<>();
         final List<String> late = new ArrayList<>();
+        final List<Long> startedAt = new ArrayList<>();
+        final List<Long> endedAt = new ArrayList<>();
+        LongSupplier costs;
+        LiveTicks stopAfter;
+        int stopAt;
 
         @Override
         public void tick(long dueNanos) {
             due.add(dueNanos);
+            startedAt.add(clock);
             run++;
             tick++;
+            if (costs != null) {
+                tickCost = costs.getAsLong();
+            }
             clock += tickCost;
+            endedAt.add(clock);
+            if (stopAfter != null && run == stopAt) {
+                stopAfter.stop();
+            }
         }
 
         @Override
@@ -129,5 +152,93 @@ class LiveTicksTest {
         assertEquals("Tick 3 is late: slip 80ms, took 720ms", log.get(log.size() - 1), "logged at the next start: " + log);
         assertEquals("3 80 720", f.late.getLast());
         assertEquals(List.of(2L), f.skips, "80 ms behind is no whole tick");
+    }
+
+    @Test
+    void the_driver_sleeps_until_a_tick_is_due_and_runs_it_at_the_first_clock_reading_at_or_past_that() {
+        Fake f = new Fake();
+        f.clock = 3_000 * MS + 17;
+        LiveTicks d = new LiveTicks(f, () -> f.clock, 640, 1, 4, s -> {});
+        f.stopAfter = d;
+        f.stopAt = 200;
+        Random r = new Random(1);
+        f.costs = () -> r.nextInt(10) == 0 ? 650 * MS : r.nextInt(30) * MS;
+        List<Long> parks = new ArrayList<>();
+        d.drive(nanos -> {
+            assertTrue(nanos > 0 && nanos < 2 * 640 * MS, "parks only for the time left to the due instant: " + nanos);
+            parks.add(nanos);
+            f.clock += r.nextInt(4) == 0 ? nanos / 2 : nanos + r.nextInt(2_000_000);
+        });
+        assertEquals(200, f.run, "stop() ends the driver after the tick it was called in");
+        int heldUp = 0;
+        for (int i = 0; i < f.run; i++) {
+            long due = f.due.get(i);
+            long started = f.startedAt.get(i);
+            if (i > 0) {
+                assertEquals(640 * MS, due - f.due.get(i - 1), "anchored on the last due instant, not its finish");
+            }
+            if (i > 0 && f.endedAt.get(i - 1) >= due) {
+                assertEquals(f.endedAt.get(i - 1), started, "tick " + i + ", already due, runs at once");
+                heldUp++;
+            } else {
+                assertTrue(started >= due, "tick " + i + " started " + (due - started) + " ns before it was due");
+                assertTrue(started - due < 2 * MS, "tick " + i + " started " + (started - due) + " ns late");
+            }
+        }
+        assertTrue(heldUp > 0);
+        assertEquals(List.of(), f.skips);
+        assertTrue(parks.size() > f.run, "an early wake parks again: " + parks.size());
+    }
+
+    @Test
+    void a_tick_already_due_runs_without_a_park_and_whole_ticks_behind_are_still_skipped() {
+        Fake f = new Fake();
+        LiveTicks d = new LiveTicks(f, () -> f.clock, 640, s -> {});
+        f.stopAfter = d;
+        f.stopAt = 3;
+        f.clock = 640 * MS * 3 + 5 * MS;
+        f.tickCost = 700 * MS;
+        List<Long> parks = new ArrayList<>();
+        d.drive(nanos -> {
+            parks.add(nanos);
+            f.clock += nanos;
+        });
+        assertEquals(List.of(2L), f.skips, "two whole ticks behind before the first one ran");
+        assertEquals(List.of(640 * MS, 640 * MS * 4, 640 * MS * 5), f.due);
+        assertEquals(List.of(), parks, "each tick ran past the next one's due instant");
+    }
+
+    @Test
+    void the_driver_is_a_non_daemon_thread_named_live_ticks_that_stop_ends() throws InterruptedException {
+        AtomicReference<Thread> ran = new AtomicReference<>();
+        AtomicLong tick = new AtomicLong();
+        CountDownLatch three = new CountDownLatch(3);
+        LiveTicks d = new LiveTicks(new LiveTicks.Ticks() {
+            @Override
+            public void tick(long dueNanos) {
+                assertTrue(System.nanoTime() >= dueNanos);
+                ran.set(Thread.currentThread());
+                tick.incrementAndGet();
+                three.countDown();
+            }
+
+            @Override
+            public void skip(long ticks) {
+                tick.addAndGet(ticks);
+            }
+
+            @Override
+            public long currentTick() {
+                return tick.get();
+            }
+        }, System::nanoTime, 20, s -> {});
+        d.start();
+        assertTrue(three.await(10, TimeUnit.SECONDS));
+        Thread t = ran.get();
+        assertEquals("live ticks", t.getName());
+        assertFalse(t.isDaemon());
+        d.stop();
+        t.join(TimeUnit.SECONDS.toMillis(10));
+        assertFalse(t.isAlive(), "stop() ends the driver's thread");
     }
 }
