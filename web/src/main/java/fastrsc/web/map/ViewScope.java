@@ -55,15 +55,7 @@ public interface ViewScope {
      * reaches one of them, those that reach none of them marked {@link #distant}.
      */
     static ViewScope staff(ViewScope rows, Set<String> own) {
-        return new OwnChatScope(rows, own, true);
-    }
-
-    /**
-     * {@code rows}' audience's, for a login whose own characters, by their names ({@link ChatLine#name}), are
-     * {@code own}: of the chat only the lines that reach them.
-     */
-    static ViewScope owner(ViewScope rows, Set<String> own) {
-        return new OwnChatScope(rows, own, false);
+        return new OwnChatScope(rows, own);
     }
 
     /**
@@ -95,6 +87,14 @@ public interface ViewScope {
      * the scope sees of the world moved; empty for a scope whose rows depend on nothing but themselves.
      */
     Map<String, Set<Long>> resight(FeedWorld world);
+
+    /**
+     * The keys of {@code cls} the audience may be sent rows of, as of the last {@link #resight}, so a change need be
+     * looked at only for them and the rows it holds; null for a scope that may send any.
+     */
+    default @Nullable Set<Long> interest(String cls) {
+        return null;
+    }
 
     /**
      * Whether the audience is sent what the player of {@code row}, a {@code players} row of the feed's, holds: its

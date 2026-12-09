@@ -42,6 +42,11 @@ import java.util.Objects;
  * eight bytes from the highest; the fatigue; the equipment's count and each item's slot, id, amount and bits. A part
  * left out is as the reader's last record of the player left it. A reader is sent the inventory and bank of a player
  * it has just begun to watch, and after a full snapshot, with every other part the feed has of it.
+ *
+ * <p>{@link #VIEWS}, sent only to a reader that follows players' views: the tick, the count of records, then each: the
+ * player's key, then 0 for the player gone from the world, else its scenery cells plus one and three lists, its players'
+ * indexes, its NPCs' indexes and its ground items' keys, each a count and then each one ascending as its gap from the
+ * last less one (the first's from -1).
  */
 final class FeedWire {
 
@@ -53,6 +58,11 @@ final class FeedWire {
     static final int TICK = 2;
     /** A frame of watched players' inventories and banks; 3 is the browser's deflated frame, which a feed never sends. */
     static final int DETAILS = 4;
+    /**
+     * A frame of followed players' views, fastrsc's own, which {@code WorldWire} does not read: a reader that follows no
+     * view never meets one.
+     */
+    static final int VIEWS = 64;
     /** A details record's bits: its inventory follows, its bank follows. */
     static final int DETAIL_INV = 1;
     static final int DETAIL_BANK = 2;
@@ -361,6 +371,31 @@ final class FeedWire {
                 out.uvarint(e.length / 4);
                 for (int v : e) {
                     out.uvarint(Math.max(0, v));
+                }
+            }
+        }
+        return out.framed();
+    }
+
+    /** A {@link #VIEWS} frame of {@code records} at {@code tick}. */
+    static byte[] views(long tick, List<WorldFeed.View> records) {
+        Buf out = new Buf();
+        out.u8(VIEWS);
+        out.uvarint(tick);
+        out.uvarint(records.size());
+        for (WorldFeed.View v : records) {
+            out.uvarint(v.key());
+            if (v.players() == null) {
+                out.uvarint(0);
+                continue;
+            }
+            out.uvarint(v.cells() + 1L);
+            for (int[] list : new int[][] {v.players(), v.npcs(), v.ground()}) {
+                out.uvarint(list.length);
+                long last = -1;
+                for (int k : list) {
+                    out.uvarint(k - last - 1);
+                    last = k;
                 }
             }
         }

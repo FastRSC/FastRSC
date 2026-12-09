@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 
 // The pages' HTML; the components' JSX is eslint's (the viewer's `tooltipsOnly`).
-const PAGES = ["src/home/index.html", "src/world/index.html"];
+const PAGES = ["src/home/index.html", "src/world/index.html", "src/lab/index.html"];
 
 void test("no page gives an element the browser's title tip", () => {
     for (const page of PAGES) {

@@ -16,7 +16,7 @@ val liveMap = renderer.resolve("live-map-web")
 val nodeVersion = node.version
 
 /** Each page: its directory under src/, and the path :web serves it at (WebMain.PAGES). */
-val pages = mapOf("home" to "/", "world" to "/map")
+val pages = mapOf("home" to "/", "world" to "/map", "lab" to "/lab/bots")
 
 val ci = npmCi("npmCi", projectDir)
 // The pages compile the viewer's and the live map's sources, which import from their own packages' node_modules.

@@ -103,6 +103,7 @@ public final class PlayerView {
      * §3.10), a deliberate deviation (design §2, D-bot-reattach).
      */
     public void reset() {
+        writesBefore = writes() + 1;
         players = new LocalPlayers();
         npcs = new LocalNpcs();
         objects = new LocalSet<>();
@@ -131,6 +132,51 @@ public final class PlayerView {
         itemsAt = 0;
         itemsUntil = 0;
         itemRemovals = 0;
+    }
+
+    /** What {@link #writes} counted before the sets in use were made: it never goes back. */
+    private long writesBefore;
+
+    /**
+     * A count that moves whenever a player, an NPC or a ground item enters or leaves the view: a reader that copies the
+     * view need copy it again only when this moved.
+     */
+    public long writes() {
+        return writesBefore + players.writes + npcs.writes + items.writes;
+    }
+
+    /** The indexes of the players in view, ascending. */
+    public int[] playerIndexes() {
+        int[] out = new int[players.size()];
+        int n = 0;
+        for (int i = 0; i < players.size(); i++) {
+            if (players.get(i) != null) {
+                out[n++] = players.indexAt(i);
+            }
+        }
+        out = java.util.Arrays.copyOf(out, n);
+        java.util.Arrays.sort(out);
+        return out;
+    }
+
+    /** The indexes of the NPCs in view, ascending. */
+    public int[] npcIndexes() {
+        int[] out = new int[npcs.size()];
+        int n = 0;
+        for (int i = 0; i < npcs.size(); i++) {
+            Npc npc = npcs.get(i);
+            if (npc != null) {
+                out[n++] = npc.index;
+            }
+        }
+        out = java.util.Arrays.copyOf(out, n);
+        java.util.Arrays.sort(out);
+        return out;
+    }
+
+    /** The ground items in view, in the order the client was told of them. */
+    public Iterable<GroundItem> items() {
+        return items;
     }
 
     public boolean sees(Npc n) {

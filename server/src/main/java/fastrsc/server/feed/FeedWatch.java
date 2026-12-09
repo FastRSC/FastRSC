@@ -3,16 +3,18 @@ package fastrsc.server.feed;
 import java.util.Arrays;
 
 /**
- * A watch request's body as {@code PUT /v1/feed/watch} reads it: {@code {"reader": "<id>", "players": [index, ...]}},
- * both keys once, nothing else, the indexes whole numbers from 0 to a maximum, ascending and distinct once read.
+ * A watch request's body as {@code PUT /v1/feed/watch} reads it: {@code {"reader": "<id>", "players": [index, ...],
+ * "views": [index, ...]}}, the first two once, {@code views} at most once and none when left out, nothing else, the
+ * indexes whole numbers from 0 to a maximum, ascending and distinct once read.
  */
-record FeedWatch(String reader, int[] players) {
+record FeedWatch(String reader, int[] players, int[] views) {
 
     /** The body {@code text}; {@link IllegalArgumentException} for one that does not read so, or an index past {@code max}. */
     static FeedWatch parse(String text, int max) {
         Reader r = new Reader(text);
         String reader = null;
         int[] players = null;
+        int[] views = null;
         r.expect('{');
         do {
             String key = r.string();
@@ -30,6 +32,12 @@ record FeedWatch(String reader, int[] players) {
                     }
                     players = r.indexes(max);
                 }
+                case "views" -> {
+                    if (views != null) {
+                        throw new IllegalArgumentException("views twice");
+                    }
+                    views = r.indexes(max);
+                }
                 default -> throw new IllegalArgumentException("no such key: " + key);
             }
         } while (r.next(',', '}'));
@@ -37,7 +45,10 @@ record FeedWatch(String reader, int[] players) {
         if (reader == null || players == null) {
             throw new IllegalArgumentException("a watch names its reader and its players");
         }
-        return new FeedWatch(reader, Arrays.stream(players).sorted().distinct().toArray());
+        return new FeedWatch(
+                reader,
+                Arrays.stream(players).sorted().distinct().toArray(),
+                views == null ? new int[0] : Arrays.stream(views).sorted().distinct().toArray());
     }
 
     private static final class Reader {

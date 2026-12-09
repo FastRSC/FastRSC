@@ -39,7 +39,10 @@ import java.util.function.Consumer;
  * has its inventory and bank read and compared, an item at a time, with what was last copied of them, and copied only
  * when they differ; a player not watched has neither read, and with no watch the check is one array read a player. A
  * player a reader asks about ({@link Handoff#probed}) has its skills, fatigue and equipment compared too, and its quests
- * and cache read again only when they took a write; a player not probed has none of them read.
+ * and cache read again only when they took a write; a player not probed has none of them read. A player whose view a
+ * reader follows ({@link Handoff#viewed}) has its view's local lists read, after the ground items are keyed, only when
+ * its view's {@code writes} moved, and handed over only when they differ from the last; a player not viewed has none
+ * read.
  *
  * <p>Scenery costs the game thread nothing until an object is registered or unregistered ({@code SceneryChanges}): each
  * appends the object to the journal, one list add. A sample sorts the journal's places, and for each place reads the
@@ -78,6 +81,14 @@ public final class FeedRecorder {
          * generation it was last added under, ascending by index; the same array until it changes. Never waits.
          */
         default int[] probed() {
+            return NO_WATCH;
+        }
+
+        /**
+         * The players whose views the readers follow: pairs of an index and the generation it was last added under,
+         * ascending by index; the same array until it changes. Never waits.
+         */
+        default int[] viewed() {
             return NO_WATCH;
         }
     }
@@ -159,6 +170,19 @@ public final class FeedRecorder {
     private int[] probeGen = new int[2048];
     /** Per probed index, what was last copied of it; null for nothing yet. */
     private Probed[] probed = new Probed[2048];
+    // ---- the viewed players' views, by index: whose view was last copied, under which generation, at which writes ----
+    /** The players viewed as read at the last sampled tick's begin, the very array the handoff gave. */
+    private int[] viewing = NO_WATCH;
+
+    private Player[] vWho = new Player[0];
+    private int[] vGen = new int[0];
+    private long[] vWrites = new long[0];
+    /** Per viewed index, the view as last handed over: its cells, then its players', NPCs' and items' lists. */
+    private int[] vCells = new int[0];
+
+    private int[][][] vLists = new int[0][][];
+    /** {@code view_distance}: the cells about its own within which a client holds the scenery, unless its profile says fewer. */
+    private final int viewDistance;
     /** Whether a save writes the player's open PK points into its cache ({@code want_openpk_points}). */
     private final boolean openPkPoints;
 
@@ -248,6 +272,7 @@ public final class FeedRecorder {
         this.memorySource = jvm;
         this.equipmentTab = world.config.custom().wantEquipmentTab();
         this.openPkPoints = world.config.custom().wantOpenpkPoints();
+        this.viewDistance = world.config.client().viewDistance();
         this.handoff = handoff;
         this.interval = interval;
         this.log = log;
@@ -388,7 +413,93 @@ public final class FeedRecorder {
         if (pr != probe) {
             probing(pr);
         }
+        int[] v = handoff.viewed();
+        if (v != viewing) {
+            viewing(v);
+        }
         return true;
+    }
+
+    /** Takes the readers' new views: an index no longer in it, or back under a new generation, forgets its copy. */
+    private void viewing(int[] v) {
+        int top = vWho.length;
+        for (int k = 0; k < v.length; k += 2) {
+            top = Math.max(top, v[k] + 1);
+        }
+        if (top > vWho.length) {
+            vWho = Arrays.copyOf(vWho, top);
+            vGen = Arrays.copyOf(vGen, top);
+            vWrites = Arrays.copyOf(vWrites, top);
+            vCells = Arrays.copyOf(vCells, top);
+            vLists = Arrays.copyOf(vLists, top);
+        }
+        int[] gen = new int[top];
+        for (int k = 0; k < v.length; k += 2) {
+            gen[v[k]] = v[k + 1];
+        }
+        for (int i = 0; i < top; i++) {
+            if (vGen[i] != gen[i]) {
+                vWho[i] = null;
+            }
+        }
+        viewing = v;
+    }
+
+    /**
+     * The view of each viewed player in the world this sample, into the sample: in a full sample, for a player new at the
+     * index or newly viewed, and whenever it differs from the one last handed over. A view whose {@code writes} did not
+     * move is not read; one that moved is read and compared, since the view update drops a player that moved or fights,
+     * and an NPC that fights, and adds it back in the same pass.
+     */
+    private void views() {
+        int[] v = viewing;
+        for (int k = 0; k < v.length; k += 2) {
+            int i = v[k];
+            int gen = v[k + 1];
+            Player p = i < pHigh && pLast[i * PL + 7] == sample ? pWho[i] : null;
+            if (p == null) {
+                vWho[i] = null;
+                vLists[i] = null;
+                continue;
+            }
+            long writes = p.view.writes();
+            boolean fresh = full || vWho[i] != p || vGen[i] != gen;
+            if (!fresh && vWrites[i] == writes) {
+                continue;
+            }
+            vWho[i] = p;
+            vGen[i] = gen;
+            vWrites[i] = writes;
+            int[] items = new int[16];
+            int n = 0;
+            for (GroundItem g : p.view.items()) {
+                Integer key = itemKeys.get(g);
+                if (key == null) {
+                    continue;
+                }
+                if (n == items.length) {
+                    items = Arrays.copyOf(items, n * 2);
+                }
+                items[n++] = key;
+            }
+            items = Arrays.copyOf(items, n);
+            Arrays.sort(items);
+            int cells = p.profile.sceneryGridRange() < 0 ? viewDistance : p.profile.sceneryGridRange();
+            int[] players = p.view.playerIndexes();
+            int[] npcs = p.view.npcIndexes();
+            int[][] was = vLists[i];
+            if (!fresh
+                    && was != null
+                    && vCells[i] == cells
+                    && Arrays.equals(was[0], players)
+                    && Arrays.equals(was[1], npcs)
+                    && Arrays.equals(was[2], items)) {
+                continue;
+            }
+            vCells[i] = cells;
+            vLists[i] = new int[][] {players, npcs, items};
+            t.view(i, gen, cells, players, npcs, items);
+        }
     }
 
     /** Takes the readers' new watch: an index no longer in it, or back under a new generation, forgets its copy. */
@@ -886,6 +997,7 @@ public final class FeedRecorder {
                 }
             }
             items();
+            views();
             scenery();
             for (int c = 0; c < chat.size(); c += 5) {
                 String kind = (String) chat.get(c);

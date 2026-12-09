@@ -24,6 +24,8 @@ final class LocalNpcs implements Iterable<Npc> {
     private int size;
     private boolean dropped;
     private Npc[] keys = new Npc[FIRST];
+    /** Entries added and removed so far. */
+    long writes;
 
     int size() {
         return size;
@@ -78,6 +80,7 @@ final class LocalNpcs implements Iterable<Npc> {
         }
         keys[s] = n;
         order[size++] = n;
+        writes++;
     }
 
     /**
@@ -102,6 +105,7 @@ final class LocalNpcs implements Iterable<Npc> {
         keys[hole] = null;
         order[i] = null;
         dropped = true;
+        writes++;
     }
 
     /** Closes up the places {@link #remove} left, the entries' order kept. */

@@ -8,13 +8,13 @@ import openrsc.livemap.live.WorldWire;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code rows}' scope in all but its chat, which is that of a viewer whose own characters are {@code own} (names as
- * {@link ChatLine#name} folds them): with {@code everyLine}, each line {@code rows} hears, those that reach none of
- * them ({@link ChatLine#reaches}) marked {@link #distant}, and every line that reaches them, which {@code rows} may not
- * hear (a private line to a staff member who reads no others'); without, only the lines that reach them, unmarked. Two
- * such scopes of the same arguments are equal, so their viewers share each frame.
+ * {@code rows}' scope in all but its chat, which is that of a staff member whose own characters are {@code own} (names
+ * as {@link ChatLine#name} folds them): each line {@code rows} hears, those that reach none of them
+ * ({@link ChatLine#reaches}) marked {@link #distant}, and every line that reaches them, which {@code rows} may not hear
+ * (a private line to a staff member who reads no others'). Two such scopes of the same arguments are equal, so their
+ * viewers share each frame.
  */
-record OwnChatScope(ViewScope rows, Set<String> own, boolean everyLine) implements ViewScope {
+record OwnChatScope(ViewScope rows, Set<String> own) implements ViewScope {
 
     OwnChatScope {
         Set<String> folded = new HashSet<>();
@@ -31,12 +31,12 @@ record OwnChatScope(ViewScope rows, Set<String> own, boolean everyLine) implemen
 
     @Override
     public boolean hears(ChatLine line, @Nullable List<@Nullable Object> sender) {
-        return line.reaches(own) || (everyLine && rows.hears(line, sender));
+        return line.reaches(own) || rows.hears(line, sender);
     }
 
     @Override
     public boolean distant(ChatLine line) {
-        return everyLine && !line.reaches(own);
+        return !line.reaches(own);
     }
 
     @Override

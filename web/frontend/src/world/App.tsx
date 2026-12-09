@@ -123,7 +123,11 @@ import {
     WorldMap,
     type WorldPools,
     type LiveTransport,
+    applyWorldFrame,
+    emptyPoolMaps,
+    inflateFrame,
 } from "@livemap";
+import {type LayerCodec, NO_LAYER, type OwnLayerSink, ownLayerTransport, withOwnLayer} from "./ownLayer";
 import {type Realm, realmOf} from "./realms";
 import {type GameTile, gameTile, gameTileText} from "./gameTile";
 import {readThing, writeThing} from "./thingParam";
@@ -216,6 +220,7 @@ const TERRAIN_ROWS: SwitchRow<keyof Layers>[] = [
 ];
 
 const EMPTY_WORLD: WorldPools = {npcs: [], players: [], objects: [], wallObjects: [], groundItems: []};
+const LAYER_CODEC: LayerCodec = {empty: emptyPoolMaps, inflate: inflateFrame, apply: applyWorldFrame};
 const NO_PLAYERS: WorldPools["players"] = [];
 const BY_NAME = new Intl.Collator();
 const NO_SPAWNS: NpcSpawnInfo[] = [];
@@ -635,11 +640,29 @@ export default function App({
     // The epoch a switch of world waits past: until the new world's seed, the views are handed nothing of the old.
     const [seedAfter, setSeedAfter] = useState(0);
     const seeded = epoch > seedAfter;
+    // A login's own layer: what its characters' game clients hold, over the public map.
+    const [ownWorld, setOwnWorld] = useState<WorldPools>(NO_LAYER);
+    const ownSink = useMemo(
+        (): OwnLayerSink => ({
+            world: setOwnWorld,
+            chat: (tick, lines) => {
+                if (watchingRef.current != null) onWorldChat(watchingRef.current, tick, lines);
+            },
+            bubbles: (tick, bubbles) => {
+                if (watchingRef.current != null) onWorldBubbles(watchingRef.current, tick, bubbles);
+            },
+            projectiles: (tick, shots) => {
+                if (watchingRef.current != null) onWorldProjectiles(watchingRef.current, tick, shots);
+            },
+        }),
+        [onWorldChat, onWorldBubbles, onWorldProjectiles],
+    );
+    const layered = useMemo(() => ownLayerTransport(transport, LAYER_CODEC, () => ownSink), [transport, ownSink]);
     const {
         connection,
         world: liveWorld,
         send,
-    } = useLiveStream(transport, undefined, {
+    } = useLiveStream(layered, undefined, {
         onEvent,
         onDisconnect,
         onWorldChat,
@@ -665,7 +688,7 @@ export default function App({
         };
     }, [realm.root]);
     const world = useMemo(() => {
-        const w = seeded ? liveWorld : EMPTY_WORLD;
+        const w = seeded ? withOwnLayer(liveWorld, ownWorld) : EMPTY_WORLD;
         // The session's own characters see: both views draw their view of the world round them.
         const own = ownNames.size > 0 && w.players.some((p) => p.name != null && ownNames.has(p.name.toLowerCase()));
         const players = own
@@ -678,7 +701,7 @@ export default function App({
             players,
             groundItems: named ? nameGroundItems(w.groundItems, itemNames) : w.groundItems,
         };
-    }, [seeded, liveWorld, itemNames, ownNames]);
+    }, [seeded, liveWorld, ownWorld, itemNames, ownNames]);
     // Where the own characters stand, absolute tiles: the fog of war is cleared over what they see.
     const ownKey = world.players
         .filter((p) => p.sees)

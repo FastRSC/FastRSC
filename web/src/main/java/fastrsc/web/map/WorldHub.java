@@ -26,7 +26,9 @@ import tools.jackson.databind.ObjectMapper;
  * lines it heard before its seed ({@link HeardLine}), {@code worlds}, the realm's worlds as its audience is listed them
  * ({@link ViewScope#listing}), and {@code details}, what the player it inspects holds
  * ({@link #inspect}), or its pointer rests on ({@link #peek}), each time the feed sends it. The rows of a class its scope gives ids of its own go under them ({@link PublicIds}),
- * shared by the audience's viewers, and so does a line's speaker.
+ * shared by the audience's viewers, and so does a line's speaker. A viewer of a session that is not staff's watches the
+ * anonymous audience, and is also sent its session's own layer at the world ({@link Layer}, {@link #OWN}): what the
+ * session's characters' game clients hold, under the anonymous audience's ids.
  *
  * <p>A world's frames are applied and sent under its monitor, and each viewer is sent them under its own, taken
  * after the world's, so a viewer that changes world is sent nothing of the old one after the new one's seed.
@@ -39,8 +41,9 @@ public final class WorldHub {
     public static final class Watcher {
         final SubOut out;
         /**
-         * What the viewer is sent: of its audience's frames ({@link #audience}), the chat it hears. An owner's session's
-         * is set with its audience at each world it watches, under that world's monitor.
+         * What the viewer is sent: of its audience's frames ({@link #audience}), the chat it hears; for an owner's
+         * session, its layer's scope, set at each world it watches under that world's monitor, whose chat goes in the
+         * layer's frames.
          */
         volatile ViewScope scope;
         /** The scope of the audience whose frames the viewer shares. */
@@ -49,6 +52,8 @@ public final class WorldHub {
         final @Nullable String session;
         /** The characters its session owns, for a session that is not staff's; null for staff and the anonymous. */
         final @Nullable Set<String> owns;
+        /** Its session's layer at the world it watches, for a viewer of an owner's session; under the world's monitor. */
+        @Nullable Layer layer;
 
         int world = -1;
         /** The feed's key of the player whose details it is sent, -1 for none; and the key it named the player by. */
@@ -87,16 +92,30 @@ public final class WorldHub {
 
     private record Audience(ScopedPool pool, List<Watcher> watchers) {}
 
+    /**
+     * A session's own layer at a world ({@link OwnerScope}): its rows under the anonymous audience's ids, sent to the
+     * session's viewers of the world as frames of their own ({@link #OWN}) after the anonymous audience's.
+     */
+    record Layer(ScopedPool pool, OwnerScope scope, List<Watcher> watchers) {}
+
+    /**
+     * The byte before a frame of a viewer's own layer, which the page applies over the public frames it is sent (the page
+     * socket's, docs/page-socket.md): a kind no {@link WorldWire} frame has.
+     */
+    public static final int OWN = 64;
+
     private final ObjectMapper mapper;
     private final Map<Integer, FeedWorld> worlds = new LinkedHashMap<>();
     /**
-     * Per world, its audiences: staff's, the anonymous one, then one per session owning characters and one per staff scope
-     * while a viewer of it watches the world, in the order they came, which is the order each change is applied in: a
-     * session's audience after the anonymous one, whose ids it shares.
+     * Per world, its audiences: staff's, the anonymous one, then one per staff scope while a viewer of it watches the
+     * world, in the order they came, which is the order each change is applied in.
      */
     private final Map<FeedWorld, Map<ViewScope, Audience>> audiences = new ConcurrentHashMap<>();
-    /** Per world, by session, the scope of the session's audience there. */
-    private final Map<FeedWorld, Map<String, OwnerScope>> owners = new ConcurrentHashMap<>();
+    /**
+     * Per world, by session, the layer of each session owning characters while a viewer of it watches the world: applied
+     * after every audience, so after the anonymous one, whose ids it shares.
+     */
+    private final Map<FeedWorld, Map<String, Layer>> layers = new ConcurrentHashMap<>();
 
     private final Set<Watcher> watchers = ConcurrentHashMap.newKeySet();
     /** Each world's last chat line published: a later one is a viewer's only through {@code chat}, never its history. */
@@ -134,7 +153,7 @@ public final class WorldHub {
             a.put(ViewScope.EVERYTHING, new Audience(new ScopedPool(ViewScope.EVERYTHING, ids), new ArrayList<>()));
             a.put(anonymous, new Audience(new ScopedPool(anonymous, ids), new ArrayList<>()));
             audiences.put(w, a);
-            owners.put(w, new HashMap<>());
+            layers.put(w, new LinkedHashMap<>());
         }
     }
 
@@ -169,12 +188,12 @@ public final class WorldHub {
 
     /**
      * {@link #join} for a session that is not staff's, which owns the characters {@code owns}, by name: its viewers are
-     * sent each world as an {@link OwnerScope} of the session's sees it, one audience of its own per world whose
-     * players go under the public's ids, and of the chat the lines that reach those characters
-     * ({@link ViewScope#owner}).
+     * sent each world's anonymous frames, and over them the session's own layer there ({@link OwnerScope}), whose rows go
+     * under the anonymous audience's ids: what its characters' game clients are sent, and the lines that reach them. A
+     * session that owns none is sent the anonymous frames alone.
      */
     public Watcher joinOwner(SubOut out, String session, Set<String> owns, int world) {
-        return joined(new Watcher(out, anonymous, session, Set.copyOf(owns)), world);
+        return joined(new Watcher(out, anonymous, session, owns.isEmpty() ? null : Set.copyOf(owns)), world);
     }
 
     private Watcher joined(Watcher w, int world) {
@@ -239,20 +258,42 @@ public final class WorldHub {
                             List.of(),
                             List.of(),
                             List.of(),
-                            w.scope.ticks(world.ticksKept()),
-                            w.scope.memory(world.memoryKept()));
+                            a.pool().scope().ticks(world.ticksKept()),
+                            a.pool().scope().memory(world.memoryKept()));
                 } catch (RuntimeException e) {
                     restart(world, a, e);
                     return true;
                 }
+                Layer layer = w.layer;
+                BinaryMessage own = null;
+                if (layer != null) {
+                    try {
+                        own = own(frame(
+                                world,
+                                true,
+                                layer.pool().seed(world),
+                                layer.pool(),
+                                List.of(),
+                                List.of(),
+                                List.of(),
+                                List.of(),
+                                List.of()));
+                    } catch (RuntimeException e) {
+                        restart(world, layer, e);
+                        return true;
+                    }
+                }
                 w.out.binary(new BinaryMessage(
                         WorldWire.hello(number, world.realm(), world.name(), world.interval(), world.tickMs())));
                 w.out.binary(seed);
+                if (own != null) {
+                    w.out.binary(own);
+                }
                 long last = published.getOrDefault(world, 0L);
                 List<HeardLine> heard = new ArrayList<>();
                 for (ChatLine line : world.chat()) {
                     if (line.seq() <= last && w.scope.hears(line, sender(world, line))) {
-                        ChatLine l = asHeard(line, a.pool());
+                        ChatLine l = asHeard(line, layer, a.pool());
                         heard.add(new HeardLine(
                                 l.seq(),
                                 l.tick(),
@@ -286,8 +327,9 @@ public final class WorldHub {
     }
 
     /**
-     * The audience {@code w} is to be in at {@code world}: its scope's, or for a session owning characters the session's
-     * own, made and seeded from the world as it stands when it has none. Under the world's monitor.
+     * The audience {@code w} is to be in at {@code world}: its scope's, made and seeded from the world as it stands for a
+     * staff scope that has none; for a session owning characters the anonymous one, and the session's own layer there,
+     * made so when it has none. Under the world's monitor.
      */
     private Audience audienceOf(FeedWorld world, Watcher w) {
         Map<ViewScope, Audience> all = audiences.get(world);
@@ -301,38 +343,65 @@ public final class WorldHub {
             }
             return a;
         }
-        Map<String, OwnerScope> mine = owners.get(world);
-        OwnerScope scope = mine.get(w.session);
-        if (scope == null) {
-            scope = new OwnerScope(w.owns);
+        Map<String, Layer> mine = layers.get(world);
+        Layer layer = mine.get(w.session);
+        if (layer == null) {
+            OwnerScope scope = new OwnerScope(w.owns);
             ScopedPool pool = new ScopedPool(scope, all.get(anonymous).pool());
             pool.rebuild(world);
-            all.put(scope, new Audience(pool, new ArrayList<>()));
-            mine.put(w.session, scope);
+            layer = new Layer(pool, scope, new ArrayList<>());
+            mine.put(w.session, layer);
+            review(world);
         }
-        w.audience = scope;
-        w.scope = ViewScope.owner(scope, w.owns);
-        return all.get(scope);
+        if (!layer.watchers().contains(w)) {
+            layer.watchers().add(w);
+        }
+        w.layer = layer;
+        w.audience = anonymous;
+        w.scope = layer.scope();
+        return all.get(anonymous);
     }
 
     /**
-     * Takes {@code w} out of its audience at {@code world}, and a session's own audience, or a staff scope's, with its
-     * last viewer.
+     * Takes {@code w} out of its audience at {@code world}, and out of its session's layer there; a staff scope's audience
+     * and a layer go with their last viewer.
      */
     private void drop(FeedWorld world, Watcher w) {
+        Layer layer = w.layer;
+        if (layer != null) {
+            layer.watchers().remove(w);
+            w.layer = null;
+            if (layer.watchers().isEmpty() && layers.get(world).values().remove(layer)) {
+                review(world);
+            }
+        }
         Audience a = audiences.get(world).get(w.audience);
         if (a == null) {
             return;
         }
         a.watchers().remove(w);
-        if (a.pool().scope() instanceof OwnerScope o && a.watchers().isEmpty()) {
-            audiences.get(world).remove(o);
-            owners.get(world).values().remove(o);
-        }
         if (a.pool().scope() instanceof StaffScope staff && a.watchers().isEmpty()) {
             audiences.get(world).remove(staff);
         }
     }
+
+    /**
+     * Asks {@code world}'s feed for the views of the characters its layers show, at most {@link #VIEW_MAX}, the lowest
+     * keys first. Under the world's monitor.
+     */
+    private void review(FeedWorld world) {
+        java.util.TreeSet<Long> keys = new java.util.TreeSet<>();
+        for (Layer l : layers.get(world).values()) {
+            keys.addAll(l.scope().own());
+        }
+        while (keys.size() > VIEW_MAX) {
+            keys.pollLast();
+        }
+        world.view(keys);
+    }
+
+    /** The most players whose views a feed follows for one reader (fastrsc's {@code WorldFeed.VIEW_MAX}). */
+    static final int VIEW_MAX = 256;
 
     /**
      * Sends the viewer, from now on, what the player it holds under {@code key} holds ({@link #details}), when its
@@ -353,7 +422,7 @@ public final class WorldHub {
             Audience a = audiences.get(world).get(w.audience);
             long feedKey = key < 0 || a == null || !a.watchers().contains(w)
                     ? -1
-                    : a.pool().feedKey("players", key);
+                    : feedKeyOf(w.layer, a.pool(), key);
             List<@Nullable Object> row = feedKey < 0 ? null : world.row("players", feedKey);
             boolean allowed = row != null && w.scope.details(row);
             synchronized (w) {
@@ -406,7 +475,7 @@ public final class WorldHub {
             Audience a = audiences.get(world).get(w.audience);
             long feedKey = key < 0 || a == null || !a.watchers().contains(w)
                     ? -1
-                    : a.pool().feedKey("players", key);
+                    : feedKeyOf(w.layer, a.pool(), key);
             List<@Nullable Object> row = feedKey < 0 ? null : world.row("players", feedKey);
             boolean allowed = row != null && w.scope.details(row);
             synchronized (w) {
@@ -557,7 +626,7 @@ public final class WorldHub {
                             continue;
                         }
                         List<@Nullable Object> row = world.row("players", d.key());
-                        long key = a.pool().key("players", d.key());
+                        long key = heldAs(w.layer, a.pool(), d.key());
                         if (row != null && key >= 0 && w.scope.details(row)) {
                             w.out.event("details", details(world, key, d));
                         }
@@ -715,12 +784,14 @@ public final class WorldHub {
                     }
                     List<WorldWire.Projectile> shots = shots(a.pool(), change.projectiles());
                     for (Watcher w : a.watchers()) {
+                        // A viewer with a layer hears its lines there, so it shares its audience's frames whole.
+                        ViewScope hearing = w.layer != null ? a.pool().scope() : w.scope;
                         List<ChatLine> lines = new ArrayList<>();
                         List<Long> marks = new ArrayList<>();
                         for (ChatLine line : change.chat()) {
-                            if (w.scope.hears(line, sender(world, line))) {
-                                ChatLine heard = asHeard(line, a.pool());
-                                boolean distant = w.scope.distant(line);
+                            if (hearing.hears(line, sender(world, line))) {
+                                ChatLine heard = asHeard(line, null, a.pool());
+                                boolean distant = hearing.distant(line);
                                 lines.add(heard);
                                 marks.add(line.seq() * 2 + (distant ? 1 : 0));
                             }
@@ -766,7 +837,122 @@ public final class WorldHub {
                     }
                 }
             }
+            ScopedPool open = audiences.get(world).get(anonymous).pool();
+            for (Layer l : List.copyOf(layers.get(world).values())) {
+                BinaryMessage frame;
+                try {
+                    frame = layerFrame(world, change, l, open, bubbles.values());
+                } catch (RuntimeException ex) {
+                    restart(world, l, ex);
+                    continue;
+                }
+                if (frame == null) {
+                    continue;
+                }
+                for (Watcher w : l.watchers()) {
+                    synchronized (w) {
+                        if (w.world == world.number()) {
+                            w.out.binary(frame);
+                        }
+                    }
+                }
+            }
+            review(world);
         }
+    }
+
+    /**
+     * What {@code change} changed for layer {@code l}, as one frame of its own ({@link #OWN}): its rows, the lines that
+     * reach its characters, the teleport bubbles it sees that the public is not sent, and the projectiles between mobs it
+     * holds that the public is not sent, each end named by the key the page holds it under, the layer's or the public
+     * map's ({@code open}'s); null when it changed nothing for it.
+     */
+    private @Nullable BinaryMessage layerFrame(
+            FeedWorld world,
+            FeedWorld.Change change,
+            Layer l,
+            ScopedPool open,
+            java.util.Collection<List<WorldWire.Bubble>> bubbles) {
+        Map<String, WorldWire.Changes> delta = l.pool().delta(world, change);
+        if (l.watchers().isEmpty()) {
+            return null;
+        }
+        List<WorldWire.Chat> chat = new ArrayList<>();
+        for (ChatLine line : change.chat()) {
+            if (l.scope().hears(line, sender(world, line))) {
+                chat.add(chat(asHeard(line, l, open), false));
+            }
+        }
+        List<WorldWire.Bubble> seen = new ArrayList<>();
+        for (List<WorldWire.Bubble> records : bubbles) {
+            WorldWire.Bubble b = l.scope().bubble(records);
+            if (b != null) {
+                seen.add(b);
+            }
+        }
+        List<WorldWire.Projectile> shots = new ArrayList<>();
+        for (WorldWire.Projectile p : change.projectiles()) {
+            String fromCls = p.fromNpc() ? "npcs" : "players";
+            String toCls = p.toNpc() ? "npcs" : "players";
+            long fromOpen = open.key(fromCls, p.from());
+            long toOpen = open.key(toCls, p.to());
+            if (fromOpen >= 0 && toOpen >= 0) {
+                continue;
+            }
+            long from = l.pool().key(fromCls, p.from());
+            long to = l.pool().key(toCls, p.to());
+            from = from >= 0 ? from : fromOpen;
+            to = to >= 0 ? to : toOpen;
+            if (from >= 0 && to >= 0) {
+                shots.add(new WorldWire.Projectile(p.fromNpc(), from, p.toNpc(), to, p.type()));
+            }
+        }
+        if (delta == null && chat.isEmpty() && seen.isEmpty() && shots.isEmpty()) {
+            return null;
+        }
+        return own(frame(
+                world, false, delta == null ? Map.of() : delta, l.pool(), chat, seen, shots, List.of(), List.of()));
+    }
+
+    /** {@code frame} as a frame of a viewer's own layer: after the byte {@link #OWN}. */
+    private static BinaryMessage own(BinaryMessage frame) {
+        java.nio.ByteBuffer b = frame.getPayload().duplicate();
+        byte[] out = new byte[b.remaining() + 1];
+        out[0] = (byte) OWN;
+        b.get(out, 1, out.length - 1);
+        return new BinaryMessage(out);
+    }
+
+    /**
+     * After a frame of layer {@code l} failed partway: its viewers' maps are ended ({@code 503}), as {@link
+     * #restart(FeedWorld, Audience, RuntimeException)} ends an audience's, and the layer takes the world anew.
+     */
+    private void restart(FeedWorld world, Layer l, RuntimeException e) {
+        LOG.error("world {}: a frame for a session's layer failed; closing its viewers to be seeded afresh", world.number(), e);
+        for (Watcher w : List.copyOf(l.watchers())) {
+            w.out.end(503, "the map is being made again");
+        }
+        try {
+            l.pool().rebuild(world);
+        } catch (RuntimeException again) {
+            LOG.error("world {}: a layer's rows could not be taken anew; it starts from none", world.number(), again);
+            l.pool().forget();
+        }
+    }
+
+    /**
+     * The key a viewer holds the player at the feed's {@code key} under: its layer's ({@code layer}, null for none), or
+     * the public map's ({@code open}); -1 when it holds no such row.
+     */
+    private static long heldAs(@Nullable Layer layer, ScopedPool open, long key) {
+        long k = layer == null ? -1 : layer.pool().key("players", key);
+        return k >= 0 ? k : open.key("players", key);
+    }
+
+    /** The feed's key of the player a viewer holds under {@code key}, as {@link #heldAs} names it; -1 for none. */
+    private static long feedKeyOf(@Nullable Layer layer, ScopedPool open, long key) {
+        long k = layer == null ? -1 : layer.pool().feedKey("players", key);
+        return k >= 0 ? k : open.feedKey("players", key);
     }
 
     /**
@@ -841,11 +1027,12 @@ public final class WorldHub {
             boolean distant) {}
 
     /**
-     * {@code line} as {@code pool}'s audience is sent it, in its frames and its history alike: its speaker under the
-     * key the audience holds the speaker's row by, -1 when it holds none (the speaker gone, hidden, or never named).
+     * {@code line} as a viewer of {@code pool}'s audience, and of {@code layer} (null for none), is sent it, in its frames
+     * and its history alike: its speaker under the key the viewer holds the speaker's row by ({@link #heldAs}), -1 when it
+     * holds none (the speaker gone, hidden, or never named).
      */
-    private static ChatLine asHeard(ChatLine line, ScopedPool pool) {
-        long key = line.fromIndex() < 0 ? -1 : pool.key("players", line.fromIndex());
+    private static ChatLine asHeard(ChatLine line, @Nullable Layer layer, ScopedPool pool) {
+        long key = line.fromIndex() < 0 ? -1 : heldAs(layer, pool, line.fromIndex());
         return new ChatLine(line.seq(), line.tick(), line.at(), line.kind(), line.from(), key, line.to(), line.text());
     }
 

@@ -24,12 +24,14 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * Reads one world's feed, with the token, on a thread of its own for as long as it runs, applying
- * each frame to the world, telling the feed the players whose details the world watches ({@link FeedWorld#watch}) as a
- * watch naming the connection's reader, again for each new connection, binary ({@link #BINARY}) or the JSON lines a feed asked for them sends, and publishing what changed to the hub. A feed that cannot be reached, refuses the token,
+ * each frame to the world, telling the feed the players whose details the world watches ({@link FeedWorld#watch}) and
+ * those whose views it follows ({@link FeedWorld#view(Set)}) as a watch naming the connection's reader, again for each
+ * new connection, binary ({@link #BINARY}) or the JSON lines a feed asked for them sends, and publishing what changed to the hub. A feed that cannot be reached, refuses the token,
  * sends a frame that does not read or goes quiet for {@link #QUIET} is dropped: the world is emptied for its viewers,
  * and the feed asked again after a wait that doubles from {@link #RETRY_MIN} to {@link #RETRY_MAX}, back to the least
  * once a connection has carried a full snapshot.
@@ -60,8 +62,13 @@ public final class FeedClient implements AutoCloseable {
     private volatile boolean closing;
     /** The id the connection being read was given ({@code Feed-Reader}), which a watch names; null for none. */
     private volatile @Nullable String reader;
-    /** The keys the feed was last told to watch for {@link #reader}, null for none told yet; the asking thread's. */
+    /**
+     * The keys the feed was last told to watch for {@link #reader}, and those whose views it was told to follow, null for
+     * none told yet; the asking thread's.
+     */
     private @Nullable Set<Long> told;
+
+    private @Nullable Set<Long> toldViews;
 
     private @Nullable String toldReader;
     /** The reader whose feed refused a watch, asked nothing more; the asking thread's. */
@@ -90,17 +97,24 @@ public final class FeedClient implements AutoCloseable {
         world.askWith(keys -> ask());
     }
 
-    private static Map<String, Object> body(String reader, List<Long> players) {
+    /** A watch's body: {@code views} only when it names any, so a feed that follows no view reads every other watch. */
+    private static Map<String, Object> body(String reader, List<Long> players, List<Long> views) {
         Map<String, Object> b = new java.util.LinkedHashMap<>();
         b.put("reader", reader);
         b.put("players", players);
+        if (!views.isEmpty()) {
+            b.put("views", views);
+        }
         return b;
     }
 
     /** The header a feed names a reader by, which its watch names. */
     static final String READER_HEADER = "Feed-Reader";
 
-    /** Tells the feed, on the asking thread, the world's watched keys, unless it was told them for this reader. */
+    /**
+     * Tells the feed, on the asking thread, the world's watched keys and the keys whose views it follows, unless it was
+     * told them for this reader.
+     */
     private void ask() {
         if (closing) {
             return;
@@ -108,17 +122,23 @@ public final class FeedClient implements AutoCloseable {
         asks.execute(() -> {
             String r = reader;
             Set<Long> keys = world.watched();
-            if (r == null || r.equals(refusedReader) || (r.equals(toldReader) && keys.equals(told)) || closing) {
+            Set<Long> views = world.viewed();
+            if (r == null
+                    || r.equals(refusedReader)
+                    || (r.equals(toldReader) && keys.equals(told) && views.equals(toldViews))
+                    || closing) {
                 return;
             }
             List<Long> sorted = new ArrayList<>(keys);
             java.util.Collections.sort(sorted);
+            List<Long> sortedViews = new ArrayList<>(views);
+            java.util.Collections.sort(sortedViews);
             HttpRequest req = HttpRequest.newBuilder(uri.resolve("/v1/feed/watch"))
                     .timeout(Duration.ofSeconds(10))
                     .header("Authorization", "Bearer " + token)
                     .header("Content-Type", "application/json")
                     .PUT(HttpRequest.BodyPublishers.ofString(
-                            mapper.writeValueAsString(body(r, sorted)), StandardCharsets.UTF_8))
+                            mapper.writeValueAsString(body(r, sorted, sortedViews)), StandardCharsets.UTF_8))
                     .build();
             try {
                 HttpResponse<Void> answer = http.send(req, HttpResponse.BodyHandlers.discarding());
@@ -126,6 +146,7 @@ public final class FeedClient implements AutoCloseable {
                     case 204 -> {
                         toldReader = r;
                         told = keys;
+                        toldViews = views;
                         world.takesWatch(true);
                     }
                     // A feed that takes no watch answers its GET-only stream's refusal.
@@ -257,7 +278,10 @@ public final class FeedClient implements AutoCloseable {
                     continue;
                 }
                 lastFrameNanos = System.nanoTime();
-                FeedWorld.Change change = world.apply(mapper.readTree(line), System.currentTimeMillis());
+                JsonNode frame = mapper.readTree(line);
+                FeedWorld.Change change = "views".equals(frame.path("e").asString(""))
+                        ? world.views(FeedWorld.views(frame.path("d")))
+                        : world.apply(frame, System.currentTimeMillis());
                 carried |= world.live();
                 hub.publish(world, change);
             }
@@ -297,6 +321,10 @@ public final class FeedClient implements AutoCloseable {
                 throw new IOException("the feed ended inside a frame");
             }
             lastFrameNanos = System.nanoTime();
+            if (len > 0 && (buf[0] & 0xFF) == FeedWorld.VIEWS) {
+                hub.publish(world, world.views(FeedWorld.views(buf, 0, (int) len)));
+                continue;
+            }
             WorldWire.Frame frame;
             try {
                 frame = decoder.decode(buf, 0, (int) len);

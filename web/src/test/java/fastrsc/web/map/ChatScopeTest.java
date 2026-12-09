@@ -147,39 +147,30 @@ class ChatScopeTest {
         assertEquals(0, late.next("chat-history").get("lines").size());
     }
 
+    /** A login that is not staff's ({@link WorldHub#joinOwner}) owning {@code own}, past its seed. */
+    private static LayerViewer owner(Feed f, String session, String... own) throws InterruptedException {
+        LayerViewer v = new LayerViewer();
+        f.hub.joinOwner(Subs.of(v.client), session, Set.of(own), WorldHub.FIRST);
+        v.next("world");
+        v.next("own");
+        return v;
+    }
+
     @Test
     void aLoginIsSentOnlyWhatItsOwnCharactersWereSentAndWhatTheySaid() throws Exception {
         Feed f = new Feed();
-        Viewer owner = join(f, "owner", ViewScope.owner(ViewScope.PUBLIC, Set.of("alpha")));
+        LayerViewer owner = owner(f, "owner", "alpha");
+        assertEquals(0, owner.next("chat-history").get("lines").size());
         f.frame("," + SENT);
-        owner.next("world");
-        JsonNode chat = owner.next("chat");
-        assertEquals(ALPHAS, texts(chat.get("lines")));
-        Viewer late = new Viewer(true);
-        f.hub.join(Subs.of(late.client), "late", ViewScope.owner(ViewScope.PUBLIC, Set.of("ALPHA")), WorldHub.FIRST);
-        late.next("world");
+        assertEquals(ALPHAS, texts(owner.next("ownChat").get("lines")), "in its own layer");
+        LayerViewer late = owner(f, "late", "ALPHA");
         assertEquals(ALPHAS, texts(late.next("chat-history").get("lines")), "the same as its history");
 
-        Viewer erin = new Viewer(true);
-        f.hub.join(Subs.of(erin.client), "erin", ViewScope.owner(ViewScope.PUBLIC, Set.of("Erin X")), WorldHub.FIRST);
-        erin.next("world");
+        LayerViewer erin = owner(f, "erin", "Erin X");
         assertEquals(
                 List.of("near", "blocked", "everyone", "me"),
                 texts(erin.next("chat-history").get("lines")),
                 "a name folded as the game folds it");
-    }
-
-    /** A login that is not staff's, in its own audience ({@link WorldHub#joinOwner}), hears as an owner does. */
-    @Test
-    void anOwnersSessionHearsWhatItsCharactersWereSent() throws Exception {
-        Feed f = new Feed();
-        Viewer owner = new Viewer(true);
-        f.hub.joinOwner(Subs.of(owner.client), "owner", Set.of("alpha"), WorldHub.FIRST);
-        owner.next("world");
-        assertEquals(0, owner.next("chat-history").get("lines").size());
-        f.frame("," + SENT);
-        owner.next("world");
-        assertEquals(ALPHAS, texts(owner.next("chat").get("lines")));
     }
 
     @Test
@@ -204,9 +195,7 @@ class ChatScopeTest {
                         "me"),
                 texts(staff.next("chat").get("lines")),
                 "only Alpha's own lines are in its chat");
-        Viewer carol = new Viewer(true);
-        f.hub.join(Subs.of(carol.client), "carol", ViewScope.owner(ViewScope.PUBLIC, Set.of("carol")), WorldHub.FIRST);
-        carol.next("world");
+        LayerViewer carol = owner(f, "carol", "carol");
         assertEquals(
                 List.of("to me", "everyone", "other clan"),
                 texts(carol.next("chat-history").get("lines")),
@@ -303,23 +292,32 @@ class ChatScopeTest {
         }
     }
 
-    /** Viewers of one audience who hear the same lines share a frame; a frame of no line is the audience's own. */
+    /**
+     * Viewers of one audience who hear the same lines share a frame; a frame of no line is the audience's own. A login's
+     * viewer shares the public's frames whole, its lines in its own layer's.
+     */
     @Test
     void viewersHearingAlikeShareAFrame() throws Exception {
         Feed f = new Feed();
         Viewer anon = join(f, null, ViewScope.PUBLIC);
-        Viewer owner = join(f, "owner", ViewScope.owner(ViewScope.PUBLIC, Set.of("Carol")));
+        LayerViewer owner = owner(f, "owner", "Carol");
+        owner.next("chat-history");
         Viewer a = join(f, "a", ViewScope.staff(ViewScope.EVERYTHING, Set.of("Alpha")));
         Viewer b = join(f, "b", ViewScope.staff(ViewScope.EVERYTHING, Set.of("alpha")));
         Viewer c = join(f, "c", ViewScope.staff(ViewScope.EVERYTHING, Set.of("Carol")));
         f.frame(",\"players\":{\"p\":[[1,2,201]]}");
         f.frame(",\"players\":{\"p\":[[1,2,202]]}," + SENT);
-        for (Viewer v : List.of(anon, owner, a, b, c)) {
+        for (Viewer v : List.of(anon, a, b, c)) {
             while (v.poll() != null) {
                 // every frame sent so far, which the socket sends on a thread of its own
             }
             v.binary.clear();
         }
+        while (owner.poll() != null) {
+            // as above
+        }
+        owner.binary.clear();
+        owner.own.clear();
         f.frame(",\"players\":{\"p\":[[1,2,203]]}");
         assertArrayEquals(anon.binary.take(), owner.binary.take(), "no line: the public frame");
         byte[] fromA = a.binary.take();
@@ -329,6 +327,10 @@ class ChatScopeTest {
         byte[] withA = a.binary.take();
         assertArrayEquals(withA, b.binary.take(), "one character, its name folded alike");
         assertFalse(java.util.Arrays.equals(withA, c.binary.take()), "another's marks");
-        assertFalse(java.util.Arrays.equals(anon.binary.take(), owner.binary.take()), "the lines Carol heard");
+        assertArrayEquals(anon.binary.take(), owner.binary.take(), "the public frame again");
+        assertEquals(
+                List.of("mine", "to me", "psst", "everyone", "ignored", "other clan"),
+                texts(owner.next("ownChat").get("lines")),
+                "the lines Carol was sent or said, in its own layer");
     }
 }

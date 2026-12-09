@@ -168,15 +168,21 @@ class MapWebTest {
     }
 
     /**
-     * A login that is not staff's, its cookie on the socket's handshake, is sent its own character's row in the
-     * wilderness and the chat that reached that character; an anonymous socket beside it neither.
+     * A login that is not staff's, its cookie on the socket's handshake, is sent over the public map what its online
+     * character's game client holds, as the server's view of that player names it: the character, a player beside it in
+     * the wilderness by name, and the chat that reached the character; not a player in the wilderness out of its view,
+     * nor a line it was not sent. An anonymous socket and another login, whose characters are not online, are sent the
+     * public map alone.
      */
     @Test
-    void anOwnersSocketIsSentItsCharacterAndWhatItWasSent() throws Exception {
-        FakeSessions owner = new FakeSessions().player("wren", List.of("Alpha"));
+    void anOwnersSocketIsSentWhatItsCharactersClientHolds() throws Exception {
+        FakeSessions owner =
+                new FakeSessions().player("wren", List.of("Alpha")).player("kite", List.of("Kite"));
         int port = start(settings(), owner);
         StaffAuth.Session session = java.util.Objects.requireNonNull(java.util.Objects.requireNonNull(auth)
                 .adopt(owner.start("wren", "")));
+        StaffAuth.Session other = java.util.Objects.requireNonNull(java.util.Objects.requireNonNull(auth)
+                .adopt(owner.start("kite", "")));
         WorldHub h = java.util.Objects.requireNonNull(hub);
         String columns = MAPPER.writeValueAsString(FeedWorld.COLUMNS);
         h.publish(
@@ -185,66 +191,89 @@ class MapWebTest {
                         MAPPER.readTree("{\"e\":\"hello\",\"d\":{\"world\":1,\"realm\":\"r\","
                                 + "\"name\":\"W1\",\"interval\":1,\"columns\":" + columns + "}}"),
                         0));
-        // Alpha in the wilderness, Bravo in Lumbridge.
+        // Alpha in the wilderness with Charlie beside it and Delta out of its view; Bravo in Lumbridge.
         h.publish(
                 world1,
                 world1.apply(
                         MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":1,\"full\":true,"
                                 + "\"players\":{\"u\":[[1,0,200,300,\"Alpha\",2,null,10,10,3,\"look\"],"
-                                + "[2,0,120,650,\"Bravo\",2,null,10,10,3,\"look\"]]}}}"),
+                                + "[2,0,120,650,\"Bravo\",2,null,10,10,3,\"look\"],"
+                                + "[3,0,204,302,\"Charlie\",2,null,10,10,3,\"look\"],"
+                                + "[4,0,250,300,\"Delta\",2,null,10,10,3,\"look\"]]}}}"),
                         640));
         Socket mine = new Socket();
+        Socket theirs = new Socket();
         Socket anyone = new Socket();
         WebSocket a = http.newWebSocketBuilder()
                 .header("Cookie", StaffAuth.COOKIE + "=" + session.token())
                 .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), mine)
+                .get(5, TimeUnit.SECONDS);
+        WebSocket k = http.newWebSocketBuilder()
+                .header("Cookie", StaffAuth.COOKIE + "=" + other.token())
+                .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), theirs)
                 .get(5, TimeUnit.SECONDS);
         WebSocket b = http.newWebSocketBuilder()
                 .buildAsync(URI.create("ws://127.0.0.1:" + port + "/api/ws"), anyone)
                 .get(5, TimeUnit.SECONDS);
         try {
             subscribeMap(a, "{}");
+            subscribeMap(k, "{}");
             subscribeMap(b, "{}");
-            for (Socket s : List.of(mine, anyone)) {
+            for (Socket s : List.of(mine, theirs, anyone)) {
                 while (!"chat-history".equals(s.events.poll(5, TimeUnit.SECONDS))) {
                     // Its seed first.
                 }
             }
+            assertEquals(java.util.Set.of(1L), world1.viewed(), "the feed is asked for Alpha's view");
+            h.publish(
+                    world1,
+                    world1.views(java.util.Map.of(
+                            1L, new FeedWorld.View(2, new long[] {3}, new long[0], new long[0]))));
             h.publish(
                     world1,
                     world1.apply(
-                            MAPPER.readTree(
-                                    "{\"e\":\"tick\",\"d\":{\"tick\":2,\"chat\":[{\"k\":\"private\",\"f\":\"Bravo\",\"i\":2,\"t\":\"Alpha\",\"m\":\"to"
-                                            + " alpha\",\"h\":[1]},{\"k\":\"public\",\"f\":\"Bravo\",\"i\":2,\"m\":\"not"
-                                            + " heard\",\"h\":[2]}]}}"),
+                            MAPPER.readTree("{\"e\":\"tick\",\"d\":{\"tick\":2,\"chat\":["
+                                    + "{\"k\":\"private\",\"f\":\"Bravo\",\"i\":2,\"t\":\"Alpha\",\"m\":\"to alpha\","
+                                    + "\"h\":[1]},"
+                                    + "{\"k\":\"public\",\"f\":\"Charlie\",\"i\":3,\"m\":\"near\",\"h\":[1,3]},"
+                                    + "{\"k\":\"public\",\"f\":\"Delta\",\"i\":4,\"m\":\"far\",\"h\":[4]},"
+                                    + "{\"k\":\"public\",\"f\":\"Bravo\",\"i\":2,\"m\":\"not heard\",\"h\":[2]}]}}"),
                             1280));
             Heard mine1 = heard(mine);
-            assertEquals(List.of("to alpha"), mine1.lines(), "the owner is sent the line its character was");
-            assertTrue(mine1.names().contains("Alpha"), "and its character, in the wilderness: " + mine1.names());
-            Heard anyone1 = heard(anyone);
-            assertEquals(List.of(), anyone1.lines(), "the anonymous socket: no chat");
-            assertEquals(1, anyone1.names().size(), "and Bravo alone: " + anyone1.names());
-            assertFalse(anyone1.names().contains("Alpha"));
+            assertEquals(List.of("to alpha", "near"), mine1.lines(), "the lines its character was sent");
+            assertEquals(List.of("Alpha", "Charlie", "null"), mine1.names(), "Bravo nameless as the public has it");
+            for (Socket s : List.of(theirs, anyone)) {
+                Heard public1 = heard(s);
+                assertEquals(List.of(), public1.lines(), "no chat");
+                assertEquals(List.of("null"), public1.names(), "Bravo alone, nameless");
+            }
         } finally {
             a.abort();
+            k.abort();
             b.abort();
         }
     }
 
-    /** The chat lines a socket was sent, and the names of the players it holds. */
+    /** The chat lines a socket was sent, and the names of the players it shows, its own layer's over the public's. */
     private record Heard(List<String> lines, List<String> names) {}
 
     private static Heard heard(Socket s) throws InterruptedException {
-        WorldWire.Decoder d = new WorldWire.Decoder();
+        WorldWire.Decoder open = new WorldWire.Decoder();
+        WorldWire.Decoder own = new WorldWire.Decoder();
         List<String> lines = new java.util.ArrayList<>();
         for (byte[] f; (f = s.binary.poll(1, TimeUnit.SECONDS)) != null; ) {
-            if (d.decode(f) instanceof WorldWire.Tick t) {
+            boolean layer = f.length > 0 && (f[0] & 0xFF) == WorldHub.OWN;
+            WorldWire.Frame frame =
+                    layer ? own.decode(f, 1, f.length - 1) : open.decode(f);
+            if (frame instanceof WorldWire.Tick t) {
                 t.chat().forEach(c -> lines.add(c.text()));
             }
         }
+        java.util.Map<Long, List<@Nullable Object>> shown = new java.util.LinkedHashMap<>(open.rows("players"));
+        shown.putAll(own.rows("players"));
         List<String> names = new java.util.ArrayList<>();
-        for (List<@Nullable Object> row : d.rows("players").values()) {
-            names.add(String.valueOf(row.get(WorldWire.NAME)));
+        for (List<@Nullable Object> row : shown.values()) {
+            names.add(String.valueOf(row.size() > WorldWire.NAME ? row.get(WorldWire.NAME) : null));
         }
         java.util.Collections.sort(names);
         return new Heard(lines, names);

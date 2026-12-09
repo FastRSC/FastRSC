@@ -107,7 +107,8 @@ public final class FeedWorld {
      * {@code emptied} says the world holds no row now, whatever {@code keys} lists: a frame that failed partway may have
      * left keys out, so whoever was sent rows of the world drops them all. {@code full} says the frame was a full
      * snapshot, whose renewed keys may hold the same mobs as before. {@code ticks} and {@code memory} are the live ticks
-     * timed and the memory read that the frame brought, {@code details} what watched players hold ({@link #details}).
+     * timed and the memory read that the frame brought, {@code details} what watched players hold ({@link #details}),
+     * and {@code views} says the frame moved a followed player's view ({@link FeedWorld#view(long)}).
      */
     public record Change(
             Map<String, Set<Long>> keys,
@@ -119,9 +120,32 @@ public final class FeedWorld {
             List<WorldWire.TickTime> ticks,
             List<WorldWire.Memory> memory,
             List<WorldWire.PlayerDetails> details,
-            List<WorldWire.Projectile> projectiles) {
+            List<WorldWire.Projectile> projectiles,
+            boolean views) {
 
         static final Change NONE = new Change(Map.of(), Map.of(), List.of(), false, false);
+
+        /** A change that moved no followed player's view. */
+        public Change(
+                Map<String, Set<Long>> keys,
+                Map<String, Set<Long>> renewed,
+                List<ChatLine> chat,
+                boolean emptied,
+                boolean full,
+                List<WorldWire.Bubble> bubbles,
+                List<WorldWire.TickTime> ticks,
+                List<WorldWire.Memory> memory,
+                List<WorldWire.PlayerDetails> details,
+                List<WorldWire.Projectile> projectiles) {
+            this(keys, renewed, chat, emptied, full, bubbles, ticks, memory, details, projectiles, false);
+        }
+
+        /** What a views frame brought ({@link FeedWorld#views}): followed players' views, nothing else. */
+        static Change viewsMoved() {
+            return new Change(
+                    Map.of(), Map.of(), List.of(), false, false, List.of(), List.of(), List.of(), List.of(), List.of(),
+                    true);
+        }
 
         /** A change that launched no projectile. */
         public Change(
@@ -185,6 +209,7 @@ public final class FeedWorld {
                     && memory.isEmpty()
                     && details.isEmpty()
                     && projectiles.isEmpty()
+                    && !views
                     && !emptied
                     && !full;
         }
@@ -304,6 +329,159 @@ public final class FeedWorld {
         }
     }
 
+    /**
+     * A followed player's view as its feed sent it: what the player's game client was told is around it, the server's own
+     * local lists. {@code cells} are the cells of 8 by 8 tiles about the player's own within which its client holds the
+     * scenery; {@code players} and {@code npcs} the keys of the players and NPCs in its view, {@code ground} its ground
+     * items' keys, each ascending.
+     */
+    public record View(long cells, long[] players, long[] npcs, long[] ground) {
+        /** Whether the view holds the row of {@code cls} at {@code key}; never a scenery row's, which go by their tile. */
+        public boolean holds(String cls, long key) {
+            long[] in = switch (cls) {
+                case "players" -> players;
+                case "npcs" -> npcs;
+                case "ground" -> ground;
+                default -> null;
+            };
+            return in != null && java.util.Arrays.binarySearch(in, key) >= 0;
+        }
+    }
+
+    /** The views the feed sent of the players {@link #view(Set)} names, by key, while each is in the world. */
+    private final Map<Long, View> views = new HashMap<>();
+
+    private Set<Long> viewed = Set.of();
+
+    /**
+     * Asks the feed, through whoever reads it ({@link #askWith}), for the views of the players at {@code keys}, and no
+     * others. A view kept of a player no longer followed goes.
+     */
+    public void view(Set<Long> keys) {
+        java.util.function.Consumer<Set<Long>> a;
+        synchronized (this) {
+            if (keys.equals(viewed)) {
+                return;
+            }
+            viewed = Set.copyOf(keys);
+            views.keySet().retainAll(viewed);
+            a = asker;
+        }
+        if (a != null) {
+            a.accept(watched);
+        }
+    }
+
+    /** The keys {@link #view(Set)} last named. */
+    public synchronized Set<Long> viewed() {
+        return viewed;
+    }
+
+    /** The view of the player at {@code key}, as the feed last sent it; null while none came. */
+    public synchronized @Nullable View view(long key) {
+        return views.get(key);
+    }
+
+    /**
+     * One views frame: each record's player's view, or for a null view the player gone from the world. A view of a player
+     * not followed is not kept.
+     */
+    public synchronized Change views(Map<Long, @Nullable View> records) {
+        for (Map.Entry<Long, @Nullable View> e : records.entrySet()) {
+            View v = e.getValue();
+            if (v == null || !viewed.contains(e.getKey())) {
+                views.remove(e.getKey());
+            } else {
+                views.put(e.getKey(), v);
+            }
+        }
+        return Change.viewsMoved();
+    }
+
+    /** The kind of a feed's views frame, fastrsc's own, which {@link WorldWire} does not read. */
+    static final int VIEWS = 64;
+
+    /** A binary views frame, {@code len} bytes at {@code off} of {@code b}, its kind first, as {@link #views} takes it. */
+    static Map<Long, @Nullable View> views(byte[] b, int off, int len) {
+        int[] at = {off + 1};
+        int end = off + len;
+        Map<Long, @Nullable View> out = new LinkedHashMap<>();
+        uvarint(b, at, end);
+        for (long n = uvarint(b, at, end); n > 0; n--) {
+            long key = uvarint(b, at, end);
+            long cells = uvarint(b, at, end);
+            if (cells == 0) {
+                out.put(key, null);
+                continue;
+            }
+            long[][] lists = new long[3][];
+            for (int l = 0; l < 3; l++) {
+                long count = uvarint(b, at, end);
+                if (count > end - at[0]) {
+                    throw new BadFrame("a view of " + count + " keys in " + (end - at[0]) + " bytes");
+                }
+                long[] keys = new long[(int) count];
+                long last = -1;
+                for (int i = 0; i < count; i++) {
+                    last += uvarint(b, at, end) + 1;
+                    keys[i] = last;
+                }
+                lists[l] = keys;
+            }
+            out.put(key, new View(cells - 1, lists[0], lists[1], lists[2]));
+        }
+        if (at[0] != end) {
+            throw new BadFrame("bytes after a views frame: " + (end - at[0]));
+        }
+        return out;
+    }
+
+    private static long uvarint(byte[] b, int[] at, int end) {
+        long v = 0;
+        for (int shift = 0; shift < 64; shift += 7) {
+            if (at[0] >= end) {
+                throw new BadFrame("a views frame ends inside a number");
+            }
+            int c = b[at[0]++] & 0xFF;
+            v |= (long) (c & 0x7F) << shift;
+            if ((c & 0x80) == 0) {
+                return v;
+            }
+        }
+        throw new BadFrame("a number of more than 64 bits");
+    }
+
+    /** A JSON views line's {@code d}, as {@link #views} takes it. */
+    static Map<Long, @Nullable View> views(JsonNode d) {
+        Map<Long, @Nullable View> out = new LinkedHashMap<>();
+        for (JsonNode p : list(d.path("players"), "a views frame's players")) {
+            long key = p.path("key").asLong(-1);
+            if (key < 0) {
+                throw new BadFrame("a view without its key");
+            }
+            if (p.path("gone").asBoolean(false)) {
+                out.put(key, null);
+                continue;
+            }
+            out.put(key, new View(
+                    p.path("cells").asLong(),
+                    longs(p.path("players")),
+                    longs(p.path("npcs")),
+                    longs(p.path("ground"))));
+        }
+        return out;
+    }
+
+    private static long[] longs(JsonNode a) {
+        JsonNode in = list(a, "a view's keys");
+        long[] out = new long[in.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = in.get(i).asLong();
+        }
+        java.util.Arrays.sort(out);
+        return out;
+    }
+
     /** Whether the feed read takes a watch ({@link #takesWatch(boolean)}); true until told otherwise. */
     public boolean takesWatch() {
         return takesWatch;
@@ -340,6 +518,7 @@ public final class FeedWorld {
      * {@link BadFrame}.
      */
     public synchronized Change apply(WorldWire.Frame frame, long nowMs) {
+        byName = null;
         return switch (frame) {
             case WorldWire.Hello h -> hello(h);
             case WorldWire.Tick t -> tick(t, nowMs);
@@ -982,7 +1161,9 @@ public final class FeedWorld {
         live = false;
         heard = true;
         name = null;
+        byName = null;
         details.clear();
+        views.clear();
         held.clear();
         arrivals.clear();
         gaits.values().forEach(Map::clear);
@@ -1035,6 +1216,25 @@ public final class FeedWorld {
             }
         }
         return -1;
+    }
+
+    /** The players' keys by their names as {@link ChatLine#name} folds them, made once a frame: null until asked for since the last. */
+    private @Nullable Map<String, Long> byName;
+
+    /** The key of each player row by its name as {@link ChatLine#name} folds it, as of the last frame; not to be changed. */
+    public synchronized Map<String, Long> playersByName() {
+        Map<String, Long> m = byName;
+        if (m == null) {
+            m = new HashMap<>();
+            for (Map.Entry<Long, List<@Nullable Object>> e : rows.get("players").entrySet()) {
+                List<@Nullable Object> r = e.getValue();
+                if (WorldWire.NAME < r.size() && r.get(WorldWire.NAME) instanceof String n) {
+                    m.putIfAbsent(ChatLine.name(n), e.getKey());
+                }
+            }
+            byName = m;
+        }
+        return m;
     }
 
     /** Every key of the class, in the order the rows came. */

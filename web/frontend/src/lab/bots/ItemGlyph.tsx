@@ -1,0 +1,56 @@
+// Stand-in item pictures, drawn rather than the bake's sprites, so the page needs no website behind it.
+
+const WOOD: Record<string, string> = {"Willow logs": "#9c7a45", "Oak logs": "#7a5530"};
+const ORE: Record<string, string> = {"Iron ore": "#8a4b3a", "Copper ore": "#c87a3c"};
+const FISH: Record<string, string> = {Shark: "#8a97a8", Trout: "#c58a6a", Shrimps: "#e08a6c", Lobster: "#c0392b"};
+
+export function ItemGlyph({item, size}: {item: string; size: number}) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 20 20" role="img" aria-label={item}>
+            {shape(item)}
+        </svg>
+    );
+}
+
+function shape(item: string) {
+    const wood = WOOD[item];
+    if (wood) {
+        return (
+            <g>
+                <rect x="2" y="6" width="15" height="8" rx="4" fill={wood} stroke="#3b2a14" />
+                <ellipse cx="15" cy="10" rx="2.5" ry="4" fill="#d9b77e" stroke="#3b2a14" />
+            </g>
+        );
+    }
+    const ore = ORE[item];
+    if (ore) {
+        return (
+            <g>
+                <path d="M3 13 L6 5 L13 3 L17 9 L14 16 L6 17 Z" fill="#6d6d74" stroke="#2c2c30" />
+                <circle cx="8" cy="9" r="2" fill={ore} />
+                <circle cx="12" cy="12" r="1.6" fill={ore} />
+            </g>
+        );
+    }
+    const fish = FISH[item];
+    if (fish) {
+        return (
+            <g>
+                <ellipse cx="9" cy="10" rx="6.5" ry="3.5" fill={fish} stroke="#3a2016" />
+                <path d="M15 10 L19 6.5 L19 13.5 Z" fill={fish} stroke="#3a2016" />
+                <circle cx="5.5" cy="9.2" r="0.9" fill="#111" />
+            </g>
+        );
+    }
+    const pick = item.includes("pickaxe");
+    return (
+        <g>
+            <path d="M5 17 L14 6" stroke="#6b4a2b" strokeWidth="2.2" strokeLinecap="round" />
+            {pick ? (
+                <path d="M8 3 Q14 2 18 8" stroke="#b07a45" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            ) : (
+                <path d="M12 3 L18 7 L15 10 L11 7 Z" fill="#b07a45" stroke="#4a2f16" />
+            )}
+        </g>
+    );
+}

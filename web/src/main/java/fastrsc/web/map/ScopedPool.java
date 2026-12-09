@@ -132,7 +132,10 @@ final class ScopedPool {
         return scope;
     }
 
-    /** What {@code change} of {@code world} changed for this audience, by class; null when nothing. */
+    /**
+     * What {@code change} of {@code world} changed for this audience, by class; null when nothing. Of a class its scope
+     * names the keys it may send of ({@link ViewScope#interest}), only those keys and the rows it holds are looked at.
+     */
     @Nullable
     Map<String, WorldWire.Changes> delta(FeedWorld world, FeedWorld.Change change) {
         long tick = world.tick();
@@ -145,7 +148,33 @@ final class ScopedPool {
             Map<Long, Long> bar = bars.get(cls);
             Map<Long, Long> barFrom = barsFrom.get(cls);
             Map<Long, Session> mine = own.get(cls);
-            Set<Long> touched = new LinkedHashSet<>(change.keys().getOrDefault(cls, Set.of()));
+            Set<Long> changed = change.keys().getOrDefault(cls, Set.of());
+            @Nullable Set<Long> only = scope.interest(cls);
+            Set<Long> touched;
+            if (only == null || change.emptied()) {
+                touched = new LinkedHashSet<>(changed);
+            } else {
+                // Only the keys the scope may send and those it holds: a change elsewhere sends it nothing.
+                touched = new LinkedHashSet<>();
+                if (changed.size() <= only.size() + was.size()) {
+                    for (long key : changed) {
+                        if (only.contains(key) || was.containsKey(key)) {
+                            touched.add(key);
+                        }
+                    }
+                } else {
+                    for (long key : only) {
+                        if (changed.contains(key)) {
+                            touched.add(key);
+                        }
+                    }
+                    for (long key : was.keySet()) {
+                        if (changed.contains(key)) {
+                            touched.add(key);
+                        }
+                    }
+                }
+            }
             touched.addAll(again.getOrDefault(cls, Set.of()));
             bar.forEach((key, at) -> {
                 if (!world.showing(at, FeedWorld.BAR_SHOWN_MS)) {
@@ -232,6 +261,11 @@ final class ScopedPool {
             if (mine != null && change.full()) {
                 mine.values().removeIf(Session::pending);
                 mine.keySet().removeIf(k -> world.row(cls, k) == null);
+            }
+            if (mine != null && only != null && idsOf != null) {
+                // It looks only at the rows it may send, so it keeps the logins of those it holds alone: a row sent
+                // again takes its id from the pool whose ids these are, which follows every login.
+                mine.keySet().retainAll(was.keySet());
             }
             any |= !c.empty();
             held.put(cls, c.after());

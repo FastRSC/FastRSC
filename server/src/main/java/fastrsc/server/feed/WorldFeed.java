@@ -72,6 +72,13 @@ import java.util.function.Consumer;
  * quests, cache, fatigue and, on a world with the equipment tab, equipment are copied likewise, but only while some
  * reader watches it ({@link #probed}): they come with the first sample taken after the watch, unless another reader
  * watches the player already, and every record after a watch's or a full snapshot's carries them whole.
+ *
+ * <p>A watch may also name up to {@link #VIEW_MAX} players whose views the reader follows: what each one's game client
+ * was told is around it, the server's own local lists of players, NPCs and ground items, and the cells within which its
+ * client holds the scenery ({@link View}). The game thread copies a viewed player's lists only when they moved, and the
+ * reader is sent, as a frame of its own after each sample's tick frame ({@link FeedWire#VIEWS}, or a JSON {@code views}
+ * line), the views of the players it follows that the sample changed, a record without lists for one that left the
+ * world, and after a full snapshot or a newly followed player's first sample, the view whole.
  */
 public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
 
@@ -80,9 +87,10 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     /** Frames a reader may be behind before it is sent a full snapshot instead: about 2.7 minutes of 640 ms ticks. */
     static final int READER_FRAMES = 256;
     static final int MAX_READERS = 16;
-    /** The most players one reader watches, and the largest watch request's body in bytes. */
+    /** The most players one reader watches, the most whose views it follows, and the largest watch request's body in bytes. */
     static final int WATCH_MAX = 64;
-    static final int WATCH_BODY_MAX = 4_096;
+    static final int VIEW_MAX = 256;
+    static final int WATCH_BODY_MAX = 8_192;
     /** The response header naming the stream's reader, which a watch names. */
     static final String READER_HEADER = "Feed-Reader";
     /** The binary frames' media type; {@code ?format=ndjson} asks for the JSON lines instead. */
@@ -242,6 +250,27 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     private int[] pruned = FeedRecorder.NO_WATCH;
 
     /**
+     * The players some reader follows the view of: pairs of an index and the generation it was last added under,
+     * ascending by index ({@link FeedRecorder.Handoff#viewed}).
+     */
+    private volatile int[] viewed = FeedRecorder.NO_WATCH;
+    /** The last generation {@link #viewed} gave an index; under {@link #probing}. */
+    private int viewGens;
+    /** The last view of each viewed player in the world, by index: the feed thread's. */
+    private final Map<Integer, View> views = new java.util.HashMap<>();
+
+    /**
+     * A viewed player's view as its game client was told it, or with null lists, the player gone from the world: the
+     * cells of 8 by 8 tiles about its own within which its client holds the scenery, the indexes of the players and NPCs
+     * in its view and the keys of its ground items, each ascending.
+     */
+    record View(int key, int cells, int[] players, int[] npcs, int[] ground) {
+        static View gone(int key) {
+            return new View(key, 0, null, null, null);
+        }
+    }
+
+    /**
      * A watched player's details, or with a null name, the player gone from the world: its inventory and bank, three ints
      * an item (its id, amount and {@link FeedTick#DETAIL_NOTED} and {@link FeedTick#DETAIL_WIELDED} bits); while probed,
      * as copied under the probe's generation {@code gen}, its skills (current, max level and experience in quarter
@@ -365,6 +394,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         return probed;
     }
 
+    @Override
+    public int[] viewed() {
+        return viewed;
+    }
+
     // ---- the feed's thread ----
 
     private void run() {
@@ -450,9 +484,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         byte[] json = null;
         byte[] binary = null;
         Map<Integer, Details> sampled;
+        Map<Integer, View> sampledViews;
         try {
             Sample sample = delta(t);
             sampled = details(t, sample.players().r);
+            sampledViews = views(t, sample.players().r);
             boolean wantJson = false;
             boolean wantBinary = false;
             for (Reader r : readers) {
@@ -485,6 +521,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             heldObjects.clear();
             heldWalls.clear();
             details.clear();
+            views.clear();
             for (Reader r : readers) {
                 r.needsFull = true;
             }
@@ -509,8 +546,113 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             if (!r.needsFull) {
                 sendDetails(r, sampled, sentFull);
             }
+            if (!r.needsFull) {
+                sendViews(r, sampledViews, sentFull);
+            }
             r.fresh.clear();
+            r.viewFresh.clear();
         }
+    }
+
+    /**
+     * The readers' new views taken, and the views {@code t} brought kept, with a record without lists for each player
+     * of {@code gone}, the sample's, that had a view kept. Returns them by index.
+     */
+    private Map<Integer, View> views(FeedTick t, List<Integer> gone) {
+        for (Reader r : readers) {
+            int[] want = r.viewPending.getAndSet(null);
+            if (want != null) {
+                for (int k : want) {
+                    if (java.util.Arrays.binarySearch(r.viewing, k) < 0) {
+                        r.viewFresh.add(k);
+                    }
+                }
+                r.viewing = want;
+            }
+        }
+        int[] now = viewed;
+        Map<Integer, View> out = new java.util.HashMap<>();
+        for (int n = 0; n < t.views; n++) {
+            int key = t.viewIndex[n];
+            if (probeGen(now, key) != t.viewGen[n]) {
+                // Copied under a generation since dropped: the game thread copies the view afresh under the new one.
+                continue;
+            }
+            View v = new View(key, t.viewCells[n], t.viewPlayers[n], t.viewNpcs[n], t.viewItems[n]);
+            views.put(key, v);
+            out.put(key, v);
+        }
+        views.keySet().removeIf(k -> probeGen(now, k) == 0);
+        for (int key : gone) {
+            if (!out.containsKey(key) && views.remove(key) != null) {
+                out.put(key, View.gone(key));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Sends {@code r} the views of the players it follows: after a full snapshot ({@code full}) every one kept, else those
+     * {@code sampled} brought and those kept of the players it has just begun to follow.
+     */
+    private void sendViews(Reader r, Map<Integer, View> sampled, boolean full) {
+        if (r.viewing.length == 0) {
+            return;
+        }
+        List<View> out = new ArrayList<>();
+        for (int k : r.viewing) {
+            View v = full ? views.get(k) : sampled.get(k);
+            if (v == null && r.viewFresh.contains(k)) {
+                v = views.get(k);
+            }
+            if (v != null && !(full && v.players() == null)) {
+                out.add(v);
+            }
+        }
+        if (out.isEmpty()) {
+            return;
+        }
+        byte[] f = r.binary ? FeedWire.views(tick, out) : viewsJson(tick, out);
+        if (!r.frames.offer(f)) {
+            r.frames.clear();
+            resyncs.incrementAndGet();
+            r.needsFull = true;
+        }
+    }
+
+    /**
+     * The JSON {@code views} line of {@code records} at {@code tick}: {@code {"key", "cells", "players", "npcs",
+     * "ground"}} each, or {@code {"key", "gone": true}} for a player gone from the world.
+     */
+    static byte[] viewsJson(long tick, List<View> records) {
+        StringBuilder out = new StringBuilder();
+        out.append("{\"e\":\"views\",\"d\":{\"tick\":").append(tick).append(",\"players\":[");
+        for (int n = 0; n < records.size(); n++) {
+            View v = records.get(n);
+            out.append(n > 0 ? ",{\"key\":" : "{\"key\":").append(v.key());
+            if (v.players() == null) {
+                out.append(",\"gone\":true}");
+                continue;
+            }
+            out.append(",\"cells\":").append(v.cells());
+            ints(out.append(",\"players\":"), v.players());
+            ints(out.append(",\"npcs\":"), v.npcs());
+            ints(out.append(",\"ground\":"), v.ground());
+            out.append('}');
+        }
+        out.append("]}}\n");
+        return out.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static void ints(StringBuilder out, int[] values) {
+        out.append('[');
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) {
+                out.append(',');
+            }
+            out.append(values[i]);
+        }
+        out.append(']');
     }
 
     /**
@@ -649,6 +791,35 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
             }
             if (!java.util.Arrays.equals(next, was)) {
                 probed = next;
+            }
+        }
+    }
+
+    /**
+     * Makes {@link #viewed} anew from every reader's views: an index still followed keeps its generation, one newly
+     * followed takes the next.
+     */
+    private void review() {
+        synchronized (probing) {
+            java.util.BitSet on = new java.util.BitSet();
+            for (Reader r : readers) {
+                for (int k : r.viewAsked) {
+                    on.set(k);
+                }
+            }
+            int[] was = viewed;
+            int[] next = new int[2 * on.cardinality()];
+            int n = 0;
+            int w = 0;
+            for (int i = on.nextSetBit(0); i >= 0; i = on.nextSetBit(i + 1)) {
+                while (w < was.length && was[w] < i) {
+                    w += 2;
+                }
+                next[n++] = i;
+                next[n++] = w < was.length && was[w] == i ? was[w + 1] : ++viewGens;
+            }
+            if (!java.util.Arrays.equals(next, was)) {
+                viewed = next;
             }
         }
     }
@@ -1393,6 +1564,15 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         /** The players its last watch named, ascending, from the watch on: what {@link #probed} is made of. */
         volatile int[] asked = FeedRecorder.NO_WATCH;
         final Set<Integer> fresh = new java.util.HashSet<>();
+        /** The players whose views its last watch named, ascending: what {@link #viewed} is made of. */
+        volatile int[] viewAsked = FeedRecorder.NO_WATCH;
+        /** Views asked for and not yet taken by the feed's thread. */
+        final java.util.concurrent.atomic.AtomicReference<int[]> viewPending =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        /** The feed thread's: the players whose views it follows, ascending, and those it has just begun to follow. */
+        int[] viewing = FeedRecorder.NO_WATCH;
+
+        final Set<Integer> viewFresh = new java.util.HashSet<>();
 
         Reader(int capacity, boolean binary, String id) {
             this.frames = new ArrayBlockingQueue<>(capacity);
@@ -1421,6 +1601,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
         readers.remove(r);
         readersById.remove(r.id, r);
         reprobe();
+        review();
     }
 
     /**
@@ -1429,9 +1610,21 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
      * ({@link #answerWatches}).
      */
     void watch(Reader r, int[] players) {
+        watch(r, players, r.viewAsked);
+    }
+
+    /**
+     * {@link #watch(Reader, int[])}, and the players whose views {@code r} follows from the next sample on: at most
+     * {@link #VIEW_MAX} of them, any order, repeats counted once.
+     */
+    void watch(Reader r, int[] players, int[] views) {
         int[] want = java.util.Arrays.stream(players).sorted().distinct().toArray();
+        int[] view = java.util.Arrays.stream(views).sorted().distinct().toArray();
         r.asked = want;
+        r.viewAsked = view;
         reprobe();
+        review();
+        r.viewPending.set(view);
         r.pending.set(want);
         wake.release();
     }
@@ -1521,9 +1714,11 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
     }
 
     /**
-     * {@code PUT /v1/feed/watch} with the token and {@code {"reader": id, "players": [index, ...]}}: the players the
-     * reader of that {@link #READER_HEADER} watches from the next sampled tick on, replacing what it watched. 204; 401 without
-     * the token; 405 another method; 413 a body over {@link #WATCH_BODY_MAX} bytes or over {@link #WATCH_MAX} players;
+     * {@code PUT /v1/feed/watch} with the token and {@code {"reader": id, "players": [index, ...], "views": [index,
+     * ...]}}, {@code views} left out for none: the players the reader of that {@link #READER_HEADER} watches, and those
+     * whose views it follows, from the next sampled tick on, replacing what it watched and followed. 204; 401 without
+     * the token; 405 another method; 413 a body over {@link #WATCH_BODY_MAX} bytes, over {@link #WATCH_MAX} players or
+     * over {@link #VIEW_MAX} views;
      * 400 a body that does not read or an index out of 0 to 2047; 404 no such reader.
      */
     private void watchRequest(HttpExchange x) throws IOException {
@@ -1548,7 +1743,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
                 x.sendResponseHeaders(400, -1);
                 return;
             }
-            if (w.players().length > WATCH_MAX) {
+            if (w.players().length > WATCH_MAX || w.views().length > VIEW_MAX) {
                 x.sendResponseHeaders(413, -1);
                 return;
             }
@@ -1557,7 +1752,7 @@ public final class WorldFeed implements FeedRecorder.Handoff, AutoCloseable {
                 x.sendResponseHeaders(404, -1);
                 return;
             }
-            watch(r, w.players());
+            watch(r, w.players(), w.views());
             x.sendResponseHeaders(204, -1);
         }
     }

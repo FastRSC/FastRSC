@@ -50,13 +50,17 @@ public final class WebMain implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(WebMain.class);
 
+    /** The bot program builder's demo: public, linked from nowhere, kept out of search engines by its own page. */
+    static final String LAB = "/lab/bots";
+
     /**
      * The website's pages (web/frontend, docs/web-frontend.md), each a bundle the jar holds under {@code
      * fastrsc/web/pages/}, served at its path.
      */
     static final List<MapService.HostPage> PAGES = List.of(
             new MapService.HostPage("/", "classpath:/fastrsc/web/pages/home/", Home.ROUTES),
-            new MapService.HostPage(Home.MAP, "classpath:/fastrsc/web/pages/world/"));
+            new MapService.HostPage(Home.MAP, "classpath:/fastrsc/web/pages/world/"),
+            new MapService.HostPage(LAB, "classpath:/fastrsc/web/pages/lab/"));
 
     /** How long the website waits for a database connection, from its pool or the server, before it gives up a call. */
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);

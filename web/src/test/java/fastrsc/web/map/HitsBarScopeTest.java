@@ -64,29 +64,42 @@ class HitsBarScopeTest {
                         + player(0, 130, "Owner", LOOK_OWNER) + "," + player(1, 133, "Townie", LOOK_TOWNIE) + "]}}}");
     }
 
-    /** A viewer's player rows, by their appearance, rebuilt from its world frames, and its frames' patches. */
+    /**
+     * A viewer's player rows, by their appearance, rebuilt from its world frames, a session's own layer's over the
+     * public's, and its frames' patches.
+     */
     private static final class Seen {
-        final Viewer viewer;
+        final java.util.concurrent.BlockingQueue<String> sent;
+        final openrsc.livemap.stream.StreamClient client;
         final Map<Long, List<@Nullable Object>> rows = new LinkedHashMap<>();
+        final Map<Long, List<@Nullable Object>> own = new LinkedHashMap<>();
         /** Each world frame's player patches, as sent. */
         final List<JsonNode> patches = new ArrayList<>();
 
         Seen(Viewer viewer) {
-            this.viewer = viewer;
+            this.sent = viewer.sent;
+            this.client = viewer.client;
+        }
+
+        Seen(LayerViewer viewer) {
+            this.sent = viewer.sent;
+            this.client = viewer.client;
         }
 
         /** Reads every frame sent within 300 ms of the last. */
         Seen read() throws InterruptedException {
-            for (String f; (f = viewer.sent.poll(300, TimeUnit.MILLISECONDS)) != null; ) {
+            for (String f; (f = sent.poll(300, TimeUnit.MILLISECONDS)) != null; ) {
                 JsonNode n = MAPPER.readTree(f);
-                if (n.get("e").asString().equals("world")) {
-                    apply(n.get("d"));
+                switch (n.get("e").asString()) {
+                    case "world" -> apply(n.get("d"), rows);
+                    case "own" -> apply(n.get("d"), own);
+                    default -> {}
                 }
             }
             return this;
         }
 
-        private void apply(JsonNode d) {
+        private void apply(JsonNode d, Map<Long, List<@Nullable Object>> rows) {
             if (d.path("full").asBoolean()) {
                 rows.clear();
             }
@@ -115,7 +128,9 @@ class HitsBarScopeTest {
         /** The column of the player whose look is {@code look}; null when it has none. */
         @Nullable
         Object col(String look, int col) {
-            for (List<@Nullable Object> r : rows.values()) {
+            Map<Long, List<@Nullable Object>> shown = new LinkedHashMap<>(rows);
+            shown.putAll(own);
+            for (List<@Nullable Object> r : shown.values()) {
                 if (r.size() > WorldWire.LOOK && look.equals(r.get(WorldWire.LOOK))) {
                     return col < r.size() ? r.get(col) : null;
                 }
@@ -144,19 +159,19 @@ class HitsBarScopeTest {
 
     private Seen anonymous() throws InterruptedException {
         Seen s = new Seen(new Viewer(false));
-        hub.join(Subs.of(s.viewer.client), null, WorldHub.FIRST);
+        hub.join(Subs.of(s.client), null, WorldHub.FIRST);
         return s.read();
     }
 
     private Seen owner() throws InterruptedException {
-        Seen s = new Seen(new Viewer(true));
-        hub.joinOwner(Subs.of(s.viewer.client), "own", Set.of("owner"), WorldHub.FIRST);
+        Seen s = new Seen(new LayerViewer());
+        hub.joinOwner(Subs.of(s.client), "own", Set.of("owner"), WorldHub.FIRST);
         return s.read();
     }
 
     private Seen staff() throws InterruptedException {
         Seen s = new Seen(new Viewer(true));
-        hub.join(Subs.of(s.viewer.client), "token", WorldHub.FIRST);
+        hub.join(Subs.of(s.client), "token", WorldHub.FIRST);
         return s.read();
     }
 

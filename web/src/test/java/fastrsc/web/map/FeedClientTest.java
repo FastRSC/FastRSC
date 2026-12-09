@@ -265,7 +265,13 @@ class FeedClientTest {
         assertEquals(bearer + "{\"reader\":\"reader1\",\"players\":[0,4]}", watches.poll(5, TimeUnit.SECONDS));
         w.watch(Set.of(4L));
         assertEquals(bearer + "{\"reader\":\"reader1\",\"players\":[4]}", watches.poll(5, TimeUnit.SECONDS));
+        w.view(Set.of(9L, 2L));
+        assertEquals(
+                bearer + "{\"reader\":\"reader1\",\"players\":[4],\"views\":[2,9]}",
+                watches.poll(5, TimeUnit.SECONDS),
+                "the views followed, when any");
         release.countDown();
+        // The lost feed's frame goes through the hub, whose sessions follow no view here: the views asked go with it.
         assertEquals(
                 bearer + "{\"reader\":\"reader2\",\"players\":[4]}",
                 watches.poll(10, TimeUnit.SECONDS),

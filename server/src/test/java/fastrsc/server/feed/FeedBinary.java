@@ -38,6 +38,8 @@ final class FeedBinary {
      * carries.
      */
     final List<Map<String, Object>> details = new ArrayList<>();
+    /** Each views frame, as the JSON frames' {@code d}. */
+    final List<Map<String, Object>> views = new ArrayList<>();
     /** The keys a record with both lists was sent of, which a record leaving a list out stands on. */
     private final java.util.Set<Long> whole = new java.util.HashSet<>();
     /** Records that left a list out, so a test can see the frames did. */
@@ -80,6 +82,10 @@ final class FeedBinary {
         }
         if (kind == FeedWire.DETAILS) {
             details.add(details());
+            return;
+        }
+        if (kind == FeedWire.VIEWS) {
+            views.add(views());
             return;
         }
         if (kind != FeedWire.TICK) {
@@ -373,6 +379,35 @@ final class FeedBinary {
             s.append(i == 0 ? "" : ",").append(uvarint());
         }
         return s.toString();
+    }
+
+    /** A views frame as the JSON frames' {@code d}. */
+    private Map<String, Object> views() {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("tick", uvarint());
+        List<Object> players = new ArrayList<>();
+        for (long n = uvarint(); n > 0; n--) {
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("key", uvarint());
+            long cells = uvarint();
+            if (cells == 0) {
+                p.put("gone", true);
+            } else {
+                p.put("cells", cells - 1);
+                for (String list : List.of("players", "npcs", "ground")) {
+                    List<Object> keys = new ArrayList<>();
+                    long last = -1;
+                    for (long k = uvarint(); k > 0; k--) {
+                        last += uvarint() + 1;
+                        keys.add(last);
+                    }
+                    p.put(list, keys);
+                }
+            }
+            players.add(p);
+        }
+        d.put("players", players);
+        return d;
     }
 
     private Map<String, Object> details() {

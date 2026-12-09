@@ -1,0 +1,620 @@
+html,
+body {
+    margin: 0;
+    background: var(--ov-surface-solid);
+    color: var(--ov-text);
+    font: var(--ov-fs-body) / 1.45 var(--ov-font);
+}
+
+.bl-none {
+    padding: 24px;
+}
+
+.bl {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.bl button,
+.bl select,
+.bl input {
+    font: inherit;
+    color: var(--ov-text);
+    background: var(--ov-raised);
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    height: 26px;
+    padding: 0 8px;
+}
+.bl select {
+    field-sizing: content;
+}
+.bl button:hover:not(:disabled) {
+    background: var(--ov-hover);
+}
+.bl button:disabled {
+    opacity: 0.4;
+}
+.bl .bl-primary {
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    border-color: transparent;
+    font-weight: 600;
+    min-width: 64px;
+}
+.bl .bl-primary:hover:not(:disabled) {
+    background: var(--ov-accent-text);
+}
+
+.bl-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--ov-top-h);
+    padding: 0 var(--ov-edge);
+    border-bottom: 1px solid var(--ov-line);
+}
+.bl-title {
+    font-size: var(--ov-fs-brand);
+    font-weight: 600;
+    margin-right: 8px;
+}
+.bl-speed {
+    display: inline-flex;
+}
+.bl-speed button {
+    border-radius: 0;
+    margin-left: -1px;
+    font-variant-numeric: tabular-nums;
+}
+.bl-speed button:first-child {
+    border-radius: var(--ov-r-ctl) 0 0 var(--ov-r-ctl);
+}
+.bl-speed button:last-child {
+    border-radius: 0 var(--ov-r-ctl) var(--ov-r-ctl) 0;
+}
+.bl-speed button.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl-clock {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--ov-text-2);
+}
+
+.bl-main {
+    display: flex;
+    gap: var(--ov-gap);
+    padding: var(--ov-edge);
+    align-items: flex-start;
+}
+
+.bl-prog {
+    flex: 1 1 520px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.bl-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.bl-row {
+    position: relative;
+    border: 1px solid var(--ov-line);
+    border-left: 3px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-raised);
+    padding: 6px 8px 4px;
+}
+.bl-row.active {
+    border-color: var(--ov-accent);
+    border-left-color: var(--ov-accent);
+    background: var(--ov-selected);
+}
+.bl-row.below {
+    opacity: 0.55;
+}
+.bl-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.bl-n {
+    width: 18px;
+    color: var(--ov-text-3);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+.bl-kw,
+.bl-arrow {
+    color: var(--ov-text-2);
+}
+.bl-cond,
+.bl-goals,
+.bl-goal {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+.bl-goals {
+    gap: 6px;
+}
+.bl-goal {
+    padding: 1px 2px;
+    border-radius: var(--ov-r-ctl);
+}
+.bl-goal.met {
+    opacity: 0.5;
+}
+.bl-goal.met .bl-gn::after {
+    content: " ✓";
+    color: var(--ov-live);
+}
+.bl-goal.on {
+    outline: 1px solid var(--ov-accent);
+}
+.bl-gn {
+    color: var(--ov-text-3);
+}
+.bl .bl-x,
+.bl .bl-then,
+.bl-ctl button {
+    height: 22px;
+    padding: 0 6px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--ov-text-2);
+}
+.bl .bl-then {
+    border: 1px dashed var(--ov-line-strong);
+}
+.bl-ctl {
+    margin-left: auto;
+    display: inline-flex;
+}
+.bl-why {
+    min-height: 1.45em;
+    margin: 2px 0 0 24px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-3);
+    font-variant-numeric: tabular-nums;
+}
+.bl-row.active .bl-why {
+    color: var(--ov-accent-text);
+}
+.bl-row.cant .bl-why {
+    color: var(--ov-warn);
+}
+.bl .bl-add {
+    margin-top: 8px;
+}
+.bl-num input {
+    width: 52px;
+    margin-right: 3px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bl-item {
+    position: relative;
+}
+.bl .bl-itembtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.bl-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+.bl-items {
+    position: absolute;
+    z-index: 2;
+    top: 30px;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 40px);
+    gap: 2px;
+    padding: 4px;
+    background: var(--ov-surface-solid);
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-panel);
+    box-shadow: var(--ov-shadow-2);
+}
+.bl .bl-items button {
+    width: 40px;
+    height: 36px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+.bl .bl-items button.on {
+    background: var(--ov-selected);
+    border-color: var(--ov-accent);
+}
+
+.bl-world {
+    flex: 0 0 auto;
+    width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.bl-map {
+    position: relative;
+    line-height: 0;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+    overflow: hidden;
+}
+.bl-map canvas {
+    width: 100%;
+    display: block;
+}
+.bl-map.picking canvas {
+    cursor: crosshair;
+}
+.bl-pickhint {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    line-height: 1.4;
+    padding: 2px 10px;
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+}
+.bl-inject {
+    display: flex;
+    gap: 6px;
+}
+.bl-status {
+    padding: 4px 8px;
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-raised);
+    font-variant-numeric: tabular-nums;
+}
+.bl-status.stopped {
+    background: rgb(255 123 114 / 0.15);
+    color: var(--ov-danger);
+}
+.bl-lower {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+/* The stock game's inventory: 5 across, 6 down, on its brown-grey slots. */
+.bl-inv {
+    flex: none;
+    padding: 4px;
+    background: #2d2a26;
+    border: 1px solid #000;
+    border-radius: 4px;
+}
+.bl-hp {
+    position: relative;
+    height: 14px;
+    margin-bottom: 4px;
+    background: #7a1d16;
+    line-height: 14px;
+    font-size: 10px;
+    text-align: center;
+}
+.bl-hp span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #2e8b3d;
+}
+.bl-hp b {
+    position: relative;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.bl-slots {
+    display: grid;
+    grid-template-columns: repeat(5, 34px);
+    gap: 1px;
+}
+.bl-slot {
+    width: 34px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    background: #4a4540;
+}
+.bl-log {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 4px 8px;
+    height: 216px;
+    overflow: auto;
+    background: var(--ov-raised);
+    border-radius: var(--ov-r-ctl);
+    font-size: var(--ov-fs-meta);
+}
+.bl-t {
+    color: var(--ov-text-3);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A tick's check passing down the rows, top first, to the row that fires. */
+.bl-sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: rgb(140 200 255 / 0.1);
+    box-shadow: inset 3px 0 0 var(--ov-focus);
+    opacity: 0;
+    animation: bl-sweep 200ms ease-out both;
+}
+@keyframes bl-sweep {
+    0% {
+        opacity: 0;
+    }
+    25% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+/* The acting goal, as it takes effect. */
+.bl-pulse {
+    position: absolute;
+    inset: -2px;
+    border-radius: var(--ov-r-ctl);
+    pointer-events: none;
+    box-shadow: 0 0 0 2px var(--ov-accent);
+    opacity: 0;
+    animation: bl-pulse 380ms ease-out both;
+}
+@keyframes bl-pulse {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.06);
+    }
+}
+
+.bl-warn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ov-warn);
+    font-size: var(--ov-fs-meta);
+}
+.bl-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-accent-text);
+    font-variant-numeric: tabular-nums;
+}
+.bl-meter {
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--ov-line-strong);
+    overflow: hidden;
+}
+.bl-meter i {
+    display: block;
+    height: 100%;
+    background: var(--ov-accent);
+    transition: width var(--ov-t-fast) var(--ov-ease-out);
+}
+
+/* The program's library: workflows, lists, places. */
+.bl-lib {
+    flex: 0 0 200px;
+    font-size: var(--ov-fs-meta);
+}
+.bl-lib h3 {
+    margin: 12px 0 4px;
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ov-text-3);
+}
+.bl-lib h3:first-child {
+    margin-top: 0;
+}
+.bl-lib ul {
+    list-style: none;
+    margin: 0 0 4px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.bl-lib li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.bl .bl-libflow {
+    flex: 1;
+    text-align: left;
+    background: transparent;
+    border-color: transparent;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.bl .bl-libflow.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl .bl-libflow.shipped {
+    color: var(--ov-text-2);
+}
+.bl-lib .bl-list,
+.bl-lib .bl-place {
+    flex-wrap: wrap;
+}
+.bl-libname {
+    min-width: 64px;
+    color: var(--ov-text-2);
+}
+.bl-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+}
+.bl .bl-chip {
+    height: 26px;
+    width: 28px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+.bl-newname {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+.bl-newname input {
+    width: 110px;
+}
+.bl-tag {
+    font-size: var(--ov-fs-label);
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--ov-line);
+    color: var(--ov-text-2);
+}
+
+/* The running chain. */
+.bl-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    padding: 2px 8px;
+    border-radius: var(--ov-r-ctl);
+    background: var(--ov-raised);
+}
+.bl-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.bl .bl-crumb button {
+    background: transparent;
+    border-color: transparent;
+    padding: 0 4px;
+    height: 22px;
+}
+.bl .bl-crumb button.on {
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl-sep {
+    color: var(--ov-text-3);
+}
+.bl-doing {
+    margin-left: 6px;
+    color: var(--ov-accent-text);
+    font-size: var(--ov-fs-meta);
+    font-variant-numeric: tabular-nums;
+}
+
+.bl-flow {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.bl-flowhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.bl-flowname {
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+}
+.bl-params {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    color: var(--ov-text-2);
+}
+.bl .bl-not {
+    height: 20px;
+    padding: 0 4px;
+    font-size: var(--ov-fs-label);
+    background: transparent;
+    border-color: transparent;
+    color: var(--ov-text-3);
+    opacity: 0.6;
+}
+.bl .bl-not.on {
+    opacity: 1;
+    color: var(--ov-on-accent);
+    background: var(--ov-danger);
+}
+.bl-open {
+    padding: 0 4px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-focus);
+    text-decoration: none;
+}
+.bl-open:hover {
+    text-decoration: underline;
+}
+.bl-val {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.bl-done {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 6px 8px;
+    border: 1px dashed var(--ov-line-strong);
+    border-radius: var(--ov-r-ctl);
+}
+.bl-donec {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.bl-donec.holds select {
+    border-color: var(--ov-live);
+}
+.bl-never {
+    color: var(--ov-text-3);
+}
+.bl-donewhy {
+    margin-left: 8px;
+}

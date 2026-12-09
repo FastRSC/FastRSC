@@ -67,8 +67,17 @@ class PlayerDetailsTest {
 
     /** The {@code details} frames a viewer was sent, reading every frame within {@code ms} of the last. */
     private static List<JsonNode> details(Viewer v, long ms) throws InterruptedException {
+        return details(v.sent, ms);
+    }
+
+    private static List<JsonNode> details(LayerViewer v, long ms) throws InterruptedException {
+        return details(v.sent, ms);
+    }
+
+    private static List<JsonNode> details(java.util.concurrent.BlockingQueue<String> sent, long ms)
+            throws InterruptedException {
         List<JsonNode> out = new ArrayList<>();
-        for (String f; (f = v.sent.poll(ms, TimeUnit.MILLISECONDS)) != null; ) {
+        for (String f; (f = sent.poll(ms, TimeUnit.MILLISECONDS)) != null; ) {
             JsonNode n = MAPPER.readTree(f);
             if (n.get("e").asString().equals("details")) {
                 out.add(n.get("d"));
@@ -238,7 +247,7 @@ class PlayerDetailsTest {
     @Test
     void aSessionIsToldAtOnceWhenNoDetailsWillCome() throws Exception {
         start();
-        Viewer owner = new Viewer(true);
+        LayerViewer owner = new LayerViewer();
         WorldHub.Watcher o = hub.joinOwner(Subs.of(owner.client), "owner", Set.of("Alpha"), WorldHub.FIRST);
         details(owner, 200);
         Viewer staff = new Viewer(true);
