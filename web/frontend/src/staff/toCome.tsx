@@ -1,6 +1,8 @@
 import type {Realm, World} from "../home/api";
 import type {StaffRoute} from "../home/router";
 import {nameWidth, Sk, skRows} from "../home/Skeleton";
+import {SortHead} from "../home/SortHead";
+import {characterColumns, CHARACTERS_FIRST, LOGIN_COLUMNS, LOGINS_FIRST, readSort} from "./logic";
 import {WorldsStrip} from "./Worlds";
 
 /** A column of a table still to come: its value's width, px, whether it is right-aligned, and its cell's own class. */
@@ -183,15 +185,34 @@ export function StaffToCome({
                     </div>
                 </section>
             ) : route.view === "characters" || route.view === "logins" ? (
-                <section className="card st-card" aria-hidden>
+                // The list's head as the page draws it, in the address's order, its rows to come under it.
+                <section className="card st-card" aria-hidden inert>
                     <div className="st-tools">
                         {route.view === "characters" && <Sk w={realms.length * 80} className="sk-ctl" />}
                         <Sk w={420} className="sk-btn" />
                     </div>
                     {route.view === "characters" ? (
-                        <RowsToCome cls={"st-clist" + (ips ? " ips" : "")} cols={LISTED_CHARACTER_COLS(ips)} />
+                        <>
+                            <SortHead
+                                className={"st-thead st-clist" + (ips ? " ips" : "")}
+                                columns={characterColumns(ips)}
+                                sort={readSort(location.search, characterColumns(ips), CHARACTERS_FIRST)}
+                                rest={0}
+                                onSort={() => undefined}
+                            />
+                            <RowsToCome cls={"st-clist" + (ips ? " ips" : "")} cols={LISTED_CHARACTER_COLS(ips)} />
+                        </>
                     ) : (
-                        <RowsToCome cls="st-llist" cols={LISTED_LOGIN_COLS} />
+                        <>
+                            <SortHead
+                                className="st-thead st-llist"
+                                columns={LOGIN_COLUMNS}
+                                sort={readSort(location.search, LOGIN_COLUMNS, LOGINS_FIRST)}
+                                rest={0}
+                                onSort={() => undefined}
+                            />
+                            <RowsToCome cls="st-llist" cols={LISTED_LOGIN_COLS} />
+                        </>
                     )}
                 </section>
             ) : (
