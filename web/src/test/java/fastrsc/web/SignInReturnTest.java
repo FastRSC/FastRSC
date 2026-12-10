@@ -1,10 +1,10 @@
 package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
-import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -17,14 +17,16 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
 
 /**
- * The pages that need the website's sign-in ({@link SignInGate}): signed out, the browser client's page and frame and the
- * user's own pages are a 302 to the login page with the page asked for, query included, as its return (the frame's its
- * page's); signed in they answer; a provider's sign-in begun with that return comes back to it, and one begun with a
- * return off the site comes back to the root.
+ * The pages that need the website's sign-in decide it themselves, from the session the page's own calls name: the
+ * website serves each to anyone, its boot block naming no one signed out and decided by no cookie, so a View as tab's
+ * pages follow its session alone (the browser's side, {@code ViewAsBrowserTest} and {@code HomePageBrowserTest}). A
+ * provider's sign-in begun with the page asked for as its return comes back to it, and one begun with a return off the
+ * site comes back to the root.
  */
-class SignInGateTest {
+class SignInReturnTest {
 
     private static final Pattern BINDING = Pattern.compile(OAuthEndpoints.BINDING + "=([A-Za-z0-9_-]{43});");
 
@@ -56,15 +58,6 @@ class SignInGateTest {
         return r.headers().firstValue("Location").orElse("");
     }
 
-    /** The return a 302 to the login page carries; fails for any other answer. */
-    private static String loginReturn(HttpResponse<?> r, String path) {
-        assertEquals(302, r.statusCode(), path);
-        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(""), path);
-        String to = location(r);
-        assertTrue(to.startsWith("/login?return="), path + " -> " + to);
-        return URLDecoder.decode(to.substring("/login?return=".length()), StandardCharsets.UTF_8);
-    }
-
     /** A provider's sign-in of a fresh browser begun with {@code back}, granted: where the callback sends it. */
     private String signInBackTo(String back, String subject) throws Exception {
         HttpResponse<String> begun = f.get("/api/auth/oauth/discord/start?return=" + URLEncoder.encode(back, StandardCharsets.UTF_8));
@@ -78,18 +71,19 @@ class SignInGateTest {
     }
 
     @Test
-    void signed_out_each_guarded_page_goes_to_the_login_page_and_comes_back_to_it() throws Exception {
+    void every_page_is_served_to_anyone_signed_out_naming_no_one() throws Exception {
         start();
         for (String path : List.of("/play/web?world=1&character=Wren", "/play/web", "/play/web/", "/characters", "/characters/radium/Big%20Wren",
                 "/account", "/welcome", "/account?tab=1", "/staff", "/staff/p/Wren", "/staff/u/k3v9q2xa", "/staff/audit?action=ban",
-                "/staff/characters?realm=radium", "/staff/logins")) {
-            assertEquals(path, loginReturn(f.get(path), path), "the page asked for, its query kept");
+                "/staff/characters?realm=radium", "/staff/logins", "/", "/worlds/radium", "/play/1", "/login", "/hiscores", "/news")) {
+            JsonNode boot = f.boot(path, null);
+            assertFalse(boot.path("session").path("authed").asBoolean(), path);
+            assertTrue(boot.path("me").isNull(), path + ": no one's");
+            assertEquals("no-store", f.get(path).headers().firstValue("Cache-Control").orElse(""), path);
         }
-        assertEquals("/play/web?world=1&character=Wren", loginReturn(f.get("/play/web/frame?world=1&character=Wren"), "the frame"),
-                "the frame's return is its page's");
-        for (String path : List.of("/", "/worlds/radium", "/play/1", "/login", "/hiscores", "/news")) {
-            assertEquals(200, f.get(path).statusCode(), path + " needs no sign-in");
-        }
+        HttpResponse<String> out = f.get("/play/web/frame?world=1&character=Wren");
+        assertEquals(200, out.statusCode(), "the frame, which sends a browser the website mints no token to the sign-in");
+        assertTrue(out.body().contains("signIn()"), out.body());
         assertEquals(404, f.get("/characters/x/y/z").statusCode(), "no page there, signed in or not");
         assertEquals(404, f.get("/staff/x").statusCode(), "no staff page there");
 
@@ -108,9 +102,8 @@ class SignInGateTest {
     @Test
     void a_sign_in_begun_from_the_login_page_comes_back_to_the_page_asked_for() throws Exception {
         start();
-        String back = loginReturn(f.get("/play/web?world=1&character=Wren"), "the client's page");
-        assertEquals("/play/web?world=1&character=Wren&login=ok", signInBackTo(back, "5001"));
-        assertEquals("/characters?login=ok", signInBackTo(loginReturn(f.get("/characters"), "/characters"), "5002"));
+        assertEquals("/play/web?world=1&character=Wren&login=ok", signInBackTo("/play/web?world=1&character=Wren", "5001"));
+        assertEquals("/characters?login=ok", signInBackTo("/characters", "5002"));
     }
 
     @Test

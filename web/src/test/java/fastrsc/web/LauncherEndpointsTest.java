@@ -427,10 +427,10 @@ class LauncherEndpointsTest {
     void the_approval_pages_are_a_signed_in_users() throws Exception {
         start();
         for (String page : List.of("/link")) {
-            HttpResponse<String> out = f.get(page);
-            assertEquals(302, out.statusCode(), page);
-            assertTrue(out.headers().firstValue("Location").orElse("").startsWith("/login?return="), page);
+            // The page sends a signed-out browser to the sign-in itself; the website names it no one.
+            assertTrue(f.boot(page, null).path("me").isNull(), page);
         }
+        assertEquals(401, f.send("POST", "/api/launcher/link", "{\"userCode\":\"BCDF-GHJK\"}").statusCode(), "signed out");
     }
 
     @Test

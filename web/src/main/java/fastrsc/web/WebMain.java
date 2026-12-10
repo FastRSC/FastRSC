@@ -248,12 +248,6 @@ public final class WebMain implements AutoCloseable {
                                 guard.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
                                 guard.addUrlPatterns(StaffGuard.PATTERNS);
                                 beans.registerSingleton("staffGuard", guard);
-                                boolean client = mapSettings.play() != null;
-                                FilterRegistrationBean<SignInGate> gate = new FilterRegistrationBean<>(new SignInGate(auth, client,
-                                        settings.site().launcher().enabled()));
-                                gate.setOrder(Ordered.HIGHEST_PRECEDENCE + 11);
-                                gate.addUrlPatterns(SignInGate.patterns(client, settings.site().launcher().enabled()));
-                                beans.registerSingleton("signInGate", gate);
                             },
                             PAGES));
         } catch (RuntimeException e) {

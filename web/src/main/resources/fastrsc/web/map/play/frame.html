@@ -43,8 +43,7 @@
                     p.textContent = text;
                     document.body.appendChild(p);
                 }
-                // The sign-in, back to the page the frame is in (the client's page for the frame on its own, as the
-                // sign-in gate sends it).
+                // The sign-in, back to the page the frame is in (the client's page for the frame on its own).
                 function signIn() {
                     var page = window.top.location;
                     var path = page.pathname === "/play/web/frame" ? "/play/web" : page.pathname;
@@ -99,7 +98,11 @@
                             return;
                         }
                         return login().then(function (as) {
-                            if (as === "out") as = null;
+                            // Signed out of the website (the tab's session, a View as tab's included): the sign-in.
+                            if (as === "out") {
+                                signIn();
+                                return;
+                            }
                             window.OPENRSC = {
                                 server: w.link,
                                 user: as ? as.account : "",

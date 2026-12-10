@@ -23,8 +23,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * /play/web}, is the website's (its home page's route, {@code fastrsc.web.SiteBoot}): the site's top bar and the client
  * in a frame, {@code GET /play/web/frame?world=<n>}, which runs it against that world with the client's own login, or,
  * given {@code &character=<account name>} of a signed-in user's character, logged in as it with a login token the frame asks the
- * website for ({@code POST /api/play/token}); the website lets neither be loaded signed out ({@code
- * fastrsc.web.SignInGate}). {@code /play} redirects to the page. {@code GET /api/play} answers the
+ * website for ({@code POST /api/play/token}); signed out, each sends the browser to the sign-in itself, the page from
+ * its session and the frame when the website mints it no token. {@code /play} redirects to the page. {@code GET /api/play} answers the
  * worlds that have a link as {@code [{"world", "name", "realm", "link"}]}, in the settings' order, {@code link} the URL of
  * the link of the JVM serving the world ({@link WorldLinks}); the client's files are at {@code /play/web/client/}. The
  * frame takes a world's number alone and connects only where the website says, so no link points the client, and the

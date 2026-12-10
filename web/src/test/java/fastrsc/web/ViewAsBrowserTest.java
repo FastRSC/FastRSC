@@ -17,7 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * View as and New login in a headless Chromium against the website over a real database ({@link WebFixture}): an
  * admin's View as opens a tab signed in as the user, two of them as two users beside the admin's own tab, each its own
- * session through a reload; End and the session's hour each leave the tab the public's; a Moderator has no View as; a
+ * session through a reload; its pages' sign-in and staff rights its session's, never the admin's cookie, signed in or
+ * out; End and the session's hour each leave the tab the public's; a Moderator has no View as; a
  * test login made on the logins page, tagged there, and its first character made in its View as tab. Run by {@code
  * :web:browserTest}; each step's capture is in {@code web/build/browser/view-as/}.
  */
@@ -129,6 +130,35 @@ class ViewAsBrowserTest {
         assertEquals("Heron", username(browser));
         assertEquals(List.of("start Wren", "start Kestrel", "end Wren"), f.query("SELECT detail->>'event', a.username FROM staff_actions s"
                 + " JOIN accounts a ON a.user_id = s.user_id WHERE s.action = 'view_as' AND s.issuer = 'Heron' ORDER BY s.id"));
+    }
+
+    @Test
+    void aTabsPagesFollowItsSessionNeverTheAdminsCookie() throws Exception {
+        start();
+        f.signIn(browser, site, "Heron", "/staff");
+        Chromium wren = viewAs(handle("Wren"));
+        // The admin's cookie would pass the staff pages: the tab is a player's, sent home.
+        wren.navigate(site + "/staff/logins");
+        wren.waitFor("location.pathname === '/' && " + BANNER + ".startsWith('Viewing as Wren')");
+        assertEquals("Wren", username(wren));
+
+        // The admin signed out in their own tab: the tab's pages are the user's still.
+        assertFalse(browser.eval("fetch('/api/auth/logout', {method: 'POST', headers: {'Content-Type': 'application/json'},"
+                + " body: '{}'}).then(r => r.json()).then(j => j.authed)").asBoolean());
+        browser.navigate(site + "/account");
+        browser.waitFor("location.pathname === '/login'");
+        wren.navigate(site + "/account");
+        wren.waitFor("location.pathname === '/account' && document.querySelector('.ac-page') != null && "
+                + BANNER + ".startsWith('Viewing as Wren')");
+        wren.navigate(site + "/characters");
+        wren.waitFor("location.pathname.startsWith('/worlds/') && " + BANNER + ".startsWith('Viewing as Wren')");
+        assertEquals("Wren", username(wren));
+
+        // Ended, the tab is the public's: the same pages send it to the sign-in.
+        wren.click("document.querySelector('.view-as button').click()");
+        wren.waitFor("sessionStorage.getItem('fastrsc.viewAs') === '' && document.readyState === 'complete'");
+        wren.navigate(site + "/account");
+        wren.waitFor("location.pathname === '/login' && document.querySelector('.lg-card') != null");
     }
 
     @Test
